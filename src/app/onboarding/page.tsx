@@ -1,0 +1,413 @@
+"use client";
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Heart, User, Image as Img, ChevronLeft, ChevronRight, Send, Loader2, Plus, Check, Palette, Calendar, Music, Trash2, Eye, Upload } from "lucide-react";
+import { createInvitation } from "@/lib/invitations";
+import { TEMPLATES } from "@/lib/templates";
+import Link from "next/link";
+
+const STEPS = ["Template", "Nomes", "Detalhes", "Fotos"] as const;
+type Step = typeof STEPS[number];
+
+type PhotoRole = "bride" | "groom" | "splash" | "gallery" | "video";
+interface PhotoItem {
+  url: string;
+  role: PhotoRole | null;
+  type: "image" | "video";
+}
+
+import { getCurrentUser } from "@/lib/users";
+
+export default function OnboardingPage() {
+  const router = useRouter();
+  const [step, setStep] = useState<Step>("Template");
+  const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState<"music" | "batch" | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [templateId, setTemplateId] = useState("onyx");
+  const [hoveredTmpl, setHoveredTmpl] = useState<string | null>(null);
+  
+  const [photos, setPhotos] = useState<PhotoItem[]>([]);
+  const [form, setForm] = useState({ 
+    brideName: "", 
+    groomName: "", 
+    brideParents: "",
+    groomParents: "",
+    brideFather: "",
+    brideMother: "",
+    groomFather: "",
+    groomMother: "",
+    eventDate: "", 
+    location: "", 
+    musicUrl: "",
+    coupleVideoUrl: ""
+  });
+  const idx = STEPS.indexOf(step);
+
+  React.useEffect(() => {
+    async function check() {
+      const user = await getCurrentUser();
+      if (!user) {
+        router.push("/login");
+      }
+    }
+    check();
+  }, [router]);
+
+  const uploadWithProgress = (file: File): Promise<any> => {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/api/upload", true);
+      
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+          const percentComplete = Math.round((event.loaded / event.total) * 100);
+          setUploadProgress(percentComplete);
+        }
+      };
+
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            const response = JSON.parse(xhr.responseText);
+            resolve(response);
+          } catch {
+            reject(new Error("Failed to parse response"));
+          }
+        } else {
+          reject(new Error("Upload failed with status: " + xhr.status));
+        }
+      };
+
+      xhr.onerror = () => reject(new Error("Network error"));
+
+      const body = new FormData();
+      body.append("file", file);
+      xhr.send(body);
+    });
+  };
+
+  const handleBatchUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files) return;
+
+    setUploading("batch");
+    setUploadProgress(0);
+    const newPhotos: PhotoItem[] = [];
+
+    for (let i = 0; i < files.length; i++) {
+      setUploadProgress(0);
+      try {
+        const data = await uploadWithProgress(files[i]);
+        if (data.url) {
+          const type = files[i].type.startsWith("video/") ? "video" : "image";
+          newPhotos.push({ url: data.url, role: null, type });
+        }
+      } catch (err) {
+        console.error("Upload failed", err);
+      }
+    }
+
+    setPhotos(prev => [...prev, ...newPhotos]);
+    setUploading(null);
+    setUploadProgress(null);
+  };
+
+  const uploadMusic = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading("music");
+    setUploadProgress(0);
+    try {
+      const data = await uploadWithProgress(file);
+      if (data.url) setForm(p => ({ ...p, musicUrl: data.url }));
+    } catch (err) {
+      console.error("Upload failed", err);
+    } finally {
+      setUploading(null);
+      setUploadProgress(null);
+    }
+  };
+
+  const assignRole = (photoIndex: number, role: PhotoRole) => {
+    setPhotos(prev => {
+      const next = [...prev];
+      // Unassign this role from any other photo
+      next.forEach(p => { if (p.role === role) p.role = null; });
+      // Assign to this photo
+      next[photoIndex].role = role;
+      return next;
+    });
+  };
+
+  const removePhoto = (index: number) => {
+    setPhotos(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const getRolePhoto = (role: PhotoRole) => photos.find(p => p.role === role)?.url || "";
+
+  const handleComplete = async () => {
+    setLoading(true);
+    const inv = await createInvitation({
+      title: `Casamento de ${form.brideName} & ${form.groomName}`,
+      ...form,
+      templateId,
+      status: 'PUBLISHED',
+      brideImage: getRolePhoto("bride"),
+      groomImage: getRolePhoto("groom"),
+      splashImage: getRolePhoto("splash"),
+      galleryImages: [getRolePhoto("gallery")],
+      storyImage: getRolePhoto("gallery"),
+      coupleVideoUrl: getRolePhoto("video"),
+      showVideo: !!getRolePhoto("video"),
+      showGallery: !!getRolePhoto("gallery"),
+    });
+    if (inv) {
+      router.push(`/dashboard/${inv.id}`);
+    } else {
+      setLoading(false);
+    }
+  };
+
+  const rolesAssigned = photos.filter(p => p.role === "bride").length > 0 &&
+                        photos.filter(p => p.role === "groom").length > 0 &&
+                        photos.filter(p => p.role === "splash").length > 0;
+
+  const canNext = step === "Template" ? true 
+    : step === "Nomes" ? !!(form.brideName && form.groomName) 
+    : step === "Detalhes" ? !!form.eventDate 
+    : rolesAssigned;
+
+  return (
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "2rem" }}>
+      <div className="mesh-bg" />
+
+      {/* Logo */}
+      <Link href="/dashboard" className="brand anim-up" style={{ marginBottom: "2.5rem" }}>
+        <div className="brand-icon"><Heart fill="white" color="white" size={18} /></div>
+        <span className="brand-name">Vitana.rsvp</span>
+      </Link>
+
+      {/* Step progress */}
+      <div className="progress-track anim-up anim-up-d1" style={{ width: "100%", maxWidth: 640 }}>
+        {STEPS.map((s, i) => (
+          <React.Fragment key={s}>
+            <div className={`step-dot ${idx >= i ? "done" : ""}`}>
+              {idx > i ? <Check size={15} /> : i === 0 ? <Palette size={15} /> : i === 1 ? <User size={15} /> : i === 2 ? <Calendar size={15} /> : <Img size={15} />}
+            </div>
+            {i < STEPS.length - 1 && <div className={`step-line ${idx > i ? "done" : ""}`} />}
+          </React.Fragment>
+        ))}
+      </div>
+
+      {/* Card */}
+      <div className="auth-card anim-up anim-up-d2" style={{ maxWidth: step === "Template" || step === "Fotos" ? 900 : 640, width: "100%", marginTop: "1.5rem", position: "relative" }}>
+
+        {/* STEP 0: Template */}
+        {step === "Template" && (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: "2.5rem" }} className="invite-hero">
+            <div>
+              <div style={{ marginBottom: "2rem" }}>
+                <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", fontWeight: 700, marginBottom: "0.5rem" }}>Escolha um Template 🎨</h2>
+                <p style={{ color: "hsl(var(--fg2))" }}>Pode mudar o template a qualquer momento. <Link href="/templates" style={{ color: "hsl(var(--p))", fontWeight: 700, textDecoration: "none" }}>Ver todos os {TEMPLATES.length} →</Link></p>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "0.75rem" }}>
+                {TEMPLATES.map(t => (
+                  <button key={t.id} onClick={() => setTemplateId(t.id)}
+                    style={{ position: "relative", border: `2px solid ${templateId === t.id ? t.colors.primary : "hsl(var(--border))"}`, borderRadius: "1rem", overflow: "hidden", cursor: "pointer", padding: 0, background: "none", transition: "all 0.2s", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
+                    <div style={{ height: 60, background: t.colors.bg, display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
+                      <div style={{ width: 30, height: 30, borderRadius: "50%", background: `linear-gradient(135deg, ${t.colors.primary}, ${t.colors.secondary})`, opacity: 0.9 }} />
+                      {templateId === t.id && (
+                        <div style={{ position: "absolute", top: "0.3rem", right: "0.3rem", width: "1rem", height: "1rem", borderRadius: "50%", background: t.colors.primary, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                          <Check size={10} color="white" />
+                        </div>
+                      )}
+                    </div>
+                    <div style={{ padding: "0.4rem", background: "hsl(var(--card2))", fontSize: "0.65rem", fontWeight: 700, textAlign: "center", color: "hsl(var(--fg))" }}>{t.name.split(' ')[0]}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="glass" style={{ padding: "1.5rem", display: "flex", flexDirection: "column", gap: "1rem", border: `1px solid hsl(var(--p)/0.2)` }}>
+              <h4 style={{ fontSize: "0.8rem", fontWeight: 800, textTransform: "uppercase", color: "hsl(var(--fg2))", display: "flex", alignItems: "center", gap: "0.5rem" }}><Eye size={14} /> Pré-visualização</h4>
+              {(() => {
+                const t = TEMPLATES.find(x => x.id === templateId) || TEMPLATES[0];
+                return (
+                  <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "1rem" }}>
+                    <div style={{ width: "100%", aspectRatio: "4/5", borderRadius: "1rem", background: t.colors.bg, border: `1px solid ${t.colors.primary}20`, padding: "1rem", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0.5rem", position: "relative", overflow: "hidden" }}>
+                      <div style={{ width: "60%", height: "2px", background: t.colors.primary, opacity: 0.3 }} />
+                      <div style={{ width: 40, height: 40, borderRadius: t.styles.photoShape === 'circle' ? '50%' : t.styles.photoShape === 'diamond' ? '0' : '0.5rem', transform: t.styles.photoShape === 'diamond' ? 'rotate(45deg)' : 'none', background: `linear-gradient(135deg, ${t.colors.primary}40, ${t.colors.secondary}20)`, border: `1px solid ${t.colors.primary}40`, marginBottom: "0.5rem" }} />
+                      <div style={{ fontFamily: t.fonts.heading, fontSize: "1rem", fontWeight: 700, color: t.colors.text }}>Noiva & Noivo</div>
+                      <div style={{ fontSize: "0.5rem", color: t.colors.muted, textTransform: "uppercase", letterSpacing: "0.1em" }}>12 de Outubro, 2024</div>
+                      <div style={{ width: "40%", height: "1px", background: t.colors.primary, opacity: 0.2 }} />
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        )}
+
+        {/* STEP 1: Names */}
+        {step === "Nomes" && (
+          <>
+            <div style={{ marginBottom: "2rem" }}>
+              <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", fontWeight: 700, marginBottom: "0.5rem" }}>Quem vai casar? 💍</h2>
+              <p style={{ color: "hsl(var(--fg2))" }}>Insira os nomes dos noivos para começar.</p>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+              <div className="field">
+                <label className="label">Nome da Noiva</label>
+                <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: Maria" className="input" value={form.brideName} onChange={e => setForm(p => ({ ...p, brideName: e.target.value }))} /></div>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+                <div className="field">
+                  <label className="label">Mãe da Noiva (Opcional)</label>
+                  <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: Maria Silva" className="input" value={form.brideMother} onChange={e => setForm(p => ({ ...p, brideMother: e.target.value }))} /></div>
+                </div>
+                <div className="field">
+                  <label className="label">Pai da Noiva (Opcional)</label>
+                  <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: José Silva" className="input" value={form.brideFather} onChange={e => setForm(p => ({ ...p, brideFather: e.target.value }))} /></div>
+                </div>
+              </div>
+              
+              <div className="field">
+                <label className="label">Nome do Noivo</label>
+                <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: João" className="input" value={form.groomName} onChange={e => setForm(p => ({ ...p, groomName: e.target.value }))} /></div>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+                <div className="field">
+                  <label className="label">Mãe do Noivo (Opcional)</label>
+                  <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: Ana Santos" className="input" value={form.groomMother} onChange={e => setForm(p => ({ ...p, groomMother: e.target.value }))} /></div>
+                </div>
+                <div className="field">
+                  <label className="label">Pai do Noivo (Opcional)</label>
+                  <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: António Santos" className="input" value={form.groomFather} onChange={e => setForm(p => ({ ...p, groomFather: e.target.value }))} /></div>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* STEP 2: Details */}
+        {step === "Detalhes" && (
+          <>
+            <div style={{ marginBottom: "2rem" }}>
+              <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", fontWeight: 700, marginBottom: "0.5rem" }}>Quando será o grande dia? 📅</h2>
+              <p style={{ color: "hsl(var(--fg2))" }}>Partilhe a data do vosso casamento.</p>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+              <div className="field">
+                <label className="label">Data do Casamento</label>
+                <div className="input-wrap"><Calendar className="input-icon" size={17} /><input type="date" className="input" value={form.eventDate} onChange={e => setForm(p => ({ ...p, eventDate: e.target.value }))} /></div>
+              </div>
+              <div className="field">
+                <label className="label">Música de Fundo (Upload MP3)</label>
+                <div style={{ position: "relative", width: "100%" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "1rem", padding: "1rem", borderRadius: "1rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))" }}>
+                    <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "0.75rem", background: "hsl(var(--bg))", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                      {uploading === "music" ? <Loader2 className="anim-spin" size={20} color="hsl(var(--p))" /> : <Music size={20} color={form.musicUrl ? "hsl(var(--p))" : "hsl(var(--fg2))"} />}
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontWeight: 600, fontSize: "0.9rem", marginBottom: "0.15rem" }}>{form.musicUrl ? "Música carregada" : uploading === "music" ? (uploadProgress !== null ? `Carregando... (${uploadProgress}%)` : "Carregando...") : "Escolher arquivo MP3"}</div>
+                      <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{form.musicUrl ? "Música de fundo activa" : "Formatos aceites: .mp3, .wav"}</div>
+                    </div>
+                    {form.musicUrl && <button onClick={() => setForm(p => ({ ...p, musicUrl: "" }))} style={{ padding: "0.5rem", borderRadius: "0.5rem", background: "none", border: "none", color: "hsl(var(--error))", cursor: "pointer", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}><Trash2 size={18} /></button>}
+                  </div>
+                  {!form.musicUrl && !uploading && <input type="file" accept="audio/*" onChange={uploadMusic} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} />}
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* STEP 3: Photos (Batch Upload & Identify) */}
+        {step === "Fotos" && (
+          <div style={{ display: "grid", gridTemplateColumns: photos.length > 0 ? "1fr 320px" : "1fr", gap: "2.5rem" }} className="invite-hero">
+            <div>
+              <div style={{ marginBottom: "2rem" }}>
+                <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", fontWeight: 700, marginBottom: "0.5rem" }}>Fotos Especiais 📸</h2>
+                <p style={{ color: "hsl(var(--fg2))" }}>Carregue as fotos e depois identifique o papel de cada uma.</p>
+              </div>
+
+              {photos.length < 1 ? (
+                <div style={{ border: "2px dashed hsl(var(--border))", borderRadius: "2rem", padding: "4rem 2rem", textAlign: "center", background: "hsl(var(--card2)/0.5)", position: "relative" }}>
+                  {uploading === "batch" ? <Loader2 className="anim-spin" size={40} style={{ margin: "0 auto 1.5rem", color: "hsl(var(--p))" }} /> : <Upload size={40} style={{ margin: "0 auto 1.5rem", color: "hsl(var(--p))" }} />}
+                  <h3 style={{ fontSize: "1.25rem", marginBottom: "0.5rem" }}>{uploading === "batch" ? (uploadProgress !== null ? `A carregar mídia... (${uploadProgress}%)` : "A carregar mídia...") : "Selecionar Fotos & Vídeos"}</h3>
+                  <p style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem" }}>Pode selecionar várias fotos e um vídeo (MP4).</p>
+                  <input type="file" multiple accept="image/*,video/mp4" onChange={handleBatchUpload} disabled={uploading === "batch"} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} />
+                </div>
+              ) : (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "1rem" }}>
+                  {photos.map((p, i) => (
+                   <div key={i} style={{ position: "relative", aspectRatio: "4/5", borderRadius: "1rem", overflow: "hidden", border: "1px solid hsl(var(--border))", background: "black" }}>
+                      {p.type === "video" ? (
+                        <video src={p.url} style={{ width: "100%", height: "100%", objectFit: "cover" }} muted />
+                      ) : (
+                        <img src={p.url} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt="" />
+                      )}
+                      <button onClick={() => removePhoto(i)} style={{ position: "absolute", top: "0.5rem", right: "0.5rem", background: "rgba(0,0,0,0.5)", color: "white", border: "none", borderRadius: "50%", width: "2rem", height: "2rem", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}><Trash2 size={12} /></button>
+                      <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "0.5rem", background: "linear-gradient(transparent, rgba(0,0,0,0.8))", display: "flex", gap: "0.25rem", flexWrap: "wrap" }}>
+                        {(["bride", "groom", "splash", "gallery", "video"] as PhotoRole[]).map(r => (
+                          <button key={r} onClick={() => assignRole(i, r)} style={{ flex: 1, padding: "0.35rem 0.15rem", fontSize: "0.5rem", fontWeight: 800, borderRadius: "4px", border: "none", cursor: "pointer", background: p.role === r ? "hsl(var(--p))" : "rgba(255,255,255,0.2)", color: "white", textTransform: "uppercase", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
+                            {r === "bride" ? "Noiva" : r === "groom" ? "Noivo" : r === "splash" ? "Capa" : r === "gallery" ? "Par" : "Vídeo"}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                  <div style={{ position: "relative", aspectRatio: "4/5", border: "2px dashed hsl(var(--border))", borderRadius: "1rem", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
+                    {uploading === "batch" ? (
+                      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.25rem", fontSize: "0.75rem", fontWeight: 600, color: "hsl(var(--p))" }}>
+                        <Loader2 className="anim-spin" size={20} />
+                        <span>{uploadProgress !== null ? `${uploadProgress}%` : ""}</span>
+                      </div>
+                    ) : <Plus size={20} />}
+                    <input type="file" multiple accept="image/*,video/mp4" onChange={handleBatchUpload} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {photos.length > 0 && (
+              <div className="glass" style={{ padding: "1.5rem", display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                <h4 style={{ fontSize: "0.8rem", fontWeight: 800, textTransform: "uppercase", color: "hsl(var(--fg2))" }}>Identificação Necessária</h4>
+                {(["splash", "bride", "groom", "gallery", "video"] as PhotoRole[]).map(r => {
+                  const url = getRolePhoto(r);
+                  return (
+                    <div key={r} style={{ display: "flex", alignItems: "center", gap: "1rem", opacity: url ? 1 : 0.4 }}>
+                      <div style={{ width: 50, height: 50, borderRadius: "0.75rem", overflow: "hidden", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))" }}>
+                        {url ? (
+                          r === "video" ? <video src={url} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <img src={url} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                        ) : <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}><Img size={16} /></div>}
+                      </div>
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: "0.85rem" }}>{r === "splash" ? "Capa" : r === "bride" ? "Noiva" : r === "groom" ? "Noivo" : r === "video" ? "Vídeo" : "O Casal"}</div>
+                        <div style={{ fontSize: "0.7rem", color: url ? "hsl(145 60% 50%)" : "hsl(var(--fg2))", fontWeight: 700 }}>{url ? "✓ Identificada" : "Pendente"}</div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Actions */}
+        <div className="onboarding-actions" style={{ marginTop: "2.5rem", display: "flex", justifyContent: "space-between", gap: "1rem" }}>
+          {idx > 0 ? (
+            <button className="btn btn-ghost" onClick={() => setStep(STEPS[idx - 1])} disabled={loading}><ChevronLeft size={18} /> Voltar</button>
+          ) : <div />}
+
+          {idx < STEPS.length - 1 ? (
+            <button className="btn btn-primary" style={{ color: "white" }} disabled={!canNext} onClick={() => setStep(STEPS[idx + 1])}>Próximo <ChevronRight size={18} /></button>
+          ) : (
+            <button className="btn btn-primary" style={{ color: "white" }} disabled={!canNext || loading} onClick={handleComplete}>
+              {loading ? <><Loader2 className="anim-spin" size={18} /> Criando...</> : <><Send size={18} /> Criar Convite</>}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

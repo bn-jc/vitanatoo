@@ -1,0 +1,103 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
+import { getSession } from "@/lib/auth";
+import { sanitizeObject } from "@/lib/sanitize";
+
+export async function PUT(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
+  const rawData = await req.json();
+  const data = sanitizeObject(rawData);
+
+  try {
+    const guest = await prisma.guest.findUnique({
+      where: { id },
+      include: { invitation: true }
+    });
+
+    if (!guest) {
+      return NextResponse.json({ error: "Guest not found" }, { status: 404 });
+    }
+
+    const session = await getSession();
+    if (!session) {
+      // Public guest RSVP flow: only allow updating status and count
+      const allowedKeys = ["status", "count"];
+      const keysToUpdate = Object.keys(data).filter(k => data[k] !== undefined);
+      const isPublicRsvpUpdate = keysToUpdate.every(k => allowedKeys.includes(k));
+      
+      if (!isPublicRsvpUpdate) {
+        return NextResponse.json({ error: "Unauthorized field update" }, { status: 401 });
+      }
+
+      // Check RSVP Deadline
+      let deadline: Date | null = null;
+      if (guest.invitation.rsvpDeadlineDate) {
+        deadline = new Date(guest.invitation.rsvpDeadlineDate);
+      } else if (guest.invitation.eventDate) {
+        const eventDate = new Date(guest.invitation.eventDate);
+        deadline = new Date(eventDate.getTime() - 7 * 24 * 60 * 60 * 1000);
+      }
+
+      if (deadline && new Date() > deadline) {
+        return NextResponse.json({ 
+          error: "RSVP_DEADLINE_PASSED", 
+          message: "O período de confirmação de presença (RSVP) já encerrou." 
+        }, { status: 400 });
+      }
+
+      // Restrict update data to only status and count, and validate values
+      const restrictedData: any = {};
+      
+      if (data.status !== undefined) {
+        const allowedStatuses = ["CONFIRMED", "DECLINED", "PENDING"];
+        if (!allowedStatuses.includes(data.status)) {
+          return NextResponse.json({ error: "Status de confirmação inválido" }, { status: 400 });
+        }
+        restrictedData.status = data.status;
+      }
+
+      if (data.count !== undefined) {
+        const countNum = Number(data.count);
+        if (!Number.isInteger(countNum) || countNum < 0 || countNum > 30) {
+          return NextResponse.json({ error: "Quantidade de convidados inválida" }, { status: 400 });
+        }
+        restrictedData.count = countNum;
+      }
+
+      const updated = await prisma.guest.update({
+        where: { id },
+        data: restrictedData
+      });
+      return NextResponse.json(updated);
+    }
+
+    // Admin flow: update everything
+    const updated = await prisma.guest.update({
+      where: { id },
+      data
+    });
+    return NextResponse.json(updated);
+  } catch (error) {
+    return NextResponse.json({ error: "Error" }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { id } = await params;
+
+  try {
+    await prisma.guest.delete({ where: { id } });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    return NextResponse.json({ error: "Error" }, { status: 500 });
+  }
+}

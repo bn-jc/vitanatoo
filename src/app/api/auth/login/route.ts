@@ -1,0 +1,49 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
+import bcrypt from "bcryptjs";
+import { login } from "@/lib/auth";
+
+export async function POST(req: Request) {
+  try {
+    const { phone, password } = await req.json();
+
+    if (!phone || !password) {
+      return NextResponse.json({ error: "Número e senha são obrigatórios" }, { status: 400 });
+    }
+
+    let cleanPhone = phone.replace(/\D/g, "");
+    if (cleanPhone.startsWith("258") && cleanPhone.length === 12) {
+      cleanPhone = cleanPhone.slice(3);
+    }
+
+    const validPrefixes = ["82", "83", "84", "85", "86", "87"];
+    const hasValidPrefix = validPrefixes.some(p => cleanPhone.startsWith(p));
+
+    if (cleanPhone.length !== 9 || !hasValidPrefix) {
+      return NextResponse.json({ error: "Telemóvel inválido. Apenas são permitidos números moçambicanos válidos das redes Vodacom (84/85), TMCel (82/83) ou Movitel (86/87)." }, { status: 400 });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { phone: cleanPhone }
+    });
+
+    if (!user) {
+      return NextResponse.json({ error: "Utilizador não encontrado" }, { status: 401 });
+    }
+
+    const isValid = await bcrypt.compare(password, user.password);
+
+    if (!isValid) {
+      return NextResponse.json({ error: "Senha inválida" }, { status: 401 });
+    }
+
+    await login({ id: user.id, phone: user.phone, name: user.name, role: user.role });
+
+    return NextResponse.json({ 
+      user: { id: user.id, phone: user.phone, name: user.name, role: user.role } 
+    });
+  } catch (error) {
+    console.error("Login error:", error);
+    return NextResponse.json({ error: "Erro ao autenticar" }, { status: 500 });
+  }
+}

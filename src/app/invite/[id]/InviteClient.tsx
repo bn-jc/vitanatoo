@@ -1,0 +1,1433 @@
+"use client";
+import { useEffect, useState } from "react";
+import { Heart, Calendar, MapPin, ArrowLeft, Clock, History, Image as ImgIcon, Video, BookOpen, Music, Pause, Play, Search, Table as TableIcon, Copy, Gift, Sun, Moon, X, ChevronLeft, ChevronRight, Check } from "lucide-react";
+import Link from "next/link";
+import { useParams, useSearchParams } from "next/navigation";
+import { getInvitation, getGuests, saveGuest, DEMO_ID, type Invitation, type Guest } from "@/lib/invitations";
+import { getTemplate, type Template } from "@/lib/templates";
+
+// Extracted Components
+import SectionTitle from "@/components/invite/SectionTitle";
+import MusicPlayer from "@/components/invite/MusicPlayer";
+import Guestbook from "@/components/invite/Guestbook";
+import SeatingChart from "@/components/invite/SeatingChart";
+import Registry from "@/components/invite/Registry";
+import SpecialEffects from "@/components/invite/SpecialEffects";
+
+const renderParentName = (name: string | null | undefined, colors: any) => {
+  if (!name) return null;
+  const regex = /\(?(em mem[óo]ria)\)?/i;
+  const match = name.match(regex);
+  if (match) {
+    const textToMute = match[0];
+    const index = name.toLowerCase().indexOf(textToMute.toLowerCase());
+    const mainName = name.substring(0, index).trim();
+    const remaining = name.substring(index + textToMute.length).trim();
+    return (
+      <span>
+        {mainName}
+        {remaining && ` ${remaining}`}
+        <span style={{ 
+          fontSize: "0.55em", 
+          fontWeight: 500, 
+          fontStyle: "italic", 
+          opacity: 0.65, 
+          color: colors.muted,
+          marginLeft: "0.35rem",
+          letterSpacing: "0.02em",
+          verticalAlign: "middle"
+        }}>
+          {textToMute}
+        </span>
+      </span>
+    );
+  }
+  return <span>{name}</span>;
+};
+
+export default function InviteClient() {
+  const { id } = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
+  const guestId = searchParams.get("g");
+
+  const [inv, setInv] = useState<Invitation | null>(null);
+  const [tmpl, setTmpl] = useState<Template | null>(null);
+  const [guest, setGuest] = useState<Guest | null>(null);
+  const [rsvpDone, setRsvpDone] = useState(false);
+  const [rsvpStatus, setRsvpStatus] = useState<'CONFIRMED' | 'DECLINED' | null>(null);
+  const [isOpened, setIsOpened] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
+  const [selectedImg, setSelectedImg] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (inv?.showSplash === false) {
+      setIsOpened(true);
+    }
+  }, [inv?.showSplash]);
+
+  // Lock scroll while splash is visible
+  useEffect(() => {
+    if (!isOpened) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => { document.body.style.overflow = ''; };
+  }, [isOpened]);
+  const [theme, setTheme] = useState<'light' | 'dark'>('dark');
+
+  useEffect(() => {
+    async function load() {
+      if (!id) return;
+      const data = await getInvitation(id);
+      if (data) {
+        if (!data.galleryImages) data.galleryImages = [];
+        if (!data.programItems) data.programItems = [];
+        setInv(data);
+        const t = getTemplate(data.templateId || "onyx");
+        setTmpl(t);
+        setTheme(t.category === 'Dark' ? 'dark' : 'light');
+      }
+      if (guestId && id) {
+        const guests = await getGuests(id);
+        const g = guests.find(g => g.id === guestId);
+        if (g) {
+          setGuest(g);
+          if (g.status === "CONFIRMED" || g.status === "DECLINED") {
+            setRsvpDone(true);
+            setRsvpStatus(g.status as 'CONFIRMED' | 'DECLINED');
+          }
+        }
+      }
+    }
+    load();
+  }, [id, guestId]);
+
+  if (!inv || !tmpl) return null;
+
+  const getColors = () => {
+    const base = { ...tmpl.colors };
+    // Apply custom color overrides
+    if (inv.customColors) {
+      if (inv.customColors.primary) base.primary = inv.customColors.primary;
+      if (inv.customColors.secondary) base.secondary = inv.customColors.secondary;
+      if (inv.customColors.bg) base.bg = inv.customColors.bg;
+      if (inv.customColors.card) base.card = inv.customColors.card;
+      if (inv.customColors.text) base.text = inv.customColors.text;
+      if (inv.customColors.muted) base.muted = inv.customColors.muted;
+    }
+    
+    if (theme === 'light' && tmpl.category === 'Dark' && !inv.customColors?.bg) {
+      return { ...base, bg: '#FFFFFF', card: '#F5F5F5', text: '#000000', muted: '#666666' };
+    }
+    if (theme === 'dark' && tmpl.category !== 'Dark' && !inv.customColors?.bg) {
+      return { ...base, bg: '#0A0A0A', card: '#141414', text: '#FFFFFF', muted: '#A0A0A0' };
+    }
+    return base;
+  };
+
+  const c = getColors();
+  const f = {
+    heading: inv.customFonts?.heading || tmpl.fonts.heading,
+    body: inv.customFonts?.body || tmpl.fonts.body
+  };
+  const s = {
+    photoShape: inv.photoShape || tmpl.styles.photoShape,
+    layout: inv.layout || tmpl.styles.layout,
+    borderStyle: inv.borderStyle || tmpl.styles.borderStyle
+  };
+
+  const hasBrideParents = !!(inv.brideMother || inv.brideFather || inv.brideParents);
+  const hasGroomParents = !!(inv.groomMother || inv.groomFather || inv.groomParents);
+  const hasParentsDisplay = (inv.showParents !== false) && (hasBrideParents || hasGroomParents);
+
+  const isRsvpDeadlinePassed = () => {
+    if (!inv) return false;
+    if (inv.id === DEMO_ID) return false;
+
+    let deadline: Date | null = null;
+    if (inv.rsvpDeadlineDate) {
+      deadline = new Date(inv.rsvpDeadlineDate);
+    } else if (inv.eventDate) {
+      const eventDate = new Date(inv.eventDate);
+      deadline = new Date(eventDate.getTime() - 7 * 24 * 60 * 60 * 1000);
+    }
+
+    if (!deadline) return false;
+    return new Date() > deadline;
+  };
+
+  const getRsvpDeadlineText = () => {
+    if (!inv) return "";
+    let deadline: Date | null = null;
+    if (inv.rsvpDeadlineDate) {
+      deadline = new Date(inv.rsvpDeadlineDate);
+    } else if (inv.eventDate) {
+      const eventDate = new Date(inv.eventDate);
+      deadline = new Date(eventDate.getTime() - 7 * 24 * 60 * 60 * 1000);
+    }
+
+    if (!deadline) return "";
+    return deadline.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' });
+  };
+
+  const handleRSVP = async (status: 'CONFIRMED' | 'DECLINED') => {
+    if (isRsvpDeadlinePassed()) {
+      alert("O período de confirmação de presença (RSVP) já terminou.");
+      return;
+    }
+    if (guestId && guest) { 
+      const updated = await saveGuest({ ...guest, status }); 
+      if (!updated) {
+        alert("Ocorreu um erro ao guardar a confirmação.");
+        return;
+      }
+    }
+    setRsvpStatus(status);
+    setRsvpDone(true);
+  };
+
+  const formatDate = (dateStr: string) => {
+    if (!dateStr) return "Data a definir";
+    return new Date(dateStr).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' });
+  };
+
+  const getGoogleUrl = () => {
+    if (!inv.eventDate) return "#";
+    const date = new Date(inv.eventDate);
+    const startStr = date.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+    const end = new Date(date.getTime() + 6 * 60 * 60 * 1000);
+    const endStr = end.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+    const title = encodeURIComponent(`Casamento de ${inv.brideName} & ${inv.groomName}`);
+    const location = encodeURIComponent(inv.location || "");
+    const details = encodeURIComponent(`Convidamos-vos ao nosso casamento! Link: ${window.location.href}`);
+    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${startStr}/${endStr}&details=${details}&location=${location}`;
+  };
+
+  const getIcsUrl = () => {
+    if (!inv.eventDate) return "#";
+    const date = new Date(inv.eventDate);
+    const startStr = date.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+    const end = new Date(date.getTime() + 6 * 60 * 60 * 1000);
+    const endStr = end.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+    const title = `Casamento de ${inv.brideName} & ${inv.groomName}`;
+    const location = inv.location || "";
+    const description = `Convidamos-vos ao nosso casamento! Link do convite: ${window.location.href}`;
+    
+    const icsContent = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//Vitana//NONSGML Wedding Invite//EN",
+      "BEGIN:VEVENT",
+      `UID:${inv.id}@vitana.rsvp`,
+      `DTSTART:${startStr}`,
+      `DTEND:${endStr}`,
+      `SUMMARY:${title}`,
+      `DESCRIPTION:${description}`,
+      `LOCATION:${location}`,
+      "END:VEVENT",
+      "END:VCALENDAR"
+    ].join("\r\n");
+    
+    return `data:text/calendar;charset=utf-8,${encodeURIComponent(icsContent)}`;
+  };
+
+  const getOutlookUrl = () => {
+    if (!inv.eventDate) return "#";
+    const date = new Date(inv.eventDate);
+    const startStr = date.toISOString().split(".")[0] + "Z";
+    const end = new Date(date.getTime() + 6 * 60 * 60 * 1000);
+    const endStr = end.toISOString().split(".")[0] + "Z";
+    const title = encodeURIComponent(`Casamento de ${inv.brideName} & ${inv.groomName}`);
+    const location = encodeURIComponent(inv.location || "");
+    const details = encodeURIComponent(`Convidamos-vos ao nosso casamento! Link: ${window.location.href}`);
+    return `https://outlook.live.com/calendar/0/deeplink/compose?path=/calendar/action/compose&rru=addevent&subject=${title}&startdt=${startStr}&enddt=${endStr}&body=${details}&location=${location}`;
+  };
+
+  // ── Style Helpers ─────────────────────────────────────────────────────────
+  
+  const getPhotoStyleClass = () => {
+    const shape = inv.photoShape || tmpl.styles.photoShape;
+    return `couple-photo-img shape-${shape || 'default'}`;
+  };
+
+  const getPhotoStyle = () => {
+    const shape = inv.photoShape || tmpl.styles.photoShape;
+    const base: React.CSSProperties = {};
+    if (!shape) {
+      base.borderRadius = "2rem";
+    }
+    return base;
+  };
+
+  const getImgStyle = () => {
+    const shape = inv.photoShape || s.photoShape;
+    if (shape === 'diamond') return { width: "140%", height: "140%", objectFit: "cover", transform: "rotate(-45deg) scale(1.2)" };
+    return { width: "100%", height: "100%", objectFit: "cover" };
+  };
+
+  const getBorder = () => {
+    if (s.borderStyle === 'thin') return `1px solid ${c.primary}40`;
+    if (s.borderStyle === 'ornate') return `4px double ${c.primary}60`;
+    return 'none';
+  };
+
+  // ── Main Layout ──────────────────────────────────────────────────────────
+
+  return (
+    <div style={{ 
+      minHeight: "100vh", 
+      width: "100%",
+      overflowX: "hidden",
+      backgroundColor: c.bg, 
+      color: c.text, 
+      fontFamily: `'${f.body}', sans-serif`,
+      backgroundImage: inv.templateId === 'vitana' ? `url("https://www.transparenttextures.com/patterns/natural-paper.png")` : 'none',
+      backgroundAttachment: "fixed"
+    }}>
+      <style>{`
+        /* Hide scrollbar for Chrome, Safari and Opera */
+        html, body {
+          -ms-overflow-style: none !important;
+          scrollbar-width: none !important;
+        }
+        html::-webkit-scrollbar, body::-webkit-scrollbar {
+          display: none !important;
+        }
+      `}</style>
+      {(inv.specialEffect || tmpl.styles.specialEffect) && (inv.specialEffect !== 'none') && <SpecialEffects type={inv.specialEffect || tmpl.styles.specialEffect || 'none'} color={c.primary} />}
+      
+      {/* Navigation Bar */}
+      {isOpened && (
+        <nav className="nav-slide-up invite-nav" style={{ animationDelay: "1s" }}>
+          <div 
+            className="invite-nav-inner" 
+            style={{ 
+              border: `1.5px solid ${c.primary}30`,
+              background: theme === 'dark' ? 'rgba(18, 18, 18, 0.85)' : 'rgba(255, 255, 255, 0.85)',
+              backdropFilter: "blur(16px)"
+            }}
+          >
+            {[
+              { id: 'home',      icon: <Heart size={18} />,    label: 'Início',  target: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
+              { id: 'story-nav', icon: <History size={18} />,  label: 'Casal',   target: () => document.getElementById('story')?.scrollIntoView({ behavior: 'smooth' }) },
+              { id: 'event-nav', icon: <Calendar size={18} />, label: 'Evento',  target: () => document.getElementById('program')?.scrollIntoView({ behavior: 'smooth' }) },
+              { id: 'gal-nav',   icon: <ImgIcon size={18} />,  label: 'Galeria', target: () => document.getElementById('gallery')?.scrollIntoView({ behavior: 'smooth' }) },
+              { id: 'rsvp-nav',  icon: <Check size={18} />,    label: 'RSVP',    target: () => document.getElementById('rsvp')?.scrollIntoView({ behavior: 'smooth' }) }
+            ].map(item => (
+              <button 
+                key={item.id} 
+                onClick={item.target} 
+                className="invite-nav-btn" 
+                style={{ color: c.text }}
+                onMouseEnter={e => e.currentTarget.style.background = theme === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)'}
+                onMouseLeave={e => e.currentTarget.style.background = 'none'}
+              >
+                <span style={{ color: c.primary, display: "inline-flex" }}>{item.icon}</span>
+                <span className="invite-nav-label" style={{ color: c.text, opacity: 0.9 }}>{item.label}</span>
+              </button>
+            ))}
+          </div>
+        </nav>
+      )}
+      <div className="invite-theme-toggle" style={{ display: isOpened ? "flex" : "none" }}>
+        <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} style={{ 
+          width: "3rem", height: "3rem", borderRadius: "50%", background: c.card, color: c.primary, 
+          display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${c.primary}40`, 
+          cursor: "pointer", boxShadow: `0 10px 30px rgba(0,0,0,0.1)` 
+        }}>
+          {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+        </button>
+      </div>
+
+      <style>{`
+        @keyframes fade-out {
+          from { opacity: 1; transform: scale(1); }
+          to { opacity: 0; transform: scale(1.1); pointer-events: none; }
+        }
+        .fade-out { animation: fade-out 0.8s forwards; }
+
+        /* ── Global Invite Layout ── */
+        .invite-main {
+          padding: 0;
+        }
+        .invite-sections {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 0;
+          width: 100%;
+        }
+
+        /* ── Hero ── */
+        .invite-hero {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 3rem;
+          margin-bottom: 5rem;
+        }
+        /* ── Couple Photos Responsive Dimensions ── */
+        .couple-photo-img {
+          width: 280px;
+          height: 360px;
+          overflow: hidden;
+          position: relative;
+          transition: all 0.3s;
+          box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+        }
+        @media (max-width: 480px) {
+          .couple-photo-img {
+            width: 240px;
+            height: 310px;
+            max-width: 100%;
+          }
+        }
+
+        /* Shape adjustments */
+        .couple-photo-img.shape-circle {
+          width: 280px;
+          height: 280px;
+          border-radius: 50%;
+        }
+        .couple-photo-img.shape-arch {
+          border-radius: 160px 160px 0 0;
+        }
+        .couple-photo-img.shape-polaroid {
+          width: 280px;
+          height: 350px;
+          padding: 16px 16px 64px;
+          background: white;
+          border-radius: 2px;
+          box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+        }
+        .couple-photo-img.shape-diamond {
+          width: 200px;
+          height: 200px;
+          transform: rotate(45deg);
+          border-radius: 20px;
+        }
+        .couple-photo-img.shape-square {
+          width: 280px;
+          height: 280px;
+          border-radius: 1.5rem;
+        }
+        .couple-photo-img.shape-squircle {
+          width: 280px;
+          height: 280px;
+          border-radius: 6rem;
+        }
+
+        @media (max-width: 480px) {
+          .couple-photo-img.shape-circle {
+            width: 240px;
+            height: 240px;
+          }
+          .couple-photo-img.shape-arch {
+            border-radius: 120px 120px 0 0;
+          }
+          .couple-photo-img.shape-polaroid {
+            width: 240px;
+            height: 300px;
+            padding: 12px 12px 55px;
+          }
+          .couple-photo-img.shape-diamond {
+            width: 160px;
+            height: 160px;
+            border-radius: 16px;
+          }
+          .couple-photo-img.shape-square {
+            width: 240px;
+            height: 240px;
+            border-radius: 1.5rem;
+          }
+          .couple-photo-img.shape-squircle {
+            width: 240px;
+            height: 240px;
+            border-radius: 5rem;
+          }
+        }
+
+        .couple-row {
+          display: flex;
+          align-items: center;
+          gap: 1.5rem;
+        }
+        .couple-photo-item { text-align: center; }
+        .couple-photo-name {
+          font-size: 1.5rem;
+          margin-top: 1.5rem;
+        }
+        .couple-heart {
+          width: 60px; height: 60px; border-radius: 50%;
+          display: flex; align-items: center; justify-content: center;
+          flex-shrink: 0; z-index: 2;
+        }
+
+        /* ── Countdown ── */
+        .countdown-grid {
+          display: flex;
+          gap: 1.5rem;
+          text-align: center;
+          flex-wrap: wrap;
+          justify-content: center;
+        }
+        .countdown-item { min-width: 70px; }
+        .countdown-val { font-size: 2.5rem; font-weight: 800; }
+
+        /* ── Story ── */
+        .story-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 3rem;
+          align-items: center;
+          text-align: left;
+        }
+        .story-grid-single { grid-template-columns: 1fr; }
+
+        /* ── Gallery: Masonry ── */
+        .masonry-gallery { column-count: 3; column-gap: 1.5rem; }
+
+        /* ── Gallery: Carousel ── */
+        .carousel-track {
+          display: flex;
+          gap: 1.5rem;
+          overflow-x: auto;
+          padding: 1rem;
+          scroll-snap-type: x mandatory;
+          scrollbar-width: none;
+        }
+        .carousel-card {
+          flex: 0 0 300px;
+          aspect-ratio: 3/4;
+          border-radius: 1.5rem;
+          overflow: hidden;
+          scroll-snap-align: center;
+          cursor: zoom-in;
+          box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        /* ── Gallery: Polaroid ── */
+        .polaroid-grid {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 2rem;
+          padding: 2rem 0;
+        }
+        .polaroid-card {
+          width: 240px;
+          height: 300px;
+          padding: 1rem;
+          background: white;
+          box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+          cursor: zoom-in;
+          transition: transform 0.3s;
+        }
+
+        /* ── RSVP ── */
+        .rsvp-card {
+          background: var(--rsvp-bg);
+          border-radius: 3rem;
+          padding: 4rem;
+          text-align: center;
+          max-width: 500px;
+          width: 100%;
+          box-sizing: border-box;
+        }
+
+        /* ── Floating Nav ── */
+        .invite-nav {
+          position: fixed;
+          bottom: 1.5rem;
+          left: 50%;
+          transform: translateX(-50%);
+          z-index: 100;
+          width: 95%;
+          max-width: 460px;
+          animation-delay: 1s;
+        }
+        .invite-nav-inner {
+          display: flex;
+          justify-content: space-around;
+          align-items: center;
+          padding: 0.75rem 0.5rem;
+          border-radius: 1.5rem;
+          box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+          backdrop-filter: blur(16px);
+          -webkit-backdrop-filter: blur(16px);
+        }
+        .invite-nav-btn {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 0.25rem;
+          background: none;
+          border: none;
+          cursor: pointer;
+          padding: 0.3rem 0.75rem;
+          border-radius: 0.75rem;
+          transition: background 0.2s;
+          touch-action: manipulation;
+          -webkit-tap-highlight-color: transparent;
+        }
+        .invite-nav-btn:hover { background: rgba(0,0,0,0.06); }
+        .invite-nav-label {
+          font-size: 0.6rem;
+          font-weight: 800;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+        }
+
+        /* ── Theme toggle ── */
+        .invite-theme-toggle {
+          position: fixed;
+          top: 1.5rem;
+          right: 1.5rem;
+          z-index: 1000;
+        }
+
+        @media (max-width: 480px) {
+          .invite-nav {
+            bottom: 1.25rem;
+            width: 90%;
+            max-width: 380px;
+          }
+          .invite-nav-inner {
+            border-radius: 999px;
+            padding: 0.5rem 0.35rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+          }
+          .invite-nav-btn {
+            padding: 0.35rem 0.45rem;
+            gap: 0.15rem;
+            border-radius: 999px;
+          }
+          .invite-nav-btn svg {
+            width: 16px !important;
+            height: 16px !important;
+          }
+          .invite-nav-label { 
+            font-size: 0.52rem; 
+            font-weight: 700;
+            letter-spacing: 0.02em;
+          }
+          .invite-theme-toggle {
+            top: 1rem;
+            right: 1rem;
+          }
+        }
+
+        @media (min-width: 481px) and (max-width: 768px) {
+          .invite-nav {
+            bottom: 1rem;
+            max-width: 420px;
+          }
+          .invite-nav-btn { padding: 0.25rem 0.6rem; }
+        }
+        .splash-title { font-size: 3.5rem; }
+
+        /* ── Section Title ── */
+        .section-title { margin-bottom: 3rem; }
+
+        /* ═══════════════════════════════════════
+           MOBILE: ≤ 480px (phones)
+        ═══════════════════════════════════════ */
+        @media (max-width: 480px) {
+          .invite-main { padding: 0 !important; }
+          .invite-sections { gap: 0 !important; }
+
+          .splash-title { font-size: 2rem !important; }
+
+          .couple-row {
+            flex-direction: column;
+            gap: 1rem;
+          }
+          .couple-heart { margin: 0; }
+          .couple-photo-name { font-size: 1.2rem; }
+
+          .countdown-grid { gap: 1rem; }
+          .countdown-val { font-size: 1.8rem; }
+          .countdown-item { min-width: 60px; }
+
+          .story-grid { grid-template-columns: 1fr !important; gap: 2rem !important; }
+          .story-grid .story-img { height: 260px !important; }
+
+          .masonry-gallery { column-count: 1 !important; }
+
+          .carousel-card { flex: 0 0 80vw; }
+
+          .polaroid-card { width: 160px; height: 210px; }
+          .polaroid-grid { gap: 1.25rem; }
+
+          .rsvp-card { padding: 2rem 1.25rem; border-radius: 2rem; }
+        }
+
+        /* ═══════════════════════════════════════
+           TABLET: 481px – 768px
+        ═══════════════════════════════════════ */
+        @media (min-width: 481px) and (max-width: 768px) {
+          .invite-main { padding: 0 !important; }
+          .invite-sections { gap: 0 !important; }
+
+          .splash-title { font-size: 2.5rem !important; }
+
+          .couple-row { gap: 1.5rem; }
+          .couple-photo-name { font-size: 1.3rem; }
+
+          .story-grid { grid-template-columns: 1fr !important; gap: 2.5rem !important; }
+          .masonry-gallery { column-count: 2 !important; }
+
+          .carousel-card { flex: 0 0 260px; }
+
+          .polaroid-card { width: 190px; height: 250px; }
+
+          .rsvp-card { padding: 2.5rem 1.5rem; }
+        }
+
+        /* ═══════════════════════════════════════
+           DESKTOP: ≥ 769px — ensure nothing shrinks awkwardly
+        ═══════════════════════════════════════ */
+        @media (min-width: 769px) {
+          .masonry-gallery { column-count: 3; }
+          .carousel-card { flex: 0 0 300px; }
+          .polaroid-card { width: 240px; height: 300px; }
+        }
+      `}</style>
+
+      {/* Splash Screen (Conditional Overlay) */}
+      {!isOpened && inv.showSplash !== false && (
+        <div style={{ height: "100dvh", minHeight: "100%", width: "100%", background: c.bg, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "fixed", inset: 0, zIndex: 99999, transition: "all 0.8s" }} className={isClosing ? "fade-out" : ""}>
+          {inv.splashImage ? (
+            <>
+              <img src={inv.splashImage} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.7))" }} />
+            </>
+          ) : (
+            <div style={{ position: "absolute", inset: 0, opacity: 0.1, backgroundImage: `radial-gradient(${c.primary} 1px, transparent 1px)`, backgroundSize: "40px 40px" }} />
+          )}
+          
+          <div style={{ textAlign: "center", zIndex: 1, padding: "2rem" }}>
+            <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "1.2rem", color: inv.splashImage ? "white" : c.primary, marginBottom: "1rem", letterSpacing: "0.2em", textTransform: "uppercase" }}>{inv.splashIntro || "Convite de Casamento"}</div>
+            <div style={{ width: 100, height: 100, borderRadius: "50%", background: `linear-gradient(135deg, ${c.primary}, ${c.secondary})`, margin: "0 auto 2rem", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: `0 20px 40px rgba(0,0,0,0.3)` }}>
+              <Heart fill="white" color="white" size={40} className="anim-float" />
+            </div>
+            <h1 className="splash-title" style={{ 
+              fontFamily: `'${f.heading}', serif`, 
+              fontSize: "3.5rem", 
+              color: "white", 
+              marginBottom: "2rem", 
+              textShadow: "0 2px 20px rgba(0,0,0,0.5)", 
+              fontWeight: 700,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: "0.2rem",
+              lineHeight: 1.15
+            }}>
+              <span>{inv.brideName}</span>
+              <span style={{ fontSize: "0.75em", opacity: 0.9, fontFamily: "sans-serif", fontWeight: 300 }}>&</span>
+              <span>{inv.groomName}</span>
+            </h1>
+            <button onClick={() => { 
+                setIsClosing(true); 
+                setTimeout(() => setIsOpened(true), 800);
+              }} 
+              style={{ padding: "1.2rem 3.5rem", borderRadius: "999px", background: c.primary, color: "white", border: "none", fontWeight: 700, cursor: "pointer", fontSize: "1.1rem", boxShadow: `0 10px 30px ${c.primary}40`, touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
+              {inv.splashButton || "Abrir Convite"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Main Content */}
+      <div className="anim-up" style={{ display: isOpened ? "block" : "none", opacity: isOpened ? 1 : 0, transition: "opacity 0.5s" }}>
+        {/* Back button - Only show for owners (no guestId) */}
+        {!guestId && (
+          <div style={{ position: "fixed", top: "1.5rem", left: "1.5rem", zIndex: 50 }}>
+            <Link href="/dashboard" style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", padding: "0.6rem 1.2rem", borderRadius: "999px", background: "rgba(0,0,0,0.3)", backdropFilter: "blur(10px)", border: `1px solid ${c.primary}40`, color: c.text, textDecoration: "none", fontSize: "0.9rem", fontWeight: 600, touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
+              <ArrowLeft size={15} /> Início
+            </Link>
+          </div>
+        )}
+
+        <div style={{ position: "fixed", top: 0, left: "50%", transform: "translateX(-50%)", width: 600, height: 600, background: `radial-gradient(circle, ${c.primary}15, transparent 70%)`, borderRadius: "50%", pointerEvents: "none", zIndex: 0 }} />
+
+        <main className="invite-main" style={{ 
+          position: "relative", 
+          zIndex: 1, 
+          maxWidth: s.layout === 'magazine' ? '1280px' : '1000px', 
+          margin: "0 auto",
+        }}>
+        
+        {/* Welcome Header */}
+        <div style={{ 
+          minHeight: hasParentsDisplay ? "100dvh" : "auto", 
+          display: "flex", 
+          flexDirection: "column", 
+          justifyContent: hasParentsDisplay ? "space-between" : "center", 
+          alignItems: "center", 
+          padding: hasParentsDisplay ? "4rem 1.5rem 6rem" : "3rem 1.5rem 1rem", 
+          boxSizing: "border-box",
+          position: "relative",
+          width: "100%",
+          textAlign: "center"
+        }}>
+          {guest && (
+            <div style={{ display: "inline-block", padding: "0.5rem 1.5rem", borderRadius: "999px", background: `${c.primary}15`, border: `1px solid ${c.primary}30`, color: c.primary, fontWeight: 700, fontSize: "0.9rem" }}>
+              Olá, {guest.name}!
+            </div>
+          )}
+          
+          <div style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            width: "100%",
+            margin: hasParentsDisplay ? "auto 0" : "0"
+          }}>
+            {hasParentsDisplay && (
+              <div style={{ marginBottom: "3rem", display: "flex", flexDirection: "column", alignItems: "center", gap: "0.75rem", opacity: 0.95, width: "100%" }}>
+                <p style={{ fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.15em", color: c.primary, margin: "0 0 0.5rem 0", fontWeight: 700 }}>
+                  {inv.parentsText || "Com a bênção de Deus"}
+                </p>
+                <div style={{ 
+                  display: "grid", 
+                  gridTemplateColumns: hasBrideParents && hasGroomParents ? "1fr 1fr" : "1fr", 
+                  gap: "1.5rem", 
+                  width: "100%", 
+                  maxWidth: "600px", 
+                  margin: "0 auto", 
+                  color: c.text, 
+                  fontWeight: 600 
+                }}>
+                  {hasBrideParents && (
+                    <div style={{ textAlign: "center" }}>
+                      <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "clamp(0.9rem, 3.5vw, 1.25rem)", fontWeight: 600, display: "flex", flexDirection: "column", gap: "0.25rem", lineHeight: 1.3 }}>
+                        {inv.brideMother && <div>{renderParentName(inv.brideMother, c)}</div>}
+                        {inv.brideFather && <div>{renderParentName(inv.brideFather, c)}</div>}
+                        {!inv.brideMother && !inv.brideFather && inv.brideParents && <div>{renderParentName(inv.brideParents, c)}</div>}
+                      </div>
+                    </div>
+                  )}
+                  {hasGroomParents && (
+                    <div style={{ textAlign: "center" }}>
+                      <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "clamp(0.9rem, 3.5vw, 1.25rem)", fontWeight: 600, display: "flex", flexDirection: "column", gap: "0.25rem", lineHeight: 1.3 }}>
+                        {inv.groomMother && <div>{renderParentName(inv.groomMother, c)}</div>}
+                        {inv.groomFather && <div>{renderParentName(inv.groomFather, c)}</div>}
+                        {!inv.groomMother && !inv.groomFather && inv.groomParents && <div>{renderParentName(inv.groomParents, c)}</div>}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {inv.welcomeText && inv.welcomeText.trim() !== "" && (
+              <p style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.4em", color: c.muted, marginBottom: "2rem" }}>{inv.welcomeText}</p>
+            )}
+            {inv.eventTitle && inv.eventTitle.trim() !== "" && (
+              <>
+                <h1 style={{ fontFamily: `'Alex Brush', 'Great Vibes', cursive`, fontSize: "clamp(3.8rem, 11vw, 6.5rem)", fontWeight: 400, lineHeight: 1.1, margin: "0.5rem 0 1rem", color: c.primary }}>{inv.eventTitle}</h1>
+                {hasParentsDisplay && (
+                  <p style={{ fontSize: "1.1rem", fontWeight: 600, fontStyle: "italic", color: c.muted, marginTop: "0.5rem", letterSpacing: "0.1em" }}>dos seus filhos</p>
+                )}
+              </>
+            )}
+          </div>
+
+          {hasParentsDisplay && (
+            <div style={{ position: "absolute", bottom: "2.5rem", left: "50%", transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: "0.25rem", opacity: 0.6 }}>
+              <span style={{ fontSize: "0.65rem", textTransform: "uppercase", letterSpacing: "0.15em", color: c.muted, fontWeight: 700 }}>Rolar para baixo</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginTop: "0.25rem", color: c.primary, animation: "float 2s infinite" }}><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </div>
+          )}
+        </div>
+
+        {/* Hero Section */}
+        <div className="invite-hero" style={{ 
+          minHeight: "100dvh", 
+          display: "flex", 
+          flexDirection: "column", 
+          justifyContent: "center", 
+          alignItems: "center", 
+          padding: "4rem 1.5rem 6rem", 
+          boxSizing: "border-box",
+          position: "relative",
+          width: "100%",
+          margin: 0
+        }}>
+          {/* Couple Photos */}
+          <div className="couple-row" style={{ gap: s.photoShape === 'diamond' ? '3rem' : '1.5rem' }}>
+            <div className="couple-photo-item">
+              <div 
+                className={getPhotoStyleClass()} 
+                style={{ ...getPhotoStyle(), border: getBorder(), boxShadow: s.photoShape === 'polaroid' ? 'none' : undefined }}
+              >
+                <img src={inv.brideImage} style={getImgStyle() as any} alt="" />
+              </div>
+              <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>{inv.brideName}</div>
+            </div>
+            
+            <div className="couple-heart" style={{ background: c.bg, border: `1px solid ${c.primary}40` }}>
+              <Heart fill={c.primary} color={c.primary} size={24} className="anim-float" />
+            </div>
+
+            <div className="couple-photo-item">
+              <div 
+                className={getPhotoStyleClass()} 
+                style={{ ...getPhotoStyle(), border: getBorder(), boxShadow: s.photoShape === 'polaroid' ? 'none' : undefined }}
+              >
+                <img src={inv.groomImage} style={getImgStyle() as any} alt="" />
+              </div>
+              <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>{inv.groomName}</div>
+            </div>
+          </div>
+
+          {/* Intro Text */}
+          <div style={{ maxWidth: 450, textAlign: "center" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "1rem", color: c.muted, fontSize: "1.1rem" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", justifyContent: "center" }}>
+                <Calendar size={20} color={c.primary} /> <span>{formatDate(inv.eventDate || "")}</span>
+              </div>
+              {inv.location && (
+                <div 
+                  onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(inv.location!)}`, '_blank')}
+                  style={{ display: "flex", alignItems: "center", gap: "0.5rem", justifyContent: "center", color: c.muted, cursor: "pointer", transition: "color 0.2s" }}
+                  onMouseEnter={e => e.currentTarget.style.color = c.primary}
+                  onMouseLeave={e => e.currentTarget.style.color = c.muted}
+                >
+                  <MapPin size={18} color={c.primary} /> <span style={{ textDecoration: "underline", textDecorationStyle: "dotted", textUnderlineOffset: "4px" }}>{inv.location}</span>
+                </div>
+              )}
+              <p style={{ lineHeight: 1.8, fontStyle: "italic" }}>&ldquo;{inv.message || "A nossa jornada juntos está prestes a começar um novo capítulo, e a vossa presença tornará este momento inesquecível."}&rdquo;</p>
+            </div>
+          </div>
+
+          <div style={{ position: "absolute", bottom: "2.5rem", left: "50%", transform: "translateX(-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: "0.25rem", opacity: 0.6 }}>
+            <span style={{ fontSize: "0.65rem", textTransform: "uppercase", letterSpacing: "0.15em", color: c.muted, fontWeight: 700 }}>Ver Detalhes</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginTop: "0.25rem", color: c.primary, animation: "float 2s infinite" }}><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </div>
+        </div>
+
+        {/* Dynamic Sections */}
+        <div className="invite-sections">
+          
+
+
+          {inv.showStory && (
+            <section id="story" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", maxWidth: 800, textAlign: "center", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+              {inv.storyTitle && inv.storyTitle.trim() !== "" && (
+                <SectionTitle title={inv.storyTitle} colors={c} fonts={f} />
+              )}
+              <div className={`story-grid${inv.storyImage ? '' : ' story-grid-single'}`}>
+                {inv.storyImage && (
+                  <div className="story-img" style={{ height: 400, borderRadius: "2rem", overflow: "hidden", boxShadow: "0 30px 60px rgba(0,0,0,0.15)" }}>
+                    <img src={inv.storyImage} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt="" />
+                  </div>
+                )}
+                <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem", textAlign: "left" }}>
+                  {inv.storyContent?.split('\n').filter(Boolean).map((para, i, arr) => {
+                    const isFirst = i === 0;
+                    const isLast = i === arr.length - 1;
+                    return (
+                      <p key={i} style={{ 
+                        fontFamily: `'${f.heading}', Georgia, serif`, 
+                        fontSize: "clamp(1.05rem, 2.8vw, 1.25rem)", 
+                        lineHeight: 1.85, 
+                        color: c.text, 
+                        opacity: 0.88,
+                        margin: 0, 
+                        fontStyle: "italic",
+                        letterSpacing: "0.02em"
+                      }}>
+                        {isFirst && `“`}{para}{isLast && `”`}
+                      </p>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+          )}
+
+          {inv.showProgram && inv.programItems?.length > 0 && (
+            <section id="program" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", maxWidth: 800, padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+              {inv.programTitle && inv.programTitle.trim() !== "" && (
+                <SectionTitle title={inv.programTitle} colors={c} fonts={f} />
+              )}
+              <div style={{ 
+                display: "flex", 
+                flexDirection: "column", 
+                gap: "3rem",
+                textAlign: inv.programAlignment || 'center',
+                alignItems: (inv.programAlignment === 'left' ? 'flex-start' : inv.programAlignment === 'right' ? 'flex-end' : 'center'),
+                width: "100%"
+              }}>
+                {inv.programItems?.map((item) => (
+                  <div key={item.id} style={{ display: "flex", flexDirection: "column", alignItems: (inv.programAlignment === 'left' ? 'flex-start' : inv.programAlignment === 'right' ? 'flex-end' : 'center'), gap: "0.25rem" }}>
+                    {item.location && (
+                      <div style={{ fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.15em", color: c.primary, fontWeight: 700, marginBottom: "0.2rem" }}>
+                        {item.location}
+                      </div>
+                    )}
+                    <h3 style={{ fontFamily: `'${f.heading}', serif`, fontSize: "1.6rem", fontWeight: 600, color: c.text, margin: 0, lineHeight: 1.2 }}>
+                      {item.title}
+                    </h3>
+                    <div style={{ 
+                      fontSize: "0.95rem", 
+                      fontWeight: 500, 
+                      color: c.muted, 
+                      marginBottom: "0.75rem", 
+                      display: "flex", 
+                      alignItems: "center", 
+                      justifyContent: (inv.programAlignment === 'left' ? 'flex-start' : inv.programAlignment === 'right' ? 'flex-end' : 'center'), 
+                      gap: "0.4rem",
+                      marginTop: "0.2rem"
+                    }}>
+                      <Clock size={14} style={{ opacity: 0.8 }} />
+                      <span>{item.time}</span>
+                    </div>
+                    {(item.map || item.location) && (
+                      <a 
+                        href={item.map || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location)}`}
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        style={{ 
+                          display: "inline-flex", 
+                          alignItems: "center", 
+                          gap: "0.4rem", 
+                          fontSize: "0.8rem",
+                          color: c.primary,
+                          textDecoration: "none",
+                          fontWeight: 700,
+                          padding: "0.35rem 0.9rem",
+                          borderRadius: "999px",
+                          background: `${c.primary}10`,
+                          border: `1px solid ${c.primary}20`,
+                          cursor: "pointer",
+                          transition: "all 0.2s"
+                        }}
+                        onMouseEnter={e => {
+                          e.currentTarget.style.background = `${c.primary}20`;
+                          e.currentTarget.style.borderColor = c.primary;
+                        }}
+                        onMouseLeave={e => {
+                          e.currentTarget.style.background = `${c.primary}10`;
+                          e.currentTarget.style.borderColor = `${c.primary}20`;
+                        }}
+                      >
+                        <span>Ver no Mapa</span>
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {inv.showGallery && inv.galleryImages?.length > 0 && (
+            <section id="gallery" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+              {inv.galleryTitle && inv.galleryTitle.trim() !== "" && (
+                <SectionTitle title={inv.galleryTitle} colors={c} fonts={f} />
+              )}
+              
+              {/* Layout Switcher */}
+              {(!inv.galleryLayout || inv.galleryLayout === 'grid') && (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "1.5rem", width: "100%" }}>
+                  {inv.galleryImages.map((img, i) => (
+                    <div 
+                      key={i} 
+                      onClick={() => setSelectedImg(i)}
+                      style={{ aspectRatio: "1", borderRadius: "1.5rem", overflow: "hidden", border: `1px solid ${c.primary}10`, cursor: "zoom-in", transition: "transform 0.3s" }}
+                      onMouseEnter={e => e.currentTarget.style.transform = "scale(1.02)"}
+                      onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}
+                    >
+                      <img src={img} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt="" />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {inv.galleryLayout === 'carousel' && (
+                <div style={{ position: "relative", width: "100%", padding: "1rem 0" }}>
+                  <div className="carousel-track no-scrollbar">
+                    {inv.galleryImages.map((img, i) => (
+                      <div 
+                        key={i}
+                        onClick={() => setSelectedImg(i)}
+                        className="carousel-card"
+                      >
+                        <img src={img} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt="" />
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ textAlign: "center", marginTop: "1rem", color: c.muted, fontSize: "0.8rem", fontStyle: "italic" }}>
+                    ← Deslize para ver mais →
+                  </div>
+                </div>
+              )}
+
+              {inv.galleryLayout === 'masonry' && (
+                <div style={{ columnCount: 3, columnGap: "1.5rem", width: "100%" }} className="masonry-gallery">
+                  {inv.galleryImages.map((img, i) => (
+                    <div 
+                      key={i} 
+                      onClick={() => setSelectedImg(i)}
+                      style={{ 
+                        marginBottom: "1.5rem", 
+                        breakInside: "avoid", 
+                        borderRadius: "1.5rem", 
+                        overflow: "hidden", 
+                        cursor: "zoom-in",
+                        boxShadow: "0 10px 30px rgba(0,0,0,0.05)"
+                      }}
+                    >
+                      <img src={img} style={{ width: "100%", display: "block" }} alt="" />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {inv.galleryLayout === 'stacked' && (
+                <div className="polaroid-grid">
+                  {inv.galleryImages.map((img, i) => (
+                    <div 
+                      key={i} 
+                      onClick={() => setSelectedImg(i)}
+                      className="polaroid-card"
+                      style={{ transform: `rotate(${i % 2 === 0 ? -3 : 3}deg)` }}
+                      onMouseEnter={e => {
+                        e.currentTarget.style.transform = "scale(1.08) rotate(0deg)";
+                        e.currentTarget.style.zIndex = "10";
+                      }}
+                      onMouseLeave={e => {
+                        e.currentTarget.style.transform = `rotate(${i % 2 === 0 ? -3 : 3}deg)`;
+                        e.currentTarget.style.zIndex = "1";
+                      }}
+                    >
+                      <div style={{ width: "100%", height: "85%", overflow: "hidden", marginBottom: "0.5rem" }}>
+                        <img src={img} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt="" />
+                      </div>
+                      <div style={{ fontSize: "0.7rem", color: "#666", textAlign: "center", fontFamily: "var(--serif)" }}>Momentos Especiais</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {inv.showVideo && (inv.videoUrl || inv.coupleVideoUrl) && (
+            <section style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", maxWidth: 800, padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+              <SectionTitle title="Vídeo do Casal" colors={c} fonts={f} />
+              <div className="glass" style={{ padding: "1rem", borderRadius: "2rem", overflow: "hidden", background: c.card, border: `1px solid ${c.primary}15`, width: "100%" }}>
+                <div style={{ position: "relative", width: "100%", aspectRatio: "16/9", borderRadius: "1.25rem", overflow: "hidden", background: "black" }}>
+                  {inv.coupleVideoUrl ? (
+                    <video 
+                      src={inv.coupleVideoUrl} 
+                      controls 
+                      playsInline
+                      className="anim-scale"
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }} 
+                      poster={inv.splashImage}
+                    />
+                  ) : inv.videoUrl && (inv.videoUrl.includes("youtube.com") || inv.videoUrl.includes("youtu.be")) ? (
+                    <iframe 
+                      src={`https://www.youtube.com/embed/${inv.videoUrl.split('v=')[1]?.split('&')[0] || inv.videoUrl.split('/').pop()}`}
+                      title="Wedding Video"
+                      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: "none" }}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  ) : inv.videoUrl && inv.videoUrl.includes("vimeo.com") ? (
+                    <iframe 
+                      src={`https://player.vimeo.com/video/${inv.videoUrl.split('/').pop()}`}
+                      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: "none" }}
+                      allow="autoplay; fullscreen; picture-in-picture"
+                      allowFullScreen
+                    />
+                  ) : inv.videoUrl ? (
+                    <video 
+                      src={inv.videoUrl} 
+                      controls 
+                      playsInline
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }} 
+                    />
+                  ) : (
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: "white" }}>
+                      O vídeo está a ser processado...
+                    </div>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
+
+          <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+            {inv.showCountdown && inv.eventDate && (
+              <div style={{ marginBottom: "2.5rem", width: "100%", display: "flex", justifyContent: "center" }}>
+                <Countdown date={inv.eventDate} colors={c} fonts={f} />
+              </div>
+            )}
+            <div id="rsvp" className="rsvp-card" style={{ background: c.card, border: `1px solid ${c.primary}15`, boxShadow: "0 40px 100px rgba(0,0,0,0.05)", width: "100%" }}>
+               {inv.rsvpTitle && inv.rsvpTitle.trim() !== "" && (
+                 <SectionTitle title={inv.rsvpTitle} colors={c} fonts={f} compact />
+               )}
+               {isRsvpDeadlinePassed() && !rsvpDone ? (
+                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1rem", padding: "2rem" }}>
+                   <Clock size={40} style={{ color: c.muted, opacity: 0.8, marginBottom: "0.5rem" }} />
+                   <div style={{ fontSize: "1.25rem", fontWeight: 700, color: c.muted, fontFamily: `'${f.heading}', serif` }}>Confirmações Encerradas</div>
+                   <p style={{ color: c.muted, lineHeight: 1.6, textAlign: "center", fontSize: "0.95rem" }}>
+                     O prazo limite para confirmação de presença ({getRsvpDeadlineText()}) já passou. Agradecemos o vosso carinho e compreensão!
+                   </p>
+                 </div>
+               ) : rsvpDone ? (
+                 <div style={{ padding: "2rem" }}>
+                   {rsvpStatus === 'CONFIRMED' ? (
+                     <>
+                       <div style={{ fontSize: "1.4rem", fontWeight: 700, color: c.primary, marginBottom: "0.5rem" }}>Presença Confirmada! 🎉</div>
+                       <p style={{ color: c.text, opacity: 0.9, fontSize: "1.05rem", marginBottom: "1.5rem" }}>Obrigado pelo seu feedback. A vossa presença é o nosso melhor presente!</p>
+                       
+                       <div style={{ borderTop: `1px solid ${c.primary}20`, paddingTop: "1.5rem", marginTop: "1.5rem" }}>
+                         <p style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.2em", color: c.muted, marginBottom: "1.2rem" }}>Adicionar ao Calendário</p>
+                         
+                         <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", maxWidth: 280, margin: "0 auto" }}>
+                           <a 
+                             href={getGoogleUrl()} 
+                             target="_blank" 
+                             rel="noopener noreferrer"
+                             style={{
+                               display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem",
+                               padding: "0.8rem 1.2rem", borderRadius: "999px", background: `${c.primary}10`,
+                               border: `1px solid ${c.primary}25`, color: c.text, fontWeight: 600, fontSize: "0.9rem",
+                               textDecoration: "none", transition: "all 0.2s"
+                             }}
+                             onMouseEnter={e => {
+                               e.currentTarget.style.background = c.primary;
+                               e.currentTarget.style.color = '#FFFFFF';
+                             }}
+                             onMouseLeave={e => {
+                               e.currentTarget.style.background = `${c.primary}10`;
+                               e.currentTarget.style.color = c.text;
+                             }}
+                           >
+                             Google / Gmail
+                           </a>
+                           <a 
+                             href={getIcsUrl()} 
+                             download={`casamento-${inv.brideName}-${inv.groomName}.ics`}
+                             style={{
+                               display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem",
+                               padding: "0.8rem 1.2rem", borderRadius: "999px", background: `${c.primary}10`,
+                               border: `1px solid ${c.primary}25`, color: c.text, fontWeight: 600, fontSize: "0.9rem",
+                               textDecoration: "none", transition: "all 0.2s"
+                             }}
+                             onMouseEnter={e => {
+                               e.currentTarget.style.background = c.primary;
+                               e.currentTarget.style.color = '#FFFFFF';
+                             }}
+                             onMouseLeave={e => {
+                               e.currentTarget.style.background = `${c.primary}10`;
+                               e.currentTarget.style.color = c.text;
+                             }}
+                           >
+                             Apple Calendar / iCal
+                           </a>
+                           <a 
+                             href={getOutlookUrl()} 
+                             target="_blank" 
+                             rel="noopener noreferrer"
+                             style={{
+                               display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem",
+                               padding: "0.8rem 1.2rem", borderRadius: "999px", background: `${c.primary}10`,
+                               border: `1px solid ${c.primary}25`, color: c.text, fontWeight: 600, fontSize: "0.9rem",
+                               textDecoration: "none", transition: "all 0.2s"
+                             }}
+                             onMouseEnter={e => {
+                               e.currentTarget.style.background = c.primary;
+                               e.currentTarget.style.color = '#FFFFFF';
+                             }}
+                             onMouseLeave={e => {
+                               e.currentTarget.style.background = `${c.primary}10`;
+                               e.currentTarget.style.color = c.text;
+                             }}
+                           >
+                             Outlook Web
+                           </a>
+                         </div>
+                       </div>
+                     </>
+                   ) : (
+                     <>
+                       <div style={{ fontSize: "1.2rem", fontWeight: 700, color: c.muted, marginBottom: "0.5rem" }}>Obrigado pelo seu feedback!</div>
+                       <p style={{ color: c.muted, marginTop: "1rem" }}>Lamentamos que não possa comparecer. Agradecemos por nos informar!</p>
+                     </>
+                   )}
+
+                   {isRsvpDeadlinePassed() ? (
+                     <p style={{ fontSize: "0.85rem", color: c.muted, fontStyle: "italic", marginTop: "2rem", textAlign: "center", opacity: 0.8 }}>
+                       * O prazo limite para alterações ({getRsvpDeadlineText()}) já passou.
+                     </p>
+                   ) : (
+                     <div style={{ display: "flex", justifyContent: "center", marginTop: "2rem" }}>
+                       <button 
+                         onClick={() => setRsvpDone(false)} 
+                         style={{
+                           padding: "0.7rem 1.5rem", borderRadius: "999px",
+                           background: "transparent", border: `1px solid ${c.primary}40`,
+                           color: c.text, fontWeight: 600, fontSize: "0.85rem", cursor: "pointer",
+                           transition: "all 0.2s"
+                         }}
+                         onMouseEnter={e => {
+                           e.currentTarget.style.borderColor = c.primary;
+                           e.currentTarget.style.color = c.primary;
+                         }}
+                         onMouseLeave={e => {
+                           e.currentTarget.style.borderColor = `${c.primary}40`;
+                           e.currentTarget.style.color = c.text;
+                         }}
+                       >
+                         Alterar Confirmação
+                       </button>
+                     </div>
+                   )}
+                 </div>
+               ) : (
+                 <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+                   <p style={{ color: c.muted, lineHeight: 1.6 }}>
+                     Por favor, confirme a sua presença {getRsvpDeadlineText() ? `até o dia ${getRsvpDeadlineText()}` : "o mais breve possível"}.
+                   </p>
+                   <button onClick={() => handleRSVP('CONFIRMED')} style={{ padding: "1.2rem", borderRadius: "999px", background: c.primary, color: "white", border: "none", fontWeight: 700, cursor: "pointer", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>Confirmar Presença</button>
+                   <button onClick={() => handleRSVP('DECLINED')} style={{ padding: "1.2rem", borderRadius: "999px", background: "transparent", color: c.text, border: `1px solid ${c.primary}40`, fontWeight: 700, cursor: "pointer", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>Não poderei ir</button>
+                 </div>
+               )}
+            </div>
+          </div>
+
+          {inv.showGuestbook && (
+            <div id="messages" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+              <Guestbook invitationId={id} colors={c} fonts={f} predefinedAuthor={guest?.name} title={inv.messagesTitle || "Felicitações"} />
+            </div>
+          )}
+
+          {inv.showSeating && (
+            <div id="seating" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+              <SeatingChart invitationId={id} colors={c} fonts={f} revealDate={inv.seatingRevealDate} guest={guest} title={inv.seatingTitle || "Mapa de Mesas"} />
+            </div>
+          )}
+
+          {inv.showRegistry && (
+            <div id="registry" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+              <Registry inv={inv} colors={c} fonts={f} title={inv.registryTitle || "Lista de Presentes"} />
+            </div>
+          )}
+
+        </div>
+
+        <footer style={{ marginTop: "8rem", textAlign: "center", color: c.muted, fontSize: "0.85rem" }}>
+          <div style={{ marginBottom: "1rem" }}><Heart size={20} color={c.primary} fill={c.primary} style={{ opacity: 0.3 }} /></div>
+          <div>© {new Date().getFullYear()} Vitana.rsvp • Feito com amor</div>
+        </footer>
+      </main>
+      </div>
+
+      {/* Background Music Player */}
+      {inv.musicUrl && <MusicPlayer url={inv.musicUrl} color={c.primary} forcePlay={isOpened} />}
+
+      {/* Lightbox Modal */}
+      {selectedImg !== null && (
+        <div style={{ 
+          position: "fixed", inset: 0, zIndex: 10000, background: "rgba(0,0,0,0.95)", backdropFilter: "blur(10px)",
+          display: "flex", alignItems: "center", justifyContent: "center", padding: "2rem",
+          animation: "fade-in 0.3s ease-out"
+        }} onClick={() => setSelectedImg(null)}>
+          
+          {/* Close button */}
+          <button 
+            onClick={() => setSelectedImg(null)}
+            style={{ 
+              position: "absolute", top: "1rem", right: "1rem", 
+              background: "rgba(255,255,255,0.1)", border: "none", color: "white", 
+              cursor: "pointer", padding: 0, width: "3.5rem", height: "3.5rem",
+              borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
+              zIndex: 10001, touchAction: "manipulation", WebkitTapHighlightColor: "transparent"
+            }}
+          >
+            <X size={28} />
+          </button>
+
+          {/* Navigation */}
+          <div style={{ position: "absolute", inset: 0, pointerEvents: "none", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 1rem" }}>
+            <button 
+              onClick={(e) => { e.stopPropagation(); setSelectedImg(prev => prev! > 0 ? prev! - 1 : inv.galleryImages.length - 1); }}
+              style={{ 
+                pointerEvents: "auto", background: "rgba(255,255,255,0.15)", border: "none", color: "white", 
+                width: "4rem", height: "4rem", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", 
+                cursor: "pointer", touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
+                backdropFilter: "blur(4px)"
+              }}
+            >
+              <ArrowLeft size={24} />
+            </button>
+            <button 
+              onClick={(e) => { e.stopPropagation(); setSelectedImg(prev => prev! < inv.galleryImages.length - 1 ? prev! + 1 : 0); }}
+              style={{ 
+                pointerEvents: "auto", background: "rgba(255,255,255,0.15)", border: "none", color: "white", 
+                width: "4rem", height: "4rem", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", 
+                cursor: "pointer", touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
+                backdropFilter: "blur(4px)"
+              }}
+            >
+              <ChevronRight size={24} />
+            </button>
+          </div>
+
+          <div style={{ maxWidth: "90vw", maxHeight: "90vh", position: "relative" }} onClick={e => e.stopPropagation()}>
+            <img 
+              src={inv.galleryImages[selectedImg]} 
+              style={{ width: "100%", height: "100%", objectFit: "contain", borderRadius: "1rem", boxShadow: "0 30px 60px rgba(0,0,0,0.5)" }} 
+              alt="" 
+            />
+            <div style={{ position: "absolute", bottom: "-3rem", left: 0, right: 0, textAlign: "center", color: "white", fontSize: "0.9rem", opacity: 0.7 }}>
+              {selectedImg + 1} / {inv.galleryImages.length}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Countdown({ date, colors, fonts }: { date: string, colors: any, fonts: any }) {
+  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, mins: 0, secs: 0 });
+  useEffect(() => {
+    const target = new Date(date).getTime();
+    const interval = setInterval(() => {
+      const now = new Date().getTime();
+      const diff = target - now;
+      if (diff <= 0) { clearInterval(interval); return; }
+      setTimeLeft({
+        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+        hours: Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
+        mins: Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)),
+        secs: Math.floor((diff % (1000 * 60)) / 1000)
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [date]);
+  return (
+    <div className="countdown-grid">
+      {[
+        { label: "Dias", val: timeLeft.days },
+        { label: "Horas", val: timeLeft.hours },
+        { label: "Minutos", val: timeLeft.mins },
+        { label: "Segundos", val: timeLeft.secs },
+      ].map((item, i) => (
+        <div key={i} className="countdown-item">
+          <div className="countdown-val" style={{ color: colors.primary, fontFamily: `'${fonts.heading}', serif` }}>{item.val}</div>
+          <div style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", color: colors.muted, letterSpacing: "0.1em" }}>{item.label}</div>
+        </div>
+      ))}
+    </div>
+  );
+}

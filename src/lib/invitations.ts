@@ -1,0 +1,380 @@
+export interface Invitation {
+  id: string;
+  title: string;
+  brideName: string;
+  groomName: string;
+  brideImage: string;
+  groomImage: string;
+  eventDate?: string;
+  location?: string;
+  message?: string;
+  templateId?: string;
+  status: 'DRAFT' | 'PUBLISHED';
+  createdAt: string;
+
+  // New features
+  showCountdown: boolean;
+  showVideo: boolean;
+  videoUrl?: string; // Generic video (YouTube/Vimeo)
+  coupleVideoUrl?: string; // Uploaded MP4 video
+  showGuestbook: boolean;
+  showGallery?: boolean;
+  galleryLayout?: 'grid' | 'carousel' | 'masonry' | 'stacked';
+  galleryImages: string[];
+  showStory: boolean;
+  storyTitle?: string;
+  storyContent?: string;
+  storyImage?: string;
+  showProgram: boolean;
+  programItems: ProgramItem[];
+  musicUrl?: string;
+  splashImage?: string;
+  showSeating: boolean;
+  seatingRevealDate?: string;
+  showRegistry: boolean;
+  registryItems: RegistryItem[];
+  registryAccounts: RegistryAccount[];
+  
+  // Advanced Styles Overrides
+  customColors?: {
+    primary?: string;
+    secondary?: string;
+    bg?: string;
+    card?: string;
+    text?: string;
+    muted?: string;
+  };
+  customFonts?: {
+    heading?: string;
+    body?: string;
+  };
+  photoShape?: 'arch' | 'diamond' | 'circle' | 'square' | 'polaroid' | 'squircle';
+  layout?: 'centered' | 'magazine';
+  borderStyle?: 'none' | 'thin' | 'ornate';
+  programAlignment?: 'left' | 'center' | 'right';
+  requireMessageModeration?: boolean;
+  specialEffect?: 'petals' | 'confetti' | 'hearts' | 'stars' | 'bubbles' | 'none';
+  showSplash?: boolean;
+  showParents?: boolean;
+
+  // Parents and Customizable Texts
+  brideParents?: string;
+  groomParents?: string;
+  brideFather?: string;
+  brideMother?: string;
+  groomFather?: string;
+  groomMother?: string;
+  welcomeText?: string;
+  eventTitle?: string;
+  parentsText?: string;
+  programTitle?: string;
+  galleryTitle?: string;
+  messagesTitle?: string;
+  rsvpTitle?: string;
+  seatingTitle?: string;
+  registryTitle?: string;
+  splashIntro?: string;
+  splashButton?: string;
+  rsvpDeadlineDate?: string;
+}
+
+export interface RegistryItem {
+  id: string;
+  name: string;
+  price?: string;
+  link?: string;
+  image?: string;
+}
+
+export interface RegistryAccount {
+  id: string;
+  type: 'MPESA' | 'EMOLA' | 'IBAN' | 'OTHER';
+  bankName?: string;
+  accountHolder: string;
+  accountNumber: string;
+}
+
+export interface Message {
+  id: string;
+  invitationId: string;
+  author: string;
+  content: string;
+  createdAt: string;
+  approved: boolean;
+}
+
+export interface ProgramItem {
+  id: string;
+  time: string;
+  title: string;
+  location: string;
+  map?: string;
+}
+
+export interface Guest {
+  id: string;
+  invitationId: string;
+  name: string;
+  phone?: string;
+  count: number;
+  status: 'PENDING' | 'CONFIRMED' | 'DECLINED';
+  tableId?: string;
+}
+
+export interface Table {
+  id: string;
+  invitationId: string;
+  name: string;
+  capacity: number;
+}
+
+export const DEMO_ID = 'demo-vitana-premium';
+
+const DEMO_INVITATION: Invitation = {
+  id: DEMO_ID,
+  title: 'Vitana Premium Demo: Sarah & Michael',
+  brideName: 'Sarah',
+  groomName: 'Michael',
+  eventDate: '2026-12-25T17:00:00.000Z',
+  location: 'Palácio de Queluz, Portugal',
+  status: 'PUBLISHED',
+  createdAt: '2026-05-16T12:00:00.000Z',
+  templateId: 'vitana',
+  showCountdown: true,
+  showVideo: false,
+  showGuestbook: true,
+  showGallery: true,
+  galleryLayout: 'stacked',
+  galleryImages: [
+    "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-1.jpg",
+    "https://via.placeholder.com/800x600?text=demo-gallery-2.jpg",
+    "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-3.jpg",
+    "https://via.placeholder.com/800x600?text=demo-gallery-4.jpg",
+    "https://via.placeholder.com/800x600?text=demo-gallery-5.jpg",
+    "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-6.jpg"
+  ],
+  showStory: true,
+  storyTitle: 'Nossa Jornada',
+  storyContent: 'Tudo começou numa tarde chuvosa em Lisboa. O que parecia um encontro casual transformou-se no amor de uma vida.',
+  storyImage: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-splash.jpg",
+  showProgram: true,
+  programItems: [
+    { id: '1', time: '17:00', title: 'Cerimónia Religiosa', location: 'Capela Real' },
+    { id: '2', time: '18:30', title: 'Cocktail de Boas-vindas', location: 'Jardins Superiores' },
+    { id: '3', time: '20:00', title: 'Jantar de Gala', location: 'Salão do Trono' }
+  ],
+  musicUrl: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-music.mp3",
+  splashImage: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-splash.jpg",
+  brideImage: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-bride.jpg",
+  groomImage: "https://via.placeholder.com/800x600?text=demo-groom.jpg",
+  showSeating: true,
+  showRegistry: false,
+  registryItems: [],
+  registryAccounts: [],
+  specialEffect: 'petals'
+};
+
+// ── Invitations ──────────────────────────────────────────────────────────────
+
+export async function getInvitations(): Promise<Invitation[]> {
+  try {
+    const res = await fetch("/api/invitations");
+    if (!res.ok) return [];
+    return await res.json();
+  } catch { return []; }
+}
+
+export async function getInvitation(id: string): Promise<Invitation | null> {
+  if (id === DEMO_ID) return DEMO_INVITATION;
+  try {
+    const res = await fetch(`/api/invitations/${id}`);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch { return null; }
+}
+
+export async function saveInvitation(inv: Invitation): Promise<Invitation | null> {
+  try {
+    const res = await fetch(`/api/invitations/${inv.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(inv)
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch { return null; }
+}
+
+export async function deleteInvitation(id: string): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/invitations/${id}`, { method: "DELETE" });
+    return res.ok;
+  } catch { return false; }
+}
+
+export async function createInvitation(data: Partial<Invitation>): Promise<Invitation | null> {
+  const payload = {
+    title: `Casamento de ${data.brideName || 'Noiva'} & ${data.groomName || 'Noivo'}`,
+    brideName: 'Noiva',
+    groomName: 'Noivo',
+    brideParents: '',
+    groomParents: '',
+    brideFather: '',
+    brideMother: '',
+    groomFather: '',
+    groomMother: '',
+    brideImage: 'https://images.unsplash.com/photo-1549417229-aa67d3263c09?q=80&w=2070',
+    groomImage: 'https://images.unsplash.com/photo-1550005814-239401968846?q=80&w=2070',
+    status: 'DRAFT',
+    templateId: 'vitana',
+    registryItems: [],
+    registryAccounts: [],
+    showCountdown: true,
+    showVideo: true,
+    videoUrl: 'https://www.youtube.com/watch?v=ScMzIvxBSi4',
+    showGuestbook: true,
+    showGallery: true,
+    galleryImages: [
+      "https://images.unsplash.com/photo-1583939003579-730e3918a45a?q=80&w=1974",
+      "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=2070",
+      "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=2069"
+    ],
+    showStory: true,
+    storyTitle: 'Nossa História',
+    storyContent: 'Tudo começou com um olhar, um sorriso e a certeza de que tínhamos encontrado algo especial.',
+    storyImage: 'https://images.unsplash.com/photo-1519225495810-75123329584b?q=80&w=1974',
+    showProgram: true,
+    programItems: [
+      { id: '1', time: '14:00', title: 'Cerimónia Religiosa', location: 'Catedral de Maputo', map: 'https://maps.app.goo.gl/atedralMaputo' },
+      { id: '2', time: '16:00', title: 'Copo de Água', location: 'Salão Nobre', map: 'https://maps.app.goo.gl/salaoNobre' }
+    ],
+    showRegistry: false,
+    musicUrl: 'https://vitanatoo.r2.cloudflarestorage.com/soft-wedding-piano.mp3',
+    splashImage: 'https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=2070',
+    showSplash: true,
+    showSeating: false,
+    ...data,
+  };
+
+  try {
+    const res = await fetch("/api/invitations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch { return null; }
+}
+
+// ── Guests ───────────────────────────────────────────────────────────────────
+
+export async function getGuests(invitationId: string): Promise<Guest[]> {
+  if (invitationId === DEMO_ID) {
+    return [
+      { id: 'g1', invitationId: DEMO_ID, name: 'Ana Silva', count: 2, status: 'CONFIRMED', tableId: 'table-family' },
+      { id: 'g2', invitationId: DEMO_ID, name: 'João Santos', count: 1, status: 'PENDING', tableId: 'table-family' }
+    ];
+  }
+  try {
+    const res = await fetch(`/api/guests?invitationId=${invitationId}`);
+    if (!res.ok) return [];
+    return await res.json();
+  } catch { return []; }
+}
+
+export async function saveGuest(guest: Guest): Promise<Guest | null> {
+  const isUpdate = !!guest.id;
+  try {
+    const url = isUpdate ? `/api/guests/${guest.id}` : "/api/guests";
+    const res = await fetch(url, {
+      method: isUpdate ? "PUT" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(guest)
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch { return null; }
+}
+
+export async function deleteGuest(id: string): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/guests/${id}`, { method: "DELETE" });
+    return res.ok;
+  } catch { return false; }
+}
+
+// ── Messages ─────────────────────────────────────────────────────────────────
+
+export async function getMessages(invitationId: string): Promise<Message[]> {
+  try {
+    const res = await fetch(`/api/messages?invitationId=${invitationId}`);
+    if (!res.ok) return [];
+    return await res.json();
+  } catch { return []; }
+}
+
+export async function addMessage(data: Omit<Message, 'id' | 'createdAt' | 'approved'>): Promise<Message | null> {
+  try {
+    const res = await fetch("/api/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch { return null; }
+}
+
+export async function deleteMessage(id: string): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/messages/${id}`, { method: "DELETE" });
+    return res.ok;
+  } catch { return false; }
+}
+
+export async function updateMessage(id: string, data: Partial<Message>): Promise<Message | null> {
+  try {
+    const res = await fetch(`/api/messages/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch { return null; }
+}
+
+// ── Tables ───────────────────────────────────────────────────────────────────
+
+export async function getTables(invitationId: string): Promise<Table[]> {
+  if (invitationId === DEMO_ID) {
+    return [{ id: 'table-family', invitationId: DEMO_ID, name: 'Família Sarah', capacity: 10 }];
+  }
+  try {
+    const res = await fetch(`/api/tables?invitationId=${invitationId}`);
+    if (!res.ok) return [];
+    return await res.json();
+  } catch { return []; }
+}
+
+export async function saveTable(table: Table): Promise<Table | null> {
+  const isUpdate = !!table.id;
+  try {
+    const url = isUpdate ? `/api/tables/${table.id}` : "/api/tables";
+    const res = await fetch(url, {
+      method: isUpdate ? "PUT" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(table)
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch { return null; }
+}
+
+export async function deleteTable(id: string): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/tables/${id}`, { method: "DELETE" });
+    return res.ok;
+  } catch { return false; }
+}

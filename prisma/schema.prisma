@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  phone     String   @unique
+  password  String
+  name      String?
+  role      String   @default("USER")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  invitations Invitation[]
+}
+
+model Invitation {
+  id            String    @id @default(cuid())
+  title         String
+  brideName     String
+  groomName     String
+  brideImage    String?
+  groomImage    String?
+  heroImage     String?   // Used for main hero section
+  splashImage   String?   // Used for the entrance splash screen
+  eventDate     DateTime?
+  location      String?
+  message       String?
+  templateId    String    @default("vitana")
+  status        String    @default("DRAFT")
+  
+  // Features Toggle
+  showCountdown   Boolean @default(true)
+  showVideo       Boolean @default(false)
+  videoUrl        String?
+  coupleVideoUrl  String?
+  showGuestbook   Boolean @default(true)
+  showGallery     Boolean @default(true)
+  galleryLayout   String  @default("grid")
+  galleryImages   String? // Store as JSON string
+  
+  showStory       Boolean @default(true)
+  storyTitle      String?
+  storyContent    String?
+  storyImage      String?
+  
+  showProgram     Boolean @default(true)
+  programItems    String? // Store as JSON string
+  
+  musicUrl        String?
+  
+  showSeating       Boolean @default(false)
+  seatingRevealDate DateTime?
+  
+  showRegistry     Boolean @default(false)
+  registryItems    String? // Store as JSON string
+  registryAccounts String? // Store as JSON string
+  
+  // Styling
+  customColors    String? // Store as JSON string
+  customFonts     String? // Store as JSON string
+  photoShape      String  @default("polaroid")
+  layout          String  @default("centered")
+  borderStyle     String  @default("thin")
+  programAlignment String @default("center")
+  specialEffect   String  @default("none")
+  showSplash      Boolean @default(true)
+  showParents     Boolean @default(true)
+  requireMessageModeration Boolean @default(false)
+
+  // Customizable Parents & Texts
+  brideParents      String?
+  groomParents      String?
+  brideFather       String?
+  brideMother       String?
+  groomFather       String?
+  groomMother       String?
+  welcomeText       String    @default("Convidam vos ao")
+  eventTitle        String    @default("Casamento")
+  parentsText       String    @default("Com a bênção de Deus")
+  programTitle      String    @default("Programa do Dia")
+  galleryTitle      String    @default("Galeria de Fotos")
+  messagesTitle     String    @default("Felicitações")
+  rsvpTitle         String    @default("Confirmar Presença")
+  seatingTitle      String    @default("Mapa de Mesas")
+  registryTitle     String    @default("Lista de Presentes")
+  splashIntro       String    @default("Convite de Casamento")
+  splashButton      String    @default("Abrir Convite")
+  rsvpDeadlineDate  DateTime?
+
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  guests        Guest[]
+  messages      Message[]
+  tables        Table[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Guest {
+  id            String      @id @default(cuid())
+  name          String
+  phone         String?
+  count         Int         @default(1)
+  status        String      @default("PENDING") // PENDING, CONFIRMED, DECLINED
+  
+  invitationId  String
+  invitation    Invitation  @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  
+  tableId       String?
+  table         Table?      @relation(fields: [tableId], references: [id])
+  
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model Message {
+  id            String      @id @default(cuid())
+  author        String
+  content       String
+  approved      Boolean     @default(true)
+  
+  invitationId  String
+  invitation    Invitation  @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model Table {
+  id            String      @id @default(cuid())
+  name          String
+  capacity      Int         @default(10)
+  
+  invitationId  String
+  invitation    Invitation  @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  
+  guests        Guest[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}

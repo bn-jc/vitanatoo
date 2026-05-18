@@ -1,0 +1,531 @@
+"use client";
+import React, { useEffect, useState } from "react";
+import { useRouter, useParams } from "next/navigation";
+import Link from "next/link";
+import { 
+  Heart, ArrowLeft, Users, Plus, Trash2, Check, X, 
+  Search, Layout, UserPlus, Phone, Loader2, Save, MoreVertical,
+  ChevronRight, Calendar, Table as TableIcon, Filter, Upload, Download, FileText, ExternalLink, Copy
+} from "lucide-react";
+import { 
+  getInvitation, getGuests, saveGuest, deleteGuest, 
+  getTables, saveTable, deleteTable, type Invitation, type Guest, type Table 
+} from "@/lib/invitations";
+import { useToast } from "@/components/ui/Toast";
+
+import { getCurrentUser } from "@/lib/users";
+
+export default function GuestManagement() {
+  const router = useRouter();
+  const { id } = useParams<{ id: string }>();
+  const { success, error } = useToast();
+
+  const [inv, setInv] = useState<Invitation | null>(null);
+  const [guests, setGuests] = useState<Guest[]>([]);
+  const [tables, setTables] = useState<Table[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<"guests" | "tables">("guests");
+
+  // Form states
+  const [showGuestForm, setShowGuestForm] = useState(false);
+  const [showTableForm, setShowTableForm] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [guestForm, setGuestForm] = useState({ name: "", phone: "", count: 1, tableId: "" });
+  const [tableForm, setTableForm] = useState({ name: "", capacity: 10 });
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    async function load() {
+      const user = await getCurrentUser();
+      if (!user) { router.push("/login"); return; }
+      if (!id) return;
+      
+      const data = await getInvitation(id as string);
+      if (!data) { router.push("/dashboard"); return; }
+      
+      setInv(data);
+      const guestsData = await getGuests(id as string);
+      const tablesData = await getTables(id as string);
+      setGuests(guestsData);
+      setTables(tablesData);
+      setLoading(false);
+    }
+    load();
+  }, [id, router]);
+
+  const handleAddGuest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!guestForm.name.trim()) return;
+    
+    const newGuest: any = {
+      invitationId: id as string,
+      name: guestForm.name,
+      phone: guestForm.phone,
+      count: guestForm.count,
+      status: "PENDING",
+      tableId: guestForm.tableId || undefined
+    };
+    
+    const saved = await saveGuest(newGuest);
+    if (saved) {
+      setGuests(prev => [...prev, saved]);
+      setGuestForm({ name: "", phone: "", count: 1, tableId: "" });
+      setShowGuestForm(false);
+      success("Convidado adicionado!");
+    }
+  };
+
+  const handleAddTable = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!tableForm.name.trim()) return;
+    
+    const newTable: any = {
+      invitationId: id as string,
+      name: tableForm.name,
+      capacity: tableForm.capacity
+    };
+    
+    const saved = await saveTable(newTable);
+    if (saved) {
+      setTables(prev => [...prev, saved]);
+      setTableForm({ name: "", capacity: 10 });
+      setShowTableForm(false);
+      success("Mesa criada!");
+    }
+  };
+
+  const handleToggleStatus = async (gId: string) => {
+    const g = guests.find(x => x.id === gId);
+    if (!g) return;
+    const newStatus = g.status === "CONFIRMED" ? "PENDING" : "CONFIRMED";
+    const updated = await saveGuest({ ...g, status: newStatus });
+    if (updated) {
+      setGuests(prev => prev.map(x => x.id === gId ? updated : x));
+    }
+  };
+
+  const handleDeleteGuest = async (gId: string) => {
+    if (confirm("Remover este convidado?")) {
+      const ok = await deleteGuest(gId);
+      if (ok) {
+        setGuests(prev => prev.filter(g => g.id !== gId));
+        success("Convidado removido.");
+      }
+    }
+  };
+
+  const handleDeleteTable = async (tId: string) => {
+    if (confirm("Remover esta mesa? Convidados associados ficarão sem mesa.")) {
+      const ok = await deleteTable(tId);
+      if (ok) {
+        setTables(prev => prev.filter(t => t.id !== tId));
+        setGuests(prev => prev.map(g => g.tableId === tId ? { ...g, tableId: undefined } : g));
+        success("Mesa removida.");
+      }
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.length === 0) return;
+    if (confirm(`Remover ${selectedIds.length} convidados selecionados?`)) {
+      for (const gid of selectedIds) {
+        await deleteGuest(gid);
+      }
+      setGuests(prev => prev.filter(g => !selectedIds.includes(g.id)));
+      setSelectedIds([]);
+      success("Convidados removidos.");
+    }
+  };
+
+  const handleBulkStatus = async (status: 'CONFIRMED' | 'PENDING') => {
+    if (selectedIds.length === 0) return;
+    const updatedGuests: any[] = [];
+    for (const gid of selectedIds) {
+      const g = guests.find(x => x.id === gid);
+      if (g) {
+        const updated = await saveGuest({ ...g, status });
+        if (updated) updatedGuests.push(updated);
+      }
+    }
+    setGuests(prev => prev.map(g => {
+      const found = updatedGuests.find(ug => ug.id === g.id);
+      return found || g;
+    }));
+    setSelectedIds([]);
+    success("Status atualizado!");
+  };
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.length === filteredGuests.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(filteredGuests.map(g => g.id));
+    }
+  };
+
+  const handleBulkUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      const text = event.target?.result as string;
+      const rows = text.split("\n").map(row => row.split(",").map(cell => cell.trim()));
+      
+      const startIndex = rows[0][0].toLowerCase().includes("nome") ? 1 : 0;
+      
+      const addedGuests: Guest[] = [];
+      for (let i = startIndex; i < rows.length; i++) {
+        const [name, phone, countStr, tableName] = rows[i];
+        if (!name) continue;
+        
+        const count = parseInt(countStr) || 1;
+        let tableId = undefined;
+        
+        if (tableName) {
+          const table = tables.find(t => t.name.toLowerCase() === tableName.toLowerCase());
+          if (table) tableId = table.id;
+        }
+        
+        const g: any = {
+          invitationId: id as string,
+          name,
+          phone: phone || "",
+          count,
+          status: "PENDING",
+          tableId
+        };
+        const saved = await saveGuest(g);
+        if (saved) addedGuests.push(saved);
+      }
+      
+      setGuests(prev => [...prev, ...addedGuests]);
+      success(`${addedGuests.length} convidados adicionados!`);
+      e.target.value = "";
+    };
+    reader.readAsText(file);
+  };
+
+  const downloadCSVTemplate = () => {
+    const csv = "Nome,Telefone,Pessoas,Mesa\nJoão Silva,841234567,2,Mesa 1\nMaria Oliveira,,1,Mesa 2";
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.setAttribute('hidden', '');
+    a.setAttribute('href', url);
+    a.setAttribute('download', 'template_convidados.csv');
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
+  const filteredGuests = guests.filter(g => 
+    g.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    g.phone?.includes(searchTerm)
+  );
+
+  if (loading || !inv) return (
+    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <Loader2 className="spin" size={32} style={{ color: "hsl(var(--p))" }} />
+    </div>
+  );
+
+  return (
+    <div style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
+      <div className="mesh-bg" />
+
+      {/* Header */}
+      <header className="dash-header">
+        <div className="dash-header-inner">
+          <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+            <Link href={`/dashboard/${id}`} className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem" }}>
+              <ArrowLeft size={15} /> Voltar
+            </Link>
+            <div className="brand">
+              <div className="brand-icon"><Users fill="white" color="white" size={16} /></div>
+              <span className="brand-name">Gestão de Convidados</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="dash-main" style={{ maxWidth: 1000 }}>
+        {/* Tabs */}
+        <div style={{ display: "flex", gap: "1.5rem", marginBottom: "2rem", borderBottom: "1px solid hsl(var(--border))" }}>
+          <button 
+            onClick={() => setActiveTab("guests")}
+            style={{ padding: "1rem 0.5rem", background: "none", border: "none", color: activeTab === "guests" ? "hsl(var(--p))" : "hsl(var(--fg2))", fontWeight: 700, borderBottom: activeTab === "guests" ? "2px solid hsl(var(--p))" : "none", cursor: "pointer", display: "flex", alignItems: "center", gap: "0.5rem", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
+          >
+            <Users size={18} /> Convidados ({guests.length})
+          </button>
+          <button 
+            onClick={() => setActiveTab("tables")}
+            style={{ padding: "1rem 0.5rem", background: "none", border: "none", color: activeTab === "tables" ? "hsl(var(--p))" : "hsl(var(--fg2))", fontWeight: 700, borderBottom: activeTab === "tables" ? "2px solid hsl(var(--p))" : "none", cursor: "pointer", display: "flex", alignItems: "center", gap: "0.5rem", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
+          >
+            <TableIcon size={18} /> Mesas ({tables.length})
+          </button>
+        </div>
+
+        {/* GUESTS TAB */}
+        {activeTab === "guests" && (
+          <div className="anim-up">
+            <div style={{ display: "flex", justifyContent: "space-between", gap: "1rem", marginBottom: "2rem", flexWrap: "wrap" }}>
+              <div className="input-wrap" style={{ maxWidth: 400, flex: 1 }}>
+                <Search className="input-icon" size={17} />
+                <input type="text" placeholder="Procurar convidados..." className="input" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+              </div>
+              <div style={{ display: "flex", gap: "0.75rem" }}>
+                <button className="btn btn-ghost" style={{ fontSize: "0.85rem" }} onClick={downloadCSVTemplate}>
+                  <Download size={16} /> Template CSV
+                </button>
+                <div style={{ position: "relative" }}>
+                  <button className="btn btn-ghost" style={{ fontSize: "0.85rem" }}>
+                    <Upload size={16} /> Bulk Upload (CSV)
+                  </button>
+                  <input type="file" accept=".csv" onChange={handleBulkUpload} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} title="Carregar ficheiro CSV" />
+                </div>
+                <button className="btn btn-primary" style={{ color: "white" }} onClick={() => setShowGuestForm(true)}>
+                  <UserPlus size={18} /> Adicionar Convidado
+                </button>
+              </div>
+            </div>
+
+            <div className="glass" style={{ overflow: "hidden", borderRadius: "1.5rem" }}>
+              <table className="data-table" style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+                <thead>
+                  <tr style={{ background: "hsl(var(--card2))", borderBottom: "1px solid hsl(var(--border))" }}>
+                    <th style={{ padding: "1rem 1.5rem", width: "40px" }}>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%" }}>
+                        <input 
+                          type="checkbox" 
+                          checked={selectedIds.length > 0 && selectedIds.length === filteredGuests.length}
+                          onChange={toggleSelectAll}
+                          style={{ width: "22px", height: "22px", cursor: "pointer", touchAction: "manipulation" }}
+                        />
+                      </div>
+                    </th>
+                    <th style={{ padding: "1rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Nome</th>
+                    <th style={{ padding: "1rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Contacto</th>
+                    <th style={{ padding: "1rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Pessoas</th>
+                    <th style={{ padding: "1rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Mesa</th>
+                    <th style={{ padding: "1rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Status</th>
+                    <th style={{ padding: "1rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Convite Individual</th>
+                    <th style={{ padding: "1rem 1.5rem" }}></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredGuests.map(g => (
+                    <tr key={g.id} style={{ borderBottom: "1px solid hsl(var(--border))", background: selectedIds.includes(g.id) ? "hsl(var(--p)/0.05)" : "transparent" }}>
+                      <td style={{ padding: "1.25rem 1.5rem" }} data-label="Selecionar">
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%" }}>
+                          <input 
+                            type="checkbox" 
+                            checked={selectedIds.includes(g.id)}
+                            onChange={() => toggleSelect(g.id)}
+                            style={{ width: "22px", height: "22px", cursor: "pointer", touchAction: "manipulation" }}
+                          />
+                        </div>
+                      </td>
+                      <td style={{ padding: "1.25rem 1.5rem", fontWeight: 600 }} data-label="Nome">{g.name}</td>
+                      <td style={{ padding: "1.25rem 1.5rem", color: "hsl(var(--fg2))", fontSize: "0.9rem" }} data-label="Contacto">{g.phone || "—"}</td>
+                      <td style={{ padding: "1.25rem 1.5rem" }} data-label="Pessoas">
+                        <span style={{ padding: "0.25rem 0.75rem", borderRadius: "999px", background: "hsl(var(--card2))", fontSize: "0.85rem" }}>{g.count}</span>
+                      </td>
+                      <td style={{ padding: "1.25rem 1.5rem" }} data-label="Mesa">
+                        <select 
+                          className="input" 
+                          style={{ padding: "0.25rem 0.5rem", height: "auto", width: "auto", fontSize: "0.85rem" }}
+                          value={g.tableId || ""}
+                          onChange={async (e) => {
+                            const updated = await saveGuest({ ...g, tableId: e.target.value || undefined });
+                            if (updated) {
+                              setGuests(prev => prev.map(x => x.id === g.id ? updated : x));
+                            }
+                          }}
+                        >
+                          <option value="">Sem Mesa</option>
+                          {tables.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                        </select>
+                      </td>
+                      <td style={{ padding: "1.25rem 1.5rem" }} data-label="Status">
+                        <button 
+                          onClick={() => handleToggleStatus(g.id)}
+                          style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.6rem 1rem", borderRadius: "999px", border: "none", cursor: "pointer", fontSize: "0.75rem", fontWeight: 700, background: g.status === "CONFIRMED" ? "hsl(145 60% 50% / 0.1)" : "hsl(var(--p) / 0.1)", color: g.status === "CONFIRMED" ? "hsl(145 60% 50%)" : "hsl(var(--p))", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
+                        >
+                          {g.status === "CONFIRMED" ? <Check size={14} /> : <Calendar size={14} />}
+                          {g.status === "CONFIRMED" ? "Confirmado" : "Pendente"}
+                        </button>
+                      </td>
+                      <td style={{ padding: "1.25rem 1.5rem" }} data-label="Convite">
+                        <div style={{ display: "flex", gap: "0.5rem" }}>
+                          <button 
+                            className="btn btn-ghost" 
+                            style={{ padding: "0.4rem", fontSize: "0.75rem" }} 
+                            onClick={() => {
+                              const url = `${window.location.origin}/invite/${id}?g=${g.id}`;
+                              navigator.clipboard.writeText(url);
+                              success("Link copiado!");
+                            }}
+                            title="Copiar Link"
+                          >
+                            <Copy size={14} />
+                          </button>
+                          <a 
+                            href={`/invite/${id}?g=${g.id}`} 
+                            target="_blank" 
+                            className="btn btn-ghost" 
+                            style={{ padding: "0.4rem", fontSize: "0.75rem", textDecoration: "none" }}
+                            title="Ver Convite"
+                          >
+                            <ExternalLink size={14} />
+                          </a>
+                        </div>
+                      </td>
+                      <td style={{ padding: "1.25rem 1.5rem", textAlign: "right" }} data-label="Acções">
+                        <button className="btn btn-ghost" style={{ color: "hsl(var(--error))", padding: "0.5rem" }} onClick={() => handleDeleteGuest(g.id)}>
+                          <Trash2 size={16} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Bulk Actions Floating Bar */}
+            {selectedIds.length > 0 && (
+              <div style={{ position: "fixed", bottom: "2rem", left: "50%", transform: "translateX(-50%)", zIndex: 100, width: "100%", maxWidth: 650, padding: "0 1rem" }}>
+                <div className="glass" style={{ padding: "0.75rem 1.5rem", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1.5rem", boxShadow: "0 25px 60px rgba(0,0,0,0.3)", border: `2px solid hsl(var(--p))`, borderRadius: "1.5rem" }}>
+                  <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>
+                    {selectedIds.length} convidados selecionados
+                  </div>
+                  <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+                    <button className="btn btn-ghost" style={{ fontSize: "0.85rem", background: "hsl(145 60% 50% / 0.1)", color: "hsl(145 60% 50%)", padding: "0.5rem 1rem" }} onClick={() => handleBulkStatus('CONFIRMED')}>
+                      <Check size={16} /> Confirmar
+                    </button>
+                    <button className="btn btn-ghost" style={{ fontSize: "0.85rem", background: "hsl(var(--p) / 0.1)", color: "hsl(var(--p))", padding: "0.5rem 1rem" }} onClick={() => handleBulkStatus('PENDING')}>
+                      <Calendar size={16} /> Pendente
+                    </button>
+                    <div style={{ width: 1, height: 24, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
+                    <button className="btn btn-ghost" style={{ fontSize: "0.85rem", color: "hsl(var(--error))", padding: "0.5rem" }} onClick={handleBulkDelete} title="Eliminar selecionados">
+                      <Trash2 size={16} />
+                    </button>
+                    <button className="btn btn-ghost" style={{ padding: "0.5rem" }} onClick={() => setSelectedIds([])} title="Limpar seleção">
+                      <X size={18} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TABLES TAB */}
+        {activeTab === "tables" && (
+          <div className="anim-up">
+            <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "2rem" }}>
+              <button className="btn btn-primary" style={{ color: "white" }} onClick={() => setShowTableForm(true)}>
+                <Plus size={18} /> Criar Nova Mesa
+              </button>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "1.5rem" }}>
+              {tables.map(t => {
+                const seated = guests.filter(g => g.tableId === t.id).reduce((a, g) => a + g.count, 0);
+                const tableGuests = guests.filter(g => g.tableId === t.id);
+                return (
+                  <div key={t.id} className="glass" style={{ padding: "1.5rem" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "1.5rem" }}>
+                      <div>
+                        <h3 style={{ fontSize: "1.25rem", fontWeight: 700, marginBottom: "0.25rem" }}>{t.name}</h3>
+                        <p style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem" }}>Capacidade: {t.capacity} lugares</p>
+                      </div>
+                      <button className="btn btn-ghost" style={{ color: "hsl(var(--error))", padding: "0.5rem" }} onClick={() => handleDeleteTable(t.id)}>
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+
+                    <div style={{ marginBottom: "1.5rem" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", marginBottom: "0.5rem" }}>
+                        <span style={{ fontWeight: 600 }}>Ocupação</span>
+                        <span>{seated} / {t.capacity}</span>
+                      </div>
+                      <div style={{ height: 6, borderRadius: 3, background: "hsl(var(--card2))", overflow: "hidden" }}>
+                        <div style={{ height: "100%", width: `${Math.min(100, (seated / t.capacity) * 100)}%`, background: seated > t.capacity ? "hsl(var(--error))" : "hsl(var(--p))" }} />
+                      </div>
+                    </div>
+
+                    <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                      {tableGuests.map(g => (
+                        <div key={g.id} style={{ display: "flex", justifyContent: "space-between", fontSize: "0.85rem", padding: "0.4rem 0.75rem", background: "hsl(var(--card2)/0.5)", borderRadius: "0.5rem" }}>
+                          <span>{g.name}</span>
+                          <span style={{ fontWeight: 700 }}>{g.count}</span>
+                        </div>
+                      ))}
+                      {tableGuests.length === 0 && <p style={{ fontSize: "0.85rem", color: "hsl(var(--fg2))", textAlign: "center", padding: "1rem" }}>Nenhum convidado nesta mesa.</p>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* FORMS */}
+        {(showGuestForm || showTableForm) && (
+          <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 300, padding: "1rem" }}>
+            <div className="auth-card anim-up" style={{ width: "100%", maxWidth: 480 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "2rem" }}>
+                <h2 style={{ fontSize: "1.5rem", fontWeight: 700 }}>{showGuestForm ? "Novo Convidado" : "Nova Mesa"}</h2>
+                <button onClick={() => { setShowGuestForm(false); setShowTableForm(false); }} className="btn btn-ghost" style={{ padding: "0.5rem" }}><X size={20} /></button>
+              </div>
+
+              {showGuestForm ? (
+                <form onSubmit={handleAddGuest} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                  <div className="field">
+                    <label className="label">Nome do Convidado / Família</label>
+                    <input type="text" required className="input" placeholder="Ex: Família Silva" value={guestForm.name} onChange={e => setGuestForm(p => ({ ...p, name: e.target.value }))} />
+                  </div>
+                  <div className="field">
+                    <label className="label">Telemóvel (Opcional)</label>
+                    <input type="tel" className="input" placeholder="84 000 0000" value={guestForm.phone} onChange={e => setGuestForm(p => ({ ...p, phone: e.target.value }))} />
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+                    <div className="field">
+                      <label className="label">Nº de Pessoas</label>
+                      <input type="number" min="1" className="input" value={guestForm.count} onChange={e => setGuestForm(p => ({ ...p, count: parseInt(e.target.value) || 1 }))} />
+                    </div>
+                    <div className="field">
+                      <label className="label">Mesa (Opcional)</label>
+                      <select className="input" value={guestForm.tableId} onChange={e => setGuestForm(p => ({ ...p, tableId: e.target.value }))}>
+                        <option value="">Sem Mesa</option>
+                        {tables.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                      </select>
+                    </div>
+                  </div>
+                  <button type="submit" className="btn btn-primary" style={{ color: "white", marginTop: "1rem" }}>Adicionar Convidado</button>
+                </form>
+              ) : (
+                <form onSubmit={handleAddTable} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                  <div className="field">
+                    <label className="label">Nome da Mesa</label>
+                    <input type="text" required className="input" placeholder="Ex: Mesa dos Noivos, Mesa 1..." value={tableForm.name} onChange={e => setTableForm(p => ({ ...p, name: e.target.value }))} />
+                  </div>
+                  <div className="field">
+                    <label className="label">Capacidade (Lugares)</label>
+                    <input type="number" min="1" className="input" value={tableForm.capacity} onChange={e => setTableForm(p => ({ ...p, capacity: parseInt(e.target.value) || 10 }))} />
+                  </div>
+                  <button type="submit" className="btn btn-primary" style={{ color: "white", marginTop: "1rem" }}>Criar Mesa</button>
+                </form>
+              )}
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

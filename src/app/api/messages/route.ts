@@ -1,0 +1,59 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
+import { getSession } from "@/lib/auth";
+import { sanitizeObject } from "@/lib/sanitize";
+
+export async function GET(req: Request) {
+  const { searchParams } = new URL(req.url);
+  const invitationId = searchParams.get("invitationId");
+  
+  if (!invitationId) return NextResponse.json({ error: "Missing invitationId" }, { status: 400 });
+
+  try {
+    const messages = await prisma.message.findMany({
+      where: { invitationId },
+      orderBy: { createdAt: 'desc' }
+    });
+    return NextResponse.json(messages);
+  } catch (error) {
+    return NextResponse.json({ error: "Error" }, { status: 500 });
+  }
+}
+
+export async function POST(req: Request) {
+  // Public route for guests to leave messages
+  try {
+    const rawData = await req.json();
+    const data = sanitizeObject(rawData);
+    const { invitationId, author, content } = data;
+    
+    if (!invitationId) {
+      return NextResponse.json({ error: "Missing invitationId" }, { status: 400 });
+    }
+
+    if (!author || typeof author !== "string" || author.trim().length < 2 || author.trim().length > 100) {
+      return NextResponse.json({ error: "O nome deve ter entre 2 e 100 caracteres." }, { status: 400 });
+    }
+
+    if (!content || typeof content !== "string" || content.trim().length < 2 || content.trim().length > 1000) {
+      return NextResponse.json({ error: "A mensagem deve ter entre 2 e 1000 caracteres." }, { status: 400 });
+    }
+
+    const invitation = await prisma.invitation.findUnique({
+      where: { id: invitationId },
+      select: { requireMessageModeration: true }
+    });
+
+    const approved = invitation ? !invitation.requireMessageModeration : true;
+
+    const msg = await prisma.message.create({
+      data: {
+        ...data,
+        approved
+      }
+    });
+    return NextResponse.json(msg);
+  } catch (error) {
+    return NextResponse.json({ error: "Error" }, { status: 500 });
+  }
+}

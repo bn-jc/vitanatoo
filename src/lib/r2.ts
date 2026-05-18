@@ -1,0 +1,83 @@
+import { S3Client, DeleteObjectCommand } from "@aws-sdk/client-s3";
+
+const rawEndpoint = process.env.R2_ENDPOINT as string;
+const bucketName = process.env.R2_BUCKET_NAME as string;
+
+// Remove bucket name from endpoint if it was accidentally included
+const endpoint = rawEndpoint.endsWith(bucketName)
+  ? rawEndpoint.replace(new RegExp(`/${bucketName}$`), "")
+  : rawEndpoint;
+
+export const r2 = new S3Client({
+  region: "auto",
+  endpoint: endpoint,
+  credentials: {
+    accessKeyId: process.env.R2_ACCESS_KEY_ID as string,
+    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY as string,
+  },
+});
+
+export const R2_BUCKET = bucketName;
+export const R2_PUBLIC_URL = process.env.R2_PUBLIC_URL as string;
+
+/**
+ * Extracts the S3 Key from a public R2 URL.
+ */
+export function getR2Key(url: string | null | undefined): string | null {
+  if (!url) return null;
+  if (!url.startsWith(R2_PUBLIC_URL)) return null;
+  const parts = url.split(R2_PUBLIC_URL + "/");
+  if (parts.length > 1) {
+    return parts[1];
+  }
+  return null;
+}
+
+/**
+ * Safely deletes a file from the R2 bucket.
+ */
+export async function deleteR2Asset(url: string | null | undefined): Promise<void> {
+  const key = getR2Key(url);
+  if (!key) return;
+  try {
+    const command = new DeleteObjectCommand({
+      Bucket: R2_BUCKET,
+      Key: key,
+    });
+    await r2.send(command);
+  } catch (error) {
+    console.error(`Failed to delete asset ${key} from R2:`, error);
+  }
+}
+
+/**
+ * Deletes all R2 uploaded assets associated with an invitation.
+ */
+export async function deleteInvitationAssets(invitation: any): Promise<void> {
+  const fields = [
+    invitation.brideImage,
+    invitation.groomImage,
+    invitation.heroImage,
+    invitation.splashImage,
+    invitation.coupleVideoUrl,
+    invitation.storyImage,
+    invitation.musicUrl
+  ];
+
+  for (const url of fields) {
+    if (url) await deleteR2Asset(url);
+  }
+
+  if (invitation.galleryImages) {
+    try {
+      const images = JSON.parse(invitation.galleryImages);
+      if (Array.isArray(images)) {
+        for (const img of images) {
+          if (img) await deleteR2Asset(img);
+        }
+      }
+    } catch (e) {
+      console.error("Failed to parse galleryImages for deletion:", e);
+    }
+  }
+}

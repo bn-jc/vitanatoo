@@ -1,0 +1,94 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
+import { getSession } from "@/lib/auth";
+import { toClientInvitation, toDbInvitation } from "@/lib/db-utils";
+import { sanitizeObject } from "@/lib/sanitize";
+import { deleteInvitationAssets } from "@/lib/r2";
+
+export async function GET(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
+  
+  try {
+    const invitation = await prisma.invitation.findUnique({
+      where: { id }
+    });
+
+    if (!invitation) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+
+    return NextResponse.json(toClientInvitation(invitation));
+  } catch (error) {
+    return NextResponse.json({ error: "Error" }, { status: 500 });
+  }
+}
+
+export async function PUT(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (session.user.role === "ADMIN") {
+    return NextResponse.json({ error: "Administradores não podem gerir convites." }, { status: 403 });
+  }
+  
+  const { id } = await params;
+  const rawData = await req.json();
+  const data = sanitizeObject(rawData);
+
+  try {
+    const invitation = await prisma.invitation.findUnique({
+      where: { id }
+    });
+
+    if (!invitation || invitation.userId !== session.user.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const dbData = toDbInvitation(data);
+    const updated = await prisma.invitation.update({
+      where: { id },
+      data: dbData
+    });
+
+    return NextResponse.json(toClientInvitation(updated));
+  } catch (error) {
+    console.error("Update error:", error);
+    return NextResponse.json({ error: "Error updating" }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (session.user.role === "ADMIN") {
+    return NextResponse.json({ error: "Administradores não podem gerir convites." }, { status: 403 });
+  }
+
+  const { id } = await params;
+
+  try {
+    const invitation = await prisma.invitation.findUnique({
+      where: { id }
+    });
+
+    if (!invitation || invitation.userId !== session.user.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Safely delete all associated R2 storage assets
+    await deleteInvitationAssets(invitation);
+
+    await prisma.invitation.delete({ where: { id } });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    return NextResponse.json({ error: "Error deleting" }, { status: 500 });
+  }
+}

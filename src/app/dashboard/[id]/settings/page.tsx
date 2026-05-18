@@ -1,0 +1,1031 @@
+"use client";
+import React, { useEffect, useState } from "react";
+import { useRouter, useParams } from "next/navigation";
+import Link from "next/link";
+import {
+  Heart, ArrowLeft, Save, Check, Loader2, Image as ImgIcon, Plus, Trash2,
+  Settings, Clock, Video, BookOpen, Map as MapIcon, History, Layout, Eye, Music, Gift, CreditCard, DollarSign, ExternalLink as ExtLink, Palette, Type, Shield, Sparkles
+} from "lucide-react";
+import { getInvitation, saveInvitation, getMessages, updateMessage, deleteMessage, type Invitation, type RegistryItem, type RegistryAccount, type Message as GuestMessage } from "@/lib/invitations";
+import { getTemplate } from "@/lib/templates";
+
+// Extracted Components
+import Toggle from "@/components/ui/Toggle";
+import SectionToggle from "@/components/dashboard/SectionToggle";
+
+import { useToast } from "@/components/ui/Toast";
+
+import { getCurrentUser } from "@/lib/users";
+
+type Tab = "Geral" | "Media" | "Seções" | "Presentes" | "Textos" | "Avançado";
+
+export default function SettingsPage() {
+  const router = useRouter();
+  const { id } = useParams<{ id: string }>();
+  const { success, error } = useToast();
+  const [inv, setInv] = useState<Invitation | null>(null);
+  const [activeTab, setActiveTab] = useState<Tab>("Geral");
+  const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [messages, setMessages] = useState<GuestMessage[]>([]);
+  const [saveMsg, setSaveMsg] = useState(false);
+
+  useEffect(() => {
+    async function load() {
+      const user = await getCurrentUser();
+      if (!user) {
+        router.push("/login");
+        return;
+      }
+      if (!id) return;
+      const data = await getInvitation(id as string);
+      if (!data) { router.push("/dashboard"); return; }
+      
+      // Ensure arrays exist
+      if (!data.galleryImages) data.galleryImages = [];
+      if (!data.programItems) data.programItems = [];
+      if (!data.registryItems) data.registryItems = [];
+      if (!data.registryAccounts) data.registryAccounts = [];
+      
+      // Sensible text defaults
+      if (!data.splashIntro) data.splashIntro = "Convite de Casamento";
+      if (!data.splashButton) data.splashButton = "Abrir Convite";
+      if (!data.welcomeText) data.welcomeText = "Convidam vos ao";
+      if (!data.eventTitle) data.eventTitle = "Casamento";
+      if (!data.parentsText) data.parentsText = "Com a bênção de Deus";
+      if (!data.storyTitle) data.storyTitle = "Nossa História";
+      if (!data.programTitle) data.programTitle = "Programa do Dia";
+      if (!data.galleryTitle) data.galleryTitle = "Galeria de Fotos";
+      if (!data.messagesTitle) data.messagesTitle = "Felicitações";
+      if (!data.rsvpTitle) data.rsvpTitle = "Confirmar Presença";
+      if (!data.seatingTitle) data.seatingTitle = "Mapa de Mesas";
+      if (!data.registryTitle) data.registryTitle = "Lista de Presentes";
+      
+      setInv(data);
+      const msgs = await getMessages(id as string);
+      setMessages(msgs);
+    }
+    load();
+  }, [id, router]);
+
+  if (!inv) return (
+    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <Loader2 className="spin" size={32} style={{ color: "hsl(var(--p))" }} />
+    </div>
+  );
+
+  const tmpl = getTemplate(inv.templateId || "onyx");
+
+  const updateInv = (updates: Partial<Invitation>) => {
+    setInv(prev => prev ? { ...prev, ...updates } : null);
+  };
+
+  const handleSave = async () => {
+    if (!inv) return;
+    setLoading(true);
+    await saveInvitation(inv);
+    success("Alterações guardadas com sucesso!");
+    setSaveMsg(true);
+    setTimeout(() => { 
+      setLoading(false); 
+      setSaveMsg(false);
+    }, 2000);
+  };
+
+  const uploadWithProgress = (file: File): Promise<any> => {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/api/upload", true);
+      
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+          const percentComplete = Math.round((event.loaded / event.total) * 100);
+          setUploadProgress(percentComplete);
+        }
+      };
+
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            const response = JSON.parse(xhr.responseText);
+            resolve(response);
+          } catch {
+            reject(new Error("Failed to parse response"));
+          }
+        } else {
+          reject(new Error("Upload failed with status: " + xhr.status));
+        }
+      };
+
+      xhr.onerror = () => reject(new Error("Network error"));
+
+      const body = new FormData();
+      body.append("file", file);
+      xhr.send(body);
+    });
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, field: string) => {
+    const files = e.target.files; if (!files || files.length === 0) return;
+    setUploading(field);
+    setUploadProgress(0);
+    try {
+      if (field === "gallery") {
+        const newUrls: string[] = [];
+        for (let i = 0; i < files.length; i++) {
+          setUploadProgress(0);
+          const data = await uploadWithProgress(files[i]);
+          if (data.url) newUrls.push(data.url);
+        }
+        updateInv({ galleryImages: [...(inv.galleryImages || []), ...newUrls] });
+        success(`${files.length} fotos carregadas!`);
+      } else {
+        const data = await uploadWithProgress(files[0]);
+        if (data.url) {
+          updateInv({ [field]: data.url });
+          success("Upload concluído!");
+        }
+      }
+    } catch { error("Erro ao carregar mídia"); }
+    finally { 
+      setUploading(null); 
+      setUploadProgress(null); 
+    }
+  };
+
+  const removeGalleryImage = (idx: number) => {
+    const newImages = [...inv.galleryImages];
+    newImages.splice(idx, 1);
+    updateInv({ galleryImages: newImages });
+  };
+
+  return (
+    <div style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
+      <div className="mesh-bg" />
+
+      {/* Header */}
+      <header className="dash-header">
+        <div className="dash-header-inner" style={{ flexWrap: "wrap", gap: "1rem" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+            <Link href={`/dashboard/${id}`} className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem" }}>
+              <ArrowLeft size={15} /> <span className="hide-mobile">Voltar</span>
+            </Link>
+            <div style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
+            <div className="brand">
+              <div className="brand-icon"><Settings size={16} color="white" /></div>
+              <span className="brand-name" style={{ fontSize: "1.1rem" }}>Configurações</span>
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: "0.75rem", flex: 1, justifyContent: "flex-end" }}>
+            <Link href={`/invite/${id}`} target="_blank" className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}>
+              <Eye size={15} /> <span className="hide-mobile">Prever</span>
+            </Link>
+            <button className="btn btn-primary" style={{ padding: "0.5rem 1.5rem", fontSize: "0.875rem", color: "white" }} onClick={handleSave} disabled={loading}>
+              {saveMsg ? <Check size={16} /> : loading ? <Loader2 size={16} className="spin" /> : <Save size={16} />}
+              <span style={{ marginLeft: 6 }}>{saveMsg ? "Guardado!" : "Guardar"}</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="dash-main" style={{ maxWidth: "1000px" }}>
+        {/* Tabs */}
+        <div style={{ display: "flex", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>
+          {(["Geral", "Media", "Seções", "Presentes", "Textos", "Avançado"] as Tab[]).map(t => (
+            <button key={t} className={`btn ${activeTab === t ? "btn-primary" : "btn-ghost"}`}
+              style={{ color: activeTab === t ? "white" : undefined, padding: "0.6rem 1.25rem", borderRadius: "999px" }}
+              onClick={() => setActiveTab(t)}>{t}</button>
+          ))}
+        </div>
+
+        <div style={{ display: "grid", gap: "2rem" }}>
+          
+          {/* TAB: GERAL */}
+          {activeTab === "Geral" && (
+            <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+              <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <Settings size={18} className="grad" /> Informações Básicas
+              </h3>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
+                <div className="field" style={{ gridColumn: "1/-1" }}>
+                  <label className="label">Título do Evento</label>
+                  <input type="text" className="input" value={inv.title || ""} onChange={e => updateInv({ title: e.target.value })} />
+                </div>
+                <div className="field" style={{ gridColumn: "1/-1" }}>
+                  <label className="label">Template Activo</label>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "1rem", borderRadius: "1rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                      <div style={{ width: 16, height: 16, borderRadius: "50%", background: `linear-gradient(135deg, ${tmpl.colors.primary}, ${tmpl.colors.secondary})` }} />
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>{tmpl.name}</div>
+                        <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>Estilo: {tmpl.category}</div>
+                      </div>
+                    </div>
+                    <Link href={`/templates?invId=${inv.id}`} className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.8rem", color: "hsl(var(--p))" }}>
+                      <Palette size={14} style={{ marginRight: 6 }} /> Alterar Template
+                    </Link>
+                  </div>
+                </div>
+                <div className="field">
+                  <label className="label">Data do Casamento</label>
+                  <input type="date" className="input" value={inv.eventDate?.split('T')[0] || ""} onChange={e => updateInv({ eventDate: e.target.value })} />
+                </div>
+                <div className="field">
+                  <label className="label">Prazo Limite de RSVP (Opcional)</label>
+                  <input type="date" className="input" value={inv.rsvpDeadlineDate?.split('T')[0] || ""} onChange={e => updateInv({ rsvpDeadlineDate: e.target.value })} />
+                  <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.25rem" }}>
+                    Após esta data, os convidados não poderão confirmar a presença. Se vazio, o padrão é 7 dias antes do casamento.
+                  </p>
+                </div>
+                <div className="field">
+                  <label className="label">Mãe da Noiva</label>
+                  <input type="text" className="input" placeholder="Ex: Maria Silva" value={inv.brideMother || ""} onChange={e => updateInv({ brideMother: e.target.value })} />
+                </div>
+                <div className="field">
+                  <label className="label">Pai da Noiva</label>
+                  <input type="text" className="input" placeholder="Ex: José Silva" value={inv.brideFather || ""} onChange={e => updateInv({ brideFather: e.target.value })} />
+                </div>
+                <div className="field">
+                  <label className="label">Mãe do Noivo</label>
+                  <input type="text" className="input" placeholder="Ex: Ana Santos" value={inv.groomMother || ""} onChange={e => updateInv({ groomMother: e.target.value })} />
+                </div>
+                <div className="field">
+                  <label className="label">Pai do Noivo</label>
+                  <input type="text" className="input" placeholder="Ex: António Santos" value={inv.groomFather || ""} onChange={e => updateInv({ groomFather: e.target.value })} />
+                </div>
+                <div className="field" style={{ gridColumn: "1/-1" }}>
+                  <label className="label">Mensagem Principal</label>
+                  <textarea className="input" rows={4} style={{ borderRadius: "1rem" }} value={inv.message || ""} onChange={e => updateInv({ message: e.target.value })} />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB: MEDIA */}
+          {activeTab === "Media" && (
+            <>
+              <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+                <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem" }}>
+                Informações Gerais
+              </h3>
+              <div className="stat-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
+                  {(["brideImage", "groomImage"] as const).map(f => (
+                    <div key={f} className="field">
+                      <label className="label">{f === "brideImage" ? "Foto da Noiva" : "Foto do Noivo"}</label>
+                      <div className="upload-zone" style={{ height: "160px" }} onClick={() => (document.getElementById(f) as HTMLInputElement).click()}>
+                        {uploading === f ? (
+                          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.5rem", color: "hsl(var(--p))" }}>
+                            <Loader2 className="spin" size={24} />
+                            <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{uploadProgress !== null ? `${uploadProgress}%` : "Carregando..."}</span>
+                          </div>
+                        ) : <img src={inv[f]} style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
+                        <input id={f} type="file" style={{ display: "none" }} onChange={e => handleFileUpload(e, f)} />
+                      </div>
+                    </div>
+                  ))}
+                  <div className="field" style={{ gridColumn: "1/-1" }}>
+                    <label className="label">Formato das Fotos</label>
+                    <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
+                      {[
+                        { id: 'arch', label: 'Arco' },
+                        { id: 'diamond', label: 'Diamante' },
+                        { id: 'circle', label: 'Circular' },
+                        { id: 'square', label: 'Quadrado' },
+                        { id: 'squircle', label: 'Squircle' },
+                        { id: 'polaroid', label: 'Polaroid' }
+                      ].map(s => (
+                        <button 
+                          key={s.id} 
+                          onClick={() => updateInv({ photoShape: s.id as any })}
+                          className={`btn ${inv.photoShape === s.id ? "btn-primary" : "btn-ghost"}`}
+                          style={{ padding: "0.5rem 1.25rem", fontSize: "0.85rem", color: inv.photoShape === s.id ? "white" : undefined }}
+                        >
+                          {s.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+                <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem" }}>Capa do Convite (Splash)</h3>
+                <div style={{ maxWidth: 300 }}>
+                  <div className="field">
+                    <label className="label">Foto de Abertura</label>
+                    <div className="upload-zone" style={{ height: "200px" }} onClick={() => (document.getElementById("splashImage") as HTMLInputElement).click()}>
+                      {uploading === "splashImage" ? (
+                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.5rem", color: "hsl(var(--p))" }}>
+                          <Loader2 className="spin" size={24} />
+                          <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{uploadProgress !== null ? `${uploadProgress}%` : "Carregando..."}</span>
+                        </div>
+                      ) : inv.splashImage ? <img src={inv.splashImage} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Plus />}
+                      <input id="splashImage" type="file" style={{ display: "none" }} onChange={e => handleFileUpload(e, "splashImage")} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+                <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem" }}>Música de Fundo</h3>
+                <div style={{ position: "relative", display: "flex", alignItems: "center", gap: "1rem", padding: "1rem", borderRadius: "1rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", maxWidth: 500 }}>
+                  <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "0.75rem", background: "hsl(var(--bg))", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    {uploading === "musicUrl" ? <Loader2 className="spin" size={20} color="hsl(var(--p))" /> : <Music size={20} color={inv.musicUrl ? "hsl(var(--p))" : "hsl(var(--fg2))"} />}
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 600, fontSize: "0.9rem", marginBottom: "0.15rem" }}>
+                      {inv.musicUrl ? "Música carregada" : uploading === "musicUrl" ? (uploadProgress !== null ? `Carregando... (${uploadProgress}%)` : "Carregando...") : "Escolher arquivo MP3"}
+                    </div>
+                    <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {inv.musicUrl ? "Música de fundo activa" : "Formatos aceites: .mp3, .wav"}
+                    </div>
+                  </div>
+                  {inv.musicUrl && (
+                    <button onClick={() => updateInv({ musicUrl: "" })} style={{ padding: "0.5rem", borderRadius: "0.5rem", background: "none", border: "none", color: "hsl(var(--error))", cursor: "pointer" }}>
+                      <Trash2 size={18} />
+                    </button>
+                  )}
+                  {!inv.musicUrl && !uploading && (
+                    <input type="file" accept="audio/*" onChange={e => handleFileUpload(e, "musicUrl")}
+                      style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} />
+                  )}
+                </div>
+              </div>
+
+              <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
+                  <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem" }}>Galeria de Fotos</h3>
+                  <button className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.8rem", color: "white" }} onClick={() => (document.getElementById("gal-up") as HTMLInputElement).click()}>
+                    {uploading === "gallery" ? <><Loader2 size={14} className="spin" /> <span style={{ marginLeft: 6 }}>{uploadProgress !== null ? `${uploadProgress}%` : "Carregando..."}</span></> : <><Plus size={14} /> Adicionar Foto</>}
+                  </button>
+                  <input id="gal-up" type="file" multiple accept="image/*" style={{ display: "none" }} onChange={e => handleFileUpload(e, "gallery")} />
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "1rem" }}>
+                  {inv.galleryImages?.map((url, i) => (
+                    <div key={i} style={{ position: "relative", aspectRatio: "1", borderRadius: "1rem", overflow: "hidden", border: "1px solid hsl(var(--border))" }}>
+                      <img src={url} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      <button onClick={() => removeGalleryImage(i)} style={{ position: "absolute", top: "0.5rem", right: "0.5rem", background: "rgba(0,0,0,0.5)", color: "white", border: "none", borderRadius: "50%", width: "1.5rem", height: "1.5rem", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                  ))}
+                  {(!inv.galleryImages || inv.galleryImages.length === 0) && (
+                    <div style={{ gridColumn: "1/-1", padding: "3rem", textAlign: "center", color: "hsl(var(--fg2))", border: "2px dashed hsl(var(--border))", borderRadius: "1rem" }}>
+                      Nenhuma foto na galeria.
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+                <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem" }}>Vídeo do Casal</h3>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2rem" }}>
+                  <div className="field">
+                    <label className="label">Upload de Vídeo (MP4, MOV, WebM)</label>
+                    <div className="upload-zone" style={{ height: "180px", background: "black" }} onClick={() => (document.getElementById("coupleVideoUrl") as HTMLInputElement).click()}>
+                      {uploading === "coupleVideoUrl" ? (
+                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.5rem", color: "hsl(var(--p))" }}>
+                          <Loader2 className="spin" size={24} />
+                          <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{uploadProgress !== null ? `${uploadProgress}%` : "Carregando..."}</span>
+                        </div>
+                      ) : inv.coupleVideoUrl ? <video src={inv.coupleVideoUrl} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <><Video size={32} /><div style={{ fontSize: "0.7rem", marginTop: "0.5rem" }}>Carregar MP4</div></>}
+                      <input id="coupleVideoUrl" type="file" accept="video/*" style={{ display: "none" }} onChange={e => handleFileUpload(e, "coupleVideoUrl")} />
+                    </div>
+                    {inv.coupleVideoUrl && (
+                      <button className="btn btn-ghost" style={{ color: "hsl(var(--error))", marginTop: "0.5rem", width: "100%" }} onClick={() => updateInv({ coupleVideoUrl: "" })}>
+                        <Trash2 size={14} /> Remover Vídeo
+                      </button>
+                    )}
+                  </div>
+                  <div className="field">
+                    <label className="label">Ou Link do YouTube/Vimeo</label>
+                    <div className="input-wrap">
+                      <Video className="input-icon" size={17} />
+                      <input type="text" className="input input-plain" placeholder="https://youtube.com/watch?v=..." value={inv.videoUrl || ""} onChange={e => updateInv({ videoUrl: e.target.value })} />
+                    </div>
+                    <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
+                      Se carregar um vídeo, o link do YouTube será ignorado.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* TAB: SEÇÕES */}
+          {activeTab === "Seções" && (
+            <div style={{ display: "grid", gap: "1.5rem" }}>
+              
+              {/* Countdown */}
+              <SectionToggle
+                icon={<Clock size={20} />}
+                title="Contagem Decrescente"
+                desc="Mostra quanto tempo falta para o grande dia."
+                enabled={!!inv.showCountdown}
+                onToggle={v => updateInv({ showCountdown: v })}
+              />
+
+              {/* Video Section Toggle */}
+              <SectionToggle
+                icon={<Video size={20} />}
+                title="Vídeo do Casal"
+                desc="Mostra um vídeo especial na sua página."
+                enabled={!!inv.showVideo}
+                onToggle={v => updateInv({ showVideo: v })}
+              />
+
+              {/* Gallery Section Toggle */}
+              <SectionToggle
+                icon={<ImgIcon size={20} />}
+                title="Galeria de Fotos"
+                desc="Exibe a coleção de fotos do casal."
+                enabled={!!inv.showGallery}
+                onToggle={v => updateInv({ showGallery: v })}
+              >
+                <div className="field">
+                  <label className="label">Estilo da Galeria</label>
+                  <div style={{ display: "flex", gap: "0.5rem" }}>
+                    {[
+                      { id: 'grid', label: 'Grelha' },
+                      { id: 'carousel', label: 'Carrossel' },
+                      { id: 'masonry', label: 'Mosaico' },
+                      { id: 'stacked', label: 'Polaroid' }
+                    ].map(l => (
+                      <button 
+                        key={l.id}
+                        className={`btn ${(inv.galleryLayout || 'grid') === l.id ? "btn-primary" : "btn-ghost"}`}
+                        style={{ flex: 1, padding: "0.5rem", fontSize: "0.8rem", color: (inv.galleryLayout || 'grid') === l.id ? "white" : undefined }}
+                        onClick={() => updateInv({ galleryLayout: l.id as any })}
+                      >
+                        {l.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </SectionToggle>
+
+              {/* Seating Reveal */}
+              <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.5rem" }}>
+                  <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+                    <div className="stat-card" style={{ padding: "0.75rem", borderRadius: "0.75rem" }}><Layout size={20} className="grad" /></div>
+                    <div>
+                      <h4 style={{ fontWeight: 700 }}>Mapa de Mesas</h4>
+                      <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>Permite que os convidados encontrem o seu lugar.</p>
+                    </div>
+                  </div>
+                  <Toggle enabled={!!inv.showSeating} onToggle={v => updateInv({ showSeating: v })} />
+                </div>
+                {inv.showSeating && (
+                  <div style={{ display: "grid", gap: "1.25rem", borderTop: "1px solid hsl(var(--border))", paddingTop: "1.5rem" }}>
+                    <div className="field">
+                      <label className="label">Data de Revelação (Opcional)</label>
+                      <input type="date" className="input" value={inv.seatingRevealDate?.split('T')[0] || ""} onChange={e => updateInv({ seatingRevealDate: e.target.value })} />
+                      <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
+                        O mapa de mesas só ficará visível para os convidados a partir desta data. Se deixar vazio, ficará visível imediatamente.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Story */}
+              <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.5rem" }}>
+                  <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+                    <div className="stat-card" style={{ padding: "0.75rem", borderRadius: "0.75rem" }}><History size={20} className="grad" /></div>
+                    <div>
+                      <h4 style={{ fontWeight: 700 }}>Nossa História</h4>
+                      <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>Conte como tudo começou.</p>
+                    </div>
+                  </div>
+                  <Toggle enabled={!!inv.showStory} onToggle={v => updateInv({ showStory: v })} />
+                </div>
+                {inv.showStory && (
+                  <div style={{ display: "grid", gap: "1.25rem", borderTop: "1px solid hsl(var(--border))", paddingTop: "1.5rem" }}>
+                    <div className="field">
+                      <label className="label">Título da História</label>
+                      <input type="text" className="input" placeholder="Ex: Como nos conhecemos" value={inv.storyTitle || ""} onChange={e => updateInv({ storyTitle: e.target.value })} />
+                    </div>
+                    <div className="field">
+                      <label className="label">Conteúdo</label>
+                      <textarea className="input" rows={6} style={{ borderRadius: "1rem" }} value={inv.storyContent || ""} onChange={e => updateInv({ storyContent: e.target.value })} />
+                    </div>
+                    <div className="field">
+                      <label className="label">Imagem da História</label>
+                      <div className="upload-zone" style={{ height: "140px", maxWidth: "300px" }} onClick={() => (document.getElementById("story-up") as HTMLInputElement).click()}>
+                        {uploading === "storyImage" ? (
+                          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.5rem", color: "hsl(var(--p))" }}>
+                            <Loader2 className="spin" size={24} />
+                            <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{uploadProgress !== null ? `${uploadProgress}%` : "Carregando..."}</span>
+                          </div>
+                        ) : inv.storyImage ? <img src={inv.storyImage} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Plus />}
+                        <input id="story-up" type="file" style={{ display: "none" }} onChange={e => handleFileUpload(e, "storyImage")} />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+
+              {/* Guestbook */}
+              <SectionToggle
+                icon={<BookOpen size={20} />}
+                title="Felicitações"
+                desc="Permite que os convidados deixem mensagens de carinho."
+                enabled={!!inv.showGuestbook}
+                onToggle={v => updateInv({ showGuestbook: v })}
+              >
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: "0.9rem" }}>Moderador de Mensagens</div>
+                    <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>Novas mensagens precisam da sua aprovação para serem exibidas.</p>
+                  </div>
+                  <Toggle enabled={inv.requireMessageModeration !== false} onToggle={v => updateInv({ requireMessageModeration: v })} />
+                </div>
+              </SectionToggle>
+
+              {/* Program */}
+              <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.5rem" }}>
+                  <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+                    <div className="stat-card" style={{ padding: "0.75rem", borderRadius: "0.75rem" }}><Clock size={20} className="grad" /></div>
+                    <div>
+                      <h4 style={{ fontWeight: 700 }}>Programa do Evento</h4>
+                      <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>Defina o cronograma do seu dia especial.</p>
+                    </div>
+                  </div>
+                  <Toggle enabled={!!inv.showProgram} onToggle={v => updateInv({ showProgram: v })} />
+                </div>
+                {inv.showProgram && (
+                  <div style={{ borderTop: "1px solid hsl(var(--border))", paddingTop: "1.5rem" }}>
+                    <div className="field" style={{ marginBottom: "1.5rem" }}>
+                      <label className="label">Alinhamento do Programa</label>
+                      <div style={{ display: "flex", gap: "0.5rem" }}>
+                        {[
+                          { id: 'left', label: 'Esquerda' },
+                          { id: 'center', label: 'Centro' },
+                          { id: 'right', label: 'Direita' }
+                        ].map(a => (
+                          <button 
+                            key={a.id}
+                            className={`btn ${(inv.programAlignment || 'center') === a.id ? "btn-primary" : "btn-ghost"}`}
+                            style={{ flex: 1, padding: "0.5rem", fontSize: "0.8rem", color: (inv.programAlignment || 'center') === a.id ? "white" : undefined }}
+                            onClick={() => updateInv({ programAlignment: a.id as any })}
+                          >
+                            {a.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div style={{ display: "grid", gap: "1rem", marginBottom: "1.5rem" }}>
+                      {inv.programItems?.map((item, i) => (
+                        <div key={item.id} style={{ display: "grid", gridTemplateColumns: "80px 1.2fr 1.2fr 1.2fr auto", gap: "0.75rem", alignItems: "center", background: "hsl(var(--bg2))", padding: "1rem", borderRadius: "1rem", border: "1px solid hsl(var(--border))" }}>
+                          <input type="text" className="input input-plain" placeholder="10:00" value={item.time || ""} onChange={e => {
+                            const newItems = [...inv.programItems]; newItems[i].time = e.target.value; updateInv({ programItems: newItems });
+                          }} />
+                          <input type="text" className="input input-plain" placeholder="Cerimónia" value={item.title || ""} onChange={e => {
+                            const newItems = [...inv.programItems]; newItems[i].title = e.target.value; updateInv({ programItems: newItems });
+                          }} />
+                          <input type="text" className="input input-plain" placeholder="Local" value={item.location || ""} onChange={e => {
+                            const newItems = [...inv.programItems]; newItems[i].location = e.target.value; updateInv({ programItems: newItems });
+                          }} />
+                          <input type="text" className="input input-plain" placeholder="Link do Mapa" value={item.map || ""} onChange={e => {
+                            const newItems = [...inv.programItems]; newItems[i].map = e.target.value; updateInv({ programItems: newItems });
+                          }} />
+                          <button onClick={() => {
+                            const newItems = inv.programItems.filter((_, idx) => idx !== i); updateInv({ programItems: newItems });
+                          }} style={{ background: "none", border: "none", color: "hsl(0 80% 60%)", cursor: "pointer" }}><Trash2 size={16} /></button>
+                        </div>
+                      ))}
+                    </div>
+                    <button className="btn btn-ghost" style={{ width: "100%", border: "2px dashed hsl(var(--border))", borderRadius: "1rem", padding: "1rem" }} onClick={() => {
+                      const newItem = { id: Math.random().toString(36).slice(2), time: "", title: "", location: "", map: "" };
+                      updateInv({ programItems: [...(inv.programItems || []), newItem] });
+                    }}>
+                      <Plus size={16} /> Adicionar Item ao Programa
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB: PRESENTES */}
+          {activeTab === "Presentes" && (
+            <div style={{ display: "grid", gap: "2rem" }}>
+              <SectionToggle
+                icon={<Gift size={20} />}
+                title="Lista de Presentes"
+                desc="Ative para mostrar a lista de presentes e contas de contribuição."
+                enabled={!!inv.showRegistry}
+                onToggle={v => updateInv({ showRegistry: v })}
+              />
+
+              {inv.showRegistry && (
+                <>
+                  {/* Accounts */}
+                  <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
+                      <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem" }}>Contas para Contribuição (M-Pesa, e-Mola, IBAN)</h3>
+                      <button className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.8rem", color: "white" }} onClick={() => {
+                        const newAcc: RegistryAccount = { id: Math.random().toString(), type: 'MPESA', accountHolder: '', accountNumber: '' };
+                        updateInv({ registryAccounts: [...inv.registryAccounts, newAcc] });
+                      }}>
+                        <Plus size={14} /> Adicionar Conta
+                      </button>
+                    </div>
+                    <div style={{ display: "grid", gap: "1rem" }}>
+                      {inv.registryAccounts.map((acc, i) => (
+                        <div key={acc.id} style={{ display: "grid", gridTemplateColumns: "120px 1fr 1fr auto", gap: "1rem", alignItems: "end", background: "hsl(var(--card2))", padding: "1rem", borderRadius: "1rem" }}>
+                          <div className="field">
+                            <label className="label">Tipo</label>
+                            <select className="input input-plain" value={acc.type} onChange={e => {
+                              const next = [...inv.registryAccounts];
+                              next[i].type = e.target.value as any;
+                              updateInv({ registryAccounts: next });
+                            }}>
+                              <option value="MPESA">M-Pesa</option>
+                              <option value="EMOLA">e-Mola</option>
+                              <option value="IBAN">IBAN / Banco</option>
+                              <option value="OTHER">Outro</option>
+                            </select>
+                          </div>
+                          <div className="field">
+                            <label className="label">Titular</label>
+                            <input type="text" className="input input-plain" placeholder="Nome na conta" value={acc.accountHolder} onChange={e => {
+                              const next = [...inv.registryAccounts];
+                              next[i].accountHolder = e.target.value;
+                              updateInv({ registryAccounts: next });
+                            }} />
+                          </div>
+                          <div className="field">
+                            <label className="label">Número / IBAN</label>
+                            <input type="text" className="input input-plain" placeholder="Número ou IBAN" value={acc.accountNumber} onChange={e => {
+                              const next = [...inv.registryAccounts];
+                              next[i].accountNumber = e.target.value;
+                              updateInv({ registryAccounts: next });
+                            }} />
+                          </div>
+                          <button onClick={() => {
+                            const next = inv.registryAccounts.filter((_, idx) => idx !== i);
+                            updateInv({ registryAccounts: next });
+                          }} style={{ padding: "0.75rem", color: "hsl(var(--error))", background: "none", border: "none", cursor: "pointer" }}><Trash2 size={18} /></button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Items */}
+                  <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
+                      <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem" }}>Lista de Itens Desejados</h3>
+                      <button className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.8rem", color: "white" }} onClick={() => {
+                        const newItem: RegistryItem = { id: Math.random().toString(), name: '' };
+                        updateInv({ registryItems: [...inv.registryItems, newItem] });
+                      }}>
+                        <Plus size={14} /> Adicionar Item
+                      </button>
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "1.5rem" }}>
+                      {inv.registryItems.map((item, i) => (
+                        <div key={item.id} style={{ background: "hsl(var(--card2))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", flexDirection: "column", gap: "1rem" }}>
+                          <div className="field">
+                            <label className="label">Nome do Item</label>
+                            <input type="text" className="input input-plain" placeholder="Ex: Jogo de Jantar" value={item.name} onChange={e => {
+                              const next = [...inv.registryItems];
+                              next[i].name = e.target.value;
+                              updateInv({ registryItems: next });
+                            }} />
+                          </div>
+                          <div className="field">
+                            <label className="label">Link (Opcional)</label>
+                            <input type="text" className="input input-plain" placeholder="https://..." value={item.link || ""} onChange={e => {
+                              const next = [...inv.registryItems];
+                              next[i].link = e.target.value;
+                              updateInv({ registryItems: next });
+                            }} />
+                          </div>
+                          <button onClick={() => {
+                            const next = inv.registryItems.filter((_, idx) => idx !== i);
+                            updateInv({ registryItems: next });
+                          }} className="btn btn-ghost" style={{ color: "hsl(var(--error))", alignSelf: "flex-end" }}><Trash2 size={16} /> Remover</button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+          {/* TAB: TEXTOS */}
+          {activeTab === "Textos" && (
+            <div style={{ display: "grid", gap: "2rem" }}>
+              
+              {/* Introduction & Splash */}
+              <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+                <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  <Sparkles size={18} className="grad" /> Tela de Abertura & Introdução
+                </h3>
+                <div className="stat-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
+                  <div className="field">
+                    <label className="label">Título da Abertura (Splash)</label>
+                    <input type="text" className="input" placeholder="Ex: Convite de Casamento" value={inv.splashIntro || ""} onChange={e => updateInv({ splashIntro: e.target.value })} />
+                  </div>
+                  <div className="field">
+                    <label className="label">Botão de Entrada (Splash)</label>
+                    <input type="text" className="input" placeholder="Ex: Abrir Convite" value={inv.splashButton || ""} onChange={e => updateInv({ splashButton: e.target.value })} />
+                  </div>
+                  <div className="field">
+                    <label className="label">Frase de Boas-vindas</label>
+                    <input type="text" className="input" placeholder="Ex: Convidam vos ao" value={inv.welcomeText || ""} onChange={e => updateInv({ welcomeText: e.target.value })} />
+                  </div>
+                  <div className="field">
+                    <label className="label">Título do Evento</label>
+                    <input type="text" className="input" placeholder="Ex: Casamento" value={inv.eventTitle || ""} onChange={e => updateInv({ eventTitle: e.target.value })} />
+                  </div>
+                </div>
+              </div>
+
+              {/* Parents Blessing */}
+              <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.5rem" }}>
+                  <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+                    <div className="stat-card" style={{ padding: "0.75rem", borderRadius: "0.75rem" }}><Heart size={20} className="grad" /></div>
+                    <div>
+                      <h4 style={{ fontWeight: 700 }}>Bênção & Pais dos Noivos</h4>
+                      <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>Exibe a bênção e o nome dos pais dos noivos no início.</p>
+                    </div>
+                  </div>
+                  <Toggle enabled={inv.showParents !== false} onToggle={v => updateInv({ showParents: v })} />
+                </div>
+                {inv.showParents !== false && (
+                  <div style={{ display: "grid", gap: "1.25rem", borderTop: "1px solid hsl(var(--border))", paddingTop: "1.5rem" }}>
+                    <div className="stat-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
+                      <div className="field" style={{ gridColumn: "1/-1" }}>
+                        <label className="label">Título da Bênção</label>
+                        <input type="text" className="input" placeholder="Ex: Com a bênção de Deus" value={inv.parentsText || ""} onChange={e => updateInv({ parentsText: e.target.value })} />
+                      </div>
+                      <div className="field">
+                        <label className="label">Mãe da Noiva</label>
+                        <input type="text" className="input" placeholder="Ex: Maria Silva" value={inv.brideMother || ""} onChange={e => updateInv({ brideMother: e.target.value })} />
+                      </div>
+                      <div className="field">
+                        <label className="label">Pai da Noiva</label>
+                        <input type="text" className="input" placeholder="Ex: José Silva" value={inv.brideFather || ""} onChange={e => updateInv({ brideFather: e.target.value })} />
+                      </div>
+                      <div className="field">
+                        <label className="label">Mãe do Noivo</label>
+                        <input type="text" className="input" placeholder="Ex: Ana Santos" value={inv.groomMother || ""} onChange={e => updateInv({ groomMother: e.target.value })} />
+                      </div>
+                      <div className="field">
+                        <label className="label">Pai do Noivo</label>
+                        <input type="text" className="input" placeholder="Ex: António Santos" value={inv.groomFather || ""} onChange={e => updateInv({ groomFather: e.target.value })} />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Sections Custom Headings */}
+              <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+                <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  <Type size={18} className="grad" /> Títulos das Seções do Convite
+                </h3>
+                <div className="stat-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
+                  <div className="field">
+                    <label className="label">Título: Nossa História</label>
+                    <input type="text" className="input" placeholder="Ex: Nossa História" value={inv.storyTitle || ""} onChange={e => updateInv({ storyTitle: e.target.value })} />
+                  </div>
+                  <div className="field">
+                    <label className="label">Título: Programa do Dia</label>
+                    <input type="text" className="input" placeholder="Ex: Programa do Dia" value={inv.programTitle || ""} onChange={e => updateInv({ programTitle: e.target.value })} />
+                  </div>
+                  <div className="field">
+                    <label className="label">Título: Galeria de Fotos</label>
+                    <input type="text" className="input" placeholder="Ex: Galeria de Fotos" value={inv.galleryTitle || ""} onChange={e => updateInv({ galleryTitle: e.target.value })} />
+                  </div>
+                  <div className="field">
+                    <label className="label">Título: Felicitações</label>
+                    <input type="text" className="input" placeholder="Ex: Felicitações" value={inv.messagesTitle || ""} onChange={e => updateInv({ messagesTitle: e.target.value })} />
+                  </div>
+                  <div className="field">
+                    <label className="label">Título: Confirmar Presença (RSVP)</label>
+                    <input type="text" className="input" placeholder="Ex: Confirmar Presença" value={inv.rsvpTitle || ""} onChange={e => updateInv({ rsvpTitle: e.target.value })} />
+                  </div>
+                  <div className="field">
+                    <label className="label">Título: Seção de Mesas</label>
+                    <input type="text" className="input" placeholder="Ex: Mapa de Mesas" value={inv.seatingTitle || ""} onChange={e => updateInv({ seatingTitle: e.target.value })} />
+                  </div>
+                  <div className="field" style={{ gridColumn: "1/-1" }}>
+                    <label className="label">Título: Lista de Presentes</label>
+                    <input type="text" className="input" placeholder="Ex: Lista de Presentes" value={inv.registryTitle || ""} onChange={e => updateInv({ registryTitle: e.target.value })} />
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          )}
+          {/* TAB: AVANÇADO */}
+          {activeTab === "Avançado" && (
+            <div style={{ display: "grid", gap: "2rem" }}>
+              {/* Colors Overrides */}
+              <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+                <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  <Palette size={18} className="grad" /> Cores Personalizadas
+                </h3>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "1.5rem" }}>
+                  {[
+                    { key: 'primary', label: 'Cor Principal' },
+                    { key: 'secondary', label: 'Cor Secundária' },
+                    { key: 'bg', label: 'Fundo (Background)' },
+                    { key: 'card', label: 'Cartões/Seções' },
+                    { key: 'text', label: 'Texto Principal' },
+                    { key: 'muted', label: 'Texto Secundário' },
+                  ].map(c => (
+                    <div key={c.key} className="field">
+                      <label className="label">{c.label}</label>
+                      <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+                        <div 
+                          style={{ 
+                            width: "3rem", height: "3rem", borderRadius: "1rem", 
+                            background: inv.customColors?.[c.key as keyof typeof inv.customColors] || tmpl.colors[c.key as keyof typeof tmpl.colors] || "#ffffff", 
+                            border: "1px solid hsl(var(--border))", cursor: "pointer",
+                            boxShadow: "0 8px 20px rgba(0,0,0,0.1)",
+                            position: "relative", flexShrink: 0,
+                            overflow: "hidden"
+                          }}
+                          onClick={() => (document.getElementById(`color-${c.key}`) as HTMLInputElement).click()}
+                        >
+                          <input 
+                            id={`color-${c.key}`}
+                            type="color" 
+                            value={inv.customColors?.[c.key as keyof typeof inv.customColors] || tmpl.colors[c.key as keyof typeof tmpl.colors] || "#ffffff"} 
+                            onChange={e => updateInv({ customColors: { ...inv.customColors, [c.key]: e.target.value } })}
+                            style={{ position: "absolute", opacity: 0, inset: 0, width: "100%", height: "100%", cursor: "pointer", scale: "2" }}
+                          />
+                        </div>
+                        <input 
+                          type="text" 
+                          className="input" 
+                          style={{ paddingLeft: "1.25rem", flex: 1 }}
+                          value={inv.customColors?.[c.key as keyof typeof inv.customColors] || ""} 
+                          onChange={e => updateInv({ customColors: { ...inv.customColors, [c.key]: e.target.value } })}
+                          placeholder={tmpl.colors[c.key as keyof typeof tmpl.colors]}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {inv.customColors && Object.keys(inv.customColors).length > 0 && (
+                  <button className="btn btn-ghost" style={{ marginTop: "1.5rem", color: "hsl(var(--error))" }} onClick={() => updateInv({ customColors: undefined })}>
+                    Limpar Cores Personalizadas
+                  </button>
+                )}
+              </div>
+
+              {/* Typography */}
+              <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+                <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  <Type size={18} className="grad" /> Tipografia
+                </h3>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
+                  <div className="field">
+                    <label className="label">Fonte de Título</label>
+                    <select 
+                      className="input input-plain" 
+                      value={inv.customFonts?.heading || ""} 
+                      onChange={e => updateInv({ customFonts: { ...inv.customFonts, heading: e.target.value } })}
+                    >
+                      <option value="">Padrão do Template ({tmpl.fonts.heading})</option>
+                      <option value="Playfair Display">Playfair Display (Serif)</option>
+                      <option value="Outfit">Outfit (Sans)</option>
+                      <option value="Montserrat">Montserrat</option>
+                      <option value="Cormorant Garamond">Cormorant Garamond</option>
+                      <option value="Dancing Script">Dancing Script (Script)</option>
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label className="label">Fonte de Corpo</label>
+                    <select 
+                      className="input input-plain" 
+                      value={inv.customFonts?.body || ""} 
+                      onChange={e => updateInv({ customFonts: { ...inv.customFonts, body: e.target.value } })}
+                    >
+                      <option value="">Padrão do Template ({tmpl.fonts.body})</option>
+                      <option value="Outfit">Outfit</option>
+                      <option value="Inter">Inter</option>
+                      <option value="Roboto">Roboto</option>
+                      <option value="Open Sans">Open Sans</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Layout & Style Overrides */}
+              <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+                <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  <Layout size={18} className="grad" /> Layout & Bordas
+                </h3>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
+                  <div className="field" style={{ gridColumn: "1/-1" }}>
+                    <label className="label">Formato das Fotos do Casal</label>
+                    <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+                      {[
+                        { id: 'arch', label: 'Arco' },
+                        { id: 'diamond', label: 'Diamante' },
+                        { id: 'circle', label: 'Circular' },
+                        { id: 'square', label: 'Quadrado' },
+                        { id: 'squircle', label: 'Squircle' },
+                        { id: 'polaroid', label: 'Polaroid' }
+                      ].map(s => (
+                        <button 
+                          key={s.id} 
+                          onClick={() => updateInv({ photoShape: s.id as any })}
+                          className={`btn ${(inv.photoShape || tmpl.styles.photoShape) === s.id ? "btn-primary" : "btn-ghost"}`}
+                          style={{ padding: "0.5rem 1.25rem", fontSize: "0.85rem", color: (inv.photoShape || tmpl.styles.photoShape) === s.id ? "white" : undefined }}
+                        >
+                          {s.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="field">
+                    <label className="label">Estrutura da Página</label>
+                    <div style={{ display: "flex", gap: "0.5rem" }}>
+                      {[
+                        { id: 'centered', label: 'Centrado' },
+                        { id: 'magazine', label: 'Revista' }
+                      ].map(l => (
+                        <button 
+                          key={l.id}
+                          className={`btn ${(inv.layout || tmpl.styles.layout) === l.id ? "btn-primary" : "btn-ghost"}`}
+                          style={{ flex: 1, padding: "0.6rem", fontSize: "0.85rem", color: (inv.layout || tmpl.styles.layout) === l.id ? "white" : undefined }}
+                          onClick={() => updateInv({ layout: l.id as any })}
+                        >
+                          {l.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="field">
+                    <label className="label">Estilo de Moldura</label>
+                    <div style={{ display: "flex", gap: "0.5rem" }}>
+                      {[
+                        { id: 'none', label: 'Nenhum' },
+                        { id: 'thin', label: 'Fina' },
+                        { id: 'ornate', label: 'Ornada' }
+                      ].map(b => (
+                        <button 
+                          key={b.id}
+                          className={`btn ${(inv.borderStyle || tmpl.styles.borderStyle) === b.id ? "btn-primary" : "btn-ghost"}`}
+                          style={{ flex: 1, padding: "0.6rem", fontSize: "0.85rem", color: (inv.borderStyle || tmpl.styles.borderStyle) === b.id ? "white" : undefined }}
+                          onClick={() => updateInv({ borderStyle: b.id as any })}
+                        >
+                          {b.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Effects & Animations */}
+              <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+                <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  <Sparkles size={18} className="grad" /> Efeitos & Animações
+                </h3>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "2rem" }}>
+                  <div className="field">
+                    <label className="label">Efeito Especial (Overlay)</label>
+                    <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                      {[
+                        { id: 'none', label: 'Nenhum' },
+                        { id: 'petals', label: 'Pétalas' },
+                        { id: 'confetti', label: 'Confettis' },
+                        { id: 'hearts', label: 'Corações' },
+                        { id: 'stars', label: 'Estrelas' },
+                        { id: 'bubbles', label: 'Bolhas' }
+                      ].map(e => (
+                        <button 
+                          key={e.id}
+                          className={`btn ${(inv.specialEffect || tmpl.styles.specialEffect || 'none') === e.id ? "btn-primary" : "btn-ghost"}`}
+                          style={{ flex: 1, minWidth: "120px", padding: "0.8rem", fontSize: "0.85rem", color: (inv.specialEffect || tmpl.styles.specialEffect || 'none') === e.id ? "white" : undefined }}
+                          onClick={() => updateInv({ specialEffect: e.id as any })}
+                        >
+                          {e.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
+

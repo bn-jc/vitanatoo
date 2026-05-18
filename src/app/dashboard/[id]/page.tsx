@@ -1,0 +1,252 @@
+"use client";
+import React, { useEffect, useState } from "react";
+import { useRouter, useParams } from "next/navigation";
+import Link from "next/link";
+import {
+  Heart, LogOut, Plus, Trash2, UserPlus, Calendar, ExternalLink,
+  Settings, Check, Loader2, X, Save, Palette, ArrowLeft, ChevronRight, Copy, Share2, Layout, Users, BookOpen
+} from "lucide-react";
+import {
+  getInvitation, saveInvitation, getGuests, saveGuest, deleteGuest,
+  type Invitation, type Guest
+} from "@/lib/invitations";
+import { getTemplate } from "@/lib/templates";
+import { getCurrentUser } from "@/lib/users";
+import ThemeToggle from "@/components/ui/ThemeToggle";
+
+export default function InvitationDetail() {
+  const router = useRouter();
+  const { id } = useParams<{ id: string }>();
+
+  const [inv, setInv] = useState<Invitation | null>(null);
+  const [guests, setGuests] = useState<Guest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newCount, setNewCount] = useState(1);
+
+  useEffect(() => {
+    async function load() {
+      const user = await getCurrentUser();
+      if (!user) {
+        router.push("/login");
+        return;
+      }
+      if (user.role === "ADMIN") {
+        router.push("/dashboard/admin");
+        return;
+      }
+      if (!id) return;
+      const data = await getInvitation(id as string);
+      if (!data) { router.push("/dashboard"); return; }
+      setInv(data);
+      const guestsData = await getGuests(id as string);
+      setGuests(guestsData);
+      setLoading(false);
+    }
+    load();
+  }, [id, router]);
+
+  if (loading || !inv) return (
+    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <Loader2 className="spin" size={32} style={{ color: "hsl(var(--p))" }} />
+    </div>
+  );
+
+  const tmpl = getTemplate(inv.templateId || "onyx");
+  const totalGuests = guests.reduce((a, g) => a + g.count, 0);
+  const confirmed = guests.filter(g => g.status === "CONFIRMED").reduce((a, g) => a + g.count, 0);
+  const pending = guests.filter(g => g.status === "PENDING").reduce((a, g) => a + g.count, 0);
+
+  const togglePublish = async () => {
+    const updated: Invitation = { ...inv, status: inv.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED" };
+    await saveInvitation(updated);
+    setInv(updated);
+  };
+
+  const handleAddGuest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newName.trim()) return;
+    const g: any = { 
+      invitationId: id as string, 
+      name: newName, 
+      count: newCount, 
+      status: "PENDING" 
+    };
+    const saved = await saveGuest(g);
+    if (saved) {
+      setGuests(prev => [...prev, saved]);
+      setNewName(""); setNewCount(1); setShowForm(false);
+    }
+  };
+
+  const handleRemoveGuest = async (gId: string) => {
+    const ok = await deleteGuest(gId);
+    if (ok) setGuests(prev => prev.filter(g => g.id !== gId));
+  };
+
+  const handleToggleStatus = async (gId: string) => {
+    const g = guests.find(x => x.id === gId)!;
+    const newStatus = g.status === "CONFIRMED" ? "PENDING" : "CONFIRMED";
+    const updated = await saveGuest({ ...g, status: newStatus });
+    if (updated) {
+      setGuests(prev => prev.map(x => x.id === gId ? updated : x));
+    }
+  };
+
+  return (
+    <>
+      <div className="mesh-bg" />
+
+      {/* Header */}
+      <header className="dash-header">
+        <div className="dash-header-inner">
+          <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+            <Link href="/dashboard" className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem" }}>
+              <ArrowLeft size={15} /> Todos os Convites
+            </Link>
+            <div style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
+            <div className="brand">
+              <div className="brand-icon"><Heart fill="white" color="white" size={16} /></div>
+              <span className="brand-name" style={{ fontSize: "1.1rem" }}>{inv.brideName} &amp; {inv.groomName}</span>
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+            <ThemeToggle />
+            <div style={{ width: 1, height: 20, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
+            <button
+              className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}
+              onClick={() => window.open(`/invite/${inv.id}`, "_blank")}>
+              <ExternalLink size={15} /> Ver Convite
+            </button>
+            <button
+              className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem", color: "white", background: inv.status === "PUBLISHED" ? "hsl(145 60% 40%)" : undefined }}
+              onClick={togglePublish}>
+              {inv.status === "PUBLISHED" ? "✓ Publicado" : "Publicar"}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="dash-main">
+        {/* Stats */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: "1rem", marginBottom: "2rem" }}>
+          {[
+            { label: "Total Convidados", value: totalGuests, color: "hsl(var(--fg))" },
+            { label: "Confirmados", value: confirmed, color: "hsl(145 60% 50%)" },
+            { label: "Pendentes", value: pending, color: "hsl(45 90% 55%)" },
+            { label: "Recusados", value: guests.filter(g => g.status === "DECLINED").reduce((a,g)=>a+g.count,0), color: "hsl(0 80% 60%)" },
+          ].map((s, i) => (
+            <div key={i} className="stat-card">
+              <div className="stat-label">{s.label}</div>
+              <div className="stat-value" style={{ color: s.color }}>{s.value}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Invitation banner */}
+        <div style={{ borderRadius: "1.75rem", overflow: "hidden", marginBottom: "2rem", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
+          {/* Hero image */}
+          <div style={{ position: "relative", height: 200 }}>
+            <img src="https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=2070" alt=""
+              style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,0.85), transparent)" }} />
+            <div style={{ position: "absolute", bottom: "1.5rem", left: "2rem" }}>
+              <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.6rem", fontWeight: 700, color: "white", marginBottom: "0.35rem" }}>
+                {inv.title}
+              </h2>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.85rem", fontWeight: 600, color: "hsl(var(--p))" }}>
+                <Calendar size={14} /> {inv.eventDate || "Data a definir"}
+                {inv.location && <span style={{ color: "rgba(255,255,255,0.6)" }}> · {inv.location}</span>}
+              </div>
+            </div>
+          </div>
+
+          {/* Action bar */}
+          <div style={{ padding: "1rem 1.5rem", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap" }}>
+            <div style={{ display: "flex", gap: "0.75rem" }}>
+              <Link href={`/invite/${inv.id}`} target="_blank" className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}>
+                <ExternalLink size={15} /> Ver Convite
+              </Link>
+              <Link href={`/dashboard/${id}/guests`} className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}>
+                <Users size={15} /> Convidados & Mesas
+              </Link>
+              <Link href={`/dashboard/${id}/messages`} className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}>
+                <BookOpen size={15} /> Mural
+              </Link>
+              <Link href={`/dashboard/${id}/settings`} className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}>
+                <Settings size={15} /> Configurações
+              </Link>
+            </div>
+            {/* Template indicator */}
+            <Link href={`/templates?invId=${inv.id}`} style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.78rem", fontWeight: 700, color: "hsl(var(--fg2))", textDecoration: "none", cursor: "pointer", padding: "0.35rem 0.75rem", borderRadius: "999px", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", transition: "all 0.2s" }} className="hover-scale">
+              <div style={{ width: 10, height: 10, borderRadius: "50%", background: `linear-gradient(135deg, ${tmpl.colors.primary}, ${tmpl.colors.secondary})` }} />
+              <span>Template: <strong style={{ color: "hsl(var(--fg))" }}>{tmpl.name}</strong> · {tmpl.category}</span>
+              <span style={{ color: "hsl(var(--p))", fontSize: "0.7rem", marginLeft: "0.25rem", borderBottom: "1px dashed hsl(var(--p))" }}>Alterar</span>
+            </Link>
+          </div>
+        </div>
+
+        {/* Couple photos */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", marginBottom: "2.5rem" }}>
+          {(["bride", "groom"] as const).map(who => (
+            <div key={who} style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.25rem 1.5rem", display: "flex", alignItems: "center", gap: "1.25rem" }}>
+              <img src={who === "bride" ? inv.brideImage : inv.groomImage} alt=""
+                style={{ width: 64, height: 64, borderRadius: "1rem", objectFit: "cover", flexShrink: 0 }} />
+              <div>
+                <div className="label" style={{ marginBottom: "0.25rem" }}>{who === "bride" ? "A Noiva" : "O Noivo"}</div>
+                <div style={{ fontWeight: 700, fontSize: "1.1rem" }}>{who === "bride" ? inv.brideName : inv.groomName}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Guest management summary */}
+        <div className="glass" style={{ padding: "2.5rem", borderRadius: "2.5rem", border: `1px solid hsl(var(--p)/0.2)`, background: "linear-gradient(135deg, hsl(var(--card)), hsl(var(--bg2)))" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "2rem", flexWrap: "wrap" }}>
+            <div style={{ flex: 1, minWidth: 300 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", color: "hsl(var(--p))", fontWeight: 800, fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: "0.75rem" }}>
+                <Users size={16} /> Gestão de Presenças
+              </div>
+              <h3 style={{ fontFamily: "var(--serif)", fontSize: "2rem", fontWeight: 700, marginBottom: "1rem" }}>Organize os seus Convidados</h3>
+              <p style={{ color: "hsl(var(--fg2))", fontSize: "1.1rem", lineHeight: 1.6, marginBottom: "2rem" }}>
+                Gira a lista de convidados, controle as confirmações de presença (RSVP) e organize a disposição das mesas do seu casamento em um só lugar.
+              </p>
+              
+              <div style={{ display: "flex", gap: "1.5rem", marginBottom: "2.5rem" }}>
+                <div style={{ textAlign: "center" }}>
+                  <div style={{ fontSize: "1.5rem", fontWeight: 800 }}>{totalGuests}</div>
+                  <div style={{ fontSize: "0.7rem", textTransform: "uppercase", color: "hsl(var(--fg2))", fontWeight: 700 }}>Total</div>
+                </div>
+                <div style={{ width: 1, height: 40, background: "hsl(var(--border))" }} />
+                <div style={{ textAlign: "center" }}>
+                  <div style={{ fontSize: "1.5rem", fontWeight: 800, color: "hsl(145 60% 50%)" }}>{confirmed}</div>
+                  <div style={{ fontSize: "0.7rem", textTransform: "uppercase", color: "hsl(var(--fg2))", fontWeight: 700 }}>Confirmados</div>
+                </div>
+                <div style={{ width: 1, height: 40, background: "hsl(var(--border))" }} />
+                <div style={{ textAlign: "center" }}>
+                  <div style={{ fontSize: "1.5rem", fontWeight: 800, color: "hsl(var(--p))" }}>{pending}</div>
+                  <div style={{ fontSize: "0.7rem", textTransform: "uppercase", color: "hsl(var(--fg2))", fontWeight: 700 }}>Pendentes</div>
+                </div>
+              </div>
+
+              <Link href={`/dashboard/${id}/guests`} className="btn btn-primary" style={{ color: "white", padding: "1rem 2.5rem", fontSize: "1rem" }}>
+                Abrir Gestão de Convidados <ArrowLeft size={20} style={{ transform: "rotate(180deg)" }} />
+              </Link>
+            </div>
+            
+            <div className="hide-mobile" style={{ width: "240px", aspectRatio: "1", borderRadius: "2rem", background: "hsl(var(--p)/0.05)", border: "2px dashed hsl(var(--p)/0.2)", display: "flex", alignItems: "center", justifyContent: "center", position: "relative", overflow: "hidden" }}>
+              <div style={{ position: "absolute", inset: 0, opacity: 0.1, backgroundImage: `radial-gradient(hsl(var(--p)) 1px, transparent 1px)`, backgroundSize: "20px 20px" }} />
+              <div style={{ textAlign: "center", zIndex: 1 }}>
+                <div style={{ width: 80, height: 80, borderRadius: "50%", background: "hsl(var(--p))", color: "white", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.5rem", boxShadow: "0 20px 40px hsl(var(--p)/0.3)" }}>
+                  <Layout size={32} />
+                </div>
+                <div style={{ fontWeight: 800, fontSize: "0.9rem", color: "hsl(var(--p))" }}>Mapa de Mesas</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </>
+  );
+}
