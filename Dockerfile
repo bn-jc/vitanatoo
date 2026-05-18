@@ -18,6 +18,7 @@ RUN npx prisma generate
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
+RUN npm prune --omit=dev
 
 # Stage 2: Production runner stage
 FROM node:20-alpine AS runner
@@ -27,16 +28,13 @@ ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
-# Copy package files and install production dependencies
-COPY package.json package-lock.json ./
 RUN apk add --no-cache libc6-compat
-RUN npm ci --only=production
 
 # Copy built files, public folder, and prisma files
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/prisma ./prisma
-COPY --from=builder /app/node_modules/@prisma/client ./node_modules/@prisma/client
+COPY --from=builder /app/node_modules ./node_modules
 
 # Create persistent storage folder for SQLite
 RUN mkdir -p /data
