@@ -2,7 +2,8 @@ import { PrismaClient } from "@prisma/client";
 
 const globalForPrisma = globalThis as unknown as { prisma: PrismaClient };
 
-const dbUrl = process.env.DATABASE_URL || "file:./dev.db";
+const isProd = process.env.NODE_ENV === "production";
+const dbUrl = process.env.DATABASE_URL || (isProd ? "postgresql://localhost:5432/dummy" : "file:./dev.db");
 
 let prismaInstance: PrismaClient;
 
