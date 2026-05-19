@@ -1,7 +1,7 @@
 import { S3Client, DeleteObjectCommand } from "@aws-sdk/client-s3";
 
-const rawEndpoint = process.env.R2_ENDPOINT as string;
-const bucketName = process.env.R2_BUCKET_NAME as string;
+const rawEndpoint = process.env.R2_ENDPOINT || "https://dummy.r2.endpoint.com";
+const bucketName = process.env.R2_BUCKET_NAME || "dummy-bucket";
 
 // Remove bucket name from endpoint if it was accidentally included
 const endpoint = rawEndpoint.endsWith(bucketName)
@@ -12,13 +12,13 @@ export const r2 = new S3Client({
   region: "auto",
   endpoint: endpoint,
   credentials: {
-    accessKeyId: process.env.R2_ACCESS_KEY_ID as string,
-    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY as string,
+    accessKeyId: (process.env.R2_ACCESS_KEY_ID || "dummy-key") as string,
+    secretAccessKey: (process.env.R2_SECRET_ACCESS_KEY || "dummy-secret") as string,
   },
 });
 
 export const R2_BUCKET = bucketName;
-export const R2_PUBLIC_URL = process.env.R2_PUBLIC_URL as string;
+export const R2_PUBLIC_URL = process.env.R2_PUBLIC_URL || "https://dummy-public.r2.endpoint.com";
 
 /**
  * Extracts the S3 Key from a public R2 URL.

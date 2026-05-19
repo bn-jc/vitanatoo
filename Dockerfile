@@ -1,43 +1,40 @@
 # Stage 1: Build stage
-FROM node:20-alpine AS builder
+FROM node:20 AS builder
 WORKDIR /app
-
-# Install build dependencies for better-sqlite3 compilation if needed
-RUN apk add --no-cache libc6-compat python3 make g++
 
 # Install dependencies first (leverage Docker caching)
 COPY package.json package-lock.json ./
 RUN npm ci
 
-# Copy Prisma schema and generate Prisma client
-COPY prisma ./prisma
+# Copy source code and build the application
+COPY . .
+
+# Copy Prisma schema, switch to postgresql provider and generate Prisma client
 RUN sed -i 's/provider = "sqlite"/provider = "postgresql"/g' prisma/schema.prisma
 RUN npx prisma generate
 
-# Copy source code and build the application
-COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
+# Dummy database URL so next build doesn't fail on database checks
+ENV DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy"
 RUN npm run build
-RUN npm prune --omit=dev
 
 # Stage 2: Production runner stage
-FROM node:20-alpine AS runner
+FROM node:20-slim AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
-RUN apk add --no-cache libc6-compat
+# Install openssl (required for Prisma), ca-certificates (required for secure R2 outbound requests), and global prisma CLI (for startup db push)
+RUN apt-get update && apt-get install -y openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN npm install -g prisma@7.8.0 && npm cache clean --force
 
-# Copy built files, public folder, and prisma files
-COPY --from=builder /app/.next ./.next
+# Copy built standalone files, public assets, static assets, and prisma folder
 COPY --from=builder /app/public ./public
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/prisma ./prisma
-COPY --from=builder /app/node_modules ./node_modules
-
-# Create persistent storage folder for SQLite
-RUN mkdir -p /data
 
 # Expose port
 EXPOSE 3000

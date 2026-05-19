@@ -1,0 +1,12 @@
+# Exclude heavy folders from Docker build context
+node_modules
+.next
+.git
+dev.db
+.env
+.env*.local
+scratch
+Dockerfile
+docker-compose.yml
+README.md
+coolify_deployment.md

@@ -1,9 +1,9 @@
 #!/bin/sh
 set -e
 
-echo "=== Preparing SQLite Database ==="
+echo "=== Preparing Database ==="
 echo "Running prisma db push to ensure database schema is up-to-date..."
-npx prisma db push --accept-data-loss
+prisma db push --accept-data-loss
 
 echo "=== Starting Next.js Web App ==="
-npm run start
+exec node server.js

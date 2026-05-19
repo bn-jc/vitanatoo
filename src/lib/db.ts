@@ -8,8 +8,12 @@ const dbUrl = process.env.DATABASE_URL || (isProd ? "postgresql://localhost:5432
 let prismaInstance: PrismaClient;
 
 if (dbUrl.startsWith("postgresql://") || dbUrl.startsWith("postgres://")) {
-  // Production PostgreSQL setup: use native connection directly from DATABASE_URL
-  prismaInstance = globalForPrisma.prisma || new PrismaClient();
+  // Production PostgreSQL setup: use pg driver adapter required in Prisma 7
+  const { Pool } = require("pg");
+  const { PrismaPg } = require("@prisma/adapter-pg");
+  const pool = new Pool({ connectionString: dbUrl });
+  const adapter = new PrismaPg(pool);
+  prismaInstance = globalForPrisma.prisma || new PrismaClient({ adapter });
 } else {
   // Development SQLite setup: use better-sqlite3 driver adapter
   const { PrismaBetterSqlite3 } = require("@prisma/adapter-better-sqlite3");
