@@ -26,8 +26,8 @@ ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
-# Install openssl (required for Prisma), ca-certificates (required for secure R2 outbound requests), and global prisma CLI (for startup db push)
-RUN apt-get update && apt-get install -y openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+# Install openssl (required for Prisma), ca-certificates (required for secure R2 outbound requests), curl (for health checks), and global prisma CLI (for startup db push)
+RUN apt-get update && apt-get install -y openssl ca-certificates curl && rm -rf /var/lib/apt/lists/*
 RUN npm install -g prisma@7.8.0 && npm cache clean --force
 
 # Copy built standalone files, public assets, static assets, and prisma folder
@@ -45,5 +45,9 @@ EXPOSE 3000
 # Copy start script
 COPY start.sh ./
 RUN chmod +x start.sh
+
+# Configure database-free health check for Docker / Coolify
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD curl -f http://localhost:3000/api/health || exit 1
 
 CMD ["./start.sh"]
