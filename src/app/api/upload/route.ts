@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
-import { r2, R2_BUCKET, R2_PUBLIC_URL } from "@/lib/r2";
+import { r2, R2_BUCKET, getR2PublicUrl } from "@/lib/r2";
 import { nanoid } from "nanoid";
 import { getSession } from "@/lib/auth";
 
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
 
     await r2.send(command);
 
-    const fileUrl = `${R2_PUBLIC_URL}/${fileName}`;
+    const fileUrl = `${getR2PublicUrl()}/${fileName}`;
 
     return NextResponse.json({ url: fileUrl });
   } catch (error: any) {

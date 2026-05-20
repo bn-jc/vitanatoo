@@ -18,15 +18,20 @@ export const r2 = new S3Client({
 });
 
 export const R2_BUCKET = bucketName;
-export const R2_PUBLIC_URL = process.env.R2_PUBLIC_URL || "https://dummy-public.r2.endpoint.com";
+
+export function getR2PublicUrl(): string {
+  const url = process.env.R2_PUBLIC_URL || "https://dummy-public.r2.endpoint.com";
+  return url.endsWith("/") ? url.slice(0, -1) : url;
+}
 
 /**
  * Extracts the S3 Key from a public R2 URL.
  */
 export function getR2Key(url: string | null | undefined): string | null {
   if (!url) return null;
-  if (!url.startsWith(R2_PUBLIC_URL)) return null;
-  const parts = url.split(R2_PUBLIC_URL + "/");
+  const publicUrl = getR2PublicUrl();
+  if (!url.startsWith(publicUrl)) return null;
+  const parts = url.split(publicUrl + "/");
   if (parts.length > 1) {
     return parts[1];
   }
