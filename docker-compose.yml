@@ -19,3 +19,10 @@ services:
       - R2_ENDPOINT=${R2_ENDPOINT}
       - R2_BUCKET_NAME=${R2_BUCKET_NAME}
       - R2_PUBLIC_URL=${R2_PUBLIC_URL}
+    networks:
+      - coolify
+
+networks:
+  coolify:
+    name: coolify
+    external: true
