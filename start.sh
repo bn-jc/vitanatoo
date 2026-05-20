@@ -7,7 +7,7 @@ echo "Waiting for database to become reachable and running prisma db push..."
 # Temporarily disable set -e so we can handle connection failures inside our retry loop
 set +e
 
-MAX_RETRIES=15
+MAX_RETRIES=30
 RETRY_COUNT=0
 DELAY=4
 
