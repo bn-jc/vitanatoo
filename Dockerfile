@@ -1,5 +1,5 @@
 # Stage 1: Build stage
-FROM node:20 AS builder
+FROM node:22 AS builder
 WORKDIR /app
 
 # Install dependencies first (leverage Docker caching)
@@ -19,7 +19,7 @@ ENV DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy"
 RUN npm run build
 
 # Stage 2: Production runner stage
-FROM node:20-slim AS runner
+FROM node:22-slim AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
