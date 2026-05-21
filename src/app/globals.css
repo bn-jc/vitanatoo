@@ -614,11 +614,14 @@ body {
   
   /* Stack dashboard grid-fields */
   .dash-main div[style*="gridTemplateColumns"],
-  .dash-main .auth-card div[style*="gridTemplateColumns"] {
+  .dash-main div[style*="grid-template-columns"],
+  .dash-main .auth-card div[style*="gridTemplateColumns"],
+  .dash-main .auth-card div[style*="grid-template-columns"] {
     grid-template-columns: 1fr !important;
     gap: 1.25rem !important;
   }
-  .dash-main div[style*="gridTemplateColumns"]:has(.stat-card) {
+  .dash-main div[style*="gridTemplateColumns"]:has(.stat-card),
+  .dash-main div[style*="grid-template-columns"]:has(.stat-card) {
     grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)) !important;
     gap: 0.75rem !important;
   }

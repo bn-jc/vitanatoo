@@ -209,6 +209,13 @@ export default function SettingsPage() {
             bottom: 0.75rem !important;
             right: 0.75rem !important;
           }
+          .button-options-row {
+            flex-wrap: wrap !important;
+          }
+          .button-options-row .btn {
+            flex: 1 1 calc(50% - 0.5rem) !important;
+            min-width: 80px !important;
+          }
         }
       `}} />
       <div className="mesh-bg" />
@@ -1002,7 +1009,7 @@ export default function SettingsPage() {
                   </div>
                   <div className="field">
                     <label className="label">Estrutura da Página</label>
-                    <div style={{ display: "flex", gap: "0.5rem" }}>
+                    <div className="button-options-row" style={{ display: "flex", gap: "0.5rem" }}>
                       {[
                         { id: 'centered', label: 'Centrado' },
                         { id: 'magazine', label: 'Revista' }
@@ -1020,7 +1027,7 @@ export default function SettingsPage() {
                   </div>
                   <div className="field">
                     <label className="label">Estilo de Moldura</label>
-                    <div style={{ display: "flex", gap: "0.5rem" }}>
+                    <div className="button-options-row" style={{ display: "flex", gap: "0.5rem" }}>
                       {[
                         { id: 'none', label: 'Nenhum' },
                         { id: 'thin', label: 'Fina' },
