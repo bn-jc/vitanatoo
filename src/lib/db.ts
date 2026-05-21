@@ -25,3 +25,32 @@ if (dbUrl.startsWith("postgresql://") || dbUrl.startsWith("postgres://")) {
 export const prisma = prismaInstance;
 
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+
+async function ensureAdminCreated() {
+  try {
+    const adminPhone = "842217064";
+    const bcrypt = require("bcryptjs");
+    const hashedPassword = await bcrypt.hash("admin", 10);
+    
+    await prismaInstance.user.upsert({
+      where: { phone: adminPhone },
+      update: {
+        password: hashedPassword,
+        role: "ADMIN"
+      },
+      create: {
+        phone: adminPhone,
+        password: hashedPassword,
+        name: "Administrador Vitana",
+        role: "ADMIN"
+      }
+    });
+    console.log("Default admin user (842217064) with password 'admin' ensured successfully!");
+  } catch (err) {
+    console.error("Failed to seed default admin user:", err);
+  }
+}
+
+// Execute background database seeding
+ensureAdminCreated();
+
