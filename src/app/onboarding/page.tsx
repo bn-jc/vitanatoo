@@ -91,16 +91,28 @@ export default function OnboardingPage() {
     const files = e.target.files;
     if (!files) return;
 
+    if (photos.length >= 10) {
+      alert("Limite máximo de 10 fotos atingido.");
+      return;
+    }
+
+    let allowedCount = 10 - photos.length;
+    let filesToUpload = Array.from(files);
+    if (filesToUpload.length > allowedCount) {
+      alert(`Só é possível carregar até 10 fotos no total. Apenas as primeiras ${allowedCount} serão carregadas.`);
+      filesToUpload = filesToUpload.slice(0, allowedCount);
+    }
+
     setUploading("batch");
     setUploadProgress(0);
     const newPhotos: PhotoItem[] = [];
 
-    for (let i = 0; i < files.length; i++) {
+    for (let i = 0; i < filesToUpload.length; i++) {
       setUploadProgress(0);
       try {
-        const data = await uploadWithProgress(files[i]);
+        const data = await uploadWithProgress(filesToUpload[i]);
         if (data.url) {
-          const type = files[i].type.startsWith("video/") ? "video" : "image";
+          const type = filesToUpload[i].type.startsWith("video/") ? "video" : "image";
           newPhotos.push({ url: data.url, role: null, type });
         }
       } catch (err) {

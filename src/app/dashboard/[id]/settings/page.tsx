@@ -128,20 +128,36 @@ export default function SettingsPage() {
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, field: string) => {
     const files = e.target.files; if (!files || files.length === 0) return;
+
+    let filesToUpload = Array.from(files);
+
+    if (field === "gallery") {
+      const currentCount = (inv.galleryImages || []).length;
+      if (currentCount >= 10) {
+        error("Limite máximo de 10 fotos na galeria atingido.");
+        return;
+      }
+      let allowedCount = 10 - currentCount;
+      if (filesToUpload.length > allowedCount) {
+        alert(`Só é possível carregar até 10 fotos na galeria. Apenas as primeiras ${allowedCount} serão carregadas.`);
+        filesToUpload = filesToUpload.slice(0, allowedCount);
+      }
+    }
+
     setUploading(field);
     setUploadProgress(0);
     try {
       if (field === "gallery") {
         const newUrls: string[] = [];
-        for (let i = 0; i < files.length; i++) {
+        for (let i = 0; i < filesToUpload.length; i++) {
           setUploadProgress(0);
-          const data = await uploadWithProgress(files[i]);
+          const data = await uploadWithProgress(filesToUpload[i]);
           if (data.url) newUrls.push(data.url);
         }
         updateInv({ galleryImages: [...(inv.galleryImages || []), ...newUrls] });
-        success(`${files.length} fotos carregadas!`);
+        success(`${filesToUpload.length} fotos carregadas!`);
       } else {
-        const data = await uploadWithProgress(files[0]);
+        const data = await uploadWithProgress(filesToUpload[0]);
         if (data.url) {
           updateInv({ [field]: data.url });
           success("Upload concluído!");
