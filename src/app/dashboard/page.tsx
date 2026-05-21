@@ -76,7 +76,7 @@ export default function DashboardHome() {
       templateId: "onyx",
       status: 'DRAFT'
     });
-    if (inv) router.push(`/dashboard/${inv.id}`);
+    if (inv) router.push(`/dashboard/${inv.id}?created=true`);
   };
 
   const logout = async () => { 

@@ -163,7 +163,7 @@ export default function OnboardingPage() {
       showGallery: !!getRolePhoto("gallery"),
     });
     if (inv) {
-      router.push(`/dashboard/${inv.id}`);
+      router.push(`/dashboard/${inv.id}?created=true`);
     } else {
       setLoading(false);
     }
