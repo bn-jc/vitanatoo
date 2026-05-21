@@ -341,7 +341,15 @@ function InvitationCard({ inv, guests, onDelete }: { inv: Invitation; guests: Gu
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", color: "hsl(var(--fg2))", fontSize: "0.82rem", marginBottom: "1.25rem", flexWrap: "wrap" }}>
           {inv.eventDate ? (
             <span style={{ display: "flex", alignItems: "center", gap: "0.3rem" }}>
-              <Calendar size={13} />{new Date(inv.eventDate).toLocaleDateString("pt-PT", { day: "2-digit", month: "short", year: "numeric" })}
+              <Calendar size={13} />{(() => {
+                const parts = inv.eventDate.split('T')[0].split('-');
+                if (parts.length === 3) {
+                  const months = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+                  const month = months[parseInt(parts[1], 10) - 1];
+                  return `${parts[2]} de ${month}. de ${parts[0]}`;
+                }
+                return inv.eventDate;
+              })()}
             </span>
           ) : (
             <span style={{ color: "hsl(var(--fg2))" }}>Data a definir</span>

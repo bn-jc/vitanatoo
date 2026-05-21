@@ -14,6 +14,38 @@ import { getTemplate } from "@/lib/templates";
 import { getCurrentUser } from "@/lib/users";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 
+function formatDateBeautifully(dateStr: string | undefined): string {
+  if (!dateStr) return "Data a definir";
+  try {
+    const parts = dateStr.split('T')[0].split('-');
+    if (parts.length === 3) {
+      const year = parseInt(parts[0], 10);
+      const monthIdx = parseInt(parts[1], 10) - 1;
+      const day = parseInt(parts[2], 10);
+      
+      const d = new Date(year, monthIdx, day);
+      if (isNaN(d.getTime())) return dateStr;
+      
+      const months = [
+        "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+        "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+      ];
+      const month = months[monthIdx];
+      
+      const weekdays = [
+        "Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira",
+        "Quinta-feira", "Sexta-feira", "Sábado"
+      ];
+      const weekday = weekdays[d.getDay()];
+      
+      return `${weekday}, ${day} de ${month} de ${year}`;
+    }
+    return dateStr;
+  } catch (e) {
+    return dateStr;
+  }
+}
+
 export default function InvitationDetail() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
@@ -208,7 +240,7 @@ export default function InvitationDetail() {
                 {inv.title}
               </h2>
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.85rem", fontWeight: 600, color: "hsl(var(--p))" }}>
-                <Calendar size={14} /> {inv.eventDate || "Data a definir"}
+                <Calendar size={14} /> {formatDateBeautifully(inv.eventDate)}
                 {inv.location && <span style={{ color: "rgba(255,255,255,0.6)" }}> · {inv.location}</span>}
               </div>
             </div>
