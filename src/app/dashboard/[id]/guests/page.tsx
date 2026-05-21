@@ -283,51 +283,14 @@ export default function GuestManagement() {
           .bulk-btn-text {
             display: none !important;
           }
-          .glass-table-container {
-            background: transparent !important;
-            border: none !important;
-            box-shadow: none !important;
-            overflow: visible !important;
+          .desktop-table-only {
+            display: none !important;
           }
-          .data-table, .data-table thead, .data-table tbody, .data-table th, .data-table td, .data-table tr {
-            display: block !important;
-          }
-          .data-table thead tr {
-            position: absolute !important;
-            top: -9999px !important;
-            left: -9999px !important;
-          }
-          .data-table tr {
-            border-bottom: 2px solid hsl(var(--border)) !important;
-            padding: 1rem 0.5rem !important;
-            background: hsl(var(--card)) !important;
-            margin-bottom: 1rem !important;
-            border-radius: 1rem !important;
-          }
-          .data-table td {
-            border: none !important;
-            position: relative !important;
-            padding: 0.75rem 1rem 0.75rem 45% !important;
-            text-align: right !important;
+          .mobile-list-only {
             display: flex !important;
-            align-items: center !important;
-            justify-content: flex-end !important;
-            border-bottom: 1px dashed hsl(var(--border)/0.5) !important;
-          }
-          .data-table td:last-child {
-            border-bottom: none !important;
-          }
-          .data-table td:before {
-            position: absolute !important;
-            top: 50% !important;
-            left: 1rem !important;
-            transform: translateY(-50%) !important;
-            content: attr(data-label) !important;
-            font-weight: 700 !important;
-            color: hsl(var(--fg2)) !important;
-            font-size: 0.8rem !important;
-            text-transform: uppercase !important;
-            letter-spacing: 0.05em !important;
+            flex-direction: column !important;
+            gap: 0.85rem !important;
+            margin-bottom: 2.5rem !important;
           }
         }
 
@@ -459,7 +422,7 @@ export default function GuestManagement() {
               </div>
             </div>
 
-            <div className="glass glass-table-container" style={{ overflow: "hidden", borderRadius: "1.5rem" }}>
+            <div className="glass glass-table-container desktop-table-only" style={{ overflow: "hidden", borderRadius: "1.5rem" }}>
               <table className="data-table" style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
                 <thead>
                   <tr style={{ background: "hsl(var(--card2))", borderBottom: "1px solid hsl(var(--border))" }}>
@@ -605,6 +568,164 @@ export default function GuestManagement() {
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            {/* Mobile Guest List */}
+            <div className="mobile-list-only" style={{ display: "none" }}>
+              {filteredGuests.map(g => (
+                <div 
+                  key={g.id} 
+                  className="glass" 
+                  style={{ 
+                    padding: "1.25rem", 
+                    borderRadius: "1.25rem", 
+                    border: `1px solid ${selectedIds.includes(g.id) ? 'hsl(var(--p)/0.4)' : 'hsl(var(--border))'}`, 
+                    background: selectedIds.includes(g.id) ? "linear-gradient(135deg, hsl(var(--card)), hsl(var(--p)/0.03))" : "hsl(var(--card))",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "0.85rem",
+                    position: "relative"
+                  }}
+                >
+                  {/* Row 1: Checkbox + Name & Phone (Left) + Status Badge (Right) */}
+                  <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "0.75rem" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                      <input 
+                        className="custom-checkbox"
+                        type="checkbox" 
+                        checked={selectedIds.includes(g.id)}
+                        onChange={() => toggleSelect(g.id)}
+                        style={{ cursor: "pointer", touchAction: "manipulation", flexShrink: 0 }}
+                      />
+                      <div style={{ display: "flex", flexDirection: "column" }}>
+                        <span style={{ fontWeight: 700, fontSize: "1rem", color: "hsl(var(--fg))" }}>{g.name}</span>
+                        {g.phone && (
+                          <span style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", marginTop: "0.15rem" }}>{g.phone}</span>
+                        )}
+                      </div>
+                    </div>
+                    
+                    <button 
+                      onClick={() => handleToggleStatus(g.id)}
+                      style={{ 
+                        display: "flex", 
+                        alignItems: "center", 
+                        gap: "0.4rem", 
+                        padding: "0.35rem 0.75rem", 
+                        borderRadius: "999px", 
+                        border: "1px solid " + (g.status === "CONFIRMED" ? "hsl(145 60% 50% / 0.2)" : "hsl(var(--p) / 0.2)"), 
+                        cursor: "pointer", 
+                        fontSize: "0.7rem", 
+                        fontWeight: 700, 
+                        background: g.status === "CONFIRMED" ? "hsl(145 60% 50% / 0.06)" : "hsl(var(--p) / 0.06)", 
+                        color: g.status === "CONFIRMED" ? "hsl(145 60% 50%)" : "hsl(var(--p))", 
+                        flexShrink: 0
+                      }}
+                    >
+                      <span 
+                        style={{ 
+                          width: 5, 
+                          height: 5, 
+                          borderRadius: "50%", 
+                          background: g.status === "CONFIRMED" ? "hsl(145 60% 50%)" : "hsl(var(--p))"
+                        }} 
+                      />
+                      {g.status === "CONFIRMED" ? "Confirmado" : "Pendente"}
+                    </button>
+                  </div>
+
+                  {/* Row 2: Table Select & Count Badge (Left) + Action Buttons (Right) */}
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", borderTop: "1px solid hsl(var(--border)/0.5)", paddingTop: "0.75rem" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+                      <span style={{ padding: "0.25rem 0.65rem", borderRadius: "0.5rem", background: "hsl(var(--card2))", fontSize: "0.75rem", fontWeight: 700, border: "1px solid hsl(var(--border))" }}>
+                        {g.count} {g.count === 1 ? "pax" : "paxs"}
+                      </span>
+                      
+                      <select 
+                        className="input" 
+                        style={{ 
+                          padding: "0.25rem 0.5rem", 
+                          height: "auto", 
+                          width: "auto", 
+                          fontSize: "0.75rem", 
+                          borderRadius: "0.5rem", 
+                          background: "hsl(var(--bg2))", 
+                          border: "1px solid hsl(var(--border))",
+                          color: "hsl(var(--fg))",
+                          fontWeight: 500
+                        }}
+                        value={g.tableId || ""}
+                        onChange={async (e) => {
+                          const updated = await saveGuest({ ...g, tableId: e.target.value || undefined });
+                          if (updated) {
+                             setGuests(prev => prev.map(x => x.id === g.id ? updated : x));
+                          }
+                        }}
+                      >
+                        <option value="">Sem Mesa</option>
+                        {tables.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                      </select>
+                    </div>
+
+                    <div style={{ display: "flex", gap: "0.4rem" }}>
+                      <button 
+                        className="btn btn-ghost" 
+                        style={{ 
+                          padding: "0.4rem", 
+                          background: copiedId === g.id ? "hsl(145 60% 50% / 0.1)" : "hsl(var(--bg2))",
+                          color: copiedId === g.id ? "hsl(145 60% 50%)" : "hsl(var(--fg2))",
+                          border: "1px solid hsl(var(--border))",
+                          borderRadius: "0.5rem",
+                          display: "flex",
+                          alignItems: "center"
+                        }} 
+                        onClick={() => {
+                          const url = `${window.location.origin}/invite/${id}?g=${g.id}`;
+                          navigator.clipboard.writeText(url);
+                          setCopiedId(g.id);
+                          setTimeout(() => setCopiedId(null), 2000);
+                          success("Link copiado!");
+                        }}
+                      >
+                        {copiedId === g.id ? <Check size={13} /> : <Copy size={13} />}
+                      </button>
+                      
+                      <a 
+                        href={`/invite/${id}?g=${g.id}`} 
+                        target="_blank" 
+                        className="btn btn-ghost" 
+                        style={{ 
+                          padding: "0.4rem", 
+                          background: "hsl(var(--bg2))",
+                          color: "hsl(var(--fg2))",
+                          border: "1px solid hsl(var(--border))",
+                          borderRadius: "0.5rem",
+                          display: "flex",
+                          alignItems: "center"
+                        }}
+                      >
+                        <ExternalLink size={13} />
+                      </a>
+                      
+                      <button 
+                        className="btn btn-ghost" 
+                        style={{ 
+                          color: "hsl(var(--error))", 
+                          padding: "0.4rem", 
+                          background: "hsl(var(--error)/0.05)", 
+                          border: "1px solid hsl(var(--error)/0.1)", 
+                          borderRadius: "0.5rem",
+                          display: "flex",
+                          alignItems: "center"
+                        }} 
+                        onClick={() => handleDeleteGuest(g.id)}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
 
             {/* Bulk Actions Floating Bar */}
