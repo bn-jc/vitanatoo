@@ -34,6 +34,7 @@ export default function GuestManagement() {
   const [tableForm, setTableForm] = useState({ name: "", capacity: 10 });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [editingGuestId, setEditingGuestId] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -54,25 +55,64 @@ export default function GuestManagement() {
     load();
   }, [id, router]);
 
+  const handleOpenCreate = () => {
+    setGuestForm({ name: "", phone: "", count: 1, tableId: "" });
+    setEditingGuestId(null);
+    setShowGuestForm(true);
+  };
+
+  const handleOpenEdit = (guest: Guest) => {
+    setGuestForm({
+      name: guest.name,
+      phone: guest.phone || "",
+      count: guest.count,
+      tableId: guest.tableId || ""
+    });
+    setEditingGuestId(guest.id);
+    setShowGuestForm(true);
+  };
+
   const handleAddGuest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!guestForm.name.trim()) return;
     
-    const newGuest: any = {
-      invitationId: id as string,
-      name: guestForm.name,
-      phone: guestForm.phone,
-      count: guestForm.count,
-      status: "PENDING",
-      tableId: guestForm.tableId || undefined
-    };
-    
-    const saved = await saveGuest(newGuest);
-    if (saved) {
-      setGuests(prev => [...prev, saved]);
-      setGuestForm({ name: "", phone: "", count: 1, tableId: "" });
-      setShowGuestForm(false);
-      success("Convidado adicionado!");
+    if (editingGuestId) {
+      const existing = guests.find(g => g.id === editingGuestId);
+      if (!existing) return;
+      
+      const updatedGuest: any = {
+        ...existing,
+        name: guestForm.name,
+        phone: guestForm.phone,
+        count: guestForm.count,
+        tableId: guestForm.tableId || undefined
+      };
+      
+      const saved = await saveGuest(updatedGuest);
+      if (saved) {
+        setGuests(prev => prev.map(g => g.id === editingGuestId ? saved : g));
+        setGuestForm({ name: "", phone: "", count: 1, tableId: "" });
+        setEditingGuestId(null);
+        setShowGuestForm(false);
+        success("Convidado atualizado!");
+      }
+    } else {
+      const newGuest: any = {
+        invitationId: id as string,
+        name: guestForm.name,
+        phone: guestForm.phone,
+        count: guestForm.count,
+        status: "PENDING",
+        tableId: guestForm.tableId || undefined
+      };
+      
+      const saved = await saveGuest(newGuest);
+      if (saved) {
+        setGuests(prev => [...prev, saved]);
+        setGuestForm({ name: "", phone: "", count: 1, tableId: "" });
+        setShowGuestForm(false);
+        success("Convidado adicionado!");
+      }
     }
   };
 
@@ -416,7 +456,7 @@ export default function GuestManagement() {
                   </button>
                   <input type="file" accept=".csv" onChange={handleBulkUpload} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} title="Carregar ficheiro CSV" />
                 </div>
-                <button className="btn btn-primary" style={{ color: "white" }} onClick={() => setShowGuestForm(true)}>
+                <button className="btn btn-primary" style={{ color: "white" }} onClick={handleOpenCreate}>
                   <UserPlus size={18} /> Adicionar Convidado
                 </button>
               </div>
@@ -448,7 +488,26 @@ export default function GuestManagement() {
                 </thead>
                 <tbody>
                   {filteredGuests.map(g => (
-                    <tr key={g.id} style={{ borderBottom: "1px solid hsl(var(--border))", background: selectedIds.includes(g.id) ? "hsl(var(--p)/0.05)" : "transparent" }}>
+                    <tr 
+                      key={g.id} 
+                      onClick={(e) => {
+                        const target = e.target as HTMLElement;
+                        if (
+                          target.closest("input") || 
+                          target.closest("select") || 
+                          target.closest("button") || 
+                          target.closest("a")
+                        ) {
+                          return;
+                        }
+                        handleOpenEdit(g);
+                      }}
+                      style={{ 
+                        borderBottom: "1px solid hsl(var(--border))", 
+                        background: selectedIds.includes(g.id) ? "hsl(var(--p)/0.05)" : "transparent",
+                        cursor: "pointer"
+                      }}
+                    >
                       <td style={{ padding: "1.25rem 1.5rem" }} data-label="Selecionar">
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%" }}>
                           <input 
@@ -576,6 +635,18 @@ export default function GuestManagement() {
                 <div 
                   key={g.id} 
                   className="glass" 
+                  onClick={(e) => {
+                    const target = e.target as HTMLElement;
+                    if (
+                      target.closest("input") || 
+                      target.closest("select") || 
+                      target.closest("button") || 
+                      target.closest("a")
+                    ) {
+                      return;
+                    }
+                    handleOpenEdit(g);
+                  }}
                   style={{ 
                     padding: "1.25rem", 
                     borderRadius: "1.25rem", 
@@ -584,7 +655,8 @@ export default function GuestManagement() {
                     display: "flex",
                     flexDirection: "column",
                     gap: "0.85rem",
-                    position: "relative"
+                    position: "relative",
+                    cursor: "pointer"
                   }}
                 >
                   {/* Row 1: Checkbox + Name & Phone (Left) + Status Badge (Right) */}
@@ -812,7 +884,9 @@ export default function GuestManagement() {
           <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 300, padding: "1rem" }}>
             <div className="auth-card modal-container anim-up" style={{ width: "100%", maxWidth: 480 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "2rem" }}>
-                <h2 style={{ fontSize: "1.5rem", fontWeight: 700 }}>{showGuestForm ? "Novo Convidado" : "Nova Mesa"}</h2>
+                <h2 style={{ fontSize: "1.5rem", fontWeight: 700 }}>
+                  {showGuestForm ? (editingGuestId ? "Editar Convidado" : "Novo Convidado") : "Nova Mesa"}
+                </h2>
                 <button onClick={() => { setShowGuestForm(false); setShowTableForm(false); }} className="btn btn-ghost" style={{ padding: "0.5rem" }}><X size={20} /></button>
               </div>
 
@@ -839,7 +913,9 @@ export default function GuestManagement() {
                       </select>
                     </div>
                   </div>
-                  <button type="submit" className="btn btn-primary" style={{ color: "white", marginTop: "1rem" }}>Adicionar Convidado</button>
+                  <button type="submit" className="btn btn-primary" style={{ color: "white", marginTop: "1rem" }}>
+                    {editingGuestId ? "Salvar Alterações" : "Adicionar Convidado"}
+                  </button>
                 </form>
               ) : (
                 <form onSubmit={handleAddTable} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
