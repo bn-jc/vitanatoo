@@ -15,6 +15,14 @@ export async function PUT(
   const data = sanitizeObject(rawData);
 
   try {
+    const table = await prisma.table.findUnique({
+      where: { id },
+      include: { invitation: true }
+    });
+    if (!table || table.invitation.userId !== session.user.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const updated = await prisma.table.update({
       where: { id },
       data
@@ -35,6 +43,14 @@ export async function DELETE(
   const { id } = await params;
 
   try {
+    const table = await prisma.table.findUnique({
+      where: { id },
+      include: { invitation: true }
+    });
+    if (!table || table.invitation.userId !== session.user.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     await prisma.table.delete({ where: { id } });
     return NextResponse.json({ success: true });
   } catch (error) {

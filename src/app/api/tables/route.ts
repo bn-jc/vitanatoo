@@ -27,6 +27,18 @@ export async function POST(req: Request) {
   try {
     const rawData = await req.json();
     const data = sanitizeObject(rawData);
+
+    // Validate ownership of the invitation
+    if (!data.invitationId) {
+      return NextResponse.json({ error: "Missing invitationId" }, { status: 400 });
+    }
+    const invitation = await prisma.invitation.findUnique({
+      where: { id: data.invitationId }
+    });
+    if (!invitation || invitation.userId !== session.user.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const table = await prisma.table.create({ data });
     return NextResponse.json(table);
   } catch (error) {

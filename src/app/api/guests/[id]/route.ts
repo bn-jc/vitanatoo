@@ -75,6 +75,10 @@ export async function PUT(
     }
 
     // Admin flow: update everything
+    if (guest.invitation.userId !== session.user.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const updated = await prisma.guest.update({
       where: { id },
       data
@@ -95,6 +99,14 @@ export async function DELETE(
   const { id } = await params;
 
   try {
+    const guest = await prisma.guest.findUnique({
+      where: { id },
+      include: { invitation: true }
+    });
+    if (!guest || guest.invitation.userId !== session.user.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     await prisma.guest.delete({ where: { id } });
     return NextResponse.json({ success: true });
   } catch (error) {

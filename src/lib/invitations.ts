@@ -1,5 +1,6 @@
 export interface Invitation {
   id: string;
+  userId?: string;
   title: string;
   brideName: string;
   groomName: string;

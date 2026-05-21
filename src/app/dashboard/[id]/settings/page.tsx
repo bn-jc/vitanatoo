@@ -40,7 +40,7 @@ export default function SettingsPage() {
       }
       if (!id) return;
       const data = await getInvitation(id as string);
-      if (!data) { router.push("/dashboard"); return; }
+      if (!data || data.userId !== user.id) { router.push("/dashboard"); return; }
       
       // Ensure arrays exist
       if (!data.galleryImages) data.galleryImages = [];

@@ -26,7 +26,7 @@ export default function MessageManagementPage() {
       }
       if (!id) return;
       const data = await getInvitation(id as string);
-      if (!data) { router.push("/dashboard"); return; }
+      if (!data || data.userId !== user.id) { router.push("/dashboard"); return; }
       setInv(data);
       const msgs = await getMessages(id as string);
       setMessages(msgs);
