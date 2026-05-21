@@ -143,6 +143,19 @@ export default function AdminDashboard() {
 
   return (
     <div style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
+      <style dangerouslySetInnerHTML={{ __html: `
+        .desktop-only { display: block; }
+        .mobile-only { display: none; }
+        @media (max-width: 768px) {
+          .desktop-only { display: none !important; }
+          .mobile-only { display: block !important; }
+          .search-bar-container { flex-direction: column !important; align-items: stretch !important; width: 100% !important; }
+          .search-input-wrapper { width: 100% !important; }
+          .add-admin-btn { width: 100% !important; justify-content: center !important; }
+          .stats-summary { width: 100% !important; text-align: left !important; margin-top: 0.5rem; }
+          .modal-container { padding: 1.5rem !important; border-radius: 1.5rem !important; }
+        }
+      `}} />
       <div className="mesh-bg" />
 
       {/* Header */}
@@ -233,8 +246,8 @@ export default function AdminDashboard() {
 
             {/* User Search & Filters */}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem", gap: "1rem", flexWrap: "wrap" }}>
-              <div style={{ display: "flex", gap: "1rem", flex: 1, maxWidth: 650 }}>
-                <div style={{ position: "relative", flex: 1 }}>
+              <div className="search-bar-container" style={{ display: "flex", gap: "1rem", flex: 1, maxWidth: 650 }}>
+                <div className="search-input-wrapper" style={{ position: "relative", flex: 1 }}>
                   <Search size={16} style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", color: "hsl(var(--fg2))" }} />
                   <input
                     type="text" placeholder="Procurar utilizadores por nome ou telemóvel..."
@@ -244,19 +257,19 @@ export default function AdminDashboard() {
                 </div>
                 <button
                   onClick={() => setShowAddAdminModal(true)}
-                  className="btn btn-primary hover-scale"
+                  className="btn btn-primary hover-scale add-admin-btn"
                   style={{ padding: "0.75rem 1.5rem", borderRadius: "999px", color: "white", fontSize: "0.875rem", display: "flex", alignItems: "center", gap: "0.5rem" }}
                 >
                   <Plus size={16} /> Adicionar Admin
                 </button>
               </div>
-              <div style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem", fontWeight: 500 }}>
+              <div className="stats-summary" style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem", fontWeight: 500 }}>
                 A mostrar {filteredUsers.length} de {users.length} utilizadores
               </div>
             </div>
 
-            {/* Users Table / Management List */}
-            <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", overflow: "hidden", boxShadow: "0 10px 30px rgba(0,0,0,0.02)" }}>
+            {/* Users Table / Management List (Desktop Only) */}
+            <div className="desktop-only" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", overflow: "hidden", boxShadow: "0 10px 30px rgba(0,0,0,0.02)" }}>
               <div style={{ overflowX: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
                   <thead>
@@ -342,6 +355,95 @@ export default function AdminDashboard() {
                 </table>
               </div>
             </div>
+
+            {/* Users Cards (Mobile Only) */}
+            <div className="mobile-only" style={{ display: "none" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                {filteredUsers.length > 0 ? (
+                  filteredUsers.map((u) => {
+                    const isMe = u.id === currentUser?.id;
+                    const dateStr = new Date(u.createdAt).toLocaleDateString("pt-PT", { day: "2-digit", month: "short", year: "numeric" });
+                    
+                    return (
+                      <div key={u.id} style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.25rem", boxShadow: "0 4px 20px rgba(0,0,0,0.01)" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "1rem" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                            <div style={{ width: "2.5rem", height: "2.5rem", borderRadius: "50%", background: u.role === "ADMIN" ? "hsl(var(--p)/0.15)" : "hsl(var(--fg2)/0.15)", display: "flex", alignItems: "center", justifyContent: "center", color: u.role === "ADMIN" ? "hsl(var(--p))" : "hsl(var(--fg))" }}>
+                              {u.role === "ADMIN" ? <Shield size={16} /> : <User size={16} />}
+                            </div>
+                            <div>
+                              <div style={{ fontWeight: 600, color: "hsl(var(--fg))", display: "flex", alignItems: "center", gap: "0.35rem", flexWrap: "wrap" }}>
+                                {u.name || "Sem nome"}
+                                {isMe && <span className="badge badge-confirmed" style={{ fontSize: "0.6rem", padding: "0.1rem 0.4rem" }}>Tu</span>}
+                              </div>
+                              <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>ID: {u.id}</div>
+                            </div>
+                          </div>
+                          
+                          <div>
+                            {u.role === "ADMIN" ? (
+                              <span className="badge badge-pending" style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem", padding: "0.2rem 0.6rem", fontSize: "0.75rem" }}>
+                                <Shield size={10} /> ADMIN
+                              </span>
+                            ) : (
+                              <span className="badge badge-draft" style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem", padding: "0.2rem 0.6rem", fontSize: "0.75rem", background: "hsl(var(--fg2)/0.1)", color: "hsl(var(--fg2))" }}>
+                                <User size={10} /> USER
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", borderTop: "1px solid hsl(var(--border)/0.5)", borderBottom: "1px solid hsl(var(--border)/0.5)", padding: "0.75rem 0", marginBottom: "1rem", fontSize: "0.85rem" }}>
+                          <div>
+                            <div style={{ color: "hsl(var(--fg2))", fontSize: "0.75rem", marginBottom: "0.15rem" }}>Telemóvel</div>
+                            <div style={{ fontWeight: 500, color: "hsl(var(--fg))" }}>{u.phone}</div>
+                          </div>
+                          <div>
+                            <div style={{ color: "hsl(var(--fg2))", fontSize: "0.75rem", marginBottom: "0.15rem" }}>Convites</div>
+                            <div style={{ fontWeight: 700, color: "hsl(var(--p))" }}>{u._count.invitations}</div>
+                          </div>
+                        </div>
+                        
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.8rem", flexWrap: "wrap", gap: "0.5rem" }}>
+                          <div style={{ color: "hsl(var(--fg2))" }}>
+                            Criado em {dateStr}
+                          </div>
+                          <div>
+                            {isMe ? (
+                              <span style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", fontStyle: "italic" }}>Bloqueado</span>
+                            ) : (
+                              <button
+                                onClick={() => setConfirmDelete(u.id)}
+                                style={{
+                                  background: "hsl(0 80% 60%/0.1)",
+                                  border: "none",
+                                  color: "hsl(0 80% 60%)",
+                                  cursor: "pointer",
+                                  padding: "0.5rem 1rem",
+                                  borderRadius: "999px",
+                                  fontSize: "0.8rem",
+                                  fontWeight: 600,
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "0.25rem",
+                                  transition: "background 0.2s"
+                                }}
+                              >
+                                <Trash2 size={12} /> Eliminar
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div style={{ padding: "4rem 2rem", textAlign: "center", color: "hsl(var(--fg2))", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem" }}>
+                    Nenhum utilizador correspondente encontrado.
+                  </div>
+                )}
+              </div>
+            </div>
           </>
         )}
       </main>
@@ -349,7 +451,7 @@ export default function AdminDashboard() {
       {/* Add Admin Modal */}
       {showAddAdminModal && (
         <div style={{ position: "fixed", inset: 0, zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}>
-          <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 450, width: "100%" }} className="glass">
+          <div className="glass modal-container" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 450, width: "100%" }}>
             <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", fontWeight: 700, marginBottom: "0.5rem" }}>Novo Administrador</h3>
             <p style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem", marginBottom: "1.5rem" }}>
               Registe um novo administrador com privilégios de acesso total à plataforma.
@@ -405,7 +507,7 @@ export default function AdminDashboard() {
       {/* Delete User confirmation Modal */}
       {confirmDelete && (
         <div style={{ position: "fixed", inset: 0, zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}>
-          <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 450, width: "100%", textAlign: "center" }}>
+          <div className="modal-container" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 450, width: "100%", textAlign: "center" }}>
             <div style={{ width: "4rem", height: "4rem", borderRadius: "50%", background: "hsl(0 80% 60%/0.15)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.5rem" }}>
               <Trash2 size={24} color="hsl(0 80% 60%)" />
             </div>
