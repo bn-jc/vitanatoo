@@ -75,7 +75,9 @@ export async function deleteInvitationAssets(invitation: any): Promise<void> {
 
   if (invitation.galleryImages) {
     try {
-      const images = JSON.parse(invitation.galleryImages);
+      const images = typeof invitation.galleryImages === "string"
+        ? JSON.parse(invitation.galleryImages)
+        : invitation.galleryImages;
       if (Array.isArray(images)) {
         for (const img of images) {
           if (img) await deleteR2Asset(img);
