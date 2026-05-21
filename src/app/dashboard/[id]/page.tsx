@@ -96,6 +96,58 @@ export default function InvitationDetail() {
 
   return (
     <>
+      <style dangerouslySetInnerHTML={{ __html: `
+        @media (max-width: 768px) {
+          .show-mobile-inline-block {
+            display: inline-block !important;
+          }
+          .banner-actions-row {
+            padding: 1rem !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+          }
+          .banner-action-buttons {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr !important;
+            gap: 0.75rem !important;
+            width: 100% !important;
+          }
+          .banner-action-buttons .btn {
+            width: 100% !important;
+            justify-content: center !important;
+            padding: 0.65rem 0.5rem !important;
+            font-size: 0.82rem !important;
+          }
+          .banner-template-badge {
+            width: 100% !important;
+            justify-content: center !important;
+            text-align: center !important;
+          }
+          .couple-grid {
+            grid-template-columns: 1fr !important;
+            gap: 0.75rem !important;
+          }
+          .couple-card {
+            padding: 1rem 1.25rem !important;
+            gap: 1rem !important;
+          }
+          .editor-glass-container {
+            padding: 1.5rem !important;
+            border-radius: 1.75rem !important;
+          }
+          .editor-glass-content {
+            min-width: 100% !important;
+          }
+          .banner-hero-title {
+            left: 1rem !important;
+            bottom: 1rem !important;
+            right: 1rem !important;
+          }
+          .banner-hero-title h2 {
+            font-size: 1.3rem !important;
+          }
+        }
+      `}} />
       <div className="mesh-bg" />
 
       {/* Header */}
@@ -103,10 +155,10 @@ export default function InvitationDetail() {
         <div className="dash-header-inner">
           <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
             <Link href="/dashboard" className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem" }}>
-              <ArrowLeft size={15} /> Todos os Convites
+              <ArrowLeft size={15} /> <span className="hide-mobile">Todos os Convites</span><span className="show-mobile-inline-block" style={{ display: "none" }}>Voltar</span>
             </Link>
-            <div style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
-            <div className="brand">
+            <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
+            <div className="brand hide-mobile">
               <div className="brand-icon"><Heart fill="white" color="white" size={16} /></div>
               <span className="brand-name" style={{ fontSize: "1.1rem" }}>{inv.brideName} &amp; {inv.groomName}</span>
             </div>
@@ -117,7 +169,7 @@ export default function InvitationDetail() {
             <button
               className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}
               onClick={() => window.open(`/invite/${inv.id}`, "_blank")}>
-              <ExternalLink size={15} /> Ver Convite
+              <ExternalLink size={15} /> <span className="hide-mobile">Ver Convite</span>
             </button>
             <button
               className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem", color: "white", background: inv.status === "PUBLISHED" ? "hsl(145 60% 40%)" : undefined }}
@@ -130,7 +182,7 @@ export default function InvitationDetail() {
 
       <main className="dash-main">
         {/* Stats */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: "1rem", marginBottom: "2rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: "1rem", marginBottom: "2rem" }}>
           {[
             { label: "Total Convidados", value: totalGuests, color: "hsl(var(--fg))" },
             { label: "Confirmados", value: confirmed, color: "hsl(145 60% 50%)" },
@@ -151,7 +203,7 @@ export default function InvitationDetail() {
             <img src="https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=2070" alt=""
               style={{ width: "100%", height: "100%", objectFit: "cover" }} />
             <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,0.85), transparent)" }} />
-            <div style={{ position: "absolute", bottom: "1.5rem", left: "2rem" }}>
+            <div className="banner-hero-title" style={{ position: "absolute", bottom: "1.5rem", left: "2rem" }}>
               <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.6rem", fontWeight: 700, color: "white", marginBottom: "0.35rem" }}>
                 {inv.title}
               </h2>
@@ -163,13 +215,13 @@ export default function InvitationDetail() {
           </div>
 
           {/* Action bar */}
-          <div style={{ padding: "1rem 1.5rem", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap" }}>
-            <div style={{ display: "flex", gap: "0.75rem" }}>
+          <div className="banner-actions-row" style={{ padding: "1rem 1.5rem", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap" }}>
+            <div className="banner-action-buttons" style={{ display: "flex", gap: "0.75rem" }}>
               <Link href={`/invite/${inv.id}`} target="_blank" className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}>
                 <ExternalLink size={15} /> Ver Convite
               </Link>
               <Link href={`/dashboard/${id}/guests`} className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}>
-                <Users size={15} /> Convidados & Mesas
+                <Users size={15} /> Convidados &amp; Mesas
               </Link>
               <Link href={`/dashboard/${id}/messages`} className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}>
                 <BookOpen size={15} /> Mural
@@ -179,7 +231,7 @@ export default function InvitationDetail() {
               </Link>
             </div>
             {/* Template indicator */}
-            <Link href={`/templates?invId=${inv.id}`} style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.78rem", fontWeight: 700, color: "hsl(var(--fg2))", textDecoration: "none", cursor: "pointer", padding: "0.35rem 0.75rem", borderRadius: "999px", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", transition: "all 0.2s" }} className="hover-scale">
+            <Link href={`/templates?invId=${inv.id}`} className="banner-template-badge hover-scale" style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.78rem", fontWeight: 700, color: "hsl(var(--fg2))", textDecoration: "none", cursor: "pointer", padding: "0.35rem 0.75rem", borderRadius: "999px", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", transition: "all 0.2s" }}>
               <div style={{ width: 10, height: 10, borderRadius: "50%", background: `linear-gradient(135deg, ${tmpl.colors.primary}, ${tmpl.colors.secondary})` }} />
               <span>Template: <strong style={{ color: "hsl(var(--fg))" }}>{tmpl.name}</strong> · {tmpl.category}</span>
               <span style={{ color: "hsl(var(--p))", fontSize: "0.7rem", marginLeft: "0.25rem", borderBottom: "1px dashed hsl(var(--p))" }}>Alterar</span>
@@ -188,9 +240,9 @@ export default function InvitationDetail() {
         </div>
 
         {/* Couple photos */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", marginBottom: "2.5rem" }}>
+        <div className="couple-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", marginBottom: "2.5rem" }}>
           {(["bride", "groom"] as const).map(who => (
-            <div key={who} style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.25rem 1.5rem", display: "flex", alignItems: "center", gap: "1.25rem" }}>
+            <div key={who} className="couple-card" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.25rem 1.5rem", display: "flex", alignItems: "center", gap: "1.25rem" }}>
               <img src={who === "bride" ? inv.brideImage : inv.groomImage} alt=""
                 style={{ width: 64, height: 64, borderRadius: "1rem", objectFit: "cover", flexShrink: 0 }} />
               <div>
@@ -202,9 +254,9 @@ export default function InvitationDetail() {
         </div>
 
         {/* Guest management summary */}
-        <div className="glass" style={{ padding: "2.5rem", borderRadius: "2.5rem", border: `1px solid hsl(var(--p)/0.2)`, background: "linear-gradient(135deg, hsl(var(--card)), hsl(var(--bg2)))" }}>
+        <div className="glass editor-glass-container" style={{ padding: "2.5rem", borderRadius: "2.5rem", border: `1px solid hsl(var(--p)/0.2)`, background: "linear-gradient(135deg, hsl(var(--card)), hsl(var(--bg2)))" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "2rem", flexWrap: "wrap" }}>
-            <div style={{ flex: 1, minWidth: 300 }}>
+            <div className="editor-glass-content" style={{ flex: 1, minWidth: "min(100%, 300px)" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", color: "hsl(var(--p))", fontWeight: 800, fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: "0.75rem" }}>
                 <Users size={16} /> Gestão de Presenças
               </div>

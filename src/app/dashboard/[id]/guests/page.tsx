@@ -236,6 +236,100 @@ export default function GuestManagement() {
 
   return (
     <div style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
+      <style dangerouslySetInnerHTML={{ __html: `
+        @media (max-width: 768px) {
+          .guests-actions-row {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 1rem !important;
+          }
+          .guests-search-container {
+            max-width: 100% !important;
+            width: 100% !important;
+          }
+          .guests-buttons-row {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr !important;
+            gap: 0.75rem !important;
+            width: 100% !important;
+          }
+          .guests-buttons-row .btn {
+            width: 100% !important;
+            justify-content: center !important;
+            font-size: 0.8rem !important;
+            padding: 0.65rem 0.5rem !important;
+          }
+          .guests-buttons-row .btn-primary {
+            grid-column: span 2 !important;
+            font-size: 0.875rem !important;
+            padding: 0.8rem 1rem !important;
+          }
+          .modal-container {
+            padding: 1.5rem !important;
+            border-radius: 1.5rem !important;
+          }
+          .bulk-bar-container {
+            padding: 0.75rem 1rem !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            gap: 0.75rem !important;
+            border-radius: 1.25rem !important;
+          }
+          .bulk-bar-actions {
+            width: 100% !important;
+            justify-content: space-around !important;
+          }
+          .bulk-btn-text {
+            display: none !important;
+          }
+          .glass-table-container {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            overflow: visible !important;
+          }
+          .data-table, .data-table thead, .data-table tbody, .data-table th, .data-table td, .data-table tr {
+            display: block !important;
+          }
+          .data-table thead tr {
+            position: absolute !important;
+            top: -9999px !important;
+            left: -9999px !important;
+          }
+          .data-table tr {
+            border-bottom: 2px solid hsl(var(--border)) !important;
+            padding: 1rem 0.5rem !important;
+            background: hsl(var(--card)) !important;
+            margin-bottom: 1rem !important;
+            border-radius: 1rem !important;
+          }
+          .data-table td {
+            border: none !important;
+            position: relative !important;
+            padding: 0.75rem 1rem 0.75rem 45% !important;
+            text-align: right !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: flex-end !important;
+            border-bottom: 1px dashed hsl(var(--border)/0.5) !important;
+          }
+          .data-table td:last-child {
+            border-bottom: none !important;
+          }
+          .data-table td:before {
+            position: absolute !important;
+            top: 50% !important;
+            left: 1rem !important;
+            transform: translateY(-50%) !important;
+            content: attr(data-label) !important;
+            font-weight: 700 !important;
+            color: hsl(var(--fg2)) !important;
+            font-size: 0.8rem !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.05em !important;
+          }
+        }
+      `}} />
       <div className="mesh-bg" />
 
       {/* Header */}
@@ -245,7 +339,7 @@ export default function GuestManagement() {
             <Link href={`/dashboard/${id}`} className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem" }}>
               <ArrowLeft size={15} /> Voltar
             </Link>
-            <div className="brand">
+            <div className="brand hide-mobile">
               <div className="brand-icon"><Users fill="white" color="white" size={16} /></div>
               <span className="brand-name">Gestão de Convidados</span>
             </div>
@@ -273,12 +367,12 @@ export default function GuestManagement() {
         {/* GUESTS TAB */}
         {activeTab === "guests" && (
           <div className="anim-up">
-            <div style={{ display: "flex", justifyContent: "space-between", gap: "1rem", marginBottom: "2rem", flexWrap: "wrap" }}>
-              <div className="input-wrap" style={{ maxWidth: 400, flex: 1 }}>
+            <div className="guests-actions-row" style={{ display: "flex", justifyContent: "space-between", gap: "1rem", marginBottom: "2rem", flexWrap: "wrap" }}>
+              <div className="input-wrap guests-search-container" style={{ maxWidth: 400, flex: 1 }}>
                 <Search className="input-icon" size={17} />
                 <input type="text" placeholder="Procurar convidados..." className="input" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
               </div>
-              <div style={{ display: "flex", gap: "0.75rem" }}>
+              <div className="guests-buttons-row" style={{ display: "flex", gap: "0.75rem" }}>
                 <button className="btn btn-ghost" style={{ fontSize: "0.85rem" }} onClick={downloadCSVTemplate}>
                   <Download size={16} /> Template CSV
                 </button>
@@ -294,7 +388,7 @@ export default function GuestManagement() {
               </div>
             </div>
 
-            <div className="glass" style={{ overflow: "hidden", borderRadius: "1.5rem" }}>
+            <div className="glass glass-table-container" style={{ overflow: "hidden", borderRadius: "1.5rem" }}>
               <table className="data-table" style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
                 <thead>
                   <tr style={{ background: "hsl(var(--card2))", borderBottom: "1px solid hsl(var(--border))" }}>
@@ -399,16 +493,16 @@ export default function GuestManagement() {
             {/* Bulk Actions Floating Bar */}
             {selectedIds.length > 0 && (
               <div style={{ position: "fixed", bottom: "2rem", left: "50%", transform: "translateX(-50%)", zIndex: 100, width: "100%", maxWidth: 650, padding: "0 1rem" }}>
-                <div className="glass" style={{ padding: "0.75rem 1.5rem", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1.5rem", boxShadow: "0 25px 60px rgba(0,0,0,0.3)", border: `2px solid hsl(var(--p))`, borderRadius: "1.5rem" }}>
+                <div className="glass bulk-bar-container" style={{ padding: "0.75rem 1.5rem", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1.5rem", boxShadow: "0 25px 60px rgba(0,0,0,0.3)", border: `2px solid hsl(var(--p))`, borderRadius: "1.5rem" }}>
                   <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>
                     {selectedIds.length} convidados selecionados
                   </div>
-                  <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+                  <div className="bulk-bar-actions" style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
                     <button className="btn btn-ghost" style={{ fontSize: "0.85rem", background: "hsl(145 60% 50% / 0.1)", color: "hsl(145 60% 50%)", padding: "0.5rem 1rem" }} onClick={() => handleBulkStatus('CONFIRMED')}>
-                      <Check size={16} /> Confirmar
+                      <Check size={16} /> <span className="bulk-btn-text">Confirmar</span>
                     </button>
                     <button className="btn btn-ghost" style={{ fontSize: "0.85rem", background: "hsl(var(--p) / 0.1)", color: "hsl(var(--p))", padding: "0.5rem 1rem" }} onClick={() => handleBulkStatus('PENDING')}>
-                      <Calendar size={16} /> Pendente
+                      <Calendar size={16} /> <span className="bulk-btn-text">Pendente</span>
                     </button>
                     <div style={{ width: 1, height: 24, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
                     <button className="btn btn-ghost" style={{ fontSize: "0.85rem", color: "hsl(var(--error))", padding: "0.5rem" }} onClick={handleBulkDelete} title="Eliminar selecionados">
@@ -478,7 +572,7 @@ export default function GuestManagement() {
         {/* FORMS */}
         {(showGuestForm || showTableForm) && (
           <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 300, padding: "1rem" }}>
-            <div className="auth-card anim-up" style={{ width: "100%", maxWidth: 480 }}>
+            <div className="auth-card modal-container anim-up" style={{ width: "100%", maxWidth: 480 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "2rem" }}>
                 <h2 style={{ fontSize: "1.5rem", fontWeight: 700 }}>{showGuestForm ? "Novo Convidado" : "Nova Mesa"}</h2>
                 <button onClick={() => { setShowGuestForm(false); setShowTableForm(false); }} className="btn btn-ghost" style={{ padding: "0.5rem" }}><X size={20} /></button>

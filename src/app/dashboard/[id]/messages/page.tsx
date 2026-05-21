@@ -59,6 +59,24 @@ export default function MessageManagementPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
+      <style dangerouslySetInnerHTML={{ __html: `
+        @media (max-width: 768px) {
+          .modal-container {
+            padding: 1.5rem !important;
+            border-radius: 1.5rem !important;
+          }
+          .message-moderation-card {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 1rem !important;
+            padding: 1rem !important;
+          }
+          .message-moderation-actions {
+            width: 100% !important;
+            justify-content: flex-end !important;
+          }
+        }
+      `}} />
       <div className="mesh-bg" />
 
       {/* Header */}
@@ -68,8 +86,8 @@ export default function MessageManagementPage() {
             <Link href={`/dashboard/${id}`} className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem" }}>
               <ArrowLeft size={15} /> Voltar
             </Link>
-            <div style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
-            <div className="brand">
+            <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
+            <div className="brand hide-mobile">
               <div className="brand-icon"><BookOpen size={16} color="white" /></div>
               <span className="brand-name" style={{ fontSize: "1.1rem" }}>Gestão do Mural</span>
             </div>
@@ -77,14 +95,14 @@ export default function MessageManagementPage() {
           <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
             <ThemeToggle />
             <Link href={`/invite/${id}`} target="_blank" className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}>
-              <Eye size={15} /> Prever Mural
+              <Eye size={15} /> <span className="hide-mobile">Prever Mural</span>
             </Link>
           </div>
         </div>
       </header>
 
       <main className="dash-main" style={{ maxWidth: "800px" }}>
-        <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2.5rem" }}>
+        <div className="auth-card modal-container" style={{ maxWidth: "none", width: "100%", padding: "2.5rem" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2rem" }}>
             <div className="stat-card" style={{ padding: "0.75rem", borderRadius: "1rem" }}><Shield size={24} className="grad" /></div>
             <div>
@@ -95,7 +113,7 @@ export default function MessageManagementPage() {
 
           <div style={{ display: "grid", gap: "1.25rem" }}>
             {messages.map(m => (
-              <div key={m.id} style={{ 
+              <div key={m.id} className="message-moderation-card" style={{ 
                 padding: "1.5rem", borderRadius: "1.5rem", background: "hsl(var(--card2))", 
                 border: `1px solid ${m.approved ? 'hsl(var(--p)/30)' : 'hsl(var(--border))'}`, 
                 display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "1.5rem",
@@ -113,7 +131,7 @@ export default function MessageManagementPage() {
                     <Clock size={12} /> {new Date(m.createdAt).toLocaleString('pt-PT')}
                   </div>
                 </div>
-                <div style={{ display: "flex", gap: "0.5rem" }}>
+                <div className="message-moderation-actions" style={{ display: "flex", gap: "0.5rem" }}>
                   <button 
                     className={`btn ${m.approved ? 'btn-ghost' : 'btn-primary'}`} 
                     style={{ padding: "0.6rem 1.25rem", fontSize: "0.85rem", color: m.approved ? undefined : "white", borderRadius: "99px" }}

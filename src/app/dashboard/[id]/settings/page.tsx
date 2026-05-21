@@ -162,6 +162,55 @@ export default function SettingsPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
+      <style dangerouslySetInnerHTML={{ __html: `
+        @media (max-width: 768px) {
+          .settings-tabs-wrapper {
+            flex-wrap: nowrap !important;
+            overflow-x: auto !important;
+            padding-bottom: 0.5rem !important;
+            gap: 0.5rem !important;
+            -webkit-overflow-scrolling: touch;
+          }
+          .settings-tabs-wrapper::-webkit-scrollbar {
+            display: none;
+          }
+          .settings-tabs-wrapper .btn {
+            flex-shrink: 0 !important;
+            font-size: 0.85rem !important;
+            padding: 0.5rem 1rem !important;
+          }
+          .settings-grid {
+            grid-template-columns: 1fr !important;
+            gap: 1.25rem !important;
+          }
+          .auth-card {
+            padding: 1.25rem !important;
+            border-radius: 1.25rem !important;
+          }
+          .program-item-row {
+            grid-template-columns: 1fr !important;
+            gap: 0.75rem !important;
+            position: relative !important;
+            padding-bottom: 3rem !important;
+          }
+          .program-item-delete-btn {
+            position: absolute !important;
+            bottom: 0.75rem !important;
+            right: 0.75rem !important;
+          }
+          .registry-account-row {
+            grid-template-columns: 1fr !important;
+            gap: 0.75rem !important;
+            position: relative !important;
+            padding-bottom: 3rem !important;
+          }
+          .registry-account-delete-btn {
+            position: absolute !important;
+            bottom: 0.75rem !important;
+            right: 0.75rem !important;
+          }
+        }
+      `}} />
       <div className="mesh-bg" />
 
       {/* Header */}
@@ -171,8 +220,8 @@ export default function SettingsPage() {
             <Link href={`/dashboard/${id}`} className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem" }}>
               <ArrowLeft size={15} /> <span className="hide-mobile">Voltar</span>
             </Link>
-            <div style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
-            <div className="brand">
+            <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
+            <div className="brand hide-mobile">
               <div className="brand-icon"><Settings size={16} color="white" /></div>
               <span className="brand-name" style={{ fontSize: "1.1rem" }}>Configurações</span>
             </div>
@@ -191,7 +240,7 @@ export default function SettingsPage() {
 
       <main className="dash-main" style={{ maxWidth: "1000px" }}>
         {/* Tabs */}
-        <div style={{ display: "flex", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>
+        <div className="settings-tabs-wrapper" style={{ display: "flex", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>
           {(["Geral", "Media", "Seções", "Presentes", "Textos", "Avançado"] as Tab[]).map(t => (
             <button key={t} className={`btn ${activeTab === t ? "btn-primary" : "btn-ghost"}`}
               style={{ color: activeTab === t ? "white" : undefined, padding: "0.6rem 1.25rem", borderRadius: "999px" }}
@@ -207,7 +256,7 @@ export default function SettingsPage() {
               <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
                 <Settings size={18} className="grad" /> Informações Básicas
               </h3>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
+              <div className="settings-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
                 <div className="field" style={{ gridColumn: "1/-1" }}>
                   <label className="label">Título do Evento</label>
                   <input type="text" className="input" value={inv.title || ""} onChange={e => updateInv({ title: e.target.value })} />
@@ -269,7 +318,7 @@ export default function SettingsPage() {
                 <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem" }}>
                 Informações Gerais
               </h3>
-              <div className="stat-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
+              <div className="stat-grid settings-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
                   {(["brideImage", "groomImage"] as const).map(f => (
                     <div key={f} className="field">
                       <label className="label">{f === "brideImage" ? "Foto da Noiva" : "Foto do Noivo"}</label>
@@ -380,7 +429,7 @@ export default function SettingsPage() {
 
               <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
                 <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem" }}>Vídeo do Casal</h3>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2rem" }}>
+                <div className="settings-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2rem" }}>
                   <div className="field">
                     <label className="label">Upload de Vídeo (MP4, MOV, WebM)</label>
                     <div className="upload-zone" style={{ height: "180px", background: "black" }} onClick={() => (document.getElementById("coupleVideoUrl") as HTMLInputElement).click()}>
@@ -581,7 +630,7 @@ export default function SettingsPage() {
                     </div>
                     <div style={{ display: "grid", gap: "1rem", marginBottom: "1.5rem" }}>
                       {inv.programItems?.map((item, i) => (
-                        <div key={item.id} style={{ display: "grid", gridTemplateColumns: "80px 1.2fr 1.2fr 1.2fr auto", gap: "0.75rem", alignItems: "center", background: "hsl(var(--bg2))", padding: "1rem", borderRadius: "1rem", border: "1px solid hsl(var(--border))" }}>
+                        <div key={item.id} className="program-item-row" style={{ display: "grid", gridTemplateColumns: "80px 1.2fr 1.2fr 1.2fr auto", gap: "0.75rem", alignItems: "center", background: "hsl(var(--bg2))", padding: "1rem", borderRadius: "1rem", border: "1px solid hsl(var(--border))" }}>
                           <input type="text" className="input input-plain" placeholder="10:00" value={item.time || ""} onChange={e => {
                             const newItems = [...inv.programItems]; newItems[i].time = e.target.value; updateInv({ programItems: newItems });
                           }} />
@@ -594,7 +643,7 @@ export default function SettingsPage() {
                           <input type="text" className="input input-plain" placeholder="Link do Mapa" value={item.map || ""} onChange={e => {
                             const newItems = [...inv.programItems]; newItems[i].map = e.target.value; updateInv({ programItems: newItems });
                           }} />
-                          <button onClick={() => {
+                          <button className="program-item-delete-btn" onClick={() => {
                             const newItems = inv.programItems.filter((_, idx) => idx !== i); updateInv({ programItems: newItems });
                           }} style={{ background: "none", border: "none", color: "hsl(0 80% 60%)", cursor: "pointer" }}><Trash2 size={16} /></button>
                         </div>
@@ -638,7 +687,7 @@ export default function SettingsPage() {
                     </div>
                     <div style={{ display: "grid", gap: "1rem" }}>
                       {inv.registryAccounts.map((acc, i) => (
-                        <div key={acc.id} style={{ display: "grid", gridTemplateColumns: "120px 1fr 1fr auto", gap: "1rem", alignItems: "end", background: "hsl(var(--card2))", padding: "1rem", borderRadius: "1rem" }}>
+                        <div key={acc.id} className="registry-account-row" style={{ display: "grid", gridTemplateColumns: "120px 1fr 1fr auto", gap: "1rem", alignItems: "end", background: "hsl(var(--card2))", padding: "1rem", borderRadius: "1rem" }}>
                           <div className="field">
                             <label className="label">Tipo</label>
                             <select className="input input-plain" value={acc.type} onChange={e => {
@@ -668,7 +717,7 @@ export default function SettingsPage() {
                               updateInv({ registryAccounts: next });
                             }} />
                           </div>
-                          <button onClick={() => {
+                          <button className="registry-account-delete-btn" onClick={() => {
                             const next = inv.registryAccounts.filter((_, idx) => idx !== i);
                             updateInv({ registryAccounts: next });
                           }} style={{ padding: "0.75rem", color: "hsl(var(--error))", background: "none", border: "none", cursor: "pointer" }}><Trash2 size={18} /></button>
@@ -728,7 +777,7 @@ export default function SettingsPage() {
                 <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
                   <Sparkles size={18} className="grad" /> Tela de Abertura & Introdução
                 </h3>
-                <div className="stat-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
+                <div className="stat-grid settings-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
                   <div className="field">
                     <label className="label">Título da Abertura (Splash)</label>
                     <input type="text" className="input" placeholder="Ex: Convite de Casamento" value={inv.splashIntro || ""} onChange={e => updateInv({ splashIntro: e.target.value })} />
@@ -762,7 +811,7 @@ export default function SettingsPage() {
                 </div>
                 {inv.showParents !== false && (
                   <div style={{ display: "grid", gap: "1.25rem", borderTop: "1px solid hsl(var(--border))", paddingTop: "1.5rem" }}>
-                    <div className="stat-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
+                    <div className="stat-grid settings-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
                       <div className="field" style={{ gridColumn: "1/-1" }}>
                         <label className="label">Título da Bênção</label>
                         <input type="text" className="input" placeholder="Ex: Com a bênção de Deus" value={inv.parentsText || ""} onChange={e => updateInv({ parentsText: e.target.value })} />
@@ -793,7 +842,7 @@ export default function SettingsPage() {
                 <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
                   <Type size={18} className="grad" /> Títulos das Seções do Convite
                 </h3>
-                <div className="stat-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
+                <div className="stat-grid settings-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
                   <div className="field">
                     <label className="label">Título: Nossa História</label>
                     <input type="text" className="input" placeholder="Ex: Nossa História" value={inv.storyTitle || ""} onChange={e => updateInv({ storyTitle: e.target.value })} />
@@ -890,7 +939,7 @@ export default function SettingsPage() {
                 <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
                   <Type size={18} className="grad" /> Tipografia
                 </h3>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
+                <div className="settings-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
                   <div className="field">
                     <label className="label">Fonte de Título</label>
                     <select 
@@ -928,7 +977,7 @@ export default function SettingsPage() {
                 <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
                   <Layout size={18} className="grad" /> Layout & Bordas
                 </h3>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
+                <div className="settings-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
                   <div className="field" style={{ gridColumn: "1/-1" }}>
                     <label className="label">Formato das Fotos do Casal</label>
                     <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
