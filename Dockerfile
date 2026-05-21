@@ -30,11 +30,12 @@ ENV HOSTNAME="0.0.0.0"
 RUN apt-get update && apt-get install -y openssl ca-certificates curl && rm -rf /var/lib/apt/lists/*
 RUN npm install -g prisma@7.8.0 && npm cache clean --force
 
-# Copy built standalone files, public assets, static assets, and prisma folder
+# Copy built standalone files, public assets, static assets, prisma folder, and custom scripts
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/scripts ./scripts
 
 # Generate a zero-dependency pure CommonJS Prisma config for runtime execution
 RUN echo 'module.exports = { schema: "prisma/schema.prisma", migrations: { path: "prisma/migrations" }, datasource: { url: process.env.DATABASE_URL } };' > prisma.config.js
