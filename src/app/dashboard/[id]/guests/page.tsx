@@ -33,6 +33,7 @@ export default function GuestManagement() {
   const [guestForm, setGuestForm] = useState({ name: "", phone: "", count: 1, tableId: "" });
   const [tableForm, setTableForm] = useState({ name: "", capacity: 10 });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -329,6 +330,76 @@ export default function GuestManagement() {
             letter-spacing: 0.05em !important;
           }
         }
+
+        /* Modern & Premium Desktop & Common enhancements */
+        .guests-search-container .input {
+          border-radius: 1rem !important;
+          background: hsl(var(--card)) !important;
+          border: 1px solid hsl(var(--border)) !important;
+          transition: all 0.2s ease !important;
+          box-shadow: 0 4px 15px rgba(0,0,0,0.01) !important;
+        }
+        .guests-search-container .input:focus {
+          border-color: hsl(var(--p)) !important;
+          box-shadow: 0 0 0 4px hsl(var(--p) / 0.12) !important;
+          background: hsl(var(--bg)) !important;
+        }
+        .custom-checkbox {
+          appearance: none !important;
+          -webkit-appearance: none !important;
+          width: 1.25rem !important;
+          height: 1.25rem !important;
+          border: 2px solid hsl(var(--border)) !important;
+          border-radius: 0.45rem !important;
+          background: hsl(var(--card)) !important;
+          cursor: pointer !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+          position: relative !important;
+        }
+        .custom-checkbox:checked {
+          background: hsl(var(--p)) !important;
+          border-color: hsl(var(--p)) !important;
+        }
+        .custom-checkbox:checked::after {
+          content: "" !important;
+          display: block !important;
+          width: 0.35rem !important;
+          height: 0.6rem !important;
+          border: solid white !important;
+          border-width: 0 2px 2px 0 !important;
+          transform: rotate(45deg) translate(-1px, -1.5px) !important;
+          box-sizing: border-box !important;
+        }
+        .custom-checkbox:focus-visible {
+          outline: 2px solid hsl(var(--p)) !important;
+          outline-offset: 2px !important;
+        }
+        .data-table tbody tr {
+          transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+        .data-table tbody tr:hover {
+          background: hsl(var(--fg)/0.015) !important;
+        }
+        @keyframes pulse {
+          0% {
+            transform: scale(0.9);
+            box-shadow: 0 0 0 0 currentColor;
+            opacity: 0.8;
+          }
+          70% {
+            transform: scale(1.15);
+            box-shadow: 0 0 0 6px rgba(0, 0, 0, 0);
+            opacity: 1;
+          }
+          100% {
+            transform: scale(0.9);
+            box-shadow: 0 0 0 0 rgba(0, 0, 0, 0);
+            opacity: 0.8;
+          }
+        }
       `}} />
       <div className="mesh-bg" />
 
@@ -392,23 +463,24 @@ export default function GuestManagement() {
               <table className="data-table" style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
                 <thead>
                   <tr style={{ background: "hsl(var(--card2))", borderBottom: "1px solid hsl(var(--border))" }}>
-                    <th style={{ padding: "1rem 1.5rem", width: "40px" }}>
+                    <th style={{ padding: "1.25rem 1.5rem", width: "50px" }}>
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%" }}>
                         <input 
+                          className="custom-checkbox"
                           type="checkbox" 
                           checked={selectedIds.length > 0 && selectedIds.length === filteredGuests.length}
                           onChange={toggleSelectAll}
-                          style={{ width: "22px", height: "22px", cursor: "pointer", touchAction: "manipulation" }}
+                          style={{ cursor: "pointer", touchAction: "manipulation" }}
                         />
                       </div>
                     </th>
-                    <th style={{ padding: "1rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Nome</th>
-                    <th style={{ padding: "1rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Contacto</th>
-                    <th style={{ padding: "1rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Pessoas</th>
-                    <th style={{ padding: "1rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Mesa</th>
-                    <th style={{ padding: "1rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Status</th>
-                    <th style={{ padding: "1rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Convite Individual</th>
-                    <th style={{ padding: "1rem 1.5rem" }}></th>
+                    <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Nome</th>
+                    <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Contacto</th>
+                    <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Pessoas</th>
+                    <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Mesa</th>
+                    <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Status</th>
+                    <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Convite Individual</th>
+                    <th style={{ padding: "1.25rem 1.5rem" }}></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -417,27 +489,28 @@ export default function GuestManagement() {
                       <td style={{ padding: "1.25rem 1.5rem" }} data-label="Selecionar">
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%" }}>
                           <input 
+                            className="custom-checkbox"
                             type="checkbox" 
                             checked={selectedIds.includes(g.id)}
                             onChange={() => toggleSelect(g.id)}
-                            style={{ width: "22px", height: "22px", cursor: "pointer", touchAction: "manipulation" }}
+                            style={{ cursor: "pointer", touchAction: "manipulation" }}
                           />
                         </div>
                       </td>
                       <td style={{ padding: "1.25rem 1.5rem", fontWeight: 600 }} data-label="Nome">{g.name}</td>
                       <td style={{ padding: "1.25rem 1.5rem", color: "hsl(var(--fg2))", fontSize: "0.9rem" }} data-label="Contacto">{g.phone || "—"}</td>
                       <td style={{ padding: "1.25rem 1.5rem" }} data-label="Pessoas">
-                        <span style={{ padding: "0.25rem 0.75rem", borderRadius: "999px", background: "hsl(var(--card2))", fontSize: "0.85rem" }}>{g.count}</span>
+                        <span style={{ padding: "0.25rem 0.75rem", borderRadius: "999px", background: "hsl(var(--card2))", fontSize: "0.85rem", fontWeight: 600 }}>{g.count}</span>
                       </td>
                       <td style={{ padding: "1.25rem 1.5rem" }} data-label="Mesa">
                         <select 
                           className="input" 
-                          style={{ padding: "0.25rem 0.5rem", height: "auto", width: "auto", fontSize: "0.85rem" }}
+                          style={{ padding: "0.35rem 0.75rem", height: "auto", width: "auto", fontSize: "0.85rem", borderRadius: "0.75rem", background: "hsl(var(--bg2))", border: "1px solid hsl(var(--border))" }}
                           value={g.tableId || ""}
                           onChange={async (e) => {
                             const updated = await saveGuest({ ...g, tableId: e.target.value || undefined });
                             if (updated) {
-                              setGuests(prev => prev.map(x => x.id === g.id ? updated : x));
+                               setGuests(prev => prev.map(x => x.id === g.id ? updated : x));
                             }
                           }}
                         >
@@ -448,9 +521,34 @@ export default function GuestManagement() {
                       <td style={{ padding: "1.25rem 1.5rem" }} data-label="Status">
                         <button 
                           onClick={() => handleToggleStatus(g.id)}
-                          style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.6rem 1rem", borderRadius: "999px", border: "none", cursor: "pointer", fontSize: "0.75rem", fontWeight: 700, background: g.status === "CONFIRMED" ? "hsl(145 60% 50% / 0.1)" : "hsl(var(--p) / 0.1)", color: g.status === "CONFIRMED" ? "hsl(145 60% 50%)" : "hsl(var(--p))", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
+                          style={{ 
+                            display: "flex", 
+                            alignItems: "center", 
+                            gap: "0.5rem", 
+                            padding: "0.45rem 0.85rem", 
+                            borderRadius: "999px", 
+                            border: "1px solid " + (g.status === "CONFIRMED" ? "hsl(145 60% 50% / 0.2)" : "hsl(var(--p) / 0.2)"), 
+                            cursor: "pointer", 
+                            fontSize: "0.75rem", 
+                            fontWeight: 700, 
+                            background: g.status === "CONFIRMED" ? "hsl(145 60% 50% / 0.06)" : "hsl(var(--p) / 0.06)", 
+                            color: g.status === "CONFIRMED" ? "hsl(145 60% 50%)" : "hsl(var(--p))", 
+                            transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
+                            boxShadow: "0 2px 8px " + (g.status === "CONFIRMED" ? "rgba(34, 197, 94, 0.05)" : "rgba(139, 92, 246, 0.05)"),
+                            touchAction: "manipulation", 
+                            WebkitTapHighlightColor: "transparent" 
+                          }}
                         >
-                          {g.status === "CONFIRMED" ? <Check size={14} /> : <Calendar size={14} />}
+                          <span 
+                            style={{ 
+                              width: 6, 
+                              height: 6, 
+                              borderRadius: "50%", 
+                              background: g.status === "CONFIRMED" ? "hsl(145 60% 50%)" : "hsl(var(--p))",
+                              boxShadow: "0 0 8px " + (g.status === "CONFIRMED" ? "hsl(145 60% 50%)" : "hsl(var(--p))"),
+                              animation: "pulse 2s infinite"
+                            }} 
+                          />
                           {g.status === "CONFIRMED" ? "Confirmado" : "Pendente"}
                         </button>
                       </td>
@@ -458,21 +556,40 @@ export default function GuestManagement() {
                         <div style={{ display: "flex", gap: "0.5rem" }}>
                           <button 
                             className="btn btn-ghost" 
-                            style={{ padding: "0.4rem", fontSize: "0.75rem" }} 
+                            style={{ 
+                              padding: "0.5rem", 
+                              fontSize: "0.75rem", 
+                              background: copiedId === g.id ? "hsl(145 60% 50% / 0.1)" : "hsl(var(--bg2))",
+                              color: copiedId === g.id ? "hsl(145 60% 50%)" : "hsl(var(--fg2))",
+                              border: "1px solid hsl(var(--border))",
+                              borderRadius: "0.75rem",
+                              transition: "all 0.2s ease"
+                            }} 
                             onClick={() => {
                               const url = `${window.location.origin}/invite/${id}?g=${g.id}`;
                               navigator.clipboard.writeText(url);
+                              setCopiedId(g.id);
+                              setTimeout(() => setCopiedId(null), 2000);
                               success("Link copiado!");
                             }}
                             title="Copiar Link"
                           >
-                            <Copy size={14} />
+                            {copiedId === g.id ? <Check size={14} /> : <Copy size={14} />}
                           </button>
                           <a 
                             href={`/invite/${id}?g=${g.id}`} 
                             target="_blank" 
                             className="btn btn-ghost" 
-                            style={{ padding: "0.4rem", fontSize: "0.75rem", textDecoration: "none" }}
+                            style={{ 
+                              padding: "0.5rem", 
+                              fontSize: "0.75rem", 
+                              textDecoration: "none",
+                              background: "hsl(var(--bg2))",
+                              color: "hsl(var(--fg2))",
+                              border: "1px solid hsl(var(--border))",
+                              borderRadius: "0.75rem",
+                              transition: "all 0.2s ease"
+                            }}
                             title="Ver Convite"
                           >
                             <ExternalLink size={14} />
@@ -480,7 +597,7 @@ export default function GuestManagement() {
                         </div>
                       </td>
                       <td style={{ padding: "1.25rem 1.5rem", textAlign: "right" }} data-label="Acções">
-                        <button className="btn btn-ghost" style={{ color: "hsl(var(--error))", padding: "0.5rem" }} onClick={() => handleDeleteGuest(g.id)}>
+                        <button className="btn btn-ghost" style={{ color: "hsl(var(--error))", padding: "0.5rem", background: "hsl(var(--error)/0.05)", border: "1px solid hsl(var(--error)/0.1)", borderRadius: "0.75rem" }} onClick={() => handleDeleteGuest(g.id)}>
                           <Trash2 size={16} />
                         </button>
                       </td>
