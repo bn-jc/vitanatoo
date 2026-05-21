@@ -86,6 +86,32 @@ export default function DashboardHome() {
 
   return (
     <div style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
+      <style dangerouslySetInnerHTML={{ __html: `
+        @media (max-width: 768px) {
+          .dashboard-title-row {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 1.25rem !important;
+          }
+          .dashboard-actions-row {
+            width: 100% !important;
+          }
+          .dashboard-actions-row .btn {
+            flex: 1 !important;
+            justify-content: center !important;
+          }
+          .modal-container {
+            padding: 1.5rem !important;
+            border-radius: 1.5rem !important;
+          }
+          .invitation-card-body {
+            padding: 1rem !important;
+          }
+          .search-container {
+            max-width: 100% !important;
+          }
+        }
+      `}} />
       <div className="mesh-bg" />
 
       {/* Header */}
@@ -127,7 +153,7 @@ export default function DashboardHome() {
         ) : (
           <>
             {/* Page title row */}
-            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "2.5rem", gap: "1rem", flexWrap: "wrap" }}>
+            <div className="dashboard-title-row" style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "2.5rem", gap: "1rem", flexWrap: "wrap" }}>
               <div>
                 <h1 style={{ fontFamily: "var(--serif)", fontSize: "clamp(1.75rem,4vw,2.5rem)", fontWeight: 700, marginBottom: "0.4rem" }}>
                   Os meus Convites
@@ -136,7 +162,7 @@ export default function DashboardHome() {
                   Gerencie todos os seus convites de casamento num só lugar.
                 </p>
               </div>
-              <div style={{ display: "flex", gap: "0.75rem" }}>
+              <div className="dashboard-actions-row" style={{ display: "flex", gap: "0.75rem" }}>
                 <button onClick={() => setShowQuickCreate(true)} className="btn btn-ghost" style={{ border: "1px solid hsl(var(--p)/30)", color: "hsl(var(--p))" }}>
                   <Plus size={18} /> Início Rápido
                 </button>
@@ -148,7 +174,7 @@ export default function DashboardHome() {
 
             {/* Stats row */}
             {invitations.length > 0 && (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px,1fr))", gap: "1rem", marginBottom: "2.5rem" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px,1fr))", gap: "1rem", marginBottom: "2.5rem" }}>
                 <div className="stat-card">
                   <div className="stat-label">Total de Convites</div>
                   <div className="stat-value grad">{invitations.length}</div>
@@ -176,7 +202,7 @@ export default function DashboardHome() {
 
             {/* Search */}
             {invitations.length > 0 && (
-              <div style={{ position: "relative", maxWidth: 400, marginBottom: "1.5rem" }}>
+              <div className="search-container" style={{ position: "relative", maxWidth: 400, marginBottom: "1.5rem" }}>
                 <Search size={16} style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", color: "hsl(var(--fg2))" }} />
                 <input
                   type="text" placeholder="Pesquisar convites..."
@@ -188,7 +214,7 @@ export default function DashboardHome() {
 
             {/* Invitation grid */}
             {filtered.length > 0 ? (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px,1fr))", gap: "1.5rem" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))", gap: "1.5rem" }}>
                 {filtered.map(inv => (
                   <InvitationCard
                     key={inv.id}
@@ -208,7 +234,7 @@ export default function DashboardHome() {
       {/* Delete confirm dialog */}
       {confirmDelete && (
         <div style={{ position: "fixed", inset: 0, zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}>
-          <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 420, width: "100%", textAlign: "center" }}>
+          <div className="modal-container" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 420, width: "100%", textAlign: "center" }}>
             <div style={{ width: "4rem", height: "4rem", borderRadius: "50%", background: "hsl(0 80% 60%/0.15)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.5rem" }}>
               <Trash2 size={24} color="hsl(0 80% 60%)" />
             </div>
@@ -235,7 +261,7 @@ export default function DashboardHome() {
       {/* Quick Create Modal */}
       {showQuickCreate && (
         <div style={{ position: "fixed", inset: 0, zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}>
-          <form onSubmit={handleQuickCreate} className="auth-card" style={{ maxWidth: 420, width: "100%", padding: "2.5rem" }}>
+          <form onSubmit={handleQuickCreate} className="auth-card modal-container" style={{ maxWidth: 420, width: "100%", padding: "2.5rem" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "2rem" }}>
               <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.5rem", fontWeight: 700 }}>Início Rápido 💍</h3>
               <button type="button" onClick={() => setShowQuickCreate(false)} className="btn btn-ghost" style={{ padding: "0.5rem" }}><Plus size={20} style={{ transform: "rotate(45deg)" }} /></button>
@@ -308,11 +334,11 @@ function InvitationCard({ inv, guests, onDelete }: { inv: Invitation; guests: Gu
       </div>
 
       {/* Card body */}
-      <div style={{ padding: "1.25rem 1.5rem" }}>
+      <div className="invitation-card-body" style={{ padding: "1.25rem 1.5rem" }}>
         <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.15rem", fontWeight: 700, marginBottom: "0.35rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
           {inv.brideName} &amp; {inv.groomName}
         </h3>
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem", color: "hsl(var(--fg2))", fontSize: "0.82rem", marginBottom: "1.25rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", color: "hsl(var(--fg2))", fontSize: "0.82rem", marginBottom: "1.25rem", flexWrap: "wrap" }}>
           {inv.eventDate ? (
             <span style={{ display: "flex", alignItems: "center", gap: "0.3rem" }}>
               <Calendar size={13} />{new Date(inv.eventDate).toLocaleDateString("pt-PT", { day: "2-digit", month: "short", year: "numeric" })}
