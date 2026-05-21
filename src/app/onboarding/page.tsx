@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Heart, User, Image as Img, ChevronLeft, ChevronRight, Send, Loader2, Plus, Check, Palette, Calendar, Music, Trash2, Eye, Upload } from "lucide-react";
 import { createInvitation } from "@/lib/invitations";
@@ -26,6 +26,28 @@ export default function OnboardingPage() {
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [templateId, setTemplateId] = useState("onyx");
   const [hoveredTmpl, setHoveredTmpl] = useState<string | null>(null);
+  const [activeTemplates, setActiveTemplates] = useState<any[]>(TEMPLATES);
+
+  useEffect(() => {
+    async function fetchTemplates() {
+      try {
+        const res = await fetch("/api/templates");
+        if (res.ok) {
+          const data = await res.json();
+          if (data.templates && data.templates.length > 0) {
+            setActiveTemplates(data.templates);
+            // Default to first active template if current is not in active list
+            if (!data.templates.some((t: any) => t.id === "onyx")) {
+              setTemplateId(data.templates[0].id);
+            }
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load active templates:", err);
+      }
+    }
+    fetchTemplates();
+  }, []);
   
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
   const [form, setForm] = useState({ 
@@ -224,7 +246,7 @@ export default function OnboardingPage() {
                 <p style={{ color: "hsl(var(--fg2))" }}>Pode mudar o template a qualquer momento. <Link href="/templates" style={{ color: "hsl(var(--p))", fontWeight: 700, textDecoration: "none" }}>Ver todos os {TEMPLATES.length} →</Link></p>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(85px, 1fr))", gap: "0.75rem" }}>
-                {TEMPLATES.map(t => (
+                {activeTemplates.map(t => (
                   <button key={t.id} onClick={() => setTemplateId(t.id)}
                     style={{ position: "relative", border: `2px solid ${templateId === t.id ? t.colors.primary : "hsl(var(--border))"}`, borderRadius: "1rem", overflow: "hidden", cursor: "pointer", padding: 0, background: "none", transition: "all 0.2s", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
                     <div style={{ height: 60, background: t.colors.bg, display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>

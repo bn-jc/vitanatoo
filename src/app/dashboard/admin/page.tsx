@@ -41,7 +41,7 @@ export default function AdminDashboard() {
   const [addAdminForm, setAddAdminForm] = useState({ name: "", phone: "", password: "" });
 
   // R2 Storage Audit states
-  const [activeTab, setActiveTab] = useState<"users" | "r2">("users");
+  const [activeTab, setActiveTab] = useState<"users" | "r2" | "templates">("users");
   const [auditLoading, setAuditLoading] = useState(false);
   const [auditMetrics, setAuditMetrics] = useState<{
     totalFiles: number;
@@ -56,6 +56,12 @@ export default function AdminDashboard() {
   }[]>([]);
   const [cleaning, setCleaning] = useState(false);
   const [showCleanConfirmation, setShowCleanConfirmation] = useState(false);
+
+  // Templates state
+  const [templatesLoading, setTemplatesLoading] = useState(false);
+  const [tmplList, setTmplList] = useState<any[]>([]);
+  const [tmplMetadata, setTmplMetadata] = useState<Record<string, { isActive: boolean; isPremium: boolean }>>({});
+  const [tmplPopularity, setTmplPopularity] = useState<Record<string, number>>({});
 
   useEffect(() => {
     async function loadData() {
@@ -166,6 +172,68 @@ export default function AdminDashboard() {
       console.error("Orphan cleanup failed:", err);
     } finally {
       setCleaning(false);
+    }
+  };
+
+  const loadTemplatesData = async () => {
+    setTemplatesLoading(true);
+    try {
+      const res = await fetch("/api/admin/templates");
+      if (res.ok) {
+        const data = await res.json();
+        setTmplList(data.templates);
+        setTmplMetadata(data.metadata);
+        setTmplPopularity(data.popularity);
+      }
+    } catch (err) {
+      console.error("Failed to load templates configs:", err);
+    } finally {
+      setTemplatesLoading(false);
+    }
+  };
+
+  const handleToggleTemplate = async (templateId: string, field: "isActive" | "isPremium", currentValue: boolean) => {
+    const updatedValue = !currentValue;
+    
+    // Optimistic UI update
+    setTmplMetadata(prev => ({
+      ...prev,
+      [templateId]: {
+        ...prev[templateId],
+        [field]: updatedValue
+      }
+    }));
+
+    try {
+      const res = await fetch("/api/admin/templates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          templateId,
+          [field]: updatedValue
+        })
+      });
+      if (!res.ok) {
+        // Rollback on error
+        setTmplMetadata(prev => ({
+          ...prev,
+          [templateId]: {
+            ...prev[templateId],
+            [field]: currentValue
+          }
+        }));
+        alert("Erro ao atualizar a configuração do template.");
+      }
+    } catch (err) {
+      // Rollback on error
+      setTmplMetadata(prev => ({
+        ...prev,
+        [templateId]: {
+          ...prev[templateId],
+          [field]: currentValue
+        }
+      }));
+      console.error("Template update error:", err);
     }
   };
 
@@ -325,9 +393,16 @@ export default function AdminDashboard() {
               >
                 <ShieldAlert size={16} /> Auditoria R2 Storage
               </button>
+              <button 
+                onClick={() => { setActiveTab("templates"); loadTemplatesData(); }} 
+                className={`btn ${activeTab === "templates" ? "btn-primary" : "btn-ghost"}`} 
+                style={{ color: activeTab === "templates" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}
+              >
+                <Palette size={16} /> Templates & Configs
+              </button>
             </div>
 
-            {activeTab === "users" ? (
+            {activeTab === "users" && (
               <>
                 {/* User Search & Filters */}
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem", gap: "1rem", flexWrap: "wrap" }}>
@@ -530,7 +605,9 @@ export default function AdminDashboard() {
               </div>
             </div>
               </>
-            ) : (
+            )}
+
+            {activeTab === "r2" && (
               <div className="anim-up" style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
                 {auditLoading ? (
                   <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "30vh", gap: "1rem" }}>
@@ -643,6 +720,162 @@ export default function AdminDashboard() {
                 ) : (
                   <div style={{ textAlign: "center", padding: "3rem" }}>
                     <p style={{ color: "hsl(var(--fg2))" }}>Nenhum dado de auditoria disponível.</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === "templates" && (
+              <div className="anim-up" style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
+                {templatesLoading ? (
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "30vh", gap: "1rem" }}>
+                    <Loader2 className="spin" size={32} style={{ color: "hsl(var(--p))" }} />
+                    <p style={{ color: "hsl(var(--fg2))", fontWeight: 600 }}>A carregar configurações dos templates...</p>
+                  </div>
+                ) : tmplList.length > 0 ? (
+                  <>
+                    {/* Templates Stats */}
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1.25rem" }}>
+                      <div className="stat-card" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem" }}>
+                        <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(var(--p)/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(var(--p))" }}>
+                          <Palette size={24} />
+                        </div>
+                        <div>
+                          <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", fontWeight: 500 }}>Total de Templates</div>
+                          <div style={{ fontSize: "1.75rem", fontWeight: 700, color: "hsl(var(--fg))" }}>{tmplList.length}</div>
+                        </div>
+                      </div>
+
+                      <div className="stat-card" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem" }}>
+                        <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(145 60% 50%/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(145 60% 50%)" }}>
+                          <CheckCircle size={24} />
+                        </div>
+                        <div>
+                          <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", fontWeight: 500 }}>Templates Ativos</div>
+                          <div style={{ fontSize: "1.75rem", fontWeight: 700, color: "hsl(145 60% 50%)" }}>
+                            {tmplList.filter(t => tmplMetadata[t.id]?.isActive !== false).length}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="stat-card" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem" }}>
+                        <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(45 90% 55%/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(45 90% 55%)" }}>
+                          <Star size={24} />
+                        </div>
+                        <div>
+                          <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", fontWeight: 500 }}>Mais Popular</div>
+                          <div style={{ fontSize: "1.2rem", fontWeight: 700, color: "hsl(var(--fg))", textOverflow: "ellipsis", overflow: "hidden", whiteSpace: "nowrap", maxWidth: 150 }}>
+                            {(() => {
+                              let maxCount = -1;
+                              let maxTmpl = tmplList[0];
+                              for (const t of tmplList) {
+                                const count = tmplPopularity[t.id] || 0;
+                                if (count > maxCount) {
+                                  maxCount = count;
+                                  maxTmpl = t;
+                                }
+                              }
+                              return maxTmpl ? `${maxTmpl.name.split(' ')[0]} (${maxCount})` : "Nenhum";
+                            })()}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Templates Management Grid */}
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "1.5rem" }}>
+                      {tmplList.map((t) => {
+                        const isCurrentlyActive = tmplMetadata[t.id]?.isActive !== false;
+                        const isCurrentlyPremium = tmplMetadata[t.id]?.isPremium === true;
+                        const usageCount = tmplPopularity[t.id] || 0;
+
+                        return (
+                          <div 
+                            key={t.id} 
+                            style={{ 
+                              background: "hsl(var(--card))", 
+                              border: `1px solid ${isCurrentlyPremium ? "hsl(45 90% 55%/0.4)" : "hsl(var(--border))"}`, 
+                              borderRadius: "1.5rem", 
+                              padding: "1.5rem",
+                              display: "flex",
+                              flexDirection: "column",
+                              justifyContent: "space-between",
+                              gap: "1.25rem",
+                              position: "relative",
+                              boxShadow: isCurrentlyPremium ? "0 4px 20px hsl(45 90% 55%/0.05)" : "none",
+                              opacity: isCurrentlyActive ? 1 : 0.6
+                            }}
+                          >
+                            {/* Premium indicator badge */}
+                            {isCurrentlyPremium && (
+                              <div style={{ position: "absolute", top: "1rem", right: "1rem", background: "hsl(45 90% 55%)", color: "white", padding: "0.25rem 0.5rem", borderRadius: "999px", fontSize: "0.65rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                                <Star size={10} fill="white" /> PREMIUM
+                              </div>
+                            )}
+
+                            <div>
+                              <div style={{ fontSize: "1.15rem", fontWeight: 700, color: "hsl(var(--fg))", marginBottom: "0.25rem" }}>
+                                {t.name}
+                              </div>
+                              <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1rem" }}>
+                                <span style={{ background: "hsl(var(--bg))", color: "hsl(var(--fg2))", padding: "0.25rem 0.6rem", borderRadius: "999px", fontSize: "0.75rem", fontWeight: 600 }}>
+                                  {t.category}
+                                </span>
+                                <span style={{ background: "hsl(var(--p)/0.1)", color: "hsl(var(--p))", padding: "0.25rem 0.6rem", borderRadius: "999px", fontSize: "0.75rem", fontWeight: 600 }}>
+                                  {usageCount} {usageCount === 1 ? "convite" : "convites"}
+                                </span>
+                              </div>
+
+                              {/* Colors Preview Row */}
+                              <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", background: "hsl(var(--bg)/0.5)", padding: "0.75rem", borderRadius: "1rem", marginBottom: "1rem" }}>
+                                <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginRight: "auto" }}>Paleta:</div>
+                                <div style={{ width: "1.25rem", height: "1.25rem", borderRadius: "50%", background: t.colors.primary, border: "1px solid hsl(var(--border))" }} title="Primária" />
+                                <div style={{ width: "1.25rem", height: "1.25rem", borderRadius: "50%", background: t.colors.secondary, border: "1px solid hsl(var(--border))" }} title="Secundária" />
+                                <div style={{ width: "1.25rem", height: "1.25rem", borderRadius: "50%", background: t.colors.bg, border: "1px solid hsl(var(--border))" }} title="Fundo" />
+                                <div style={{ width: "1.25rem", height: "1.25rem", borderRadius: "50%", background: t.colors.text, border: "1px solid hsl(var(--border))" }} title="Texto" />
+                              </div>
+
+                              {/* Fonts & Style Info */}
+                              <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem", fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>
+                                <div>Heading font: <strong style={{ color: "hsl(var(--fg))" }}>{t.fonts.heading}</strong></div>
+                                <div>Layout: <strong style={{ color: "hsl(var(--fg))" }}>{t.styles.layout}</strong></div>
+                                <div>Decoração: <strong style={{ color: "hsl(var(--fg))" }}>{t.styles.photoShape} ({t.styles.borderStyle})</strong></div>
+                              </div>
+                            </div>
+
+                            {/* Control Actions Switches */}
+                            <div style={{ display: "flex", borderTop: "1px solid hsl(var(--border)/0.5)", paddingTop: "1rem", gap: "1rem", justifyContent: "space-between" }}>
+                              <button 
+                                onClick={() => handleToggleTemplate(t.id, "isActive", isCurrentlyActive)}
+                                className={`btn ${isCurrentlyActive ? "btn-primary" : "btn-ghost"}`}
+                                style={{ flex: 1, padding: "0.5rem", borderRadius: "0.75rem", fontSize: "0.8rem", color: isCurrentlyActive ? "white" : undefined }}
+                              >
+                                {isCurrentlyActive ? "Ativo" : "Desativado"}
+                              </button>
+                              <button 
+                                onClick={() => handleToggleTemplate(t.id, "isPremium", isCurrentlyPremium)}
+                                className="btn"
+                                style={{ 
+                                  flex: 1, 
+                                  padding: "0.5rem", 
+                                  borderRadius: "0.75rem", 
+                                  fontSize: "0.8rem",
+                                  border: isCurrentlyPremium ? "1px solid hsl(45 90% 55%)" : "1px solid hsl(var(--border))",
+                                  background: isCurrentlyPremium ? "hsl(45 90% 55%/0.1)" : "transparent",
+                                  color: isCurrentlyPremium ? "hsl(45 90% 55%)" : "hsl(var(--fg))"
+                                }}
+                              >
+                                {isCurrentlyPremium ? "Premium ✨" : "Standard"}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
+                ) : (
+                  <div style={{ textAlign: "center", padding: "3rem" }}>
+                    <p style={{ color: "hsl(var(--fg2))" }}>Nenhum dado de template disponível.</p>
                   </div>
                 )}
               </div>
