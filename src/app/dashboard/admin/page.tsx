@@ -40,6 +40,23 @@ export default function AdminDashboard() {
   const [addAdminError, setAddAdminError] = useState<string | null>(null);
   const [addAdminForm, setAddAdminForm] = useState({ name: "", phone: "", password: "" });
 
+  // R2 Storage Audit states
+  const [activeTab, setActiveTab] = useState<"users" | "r2">("users");
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditMetrics, setAuditMetrics] = useState<{
+    totalFiles: number;
+    totalSize: number;
+    orphanCount: number;
+    orphanSize: number;
+  } | null>(null);
+  const [orphans, setOrphans] = useState<{
+    key: string;
+    size: number;
+    lastModified: string;
+  }[]>([]);
+  const [cleaning, setCleaning] = useState(false);
+  const [showCleanConfirmation, setShowCleanConfirmation] = useState(false);
+
   useEffect(() => {
     async function loadData() {
       const user = await getCurrentUser();
@@ -101,6 +118,54 @@ export default function AdminDashboard() {
       setAddAdminError("Erro de conexão. Tente novamente.");
     } finally {
       setAddAdminLoading(false);
+    }
+  };
+
+  const formatSize = (bytes: number) => {
+    if (bytes === 0) return "0 Bytes";
+    const k = 1024;
+    const sizes = ["Bytes", "KB", "MB", "GB", "TB"];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+  };
+
+  const loadAuditData = async () => {
+    setAuditLoading(true);
+    try {
+      const res = await fetch("/api/admin/r2");
+      if (res.ok) {
+        const data = await res.json();
+        setAuditMetrics(data.metrics);
+        setOrphans(data.orphans);
+      }
+    } catch (err) {
+      console.error("Failed to fetch R2 audit details:", err);
+    } finally {
+      setAuditLoading(false);
+    }
+  };
+
+  const handleCleanup = async () => {
+    if (orphans.length === 0) return;
+    setCleaning(true);
+    setShowCleanConfirmation(false);
+    try {
+      const res = await fetch("/api/admin/r2", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ keys: orphans.map(o => o.key) })
+      });
+      if (res.ok) {
+        alert("Limpeza efetuada com sucesso!");
+        loadAuditData();
+      } else {
+        const data = await res.json();
+        alert(data.error || "Erro durante a limpeza");
+      }
+    } catch (err) {
+      console.error("Orphan cleanup failed:", err);
+    } finally {
+      setCleaning(false);
     }
   };
 
@@ -244,9 +309,29 @@ export default function AdminDashboard() {
               </div>
             )}
 
-            {/* User Search & Filters */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem", gap: "1rem", flexWrap: "wrap" }}>
-              <div className="search-bar-container" style={{ display: "flex", gap: "1rem", flex: 1, maxWidth: 650 }}>
+            {/* Tab Selector */}
+            <div style={{ display: "flex", gap: "1rem", borderBottom: "1px solid hsl(var(--border))", paddingBottom: "1rem", marginBottom: "2rem", marginTop: "2rem" }}>
+              <button 
+                onClick={() => setActiveTab("users")} 
+                className={`btn ${activeTab === "users" ? "btn-primary" : "btn-ghost"}`} 
+                style={{ color: activeTab === "users" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}
+              >
+                <Users size={16} /> Gestão de Utilizadores
+              </button>
+              <button 
+                onClick={() => { setActiveTab("r2"); loadAuditData(); }} 
+                className={`btn ${activeTab === "r2" ? "btn-primary" : "btn-ghost"}`} 
+                style={{ color: activeTab === "r2" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}
+              >
+                <ShieldAlert size={16} /> Auditoria R2 Storage
+              </button>
+            </div>
+
+            {activeTab === "users" ? (
+              <>
+                {/* User Search & Filters */}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem", gap: "1rem", flexWrap: "wrap" }}>
+                  <div className="search-bar-container" style={{ display: "flex", gap: "1rem", flex: 1, maxWidth: 650 }}>
                 <div className="search-input-wrapper" style={{ position: "relative", flex: 1 }}>
                   <Search size={16} style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", color: "hsl(var(--fg2))" }} />
                   <input
@@ -444,6 +529,124 @@ export default function AdminDashboard() {
                 )}
               </div>
             </div>
+              </>
+            ) : (
+              <div className="anim-up" style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
+                {auditLoading ? (
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "30vh", gap: "1rem" }}>
+                    <Loader2 className="spin" size={32} style={{ color: "hsl(var(--p))" }} />
+                    <p style={{ color: "hsl(var(--fg2))", fontWeight: 600 }}>A auditar Cloudflare R2 Storage...</p>
+                  </div>
+                ) : auditMetrics ? (
+                  <>
+                    {/* R2 Storage Stats */}
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1.25rem" }}>
+                      <div className="stat-card" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem" }}>
+                        <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(var(--p)/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(var(--p))" }}>
+                          <Shield size={24} />
+                        </div>
+                        <div>
+                          <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", fontWeight: 500 }}>Ficheiros em R2</div>
+                          <div style={{ fontSize: "1.75rem", fontWeight: 700, color: "hsl(var(--fg))" }}>{auditMetrics.totalFiles}</div>
+                        </div>
+                      </div>
+
+                      <div className="stat-card" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem" }}>
+                        <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(200 80% 50%/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(200 80% 50%)" }}>
+                          <Star size={24} />
+                        </div>
+                        <div>
+                          <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", fontWeight: 500 }}>Armazenamento Total</div>
+                          <div style={{ fontSize: "1.75rem", fontWeight: 700, color: "hsl(var(--fg))" }}>{formatSize(auditMetrics.totalSize)}</div>
+                        </div>
+                      </div>
+
+                      <div className="stat-card" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem" }}>
+                        <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: auditMetrics.orphanCount > 0 ? "hsl(0 80% 60%/0.1)" : "hsl(145 60% 50%/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: auditMetrics.orphanCount > 0 ? "hsl(0 80% 60%)" : "hsl(145 60% 50%)" }}>
+                          <Trash2 size={24} />
+                        </div>
+                        <div>
+                          <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", fontWeight: 500 }}>Ficheiros Órfãos</div>
+                          <div style={{ fontSize: "1.75rem", fontWeight: 700, color: auditMetrics.orphanCount > 0 ? "hsl(0 80% 60%)" : "hsl(145 60% 50%)" }}>{auditMetrics.orphanCount}</div>
+                        </div>
+                      </div>
+
+                      <div className="stat-card" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem" }}>
+                        <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(45 90% 55%/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(45 90% 55%)" }}>
+                          <CheckCircle size={24} />
+                        </div>
+                        <div>
+                          <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", fontWeight: 500 }}>Espaço Recuperável</div>
+                          <div style={{ fontSize: "1.75rem", fontWeight: 700, color: "hsl(var(--fg))" }}>{formatSize(auditMetrics.orphanSize)}</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Action Cards */}
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1rem", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem 2rem", borderRadius: "2rem" }}>
+                      <div>
+                        <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", fontWeight: 700, marginBottom: "0.25rem" }}>Limpeza e Manutenção</h3>
+                        <p style={{ color: "hsl(var(--fg2))", fontSize: "0.875rem" }}>Ficheiros órfãos são imagens ou vídeos carregados por utilizadores que eliminaram o convite ou a conta.</p>
+                      </div>
+                      <div style={{ display: "flex", gap: "1rem" }}>
+                        <button onClick={loadAuditData} className="btn btn-ghost" style={{ borderRadius: "999px" }}>
+                          Auditar Novamente
+                        </button>
+                        <button 
+                          onClick={() => setShowCleanConfirmation(true)} 
+                          className="btn btn-primary hover-scale" 
+                          style={{ borderRadius: "999px", color: "white" }}
+                          disabled={auditMetrics.orphanCount === 0 || cleaning}
+                        >
+                          {cleaning ? <Loader2 className="spin" size={16} /> : <Trash2 size={16} />} Limpar {auditMetrics.orphanCount} Órfãos
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Orphan List Details */}
+                    <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", overflow: "hidden", boxShadow: "0 10px 30px rgba(0,0,0,0.02)" }}>
+                      <div style={{ padding: "1.5rem 2rem", borderBottom: "1px solid hsl(var(--border))" }}>
+                        <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.15rem", fontWeight: 700 }}>Lista de Ficheiros Órfãos (Primeiros 100)</h3>
+                      </div>
+                      <div style={{ overflowX: "auto" }}>
+                        <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+                          <thead>
+                            <tr style={{ borderBottom: "1px solid hsl(var(--border))", background: "hsl(var(--bg)/0.5)" }}>
+                              <th style={{ padding: "1rem 1.5rem", fontWeight: 600, color: "hsl(var(--fg2))", fontSize: "0.85rem", textTransform: "uppercase" }}>Chave S3 (Ficheiro)</th>
+                              <th style={{ padding: "1rem 1.5rem", fontWeight: 600, color: "hsl(var(--fg2))", fontSize: "0.85rem", textTransform: "uppercase" }}>Tamanho</th>
+                              <th style={{ padding: "1rem 1.5rem", fontWeight: 600, color: "hsl(var(--fg2))", fontSize: "0.85rem", textTransform: "uppercase" }}>Última Modificação</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {orphans.length > 0 ? (
+                              orphans.map((o) => (
+                                <tr key={o.key} style={{ borderBottom: "1px solid hsl(var(--border)/0.5)" }}>
+                                  <td style={{ padding: "1rem 1.5rem", fontFamily: "monospace", fontSize: "0.85rem", color: "hsl(var(--fg))" }}>{o.key}</td>
+                                  <td style={{ padding: "1rem 1.5rem", fontSize: "0.9rem", color: "hsl(var(--fg2))" }}>{formatSize(o.size)}</td>
+                                  <td style={{ padding: "1rem 1.5rem", fontSize: "0.9rem", color: "hsl(var(--fg2))" }}>{new Date(o.lastModified).toLocaleDateString("pt-PT", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
+                                </tr>
+                              ))
+                            ) : (
+                              <tr>
+                                <td colSpan={3} style={{ padding: "4rem 2rem", textAlign: "center", color: "hsl(var(--fg2))" }}>
+                                  <CheckCircle size={32} style={{ color: "hsl(145 60% 50%)", marginBottom: "0.5rem" }} />
+                                  <div style={{ fontWeight: 600 }}>Tudo Limpo!</div>
+                                  <div>Não existem ficheiros órfãos no Cloudflare R2.</div>
+                                </td>
+                              </tr>
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div style={{ textAlign: "center", padding: "3rem" }}>
+                    <p style={{ color: "hsl(var(--fg2))" }}>Nenhum dado de auditoria disponível.</p>
+                  </div>
+                )}
+              </div>
+            )}
           </>
         )}
       </main>
@@ -525,6 +728,33 @@ export default function AdminDashboard() {
                 style={{ flex: 1, padding: "0.9rem", borderRadius: "999px", border: "none", cursor: "pointer", fontFamily: "var(--font)", fontWeight: 700, background: "hsl(0 80% 55%)", color: "white" }}
                 onClick={() => handleDeleteUser(confirmDelete)}>
                 Eliminar Permanente
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Clean Orphans confirmation Modal */}
+      {showCleanConfirmation && auditMetrics && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}>
+          <div className="modal-container" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 450, width: "100%", textAlign: "center" }}>
+            <div style={{ width: "4rem", height: "4rem", borderRadius: "50%", background: "hsl(0 80% 60%/0.15)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.5rem" }}>
+              <Trash2 size={24} color="hsl(0 80% 60%)" />
+            </div>
+            <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.4rem", fontWeight: 700, marginBottom: "0.75rem" }}>
+              Limpar {auditMetrics.orphanCount} Ficheiros Órfãos?
+            </h3>
+            <p style={{ color: "hsl(var(--fg2))", marginBottom: "2rem", lineHeight: 1.6, fontSize: "0.95rem" }}>
+              Esta ação irá eliminar permanentemente os ficheiros selecionados da sua bucket de armazenamento **Cloudflare R2**. O espaço correspondente de **{formatSize(auditMetrics.orphanSize)}** será imediatamente libertado. Esta ação não pode ser revertida.
+            </p>
+            <div style={{ display: "flex", gap: "1rem" }}>
+              <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setShowCleanConfirmation(false)}>
+                Cancelar
+              </button>
+              <button
+                style={{ flex: 1, padding: "0.9rem", borderRadius: "999px", border: "none", cursor: "pointer", fontFamily: "var(--font)", fontWeight: 700, background: "hsl(0 80% 55%)", color: "white" }}
+                onClick={handleCleanup}>
+                Confirmar Limpeza
               </button>
             </div>
           </div>
