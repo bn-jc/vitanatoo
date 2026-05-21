@@ -30,6 +30,12 @@ export default function SettingsPage() {
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [messages, setMessages] = useState<GuestMessage[]>([]);
   const [saveMsg, setSaveMsg] = useState(false);
+  const [confirmModal, setConfirmModal] = useState<{
+    show: boolean;
+    title: string;
+    description: string;
+    onConfirm: () => void;
+  } | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -171,9 +177,63 @@ export default function SettingsPage() {
   };
 
   const removeGalleryImage = (idx: number) => {
-    const newImages = [...inv.galleryImages];
-    newImages.splice(idx, 1);
-    updateInv({ galleryImages: newImages });
+    setConfirmModal({
+      show: true,
+      title: "Remover Foto",
+      description: "Tem a certeza que deseja remover esta foto da galeria?",
+      onConfirm: () => {
+        const newImages = [...inv.galleryImages];
+        newImages.splice(idx, 1);
+        updateInv({ galleryImages: newImages });
+      }
+    });
+  };
+
+  const removeVideo = () => {
+    setConfirmModal({
+      show: true,
+      title: "Remover Vídeo",
+      description: "Tem a certeza que deseja remover este vídeo?",
+      onConfirm: () => {
+        updateInv({ coupleVideoUrl: "" });
+      }
+    });
+  };
+
+  const removeProgramItem = (i: number) => {
+    setConfirmModal({
+      show: true,
+      title: "Remover Item do Programa",
+      description: "Tem a certeza que deseja remover este item do programa?",
+      onConfirm: () => {
+        const newItems = inv.programItems.filter((_, idx) => idx !== i);
+        updateInv({ programItems: newItems });
+      }
+    });
+  };
+
+  const removeRegistryAccount = (i: number) => {
+    setConfirmModal({
+      show: true,
+      title: "Remover Conta Bancária",
+      description: "Tem a certeza que deseja remover esta conta para presentes?",
+      onConfirm: () => {
+        const next = inv.registryAccounts.filter((_, idx) => idx !== i);
+        updateInv({ registryAccounts: next });
+      }
+    });
+  };
+
+  const removeRegistryItem = (i: number) => {
+    setConfirmModal({
+      show: true,
+      title: "Remover Item de Presente",
+      description: "Tem a certeza que deseja remover este item da lista de presentes?",
+      onConfirm: () => {
+        const next = inv.registryItems.filter((_, idx) => idx !== i);
+        updateInv({ registryItems: next });
+      }
+    });
   };
 
   return (
@@ -465,7 +525,7 @@ export default function SettingsPage() {
                       <input id="coupleVideoUrl" type="file" accept="video/*" style={{ display: "none" }} onChange={e => handleFileUpload(e, "coupleVideoUrl")} />
                     </div>
                     {inv.coupleVideoUrl && (
-                      <button className="btn btn-ghost" style={{ color: "hsl(var(--error))", marginTop: "0.5rem", width: "100%" }} onClick={() => updateInv({ coupleVideoUrl: "" })}>
+                      <button className="btn btn-ghost" style={{ color: "hsl(var(--error))", marginTop: "0.5rem", width: "100%" }} onClick={removeVideo}>
                         <Trash2 size={14} /> Remover Vídeo
                       </button>
                     )}
@@ -666,9 +726,7 @@ export default function SettingsPage() {
                           <input type="text" className="input input-plain" placeholder="Link do Mapa" value={item.map || ""} onChange={e => {
                             const newItems = [...inv.programItems]; newItems[i].map = e.target.value; updateInv({ programItems: newItems });
                           }} />
-                          <button className="program-item-delete-btn" onClick={() => {
-                            const newItems = inv.programItems.filter((_, idx) => idx !== i); updateInv({ programItems: newItems });
-                          }} style={{ background: "none", border: "none", color: "hsl(0 80% 60%)", cursor: "pointer" }}><Trash2 size={16} /></button>
+                          <button className="program-item-delete-btn" onClick={() => removeProgramItem(i)} style={{ background: "none", border: "none", color: "hsl(0 80% 60%)", cursor: "pointer" }}><Trash2 size={16} /></button>
                         </div>
                       ))}
                     </div>
@@ -740,10 +798,7 @@ export default function SettingsPage() {
                               updateInv({ registryAccounts: next });
                             }} />
                           </div>
-                          <button className="registry-account-delete-btn" onClick={() => {
-                            const next = inv.registryAccounts.filter((_, idx) => idx !== i);
-                            updateInv({ registryAccounts: next });
-                          }} style={{ padding: "0.75rem", color: "hsl(var(--error))", background: "none", border: "none", cursor: "pointer" }}><Trash2 size={18} /></button>
+                          <button className="registry-account-delete-btn" onClick={() => removeRegistryAccount(i)} style={{ padding: "0.75rem", color: "hsl(var(--error))", background: "none", border: "none", cursor: "pointer" }}><Trash2 size={18} /></button>
                         </div>
                       ))}
                     </div>
@@ -779,10 +834,7 @@ export default function SettingsPage() {
                               updateInv({ registryItems: next });
                             }} />
                           </div>
-                          <button onClick={() => {
-                            const next = inv.registryItems.filter((_, idx) => idx !== i);
-                            updateInv({ registryItems: next });
-                          }} className="btn btn-ghost" style={{ color: "hsl(var(--error))", alignSelf: "flex-end" }}><Trash2 size={16} /> Remover</button>
+                          <button onClick={() => removeRegistryItem(i)} className="btn btn-ghost" style={{ color: "hsl(var(--error))", alignSelf: "flex-end" }}><Trash2 size={16} /> Remover</button>
                         </div>
                       ))}
                     </div>
@@ -1097,6 +1149,36 @@ export default function SettingsPage() {
           )}
         </div>
       </main>
+
+      {/* Dynamic confirmation modal */}
+      {confirmModal && confirmModal.show && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}>
+          <div className="modal-container anim-up" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 420, width: "100%", textAlign: "center" }}>
+            <div style={{ width: "4rem", height: "4rem", borderRadius: "50%", background: "hsl(0 80% 60%/0.15)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.5rem" }}>
+              <Trash2 size={24} color="hsl(0 80% 60%)" />
+            </div>
+            <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.4rem", fontWeight: 700, marginBottom: "0.75rem" }}>
+              {confirmModal.title}
+            </h3>
+            <p style={{ color: "hsl(var(--fg2))", marginBottom: "2rem", lineHeight: 1.6 }}>
+              {confirmModal.description}
+            </p>
+            <div style={{ display: "flex", gap: "1rem" }}>
+              <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setConfirmModal(null)}>
+                Cancelar
+              </button>
+              <button
+                style={{ flex: 1, padding: "0.9rem", borderRadius: "999px", border: "none", cursor: "pointer", fontFamily: "var(--font)", fontWeight: 700, background: "hsl(0 80% 55%)", color: "white", transition: "opacity 0.2s" }}
+                onClick={() => {
+                  confirmModal.onConfirm();
+                  setConfirmModal(null);
+                }}>
+                Confirmar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

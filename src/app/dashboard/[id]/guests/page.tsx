@@ -35,6 +35,12 @@ export default function GuestManagement() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [editingGuestId, setEditingGuestId] = useState<string | null>(null);
+  const [confirmModal, setConfirmModal] = useState<{
+    show: boolean;
+    title: string;
+    description: string;
+    onConfirm: () => void;
+  } | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -145,37 +151,52 @@ export default function GuestManagement() {
     }
   };
 
-  const handleDeleteGuest = async (gId: string) => {
-    if (confirm("Remover este convidado?")) {
-      const ok = await deleteGuest(gId);
-      if (ok) {
-        setGuests(prev => prev.filter(g => g.id !== gId));
-        success("Convidado removido.");
+  const handleDeleteGuest = (gId: string) => {
+    setConfirmModal({
+      show: true,
+      title: "Remover Convidado",
+      description: "Tem a certeza que deseja remover este convidado permanentemente?",
+      onConfirm: async () => {
+        const ok = await deleteGuest(gId);
+        if (ok) {
+          setGuests(prev => prev.filter(g => g.id !== gId));
+          success("Convidado removido.");
+        }
       }
-    }
+    });
   };
 
-  const handleDeleteTable = async (tId: string) => {
-    if (confirm("Remover esta mesa? Convidados associados ficarão sem mesa.")) {
-      const ok = await deleteTable(tId);
-      if (ok) {
-        setTables(prev => prev.filter(t => t.id !== tId));
-        setGuests(prev => prev.map(g => g.tableId === tId ? { ...g, tableId: undefined } : g));
-        success("Mesa removida.");
+  const handleDeleteTable = (tId: string) => {
+    setConfirmModal({
+      show: true,
+      title: "Remover Mesa",
+      description: "Tem a certeza que deseja remover esta mesa? Os convidados associados ficarão sem mesa.",
+      onConfirm: async () => {
+        const ok = await deleteTable(tId);
+        if (ok) {
+          setTables(prev => prev.filter(t => t.id !== tId));
+          setGuests(prev => prev.map(g => g.tableId === tId ? { ...g, tableId: undefined } : g));
+          success("Mesa removida.");
+        }
       }
-    }
+    });
   };
 
-  const handleBulkDelete = async () => {
+  const handleBulkDelete = () => {
     if (selectedIds.length === 0) return;
-    if (confirm(`Remover ${selectedIds.length} convidados selecionados?`)) {
-      for (const gid of selectedIds) {
-        await deleteGuest(gid);
+    setConfirmModal({
+      show: true,
+      title: "Remover Selecionados",
+      description: `Tem a certeza que deseja remover os ${selectedIds.length} convidados selecionados permanentemente?`,
+      onConfirm: async () => {
+        for (const gid of selectedIds) {
+          await deleteGuest(gid);
+        }
+        setGuests(prev => prev.filter(g => !selectedIds.includes(g.id)));
+        setSelectedIds([]);
+        success("Convidados removidos.");
       }
-      setGuests(prev => prev.filter(g => !selectedIds.includes(g.id)));
-      setSelectedIds([]);
-      success("Convidados removidos.");
-    }
+    });
   };
 
   const handleBulkStatus = async (status: 'CONFIRMED' | 'PENDING') => {
@@ -930,6 +951,36 @@ export default function GuestManagement() {
                   <button type="submit" className="btn btn-primary" style={{ color: "white", marginTop: "1rem" }}>Criar Mesa</button>
                 </form>
               )}
+            </div>
+          </div>
+        )}
+
+        {/* Dynamic confirmation modal */}
+        {confirmModal && confirmModal.show && (
+          <div style={{ position: "fixed", inset: 0, zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}>
+            <div className="modal-container anim-up" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 420, width: "100%", textAlign: "center" }}>
+              <div style={{ width: "4rem", height: "4rem", borderRadius: "50%", background: "hsl(0 80% 60%/0.15)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.5rem" }}>
+                <Trash2 size={24} color="hsl(0 80% 60%)" />
+              </div>
+              <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.4rem", fontWeight: 700, marginBottom: "0.75rem" }}>
+                {confirmModal.title}
+              </h3>
+              <p style={{ color: "hsl(var(--fg2))", marginBottom: "2rem", lineHeight: 1.6 }}>
+                {confirmModal.description}
+              </p>
+              <div style={{ display: "flex", gap: "1rem" }}>
+                <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setConfirmModal(null)}>
+                  Cancelar
+                </button>
+                <button
+                  style={{ flex: 1, padding: "0.9rem", borderRadius: "999px", border: "none", cursor: "pointer", fontFamily: "var(--font)", fontWeight: 700, background: "hsl(0 80% 55%)", color: "white", transition: "opacity 0.2s" }}
+                  onClick={() => {
+                    confirmModal.onConfirm();
+                    setConfirmModal(null);
+                  }}>
+                  Confirmar
+                </button>
+              </div>
             </div>
           </div>
         )}
