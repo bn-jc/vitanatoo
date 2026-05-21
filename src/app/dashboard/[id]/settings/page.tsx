@@ -637,7 +637,7 @@ export default function SettingsPage() {
                     </div>
                     <div style={{ display: "grid", gap: "1rem", marginBottom: "1.5rem" }}>
                       {inv.programItems?.map((item, i) => (
-                        <div key={item.id} className="program-item-row" style={{ display: "grid", gridTemplateColumns: "80px 1.2fr 1.2fr 1.2fr auto", gap: "0.75rem", alignItems: "center", background: "hsl(var(--bg2))", padding: "1rem", borderRadius: "1rem", border: "1px solid hsl(var(--border))" }}>
+                        <div key={item.id} className="program-item-grid">
                           <input type="text" className="input input-plain" placeholder="10:00" value={item.time || ""} onChange={e => {
                             const newItems = [...inv.programItems]; newItems[i].time = e.target.value; updateInv({ programItems: newItems });
                           }} />
@@ -694,7 +694,7 @@ export default function SettingsPage() {
                     </div>
                     <div style={{ display: "grid", gap: "1rem" }}>
                       {inv.registryAccounts.map((acc, i) => (
-                        <div key={acc.id} className="registry-account-row" style={{ display: "grid", gridTemplateColumns: "120px 1fr 1fr auto", gap: "1rem", alignItems: "end", background: "hsl(var(--card2))", padding: "1rem", borderRadius: "1rem" }}>
+                        <div key={acc.id} className="registry-account-grid">
                           <div className="field">
                             <label className="label">Tipo</label>
                             <select className="input input-plain" value={acc.type} onChange={e => {

@@ -791,10 +791,8 @@ export default function InviteClient() {
                 <p style={{ fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.15em", color: c.primary, margin: "0 0 0.5rem 0", fontWeight: 700 }}>
                   {inv.parentsText || "Com a bênção de Deus"}
                 </p>
-                <div style={{ 
-                  display: "grid", 
-                  gridTemplateColumns: hasBrideParents && hasGroomParents ? "1fr 1fr" : "1fr", 
-                  gap: "1.5rem", 
+                <div className={hasBrideParents && hasGroomParents ? "parent-blessings-grid" : ""} style={{ 
+                  display: hasBrideParents && hasGroomParents ? undefined : "block",
                   width: "100%", 
                   maxWidth: "600px", 
                   margin: "0 auto", 

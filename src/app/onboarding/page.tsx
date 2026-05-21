@@ -211,7 +211,7 @@ export default function OnboardingPage() {
                 <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", fontWeight: 700, marginBottom: "0.5rem" }}>Escolha um Template 🎨</h2>
                 <p style={{ color: "hsl(var(--fg2))" }}>Pode mudar o template a qualquer momento. <Link href="/templates" style={{ color: "hsl(var(--p))", fontWeight: 700, textDecoration: "none" }}>Ver todos os {TEMPLATES.length} →</Link></p>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "0.75rem" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(85px, 1fr))", gap: "0.75rem" }}>
                 {TEMPLATES.map(t => (
                   <button key={t.id} onClick={() => setTemplateId(t.id)}
                     style={{ position: "relative", border: `2px solid ${templateId === t.id ? t.colors.primary : "hsl(var(--border))"}`, borderRadius: "1rem", overflow: "hidden", cursor: "pointer", padding: 0, background: "none", transition: "all 0.2s", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
@@ -260,7 +260,7 @@ export default function OnboardingPage() {
                 <label className="label">Nome da Noiva</label>
                 <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: Maria" className="input" value={form.brideName} onChange={e => setForm(p => ({ ...p, brideName: e.target.value }))} /></div>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+              <div className="responsive-two-col">
                 <div className="field">
                   <label className="label">Mãe da Noiva (Opcional)</label>
                   <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: Maria Silva" className="input" value={form.brideMother} onChange={e => setForm(p => ({ ...p, brideMother: e.target.value }))} /></div>
@@ -275,7 +275,7 @@ export default function OnboardingPage() {
                 <label className="label">Nome do Noivo</label>
                 <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: João" className="input" value={form.groomName} onChange={e => setForm(p => ({ ...p, groomName: e.target.value }))} /></div>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+              <div className="responsive-two-col">
                 <div className="field">
                   <label className="label">Mãe do Noivo (Opcional)</label>
                   <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: Ana Santos" className="input" value={form.groomMother} onChange={e => setForm(p => ({ ...p, groomMother: e.target.value }))} /></div>
