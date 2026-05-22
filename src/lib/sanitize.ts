@@ -1,21 +1,12 @@
 /**
- * Sanitizes a string value to prevent SQL injection patterns and script injection (XSS).
+ * Sanitizes a string value to prevent XSS by stripping HTML/script tags.
+ * SQL injection is not a concern here — all DB queries use Prisma's
+ * parameterised queries which handle escaping automatically.
  */
 export function sanitizeString(val: string): string {
   if (typeof val !== 'string') return val;
-  
-  let clean = val;
-  
-  // Remove HTML / Script tags to prevent XSS
-  clean = clean.replace(/<[^>]*>/g, '');
-  
-  // Neutralize common SQL Injection comment characters and statement terminators
-  // that are typically used to break out of queries
-  clean = clean.replace(/--/g, '—'); // replace double dash with em dash
-  clean = clean.replace(/\/\*/g, ''); // strip block comment start
-  clean = clean.replace(/\*\//g, ''); // strip block comment end
-  
-  return clean.trim();
+  // Remove HTML / Script tags to prevent stored XSS
+  return val.replace(/<[^>]*>/g, '').trim();
 }
 
 /**

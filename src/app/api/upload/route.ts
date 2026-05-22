@@ -30,12 +30,10 @@ export async function POST(req: NextRequest) {
 
     const allowedMimeTypes = [
       "image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif",
-      "video/mp4", "video/webm",
       "audio/mpeg", "audio/mp3", "audio/wav", "audio/ogg", "audio/x-m4a"
     ];
     const allowedExtensions = [
       "jpeg", "jpg", "png", "webp", "gif",
-      "mp4", "webm",
       "mp3", "mpeg", "wav", "ogg", "m4a"
     ];
 
@@ -49,12 +47,9 @@ export async function POST(req: NextRequest) {
     // Dynamic File Size Limits
     const isImage = file.type.toLowerCase().startsWith("image/");
     const isAudio = file.type.toLowerCase().startsWith("audio/");
-    const isVideo = file.type.toLowerCase().startsWith("video/");
 
-    let maxSize = 10 * 1024 * 1024; // Default to 10MB
-    if (isVideo) {
-      maxSize = 50 * 1024 * 1024; // 50MB for video uploads
-    } else if (isAudio) {
+    let maxSize = 10 * 1024 * 1024; // 10MB for images
+    if (isAudio) {
       maxSize = 15 * 1024 * 1024; // 15MB for music tracks
     }
 
@@ -80,6 +75,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ url: fileUrl });
   } catch (error: any) {
     console.error("Upload error:", error);
-    return NextResponse.json({ error: "Upload failed", details: error.message }, { status: 500 });
+    return NextResponse.json({ error: "Upload failed. Please try again." }, { status: 500 });
   }
 }

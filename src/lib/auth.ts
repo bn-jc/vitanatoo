@@ -2,9 +2,9 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
-const SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || "vitana-premium-secret-key-12345"
-);
+const jwtSecret = process.env.JWT_SECRET;
+if (!jwtSecret) throw new Error("JWT_SECRET environment variable is not set. Refusing to start.");
+const SECRET = new TextEncoder().encode(jwtSecret);
 
 export async function encrypt(payload: any) {
   return await new SignJWT(payload)
@@ -26,7 +26,13 @@ export async function login(user: { id: string; phone: string; name: string | nu
   const session = await encrypt({ user, expires });
 
   const cookieStore = await cookies();
-  cookieStore.set("session", session, { expires, httpOnly: true, secure: process.env.NODE_ENV === "production" });
+  cookieStore.set("session", session, {
+    expires,
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+  });
 }
 
 export async function logout() {

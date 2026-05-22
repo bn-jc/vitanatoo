@@ -4,12 +4,20 @@ import { getSession } from "@/lib/auth";
 import { sanitizeObject } from "@/lib/sanitize";
 
 export async function GET(req: Request) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
   const { searchParams } = new URL(req.url);
   const invitationId = searchParams.get("invitationId");
   
   if (!invitationId) return NextResponse.json({ error: "Missing invitationId" }, { status: 400 });
 
   try {
+    const invitation = await prisma.invitation.findUnique({ where: { id: invitationId } });
+    if (!invitation || invitation.userId !== session.user.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const messages = await prisma.message.findMany({
       where: { invitationId },
       orderBy: { createdAt: 'desc' }

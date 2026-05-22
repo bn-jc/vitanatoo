@@ -20,6 +20,14 @@ export async function GET(
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
+    // Non-published invitations are only accessible to their owner
+    if (invitation.status !== "PUBLISHED") {
+      const session = await getSession();
+      if (!session || invitation.userId !== session.user.id) {
+        return NextResponse.json({ error: "Not found" }, { status: 404 });
+      }
+    }
+
     return NextResponse.json(toClientInvitation(invitation));
   } catch (error) {
     return NextResponse.json({ error: "Error" }, { status: 500 });

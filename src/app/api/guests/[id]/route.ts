@@ -74,14 +74,15 @@ export async function PUT(
       return NextResponse.json(updated);
     }
 
-    // Admin flow: update everything
+    // Authenticated owner flow: verify ownership, then whitelist allowed fields
     if (guest.invitation.userId !== session.user.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const { name, phone, count, status, tableId } = data;
     const updated = await prisma.guest.update({
       where: { id },
-      data
+      data: { name, phone, count, status, tableId }
     });
     return NextResponse.json(updated);
   } catch (error) {
