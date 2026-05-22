@@ -16,6 +16,7 @@ import SectionToggle from "@/components/dashboard/SectionToggle";
 import { useToast } from "@/components/ui/Toast";
 
 import { getCurrentUser } from "@/lib/users";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 
 type Tab = "Geral" | "Media" | "Seções" | "Presentes" | "Textos" | "Avançado";
 
@@ -323,21 +324,25 @@ export default function SettingsPage() {
 
       {/* Header */}
       <header className="dash-header">
-        <div className="dash-header-inner" style={{ flexWrap: "wrap", gap: "1rem" }}>
+        <div className="dash-header-inner">
           <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
             <Link href={`/dashboard/${id}`} className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem" }}>
-              <ArrowLeft size={15} /> <span className="hide-mobile">Voltar</span>
+              <ArrowLeft size={15} /> <span className="hide-mobile">Painel do Convite</span><span className="show-mobile-inline-block" style={{ display: "none" }}>Voltar</span>
             </Link>
             <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
             <div className="brand hide-mobile">
-              <div className="brand-icon"><Settings size={16} color="white" /></div>
-              <span className="brand-name" style={{ fontSize: "1.1rem" }}>Configurações</span>
+              <div className="brand-icon"><Heart fill="white" color="white" size={16} /></div>
+              <span className="brand-name" style={{ fontSize: "1.1rem" }}>{inv.brideName} &amp; {inv.groomName}</span>
             </div>
           </div>
-          <div style={{ display: "flex", gap: "0.75rem", flex: 1, justifyContent: "flex-end" }}>
-            <Link href={`/invite/${id}`} target="_blank" className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}>
-              <Eye size={15} /> <span className="hide-mobile">Prever</span>
-            </Link>
+          <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+            <ThemeToggle />
+            <div style={{ width: 1, height: 20, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
+            <button
+              className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}
+              onClick={() => window.open(`/invite/${inv.id}`, "_blank")}>
+              <ExtLink size={15} /> <span className="hide-mobile">Ver Convite</span>
+            </button>
             <button className="btn btn-primary" style={{ padding: "0.5rem 1.5rem", fontSize: "0.875rem", color: "white" }} onClick={handleSave} disabled={loading}>
               {saveMsg ? <Check size={16} /> : loading ? <Loader2 size={16} className="spin" /> : <Save size={16} />}
               <span style={{ marginLeft: 6 }}>{saveMsg ? "Guardado!" : "Guardar"}</span>
