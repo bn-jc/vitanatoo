@@ -412,9 +412,7 @@ export default function OnboardingPage() {
             <div>
               <div style={{ marginBottom: "2rem" }}>
                 <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", fontWeight: 700, marginBottom: "0.5rem" }}>Fotos Especiais 📸</h2>
-                <p style={{ color: "hsl(var(--fg2))", marginBottom: "1rem" }}>
-                  Carregue as fotos e depois identifique o papel de cada uma.
-                </p>
+
                 <div style={{ 
                   background: "hsl(var(--p)/0.05)", 
                   borderLeft: "4px solid hsl(var(--p))", 
