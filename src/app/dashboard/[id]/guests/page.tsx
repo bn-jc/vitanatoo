@@ -459,6 +459,36 @@ export default function GuestManagement() {
       </header>
 
       <main className="dash-main" style={{ maxWidth: 1000 }}>
+        {/* RSVP Report Summary Cards */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: "1rem", marginBottom: "2.5rem" }}>
+          {[
+            { label: "Total Convidados", value: guests.reduce((a, g) => a + g.count, 0), color: "hsl(var(--fg))", filter: "ALL" },
+            { label: "Confirmados", value: guests.filter(g => g.status === "CONFIRMED").reduce((a, g) => a + g.count, 0), color: "hsl(145 60% 50%)", filter: "CONFIRMED" },
+            { label: "Pendentes", value: guests.filter(g => g.status === "PENDING").reduce((a, g) => a + g.count, 0), color: "hsl(45 90% 55%)", filter: "PENDING" },
+            { label: "Recusados", value: guests.filter(g => g.status === "DECLINED").reduce((a, g) => a + g.count, 0), color: "hsl(0 80% 60%)", filter: "DECLINED" },
+          ].map(opt => (
+            <div
+              key={opt.filter}
+              onClick={() => {
+                setActiveTab("guests");
+                setStatusFilter(opt.filter);
+              }}
+              style={{
+                cursor: "pointer",
+                transition: "all 0.2s",
+                border: statusFilter === opt.filter ? `1.5px solid ${opt.color}` : "1px solid hsl(var(--border))",
+                boxShadow: statusFilter === opt.filter ? `0 0 15px ${opt.color}/0.12` : "none",
+                borderRadius: "1.25rem",
+                background: "hsl(var(--card))",
+                padding: "1.25rem"
+              }}
+              className="hover-scale"
+            >
+              <div style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem", fontWeight: 600, marginBottom: "0.25rem" }}>{opt.label}</div>
+              <div className="stat-value" style={{ fontSize: "1.6rem", fontWeight: 700, color: opt.color }}>{opt.value}</div>
+            </div>
+          ))}
+        </div>
         {/* Tabs */}
         <div style={{ display: "flex", gap: "1.5rem", marginBottom: "2rem", borderBottom: "1px solid hsl(var(--border))" }}>
           <button 
@@ -478,34 +508,6 @@ export default function GuestManagement() {
         {/* GUESTS TAB */}
         {activeTab === "guests" && (
           <div className="anim-up">
-            {/* Filter options */}
-            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1.5rem" }}>
-              {[
-                { label: "Todos", filter: "ALL" },
-                { label: `Confirmados (${guests.filter(g => g.status === "CONFIRMED").reduce((a,g)=>a+g.count,0)})`, filter: "CONFIRMED" },
-                { label: `Pendentes (${guests.filter(g => g.status === "PENDING").reduce((a,g)=>a+g.count,0)})`, filter: "PENDING" },
-                { label: `Recusados (${guests.filter(g => g.status === "DECLINED").reduce((a,g)=>a+g.count,0)})`, filter: "DECLINED" },
-              ].map(opt => (
-                <button
-                  key={opt.filter}
-                  onClick={() => setStatusFilter(opt.filter)}
-                  style={{
-                    padding: "0.5rem 1rem",
-                    borderRadius: "999px",
-                    border: "1px solid " + (statusFilter === opt.filter ? "hsl(var(--p))" : "hsl(var(--border))"),
-                    background: statusFilter === opt.filter ? "hsl(var(--p)/0.1)" : "hsl(var(--card))",
-                    color: statusFilter === opt.filter ? "hsl(var(--p))" : "hsl(var(--fg2))",
-                    fontSize: "0.82rem",
-                    fontWeight: 600,
-                    cursor: "pointer",
-                    transition: "all 0.2s"
-                  }}
-                  className="hover-scale"
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
 
             <div className="guests-actions-row" style={{ display: "flex", justifyContent: "space-between", gap: "1rem", marginBottom: "2rem", flexWrap: "wrap" }}>
               <div className="input-wrap guests-search-container" style={{ maxWidth: 400, flex: 1 }}>
