@@ -28,7 +28,17 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [uploadFileIndex, setUploadFileIndex] = useState<number>(0);
+  const [uploadTotalFiles, setUploadTotalFiles] = useState<number>(0);
   const [messages, setMessages] = useState<GuestMessage[]>([]);
+
+  const getUploadLabel = (field: string) => {
+    if (uploadProgress === null) return "A carregar...";
+    if (field === "gallery" && uploadTotalFiles > 1) {
+      return `Carregando foto ${uploadFileIndex} de ${uploadTotalFiles} (${uploadProgress}%)`;
+    }
+    return `Carregando... ${uploadProgress}%`;
+  };
   const [saveMsg, setSaveMsg] = useState(false);
   const [confirmModal, setConfirmModal] = useState<{
     show: boolean;
@@ -157,10 +167,13 @@ export default function SettingsPage() {
 
     setUploading(field);
     setUploadProgress(0);
+    setUploadFileIndex(1);
+    setUploadTotalFiles(filesToUpload.length);
     try {
       if (field === "gallery") {
         const newUrls: string[] = [];
         for (let i = 0; i < filesToUpload.length; i++) {
+          setUploadFileIndex(i + 1);
           setUploadProgress(0);
           const data = await uploadWithProgress(filesToUpload[i]);
           if (data.url) newUrls.push(data.url);
@@ -180,6 +193,8 @@ export default function SettingsPage() {
     finally { 
       setUploading(null); 
       setUploadProgress(null); 
+      setUploadFileIndex(0);
+      setUploadTotalFiles(0);
     }
   };
 
@@ -416,7 +431,7 @@ export default function SettingsPage() {
                         {uploading === f ? (
                           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.5rem", color: "hsl(var(--p))" }}>
                             <Loader2 className="spin" size={24} />
-                            <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{uploadProgress !== null ? `${uploadProgress}%` : "Carregando..."}</span>
+                            <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{getUploadLabel(f)}</span>
                           </div>
                         ) : <img src={inv[f]} style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
                         <input id={f} type="file" style={{ display: "none" }} onChange={e => handleFileUpload(e, f)} />
@@ -457,7 +472,7 @@ export default function SettingsPage() {
                       {uploading === "splashImage" ? (
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.5rem", color: "hsl(var(--p))" }}>
                           <Loader2 className="spin" size={24} />
-                          <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{uploadProgress !== null ? `${uploadProgress}%` : "Carregando..."}</span>
+                          <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{getUploadLabel("splashImage")}</span>
                         </div>
                       ) : inv.splashImage ? <img src={inv.splashImage} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Plus />}
                       <input id="splashImage" type="file" style={{ display: "none" }} onChange={e => handleFileUpload(e, "splashImage")} />
@@ -474,7 +489,7 @@ export default function SettingsPage() {
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 600, fontSize: "0.9rem", marginBottom: "0.15rem" }}>
-                      {inv.musicUrl ? "Música carregada" : uploading === "musicUrl" ? (uploadProgress !== null ? `Carregando... (${uploadProgress}%)` : "Carregando...") : "Escolher arquivo MP3"}
+                      {inv.musicUrl ? "Música carregada" : uploading === "musicUrl" ? getUploadLabel("musicUrl") : "Escolher arquivo MP3"}
                     </div>
                     <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {inv.musicUrl ? "Música de fundo activa" : "Formatos aceites: .mp3, .wav"}
@@ -496,7 +511,7 @@ export default function SettingsPage() {
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
                   <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem" }}>Galeria de Fotos</h3>
                   <button className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.8rem", color: "white" }} onClick={() => (document.getElementById("gal-up") as HTMLInputElement).click()}>
-                    {uploading === "gallery" ? <><Loader2 size={14} className="spin" /> <span style={{ marginLeft: 6 }}>{uploadProgress !== null ? `${uploadProgress}%` : "Carregando..."}</span></> : <><Plus size={14} /> Adicionar Foto</>}
+                    {uploading === "gallery" ? <><Loader2 size={14} className="spin" /> <span style={{ marginLeft: 6 }}>{getUploadLabel("gallery")}</span></> : <><Plus size={14} /> Adicionar Foto</>}
                   </button>
                   <input id="gal-up" type="file" multiple accept="image/*" style={{ display: "none" }} onChange={e => handleFileUpload(e, "gallery")} />
                 </div>
@@ -526,7 +541,7 @@ export default function SettingsPage() {
                       {uploading === "coupleVideoUrl" ? (
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.5rem", color: "hsl(var(--p))" }}>
                           <Loader2 className="spin" size={24} />
-                          <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{uploadProgress !== null ? `${uploadProgress}%` : "Carregando..."}</span>
+                          <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{getUploadLabel("coupleVideoUrl")}</span>
                         </div>
                       ) : inv.coupleVideoUrl ? <video src={inv.coupleVideoUrl} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <><Video size={32} /><div style={{ fontSize: "0.7rem", marginTop: "0.5rem" }}>Carregar MP4</div></>}
                       <input id="coupleVideoUrl" type="file" accept="video/*" style={{ display: "none" }} onChange={e => handleFileUpload(e, "coupleVideoUrl")} />
@@ -657,7 +672,7 @@ export default function SettingsPage() {
                         {uploading === "storyImage" ? (
                           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.5rem", color: "hsl(var(--p))" }}>
                             <Loader2 className="spin" size={24} />
-                            <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{uploadProgress !== null ? `${uploadProgress}%` : "Carregando..."}</span>
+                            <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{getUploadLabel("storyImage")}</span>
                           </div>
                         ) : inv.storyImage ? <img src={inv.storyImage} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Plus />}
                         <input id="story-up" type="file" style={{ display: "none" }} onChange={e => handleFileUpload(e, "storyImage")} />
