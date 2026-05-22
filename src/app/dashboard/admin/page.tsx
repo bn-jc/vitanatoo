@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Heart, Users, Calendar, ArrowLeft, Shield, Trash2, Search,
-  CheckCircle, ShieldAlert, Award, Star, Loader2, LogOut, Palette, User, Plus
+  CheckCircle, ShieldAlert, Award, Star, Loader2, LogOut, Palette, User, Plus, ChevronDown
 } from "lucide-react";
 import { getCurrentUser, logoutUser, type User as ClientUser } from "@/lib/users";
 import ThemeToggle from "@/components/ui/ThemeToggle";
@@ -40,6 +40,11 @@ export default function AdminDashboard() {
   const [addAdminLoading, setAddAdminLoading] = useState(false);
   const [addAdminError, setAddAdminError] = useState<string | null>(null);
   const [addAdminForm, setAddAdminForm] = useState({ name: "", phone: "", password: "" });
+  const [expandedUsers, setExpandedUsers] = useState<Record<string, boolean>>({});
+
+  const toggleUserExpand = (userId: string) => {
+    setExpandedUsers(prev => ({ ...prev, [userId]: !prev[userId] }));
+  };
 
   // R2 Storage Audit states
   const [activeTab, setActiveTab] = useState<"users" | "r2" | "templates">("users");
@@ -543,10 +548,24 @@ export default function AdminDashboard() {
                   filteredUsers.map((u) => {
                     const isMe = u.id === currentUser?.id;
                     const dateStr = new Date(u.createdAt).toLocaleDateString("pt-PT", { day: "2-digit", month: "short", year: "numeric" });
+                    const isExpanded = !!expandedUsers[u.id];
                     
                     return (
-                      <div key={u.id} style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.25rem", boxShadow: "0 4px 20px rgba(0,0,0,0.01)" }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "1rem" }}>
+                      <div 
+                        key={u.id} 
+                        style={{ 
+                          background: "hsl(var(--card))", 
+                          border: "1px solid hsl(var(--border))", 
+                          borderRadius: "1.5rem", 
+                          padding: "1.25rem", 
+                          boxShadow: "0 4px 20px rgba(0,0,0,0.01)",
+                          cursor: "pointer",
+                          transition: "border-color 0.2s, background 0.2s"
+                        }}
+                        onClick={() => toggleUserExpand(u.id)}
+                        className="mobile-user-card"
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                           <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
                             <div style={{ width: "2.5rem", height: "2.5rem", borderRadius: "50%", background: u.role === "ADMIN" ? "hsl(var(--p)/0.15)" : "hsl(var(--fg2)/0.15)", display: "flex", alignItems: "center", justifyContent: "center", color: u.role === "ADMIN" ? "hsl(var(--p))" : "hsl(var(--fg))" }}>
                               {u.role === "ADMIN" ? <Shield size={16} /> : <User size={16} />}
@@ -560,7 +579,7 @@ export default function AdminDashboard() {
                             </div>
                           </div>
                           
-                          <div>
+                          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                             {u.role === "ADMIN" ? (
                               <span className="badge badge-pending" style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem", padding: "0.2rem 0.6rem", fontSize: "0.75rem" }}>
                                 <Shield size={10} /> ADMIN
@@ -570,54 +589,70 @@ export default function AdminDashboard() {
                                 <User size={10} /> USER
                               </span>
                             )}
+                            <ChevronDown 
+                              size={16} 
+                              style={{ 
+                                color: "hsl(var(--fg2))", 
+                                transform: isExpanded ? "rotate(180deg)" : "rotate(0deg)", 
+                                transition: "transform 0.2s" 
+                              }} 
+                            />
                           </div>
                         </div>
                         
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.75rem", borderTop: "1px solid hsl(var(--border)/0.5)", borderBottom: "1px solid hsl(var(--border)/0.5)", padding: "0.75rem 0", marginBottom: "1rem", fontSize: "0.85rem" }}>
-                          <div>
-                            <div style={{ color: "hsl(var(--fg2))", fontSize: "0.75rem", marginBottom: "0.15rem" }}>Telemóvel</div>
-                            <div style={{ fontWeight: 500, color: "hsl(var(--fg))" }}>{u.phone}</div>
+                        {isExpanded && (
+                          <div 
+                            style={{ marginTop: "1rem" }}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.75rem", borderTop: "1px solid hsl(var(--border)/0.5)", borderBottom: "1px solid hsl(var(--border)/0.5)", padding: "0.75rem 0", marginBottom: "1rem", fontSize: "0.85rem" }}>
+                              <div>
+                                <div style={{ color: "hsl(var(--fg2))", fontSize: "0.75rem", marginBottom: "0.15rem" }}>Telemóvel</div>
+                                <div style={{ fontWeight: 500, color: "hsl(var(--fg))" }}>{u.phone}</div>
+                              </div>
+                              <div>
+                                <div style={{ color: "hsl(var(--fg2))", fontSize: "0.75rem", marginBottom: "0.15rem" }}>Convites</div>
+                                <div style={{ fontWeight: 700, color: "hsl(var(--p))" }}>{u._count.invitations}</div>
+                              </div>
+                              <div>
+                                <div style={{ color: "hsl(var(--fg2))", fontSize: "0.75rem", marginBottom: "0.15rem" }}>Espaço R2</div>
+                                <div style={{ fontWeight: 600, color: "hsl(var(--fg))" }}>{formatSize(u.spaceUsed || 0)}</div>
+                              </div>
+                            </div>
+                            
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.8rem", flexWrap: "wrap", gap: "0.5rem" }}>
+                              <div style={{ color: "hsl(var(--fg2))" }}>
+                                Criado em {dateStr}
+                              </div>
+                              <div>
+                                {isMe ? (
+                                  <span style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", fontStyle: "italic" }}>Bloqueado</span>
+                                ) : (
+                                  <button
+                                    onClick={() => setConfirmDelete(u.id)}
+                                    style={{
+                                      background: "hsl(0 80% 60%/0.1)",
+                                      border: "none",
+                                      color: "hsl(0 80% 60%)",
+                                      cursor: "pointer",
+                                      padding: "0.4rem 0.8rem",
+                                      borderRadius: "999px",
+                                      fontSize: "0.75rem",
+                                      fontWeight: 600,
+                                      display: "flex",
+                                      alignItems: "center",
+                                      gap: "0.25rem",
+                                      transition: "background 0.2s"
+                                    }}
+                                    className="delete-btn-hover"
+                                  >
+                                    <Trash2 size={12} /> Eliminar
+                                  </button>
+                                )}
+                              </div>
+                            </div>
                           </div>
-                          <div>
-                            <div style={{ color: "hsl(var(--fg2))", fontSize: "0.75rem", marginBottom: "0.15rem" }}>Convites</div>
-                            <div style={{ fontWeight: 700, color: "hsl(var(--p))" }}>{u._count.invitations}</div>
-                          </div>
-                          <div>
-                            <div style={{ color: "hsl(var(--fg2))", fontSize: "0.75rem", marginBottom: "0.15rem" }}>Espaço R2</div>
-                            <div style={{ fontWeight: 600, color: "hsl(var(--fg))" }}>{formatSize(u.spaceUsed || 0)}</div>
-                          </div>
-                        </div>
-                        
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.8rem", flexWrap: "wrap", gap: "0.5rem" }}>
-                          <div style={{ color: "hsl(var(--fg2))" }}>
-                            Criado em {dateStr}
-                          </div>
-                          <div>
-                            {isMe ? (
-                              <span style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", fontStyle: "italic" }}>Bloqueado</span>
-                            ) : (
-                              <button
-                                onClick={() => setConfirmDelete(u.id)}
-                                style={{
-                                  background: "hsl(0 80% 60%/0.1)",
-                                  border: "none",
-                                  color: "hsl(0 80% 60%)",
-                                  cursor: "pointer",
-                                  padding: "0.5rem 1rem",
-                                  borderRadius: "999px",
-                                  fontSize: "0.8rem",
-                                  fontWeight: 600,
-                                  display: "flex",
-                                  alignItems: "center",
-                                  gap: "0.25rem",
-                                  transition: "background 0.2s"
-                                }}
-                              >
-                                <Trash2 size={12} /> Eliminar
-                              </button>
-                            )}
-                          </div>
-                        </div>
+                        )}
                       </div>
                     );
                   })
