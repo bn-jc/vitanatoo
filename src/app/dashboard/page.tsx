@@ -104,6 +104,9 @@ export default function DashboardHome() {
     <div style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
       <style dangerouslySetInnerHTML={{ __html: `
         @media (max-width: 768px) {
+          .dashboard-stats-grid {
+            grid-template-columns: 1fr 1fr !important;
+          }
           .dashboard-title-row {
             flex-direction: column !important;
             align-items: stretch !important;
@@ -190,7 +193,7 @@ export default function DashboardHome() {
 
             {/* Stats row */}
             {invitations.length > 0 && (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px,1fr))", gap: "1rem", marginBottom: "2.5rem" }}>
+              <div className="dashboard-stats-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px,1fr))", gap: "1rem", marginBottom: "2.5rem" }}>
                 <div 
                   onClick={() => handleFilterChange("ALL")}
                   style={{ 
