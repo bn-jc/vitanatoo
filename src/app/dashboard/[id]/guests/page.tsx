@@ -16,6 +16,35 @@ import { useToast } from "@/components/ui/Toast";
 import { getCurrentUser } from "@/lib/users";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 
+const getStatusConfig = (status: string) => {
+  switch (status) {
+    case "CONFIRMED":
+      return {
+        label: "Confirmado",
+        color: "hsl(145 60% 50%)",
+        border: "1px solid hsl(145 60% 50% / 0.2)",
+        bg: "hsl(145 60% 50% / 0.06)",
+        shadow: "rgba(34, 197, 94, 0.05)",
+      };
+    case "DECLINED":
+      return {
+        label: "Recusado",
+        color: "hsl(350 70% 50%)",
+        border: "1px solid hsl(350 70% 50% / 0.2)",
+        bg: "hsl(350 70% 50% / 0.06)",
+        shadow: "rgba(239, 68, 68, 0.05)",
+      };
+    default:
+      return {
+        label: "Pendente",
+        color: "hsl(var(--p))",
+        border: "1px solid hsl(var(--p) / 0.2)",
+        bg: "hsl(var(--p) / 0.06)",
+        shadow: "rgba(139, 92, 246, 0.05)",
+      };
+  }
+};
+
 export default function GuestManagement() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
@@ -175,7 +204,10 @@ export default function GuestManagement() {
   const handleToggleStatus = async (gId: string) => {
     const g = guests.find(x => x.id === gId);
     if (!g) return;
-    const newStatus = g.status === "CONFIRMED" ? "PENDING" : "CONFIRMED";
+    let newStatus: 'PENDING' | 'CONFIRMED' | 'DECLINED' = 'PENDING';
+    if (g.status === 'PENDING') newStatus = 'CONFIRMED';
+    else if (g.status === 'CONFIRMED') newStatus = 'DECLINED';
+    else if (g.status === 'DECLINED') newStatus = 'PENDING';
     const updated = await saveGuest({ ...g, status: newStatus });
     if (updated) {
       setGuests(prev => prev.map(x => x.id === gId ? updated : x));
@@ -659,38 +691,43 @@ export default function GuestManagement() {
                         </select>
                       </td>
                       <td style={{ padding: "1.25rem 1.5rem" }} data-label="Status">
-                        <button 
-                          onClick={() => handleToggleStatus(g.id)}
-                          style={{ 
-                            display: "flex", 
-                            alignItems: "center", 
-                            gap: "0.5rem", 
-                            padding: "0.45rem 0.85rem", 
-                            borderRadius: "999px", 
-                            border: "1px solid " + (g.status === "CONFIRMED" ? "hsl(145 60% 50% / 0.2)" : "hsl(var(--p) / 0.2)"), 
-                            cursor: "pointer", 
-                            fontSize: "0.75rem", 
-                            fontWeight: 700, 
-                            background: g.status === "CONFIRMED" ? "hsl(145 60% 50% / 0.06)" : "hsl(var(--p) / 0.06)", 
-                            color: g.status === "CONFIRMED" ? "hsl(145 60% 50%)" : "hsl(var(--p))", 
-                            transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
-                            boxShadow: "0 2px 8px " + (g.status === "CONFIRMED" ? "rgba(34, 197, 94, 0.05)" : "rgba(139, 92, 246, 0.05)"),
-                            touchAction: "manipulation", 
-                            WebkitTapHighlightColor: "transparent" 
-                          }}
-                        >
-                          <span 
-                            style={{ 
-                              width: 6, 
-                              height: 6, 
-                              borderRadius: "50%", 
-                              background: g.status === "CONFIRMED" ? "hsl(145 60% 50%)" : "hsl(var(--p))",
-                              boxShadow: "0 0 8px " + (g.status === "CONFIRMED" ? "hsl(145 60% 50%)" : "hsl(var(--p))"),
-                              animation: "pulse 2s infinite"
-                            }} 
-                          />
-                          {g.status === "CONFIRMED" ? "Confirmado" : "Pendente"}
-                        </button>
+                        {(() => {
+                          const config = getStatusConfig(g.status);
+                          return (
+                            <button 
+                              onClick={() => handleToggleStatus(g.id)}
+                              style={{ 
+                                display: "flex", 
+                                alignItems: "center", 
+                                gap: "0.5rem", 
+                                padding: "0.45rem 0.85rem", 
+                                borderRadius: "999px", 
+                                border: config.border, 
+                                cursor: "pointer", 
+                                fontSize: "0.75rem", 
+                                fontWeight: 700, 
+                                background: config.bg, 
+                                color: config.color, 
+                                transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
+                                boxShadow: "0 2px 8px " + config.shadow,
+                                touchAction: "manipulation", 
+                                WebkitTapHighlightColor: "transparent" 
+                              }}
+                            >
+                              <span 
+                                style={{ 
+                                  width: 6, 
+                                  height: 6, 
+                                  borderRadius: "50%", 
+                                  background: config.color,
+                                  boxShadow: "0 0 8px " + config.color,
+                                  animation: "pulse 2s infinite"
+                                }} 
+                              />
+                              {config.label}
+                            </button>
+                          );
+                        })()}
                       </td>
                       <td style={{ padding: "1.25rem 1.5rem" }} data-label="Convite">
                         <div style={{ display: "flex", gap: "0.5rem" }}>
@@ -795,33 +832,38 @@ export default function GuestManagement() {
                       </div>
                     </div>
                     
-                    <button 
-                      onClick={() => handleToggleStatus(g.id)}
-                      style={{ 
-                        display: "flex", 
-                        alignItems: "center", 
-                        gap: "0.4rem", 
-                        padding: "0.35rem 0.75rem", 
-                        borderRadius: "999px", 
-                        border: "1px solid " + (g.status === "CONFIRMED" ? "hsl(145 60% 50% / 0.2)" : "hsl(var(--p) / 0.2)"), 
-                        cursor: "pointer", 
-                        fontSize: "0.7rem", 
-                        fontWeight: 700, 
-                        background: g.status === "CONFIRMED" ? "hsl(145 60% 50% / 0.06)" : "hsl(var(--p) / 0.06)", 
-                        color: g.status === "CONFIRMED" ? "hsl(145 60% 50%)" : "hsl(var(--p))", 
-                        flexShrink: 0
-                      }}
-                    >
-                      <span 
-                        style={{ 
-                          width: 5, 
-                          height: 5, 
-                          borderRadius: "50%", 
-                          background: g.status === "CONFIRMED" ? "hsl(145 60% 50%)" : "hsl(var(--p))"
-                        }} 
-                      />
-                      {g.status === "CONFIRMED" ? "Confirmado" : "Pendente"}
-                    </button>
+                    {(() => {
+                      const config = getStatusConfig(g.status);
+                      return (
+                        <button 
+                          onClick={() => handleToggleStatus(g.id)}
+                          style={{ 
+                            display: "flex", 
+                            alignItems: "center", 
+                            gap: "0.4rem", 
+                            padding: "0.35rem 0.75rem", 
+                            borderRadius: "999px", 
+                            border: config.border, 
+                            cursor: "pointer", 
+                            fontSize: "0.7rem", 
+                            fontWeight: 700, 
+                            background: config.bg, 
+                            color: config.color, 
+                            flexShrink: 0
+                          }}
+                        >
+                          <span 
+                            style={{ 
+                              width: 5, 
+                              height: 5, 
+                              borderRadius: "50%", 
+                              background: config.color
+                            }} 
+                          />
+                          {config.label}
+                        </button>
+                      );
+                    })()}
                   </div>
 
                   {/* Row 2: Table Select & Count Badge (Left) + Action Buttons (Right) */}
