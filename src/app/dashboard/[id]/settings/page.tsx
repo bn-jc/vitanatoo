@@ -285,7 +285,7 @@ export default function SettingsPage() {
             padding: 1.25rem !important;
             border-radius: 1.25rem !important;
           }
-          .program-item-row {
+          .program-item-grid {
             grid-template-columns: 1fr !important;
             gap: 0.75rem !important;
             position: relative !important;
@@ -296,7 +296,7 @@ export default function SettingsPage() {
             bottom: 0.75rem !important;
             right: 0.75rem !important;
           }
-          .registry-account-row {
+          .registry-account-grid {
             grid-template-columns: 1fr !important;
             gap: 0.75rem !important;
             position: relative !important;
