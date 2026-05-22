@@ -325,6 +325,9 @@ export default function GuestManagement() {
     <div style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
       <style dangerouslySetInnerHTML={{ __html: `
         @media (max-width: 768px) {
+          .guests-stats-grid {
+            grid-template-columns: 1fr 1fr !important;
+          }
           .guests-actions-row {
             flex-direction: column !important;
             align-items: stretch !important;
@@ -469,7 +472,7 @@ export default function GuestManagement() {
 
       <main className="dash-main" style={{ maxWidth: 1000 }}>
         {/* RSVP Report Summary Cards */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: "1rem", marginBottom: "2.5rem" }}>
+        <div className="guests-stats-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: "1rem", marginBottom: "2.5rem" }}>
           {[
             { label: "Total Convidados", value: guests.reduce((a, g) => a + g.count, 0), color: "hsl(var(--fg))", filter: "ALL" },
             { label: "Confirmados", value: guests.filter(g => g.status === "CONFIRMED").reduce((a, g) => a + g.count, 0), color: "hsl(145 60% 50%)", filter: "CONFIRMED" },
