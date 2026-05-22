@@ -176,15 +176,7 @@ export default function DashboardHome() {
         ) : (
           <>
             {/* Page title row */}
-            <div className="dashboard-title-row" style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "2.5rem", gap: "1rem", flexWrap: "wrap" }}>
-              <div>
-                <h1 style={{ fontFamily: "var(--serif)", fontSize: "clamp(1.75rem,4vw,2.5rem)", fontWeight: 700, marginBottom: "0.4rem" }}>
-                  Os meus Convites
-                </h1>
-                <p style={{ color: "hsl(var(--fg2))", fontSize: "0.95rem" }}>
-                  Gerencie todos os seus convites de casamento num só lugar.
-                </p>
-              </div>
+            <div className="dashboard-title-row" style={{ display: "flex", alignItems: "flex-start", justifyContent: "flex-end", marginBottom: "2.5rem", gap: "1rem", flexWrap: "wrap" }}>
               <div className="dashboard-actions-row" style={{ display: "flex", gap: "0.75rem" }}>
                 <button onClick={() => setShowQuickCreate(true)} className="btn btn-ghost" style={{ border: "1px solid hsl(var(--p)/30)", color: "hsl(var(--p))" }}>
                   <Plus size={18} /> Início Rápido
