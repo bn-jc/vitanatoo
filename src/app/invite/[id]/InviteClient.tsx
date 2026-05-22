@@ -1358,7 +1358,7 @@ export default function InviteClient() {
               © {new Date().getFullYear()} <span style={{ color: c.primary, fontWeight: 800 }}>Vitana.rsvp</span>
             </div>
             <div style={{ color: c.muted, fontSize: "0.65rem", fontWeight: 500, letterSpacing: "0.06em" }}>
-              Feito com amor
+              Feito com ❤ em Moçambique
             </div>
           </div>
         </footer>
