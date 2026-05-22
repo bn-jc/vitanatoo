@@ -198,74 +198,37 @@ export default function DashboardHome() {
             {/* Stats row */}
             {invitations.length > 0 && (
               <div className="dashboard-stats-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px,1fr))", gap: "1rem", marginBottom: "2.5rem" }}>
-                <div 
-                  onClick={() => handleFilterChange("ALL")}
-                  style={{ 
-                    cursor: "pointer", 
-                    transition: "all 0.2s",
-                    border: statusFilter === "ALL" ? "1.5px solid hsl(var(--p))" : "1px solid hsl(var(--border))",
-                    boxShadow: statusFilter === "ALL" ? "0 0 15px hsl(var(--p)/0.15)" : "none",
-                    borderRadius: "1.25rem",
-                    background: "hsl(var(--card))",
-                    padding: "1.25rem"
-                  }}
-                  className="hover-scale"
-                >
-                  <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", fontWeight: 600, marginBottom: "0.25rem" }}>Total de Convites</div>
-                  <div className="stat-value grad" style={{ fontSize: "1.6rem", fontWeight: 700 }}>{invitations.length}</div>
-                </div>
-
-                <div 
-                  onClick={() => handleFilterChange("PUBLISHED")}
-                  style={{ 
-                    cursor: "pointer", 
-                    transition: "all 0.2s",
-                    border: statusFilter === "PUBLISHED" ? "1.5px solid hsl(145 60% 50%)" : "1px solid hsl(var(--border))",
-                    boxShadow: statusFilter === "PUBLISHED" ? "0 0 15px hsl(145 60% 50%/0.15)" : "none",
-                    borderRadius: "1.25rem",
-                    background: "hsl(var(--card))",
-                    padding: "1.25rem"
-                  }}
-                  className="hover-scale"
-                >
-                  <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", fontWeight: 600, marginBottom: "0.25rem" }}>Publicados</div>
-                  <div className="stat-value" style={{ fontSize: "1.6rem", fontWeight: 700, color: "hsl(145 60% 50%)" }}>
-                    {invitations.filter(i => i.status === "PUBLISHED").length}
-                  </div>
-                </div>
-
-                <div 
-                  onClick={() => handleFilterChange("DRAFT")}
-                  style={{ 
-                    cursor: "pointer", 
-                    transition: "all 0.2s",
-                    border: statusFilter === "DRAFT" ? "1.5px solid hsl(45 90% 55%)" : "1px solid hsl(var(--border))",
-                    boxShadow: statusFilter === "DRAFT" ? "0 0 15px hsl(45 90% 55%/0.15)" : "none",
-                    borderRadius: "1.25rem",
-                    background: "hsl(var(--card))",
-                    padding: "1.25rem"
-                  }}
-                  className="hover-scale"
-                >
-                  <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", fontWeight: 600, marginBottom: "0.25rem" }}>Rascunhos</div>
-                  <div className="stat-value" style={{ fontSize: "1.6rem", fontWeight: 700, color: "hsl(45 90% 55%)" }}>
-                    {invitations.filter(i => i.status === "DRAFT").length}
-                  </div>
-                </div>
-
-                <div 
-                  style={{ 
-                    border: "1px solid hsl(var(--border))", 
-                    borderRadius: "1.25rem",
-                    background: "hsl(var(--card))",
-                    padding: "1.25rem"
-                  }}
-                >
-                  <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", fontWeight: 600, marginBottom: "0.25rem" }}>Total Convidados</div>
-                  <div className="stat-value grad" style={{ fontSize: "1.6rem", fontWeight: 700 }}>
-                    {allGuests.reduce((a, g) => a + g.count, 0)}
-                  </div>
-                </div>
+                {[
+                  { label: "Total de Convites", value: invitations.length, color: "hsl(var(--fg))", filter: "ALL" },
+                  { label: "Publicados", value: invitations.filter(i => i.status === "PUBLISHED").length, color: "hsl(145 60% 50%)", filter: "PUBLISHED" },
+                  { label: "Rascunhos", value: invitations.filter(i => i.status === "DRAFT").length, color: "hsl(45 90% 55%)", filter: "DRAFT" },
+                  { label: "Total Convidados", value: allGuests.reduce((a, g) => a + g.count, 0), color: "hsl(var(--fg))", filter: null }
+                ].map((s, idx) => {
+                  const isActive = statusFilter === s.filter;
+                  return s.filter ? (
+                    <div 
+                      key={idx}
+                      onClick={() => handleFilterChange(s.filter as any)}
+                      style={{ 
+                        cursor: "pointer", 
+                        border: isActive ? `1.5px solid ${s.color}` : undefined,
+                        boxShadow: isActive ? `0 0 15px ${s.color}/0.15` : undefined
+                      }}
+                      className="stat-card hover-scale"
+                    >
+                      <div className="stat-label">{s.label}</div>
+                      <div className="stat-value" style={{ color: s.color }}>{s.value}</div>
+                    </div>
+                  ) : (
+                    <div 
+                      key={idx}
+                      className="stat-card"
+                    >
+                      <div className="stat-label">{s.label}</div>
+                      <div className="stat-value" style={{ color: s.color }}>{s.value}</div>
+                    </div>
+                  );
+                })}
               </div>
             )}
 

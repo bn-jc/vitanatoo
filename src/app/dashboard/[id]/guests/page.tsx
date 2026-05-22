@@ -482,28 +482,27 @@ export default function GuestManagement() {
             { label: "Confirmados", value: guests.filter(g => g.status === "CONFIRMED").reduce((a, g) => a + g.count, 0), color: "hsl(145 60% 50%)", filter: "CONFIRMED" },
             { label: "Pendentes", value: guests.filter(g => g.status === "PENDING").reduce((a, g) => a + g.count, 0), color: "hsl(45 90% 55%)", filter: "PENDING" },
             { label: "Recusados", value: guests.filter(g => g.status === "DECLINED").reduce((a, g) => a + g.count, 0), color: "hsl(0 80% 60%)", filter: "DECLINED" },
-          ].map(opt => (
-            <div
-              key={opt.filter}
-              onClick={() => {
-                setActiveTab("guests");
-                handleFilterChange(opt.filter);
-              }}
-              style={{
-                cursor: "pointer",
-                transition: "all 0.2s",
-                border: statusFilter === opt.filter ? `1.5px solid ${opt.color}` : "1px solid hsl(var(--border))",
-                boxShadow: statusFilter === opt.filter ? `0 0 15px ${opt.color}/0.12` : "none",
-                borderRadius: "1.25rem",
-                background: "hsl(var(--card))",
-                padding: "1.25rem"
-              }}
-              className="hover-scale"
-            >
-              <div style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem", fontWeight: 600, marginBottom: "0.25rem" }}>{opt.label}</div>
-              <div className="stat-value" style={{ fontSize: "1.6rem", fontWeight: 700, color: opt.color }}>{opt.value}</div>
-            </div>
-          ))}
+          ].map((s, idx) => {
+            const isActive = statusFilter === s.filter;
+            return (
+              <div
+                key={idx}
+                onClick={() => {
+                  setActiveTab("guests");
+                  handleFilterChange(s.filter);
+                }}
+                style={{
+                  cursor: "pointer",
+                  border: isActive ? `1.5px solid ${s.color}` : undefined,
+                  boxShadow: isActive ? `0 0 15px ${s.color}/0.12` : undefined
+                }}
+                className="stat-card hover-scale"
+              >
+                <div className="stat-label">{s.label}</div>
+                <div className="stat-value" style={{ color: s.color }}>{s.value}</div>
+              </div>
+            );
+          })}
         </div>
         {/* Tabs */}
         <div style={{ display: "flex", gap: "1.5rem", marginBottom: "2rem", borderBottom: "1px solid hsl(var(--border))" }}>
