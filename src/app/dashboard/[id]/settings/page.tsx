@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import {
-  Heart, ArrowLeft, Save, Check, Loader2, Image as ImgIcon, Plus, Trash2,
+  Heart, ArrowLeft, Save, Check, Loader2, Image as ImgIcon, Plus, Trash2, Camera,
   Settings, Clock, Video, BookOpen, Map as MapIcon, History, Layout, Eye, Music, Gift, CreditCard, DollarSign, ExternalLink as ExtLink, Palette, Type, Shield, Sparkles
 } from "lucide-react";
 import { getInvitation, saveInvitation, getMessages, updateMessage, deleteMessage, type Invitation, type RegistryItem, type RegistryAccount, type Message as GuestMessage } from "@/lib/invitations";
@@ -261,6 +261,9 @@ export default function SettingsPage() {
   return (
     <div style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
       <style dangerouslySetInnerHTML={{ __html: `
+        .upload-zone:hover .upload-overlay {
+          opacity: 1 !important;
+        }
         @media (max-width: 768px) {
           .settings-tabs-wrapper {
             flex-wrap: nowrap !important;
@@ -433,7 +436,47 @@ export default function SettingsPage() {
                             <Loader2 className="spin" size={24} />
                             <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{getUploadLabel(f)}</span>
                           </div>
-                        ) : <img src={inv[f]} style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
+                        ) : (
+                          <div style={{ position: "relative", width: "100%", height: "100%" }}>
+                            <img src={inv[f]} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                            <div className="upload-overlay" style={{
+                              position: "absolute",
+                              inset: 0,
+                              background: "rgba(0,0,0,0.45)",
+                              display: "flex",
+                              flexDirection: "column",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              gap: "0.25rem",
+                              color: "white",
+                              opacity: 0,
+                              transition: "opacity 0.2s"
+                            }}>
+                              <Camera size={20} />
+                              <span style={{ fontSize: "0.75rem", fontWeight: 500 }}>Alterar Foto</span>
+                            </div>
+                            <div style={{
+                              position: "absolute",
+                              bottom: "0.5rem",
+                              left: "50%",
+                              transform: "translateX(-50%)",
+                              background: "rgba(0,0,0,0.6)",
+                              backdropFilter: "blur(4px)",
+                              color: "white",
+                              padding: "0.25rem 0.6rem",
+                              borderRadius: "1rem",
+                              fontSize: "0.7rem",
+                              fontWeight: 500,
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "0.25rem",
+                              pointerEvents: "none"
+                            }}>
+                              <Camera size={12} />
+                              <span>Alterar</span>
+                            </div>
+                          </div>
+                        )}
                         <input id={f} type="file" style={{ display: "none" }} onChange={e => handleFileUpload(e, f)} />
                       </div>
                     </div>
@@ -474,7 +517,47 @@ export default function SettingsPage() {
                           <Loader2 className="spin" size={24} />
                           <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{getUploadLabel("splashImage")}</span>
                         </div>
-                      ) : inv.splashImage ? <img src={inv.splashImage} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Plus />}
+                      ) : inv.splashImage ? (
+                        <div style={{ position: "relative", width: "100%", height: "100%" }}>
+                          <img src={inv.splashImage} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                          <div className="upload-overlay" style={{
+                            position: "absolute",
+                            inset: 0,
+                            background: "rgba(0,0,0,0.45)",
+                            display: "flex",
+                            flexDirection: "column",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: "0.25rem",
+                            color: "white",
+                            opacity: 0,
+                            transition: "opacity 0.2s"
+                          }}>
+                            <Camera size={20} />
+                            <span style={{ fontSize: "0.75rem", fontWeight: 500 }}>Alterar Capa</span>
+                          </div>
+                          <div style={{
+                            position: "absolute",
+                            bottom: "0.5rem",
+                            left: "50%",
+                            transform: "translateX(-50%)",
+                            background: "rgba(0,0,0,0.6)",
+                            backdropFilter: "blur(4px)",
+                            color: "white",
+                            padding: "0.25rem 0.6rem",
+                            borderRadius: "1rem",
+                            fontSize: "0.7rem",
+                            fontWeight: 500,
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "0.25rem",
+                            pointerEvents: "none"
+                          }}>
+                            <Camera size={12} />
+                            <span>Alterar</span>
+                          </div>
+                        </div>
+                      ) : <Plus />}
                       <input id="splashImage" type="file" style={{ display: "none" }} onChange={e => handleFileUpload(e, "splashImage")} />
                     </div>
                   </div>
@@ -674,7 +757,47 @@ export default function SettingsPage() {
                             <Loader2 className="spin" size={24} />
                             <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{getUploadLabel("storyImage")}</span>
                           </div>
-                        ) : inv.storyImage ? <img src={inv.storyImage} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Plus />}
+                        ) : inv.storyImage ? (
+                          <div style={{ position: "relative", width: "100%", height: "100%" }}>
+                            <img src={inv.storyImage} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                            <div className="upload-overlay" style={{
+                              position: "absolute",
+                              inset: 0,
+                              background: "rgba(0,0,0,0.45)",
+                              display: "flex",
+                              flexDirection: "column",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              gap: "0.25rem",
+                              color: "white",
+                              opacity: 0,
+                              transition: "opacity 0.2s"
+                            }}>
+                              <Camera size={20} />
+                              <span style={{ fontSize: "0.75rem", fontWeight: 500 }}>Alterar Imagem</span>
+                            </div>
+                            <div style={{
+                              position: "absolute",
+                              bottom: "0.5rem",
+                              left: "50%",
+                              transform: "translateX(-50%)",
+                              background: "rgba(0,0,0,0.6)",
+                              backdropFilter: "blur(4px)",
+                              color: "white",
+                              padding: "0.25rem 0.6rem",
+                              borderRadius: "1rem",
+                              fontSize: "0.7rem",
+                              fontWeight: 500,
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "0.25rem",
+                              pointerEvents: "none"
+                            }}>
+                              <Camera size={12} />
+                              <span>Alterar</span>
+                            </div>
+                          </div>
+                        ) : <Plus />}
                         <input id="story-up" type="file" style={{ display: "none" }} onChange={e => handleFileUpload(e, "storyImage")} />
                       </div>
                     </div>
