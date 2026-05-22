@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Heart, Users, Calendar, ArrowLeft, Shield, Trash2, Search,
-  CheckCircle, ShieldAlert, Award, Star, Loader2, LogOut, Palette, User, Plus, ChevronDown
+  CheckCircle, ShieldAlert, Award, Star, Loader2, LogOut, Palette, User, Plus, ChevronDown, HardDrive
 } from "lucide-react";
 import { getCurrentUser, logoutUser, type User as ClientUser } from "@/lib/users";
 import ThemeToggle from "@/components/ui/ThemeToggle";
@@ -26,6 +26,7 @@ interface AdminStats {
   totalInvitations: number;
   totalGuests: number;
   confirmedGuests: number;
+  totalSpaceUsed: number;
 }
 
 export default function AdminDashboard() {
@@ -373,6 +374,16 @@ export default function AdminDashboard() {
                   <div>
                     <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", fontWeight: 500 }}>Total Convites</div>
                     <div style={{ fontSize: "1.75rem", fontWeight: 700, color: "hsl(var(--fg))" }}>{stats.totalInvitations}</div>
+                  </div>
+                </div>
+
+                <div className="stat-card" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem" }}>
+                  <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(280 80% 50%/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(280 80% 50%)" }}>
+                    <HardDrive size={24} />
+                  </div>
+                  <div>
+                    <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", fontWeight: 500 }}>Armazenamento R2</div>
+                    <div style={{ fontSize: "1.75rem", fontWeight: 700, color: "hsl(var(--fg))" }}>{formatSize(stats.totalSpaceUsed || 0)}</div>
                   </div>
                 </div>
 

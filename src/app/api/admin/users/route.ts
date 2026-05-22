@@ -150,13 +150,16 @@ export async function GET() {
       where: { status: "CONFIRMED" }
     });
 
+    const totalSpaceUsed = users.reduce((sum, u) => sum + (u.spaceUsed || 0), 0);
+
     return NextResponse.json({
       users,
       stats: {
         totalUsers,
         totalInvitations,
         totalGuests,
-        confirmedGuests
+        confirmedGuests,
+        totalSpaceUsed
       }
     });
   } catch (error) {
