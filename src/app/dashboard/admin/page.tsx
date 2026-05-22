@@ -15,6 +15,7 @@ interface UserWithCount {
   name: string | null;
   role: string;
   createdAt: string;
+  spaceUsed?: number;
   _count: {
     invitations: number;
   };
@@ -453,6 +454,7 @@ export default function AdminDashboard() {
                       <th style={{ padding: "1.25rem 1.5rem", fontWeight: 600, color: "hsl(var(--fg2))", fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>Telemóvel</th>
                       <th style={{ padding: "1.25rem 1.5rem", fontWeight: 600, color: "hsl(var(--fg2))", fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>Função</th>
                       <th style={{ padding: "1.25rem 1.5rem", fontWeight: 600, color: "hsl(var(--fg2))", fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>Convites</th>
+                      <th style={{ padding: "1.25rem 1.5rem", fontWeight: 600, color: "hsl(var(--fg2))", fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>Espaço R2</th>
                       <th style={{ padding: "1.25rem 1.5rem", fontWeight: 600, color: "hsl(var(--fg2))", fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>Criado em</th>
                       <th style={{ padding: "1.25rem 1.5rem", fontWeight: 600, color: "hsl(var(--fg2))", fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "0.05em", textAlign: "right" }}>Ações</th>
                     </tr>
@@ -493,6 +495,9 @@ export default function AdminDashboard() {
                             </td>
                             <td style={{ padding: "1.25rem 1.5rem", fontWeight: 700, color: "hsl(var(--p))" }}>
                               {u._count.invitations}
+                            </td>
+                            <td style={{ padding: "1.25rem 1.5rem", color: "hsl(var(--fg))", fontSize: "0.875rem", fontWeight: 500 }}>
+                              {formatSize(u.spaceUsed || 0)}
                             </td>
                             <td style={{ padding: "1.25rem 1.5rem", color: "hsl(var(--fg2))", fontSize: "0.875rem" }}>{dateStr}</td>
                             <td style={{ padding: "1.25rem 1.5rem", textAlign: "right" }}>
@@ -568,7 +573,7 @@ export default function AdminDashboard() {
                           </div>
                         </div>
                         
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", borderTop: "1px solid hsl(var(--border)/0.5)", borderBottom: "1px solid hsl(var(--border)/0.5)", padding: "0.75rem 0", marginBottom: "1rem", fontSize: "0.85rem" }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.75rem", borderTop: "1px solid hsl(var(--border)/0.5)", borderBottom: "1px solid hsl(var(--border)/0.5)", padding: "0.75rem 0", marginBottom: "1rem", fontSize: "0.85rem" }}>
                           <div>
                             <div style={{ color: "hsl(var(--fg2))", fontSize: "0.75rem", marginBottom: "0.15rem" }}>Telemóvel</div>
                             <div style={{ fontWeight: 500, color: "hsl(var(--fg))" }}>{u.phone}</div>
@@ -576,6 +581,10 @@ export default function AdminDashboard() {
                           <div>
                             <div style={{ color: "hsl(var(--fg2))", fontSize: "0.75rem", marginBottom: "0.15rem" }}>Convites</div>
                             <div style={{ fontWeight: 700, color: "hsl(var(--p))" }}>{u._count.invitations}</div>
+                          </div>
+                          <div>
+                            <div style={{ color: "hsl(var(--fg2))", fontSize: "0.75rem", marginBottom: "0.15rem" }}>Espaço R2</div>
+                            <div style={{ fontWeight: 600, color: "hsl(var(--fg))" }}>{formatSize(u.spaceUsed || 0)}</div>
                           </div>
                         </div>
                         

@@ -3,6 +3,8 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import bcrypt from "bcryptjs";
 import { sanitizeString } from "@/lib/sanitize";
+import { ListObjectsV2Command } from "@aws-sdk/client-s3";
+import { r2, R2_BUCKET, getR2Key, deleteInvitationAssets } from "@/lib/r2";
 
 export async function GET() {
   const session = await getSession();
@@ -11,19 +13,133 @@ export async function GET() {
   }
 
   try {
-    // Fetch all users with their invitation counts
-    const users = await prisma.user.findMany({
+    // 1. Automatically remove invitations with eventDate > 60 days in the past
+    const sixtyDaysAgo = new Date();
+    sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60);
+
+    const expiredInvitations = await prisma.invitation.findMany({
+      where: {
+        eventDate: {
+          lt: sixtyDaysAgo
+        }
+      }
+    });
+
+    for (const invite of expiredInvitations) {
+      try {
+        await deleteInvitationAssets(invite);
+      } catch (err) {
+        console.error(`Failed to delete assets for expired invitation ${invite.id}:`, err);
+      }
+      try {
+        await prisma.invitation.delete({
+          where: { id: invite.id }
+        });
+      } catch (err) {
+        console.error(`Failed to delete expired invitation ${invite.id} from DB:`, err);
+      }
+    }
+
+    // 2. Fetch all files from R2 to map sizes
+    const r2FilesMap = new Map<string, number>();
+    try {
+      const listCommand = new ListObjectsV2Command({ Bucket: R2_BUCKET });
+      const listRes = await r2.send(listCommand);
+      if (listRes.Contents) {
+        for (const item of listRes.Contents) {
+          if (item.Key && item.Size !== undefined) {
+            r2FilesMap.set(item.Key, item.Size);
+          }
+        }
+      }
+    } catch (e) {
+      console.error("Failed to list R2 files for admin space calculation:", e);
+    }
+
+    // 3. Fetch all users with their invitations (with media fields)
+    const dbUsers = await prisma.user.findMany({
       orderBy: { createdAt: "desc" },
-      select: {
-        id: true,
-        phone: true,
-        name: true,
-        role: true,
-        createdAt: true,
+      include: {
+        invitations: {
+          select: {
+            brideImage: true,
+            groomImage: true,
+            heroImage: true,
+            splashImage: true,
+            coupleVideoUrl: true,
+            storyImage: true,
+            musicUrl: true,
+            galleryImages: true
+          }
+        },
         _count: {
           select: { invitations: true }
         }
       }
+    });
+
+    // 4. Calculate exactly what user is using what space
+    const users = dbUsers.map(user => {
+      let spaceUsed = 0;
+
+      for (const invite of user.invitations) {
+        const keysToSum = new Set<string>();
+
+        const bKey = getR2Key(invite.brideImage);
+        if (bKey) keysToSum.add(bKey);
+
+        const gKey = getR2Key(invite.groomImage);
+        if (gKey) keysToSum.add(gKey);
+
+        const hKey = getR2Key(invite.heroImage);
+        if (hKey) keysToSum.add(hKey);
+
+        const sKey = getR2Key(invite.splashImage);
+        if (sKey) keysToSum.add(sKey);
+
+        const cvKey = getR2Key(invite.coupleVideoUrl);
+        if (cvKey) keysToSum.add(cvKey);
+
+        const stKey = getR2Key(invite.storyImage);
+        if (stKey) keysToSum.add(stKey);
+
+        const mKey = getR2Key(invite.musicUrl);
+        if (mKey) keysToSum.add(mKey);
+
+        // Parse gallery images
+        const parseImages = (field: any): string[] => {
+          if (!field) return [];
+          if (Array.isArray(field)) return field;
+          try {
+            const parsed = JSON.parse(field);
+            return Array.isArray(parsed) ? parsed : [];
+          } catch {
+            return [];
+          }
+        };
+
+        const galleryImages = parseImages(invite.galleryImages);
+        for (const img of galleryImages) {
+          const k = getR2Key(img);
+          if (k) keysToSum.add(k);
+        }
+
+        // Sum R2 sizes
+        for (const key of keysToSum) {
+          const size = r2FilesMap.get(key) || 0;
+          spaceUsed += size;
+        }
+      }
+
+      return {
+        id: user.id,
+        phone: user.phone,
+        name: user.name,
+        role: user.role,
+        createdAt: user.createdAt,
+        _count: user._count,
+        spaceUsed
+      };
     });
 
     // Global platform metrics
@@ -105,7 +221,10 @@ export async function POST(req: Request) {
       }
     });
 
-    return NextResponse.json(newAdmin, { status: 201 });
+    return NextResponse.json({
+      ...newAdmin,
+      spaceUsed: 0
+    }, { status: 201 });
   } catch (error) {
     console.error("Create admin error:", error);
     return NextResponse.json({ error: "Erro ao criar administrador" }, { status: 500 });

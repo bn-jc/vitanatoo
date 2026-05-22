@@ -33,6 +33,18 @@ export async function POST(req: Request) {
     const data = sanitizeObject(rawData);
     const dbData = toDbInvitation(data);
     
+    if (dbData.eventDate) {
+      const maxAdvanceDate = new Date();
+      maxAdvanceDate.setDate(maxAdvanceDate.getDate() + 60);
+      
+      const eventDateObj = new Date(dbData.eventDate);
+      if (eventDateObj > maxAdvanceDate) {
+        return NextResponse.json({ 
+          error: "A data do evento não pode ser superior a 60 dias de antecedência a partir de hoje." 
+        }, { status: 400 });
+      }
+    }
+    
     const invitation = await prisma.invitation.create({
       data: {
         ...dbData,
