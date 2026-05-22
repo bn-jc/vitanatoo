@@ -8,12 +8,13 @@ import {
   ChevronRight, Calendar, Table as TableIcon, Filter, Upload, Download, FileText, ExternalLink, Copy
 } from "lucide-react";
 import { 
-  getInvitation, getGuests, saveGuest, deleteGuest, 
+  getInvitation, saveInvitation, getGuests, saveGuest, deleteGuest, 
   getTables, saveTable, deleteTable, type Invitation, type Guest, type Table 
 } from "@/lib/invitations";
 import { useToast } from "@/components/ui/Toast";
 
 import { getCurrentUser } from "@/lib/users";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 
 export default function GuestManagement() {
   const router = useRouter();
@@ -52,6 +53,13 @@ export default function GuestManagement() {
     description: string;
     onConfirm: () => void;
   } | null>(null);
+
+  const togglePublish = async () => {
+    if (!inv) return;
+    const updated: Invitation = { ...inv, status: inv.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED" };
+    await saveInvitation(updated);
+    setInv(updated);
+  };
 
   useEffect(() => {
     async function load() {
@@ -464,12 +472,27 @@ export default function GuestManagement() {
         <div className="dash-header-inner">
           <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
             <Link href={`/dashboard/${id}`} className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem" }}>
-              <ArrowLeft size={15} /> Voltar
+              <ArrowLeft size={15} /> <span className="hide-mobile">Painel do Convite</span><span className="show-mobile-inline-block" style={{ display: "none" }}>Voltar</span>
             </Link>
+            <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
             <div className="brand hide-mobile">
-              <div className="brand-icon"><Users fill="white" color="white" size={16} /></div>
-              <span className="brand-name">Gestão de Convidados</span>
+              <div className="brand-icon"><Heart fill="white" color="white" size={16} /></div>
+              <span className="brand-name" style={{ fontSize: "1.1rem" }}>{inv.brideName} &amp; {inv.groomName}</span>
             </div>
+          </div>
+          <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+            <ThemeToggle />
+            <div style={{ width: 1, height: 20, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
+            <button
+              className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}
+              onClick={() => window.open(`/invite/${inv.id}`, "_blank")}>
+              <ExternalLink size={15} /> <span className="hide-mobile">Ver Convite</span>
+            </button>
+            <button
+              className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem", color: "white", background: inv.status === "PUBLISHED" ? "hsl(145 60% 40%)" : undefined }}
+              onClick={togglePublish}>
+              {inv.status === "PUBLISHED" ? "✓ Publicado" : "Publicar"}
+            </button>
           </div>
         </div>
       </header>
