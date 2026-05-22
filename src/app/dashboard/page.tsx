@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Heart, Plus, LogOut, ExternalLink, Trash2, Calendar,
-  Users, ChevronRight, Palette, Search, LayoutGrid, User, Shield
+  Users, ChevronRight, Palette, Search, LayoutGrid, User, Shield, Loader2
 } from "lucide-react";
 import {
   getInvitations, deleteInvitation,
@@ -26,6 +26,15 @@ export default function DashboardHome() {
   const [quickForm, setQuickForm] = useState({ bride: "", groom: "", date: "" });
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [statusFilter, setStatusFilter] = useState<"ALL" | "PUBLISHED" | "DRAFT">("ALL");
+  const [filterLoading, setFilterLoading] = useState(false);
+
+  const handleFilterChange = (newFilter: "ALL" | "PUBLISHED" | "DRAFT") => {
+    setFilterLoading(true);
+    setStatusFilter(newFilter);
+    setTimeout(() => {
+      setFilterLoading(false);
+    }, 300);
+  };
 
   useEffect(() => {
     async function load() {
@@ -183,7 +192,7 @@ export default function DashboardHome() {
             {invitations.length > 0 && (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px,1fr))", gap: "1rem", marginBottom: "2.5rem" }}>
                 <div 
-                  onClick={() => setStatusFilter("ALL")}
+                  onClick={() => handleFilterChange("ALL")}
                   style={{ 
                     cursor: "pointer", 
                     transition: "all 0.2s",
@@ -200,7 +209,7 @@ export default function DashboardHome() {
                 </div>
 
                 <div 
-                  onClick={() => setStatusFilter("PUBLISHED")}
+                  onClick={() => handleFilterChange("PUBLISHED")}
                   style={{ 
                     cursor: "pointer", 
                     transition: "all 0.2s",
@@ -219,7 +228,7 @@ export default function DashboardHome() {
                 </div>
 
                 <div 
-                  onClick={() => setStatusFilter("DRAFT")}
+                  onClick={() => handleFilterChange("DRAFT")}
                   style={{ 
                     cursor: "pointer", 
                     transition: "all 0.2s",
@@ -283,7 +292,12 @@ export default function DashboardHome() {
             )}
 
             {/* Invitation grid */}
-            {filtered.length > 0 ? (
+            {filterLoading ? (
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "20vh", gap: "1rem", marginTop: "2rem" }}>
+                <Loader2 className="spin" style={{ color: "hsl(var(--p))" }} size={32} />
+                <p style={{ color: "hsl(var(--fg2))", fontSize: "0.875rem", fontWeight: 500 }}>A filtrar convites...</p>
+              </div>
+            ) : filtered.length > 0 ? (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))", gap: "1.5rem" }}>
                 {filtered.map(inv => (
                   <InvitationCard

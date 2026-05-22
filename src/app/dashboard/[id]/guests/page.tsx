@@ -27,6 +27,15 @@ export default function GuestManagement() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"guests" | "tables">("guests");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [filterLoading, setFilterLoading] = useState(false);
+
+  const handleFilterChange = (newFilter: string) => {
+    setFilterLoading(true);
+    setStatusFilter(newFilter);
+    setTimeout(() => {
+      setFilterLoading(false);
+    }, 300);
+  };
 
   // Form states
   const [showGuestForm, setShowGuestForm] = useState(false);
@@ -66,7 +75,7 @@ export default function GuestManagement() {
   useEffect(() => {
     const filterParam = searchParams.get("filter");
     if (filterParam) {
-      setStatusFilter(filterParam);
+      handleFilterChange(filterParam);
     }
   }, [searchParams]);
 
@@ -471,7 +480,7 @@ export default function GuestManagement() {
               key={opt.filter}
               onClick={() => {
                 setActiveTab("guests");
-                setStatusFilter(opt.filter);
+                handleFilterChange(opt.filter);
               }}
               style={{
                 cursor: "pointer",
@@ -508,6 +517,13 @@ export default function GuestManagement() {
         {/* GUESTS TAB */}
         {activeTab === "guests" && (
           <div className="anim-up">
+            {filterLoading ? (
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "35vh", gap: "1rem", marginTop: "2rem" }}>
+                <Loader2 className="spin" style={{ color: "hsl(var(--p))" }} size={36} />
+                <p style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem", fontWeight: 500 }}>A filtrar convidados...</p>
+              </div>
+            ) : (
+              <>
 
             <div className="guests-actions-row" style={{ display: "flex", justifyContent: "space-between", gap: "1rem", marginBottom: "2rem", flexWrap: "wrap" }}>
               <div className="input-wrap guests-search-container" style={{ maxWidth: 400, flex: 1 }}>
@@ -892,6 +908,8 @@ export default function GuestManagement() {
                   </div>
                 </div>
               </div>
+            )}
+              </>
             )}
           </div>
         )}
