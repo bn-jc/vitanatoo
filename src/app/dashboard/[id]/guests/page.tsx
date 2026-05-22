@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { 
   Heart, ArrowLeft, Users, Plus, Trash2, Check, X, 
@@ -18,6 +18,7 @@ import { getCurrentUser } from "@/lib/users";
 export default function GuestManagement() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
   const { success, error } = useToast();
 
   const [inv, setInv] = useState<Invitation | null>(null);
@@ -25,6 +26,7 @@ export default function GuestManagement() {
   const [tables, setTables] = useState<Table[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"guests" | "tables">("guests");
+  const [statusFilter, setStatusFilter] = useState<string>("ALL");
 
   // Form states
   const [showGuestForm, setShowGuestForm] = useState(false);
@@ -60,6 +62,13 @@ export default function GuestManagement() {
     }
     load();
   }, [id, router]);
+
+  useEffect(() => {
+    const filterParam = searchParams.get("filter");
+    if (filterParam) {
+      setStatusFilter(filterParam);
+    }
+  }, [searchParams]);
 
   const handleOpenCreate = () => {
     setGuestForm({ name: "", phone: "", count: 1, tableId: "" });
@@ -285,10 +294,17 @@ export default function GuestManagement() {
     document.body.removeChild(a);
   };
 
-  const filteredGuests = guests.filter(g => 
-    g.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    g.phone?.includes(searchTerm)
-  );
+  const filteredGuests = guests
+    .filter(g => {
+      if (statusFilter === "CONFIRMED") return g.status === "CONFIRMED";
+      if (statusFilter === "PENDING") return g.status === "PENDING";
+      if (statusFilter === "DECLINED") return g.status === "DECLINED";
+      return true;
+    })
+    .filter(g => 
+      g.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+      g.phone?.includes(searchTerm)
+    );
 
   if (loading || !inv) return (
     <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -462,6 +478,35 @@ export default function GuestManagement() {
         {/* GUESTS TAB */}
         {activeTab === "guests" && (
           <div className="anim-up">
+            {/* Filter options */}
+            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1.5rem" }}>
+              {[
+                { label: "Todos", filter: "ALL" },
+                { label: `Confirmados (${guests.filter(g => g.status === "CONFIRMED").reduce((a,g)=>a+g.count,0)})`, filter: "CONFIRMED" },
+                { label: `Pendentes (${guests.filter(g => g.status === "PENDING").reduce((a,g)=>a+g.count,0)})`, filter: "PENDING" },
+                { label: `Recusados (${guests.filter(g => g.status === "DECLINED").reduce((a,g)=>a+g.count,0)})`, filter: "DECLINED" },
+              ].map(opt => (
+                <button
+                  key={opt.filter}
+                  onClick={() => setStatusFilter(opt.filter)}
+                  style={{
+                    padding: "0.5rem 1rem",
+                    borderRadius: "999px",
+                    border: "1px solid " + (statusFilter === opt.filter ? "hsl(var(--p))" : "hsl(var(--border))"),
+                    background: statusFilter === opt.filter ? "hsl(var(--p)/0.1)" : "hsl(var(--card))",
+                    color: statusFilter === opt.filter ? "hsl(var(--p))" : "hsl(var(--fg2))",
+                    fontSize: "0.82rem",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    transition: "all 0.2s"
+                  }}
+                  className="hover-scale"
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
             <div className="guests-actions-row" style={{ display: "flex", justifyContent: "space-between", gap: "1rem", marginBottom: "2rem", flexWrap: "wrap" }}>
               <div className="input-wrap guests-search-container" style={{ maxWidth: 400, flex: 1 }}>
                 <Search className="input-icon" size={17} />

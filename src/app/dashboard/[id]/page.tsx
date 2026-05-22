@@ -231,15 +231,20 @@ export default function InvitationDetail() {
         {/* Stats */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: "1rem", marginBottom: "2rem" }}>
           {[
-            { label: "Total Convidados", value: totalGuests, color: "hsl(var(--fg))" },
-            { label: "Confirmados", value: confirmed, color: "hsl(145 60% 50%)" },
-            { label: "Pendentes", value: pending, color: "hsl(45 90% 55%)" },
-            { label: "Recusados", value: guests.filter(g => g.status === "DECLINED").reduce((a,g)=>a+g.count,0), color: "hsl(0 80% 60%)" },
+            { label: "Total Convidados", value: totalGuests, color: "hsl(var(--fg))", filter: "ALL" },
+            { label: "Confirmados", value: confirmed, color: "hsl(145 60% 50%)", filter: "CONFIRMED" },
+            { label: "Pendentes", value: pending, color: "hsl(45 90% 55%)", filter: "PENDING" },
+            { label: "Recusados", value: guests.filter(g => g.status === "DECLINED").reduce((a,g)=>a+g.count,0), color: "hsl(0 80% 60%)", filter: "DECLINED" },
           ].map((s, i) => (
-            <div key={i} className="stat-card">
+            <Link 
+              key={i} 
+              href={`/dashboard/${id}/guests?filter=${s.filter}`}
+              style={{ textDecoration: "none", cursor: "pointer" }}
+              className="stat-card hover-scale"
+            >
               <div className="stat-label">{s.label}</div>
               <div className="stat-value" style={{ color: s.color }}>{s.value}</div>
-            </div>
+            </Link>
           ))}
         </div>
 
