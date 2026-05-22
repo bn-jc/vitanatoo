@@ -361,7 +361,32 @@ export default function OnboardingPage() {
             <div>
               <div style={{ marginBottom: "2rem" }}>
                 <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", fontWeight: 700, marginBottom: "0.5rem" }}>Fotos Especiais 📸</h2>
-                <p style={{ color: "hsl(var(--fg2))" }}>Carregue as fotos e depois identifique o papel de cada uma.</p>
+                <p style={{ color: "hsl(var(--fg2))", marginBottom: "1rem" }}>
+                  Carregue as fotos e depois identifique o papel de cada uma.
+                </p>
+                <div style={{ 
+                  background: "hsl(var(--p)/0.05)", 
+                  borderLeft: "4px solid hsl(var(--p))", 
+                  padding: "1rem 1.25rem", 
+                  borderRadius: "0.5rem 1rem 1rem 0.5rem", 
+                  fontSize: "0.88rem", 
+                  color: "hsl(var(--fg))",
+                  lineHeight: 1.5,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "0.25rem",
+                  marginBottom: "1.5rem"
+                }}>
+                  <div style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: "0.4rem", color: "hsl(var(--p))" }}>
+                    <span>💡 Instruções Importantes:</span>
+                  </div>
+                  <div>
+                    Carregue <strong>4 fotos no mínimo</strong>, e identifique a <strong>foto da capa</strong>, a <strong>foto da noiva</strong>, a <strong>foto do noivo</strong> e a <strong>foto do casal</strong>.
+                  </div>
+                  <div style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", marginTop: "0.25rem" }}>
+                    * Cada foto deverá ter no máximo <strong>10MB</strong>.
+                  </div>
+                </div>
               </div>
 
               {photos.length < 1 ? (
