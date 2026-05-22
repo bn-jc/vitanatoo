@@ -120,7 +120,12 @@ export default function SettingsPage() {
             reject(new Error("Failed to parse response"));
           }
         } else {
-          reject(new Error("Upload failed with status: " + xhr.status));
+          try {
+            const response = JSON.parse(xhr.responseText);
+            reject(new Error(response.error || `Upload failed with status: ${xhr.status}`));
+          } catch {
+            reject(new Error(`Upload failed with status: ${xhr.status}`));
+          }
         }
       };
 
@@ -169,7 +174,9 @@ export default function SettingsPage() {
           success("Upload concluído!");
         }
       }
-    } catch { error("Erro ao carregar mídia"); }
+    } catch (err: any) { 
+      error(err.message || "Erro ao carregar mídia"); 
+    }
     finally { 
       setUploading(null); 
       setUploadProgress(null); 

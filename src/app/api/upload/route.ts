@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
-import { r2, R2_BUCKET, getR2PublicUrl } from "@/lib/r2";
+import { r2, R2_BUCKET, getR2PublicUrl, getUserStorageUsage } from "@/lib/r2";
 import { nanoid } from "nanoid";
 import { getSession } from "@/lib/auth";
 
@@ -16,6 +16,16 @@ export async function POST(req: NextRequest) {
 
     if (!file) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
+    }
+
+    // 100MB Storage Quota Check
+    const currentUsage = await getUserStorageUsage(session.user.id);
+    const quotaLimit = 100 * 1024 * 1024; // 100MB in bytes
+    
+    if (currentUsage + file.size > quotaLimit) {
+      return NextResponse.json({ 
+        error: `Atingiu o limite de armazenamento de 100MB (Espaço utilizado: ${(currentUsage / (1024 * 1024)).toFixed(2)}MB). Por favor, remova ficheiros antes de carregar mais.` 
+      }, { status: 400 });
     }
 
     const allowedMimeTypes = [

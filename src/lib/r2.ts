@@ -1,4 +1,5 @@
-import { S3Client, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, DeleteObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
+import { prisma } from "@/lib/db";
 
 const rawEndpoint = process.env.R2_ENDPOINT || "https://dummy.r2.endpoint.com";
 const bucketName = process.env.R2_BUCKET_NAME || "dummy-bucket";
@@ -88,3 +89,88 @@ export async function deleteInvitationAssets(invitation: any): Promise<void> {
     }
   }
 }
+
+/**
+ * Dynamically computes total active R2 space used by a user's invitations.
+ */
+export async function getUserStorageUsage(userId: string): Promise<number> {
+  const r2FilesMap = new Map<string, number>();
+  try {
+    const listCommand = new ListObjectsV2Command({ Bucket: R2_BUCKET });
+    const listRes = await r2.send(listCommand);
+    if (listRes.Contents) {
+      for (const item of listRes.Contents) {
+        if (item.Key && item.Size !== undefined) {
+          r2FilesMap.set(item.Key, item.Size);
+        }
+      }
+    }
+  } catch (e) {
+    console.error("Failed to list R2 files for storage quota check:", e);
+  }
+
+  const invitations = await prisma.invitation.findMany({
+    where: { userId },
+    select: {
+      brideImage: true,
+      groomImage: true,
+      heroImage: true,
+      splashImage: true,
+      coupleVideoUrl: true,
+      storyImage: true,
+      musicUrl: true,
+      galleryImages: true
+    }
+  });
+
+  let totalSize = 0;
+  const keysToSum = new Set<string>();
+
+  for (const invite of invitations) {
+    const bKey = getR2Key(invite.brideImage);
+    if (bKey) keysToSum.add(bKey);
+
+    const gKey = getR2Key(invite.groomImage);
+    if (gKey) keysToSum.add(gKey);
+
+    const hKey = getR2Key(invite.heroImage);
+    if (hKey) keysToSum.add(hKey);
+
+    const sKey = getR2Key(invite.splashImage);
+    if (sKey) keysToSum.add(sKey);
+
+    const cvKey = getR2Key(invite.coupleVideoUrl);
+    if (cvKey) keysToSum.add(cvKey);
+
+    const stKey = getR2Key(invite.storyImage);
+    if (stKey) keysToSum.add(stKey);
+
+    const mKey = getR2Key(invite.musicUrl);
+    if (mKey) keysToSum.add(mKey);
+
+    // Parse gallery images
+    const parseImages = (field: any): string[] => {
+      if (!field) return [];
+      if (Array.isArray(field)) return field;
+      try {
+        const parsed = JSON.parse(field);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    };
+
+    const galleryImages = parseImages(invite.galleryImages);
+    for (const img of galleryImages) {
+      const k = getR2Key(img);
+      if (k) keysToSum.add(k);
+    }
+  }
+
+  for (const key of keysToSum) {
+    totalSize += r2FilesMap.get(key) || 0;
+  }
+
+  return totalSize;
+}
+
