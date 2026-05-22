@@ -54,6 +54,11 @@ export default function GuestManagement() {
     onConfirm: () => void;
   } | null>(null);
 
+  const [expandedTables, setExpandedTables] = useState<string[]>([]);
+  const toggleTableExpand = (tId: string) => {
+    setExpandedTables(prev => prev.includes(tId) ? prev.filter(id => id !== tId) : [...prev, tId]);
+  };
+
   const togglePublish = async () => {
     if (!inv) return;
     const updated: Invitation = { ...inv, status: inv.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED" };
@@ -956,14 +961,15 @@ export default function GuestManagement() {
               {tables.map(t => {
                 const seated = guests.filter(g => g.tableId === t.id).reduce((a, g) => a + g.count, 0);
                 const tableGuests = guests.filter(g => g.tableId === t.id);
+                const isExpanded = expandedTables.includes(t.id);
                 return (
-                  <div key={t.id} className="glass" style={{ padding: "1.5rem" }}>
+                  <div key={t.id} className="glass hover-scale" style={{ padding: "1.5rem", cursor: "pointer" }} onClick={() => toggleTableExpand(t.id)}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "1.5rem" }}>
                       <div>
                         <h3 style={{ fontSize: "1.25rem", fontWeight: 700, marginBottom: "0.25rem" }}>{t.name}</h3>
                         <p style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem" }}>Capacidade: {t.capacity} lugares</p>
                       </div>
-                      <button className="btn btn-ghost" style={{ color: "hsl(var(--error))", padding: "0.5rem" }} onClick={() => handleDeleteTable(t.id)}>
+                      <button className="btn btn-ghost" style={{ color: "hsl(var(--error))", padding: "0.5rem" }} onClick={(e) => { e.stopPropagation(); handleDeleteTable(t.id); }}>
                         <Trash2 size={16} />
                       </button>
                     </div>
@@ -978,15 +984,22 @@ export default function GuestManagement() {
                       </div>
                     </div>
 
-                    <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                      {tableGuests.map(g => (
-                        <div key={g.id} style={{ display: "flex", justifyContent: "space-between", fontSize: "0.85rem", padding: "0.4rem 0.75rem", background: "hsl(var(--card2)/0.5)", borderRadius: "0.5rem" }}>
-                          <span>{g.name}</span>
-                          <span style={{ fontWeight: 700 }}>{g.count}</span>
-                        </div>
-                      ))}
-                      {tableGuests.length === 0 && <p style={{ fontSize: "0.85rem", color: "hsl(var(--fg2))", textAlign: "center", padding: "1rem" }}>Nenhum convidado nesta mesa.</p>}
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.85rem", color: "hsl(var(--p))", fontWeight: 600, borderTop: "1px dashed hsl(var(--border))", paddingTop: "0.75rem", marginBottom: isExpanded ? "1rem" : 0 }}>
+                      <span>Convidados ocupando ({tableGuests.length})</span>
+                      <ChevronRight size={16} style={{ transform: isExpanded ? "rotate(90deg)" : "rotate(0deg)", transition: "transform 0.2s ease" }} />
                     </div>
+
+                    {isExpanded && (
+                      <div className="anim-up" style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                        {tableGuests.map(g => (
+                          <div key={g.id} style={{ display: "flex", justifyContent: "space-between", fontSize: "0.85rem", padding: "0.4rem 0.75rem", background: "hsl(var(--card2)/0.5)", borderRadius: "0.5rem" }}>
+                            <span>{g.name}</span>
+                            <span style={{ fontWeight: 700 }}>{g.count}</span>
+                          </div>
+                        ))}
+                        {tableGuests.length === 0 && <p style={{ fontSize: "0.85rem", color: "hsl(var(--fg2))", textAlign: "center", padding: "1rem" }}>Nenhum convidado nesta mesa.</p>}
+                      </div>
+                    )}
                   </div>
                 );
               })}
