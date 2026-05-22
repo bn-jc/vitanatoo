@@ -259,7 +259,7 @@ export default function InvitationDetail() {
         <div style={{ borderRadius: "1.75rem", overflow: "hidden", marginBottom: "2rem", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))" }}>
           {/* Hero image */}
           <div style={{ position: "relative", height: 200 }}>
-            <img src="https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=2070" alt=""
+            <img src={inv.splashImage || "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=2070"} alt=""
               style={{ width: "100%", height: "100%", objectFit: "cover" }} />
             <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,0.85), transparent)" }} />
             <div className="banner-hero-title" style={{ position: "absolute", bottom: "1.5rem", left: "2rem" }}>
