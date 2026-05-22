@@ -327,6 +327,10 @@ export default function GuestManagement() {
         @media (max-width: 768px) {
           .guests-stats-grid {
             grid-template-columns: 1fr 1fr !important;
+            gap: 0.75rem !important;
+          }
+          .guests-stats-grid > div {
+            padding: 0.85rem !important;
           }
           .guests-actions-row {
             flex-direction: column !important;

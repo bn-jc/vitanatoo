@@ -106,6 +106,10 @@ export default function DashboardHome() {
         @media (max-width: 768px) {
           .dashboard-stats-grid {
             grid-template-columns: 1fr 1fr !important;
+            gap: 0.75rem !important;
+          }
+          .dashboard-stats-grid > div {
+            padding: 0.85rem !important;
           }
           .dashboard-title-row {
             flex-direction: column !important;
