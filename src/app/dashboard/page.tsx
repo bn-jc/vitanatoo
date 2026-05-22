@@ -25,6 +25,7 @@ export default function DashboardHome() {
   const [showQuickCreate, setShowQuickCreate] = useState(false);
   const [quickForm, setQuickForm] = useState({ bride: "", groom: "", date: "" });
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "PUBLISHED" | "DRAFT">("ALL");
 
   useEffect(() => {
     async function load() {
@@ -52,11 +53,17 @@ export default function DashboardHome() {
     load();
   }, [router]);
 
-  const filtered = invitations.filter(inv =>
-    inv.title.toLowerCase().includes(search.toLowerCase()) ||
-    inv.brideName.toLowerCase().includes(search.toLowerCase()) ||
-    inv.groomName.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = invitations
+    .filter(inv => {
+      if (statusFilter === "PUBLISHED") return inv.status === "PUBLISHED";
+      if (statusFilter === "DRAFT") return inv.status === "DRAFT";
+      return true;
+    })
+    .filter(inv =>
+      inv.title.toLowerCase().includes(search.toLowerCase()) ||
+      inv.brideName.toLowerCase().includes(search.toLowerCase()) ||
+      inv.groomName.toLowerCase().includes(search.toLowerCase())
+    );
 
   const handleDelete = async (id: string) => {
     await deleteInvitation(id);
@@ -175,40 +182,103 @@ export default function DashboardHome() {
             {/* Stats row */}
             {invitations.length > 0 && (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px,1fr))", gap: "1rem", marginBottom: "2.5rem" }}>
-                <div className="stat-card">
-                  <div className="stat-label">Total de Convites</div>
-                  <div className="stat-value grad">{invitations.length}</div>
+                <div 
+                  onClick={() => setStatusFilter("ALL")}
+                  style={{ 
+                    cursor: "pointer", 
+                    transition: "all 0.2s",
+                    border: statusFilter === "ALL" ? "1.5px solid hsl(var(--p))" : "1px solid hsl(var(--border))",
+                    boxShadow: statusFilter === "ALL" ? "0 0 15px hsl(var(--p)/0.15)" : "none",
+                    borderRadius: "1.25rem",
+                    background: "hsl(var(--card))",
+                    padding: "1.25rem"
+                  }}
+                  className="hover-scale"
+                >
+                  <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", fontWeight: 600, marginBottom: "0.25rem" }}>Total de Convites</div>
+                  <div className="stat-value grad" style={{ fontSize: "1.6rem", fontWeight: 700 }}>{invitations.length}</div>
                 </div>
-                <div className="stat-card">
-                  <div className="stat-label">Publicados</div>
-                  <div className="stat-value" style={{ color: "hsl(145 60% 50%)" }}>
+
+                <div 
+                  onClick={() => setStatusFilter("PUBLISHED")}
+                  style={{ 
+                    cursor: "pointer", 
+                    transition: "all 0.2s",
+                    border: statusFilter === "PUBLISHED" ? "1.5px solid hsl(145 60% 50%)" : "1px solid hsl(var(--border))",
+                    boxShadow: statusFilter === "PUBLISHED" ? "0 0 15px hsl(145 60% 50%/0.15)" : "none",
+                    borderRadius: "1.25rem",
+                    background: "hsl(var(--card))",
+                    padding: "1.25rem"
+                  }}
+                  className="hover-scale"
+                >
+                  <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", fontWeight: 600, marginBottom: "0.25rem" }}>Publicados</div>
+                  <div className="stat-value" style={{ fontSize: "1.6rem", fontWeight: 700, color: "hsl(145 60% 50%)" }}>
                     {invitations.filter(i => i.status === "PUBLISHED").length}
                   </div>
                 </div>
-                <div className="stat-card">
-                  <div className="stat-label">Rascunhos</div>
-                  <div className="stat-value" style={{ color: "hsl(45 90% 55%)" }}>
+
+                <div 
+                  onClick={() => setStatusFilter("DRAFT")}
+                  style={{ 
+                    cursor: "pointer", 
+                    transition: "all 0.2s",
+                    border: statusFilter === "DRAFT" ? "1.5px solid hsl(45 90% 55%)" : "1px solid hsl(var(--border))",
+                    boxShadow: statusFilter === "DRAFT" ? "0 0 15px hsl(45 90% 55%/0.15)" : "none",
+                    borderRadius: "1.25rem",
+                    background: "hsl(var(--card))",
+                    padding: "1.25rem"
+                  }}
+                  className="hover-scale"
+                >
+                  <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", fontWeight: 600, marginBottom: "0.25rem" }}>Rascunhos</div>
+                  <div className="stat-value" style={{ fontSize: "1.6rem", fontWeight: 700, color: "hsl(45 90% 55%)" }}>
                     {invitations.filter(i => i.status === "DRAFT").length}
                   </div>
                 </div>
-                <div className="stat-card">
-                  <div className="stat-label">Total Convidados</div>
-                  <div className="stat-value grad">
+
+                <div 
+                  style={{ 
+                    border: "1px solid hsl(var(--border))", 
+                    borderRadius: "1.25rem",
+                    background: "hsl(var(--card))",
+                    padding: "1.25rem"
+                  }}
+                >
+                  <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", fontWeight: 600, marginBottom: "0.25rem" }}>Total Convidados</div>
+                  <div className="stat-value grad" style={{ fontSize: "1.6rem", fontWeight: 700 }}>
                     {allGuests.reduce((a, g) => a + g.count, 0)}
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Search */}
+            {/* Search and Active filters row */}
             {invitations.length > 0 && (
-              <div className="search-container" style={{ position: "relative", maxWidth: 400, marginBottom: "1.5rem" }}>
-                <Search size={16} style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", color: "hsl(var(--fg2))" }} />
-                <input
-                  type="text" placeholder="Pesquisar convites..."
-                  value={search} onChange={e => setSearch(e.target.value)}
-                  style={{ width: "100%", padding: "0.75rem 1rem 0.75rem 2.75rem", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "999px", color: "hsl(var(--fg))", fontFamily: "var(--font)", fontSize: "0.95rem", outline: "none" }}
-                />
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "1rem", marginBottom: "2rem" }}>
+                <div className="search-container" style={{ position: "relative", maxWidth: 400, width: "100%" }}>
+                  <Search size={16} style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", color: "hsl(var(--fg2))" }} />
+                  <input
+                    type="text" placeholder="Pesquisar convites..."
+                    value={search} onChange={e => setSearch(e.target.value)}
+                    style={{ width: "100%", padding: "0.75rem 1rem 0.75rem 2.75rem", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "999px", color: "hsl(var(--fg))", fontFamily: "var(--font)", fontSize: "0.95rem", outline: "none" }}
+                  />
+                </div>
+
+                {statusFilter !== "ALL" && (
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.85rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", padding: "0.4rem 0.8rem", borderRadius: "999px" }}>
+                    <span style={{ color: "hsl(var(--fg2))", fontWeight: 500 }}>Filtro ativo:</span>
+                    <span className={`badge ${statusFilter === "PUBLISHED" ? "badge-confirmed" : "badge-pending"}`} style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem", padding: "0.15rem 0.5rem", fontSize: "0.75rem", fontWeight: 600 }}>
+                      {statusFilter === "PUBLISHED" ? "Publicados" : "Rascunhos"}
+                    </span>
+                    <button 
+                      onClick={() => setStatusFilter("ALL")} 
+                      style={{ background: "none", border: "none", color: "hsl(var(--p))", cursor: "pointer", fontSize: "0.78rem", fontWeight: 700, padding: "0 0.25rem", borderLeft: "1px solid hsl(var(--border))", marginLeft: "0.25rem" }}
+                    >
+                      Limpar
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
