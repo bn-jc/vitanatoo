@@ -138,6 +138,13 @@ export default function InvitationDetail() {
     <>
       <style dangerouslySetInnerHTML={{ __html: `
         @media (max-width: 768px) {
+          .guests-stats-grid {
+            grid-template-columns: 1fr 1fr !important;
+            gap: 0.75rem !important;
+          }
+          .guests-stats-grid > a {
+            padding: 0.85rem !important;
+          }
           .show-mobile-inline-block {
             display: inline-block !important;
           }
@@ -229,7 +236,7 @@ export default function InvitationDetail() {
 
       <main className="dash-main">
         {/* Stats */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: "1rem", marginBottom: "2rem" }}>
+        <div className="guests-stats-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: "1rem", marginBottom: "2rem" }}>
           {[
             { label: "Total Convidados", value: totalGuests, color: "hsl(var(--fg))", filter: "ALL" },
             { label: "Confirmados", value: confirmed, color: "hsl(145 60% 50%)", filter: "CONFIRMED" },
