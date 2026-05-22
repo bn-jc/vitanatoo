@@ -24,6 +24,8 @@ export default function OnboardingPage() {
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState<"music" | "batch" | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [uploadFileIndex, setUploadFileIndex] = useState<number>(0);
+  const [uploadTotalFiles, setUploadTotalFiles] = useState<number>(0);
   const [templateId, setTemplateId] = useState("onyx");
   const [hoveredTmpl, setHoveredTmpl] = useState<string | null>(null);
   const [activeTemplates, setActiveTemplates] = useState<any[]>(TEMPLATES);
@@ -127,9 +129,12 @@ export default function OnboardingPage() {
 
     setUploading("batch");
     setUploadProgress(0);
+    setUploadFileIndex(1);
+    setUploadTotalFiles(filesToUpload.length);
     const newPhotos: PhotoItem[] = [];
 
     for (let i = 0; i < filesToUpload.length; i++) {
+      setUploadFileIndex(i + 1);
       setUploadProgress(0);
       try {
         const data = await uploadWithProgress(filesToUpload[i]);
@@ -145,6 +150,8 @@ export default function OnboardingPage() {
     setPhotos(prev => [...prev, ...newPhotos]);
     setUploading(null);
     setUploadProgress(null);
+    setUploadFileIndex(0);
+    setUploadTotalFiles(0);
   };
 
   const uploadMusic = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -435,10 +442,36 @@ export default function OnboardingPage() {
 
               {photos.length < 1 ? (
                 <div style={{ border: "2px dashed hsl(var(--border))", borderRadius: "2rem", padding: "4rem 2rem", textAlign: "center", background: "hsl(var(--card2)/0.5)", position: "relative" }}>
-                  {uploading === "batch" ? <Loader2 className="anim-spin" size={40} style={{ margin: "0 auto 1.5rem", color: "hsl(var(--p))" }} /> : <Upload size={40} style={{ margin: "0 auto 1.5rem", color: "hsl(var(--p))" }} />}
-                  <h3 style={{ fontSize: "1.25rem", marginBottom: "0.5rem" }}>{uploading === "batch" ? (uploadProgress !== null ? `A carregar mídia... (${uploadProgress}%)` : "A carregar mídia...") : "Selecionar Fotos & Vídeos"}</h3>
-                  <p style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem" }}>Pode selecionar várias fotos e um vídeo (MP4).</p>
-                  <input type="file" multiple accept="image/*,video/mp4" onChange={handleBatchUpload} disabled={uploading === "batch"} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} />
+                  {uploading === "batch" ? (
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1rem" }}>
+                      <Loader2 className="anim-spin" size={40} style={{ color: "hsl(var(--p))" }} />
+                      <div style={{ fontWeight: 700, fontSize: "1.1rem", color: "hsl(var(--p))" }}>
+                        {uploadTotalFiles > 1 ? `A carregar foto ${uploadFileIndex} de ${uploadTotalFiles}` : "A carregar mídia..."}
+                      </div>
+                      {uploadProgress !== null && (
+                        <div style={{ width: "200px", display: "flex", flexDirection: "column", alignItems: "center", gap: "0.4rem" }}>
+                          <div style={{ width: "100%", height: "6px", borderRadius: "999px", background: "hsl(var(--border))", overflow: "hidden" }}>
+                            <div style={{ height: "100%", width: `${uploadProgress}%`, background: "linear-gradient(90deg, hsl(var(--p)), hsl(var(--s)))", borderRadius: "999px", transition: "width 0.25s ease" }} />
+                          </div>
+                          <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "hsl(var(--fg2))" }}>{uploadProgress}%</div>
+                        </div>
+                      )}
+                      {uploadTotalFiles > 1 && (
+                        <div style={{ display: "flex", gap: "0.35rem" }}>
+                          {Array.from({ length: uploadTotalFiles }).map((_, i) => (
+                            <div key={i} style={{ width: "8px", height: "8px", borderRadius: "50%", background: i < uploadFileIndex - 1 ? "hsl(var(--p))" : i === uploadFileIndex - 1 ? "hsl(var(--s))" : "hsl(var(--border))", transition: "background 0.3s" }} />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <>
+                      <Upload size={40} style={{ margin: "0 auto 1.5rem", color: "hsl(var(--p))" }} />
+                      <h3 style={{ fontSize: "1.25rem", marginBottom: "0.5rem" }}>Selecionar Fotos &amp; Vídeos</h3>
+                      <p style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem" }}>Pode selecionar várias fotos e um vídeo (MP4).</p>
+                    </>
+                  )}
+                  <input type="file" multiple accept="image/*,video/mp4" onChange={handleBatchUpload} disabled={uploading === "batch"} style={{ position: "absolute", inset: 0, opacity: 0, cursor: uploading === "batch" ? "not-allowed" : "pointer" }} />
                 </div>
               ) : (
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "1rem" }}>
@@ -461,9 +494,19 @@ export default function OnboardingPage() {
                   ))}
                   <div style={{ position: "relative", aspectRatio: "4/5", border: "2px dashed hsl(var(--border))", borderRadius: "1rem", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
                     {uploading === "batch" ? (
-                      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.25rem", fontSize: "0.75rem", fontWeight: 600, color: "hsl(var(--p))" }}>
-                        <Loader2 className="anim-spin" size={20} />
-                        <span>{uploadProgress !== null ? `${uploadProgress}%` : ""}</span>
+                      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.4rem", padding: "0.5rem", textAlign: "center" }}>
+                        <Loader2 className="anim-spin" size={22} color="hsl(var(--p))" />
+                        <div style={{ fontSize: "0.7rem", fontWeight: 700, color: "hsl(var(--p))" }}>
+                          {uploadTotalFiles > 1 ? `Foto ${uploadFileIndex} de ${uploadTotalFiles}` : "A carregar..."}
+                        </div>
+                        {uploadProgress !== null && (
+                          <>
+                            <div style={{ width: "80px", height: "4px", borderRadius: "999px", background: "hsl(var(--border))", overflow: "hidden" }}>
+                              <div style={{ height: "100%", width: `${uploadProgress}%`, background: "hsl(var(--p))", borderRadius: "999px", transition: "width 0.2s" }} />
+                            </div>
+                            <div style={{ fontSize: "0.65rem", fontWeight: 600, color: "hsl(var(--fg2))" }}>{uploadProgress}%</div>
+                          </>
+                        )}
                       </div>
                     ) : <Plus size={20} />}
                     <input type="file" multiple accept="image/*,video/mp4" onChange={handleBatchUpload} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} />
