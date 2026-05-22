@@ -677,38 +677,13 @@ export default function SettingsPage() {
                 </div>
               </div>
 
+
+              {/* Video upload — disabled until tested
               <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
                 <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem" }}>Vídeo do Casal</h3>
-                <div className="settings-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2rem" }}>
-                  <div className="field">
-                    <label className="label">Upload de Vídeo (MP4, MOV, WebM)</label>
-                    <div className="upload-zone" style={{ height: "180px", background: "black" }} onClick={() => (document.getElementById("coupleVideoUrl") as HTMLInputElement).click()}>
-                      {uploading === "coupleVideoUrl" ? (
-                        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.5rem", color: "hsl(var(--p))" }}>
-                          <Loader2 className="spin" size={24} />
-                          <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{getUploadLabel("coupleVideoUrl")}</span>
-                        </div>
-                      ) : inv.coupleVideoUrl ? <video src={inv.coupleVideoUrl} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <><Video size={32} /><div style={{ fontSize: "0.7rem", marginTop: "0.5rem" }}>Carregar MP4</div></>}
-                      <input id="coupleVideoUrl" type="file" accept="video/*" style={{ display: "none" }} onChange={e => handleFileUpload(e, "coupleVideoUrl")} />
-                    </div>
-                    {inv.coupleVideoUrl && (
-                      <button className="btn btn-ghost" style={{ color: "hsl(var(--error))", marginTop: "0.5rem", width: "100%" }} onClick={removeVideo}>
-                        <Trash2 size={14} /> Remover Vídeo
-                      </button>
-                    )}
-                  </div>
-                  <div className="field">
-                    <label className="label">Ou Link do YouTube/Vimeo</label>
-                    <div className="input-wrap">
-                      <Video className="input-icon" size={17} />
-                      <input type="text" className="input input-plain" placeholder="https://youtube.com/watch?v=..." value={inv.videoUrl || ""} onChange={e => updateInv({ videoUrl: e.target.value })} />
-                    </div>
-                    <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
-                      Se carregar um vídeo, o link do YouTube será ignorado.
-                    </p>
-                  </div>
-                </div>
+                ... (hidden)
               </div>
+              */}
             </>
           )}
 
@@ -725,7 +700,7 @@ export default function SettingsPage() {
                 onToggle={v => updateInv({ showCountdown: v })}
               />
 
-              {/* Video Section Toggle */}
+              {/* Video SectionToggle — disabled until tested
               <SectionToggle
                 icon={<Video size={20} />}
                 title="Vídeo do Casal"
@@ -733,6 +708,7 @@ export default function SettingsPage() {
                 enabled={!!inv.showVideo}
                 onToggle={v => updateInv({ showVideo: v })}
               />
+              */}
 
               {/* Gallery Section Toggle */}
               <SectionToggle

@@ -200,8 +200,8 @@ export default function OnboardingPage() {
         splashImage: getRolePhoto("splash"),
         galleryImages: [getRolePhoto("gallery")],
         storyImage: getRolePhoto("gallery"),
-        coupleVideoUrl: getRolePhoto("video"),
-        showVideo: !!getRolePhoto("video"),
+        coupleVideoUrl: undefined,
+        showVideo: false,
         showGallery: !!getRolePhoto("gallery"),
       });
       if (inv) {
@@ -465,11 +465,11 @@ export default function OnboardingPage() {
                   ) : (
                     <>
                       <Upload size={40} style={{ margin: "0 auto 1.5rem", color: "hsl(var(--p))" }} />
-                      <h3 style={{ fontSize: "1.25rem", marginBottom: "0.5rem" }}>Selecionar Fotos &amp; Vídeos</h3>
-                      <p style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem" }}>Pode selecionar várias fotos e um vídeo (MP4).</p>
+                      <h3 style={{ fontSize: "1.25rem", marginBottom: "0.5rem" }}>Selecionar Fotos</h3>
+                      <p style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem" }}>Pode selecionar várias fotos.</p>
                     </>
                   )}
-                  <input type="file" multiple accept="image/*,video/mp4" onChange={handleBatchUpload} disabled={uploading === "batch"} style={{ position: "absolute", inset: 0, opacity: 0, cursor: uploading === "batch" ? "not-allowed" : "pointer" }} />
+                  <input type="file" multiple accept="image/*" onChange={handleBatchUpload} disabled={uploading === "batch"} style={{ position: "absolute", inset: 0, opacity: 0, cursor: uploading === "batch" ? "not-allowed" : "pointer" }} />
                 </div>
               ) : (
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "1rem" }}>
@@ -482,9 +482,9 @@ export default function OnboardingPage() {
                       )}
                       <button onClick={() => removePhoto(i)} style={{ position: "absolute", top: "0.5rem", right: "0.5rem", background: "rgba(0,0,0,0.5)", color: "white", border: "none", borderRadius: "50%", width: "2rem", height: "2rem", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}><Trash2 size={12} /></button>
                       <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "0.5rem", background: "linear-gradient(transparent, rgba(0,0,0,0.8))", display: "flex", gap: "0.25rem", flexWrap: "wrap" }}>
-                        {(["bride", "groom", "splash", "gallery", "video"] as PhotoRole[]).map(r => (
+                        {(["bride", "groom", "splash", "gallery"] as PhotoRole[]).map(r => (
                           <button key={r} onClick={() => assignRole(i, r)} style={{ flex: 1, padding: "0.35rem 0.15rem", fontSize: "0.5rem", fontWeight: 800, borderRadius: "4px", border: "none", cursor: "pointer", background: p.role === r ? "hsl(var(--p))" : "rgba(255,255,255,0.2)", color: "white", textTransform: "uppercase", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
-                            {r === "bride" ? "Noiva" : r === "groom" ? "Noivo" : r === "splash" ? "Capa" : r === "gallery" ? "Par" : "Vídeo"}
+                            {r === "bride" ? "Noiva" : r === "groom" ? "Noivo" : r === "splash" ? "Capa" : "Par"}
                           </button>
                         ))}
                       </div>
@@ -507,7 +507,7 @@ export default function OnboardingPage() {
                         )}
                       </div>
                     ) : <Plus size={20} />}
-                    <input type="file" multiple accept="image/*,video/mp4" onChange={handleBatchUpload} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} />
+                    <input type="file" multiple accept="image/*" onChange={handleBatchUpload} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} />
                   </div>
                 </div>
               )}
@@ -516,7 +516,7 @@ export default function OnboardingPage() {
             {photos.length > 0 && (
               <div className="glass" style={{ padding: "1.5rem", display: "flex", flexDirection: "column", gap: "1.25rem" }}>
                 <h4 style={{ fontSize: "0.8rem", fontWeight: 800, textTransform: "uppercase", color: "hsl(var(--fg2))" }}>Identificação Necessária</h4>
-                {(["splash", "bride", "groom", "gallery", "video"] as PhotoRole[]).map(r => {
+                {(["splash", "bride", "groom", "gallery"] as PhotoRole[]).map(r => {
                   const url = getRolePhoto(r);
                   return (
                     <div key={r} style={{ display: "flex", alignItems: "center", gap: "1rem", opacity: url ? 1 : 0.4 }}>
