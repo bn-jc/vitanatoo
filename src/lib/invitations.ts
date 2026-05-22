@@ -263,9 +263,15 @@ export async function createInvitation(data: Partial<Invitation>): Promise<Invit
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || `Erro ao criar convite: HTTP ${res.status}`);
+    }
     return await res.json();
-  } catch { return null; }
+  } catch (error: any) {
+    console.error("createInvitation failed:", error);
+    throw error;
+  }
 }
 
 // ── Guests ───────────────────────────────────────────────────────────────────

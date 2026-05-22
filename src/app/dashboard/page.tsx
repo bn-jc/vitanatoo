@@ -84,15 +84,19 @@ export default function DashboardHome() {
   const handleQuickCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!quickForm.bride || !quickForm.groom) return;
-    const inv = await createInvitation({
-      title: `Casamento de ${quickForm.bride} & ${quickForm.groom}`,
-      brideName: quickForm.bride,
-      groomName: quickForm.groom,
-      eventDate: quickForm.date,
-      templateId: "onyx",
-      status: 'DRAFT'
-    });
-    if (inv) router.push(`/dashboard/${inv.id}?created=true`);
+    try {
+      const inv = await createInvitation({
+        title: `Casamento de ${quickForm.bride} & ${quickForm.groom}`,
+        brideName: quickForm.bride,
+        groomName: quickForm.groom,
+        eventDate: quickForm.date,
+        templateId: "onyx",
+        status: 'DRAFT'
+      });
+      if (inv) router.push(`/dashboard/${inv.id}?created=true`);
+    } catch (err: any) {
+      alert(err.message || "Erro ao criar convite");
+    }
   };
 
   const logout = async () => { 

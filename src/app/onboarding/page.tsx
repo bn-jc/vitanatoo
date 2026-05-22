@@ -182,23 +182,28 @@ export default function OnboardingPage() {
 
   const handleComplete = async () => {
     setLoading(true);
-    const inv = await createInvitation({
-      title: `Casamento de ${form.brideName} & ${form.groomName}`,
-      ...form,
-      templateId,
-      status: 'PUBLISHED',
-      brideImage: getRolePhoto("bride"),
-      groomImage: getRolePhoto("groom"),
-      splashImage: getRolePhoto("splash"),
-      galleryImages: [getRolePhoto("gallery")],
-      storyImage: getRolePhoto("gallery"),
-      coupleVideoUrl: getRolePhoto("video"),
-      showVideo: !!getRolePhoto("video"),
-      showGallery: !!getRolePhoto("gallery"),
-    });
-    if (inv) {
-      router.push(`/dashboard/${inv.id}?created=true`);
-    } else {
+    try {
+      const inv = await createInvitation({
+        title: `Casamento de ${form.brideName} & ${form.groomName}`,
+        ...form,
+        templateId,
+        status: 'PUBLISHED',
+        brideImage: getRolePhoto("bride"),
+        groomImage: getRolePhoto("groom"),
+        splashImage: getRolePhoto("splash"),
+        galleryImages: [getRolePhoto("gallery")],
+        storyImage: getRolePhoto("gallery"),
+        coupleVideoUrl: getRolePhoto("video"),
+        showVideo: !!getRolePhoto("video"),
+        showGallery: !!getRolePhoto("gallery"),
+      });
+      if (inv) {
+        router.push(`/dashboard/${inv.id}?created=true`);
+      } else {
+        setLoading(false);
+      }
+    } catch (err: any) {
+      alert(err.message || "Erro ao criar convite");
       setLoading(false);
     }
   };
