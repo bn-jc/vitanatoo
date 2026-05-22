@@ -155,13 +155,13 @@ export default function SettingsPage() {
 
     if (field === "gallery") {
       const currentCount = (inv.galleryImages || []).length;
-      if (currentCount >= 10) {
-        error("Limite máximo de 10 fotos na galeria atingido.");
+      if (currentCount >= 4) {
+        error("Limite máximo de 4 fotos na galeria atingido.");
         return;
       }
-      let allowedCount = 10 - currentCount;
+      let allowedCount = 4 - currentCount;
       if (filesToUpload.length > allowedCount) {
-        alert(`Só é possível carregar até 10 fotos na galeria. Apenas as primeiras ${allowedCount} serão carregadas.`);
+        alert(`Só é possível carregar até 4 fotos na galeria. Apenas as primeiras ${allowedCount} serão carregadas.`);
         filesToUpload = filesToUpload.slice(0, allowedCount);
       }
     }

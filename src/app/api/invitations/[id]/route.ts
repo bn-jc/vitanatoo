@@ -50,6 +50,14 @@ export async function PUT(
     }
 
     const dbData = toDbInvitation(data);
+
+    if (data.galleryImages && Array.isArray(data.galleryImages)) {
+      if (data.galleryImages.length > 4) {
+        return NextResponse.json({ 
+          error: "O número máximo de fotos na galeria é 4." 
+        }, { status: 400 });
+      }
+    }
     
     if (dbData.eventDate) {
       const maxAdvanceDate = new Date();
