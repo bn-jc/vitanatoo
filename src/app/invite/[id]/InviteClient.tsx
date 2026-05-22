@@ -791,31 +791,30 @@ export default function InviteClient() {
                 <p style={{ fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.15em", color: c.primary, margin: "0 0 0.5rem 0", fontWeight: 700 }}>
                   {inv.parentsText || "Com a bênção de Deus"}
                 </p>
-                <div className={hasBrideParents && hasGroomParents ? "parent-blessings-grid" : ""} style={{ 
-                  display: hasBrideParents && hasGroomParents ? undefined : "block",
-                  width: "100%", 
-                  maxWidth: "600px", 
-                  margin: "0 auto", 
-                  color: c.text, 
-                  fontWeight: 600 
+                {/* Parents grid: mother bride | mother groom / father bride | father groom */}
+                <div style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: "0.5rem 1.5rem",
+                  width: "100%",
+                  maxWidth: "560px",
+                  margin: "0 auto",
+                  color: c.text,
+                  fontFamily: `'${f.heading}', serif`,
+                  fontSize: "clamp(0.82rem, 3.2vw, 1.1rem)",
+                  fontWeight: 600,
+                  lineHeight: 1.35,
+                  textAlign: "center",
                 }}>
-                  {hasBrideParents && (
-                    <div style={{ textAlign: "center" }}>
-                      <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "clamp(0.9rem, 3.5vw, 1.25rem)", fontWeight: 600, display: "flex", flexDirection: "column", gap: "0.25rem", lineHeight: 1.3 }}>
-                        {inv.brideMother && <div>{renderParentName(inv.brideMother, c)}</div>}
-                        {inv.brideFather && <div>{renderParentName(inv.brideFather, c)}</div>}
-                        {!inv.brideMother && !inv.brideFather && inv.brideParents && <div>{renderParentName(inv.brideParents, c)}</div>}
-                      </div>
-                    </div>
-                  )}
-                  {hasGroomParents && (
-                    <div style={{ textAlign: "center" }}>
-                      <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "clamp(0.9rem, 3.5vw, 1.25rem)", fontWeight: 600, display: "flex", flexDirection: "column", gap: "0.25rem", lineHeight: 1.3 }}>
-                        {inv.groomMother && <div>{renderParentName(inv.groomMother, c)}</div>}
-                        {inv.groomFather && <div>{renderParentName(inv.groomFather, c)}</div>}
-                        {!inv.groomMother && !inv.groomFather && inv.groomParents && <div>{renderParentName(inv.groomParents, c)}</div>}
-                      </div>
-                    </div>
+                  {/* Row 1: mothers */}
+                  <div>{inv.brideMother ? renderParentName(inv.brideMother, c) : (!inv.brideFather && inv.brideParents ? renderParentName(inv.brideParents, c) : null)}</div>
+                  <div>{inv.groomMother ? renderParentName(inv.groomMother, c) : (!inv.groomFather && inv.groomParents ? renderParentName(inv.groomParents, c) : null)}</div>
+                  {/* Row 2: fathers (only rendered when at least one exists) */}
+                  {(inv.brideFather || inv.groomFather) && (
+                    <>
+                      <div>{inv.brideFather ? renderParentName(inv.brideFather, c) : null}</div>
+                      <div>{inv.groomFather ? renderParentName(inv.groomFather, c) : null}</div>
+                    </>
                   )}
                 </div>
               </div>
