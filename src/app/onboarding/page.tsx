@@ -208,13 +208,45 @@ export default function OnboardingPage() {
     }
   };
 
+  const validateName = (name: string, isRequired = false) => {
+    if (isRequired && !name.trim()) return "Este campo é obrigatório.";
+    if (name && name.trim().length < 2) return "O nome deve ter no mínimo 2 caracteres.";
+    return null;
+  };
+
+  const validateDate = (dateStr: string) => {
+    if (!dateStr) return "A data é obrigatória.";
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const maxAdvance = new Date(today);
+    maxAdvance.setDate(maxAdvance.getDate() + 60);
+    maxAdvance.setHours(23, 59, 59, 999);
+    
+    const eventDate = new Date(dateStr);
+    if (eventDate < today) {
+      return "A data do evento não pode ser no passado.";
+    }
+    if (eventDate > maxAdvance) {
+      return "A data do evento não pode ser superior a 60 dias de antecedência a partir de hoje.";
+    }
+    return null;
+  };
+
+  const brideNameError = form.brideName ? validateName(form.brideName, true) : null;
+  const groomNameError = form.groomName ? validateName(form.groomName, true) : null;
+  const brideMotherError = form.brideMother ? validateName(form.brideMother) : null;
+  const brideFatherError = form.brideFather ? validateName(form.brideFather) : null;
+  const groomMotherError = form.groomMother ? validateName(form.groomMother) : null;
+  const groomFatherError = form.groomFather ? validateName(form.groomFather) : null;
+  const dateError = form.eventDate ? validateDate(form.eventDate) : null;
+
   const rolesAssigned = photos.filter(p => p.role === "bride").length > 0 &&
                         photos.filter(p => p.role === "groom").length > 0 &&
                         photos.filter(p => p.role === "splash").length > 0;
 
   const canNext = step === "Template" ? true 
-    : step === "Nomes" ? !!(form.brideName && form.groomName) 
-    : step === "Detalhes" ? !!form.eventDate 
+    : step === "Nomes" ? (!!(form.brideName && form.groomName) && !brideNameError && !groomNameError && !brideMotherError && !brideFatherError && !groomMotherError && !groomFatherError) 
+    : step === "Detalhes" ? (!!form.eventDate && !dateError) 
     : rolesAssigned;
 
   return (
@@ -298,30 +330,36 @@ export default function OnboardingPage() {
               <div className="field">
                 <label className="label">Nome da Noiva</label>
                 <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: Maria" className="input" value={form.brideName} onChange={e => setForm(p => ({ ...p, brideName: e.target.value }))} /></div>
+                {brideNameError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideNameError}</div>}
               </div>
               <div className="responsive-two-col">
                 <div className="field">
                   <label className="label">Mãe da Noiva (Opcional)</label>
                   <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: Maria Silva" className="input" value={form.brideMother} onChange={e => setForm(p => ({ ...p, brideMother: e.target.value }))} /></div>
+                  {brideMotherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideMotherError}</div>}
                 </div>
                 <div className="field">
                   <label className="label">Pai da Noiva (Opcional)</label>
                   <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: José Silva" className="input" value={form.brideFather} onChange={e => setForm(p => ({ ...p, brideFather: e.target.value }))} /></div>
+                  {brideFatherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideFatherError}</div>}
                 </div>
               </div>
               
               <div className="field">
                 <label className="label">Nome do Noivo</label>
                 <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: João" className="input" value={form.groomName} onChange={e => setForm(p => ({ ...p, groomName: e.target.value }))} /></div>
+                {groomNameError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomNameError}</div>}
               </div>
               <div className="responsive-two-col">
                 <div className="field">
                   <label className="label">Mãe do Noivo (Opcional)</label>
                   <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: Ana Santos" className="input" value={form.groomMother} onChange={e => setForm(p => ({ ...p, groomMother: e.target.value }))} /></div>
+                  {groomMotherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomMotherError}</div>}
                 </div>
                 <div className="field">
                   <label className="label">Pai do Noivo (Opcional)</label>
                   <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: António Santos" className="input" value={form.groomFather} onChange={e => setForm(p => ({ ...p, groomFather: e.target.value }))} /></div>
+                  {groomFatherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomFatherError}</div>}
                 </div>
               </div>
             </div>
@@ -339,6 +377,7 @@ export default function OnboardingPage() {
               <div className="field">
                 <label className="label">Data do Casamento</label>
                 <div className="input-wrap"><Calendar className="input-icon" size={17} /><input type="date" className="input" value={form.eventDate} onChange={e => setForm(p => ({ ...p, eventDate: e.target.value }))} /></div>
+                {dateError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {dateError}</div>}
               </div>
               <div className="field">
                 <label className="label">Música de Fundo (Upload MP3)</label>

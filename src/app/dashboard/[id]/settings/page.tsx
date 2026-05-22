@@ -94,20 +94,72 @@ export default function SettingsPage() {
 
   const tmpl = getTemplate(inv.templateId || "onyx");
 
+  const validateName = (name: string, isRequired = false) => {
+    if (isRequired && !name.trim()) return "Este campo é obrigatório.";
+    if (name && name.trim().length < 2) return "O nome deve ter no mínimo 2 caracteres.";
+    return null;
+  };
+
+  const validateDate = (dateStr: string) => {
+    if (!dateStr) return "A data é obrigatória.";
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const maxAdvance = new Date(today);
+    maxAdvance.setDate(maxAdvance.getDate() + 60);
+    maxAdvance.setHours(23, 59, 59, 999);
+    
+    const eventDate = new Date(dateStr);
+    if (eventDate < today) {
+      return "A data do evento não pode ser no passado.";
+    }
+    if (eventDate > maxAdvance) {
+      return "A data do evento não pode ser superior a 60 dias de antecedência a partir de hoje.";
+    }
+    return null;
+  };
+
+  const dateError = inv.eventDate ? validateDate(inv.eventDate) : null;
+  const brideMotherError = inv.brideMother ? validateName(inv.brideMother) : null;
+  const brideFatherError = inv.brideFather ? validateName(inv.brideFather) : null;
+  const groomMotherError = inv.groomMother ? validateName(inv.groomMother) : null;
+  const groomFatherError = inv.groomFather ? validateName(inv.groomFather) : null;
+
   const updateInv = (updates: Partial<Invitation>) => {
     setInv(prev => prev ? { ...prev, ...updates } : null);
   };
 
   const handleSave = async () => {
     if (!inv) return;
+    
+    const dErr = inv.eventDate ? validateDate(inv.eventDate) : null;
+    if (dErr) {
+      alert(`Erro na data do casamento: ${dErr}`);
+      return;
+    }
+    
+    const bmErr = inv.brideMother ? validateName(inv.brideMother) : null;
+    const bfErr = inv.brideFather ? validateName(inv.brideFather) : null;
+    const gmErr = inv.groomMother ? validateName(inv.groomMother) : null;
+    const gfErr = inv.groomFather ? validateName(inv.groomFather) : null;
+    
+    if (bmErr || bfErr || gmErr || gfErr) {
+      alert("Erro nos nomes dos pais dos noivos. Todos os nomes preenchidos devem ter pelo menos 2 caracteres.");
+      return;
+    }
+
     setLoading(true);
-    await saveInvitation(inv);
-    success("Alterações guardadas com sucesso!");
-    setSaveMsg(true);
-    setTimeout(() => { 
-      setLoading(false); 
-      setSaveMsg(false);
-    }, 2000);
+    try {
+      await saveInvitation(inv);
+      success("Alterações guardadas com sucesso!");
+      setSaveMsg(true);
+      setTimeout(() => { 
+        setLoading(false); 
+        setSaveMsg(false);
+      }, 2000);
+    } catch (err: any) {
+      alert(err.message || "Erro ao salvar convite");
+      setLoading(false);
+    }
   };
 
   const uploadWithProgress = (file: File): Promise<any> => {
@@ -389,9 +441,10 @@ export default function SettingsPage() {
                     </Link>
                   </div>
                 </div>
-                <div className="field">
+                 <div className="field">
                   <label className="label">Data do Casamento</label>
                   <input type="date" className="input" value={inv.eventDate?.split('T')[0] || ""} onChange={e => updateInv({ eventDate: e.target.value })} />
+                  {dateError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {dateError}</div>}
                 </div>
                 <div className="field">
                   <label className="label">Prazo Limite de RSVP (Opcional)</label>
@@ -403,18 +456,22 @@ export default function SettingsPage() {
                 <div className="field">
                   <label className="label">Mãe da Noiva</label>
                   <input type="text" className="input" placeholder="Ex: Maria Silva" value={inv.brideMother || ""} onChange={e => updateInv({ brideMother: e.target.value })} />
+                  {brideMotherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideMotherError}</div>}
                 </div>
                 <div className="field">
                   <label className="label">Pai da Noiva</label>
                   <input type="text" className="input" placeholder="Ex: José Silva" value={inv.brideFather || ""} onChange={e => updateInv({ brideFather: e.target.value })} />
+                  {brideFatherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideFatherError}</div>}
                 </div>
                 <div className="field">
                   <label className="label">Mãe do Noivo</label>
                   <input type="text" className="input" placeholder="Ex: Ana Santos" value={inv.groomMother || ""} onChange={e => updateInv({ groomMother: e.target.value })} />
+                  {groomMotherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomMotherError}</div>}
                 </div>
                 <div className="field">
                   <label className="label">Pai do Noivo</label>
                   <input type="text" className="input" placeholder="Ex: António Santos" value={inv.groomFather || ""} onChange={e => updateInv({ groomFather: e.target.value })} />
+                  {groomFatherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomFatherError}</div>}
                 </div>
                 <div className="field" style={{ gridColumn: "1/-1" }}>
                   <label className="label">Mensagem Principal</label>
@@ -1044,18 +1101,22 @@ export default function SettingsPage() {
                       <div className="field">
                         <label className="label">Mãe da Noiva</label>
                         <input type="text" className="input" placeholder="Ex: Maria Silva" value={inv.brideMother || ""} onChange={e => updateInv({ brideMother: e.target.value })} />
+                        {brideMotherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideMotherError}</div>}
                       </div>
                       <div className="field">
                         <label className="label">Pai da Noiva</label>
                         <input type="text" className="input" placeholder="Ex: José Silva" value={inv.brideFather || ""} onChange={e => updateInv({ brideFather: e.target.value })} />
+                        {brideFatherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideFatherError}</div>}
                       </div>
                       <div className="field">
                         <label className="label">Mãe do Noivo</label>
                         <input type="text" className="input" placeholder="Ex: Ana Santos" value={inv.groomMother || ""} onChange={e => updateInv({ groomMother: e.target.value })} />
+                        {groomMotherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomMotherError}</div>}
                       </div>
                       <div className="field">
                         <label className="label">Pai do Noivo</label>
                         <input type="text" className="input" placeholder="Ex: António Santos" value={inv.groomFather || ""} onChange={e => updateInv({ groomFather: e.target.value })} />
+                        {groomFatherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomFatherError}</div>}
                       </div>
                     </div>
                   </div>
