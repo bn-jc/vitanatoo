@@ -119,6 +119,8 @@ export default function SettingsPage() {
   };
 
   const dateError = inv.eventDate ? validateDate(inv.eventDate) : null;
+  const brideNameError = validateName(inv.brideName || "", true);
+  const groomNameError = validateName(inv.groomName || "", true);
   const brideMotherError = inv.brideMother ? validateName(inv.brideMother) : null;
   const brideFatherError = inv.brideFather ? validateName(inv.brideFather) : null;
   const groomMotherError = inv.groomMother ? validateName(inv.groomMother) : null;
@@ -137,6 +139,13 @@ export default function SettingsPage() {
       return;
     }
     
+    const bnErr = validateName(inv.brideName || "", true);
+    const gnErr = validateName(inv.groomName || "", true);
+    if (bnErr || gnErr) {
+      alert(`Erro nos nomes dos noivos:\n${[bnErr && `- Nome da Noiva: ${bnErr}`, gnErr && `- Nome do Noivo: ${gnErr}`].filter(Boolean).join("\n")}`);
+      return;
+    }
+
     const bmErr = inv.brideMother ? validateName(inv.brideMother) : null;
     const bfErr = inv.brideFather ? validateName(inv.brideFather) : null;
     const gmErr = inv.groomMother ? validateName(inv.groomMother) : null;
@@ -425,6 +434,16 @@ export default function SettingsPage() {
                 <div className="field" style={{ gridColumn: "1/-1" }}>
                   <label className="label">Título do Evento</label>
                   <input type="text" className="input" value={inv.title || ""} onChange={e => updateInv({ title: e.target.value })} />
+                </div>
+                <div className="field">
+                  <label className="label">Nome da Noiva</label>
+                  <input type="text" className="input" placeholder="Ex: Maria" value={inv.brideName || ""} onChange={e => updateInv({ brideName: e.target.value })} />
+                  {brideNameError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideNameError}</div>}
+                </div>
+                <div className="field">
+                  <label className="label">Nome do Noivo</label>
+                  <input type="text" className="input" placeholder="Ex: João" value={inv.groomName || ""} onChange={e => updateInv({ groomName: e.target.value })} />
+                  {groomNameError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomNameError}</div>}
                 </div>
                 <div className="field" style={{ gridColumn: "1/-1" }}>
                   <label className="label">Template Activo</label>
