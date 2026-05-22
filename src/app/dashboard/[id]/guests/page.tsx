@@ -304,6 +304,8 @@ export default function GuestManagement() {
       const startIndex = rows[0][0].toLowerCase().includes("nome") ? 1 : 0;
       
       const addedGuests: Guest[] = [];
+      let currentTables = [...tables];
+      
       for (let i = startIndex; i < rows.length; i++) {
         const [name, phone, countStr, tableName] = rows[i];
         if (!name) continue;
@@ -312,7 +314,19 @@ export default function GuestManagement() {
         let tableId = undefined;
         
         if (tableName) {
-          const table = tables.find(t => t.name.toLowerCase() === tableName.toLowerCase());
+          let table = currentTables.find(t => t.name.toLowerCase() === tableName.toLowerCase());
+          if (!table) {
+            // Auto-create missing table on the fly!
+            const created = await saveTable({
+              invitationId: id as string,
+              name: tableName,
+              capacity: 10
+            } as any);
+            if (created) {
+              currentTables.push(created);
+              table = created;
+            }
+          }
           if (table) tableId = table.id;
         }
         
@@ -328,6 +342,7 @@ export default function GuestManagement() {
         if (saved) addedGuests.push(saved);
       }
       
+      setTables(currentTables);
       setGuests(prev => [...prev, ...addedGuests]);
       success(`${addedGuests.length} convidados adicionados!`);
       e.target.value = "";
