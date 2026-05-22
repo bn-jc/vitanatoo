@@ -34,10 +34,21 @@ export async function POST(req: Request) {
     const dbData = toDbInvitation(data);
     
     if (dbData.eventDate) {
-      const maxAdvanceDate = new Date();
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      const maxAdvanceDate = new Date(today);
       maxAdvanceDate.setDate(maxAdvanceDate.getDate() + 60);
+      maxAdvanceDate.setHours(23, 59, 59, 999);
       
       const eventDateObj = new Date(dbData.eventDate);
+      
+      if (eventDateObj < today) {
+        return NextResponse.json({ 
+          error: "A data do evento não pode ser no passado." 
+        }, { status: 400 });
+      }
+      
       if (eventDateObj > maxAdvanceDate) {
         return NextResponse.json({ 
           error: "A data do evento não pode ser superior a 60 dias de antecedência a partir de hoje." 
