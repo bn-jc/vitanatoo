@@ -279,6 +279,10 @@ export default function AdminDashboard() {
       <style dangerouslySetInnerHTML={{ __html: `
         .desktop-only { display: block; }
         .mobile-only { display: none; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; }
+        .templates-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; }
+        .responsive-key { word-break: break-all; white-space: normal; font-size: 0.85rem; font-family: monospace; color: hsl(var(--fg)); }
+        
         @media (max-width: 768px) {
           .desktop-only { display: none !important; }
           .mobile-only { display: block !important; }
@@ -287,6 +291,17 @@ export default function AdminDashboard() {
           .add-admin-btn { width: 100% !important; justify-content: center !important; }
           .stats-summary { width: 100% !important; text-align: left !important; margin-top: 0.5rem; }
           .modal-container { padding: 1.5rem !important; border-radius: 1.5rem !important; }
+          .stats-grid { grid-template-columns: 1fr !important; }
+          .templates-grid { grid-template-columns: 1fr !important; }
+          
+          /* Make action cards wrap gracefully */
+          .action-card-inner { flex-direction: column !important; align-items: stretch !important; text-align: center !important; }
+          .action-card-buttons { flex-direction: column !important; width: 100% !important; gap: 0.75rem !important; }
+          .action-card-buttons button { width: 100% !important; }
+          
+          /* Tab selector stacked layout on mobile */
+          .tab-selector { flex-direction: column !important; gap: 0.5rem !important; border-bottom: none !important; padding-bottom: 0 !important; }
+          .tab-selector button { width: 100% !important; justify-content: flex-start !important; }
         }
       `}} />
       <div className="mesh-bg" />
@@ -378,7 +393,7 @@ export default function AdminDashboard() {
             )}
 
             {/* Tab Selector */}
-            <div style={{ display: "flex", gap: "1rem", borderBottom: "1px solid hsl(var(--border))", paddingBottom: "1rem", marginBottom: "2rem", marginTop: "2rem" }}>
+            <div className="tab-selector" style={{ display: "flex", gap: "1rem", borderBottom: "1px solid hsl(var(--border))", paddingBottom: "1rem", marginBottom: "2rem", marginTop: "2rem" }}>
               <button 
                 onClick={() => setActiveTab("users")} 
                 className={`btn ${activeTab === "users" ? "btn-primary" : "btn-ghost"}`} 
@@ -617,7 +632,7 @@ export default function AdminDashboard() {
                 ) : auditMetrics ? (
                   <>
                     {/* R2 Storage Stats */}
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1.25rem" }}>
+                    <div className="stats-grid">
                       <div className="stat-card" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem" }}>
                         <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(var(--p)/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(var(--p))" }}>
                           <Shield size={24} />
@@ -660,12 +675,12 @@ export default function AdminDashboard() {
                     </div>
 
                     {/* Action Cards */}
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1rem", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem 2rem", borderRadius: "2rem" }}>
+                    <div className="action-card-inner" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1.5rem", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem 2rem", borderRadius: "2rem" }}>
                       <div>
                         <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", fontWeight: 700, marginBottom: "0.25rem" }}>Limpeza e Manutenção</h3>
                         <p style={{ color: "hsl(var(--fg2))", fontSize: "0.875rem" }}>Ficheiros órfãos são imagens ou vídeos carregados por utilizadores que eliminaram o convite ou a conta.</p>
                       </div>
-                      <div style={{ display: "flex", gap: "1rem" }}>
+                      <div className="action-card-buttons" style={{ display: "flex", gap: "1rem" }}>
                         <button onClick={loadAuditData} className="btn btn-ghost" style={{ borderRadius: "999px" }}>
                           Auditar Novamente
                         </button>
@@ -698,7 +713,7 @@ export default function AdminDashboard() {
                             {orphans.length > 0 ? (
                               orphans.map((o) => (
                                 <tr key={o.key} style={{ borderBottom: "1px solid hsl(var(--border)/0.5)" }}>
-                                  <td style={{ padding: "1rem 1.5rem", fontFamily: "monospace", fontSize: "0.85rem", color: "hsl(var(--fg))" }}>{o.key}</td>
+                                  <td className="responsive-key" style={{ padding: "1rem 1.5rem" }}>{o.key}</td>
                                   <td style={{ padding: "1rem 1.5rem", fontSize: "0.9rem", color: "hsl(var(--fg2))" }}>{formatSize(o.size)}</td>
                                   <td style={{ padding: "1rem 1.5rem", fontSize: "0.9rem", color: "hsl(var(--fg2))" }}>{new Date(o.lastModified).toLocaleDateString("pt-PT", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
                                 </tr>
@@ -735,7 +750,7 @@ export default function AdminDashboard() {
                 ) : tmplList.length > 0 ? (
                   <>
                     {/* Templates Stats */}
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1.25rem" }}>
+                    <div className="stats-grid">
                       <div className="stat-card" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem" }}>
                         <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(var(--p)/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(var(--p))" }}>
                           <Palette size={24} />
@@ -783,7 +798,7 @@ export default function AdminDashboard() {
                     </div>
 
                     {/* Templates Management Grid */}
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "1.5rem" }}>
+                    <div className="templates-grid">
                       {tmplList.map((t) => {
                         const isCurrentlyActive = tmplMetadata[t.id]?.isActive !== false;
                         const isCurrentlyPremium = tmplMetadata[t.id]?.isPremium === true;
