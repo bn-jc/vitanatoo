@@ -187,7 +187,7 @@ export default function Home() {
             <div className="brand-icon"><Heart fill="white" color="white" size={16} /></div>
             <span className="brand-name">Vitana.rsvp</span>
           </div>
-          <p className="footer-copy">© 2025 Vitana.rsvp · Feito com ❤ em Moçambique</p>
+          <p className="footer-copy">© {new Date().getFullYear()} Vitana.rsvp · Feito com ❤ em Moçambique</p>
         </div>
       </footer>
     </>
