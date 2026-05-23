@@ -137,7 +137,7 @@ export default function AdminDashboard() {
             {/* Stats Overview */}
             {stats && (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1.25rem", marginBottom: "2.5rem" }}>
-                <div className="stat-card" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem" }}>
+                <div onClick={() => setActiveTab("users")} className="stat-card" style={{ cursor: "pointer", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem", transition: "transform 0.2s" }} onMouseEnter={e => e.currentTarget.style.transform = "scale(1.02)"} onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>
                   <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(var(--p)/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(var(--p))" }}>
                     <Users size={24} />
                   </div>
@@ -147,7 +147,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                <div className="stat-card" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem" }}>
+                <div onClick={() => setActiveTab("users")} className="stat-card" style={{ cursor: "pointer", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem", transition: "transform 0.2s" }} onMouseEnter={e => e.currentTarget.style.transform = "scale(1.02)"} onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>
                   <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(145 60% 50%/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(145 60% 50%)" }}>
                     <Calendar size={24} />
                   </div>
@@ -157,7 +157,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                <div className="stat-card" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem" }}>
+                <div onClick={() => setActiveTab("users")} className="stat-card" style={{ cursor: "pointer", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem", transition: "transform 0.2s" }} onMouseEnter={e => e.currentTarget.style.transform = "scale(1.02)"} onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>
                   <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(280 80% 50%/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(280 80% 50%)" }}>
                     <Heart size={24} />
                   </div>
@@ -167,7 +167,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                <div className="stat-card" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem" }}>
+                <div onClick={() => setActiveTab("users")} className="stat-card" style={{ cursor: "pointer", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem", transition: "transform 0.2s" }} onMouseEnter={e => e.currentTarget.style.transform = "scale(1.02)"} onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>
                   <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(200 80% 50%/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(200 80% 50%)" }}>
                     <CheckCircle size={24} />
                   </div>
