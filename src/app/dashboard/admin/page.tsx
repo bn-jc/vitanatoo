@@ -9,6 +9,7 @@ import { R2AuditTab } from "@/components/admin/tabs/R2AuditTab";
 import { TemplatesTab } from "@/components/admin/tabs/TemplatesTab";
 import { PaymentsTab } from "@/components/admin/tabs/PaymentsTab";
 import { ConfigTab } from "@/components/admin/tabs/ConfigTab";
+import { GuestsTab } from "@/components/admin/tabs/GuestsTab";
 
 interface ClientUser {
   id: string;
@@ -32,7 +33,7 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [loading, setLoading] = useState(true);
   
-  const [activeTab, setActiveTab] = useState<"users" | "r2" | "templates" | "payments" | "config">("users");
+  const [activeTab, setActiveTab] = useState<"users" | "r2" | "templates" | "payments" | "config" | "guests">("users");
 
   useEffect(() => {
     async function loadData() {
@@ -157,7 +158,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                <div onClick={() => setActiveTab("users")} className="stat-card" style={{ cursor: "pointer", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem", transition: "transform 0.2s" }} onMouseEnter={e => e.currentTarget.style.transform = "scale(1.02)"} onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>
+                <div onClick={() => setActiveTab("guests")} className="stat-card" style={{ cursor: "pointer", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem", transition: "transform 0.2s" }} onMouseEnter={e => e.currentTarget.style.transform = "scale(1.02)"} onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>
                   <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(280 80% 50%/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(280 80% 50%)" }}>
                     <Heart size={24} />
                   </div>
@@ -167,7 +168,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                <div onClick={() => setActiveTab("users")} className="stat-card" style={{ cursor: "pointer", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem", transition: "transform 0.2s" }} onMouseEnter={e => e.currentTarget.style.transform = "scale(1.02)"} onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>
+                <div onClick={() => setActiveTab("guests")} className="stat-card" style={{ cursor: "pointer", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem", transition: "transform 0.2s" }} onMouseEnter={e => e.currentTarget.style.transform = "scale(1.02)"} onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>
                   <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(200 80% 50%/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(200 80% 50%)" }}>
                     <CheckCircle size={24} />
                   </div>
@@ -205,6 +206,7 @@ export default function AdminDashboard() {
 
             {/* Tab Content Rendering */}
             {activeTab === "users" && <UsersTab onTotalUsersChange={updateTotalUsers} />}
+            {activeTab === "guests" && <GuestsTab />}
             {activeTab === "r2" && <R2AuditTab />}
             {activeTab === "templates" && <TemplatesTab />}
             {activeTab === "payments" && <PaymentsTab onPaymentsCountChange={updatePaymentsCount} />}
