@@ -1428,6 +1428,38 @@ export default function InviteClient() {
           </div>
         </div>
       )}
+
+      {/* Vitana watermark — shown on all unpaid invitations */}
+      {inv && !inv.isPaid && (
+        <a
+          href="/"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            position: "fixed",
+            bottom: 0,
+            left: 0,
+            right: 0,
+            zIndex: 9999,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "0.6rem",
+            background: "linear-gradient(90deg, hsl(var(--p)), hsl(var(--p2)))",
+            color: "white",
+            padding: "0.65rem 1.5rem",
+            fontSize: "0.8rem",
+            fontWeight: 700,
+            textDecoration: "none",
+            letterSpacing: "0.03em",
+            boxShadow: "0 -4px 20px rgba(0,0,0,0.2)",
+          }}
+        >
+          <Heart fill="white" color="white" size={13} />
+          Criado com Vitana.rsvp · Crie o seu convite gratuitamente
+          <ChevronRight size={14} />
+        </a>
+      )}
     </div>
   );
 }

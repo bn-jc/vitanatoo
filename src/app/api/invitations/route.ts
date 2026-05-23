@@ -59,6 +59,7 @@ export async function POST(req: Request) {
     const invitation = await prisma.invitation.create({
       data: {
         ...dbData,
+        isPaid: false,
         userId: session.user.id
       }
     });

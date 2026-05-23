@@ -11,6 +11,9 @@ export interface Invitation {
   message?: string;
   templateId?: string;
   status: 'DRAFT' | 'PUBLISHED';
+  isPaid: boolean;
+  paidAt?: string;
+  tier: 'tier1' | 'tier2' | 'tier3';
   createdAt: string;
 
   // New features
@@ -139,6 +142,8 @@ const DEMO_INVITATION: Invitation = {
   eventDate: '2026-12-25T17:00:00.000Z',
   location: 'Palácio de Queluz, Portugal',
   status: 'PUBLISHED',
+  isPaid: true,
+  tier: 'tier1',
   createdAt: '2026-05-16T12:00:00.000Z',
   templateId: 'vitana',
   showCountdown: true,

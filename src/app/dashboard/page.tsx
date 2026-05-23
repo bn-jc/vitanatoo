@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Heart, Plus, LogOut, ExternalLink, Trash2, Calendar,
-  Users, ChevronRight, Palette, Search, LayoutGrid, User, Shield, Loader2
+  Users, ChevronRight, Palette, Search, LayoutGrid, User, Shield, Loader2, Zap, Clock
 } from "lucide-react";
 import {
   getInvitations, deleteInvitation,
@@ -410,7 +410,12 @@ function InvitationCard({ inv, guests, onDelete }: { inv: Invitation; guests: Gu
           )}
         </div>
         {/* Status badge */}
-        <div style={{ position: "absolute", top: "0.75rem", right: "0.75rem" }}>
+        <div style={{ position: "absolute", top: "0.75rem", right: "0.75rem", display: "flex", gap: "0.4rem" }}>
+          {!inv.isPaid && (
+            <span className="badge badge-pending" style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem", background: "hsl(45 90% 55%/0.15)", color: "hsl(45 90% 40%)", border: "1px solid hsl(45 90% 55%/0.4)", fontWeight: 700 }}>
+              <Clock size={10} /> Pendente
+            </span>
+          )}
           <span className={`badge ${inv.status === "PUBLISHED" ? "badge-confirmed" : "badge-pending"}`}>
             {inv.status === "PUBLISHED" ? "Publicado" : "Rascunho"}
           </span>
@@ -459,6 +464,32 @@ function InvitationCard({ inv, guests, onDelete }: { inv: Invitation; guests: Gu
               <div style={{ height: "100%", width: `${totalGuests > 0 ? (confirmed / totalGuests) * 100 : 0}%`, background: `linear-gradient(90deg, hsl(var(--p)), hsl(var(--p2)))`, borderRadius: 999, transition: "width 0.5s" }} />
             </div>
           </div>
+        )}
+
+        {/* Activate banner for unpaid invites */}
+        {!inv.isPaid && (
+          <Link
+            href={`/dashboard/${inv.id}/upgrade`}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "0.75rem",
+              background: "linear-gradient(135deg, hsl(45 90% 55%/0.12), hsl(35 95% 60%/0.08))",
+              border: "1px solid hsl(45 90% 55%/0.35)",
+              borderRadius: "1rem",
+              padding: "0.75rem 1rem",
+              marginBottom: "0.75rem",
+              textDecoration: "none",
+              transition: "background 0.2s",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+              <Zap size={15} color="hsl(45 90% 40%)" />
+              <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "hsl(45 90% 35%)" }}>Activar Convite</span>
+            </div>
+            <ChevronRight size={14} color="hsl(45 90% 40%)" />
+          </Link>
         )}
 
         {/* Actions */}

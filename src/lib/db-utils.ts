@@ -6,6 +6,7 @@ export function toClientInvitation(dbInv: any): Invitation {
     eventDate: dbInv.eventDate?.toISOString(),
     seatingRevealDate: dbInv.seatingRevealDate?.toISOString(),
     rsvpDeadlineDate: dbInv.rsvpDeadlineDate?.toISOString(),
+    paidAt: dbInv.paidAt?.toISOString(),
     galleryImages: dbInv.galleryImages ? JSON.parse(dbInv.galleryImages) : [],
     programItems: dbInv.programItems ? JSON.parse(dbInv.programItems) : [],
     registryItems: dbInv.registryItems ? JSON.parse(dbInv.registryItems) : [],
@@ -34,6 +35,11 @@ export function toDbInvitation(clientInv: Partial<Invitation>): any {
   delete dbData.userId;
   delete dbData.createdAt;
   delete dbData.updatedAt;
+  // Payment fields are managed exclusively by the payment system
+  delete dbData.isPaid;
+  delete dbData.paidAt;
+  delete dbData.tier;
+  delete dbData.payment;
   
   return dbData;
 }

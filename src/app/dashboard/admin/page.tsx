@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Heart, Users, Calendar, ArrowLeft, Shield, Trash2, Search,
-  CheckCircle, ShieldAlert, Award, Star, Loader2, LogOut, Palette, User, Plus, ChevronDown, HardDrive
+  CheckCircle, ShieldAlert, Award, Star, Loader2, LogOut, Palette, User, Plus, ChevronDown, HardDrive,
+  CreditCard, Settings, XCircle, Clock, Zap, Smartphone, Save
 } from "lucide-react";
 import { getCurrentUser, logoutUser, type User as ClientUser } from "@/lib/users";
 import ThemeToggle from "@/components/ui/ThemeToggle";
@@ -48,7 +49,17 @@ export default function AdminDashboard() {
   };
 
   // R2 Storage Audit states
-  const [activeTab, setActiveTab] = useState<"users" | "r2" | "templates">("users");
+  const [activeTab, setActiveTab] = useState<"users" | "r2" | "templates" | "payments" | "config">("users");
+
+  // Payments tab state
+  const [payments, setPayments] = useState<any[]>([]);
+  const [paymentsLoading, setPaymentsLoading] = useState(false);
+
+  // Config tab state
+  const [configForm, setConfigForm] = useState<Record<string, string>>({});
+  const [configLoading, setConfigLoading] = useState(false);
+  const [configSaving, setConfigSaving] = useState(false);
+  const [configSaved, setConfigSaved] = useState(false);
   const [auditLoading, setAuditLoading] = useState(false);
   const [auditMetrics, setAuditMetrics] = useState<{
     totalFiles: number;
@@ -140,6 +151,64 @@ export default function AdminDashboard() {
     const sizes = ["Bytes", "KB", "MB", "GB", "TB"];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+  };
+
+  const loadPayments = async () => {
+    setPaymentsLoading(true);
+    try {
+      const res = await fetch("/api/admin/payments");
+      if (res.ok) setPayments(await res.json());
+    } catch (err) {
+      console.error("Failed to load payments:", err);
+    } finally {
+      setPaymentsLoading(false);
+    }
+  };
+
+  const handlePaymentAction = async (paymentId: string, status: "CONFIRMED" | "REJECTED", adminNote?: string) => {
+    try {
+      const res = await fetch(`/api/admin/payments/${paymentId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status, adminNote })
+      });
+      if (res.ok) await loadPayments();
+    } catch (err) {
+      console.error("Payment action failed:", err);
+    }
+  };
+
+  const loadConfig = async () => {
+    setConfigLoading(true);
+    try {
+      const res = await fetch("/api/admin/config");
+      if (res.ok) setConfigForm(await res.json());
+    } catch (err) {
+      console.error("Failed to load config:", err);
+    } finally {
+      setConfigLoading(false);
+    }
+  };
+
+  const handleSaveConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setConfigSaving(true);
+    setConfigSaved(false);
+    try {
+      const res = await fetch("/api/admin/config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(configForm)
+      });
+      if (res.ok) {
+        setConfigSaved(true);
+        setTimeout(() => setConfigSaved(false), 3000);
+      }
+    } catch (err) {
+      console.error("Config save failed:", err);
+    } finally {
+      setConfigSaving(false);
+    }
   };
 
   const loadAuditData = async () => {
@@ -410,27 +479,26 @@ export default function AdminDashboard() {
             )}
 
             {/* Tab Selector */}
-            <div className="tab-selector" style={{ display: "flex", gap: "1rem", borderBottom: "1px solid hsl(var(--border))", paddingBottom: "1rem", marginBottom: "2rem", marginTop: "2rem" }}>
-              <button 
-                onClick={() => setActiveTab("users")} 
-                className={`btn ${activeTab === "users" ? "btn-primary" : "btn-ghost"}`} 
-                style={{ color: activeTab === "users" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}
-              >
-                <Users size={16} /> Gestão de Utilizadores
+            <div className="tab-selector" style={{ display: "flex", gap: "0.75rem", borderBottom: "1px solid hsl(var(--border))", paddingBottom: "1rem", marginBottom: "2rem", marginTop: "2rem", flexWrap: "wrap" }}>
+              <button onClick={() => setActiveTab("users")} className={`btn ${activeTab === "users" ? "btn-primary" : "btn-ghost"}`} style={{ color: activeTab === "users" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <Users size={16} /> Utilizadores
               </button>
-              <button 
-                onClick={() => { setActiveTab("r2"); loadAuditData(); }} 
-                className={`btn ${activeTab === "r2" ? "btn-primary" : "btn-ghost"}`} 
-                style={{ color: activeTab === "r2" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}
-              >
-                <ShieldAlert size={16} /> Auditoria R2 Storage
+              <button onClick={() => { setActiveTab("r2"); loadAuditData(); }} className={`btn ${activeTab === "r2" ? "btn-primary" : "btn-ghost"}`} style={{ color: activeTab === "r2" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <ShieldAlert size={16} /> Auditoria R2
               </button>
-              <button 
-                onClick={() => { setActiveTab("templates"); loadTemplatesData(); }} 
-                className={`btn ${activeTab === "templates" ? "btn-primary" : "btn-ghost"}`} 
-                style={{ color: activeTab === "templates" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}
-              >
-                <Palette size={16} /> Templates & Configs
+              <button onClick={() => { setActiveTab("templates"); loadTemplatesData(); }} className={`btn ${activeTab === "templates" ? "btn-primary" : "btn-ghost"}`} style={{ color: activeTab === "templates" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <Palette size={16} /> Templates
+              </button>
+              <button onClick={() => { setActiveTab("payments"); loadPayments(); }} className={`btn ${activeTab === "payments" ? "btn-primary" : "btn-ghost"}`} style={{ color: activeTab === "payments" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <CreditCard size={16} /> Pagamentos
+                {payments.filter(p => p.status === "PENDING").length > 0 && (
+                  <span style={{ background: "hsl(45 90% 55%)", color: "white", borderRadius: "999px", padding: "0.1rem 0.4rem", fontSize: "0.65rem", fontWeight: 800 }}>
+                    {payments.filter(p => p.status === "PENDING").length}
+                  </span>
+                )}
+              </button>
+              <button onClick={() => { setActiveTab("config"); loadConfig(); }} className={`btn ${activeTab === "config" ? "btn-primary" : "btn-ghost"}`} style={{ color: activeTab === "config" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <Settings size={16} /> Configurações
               </button>
             </div>
 

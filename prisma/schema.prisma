@@ -16,6 +16,7 @@ model User {
   updatedAt DateTime @updatedAt
 
   invitations Invitation[]
+  payments    Payment[]
 }
 
 model Invitation {
@@ -92,6 +93,13 @@ model Invitation {
   splashButton      String    @default("Abrir Convite")
   rsvpDeadlineDate  DateTime?
 
+  // Payment
+  isPaid        Boolean   @default(true)   // true = grandfathered existing invites
+  paidAt        DateTime?
+  tier          String    @default("tier1") // tier1 | tier2 | tier3
+
+  payment       Payment?
+
   userId        String
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   
@@ -143,4 +151,29 @@ model Table {
   guests        Guest[]
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
+}
+
+model Payment {
+  id             String     @id @default(cuid())
+  userId         String
+  invitationId   String     @unique
+  tier           String     // tier1 | tier2 | tier3
+  amount         Int        // in MZN centavos (e.g. 50000 = 500 MZN)
+  method         String     @default("mpesa") // mpesa | emola | mkesh
+  payerPhone     String
+  transactionRef String
+  status         String     @default("PENDING") // PENDING | CONFIRMED | REJECTED
+  adminNote      String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  invitation     Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+}
+
+// Key-value store for admin-configurable platform settings
+model PlatformConfig {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
 }
