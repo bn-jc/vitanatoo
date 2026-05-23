@@ -38,7 +38,7 @@ export default function AdminDashboard() {
     async function loadData() {
       try {
         // 1. Get current user
-        const profileRes = await fetch("/api/auth/profile");
+        const profileRes = await fetch("/api/auth/me");
         if (!profileRes.ok) throw new Error("Not logged in");
         const profileData = await profileRes.json();
         
