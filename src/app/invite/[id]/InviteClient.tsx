@@ -1461,7 +1461,7 @@ export default function InviteClient() {
           onMouseLeave={e => { (e.currentTarget as HTMLAnchorElement).style.opacity = "0.55"; (e.currentTarget as HTMLAnchorElement).style.background = "rgba(0,0,0,0.35)"; }}
         >
           <Heart fill="rgba(255,255,255,0.75)" color="rgba(255,255,255,0.75)" size={10} />
-          Vitana.rsvp
+          Vitana
         </a>
       )}
     </div>
