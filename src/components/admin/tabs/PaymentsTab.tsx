@@ -5,6 +5,7 @@ import { Loader2, CheckCircle, XCircle } from "lucide-react";
 export function PaymentsTab({ onPaymentsCountChange }: { onPaymentsCountChange?: (count: number) => void }) {
   const [payments, setPayments] = useState<any[]>([]);
   const [paymentsLoading, setPaymentsLoading] = useState(true);
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     loadPayments();
@@ -41,6 +42,11 @@ export function PaymentsTab({ onPaymentsCountChange }: { onPaymentsCountChange?:
     }
   };
 
+  const filteredPayments = payments.filter(p => 
+    p.payerPhone?.includes(search) || 
+    p.transactionRef?.toLowerCase().includes(search.toLowerCase())
+  );
+
   if (paymentsLoading) {
     return (
       <div className="anim-up" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "30vh", gap: "1rem" }}>
@@ -66,12 +72,24 @@ export function PaymentsTab({ onPaymentsCountChange }: { onPaymentsCountChange?:
         ))}
       </div>
 
+      {/* Search Bar */}
+      <div style={{ display: "flex", marginBottom: "1.5rem" }}>
+        <div className="search-input-wrapper" style={{ position: "relative", flex: 1, maxWidth: 650 }}>
+          <svg style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", color: "hsl(var(--fg2))" }} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input
+            type="text" placeholder="Procurar pagamentos por MSISDN ou Referência..."
+            value={search} onChange={e => setSearch(e.target.value)}
+            style={{ width: "100%", padding: "0.75rem 1rem 0.75rem 2.75rem", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "999px", color: "hsl(var(--fg))", fontFamily: "var(--font)", fontSize: "0.95rem", outline: "none" }}
+          />
+        </div>
+      </div>
+
       {/* Payments list */}
-      {payments.length === 0 ? (
-        <div style={{ textAlign: "center", padding: "3rem", color: "hsl(var(--fg2))" }}>Sem pagamentos ainda.</div>
+      {filteredPayments.length === 0 ? (
+        <div style={{ textAlign: "center", padding: "3rem", color: "hsl(var(--fg2))" }}>Sem pagamentos encontrados.</div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-          {payments.map(p => (
+          {filteredPayments.map(p => (
             <div key={p.id} style={{ background: "hsl(var(--card))", border: `1px solid ${p.status === "PENDING" ? "hsl(45 90% 55%/0.4)" : p.status === "CONFIRMED" ? "hsl(145 60% 50%/0.3)" : "hsl(0 80% 60%/0.3)"}`, borderRadius: "1.5rem", padding: "1.5rem" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "1rem", flexWrap: "wrap" }}>
                 <div style={{ flex: 1 }}>
