@@ -1429,7 +1429,7 @@ export default function InviteClient() {
         </div>
       )}
 
-      {/* Vitana watermark — discrete floating pill, bottom-right */}
+      {/* Vitana watermark — discrete floating pill, bottom-left */}
       {inv && !inv.isPaid && (
         <a
           href="/"
@@ -1438,7 +1438,7 @@ export default function InviteClient() {
           style={{
             position: "fixed",
             bottom: "1.25rem",
-            right: "1.25rem",
+            left: "1.25rem",
             zIndex: 9999,
             display: "flex",
             alignItems: "center",
