@@ -134,6 +134,18 @@ export function PaymentsTab({ onPaymentsCountChange }: { onPaymentsCountChange?:
                     </button>
                   </div>
                 )}
+                {p.status === "CONFIRMED" && p.invitationId && (
+                  <div style={{ display: "flex", flexShrink: 0 }}>
+                    <a
+                      href={`/dashboard/receipt/${p.invitationId}`}
+                      target="_blank" rel="noopener noreferrer"
+                      className="btn btn-ghost"
+                      style={{ color: "hsl(var(--fg))", padding: "0.5rem 1rem", fontSize: "0.82rem", border: "1px solid hsl(var(--border))" }}
+                    >
+                      📄 Ver Recibo
+                    </a>
+                  </div>
+                )}
               </div>
             </div>
           ))}

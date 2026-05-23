@@ -501,6 +501,12 @@ function InvitationCard({ inv, guests, onDelete }: { inv: Invitation; guests: Gu
             onClick={() => window.open(`/invite/${inv.id}`, "_blank")} title="Ver convite">
             <ExternalLink size={16} />
           </button>
+          {inv.isPaid && (
+            <button className="btn btn-ghost" style={{ padding: "0.7rem 0.9rem", fontSize: "0.875rem", color: "hsl(145 60% 40%)", border: "1px solid hsl(145 60% 50%/0.3)" }}
+              onClick={() => window.open(`/dashboard/receipt/${inv.id}`, "_blank")} title="Ver Recibo de Pagamento">
+              📄
+            </button>
+          )}
           <button
             style={{ padding: "0.7rem 0.9rem", borderRadius: "999px", border: "1px solid hsl(var(--border))", background: "transparent", cursor: "pointer", color: "hsl(0 80% 60%)", transition: "all 0.2s", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
             onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = "hsl(0 80% 60%/0.1)"; (e.currentTarget as HTMLButtonElement).style.borderColor = "hsl(0 80% 60%/0.3)"; }}
