@@ -1017,6 +1017,187 @@ export default function AdminDashboard() {
                   </div>
                 )}
               </div>
+              </div>
+            )}
+
+            {activeTab === "payments" && (
+              <div className="anim-up">
+                {paymentsLoading ? (
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "30vh", gap: "1rem" }}>
+                    <Loader2 className="spin" size={32} style={{ color: "hsl(var(--p))" }} />
+                  </div>
+                ) : (
+                  <>
+                    {/* Payments stats */}
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px,1fr))", gap: "1rem", marginBottom: "2rem" }}>
+                      {[
+                        { label: "Total", value: payments.length, color: "hsl(var(--fg))" },
+                        { label: "Pendentes", value: payments.filter(p => p.status === "PENDING").length, color: "hsl(45 90% 50%)" },
+                        { label: "Confirmados", value: payments.filter(p => p.status === "CONFIRMED").length, color: "hsl(145 60% 50%)" },
+                        { label: "Rejeitados", value: payments.filter(p => p.status === "REJECTED").length, color: "hsl(0 80% 60%)" },
+                      ].map((s, i) => (
+                        <div key={i} className="stat-card" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.25rem", borderRadius: "1.25rem" }}>
+                          <div style={{ color: "hsl(var(--fg2))", fontSize: "0.8rem", fontWeight: 500 }}>{s.label}</div>
+                          <div style={{ fontSize: "1.75rem", fontWeight: 700, color: s.color }}>{s.value}</div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Payments list */}
+                    {payments.length === 0 ? (
+                      <div style={{ textAlign: "center", padding: "3rem", color: "hsl(var(--fg2))" }}>Sem pagamentos ainda.</div>
+                    ) : (
+                      <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                        {payments.map(p => (
+                          <div key={p.id} style={{ background: "hsl(var(--card))", border: `1px solid ${p.status === "PENDING" ? "hsl(45 90% 55%/0.4)" : p.status === "CONFIRMED" ? "hsl(145 60% 50%/0.3)" : "hsl(0 80% 60%/0.3)"}`, borderRadius: "1.5rem", padding: "1.5rem" }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "1rem", flexWrap: "wrap" }}>
+                              <div style={{ flex: 1 }}>
+                                <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "0.5rem" }}>
+                                  <div style={{ fontWeight: 700, fontSize: "1rem" }}>{p.invitation?.brideName} & {p.invitation?.groomName}</div>
+                                  <span style={{
+                                    padding: "0.2rem 0.6rem", borderRadius: "999px", fontSize: "0.7rem", fontWeight: 700,
+                                    background: p.status === "PENDING" ? "hsl(45 90% 55%/0.15)" : p.status === "CONFIRMED" ? "hsl(145 60% 50%/0.15)" : "hsl(0 80% 60%/0.15)",
+                                    color: p.status === "PENDING" ? "hsl(45 90% 40%)" : p.status === "CONFIRMED" ? "hsl(145 60% 40%)" : "hsl(0 80% 50%)"
+                                  }}>
+                                    {p.status === "PENDING" ? "⏳ Pendente" : p.status === "CONFIRMED" ? "✅ Confirmado" : "❌ Rejeitado"}
+                                  </span>
+                                </div>
+                                <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", fontSize: "0.82rem", color: "hsl(var(--fg2))" }}>
+                                  <span>📱 {p.payerPhone}</span>
+                                  <span>🏷️ Ref: <strong style={{ color: "hsl(var(--fg))" }}>{p.transactionRef}</strong></span>
+                                  <span>💰 {(p.amount / 100).toFixed(0)} MZN via {p.method.toUpperCase()}</span>
+                                  <span>📋 Plano: {p.tier === "tier1" ? "Básico" : p.tier === "tier2" ? "Standard" : "Premium"}</span>
+                                  <span>🕐 {new Date(p.createdAt).toLocaleDateString("pt-PT", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
+                                  <span>👤 {p.user?.name || p.user?.phone}</span>
+                                </div>
+                                {p.adminNote && <div style={{ marginTop: "0.5rem", fontSize: "0.8rem", color: "hsl(var(--fg2))", fontStyle: "italic" }}>Nota: {p.adminNote}</div>}
+                              </div>
+                              {p.status === "PENDING" && (
+                                <div style={{ display: "flex", gap: "0.5rem", flexShrink: 0 }}>
+                                  <button
+                                    onClick={() => handlePaymentAction(p.id, "CONFIRMED")}
+                                    className="btn"
+                                    style={{ background: "hsl(145 60% 50%)", color: "white", padding: "0.5rem 1rem", fontSize: "0.82rem", fontWeight: 700, border: "none" }}
+                                  >
+                                    <CheckCircle size={14} /> Confirmar
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      const note = prompt("Motivo da rejeição (opcional):");
+                                      if (note !== null) handlePaymentAction(p.id, "REJECTED", note || undefined);
+                                    }}
+                                    className="btn btn-ghost"
+                                    style={{ color: "hsl(0 80% 60%)", padding: "0.5rem 1rem", fontSize: "0.82rem" }}
+                                  >
+                                    <XCircle size={14} /> Rejeitar
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
+            {activeTab === "config" && (
+              <div className="anim-up">
+                {configLoading ? (
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "30vh", gap: "1rem" }}>
+                    <Loader2 className="spin" size={32} style={{ color: "hsl(var(--p))" }} />
+                  </div>
+                ) : (
+                  <form onSubmit={handleSaveConfig} style={{ display: "flex", flexDirection: "column", gap: "2rem", maxWidth: 640 }}>
+                    {configSaved && (
+                      <div style={{ background: "hsl(145 60% 50%/0.1)", border: "1px solid hsl(145 60% 50%/0.3)", borderRadius: "1rem", padding: "0.75rem 1.25rem", fontSize: "0.875rem", color: "hsl(145 60% 40%)", fontWeight: 600 }}>
+                        ✅ Configurações guardadas com sucesso!
+                      </div>
+                    )}
+
+                    {/* Payment numbers */}
+                    <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.75rem" }}>
+                      <h3 style={{ fontWeight: 700, fontSize: "1rem", marginBottom: "0.35rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                        <Smartphone size={18} color="hsl(var(--p))" /> Números de Pagamento
+                      </h3>
+                      <p style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem", marginBottom: "1.25rem" }}>Números que os casais usarão para enviar o pagamento. Deixe em branco para ocultar a opção.</p>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                        {[
+                          { key: "mpesa_number", label: "Número M-Pesa" },
+                          { key: "emola_number", label: "Número e-Mola" },
+                          { key: "mkesh_number", label: "Número mKesh" },
+                          { key: "mpesa_name", label: "Nome do Titular (ex: Vitana RSVP)" },
+                        ].map(field => (
+                          <div key={field.key} className="field">
+                            <label className="label">{field.label}</label>
+                            <input type="text" className="input" value={configForm[field.key] || ""} onChange={e => setConfigForm(p => ({ ...p, [field.key]: e.target.value }))} />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Tier prices */}
+                    <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.75rem" }}>
+                      <h3 style={{ fontWeight: 700, fontSize: "1rem", marginBottom: "0.35rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                        <Zap size={18} color="hsl(var(--p))" /> Planos e Preços
+                      </h3>
+                      <p style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem", marginBottom: "1.25rem" }}>Defina o número máximo de convidados e o preço em MZN para cada plano.</p>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                        {[
+                          { priceKey: "price_tier1", maxKey: "tier1_max_guests", label: "Plano Básico" },
+                          { priceKey: "price_tier2", maxKey: "tier2_max_guests", label: "Plano Standard" },
+                          { priceKey: "price_tier3", maxKey: null, label: "Plano Premium (ilimitado)" },
+                        ].map(tier => (
+                          <div key={tier.priceKey} style={{ background: "hsl(var(--bg))", borderRadius: "1rem", padding: "1rem", display: "flex", gap: "1rem", alignItems: "flex-end", flexWrap: "wrap" }}>
+                            <div style={{ flex: 1, minWidth: 140 }}>
+                              <div style={{ fontSize: "0.85rem", fontWeight: 700, marginBottom: "0.5rem" }}>{tier.label}</div>
+                              <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+                                <div className="field" style={{ flex: 1, minWidth: 120, margin: 0 }}>
+                                  <label className="label">Preço (MZN)</label>
+                                  <input
+                                    type="number" className="input" min="0" step="50"
+                                    value={Math.round(parseInt(configForm[tier.priceKey] || "0") / 100)}
+                                    onChange={e => setConfigForm(p => ({ ...p, [tier.priceKey]: String(parseInt(e.target.value) * 100 || 0) }))}
+                                  />
+                                </div>
+                                {tier.maxKey && (
+                                  <div className="field" style={{ flex: 1, minWidth: 100, margin: 0 }}>
+                                    <label className="label">Máx. Convidados</label>
+                                    <input
+                                      type="number" className="input" min="1"
+                                      value={configForm[tier.maxKey] || ""}
+                                      onChange={e => setConfigForm(p => ({ ...p, [tier.maxKey!]: e.target.value }))}
+                                    />
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Grace period */}
+                    <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.75rem" }}>
+                      <h3 style={{ fontWeight: 700, fontSize: "1rem", marginBottom: "0.35rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                        <Clock size={18} color="hsl(var(--p))" /> Período de Graça
+                      </h3>
+                      <p style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem", marginBottom: "1.25rem" }}>Número de horas após a criação do convite durante as quais o convite é acessível gratuitamente (modo pré-visualização). Coloque 0 para desativar.</p>
+                      <div className="field">
+                        <label className="label">Horas de graça (0 = desativado)</label>
+                        <input type="number" className="input" min="0" max="168" value={configForm.grace_period_hours || "24"} onChange={e => setConfigForm(p => ({ ...p, grace_period_hours: e.target.value }))} style={{ maxWidth: 200 }} />
+                      </div>
+                    </div>
+
+                    <button type="submit" className="btn btn-primary" style={{ color: "white", padding: "1rem 2rem", alignSelf: "flex-start", display: "flex", alignItems: "center", gap: "0.5rem" }} disabled={configSaving}>
+                      {configSaving ? <Loader2 className="spin" size={16} /> : <Save size={16} />}
+                      Guardar Configurações
+                    </button>
+                  </form>
+                )}
+              </div>
             )}
           </>
         )}
