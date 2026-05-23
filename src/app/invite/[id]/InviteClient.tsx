@@ -1429,7 +1429,7 @@ export default function InviteClient() {
         </div>
       )}
 
-      {/* Vitana watermark — shown on all unpaid invitations */}
+      {/* Vitana watermark — discrete floating pill, bottom-right */}
       {inv && !inv.isPaid && (
         <a
           href="/"
@@ -1437,27 +1437,31 @@ export default function InviteClient() {
           rel="noopener noreferrer"
           style={{
             position: "fixed",
-            bottom: 0,
-            left: 0,
-            right: 0,
+            bottom: "1.25rem",
+            right: "1.25rem",
             zIndex: 9999,
             display: "flex",
             alignItems: "center",
-            justifyContent: "center",
-            gap: "0.6rem",
-            background: "linear-gradient(90deg, hsl(var(--p)), hsl(var(--p2)))",
-            color: "white",
-            padding: "0.65rem 1.5rem",
-            fontSize: "0.8rem",
-            fontWeight: 700,
+            gap: "0.4rem",
+            background: "rgba(0,0,0,0.35)",
+            backdropFilter: "blur(8px)",
+            WebkitBackdropFilter: "blur(8px)",
+            color: "rgba(255,255,255,0.75)",
+            padding: "0.4rem 0.85rem",
+            borderRadius: "999px",
+            fontSize: "0.7rem",
+            fontWeight: 600,
             textDecoration: "none",
-            letterSpacing: "0.03em",
-            boxShadow: "0 -4px 20px rgba(0,0,0,0.2)",
+            letterSpacing: "0.02em",
+            border: "1px solid rgba(255,255,255,0.15)",
+            transition: "opacity 0.2s, background 0.2s",
+            opacity: 0.55,
           }}
+          onMouseEnter={e => { (e.currentTarget as HTMLAnchorElement).style.opacity = "1"; (e.currentTarget as HTMLAnchorElement).style.background = "rgba(0,0,0,0.65)"; }}
+          onMouseLeave={e => { (e.currentTarget as HTMLAnchorElement).style.opacity = "0.55"; (e.currentTarget as HTMLAnchorElement).style.background = "rgba(0,0,0,0.35)"; }}
         >
-          <Heart fill="white" color="white" size={13} />
-          Criado com Vitana.rsvp · Crie o seu convite gratuitamente
-          <ChevronRight size={14} />
+          <Heart fill="rgba(255,255,255,0.75)" color="rgba(255,255,255,0.75)" size={10} />
+          Vitana.rsvp
         </a>
       )}
     </div>
