@@ -56,12 +56,6 @@ export function ConfigTab() {
   return (
     <div className="anim-up">
       <form onSubmit={handleSaveConfig} style={{ display: "flex", flexDirection: "column", gap: "2rem", maxWidth: 640 }}>
-        {configSaved && (
-          <div style={{ background: "hsl(145 60% 50%/0.1)", border: "1px solid hsl(145 60% 50%/0.3)", borderRadius: "1rem", padding: "0.75rem 1.25rem", fontSize: "0.875rem", color: "hsl(145 60% 40%)", fontWeight: 600 }}>
-            ✅ Configurações guardadas com sucesso!
-          </div>
-        )}
-
         {/* Payment numbers */}
         <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.75rem" }}>
           <h3 style={{ fontWeight: 700, fontSize: "1rem", marginBottom: "0.35rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
@@ -136,10 +130,17 @@ export function ConfigTab() {
           </div>
         </div>
 
-        <button type="submit" className="btn btn-primary" style={{ color: "white", padding: "1rem 2rem", alignSelf: "flex-start", display: "flex", alignItems: "center", gap: "0.5rem" }} disabled={configSaving}>
-          {configSaving ? <Loader2 className="spin" size={16} /> : <Save size={16} />}
-          Guardar Configurações
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginTop: "1rem" }}>
+          <button type="submit" className="btn btn-primary" style={{ color: "white", padding: "1rem 2rem", display: "flex", alignItems: "center", gap: "0.5rem" }} disabled={configSaving}>
+            {configSaving ? <Loader2 className="spin" size={16} /> : <Save size={16} />}
+            Guardar Configurações
+          </button>
+          {configSaved && (
+            <div className="anim-up" style={{ background: "hsl(145 60% 50%/0.1)", border: "1px solid hsl(145 60% 50%/0.3)", borderRadius: "999px", padding: "0.5rem 1rem", fontSize: "0.85rem", color: "hsl(145 60% 40%)", fontWeight: 600, display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              ✅ Guardado com sucesso!
+            </div>
+          )}
+        </div>
       </form>
     </div>
   );
