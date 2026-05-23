@@ -1,0 +1,146 @@
+"use client";
+import { useState, useEffect } from "react";
+import { Loader2, Save, Smartphone, Zap, Clock } from "lucide-react";
+
+export function ConfigTab() {
+  const [configForm, setConfigForm] = useState<Record<string, string>>({});
+  const [configLoading, setConfigLoading] = useState(true);
+  const [configSaving, setConfigSaving] = useState(false);
+  const [configSaved, setConfigSaved] = useState(false);
+
+  useEffect(() => {
+    loadConfig();
+  }, []);
+
+  const loadConfig = async () => {
+    setConfigLoading(true);
+    try {
+      const res = await fetch("/api/admin/config");
+      if (res.ok) setConfigForm(await res.json());
+    } catch (err) {
+      console.error("Failed to load config:", err);
+    } finally {
+      setConfigLoading(false);
+    }
+  };
+
+  const handleSaveConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setConfigSaving(true);
+    setConfigSaved(false);
+    try {
+      const res = await fetch("/api/admin/config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(configForm)
+      });
+      if (res.ok) {
+        setConfigSaved(true);
+        setTimeout(() => setConfigSaved(false), 3000);
+      }
+    } catch (err) {
+      console.error("Config save failed:", err);
+    } finally {
+      setConfigSaving(false);
+    }
+  };
+
+  if (configLoading) {
+    return (
+      <div className="anim-up" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "30vh", gap: "1rem" }}>
+        <Loader2 className="spin" size={32} style={{ color: "hsl(var(--p))" }} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="anim-up">
+      <form onSubmit={handleSaveConfig} style={{ display: "flex", flexDirection: "column", gap: "2rem", maxWidth: 640 }}>
+        {configSaved && (
+          <div style={{ background: "hsl(145 60% 50%/0.1)", border: "1px solid hsl(145 60% 50%/0.3)", borderRadius: "1rem", padding: "0.75rem 1.25rem", fontSize: "0.875rem", color: "hsl(145 60% 40%)", fontWeight: 600 }}>
+            ✅ Configurações guardadas com sucesso!
+          </div>
+        )}
+
+        {/* Payment numbers */}
+        <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.75rem" }}>
+          <h3 style={{ fontWeight: 700, fontSize: "1rem", marginBottom: "0.35rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <Smartphone size={18} color="hsl(var(--p))" /> Números de Pagamento
+          </h3>
+          <p style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem", marginBottom: "1.25rem" }}>Números que os casais usarão para enviar o pagamento. Deixe em branco para ocultar a opção.</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            {[
+              { key: "mpesa_number", label: "Número M-Pesa" },
+              { key: "emola_number", label: "Número e-Mola" },
+              { key: "mkesh_number", label: "Número mKesh" },
+              { key: "mpesa_name", label: "Nome do Titular (ex: Vitana RSVP)" },
+            ].map(field => (
+              <div key={field.key} className="field">
+                <label className="label">{field.label}</label>
+                <input type="text" className="input" value={configForm[field.key] || ""} onChange={e => setConfigForm(p => ({ ...p, [field.key]: e.target.value }))} />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Tier prices */}
+        <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.75rem" }}>
+          <h3 style={{ fontWeight: 700, fontSize: "1rem", marginBottom: "0.35rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <Zap size={18} color="hsl(var(--p))" /> Planos e Preços
+          </h3>
+          <p style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem", marginBottom: "1.25rem" }}>Defina o número máximo de convidados e o preço em MZN para cada plano.</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+            {[
+              { priceKey: "price_tier1", maxKey: "tier1_max_guests", label: "Plano Básico" },
+              { priceKey: "price_tier2", maxKey: "tier2_max_guests", label: "Plano Standard" },
+              { priceKey: "price_tier3", maxKey: null, label: "Plano Premium (ilimitado)" },
+            ].map(tier => (
+              <div key={tier.priceKey} style={{ background: "hsl(var(--bg))", borderRadius: "1rem", padding: "1rem", display: "flex", gap: "1rem", alignItems: "flex-end", flexWrap: "wrap" }}>
+                <div style={{ flex: 1, minWidth: 140 }}>
+                  <div style={{ fontSize: "0.85rem", fontWeight: 700, marginBottom: "0.5rem" }}>{tier.label}</div>
+                  <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+                    <div className="field" style={{ flex: 1, minWidth: 120, margin: 0 }}>
+                      <label className="label">Preço (MZN)</label>
+                      <input
+                        type="number" className="input" min="0" step="50"
+                        value={Math.round(parseInt(configForm[tier.priceKey] || "0") / 100)}
+                        onChange={e => setConfigForm(p => ({ ...p, [tier.priceKey]: String(parseInt(e.target.value) * 100 || 0) }))}
+                      />
+                    </div>
+                    {tier.maxKey && (
+                      <div className="field" style={{ flex: 1, minWidth: 100, margin: 0 }}>
+                        <label className="label">Máx. Convidados</label>
+                        <input
+                          type="number" className="input" min="1"
+                          value={configForm[tier.maxKey] || ""}
+                          onChange={e => setConfigForm(p => ({ ...p, [tier.maxKey!]: e.target.value }))}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Grace period */}
+        <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.75rem" }}>
+          <h3 style={{ fontWeight: 700, fontSize: "1rem", marginBottom: "0.35rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <Clock size={18} color="hsl(var(--p))" /> Período de Graça
+          </h3>
+          <p style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem", marginBottom: "1.25rem" }}>Número de horas após a criação do convite durante as quais o convite é acessível gratuitamente (modo pré-visualização). Coloque 0 para desativar.</p>
+          <div className="field">
+            <label className="label">Horas de graça (0 = desativado)</label>
+            <input type="number" className="input" min="0" max="168" value={configForm.grace_period_hours || "24"} onChange={e => setConfigForm(p => ({ ...p, grace_period_hours: e.target.value }))} style={{ maxWidth: 200 }} />
+          </div>
+        </div>
+
+        <button type="submit" className="btn btn-primary" style={{ color: "white", padding: "1rem 2rem", alignSelf: "flex-start", display: "flex", alignItems: "center", gap: "0.5rem" }} disabled={configSaving}>
+          {configSaving ? <Loader2 className="spin" size={16} /> : <Save size={16} />}
+          Guardar Configurações
+        </button>
+      </form>
+    </div>
+  );
+}

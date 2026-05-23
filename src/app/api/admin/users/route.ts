@@ -149,6 +149,10 @@ export async function GET() {
     const confirmedGuests = await prisma.guest.count({
       where: { status: "CONFIRMED" }
     });
+    
+    const pendingPaymentsCount = await prisma.payment.count({
+      where: { status: "PENDING" }
+    });
 
     const totalSpaceUsed = users.reduce((sum, u) => sum + (u.spaceUsed || 0), 0);
 
@@ -159,7 +163,8 @@ export async function GET() {
         totalInvitations,
         totalGuests,
         confirmedGuests,
-        totalSpaceUsed
+        totalSpaceUsed,
+        pendingPaymentsCount
       }
     });
   } catch (error) {
