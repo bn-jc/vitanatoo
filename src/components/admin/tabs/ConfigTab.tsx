@@ -130,6 +130,24 @@ export function ConfigTab() {
           </div>
         </div>
 
+        {/* Support Contacts */}
+        <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.75rem" }}>
+          <h3 style={{ fontWeight: 700, fontSize: "1rem", marginBottom: "0.35rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <Smartphone size={18} color="hsl(var(--p))" /> Contactos de Suporte
+          </h3>
+          <p style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem", marginBottom: "1.25rem" }}>Estes contactos serão apresentados aos utilizadores e nos recibos de pagamento.</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <div className="field">
+              <label className="label">Email de Suporte</label>
+              <input type="email" className="input" placeholder="ex: suporte@vitana.co.mz" value={configForm.support_email || ""} onChange={e => setConfigForm(p => ({ ...p, support_email: e.target.value }))} />
+            </div>
+            <div className="field">
+              <label className="label">Telefone/WhatsApp de Suporte</label>
+              <input type="text" className="input" placeholder="ex: +258 84 123 4567" value={configForm.support_msisdn || ""} onChange={e => setConfigForm(p => ({ ...p, support_msisdn: e.target.value }))} />
+            </div>
+          </div>
+        </div>
+
         <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginTop: "1rem" }}>
           <button type="submit" className="btn btn-primary" style={{ color: "white", padding: "1rem 2rem", display: "flex", alignItems: "center", gap: "0.5rem" }} disabled={configSaving}>
             {configSaving ? <Loader2 className="spin" size={16} /> : <Save size={16} />}

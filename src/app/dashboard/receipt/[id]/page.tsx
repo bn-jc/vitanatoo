@@ -41,6 +41,14 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
     redirect("/dashboard");
   }
 
+  // Fetch platform configuration for support contacts
+  const configs = await prisma.platformConfig.findMany({
+    where: { key: { in: ["support_email", "support_msisdn"] } }
+  });
+  const configMap = configs.reduce((acc, c) => ({ ...acc, [c.key]: c.value }), {} as Record<string, string>);
+  const supportEmail = configMap.support_email || "suporte@vitana.co.mz";
+  const supportMsisdn = configMap.support_msisdn || "";
+
   return (
     <div style={{ minHeight: "100vh", background: "white", color: "black", padding: "2rem", display: "flex", justifyContent: "center", alignItems: "flex-start" }}>
       {/* Print Styles */}
@@ -71,7 +79,8 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
             <p style={{ color: "#4b5563", fontSize: "0.875rem", lineHeight: "1.5" }}>
               Vitana Digital RSVPs<br />
               Maputo, Moçambique<br />
-              suporte@vitana.co.mz
+              {supportEmail}<br />
+              {supportMsisdn}
             </p>
           </div>
           <div style={{ textAlign: "right" }}>
