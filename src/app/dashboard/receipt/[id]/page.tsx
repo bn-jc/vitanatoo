@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { Printer, Heart, ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { PrintButton } from "@/components/ui/PrintButton";
 
 export default async function ReceiptPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -57,9 +58,7 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
           <Link href={session.user.role === "ADMIN" ? "/dashboard/admin" : "/dashboard"} className="btn btn-ghost" style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#4b5563" }}>
             <ArrowLeft size={16} /> Voltar
           </Link>
-          <button onClick={() => { if (typeof window !== "undefined") window.print(); }} className="btn btn-primary" style={{ display: "flex", alignItems: "center", gap: "0.5rem", background: "black", color: "white", padding: "0.5rem 1.5rem" }}>
-            <Printer size={16} /> Imprimir Recibo
-          </button>
+          <PrintButton />
         </div>
 
         {/* Receipt Content */}
