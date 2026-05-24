@@ -11,7 +11,8 @@ export async function GET() {
   try {
     const invitations = await prisma.invitation.findMany({
       where: { userId: session.user.id },
-      orderBy: { updatedAt: 'desc' }
+      orderBy: { updatedAt: 'desc' },
+      include: { payment: true }
     });
 
     return NextResponse.json(invitations.map(toClientInvitation));

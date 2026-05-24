@@ -27,6 +27,7 @@ export default function DashboardHome() {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [statusFilter, setStatusFilter] = useState<"ALL" | "PUBLISHED" | "DRAFT">("ALL");
   const [filterLoading, setFilterLoading] = useState(false);
+  const [supportConfig, setSupportConfig] = useState({ support_email: "suporte@vitana.co.mz", support_msisdn: "" });
 
   const handleFilterChange = (newFilter: "ALL" | "PUBLISHED" | "DRAFT") => {
     setFilterLoading(true);
@@ -49,6 +50,10 @@ export default function DashboardHome() {
       }
       setCurrentUser(user);
       
+      fetch("/api/config").then(res => res.json()).then(data => {
+        if (data) setSupportConfig({ support_email: data.support_email, support_msisdn: data.support_msisdn });
+      }).catch(console.error);
+
       const invs = await getInvitations();
       setInvitations(invs);
       
@@ -307,6 +312,7 @@ export default function DashboardHome() {
                     inv={inv}
                     guests={allGuests.filter(g => g.invitationId === inv.id)}
                     onDelete={() => setConfirmDelete(inv.id)}
+                    supportConfig={supportConfig}
                   />
                 ))}
               </div>
@@ -379,7 +385,7 @@ export default function DashboardHome() {
   );
 }
 
-function InvitationCard({ inv, guests, onDelete }: { inv: Invitation; guests: Guest[]; onDelete: () => void }) {
+function InvitationCard({ inv, guests, onDelete, supportConfig }: { inv: Invitation; guests: Guest[]; onDelete: () => void; supportConfig: { support_email: string; support_msisdn: string } }) {
   const tmpl = getTemplate(inv.templateId || "onyx");
   const totalGuests = guests.reduce((a, g) => a + g.count, 0);
   const confirmed = guests.filter(g => g.status === "CONFIRMED").reduce((a, g) => a + g.count, 0);
@@ -466,8 +472,39 @@ function InvitationCard({ inv, guests, onDelete }: { inv: Invitation; guests: Gu
           </div>
         )}
 
-        {/* Activate banner for unpaid invites */}
-        {!inv.isPaid && (
+        {/* Payment and Activate banners */}
+        {!inv.isPaid && inv.payment?.status === "PENDING" && (
+          <div style={{ background: "hsl(45 90% 55%/0.1)", border: "1px solid hsl(45 90% 55%/0.3)", borderRadius: "1rem", padding: "0.75rem 1rem", marginBottom: "0.75rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.25rem" }}>
+              <Clock size={15} color="hsl(45 90% 40%)" />
+              <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "hsl(45 90% 35%)" }}>Pagamento Pendente</span>
+            </div>
+            <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", lineHeight: 1.4 }}>
+              O seu pagamento de {(inv.payment.amount / 100).toFixed(2)} MT está em verificação.
+              Em caso de dúvidas, contacte: <strong>{supportConfig.support_msisdn}</strong> ou <strong>{supportConfig.support_email}</strong>.
+            </p>
+          </div>
+        )}
+
+        {!inv.isPaid && inv.payment?.status === "REJECTED" && (
+          <div style={{ background: "hsl(0 80% 60%/0.1)", border: "1px solid hsl(0 80% 60%/0.3)", borderRadius: "1rem", padding: "0.75rem 1rem", marginBottom: "0.75rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.25rem" }}>
+              <Zap size={15} color="hsl(0 80% 40%)" />
+              <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "hsl(0 80% 40%)" }}>Pagamento Rejeitado</span>
+            </div>
+            <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", lineHeight: 1.4, marginBottom: "0.5rem" }}>
+              Não foi possível verificar o pagamento de {(inv.payment.amount / 100).toFixed(2)} MT.
+              {inv.payment.adminNote && <span> Motivo: {inv.payment.adminNote}</span>}
+            </p>
+            <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+              <Link href={`/dashboard/${inv.id}/upgrade`} className="btn" style={{ fontSize: "0.7rem", padding: "0.3rem 0.6rem", background: "hsl(0 80% 60%)", color: "white" }}>Tentar Novamente</Link>
+              <span style={{ fontSize: "0.7rem", color: "hsl(var(--fg2))" }}>ou ligue {supportConfig.support_msisdn}</span>
+            </div>
+          </div>
+        )}
+
+        {/* Activate banner for unpaid invites with NO pending/rejected payments */}
+        {!inv.isPaid && (!inv.payment || (inv.payment.status !== "PENDING" && inv.payment.status !== "REJECTED")) && (
           <Link
             href={`/dashboard/${inv.id}/upgrade`}
             style={{

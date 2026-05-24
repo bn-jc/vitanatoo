@@ -15,6 +15,7 @@ export interface Invitation {
   paidAt?: string;
   tier: 'tier1' | 'tier2' | 'tier3';
   createdAt: string;
+  payment?: any;
 
   // New features
   showCountdown: boolean;
