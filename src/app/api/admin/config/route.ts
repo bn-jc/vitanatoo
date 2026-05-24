@@ -67,15 +67,46 @@ export async function PUT(req: NextRequest) {
     const allowedKeys = Object.keys(DEFAULT_CONFIG);
     const updates = Object.entries(data).filter(([k]) => allowedKeys.includes(k));
 
-    await Promise.all(
-      updates.map(([key, value]) =>
-        prisma.platformConfig.upsert({
-          where: { key },
-          update: { value: String(value) },
-          create: { key, value: String(value) }
-        })
-      )
-    );
+    // Fetch existing settings to create a precise changelog
+    const existingRows = await prisma.platformConfig.findMany();
+    const existingMap = new Map(existingRows.map(row => [row.key, row.value]));
+
+    const auditLogsToCreate: any[] = [];
+    const updatesToPerform: any[] = [];
+
+    for (const [key, value] of updates) {
+      const stringValue = String(value);
+      const currentValue = existingMap.get(key) ?? DEFAULT_CONFIG[key] ?? null;
+
+      // Only perform updates and log changes if the value actually changed
+      if (currentValue !== stringValue) {
+        updatesToPerform.push(
+          prisma.platformConfig.upsert({
+            where: { key },
+            update: { value: stringValue },
+            create: { key, value: stringValue }
+          })
+        );
+
+        auditLogsToCreate.push({
+          userPhone: session.user.phone,
+          userName: session.user.name ?? "N/A",
+          key,
+          oldValue: currentValue,
+          newValue: stringValue
+        });
+      }
+    }
+
+    if (updatesToPerform.length > 0) {
+      // 1. Perform database configurations updates
+      await Promise.all(updatesToPerform);
+
+      // 2. Create the audit logs
+      await prisma.configAuditLog.createMany({
+        data: auditLogsToCreate
+      });
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {

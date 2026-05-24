@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Loader2, Save, Smartphone, Zap, Clock } from "lucide-react";
+import { Loader2, Save, Smartphone, Zap, Clock, History } from "lucide-react";
 
 export function ConfigTab() {
   const [configForm, setConfigForm] = useState<Record<string, string>>({});
@@ -8,8 +8,12 @@ export function ConfigTab() {
   const [configSaving, setConfigSaving] = useState(false);
   const [configSaved, setConfigSaved] = useState(false);
 
+  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+
   useEffect(() => {
     loadConfig();
+    loadAuditLogs();
   }, []);
 
   const loadConfig = async () => {
@@ -21,6 +25,21 @@ export function ConfigTab() {
       console.error("Failed to load config:", err);
     } finally {
       setConfigLoading(false);
+    }
+  };
+
+  const loadAuditLogs = async () => {
+    setAuditLoading(true);
+    try {
+      const res = await fetch("/api/admin/config/audit");
+      if (res.ok) {
+        const data = await res.json();
+        setAuditLogs(data.logs || []);
+      }
+    } catch (err) {
+      console.error("Failed to load audit logs:", err);
+    } finally {
+      setAuditLoading(false);
     }
   };
 
@@ -37,6 +56,7 @@ export function ConfigTab() {
       if (res.ok) {
         setConfigSaved(true);
         setTimeout(() => setConfigSaved(false), 3000);
+        loadAuditLogs(); // Refresh logs after saving!
       }
     } catch (err) {
       console.error("Config save failed:", err);
@@ -156,6 +176,72 @@ export function ConfigTab() {
           {configSaved && (
             <div className="anim-up" style={{ background: "hsl(145 60% 50%/0.1)", border: "1px solid hsl(145 60% 50%/0.3)", borderRadius: "999px", padding: "0.5rem 1rem", fontSize: "0.85rem", color: "hsl(145 60% 40%)", fontWeight: 600, display: "flex", alignItems: "center", gap: "0.5rem" }}>
               ✅ Guardado com sucesso!
+            </div>
+          )}
+        </div>
+
+        {/* Histórico de Alterações */}
+        <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.75rem", marginTop: "1rem" }}>
+          <h3 style={{ fontWeight: 700, fontSize: "1rem", marginBottom: "0.35rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <History size={18} color="hsl(var(--p))" /> Histórico de Alterações (Audit Log)
+          </h3>
+          <p style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem", marginBottom: "1.25rem" }}>Registo auditável em tempo real das alterações às configurações da plataforma.</p>
+          
+          {auditLoading ? (
+            <div style={{ display: "flex", justifyContent: "center", padding: "2rem" }}>
+              <Loader2 className="spin" size={24} style={{ color: "hsl(var(--p))" }} />
+            </div>
+          ) : auditLogs.length === 0 ? (
+            <div style={{ textAlign: "center", padding: "2rem", color: "hsl(var(--fg2))", fontSize: "0.85rem", background: "hsl(var(--bg))", borderRadius: "1rem" }}>
+              Nenhuma alteração registada até ao momento.
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", maxHeight: 300, overflowY: "auto", paddingRight: "0.5rem" }}>
+              {auditLogs.map((log: any) => {
+                const dateStr = new Date(log.createdAt).toLocaleString("pt-PT");
+                
+                const keyMap: Record<string, string> = {
+                  mpesa_number: "Número M-Pesa",
+                  emola_number: "Número e-Mola",
+                  mkesh_number: "Número mKesh",
+                  mpesa_name: "Titular de Pagamento",
+                  price_tier1: "Preço Plano Básico",
+                  price_tier2: "Preço Plano Standard",
+                  price_tier3: "Preço Plano Premium",
+                  tier1_max_guests: "Máx Convidados Básico",
+                  tier2_max_guests: "Máx Convidados Standard",
+                  grace_period_hours: "Horas Período de Graça",
+                  support_email: "Email de Suporte",
+                  support_msisdn: "Telefone de Suporte"
+                };
+                const friendlyKey = keyMap[log.key] || log.key;
+
+                const formatValue = (k: string, val: string | null) => {
+                  if (val === null) return "Vazio";
+                  if (k.startsWith("price_")) {
+                    return `${(parseInt(val) / 100).toFixed(2)} MT`;
+                  }
+                  return val;
+                };
+
+                const valOld = formatValue(log.key, log.oldValue);
+                const valNew = formatValue(log.key, log.newValue);
+
+                return (
+                  <div key={log.id} style={{ background: "hsl(var(--bg))", border: "1px solid hsl(var(--border))", borderRadius: "1rem", padding: "1rem", fontSize: "0.85rem" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.4rem", flexWrap: "wrap", gap: "0.5rem" }}>
+                      <span style={{ fontWeight: 700, color: "hsl(var(--p))" }}>{friendlyKey}</span>
+                      <span style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>{dateStr}</span>
+                    </div>
+                    <div style={{ color: "hsl(var(--fg))", marginBottom: "0.25rem" }}>
+                      Alterado de <strong style={{ color: "hsl(var(--error))", textDecoration: "line-through", padding: "0 0.2rem" }}>{valOld}</strong> para <strong style={{ color: "hsl(145 60% 40%)", padding: "0 0.2rem" }}>{valNew}</strong>
+                    </div>
+                    <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>
+                      Por: <strong>{log.userName}</strong> ({log.userPhone})
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

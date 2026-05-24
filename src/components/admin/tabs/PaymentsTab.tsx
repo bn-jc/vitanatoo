@@ -1,11 +1,20 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Loader2, CheckCircle, XCircle, Download } from "lucide-react";
+import { Loader2, CheckCircle, XCircle, Download, Calendar, Filter, DollarSign, BarChart2 } from "lucide-react";
+
+type DateRangeType = "ALL" | "TODAY" | "WEEK" | "MONTH" | "CUSTOM";
+type StatusFilterType = "ALL" | "PENDING" | "CONFIRMED" | "REJECTED";
 
 export function PaymentsTab({ onPaymentsCountChange }: { onPaymentsCountChange?: (count: number) => void }) {
   const [payments, setPayments] = useState<any[]>([]);
   const [paymentsLoading, setPaymentsLoading] = useState(true);
   const [search, setSearch] = useState("");
+
+  // Filters State
+  const [dateRange, setDateRange] = useState<DateRangeType>("ALL");
+  const [customStartDate, setCustomStartDate] = useState("");
+  const [customEndDate, setCustomEndDate] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilterType>("ALL");
 
   useEffect(() => {
     loadPayments();
@@ -42,94 +51,50 @@ export function PaymentsTab({ onPaymentsCountChange }: { onPaymentsCountChange?:
     }
   };
 
-  const handleExportCSV = () => {
-    // 1. Define CSV headers
-    const headers = [
-      "ID do Pagamento",
-      "Nome do Utilizador",
-      "Telemóvel do Registo",
-      "Telemóvel do Pagamento",
-      "Referência",
-      "Valor (MT)",
-      "Plano",
-      "Estado",
-      "Data"
-    ];
+  // 1. DYNAMIC DATE-RANGE FILTERING FOR METRICS
+  const getPaymentsByDateRange = (list: any[]) => {
+    if (dateRange === "ALL") return list;
+    const now = new Date();
 
-    // 2. Map payments to CSV rows
-    const rows = payments.map(p => {
-      const dateStr = new Date(p.createdAt).toLocaleString("pt-PT");
-      const valorMT = (p.amount / 100).toFixed(2);
-      const planName = p.tier === "tier3" ? "Premium" : p.tier === "tier2" ? "Standard" : "Básico";
-      const statusMap: Record<string, string> = {
-        PENDING: "Pendente",
-        CONFIRMED: "Confirmado",
-        REJECTED: "Rejeitado"
-      };
-      const estado = statusMap[p.status] || p.status;
-
-      return [
-        p.id,
-        p.user?.name || "N/A",
-        p.user?.phone || "N/A",
-        p.payerPhone || "N/A",
-        p.transactionRef || "N/A",
-        valorMT,
-        planName,
-        estado,
-        `"${dateStr}"`
-      ];
-    });
-
-    // 3. Assemble CSV string
-    const csvContent = [
-      headers.join(","),
-      ...rows.map(row => row.map(cell => {
-        const safeCell = String(cell).replace(/"/g, '""');
-        return safeCell.includes(",") || safeCell.includes("\n") ? `"${safeCell}"` : safeCell;
-      }).join(","))
-    ].join("\r\n");
-
-    // 4. Create blob with BOM to support Excel UTF-8 accents
-    const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute("download", `relatorio_pagamentos_vitana_${new Date().toISOString().split("T")[0]}.csv`);
-    link.style.visibility = "hidden";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    if (dateRange === "TODAY") {
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      return list.filter(p => new Date(p.createdAt) >= todayStart);
+    }
+    if (dateRange === "WEEK") {
+      const weekAgo = new Date();
+      weekAgo.setDate(weekAgo.getDate() - 7);
+      return list.filter(p => new Date(p.createdAt) >= weekAgo);
+    }
+    if (dateRange === "MONTH") {
+      const monthAgo = new Date();
+      monthAgo.setDate(monthAgo.getDate() - 30);
+      return list.filter(p => new Date(p.createdAt) >= monthAgo);
+    }
+    if (dateRange === "CUSTOM") {
+      const start = customStartDate ? new Date(customStartDate) : null;
+      const end = customEndDate ? new Date(customEndDate) : null;
+      if (end) {
+        end.setHours(23, 59, 59, 999);
+      }
+      return list.filter(p => {
+        const pDate = new Date(p.createdAt);
+        if (start && pDate < start) return false;
+        if (end && pDate > end) return false;
+        return true;
+      });
+    }
+    return list;
   };
 
-  const filteredPayments = payments.filter(p => 
-    p.payerPhone?.includes(search) || 
-    p.transactionRef?.toLowerCase().includes(search.toLowerCase())
-  );
+  // Base list of payments matching the chosen date range (for metrics)
+  const dateFilteredPayments = getPaymentsByDateRange(payments);
 
-  // Filter only confirmed payments for revenue metrics
-  const confirmedPayments = payments.filter(p => p.status === "CONFIRMED");
+  // Confirmed payments for revenue math within that period
+  const confirmedPayments = dateFilteredPayments.filter(p => p.status === "CONFIRMED");
 
-  // Total Revenue
+  // Metrics math (strictly matching the date range!)
   const totalRevenue = confirmedPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
-
-  // Monthly Revenue (Current calendar month)
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth();
-  const monthlyRevenue = confirmedPayments
-    .filter(p => {
-      const pDate = new Date(p.createdAt);
-      return pDate.getFullYear() === currentYear && pDate.getMonth() === currentMonth;
-    })
-    .reduce((sum, p) => sum + (p.amount || 0), 0);
-
-  // Daily Revenue (Today)
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const dailyRevenue = confirmedPayments
-    .filter(p => new Date(p.createdAt) >= todayStart)
-    .reduce((sum, p) => sum + (p.amount || 0), 0);
-
+  
   // Average Transaction Value
   const avgAmount = confirmedPayments.length > 0 ? totalRevenue / confirmedPayments.length : 0;
 
@@ -157,6 +122,81 @@ export function PaymentsTab({ onPaymentsCountChange }: { onPaymentsCountChange?:
   const t3Count = tierCounts.tier3 || 0;
   const totalCount = t1Count + t2Count + t3Count;
 
+  // 2. DYNAMIC TABLE LIST FILTERS (DATE + STATUS + SEARCH)
+  const finalFilteredList = dateFilteredPayments
+    .filter(p => {
+      if (statusFilter === "ALL") return true;
+      return p.status === statusFilter;
+    })
+    .filter(p => {
+      if (!search.trim()) return true;
+      const term = search.toLowerCase();
+      return (
+        p.payerPhone?.includes(term) ||
+        p.transactionRef?.toLowerCase().includes(term) ||
+        p.user?.name?.toLowerCase().includes(term) ||
+        p.invitation?.brideName?.toLowerCase().includes(term) ||
+        p.invitation?.groomName?.toLowerCase().includes(term)
+      );
+    });
+
+  // CSV Export Matches exactly what is currently filtered on-screen!
+  const handleExportCSV = () => {
+    const headers = [
+      "ID do Pagamento",
+      "Nome do Utilizador",
+      "Telemóvel do Registo",
+      "Telemóvel do Pagamento",
+      "Referência",
+      "Valor (MT)",
+      "Plano",
+      "Estado",
+      "Data"
+    ];
+
+    const rows = finalFilteredList.map(p => {
+      const dateStr = new Date(p.createdAt).toLocaleString("pt-PT");
+      const valorMT = (p.amount / 100).toFixed(2);
+      const planName = p.tier === "tier3" ? "Premium" : p.tier === "tier2" ? "Standard" : "Básico";
+      const statusMap: Record<string, string> = {
+        PENDING: "Pendente",
+        CONFIRMED: "Confirmado",
+        REJECTED: "Rejeitado"
+      };
+      const estado = statusMap[p.status] || p.status;
+
+      return [
+        p.id,
+        p.user?.name || "N/A",
+        p.user?.phone || "N/A",
+        p.payerPhone || "N/A",
+        p.transactionRef || "N/A",
+        valorMT,
+        planName,
+        estado,
+        `"${dateStr}"`
+      ];
+    });
+
+    const csvContent = [
+      headers.join(","),
+      ...rows.map(row => row.map(cell => {
+        const safeCell = String(cell).replace(/"/g, '""');
+        return safeCell.includes(",") || safeCell.includes("\n") ? `"${safeCell}"` : safeCell;
+      }).join(","))
+    ].join("\r\n");
+
+    const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `relatorio_pagamentos_filtrado_${new Date().toISOString().split("T")[0]}.csv`);
+    link.style.visibility = "hidden";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   if (paymentsLoading) {
     return (
       <div className="anim-up" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "30vh", gap: "1rem" }}>
@@ -167,10 +207,10 @@ export function PaymentsTab({ onPaymentsCountChange }: { onPaymentsCountChange?:
 
   return (
     <div className="anim-up">
-      {/* Payments stats */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px,1fr))", gap: "1rem", marginBottom: "2rem" }}>
+      {/* 🟢 TOP LEVEL SUMMARY & STATS BAR */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px,1fr))", gap: "1rem", marginBottom: "2rem" }}>
         {[
-          { label: "Total", value: payments.length, color: "hsl(var(--fg))" },
+          { label: "Todos", value: payments.length, color: "hsl(var(--fg))" },
           { label: "Pendentes", value: payments.filter(p => p.status === "PENDING").length, color: "hsl(45 90% 50%)" },
           { label: "Confirmados", value: payments.filter(p => p.status === "CONFIRMED").length, color: "hsl(145 60% 50%)" },
           { label: "Rejeitados", value: payments.filter(p => p.status === "REJECTED").length, color: "hsl(0 80% 60%)" },
@@ -182,17 +222,77 @@ export function PaymentsTab({ onPaymentsCountChange }: { onPaymentsCountChange?:
         ))}
       </div>
 
-      {/* Revenue & Popularity Reports Section */}
+      {/* 🟢 1. DYNAMIC DATE-RANGE FILTER PANEL */}
+      <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.5rem", marginBottom: "1.5rem" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "1rem", marginBottom: "1rem", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <Calendar size={18} color="hsl(var(--p))" />
+            <h4 style={{ fontWeight: 700, fontSize: "0.95rem", margin: 0 }}>Período do Relatório Financeiro</h4>
+          </div>
+          {dateRange !== "ALL" && (
+            <button 
+              onClick={() => { setDateRange("ALL"); setCustomStartDate(""); setCustomEndDate(""); }} 
+              style={{ background: "none", border: "none", color: "hsl(var(--p))", cursor: "pointer", fontSize: "0.8rem", fontWeight: 700 }}
+            >
+              Limpar Filtro de Data
+            </button>
+          )}
+        </div>
+        
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem", alignItems: "center" }}>
+          {[
+            { id: "ALL", label: "Tudo" },
+            { id: "TODAY", label: "Hoje (24h)" },
+            { id: "WEEK", label: "Últimos 7 dias" },
+            { id: "MONTH", label: "Últimos 30 dias" },
+            { id: "CUSTOM", label: "Personalizado 📅" },
+          ].map(opt => (
+            <button
+              key={opt.id}
+              onClick={() => setDateRange(opt.id as DateRangeType)}
+              className={`btn ${dateRange === opt.id ? "btn-primary" : "btn-ghost"}`}
+              style={{ padding: "0.4rem 0.8rem", fontSize: "0.82rem", borderRadius: "999px", color: dateRange === opt.id ? "white" : undefined }}
+            >
+              {opt.label}
+            </button>
+          ))}
+
+          {dateRange === "CUSTOM" && (
+            <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", marginLeft: "0.5rem", flexWrap: "wrap" }}>
+              <input 
+                type="date" 
+                className="input" 
+                value={customStartDate} 
+                onChange={e => setCustomStartDate(e.target.value)} 
+                style={{ padding: "0.3rem 0.6rem", fontSize: "0.82rem", width: 130, borderRadius: "8px" }} 
+              />
+              <span style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>até</span>
+              <input 
+                type="date" 
+                className="input" 
+                value={customEndDate} 
+                onChange={e => setCustomEndDate(e.target.value)} 
+                style={{ padding: "0.3rem 0.6rem", fontSize: "0.82rem", width: 130, borderRadius: "8px" }} 
+              />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* 🟢 FINANCIAL & POPULARITY METRICS SECTION */}
       <div style={{ background: "linear-gradient(135deg, hsl(var(--card)), hsl(var(--bg)))", border: "1px solid hsl(var(--border))", borderRadius: "1.75rem", padding: "1.75rem", marginBottom: "2rem", boxShadow: "0 10px 30px -10px rgba(0,0,0,0.04)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem", flexWrap: "wrap", gap: "1rem" }}>
-          <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", fontWeight: 700, margin: 0 }}>📊 Relatório Financeiro & Métricas de Plano</h3>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <BarChart2 size={18} color="hsl(var(--p))" />
+            <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", fontWeight: 700, margin: 0 }}>📊 Relatório Financeiro Filtrado</h3>
+          </div>
           <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
             <button
               onClick={handleExportCSV}
               className="btn btn-ghost hover-scale"
               style={{ fontSize: "0.8rem", padding: "0.4rem 1rem", borderRadius: "999px", background: "hsl(var(--card2))", color: "hsl(var(--fg))", border: "1px solid hsl(var(--border))", display: "flex", alignItems: "center", gap: "0.5rem" }}
             >
-              <Download size={14} /> Exportar CSV
+              <Download size={14} /> Exportar CSV Filtrado
             </button>
             <span style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", background: "hsl(var(--card2))", padding: "0.4rem 1rem", borderRadius: "999px", fontWeight: 600, border: "1px solid hsl(var(--border))" }}>Moeda: MZN (Metical)</span>
           </div>
@@ -201,10 +301,9 @@ export function PaymentsTab({ onPaymentsCountChange }: { onPaymentsCountChange?:
         {/* Metric Cards Grid */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "1.25rem", marginBottom: "1.75rem" }}>
           {[
-            { label: "Receita Hoje", value: (dailyRevenue / 100).toLocaleString("pt-PT") + " MT", desc: "Arrecadação nas últimas 24h", color: "hsl(145 60% 50%)" },
-            { label: "Este Mês", value: (monthlyRevenue / 100).toLocaleString("pt-PT") + " MT", desc: `Mês de ${now.toLocaleDateString("pt-PT", { month: "long" })}`, color: "hsl(var(--p))" },
-            { label: "Receita Total", value: (totalRevenue / 100).toLocaleString("pt-PT") + " MT", desc: "Soma de todos confirmados", color: "hsl(280 80% 50%)" },
-            { label: "Média por Convite", value: (avgAmount / 100).toLocaleString("pt-PT", { maximumFractionDigits: 0 }) + " MT", desc: "Valor médio da transacção", color: "hsl(200 80% 50%)" },
+            { label: "Receita Confirmada", value: (totalRevenue / 100).toLocaleString("pt-PT") + " MT", desc: "No período selecionado", color: "hsl(145 60% 50%)" },
+            { label: "Média Transação", value: (avgAmount / 100).toLocaleString("pt-PT", { maximumFractionDigits: 0 }) + " MT", desc: "Valor médio da transacção", color: "hsl(200 80% 50%)" },
+            { label: "Transações Efetuadas", value: confirmedPayments.length, desc: "Vendas confirmadas", color: "hsl(var(--p))" },
           ].map((m, i) => (
             <div key={i} style={{ background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", borderRadius: "1.25rem", padding: "1.25rem", display: "flex", flexDirection: "column", gap: "0.35rem" }}>
               <div style={{ fontSize: "0.82rem", color: "hsl(var(--fg2))", fontWeight: 600 }}>{m.label}</div>
@@ -247,7 +346,7 @@ export function PaymentsTab({ onPaymentsCountChange }: { onPaymentsCountChange?:
                 </div>
               </div>
             ) : (
-              <div style={{ fontSize: "0.82rem", color: "hsl(var(--fg2))", fontStyle: "italic", padding: "1rem 0" }}>Aguardando pagamentos confirmados.</div>
+              <div style={{ fontSize: "0.82rem", color: "hsl(var(--fg2))", fontStyle: "italic", padding: "1rem 0" }}>Nenhum pagamento confirmado neste período.</div>
             )}
           </div>
 
@@ -282,30 +381,74 @@ export function PaymentsTab({ onPaymentsCountChange }: { onPaymentsCountChange?:
                 </div>
               </div>
             ) : (
-              <div style={{ fontSize: "0.82rem", color: "hsl(var(--fg2))", fontStyle: "italic", padding: "1rem 0" }}>Aguardando pagamentos confirmados.</div>
+              <div style={{ fontSize: "0.82rem", color: "hsl(var(--fg2))", fontStyle: "italic", padding: "1rem 0" }}>Nenhum pagamento confirmado neste período.</div>
             )}
           </div>
         </div>
       </div>
 
-      {/* Search Bar */}
-      <div style={{ display: "flex", marginBottom: "1.5rem" }}>
-        <div className="search-input-wrapper" style={{ position: "relative", flex: 1, maxWidth: 650 }}>
-          <svg style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", color: "hsl(var(--fg2))" }} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-          <input
-            type="text" placeholder="Procurar pagamentos por MSISDN ou Referência..."
-            value={search} onChange={e => setSearch(e.target.value)}
-            style={{ width: "100%", padding: "0.75rem 1rem 0.75rem 2.75rem", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "999px", color: "hsl(var(--fg))", fontFamily: "var(--font)", fontSize: "0.95rem", outline: "none" }}
-          />
+      {/* 🟢 2. QUICK STATUS-FILTER TABS & SEARCH BAR */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem", marginBottom: "1.5rem" }}>
+        
+        {/* Status Pill Selectors */}
+        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center", borderBottom: "1px solid hsl(var(--border))", paddingBottom: "0.75rem" }}>
+          {[
+            { id: "ALL", label: "Todos", count: dateFilteredPayments.length },
+            { id: "PENDING", label: "Pendentes ⏳", count: dateFilteredPayments.filter(p => p.status === "PENDING").length, color: "hsl(45 90% 50%)" },
+            { id: "CONFIRMED", label: "Confirmados ✅", count: dateFilteredPayments.filter(p => p.status === "CONFIRMED").length, color: "hsl(145 60% 50%)" },
+            { id: "REJECTED", label: "Rejeitados ❌", count: dateFilteredPayments.filter(p => p.status === "REJECTED").length, color: "hsl(0 80% 60%)" },
+          ].map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setStatusFilter(tab.id as StatusFilterType)}
+              className={`btn ${statusFilter === tab.id ? "btn-primary" : "btn-ghost"}`}
+              style={{
+                fontSize: "0.85rem",
+                padding: "0.45rem 1rem",
+                borderRadius: "999px",
+                display: "flex",
+                alignItems: "center",
+                gap: "0.4rem",
+                color: statusFilter === tab.id ? "white" : tab.color || undefined
+              }}
+            >
+              <span>{tab.label}</span>
+              <span style={{
+                background: statusFilter === tab.id ? "rgba(255,255,255,0.25)" : "hsl(var(--border))",
+                color: statusFilter === tab.id ? "white" : "hsl(var(--fg))",
+                borderRadius: "999px",
+                padding: "0.05rem 0.4rem",
+                fontSize: "0.72rem",
+                fontWeight: 800
+              }}>
+                {tab.count}
+              </span>
+            </button>
+          ))}
         </div>
+
+        {/* Search Input */}
+        <div style={{ display: "flex" }}>
+          <div className="search-input-wrapper" style={{ position: "relative", flex: 1, maxWidth: 650 }}>
+            <svg style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", color: "hsl(var(--fg2))" }} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input
+              type="text" placeholder="Procurar por noivos, titular, MSISDN ou Referência..."
+              value={search} onChange={e => setSearch(e.target.value)}
+              style={{ width: "100%", padding: "0.75rem 1rem 0.75rem 2.75rem", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "999px", color: "hsl(var(--fg))", fontFamily: "var(--font)", fontSize: "0.95rem", outline: "none" }}
+            />
+          </div>
+        </div>
+
       </div>
 
-      {/* Payments list */}
-      {filteredPayments.length === 0 ? (
-        <div style={{ textAlign: "center", padding: "3rem", color: "hsl(var(--fg2))" }}>Sem pagamentos encontrados.</div>
+      {/* 🟢 PAYMENTS LISTING */}
+      {finalFilteredList.length === 0 ? (
+        <div style={{ textAlign: "center", padding: "3rem", color: "hsl(var(--fg2))", fontStyle: "italic", background: "hsl(var(--card))", borderRadius: "1.5rem", border: "1px solid hsl(var(--border))" }}>
+          Nenhum pagamento corresponde aos filtros ativos.
+        </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-          {filteredPayments.map(p => (
+          {finalFilteredList.map(p => (
             <div key={p.id} style={{ background: "hsl(var(--card))", border: `1px solid ${p.status === "PENDING" ? "hsl(45 90% 55%/0.4)" : p.status === "CONFIRMED" ? "hsl(145 60% 50%/0.3)" : "hsl(0 80% 60%/0.3)"}`, borderRadius: "1.5rem", padding: "1.5rem" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "1rem", flexWrap: "wrap" }}>
                 <div style={{ flex: 1 }}>

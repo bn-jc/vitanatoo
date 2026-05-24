@@ -177,3 +177,13 @@ model PlatformConfig {
   key   String @unique
   value String
 }
+
+model ConfigAuditLog {
+  id        String   @id @default(cuid())
+  userPhone String
+  userName  String
+  key       String
+  oldValue  String?
+  newValue  String
+  createdAt DateTime @default(now())
+}
