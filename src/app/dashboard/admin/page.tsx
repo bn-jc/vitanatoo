@@ -86,7 +86,7 @@ export default function AdminDashboard() {
     setStats(prev => prev ? { ...prev, totalUsers: count } : null);
   };
 
-  if (!loading && (!currentUser || currentUser.role !== "ADMIN")) {
+  if (!loading && (!currentUser || (currentUser.role !== "ADMIN" && currentUser.role !== "ACCOUNTING"))) {
     return null; // Will redirect in useEffect
   }
 
