@@ -2,19 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { sanitizeObject } from "@/lib/sanitize";
-
-const DEFAULT_CONFIG: Record<string, string> = {
-  mpesa_number: "",
-  emola_number: "",
-  mkesh_number: "",
-  mpesa_name: "Vitana RSVP",
-  price_tier1: "50000",  // 500 MZN
-  price_tier2: "90000",  // 900 MZN
-  price_tier3: "150000", // 1500 MZN
-  tier1_max_guests: "100",
-  tier2_max_guests: "250",
-  grace_period_hours: "24",
-};
+import { DEFAULT_CONFIG } from "@/lib/config-defaults";
 
 // GET /api/admin/config — return full config (admin/accounting) or payment-relevant subset (public)
 export async function GET(req: NextRequest) {
