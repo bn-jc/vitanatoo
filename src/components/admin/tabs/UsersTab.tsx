@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Search, Plus, Trash2, UserPlus, ChevronDown, ChevronUp, ShieldCheck, Loader2 } from "lucide-react";
+import { Search, Plus, Trash2, UserPlus, ChevronDown, ChevronUp, ShieldCheck, Loader2, CreditCard } from "lucide-react";
 
 interface UserWithCount {
   id: string;
@@ -22,7 +22,7 @@ export function UsersTab({ onTotalUsersChange }: { onTotalUsersChange?: (count: 
   const [showAddAdminModal, setShowAddAdminModal] = useState(false);
   const [addAdminLoading, setAddAdminLoading] = useState(false);
   const [addAdminError, setAddAdminError] = useState<string | null>(null);
-  const [addAdminForm, setAddAdminForm] = useState({ name: "", phone: "", password: "" });
+  const [addAdminForm, setAddAdminForm] = useState({ name: "", phone: "", password: "", role: "ADMIN" });
 
   useEffect(() => {
     loadUsers();
@@ -86,7 +86,7 @@ export function UsersTab({ onTotalUsersChange }: { onTotalUsersChange?: (count: 
 
       if (res.ok) {
         setShowAddAdminModal(false);
-        setAddAdminForm({ name: "", phone: "", password: "" });
+        setAddAdminForm({ name: "", phone: "", password: "", role: "ADMIN" });
         loadUsers();
       } else {
         const data = await res.json();
@@ -130,7 +130,7 @@ export function UsersTab({ onTotalUsersChange }: { onTotalUsersChange?: (count: 
             className="btn btn-primary hover-scale add-admin-btn"
             style={{ borderRadius: "999px", padding: "0 1.5rem", gap: "0.5rem" }}
           >
-            <UserPlus size={16} /> <span className="hide-mobile">Novo Admin</span>
+            <UserPlus size={16} /> <span className="hide-mobile">Novo Utilizador</span>
           </button>
         </div>
       </div>
@@ -145,7 +145,7 @@ export function UsersTab({ onTotalUsersChange }: { onTotalUsersChange?: (count: 
           filteredUsers.map(u => (
             <div key={u.id} className="user-row" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", overflow: "hidden" }}>
               <div style={{ display: "flex", alignItems: "center", padding: "1.25rem 1.5rem", cursor: "pointer" }} onClick={() => toggleUserExpanded(u.id)}>
-                <div style={{ width: "3rem", height: "3rem", borderRadius: "50%", background: u.role === "ADMIN" ? "hsl(280 80% 50%/0.1)" : "hsl(var(--p)/0.1)", color: u.role === "ADMIN" ? "hsl(280 80% 50%)" : "hsl(var(--p))", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.2rem", fontWeight: 700, marginRight: "1.25rem", flexShrink: 0 }}>
+                <div style={{ width: "3rem", height: "3rem", borderRadius: "50%", background: u.role === "ADMIN" ? "hsl(280 80% 50%/0.1)" : u.role === "ACCOUNTING" ? "hsl(200 80% 50%/0.1)" : "hsl(var(--p)/0.1)", color: u.role === "ADMIN" ? "hsl(280 80% 50%)" : u.role === "ACCOUNTING" ? "hsl(200 80% 50%)" : "hsl(var(--p))", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.2rem", fontWeight: 700, marginRight: "1.25rem", flexShrink: 0 }}>
                   {u.name.charAt(0).toUpperCase()}
                 </div>
                 
@@ -155,6 +155,11 @@ export function UsersTab({ onTotalUsersChange }: { onTotalUsersChange?: (count: 
                     {u.role === "ADMIN" && (
                       <span style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem", fontSize: "0.65rem", fontWeight: 800, background: "hsl(280 80% 50%/0.1)", color: "hsl(280 80% 50%)", padding: "0.2rem 0.5rem", borderRadius: "999px" }}>
                         <ShieldCheck size={12} /> ADMIN
+                      </span>
+                    )}
+                    {u.role === "ACCOUNTING" && (
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem", fontSize: "0.65rem", fontWeight: 800, background: "hsl(200 80% 50%/0.1)", color: "hsl(200 80% 50%)", padding: "0.2rem 0.5rem", borderRadius: "999px" }}>
+                        <CreditCard size={12} /> CONTABILISTA
                       </span>
                     )}
                   </div>
@@ -245,9 +250,9 @@ export function UsersTab({ onTotalUsersChange }: { onTotalUsersChange?: (count: 
       {showAddAdminModal && (
         <div style={{ position: "fixed", inset: 0, zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}>
           <div className="glass modal-container" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 450, width: "100%" }}>
-            <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", fontWeight: 700, marginBottom: "0.5rem" }}>Novo Administrador</h3>
+            <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", fontWeight: 700, marginBottom: "0.5rem" }}>Novo Utilizador Administrativo</h3>
             <p style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem", marginBottom: "1.5rem" }}>
-              Registe um novo administrador com privilégios de acesso total à plataforma.
+              Registe um novo utilizador com privilégios de acesso administrativo à plataforma.
             </p>
 
             {addAdminError && (
@@ -281,12 +286,25 @@ export function UsersTab({ onTotalUsersChange }: { onTotalUsersChange?: (count: 
                 />
               </div>
 
+              <div className="field">
+                <label className="label">Função / Privilégios</label>
+                <select
+                  className="input"
+                  value={addAdminForm.role}
+                  onChange={e => setAddAdminForm(p => ({ ...p, role: e.target.value }))}
+                  style={{ width: "100%", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", color: "hsl(var(--fg))", padding: "0.75rem", borderRadius: "0.75rem", fontFamily: "var(--font)", outline: "none" }}
+                >
+                  <option value="ADMIN">Administrador (ADMIN - Acesso Total)</option>
+                  <option value="ACCOUNTING">Contabilista (ACCOUNTING - Pagamentos)</option>
+                </select>
+              </div>
+
               <div style={{ display: "flex", gap: "1rem", marginTop: "1rem" }}>
                 <button type="button" onClick={() => setShowAddAdminModal(false)} className="btn btn-ghost" style={{ flex: 1 }} disabled={addAdminLoading}>
                   Cancelar
                 </button>
                 <button type="submit" className="btn btn-primary" style={{ flex: 1, color: "white" }} disabled={addAdminLoading}>
-                  {addAdminLoading ? <Loader2 className="spin" size={18} /> : "Criar Admin"}
+                  {addAdminLoading ? <Loader2 className="spin" size={18} /> : "Criar Utilizador"}
                 </button>
               </div>
             </form>

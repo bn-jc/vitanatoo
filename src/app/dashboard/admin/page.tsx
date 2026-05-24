@@ -43,12 +43,16 @@ export default function AdminDashboard() {
         if (!profileRes.ok) throw new Error("Not logged in");
         const profileData = await profileRes.json();
         
-        if (profileData.user.role !== "ADMIN") {
+        if (profileData.user.role !== "ADMIN" && profileData.user.role !== "ACCOUNTING") {
           router.push("/dashboard");
           return;
         }
         
         setCurrentUser(profileData.user);
+
+        if (profileData.user.role === "ACCOUNTING") {
+          setActiveTab("payments");
+        }
 
         // 2. Load global stats
         const res = await fetch("/api/admin/users");
@@ -138,7 +142,7 @@ export default function AdminDashboard() {
             {/* Stats Overview */}
             {stats && (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1.25rem", marginBottom: "2.5rem" }}>
-                <div onClick={() => setActiveTab("users")} className="stat-card" style={{ cursor: "pointer", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem", transition: "transform 0.2s" }} onMouseEnter={e => e.currentTarget.style.transform = "scale(1.02)"} onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>
+                <div onClick={currentUser?.role === "ADMIN" ? () => setActiveTab("users") : undefined} className="stat-card" style={{ cursor: currentUser?.role === "ADMIN" ? "pointer" : "default", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem", transition: "transform 0.2s" }} onMouseEnter={e => currentUser?.role === "ADMIN" ? e.currentTarget.style.transform = "scale(1.02)" : undefined} onMouseLeave={e => currentUser?.role === "ADMIN" ? e.currentTarget.style.transform = "scale(1)" : undefined}>
                   <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(var(--p)/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(var(--p))" }}>
                     <Users size={24} />
                   </div>
@@ -148,7 +152,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                <div onClick={() => setActiveTab("users")} className="stat-card" style={{ cursor: "pointer", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem", transition: "transform 0.2s" }} onMouseEnter={e => e.currentTarget.style.transform = "scale(1.02)"} onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>
+                <div onClick={currentUser?.role === "ADMIN" ? () => setActiveTab("users") : undefined} className="stat-card" style={{ cursor: currentUser?.role === "ADMIN" ? "pointer" : "default", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem", transition: "transform 0.2s" }} onMouseEnter={e => currentUser?.role === "ADMIN" ? e.currentTarget.style.transform = "scale(1.02)" : undefined} onMouseLeave={e => currentUser?.role === "ADMIN" ? e.currentTarget.style.transform = "scale(1)" : undefined}>
                   <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(145 60% 50%/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(145 60% 50%)" }}>
                     <Calendar size={24} />
                   </div>
@@ -158,7 +162,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                <div onClick={() => setActiveTab("guests")} className="stat-card" style={{ cursor: "pointer", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem", transition: "transform 0.2s" }} onMouseEnter={e => e.currentTarget.style.transform = "scale(1.02)"} onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>
+                <div onClick={currentUser?.role === "ADMIN" ? () => setActiveTab("guests") : undefined} className="stat-card" style={{ cursor: currentUser?.role === "ADMIN" ? "pointer" : "default", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem", transition: "transform 0.2s" }} onMouseEnter={e => currentUser?.role === "ADMIN" ? e.currentTarget.style.transform = "scale(1.02)" : undefined} onMouseLeave={e => currentUser?.role === "ADMIN" ? e.currentTarget.style.transform = "scale(1)" : undefined}>
                   <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(280 80% 50%/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(280 80% 50%)" }}>
                     <Heart size={24} />
                   </div>
@@ -168,7 +172,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                <div onClick={() => setActiveTab("guests")} className="stat-card" style={{ cursor: "pointer", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem", transition: "transform 0.2s" }} onMouseEnter={e => e.currentTarget.style.transform = "scale(1.02)"} onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>
+                <div onClick={currentUser?.role === "ADMIN" ? () => setActiveTab("guests") : undefined} className="stat-card" style={{ cursor: currentUser?.role === "ADMIN" ? "pointer" : "default", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem", transition: "transform 0.2s" }} onMouseEnter={e => currentUser?.role === "ADMIN" ? e.currentTarget.style.transform = "scale(1.02)" : undefined} onMouseLeave={e => currentUser?.role === "ADMIN" ? e.currentTarget.style.transform = "scale(1)" : undefined}>
                   <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(200 80% 50%/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(200 80% 50%)" }}>
                     <CheckCircle size={24} />
                   </div>
@@ -182,15 +186,19 @@ export default function AdminDashboard() {
 
             {/* Tab Selector */}
             <div className="tab-selector" style={{ display: "flex", gap: "0.75rem", borderBottom: "1px solid hsl(var(--border))", paddingBottom: "1rem", marginBottom: "2rem", marginTop: "2rem", flexWrap: "wrap" }}>
-              <button onClick={() => setActiveTab("users")} className={`btn ${activeTab === "users" ? "btn-primary" : "btn-ghost"}`} style={{ color: activeTab === "users" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <Users size={16} /> Utilizadores
-              </button>
-              <button onClick={() => setActiveTab("r2")} className={`btn ${activeTab === "r2" ? "btn-primary" : "btn-ghost"}`} style={{ color: activeTab === "r2" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <ShieldAlert size={16} /> Auditoria R2
-              </button>
-              <button onClick={() => setActiveTab("templates")} className={`btn ${activeTab === "templates" ? "btn-primary" : "btn-ghost"}`} style={{ color: activeTab === "templates" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <Palette size={16} /> Templates
-              </button>
+              {currentUser?.role === "ADMIN" && (
+                <>
+                  <button onClick={() => setActiveTab("users")} className={`btn ${activeTab === "users" ? "btn-primary" : "btn-ghost"}`} style={{ color: activeTab === "users" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                    <Users size={16} /> Utilizadores
+                  </button>
+                  <button onClick={() => setActiveTab("r2")} className={`btn ${activeTab === "r2" ? "btn-primary" : "btn-ghost"}`} style={{ color: activeTab === "r2" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                    <ShieldAlert size={16} /> Auditoria R2
+                  </button>
+                  <button onClick={() => setActiveTab("templates")} className={`btn ${activeTab === "templates" ? "btn-primary" : "btn-ghost"}`} style={{ color: activeTab === "templates" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                    <Palette size={16} /> Templates
+                  </button>
+                </>
+              )}
               <button onClick={() => setActiveTab("payments")} className={`btn ${activeTab === "payments" ? "btn-primary" : "btn-ghost"}`} style={{ color: activeTab === "payments" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}>
                 <CreditCard size={16} /> Pagamentos
                 {stats && stats.pendingPaymentsCount > 0 && (
@@ -199,18 +207,20 @@ export default function AdminDashboard() {
                   </span>
                 )}
               </button>
-              <button onClick={() => setActiveTab("config")} className={`btn ${activeTab === "config" ? "btn-primary" : "btn-ghost"}`} style={{ color: activeTab === "config" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <Settings size={16} /> Configurações
-              </button>
+              {currentUser?.role === "ADMIN" && (
+                <button onClick={() => setActiveTab("config")} className={`btn ${activeTab === "config" ? "btn-primary" : "btn-ghost"}`} style={{ color: activeTab === "config" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  <Settings size={16} /> Configurações
+                </button>
+              )}
             </div>
 
             {/* Tab Content Rendering */}
-            {activeTab === "users" && <UsersTab onTotalUsersChange={updateTotalUsers} />}
-            {activeTab === "guests" && <GuestsTab />}
-            {activeTab === "r2" && <R2AuditTab />}
-            {activeTab === "templates" && <TemplatesTab />}
+            {activeTab === "users" && currentUser?.role === "ADMIN" && <UsersTab onTotalUsersChange={updateTotalUsers} />}
+            {activeTab === "guests" && currentUser?.role === "ADMIN" && <GuestsTab />}
+            {activeTab === "r2" && currentUser?.role === "ADMIN" && <R2AuditTab />}
+            {activeTab === "templates" && currentUser?.role === "ADMIN" && <TemplatesTab />}
             {activeTab === "payments" && <PaymentsTab onPaymentsCountChange={updatePaymentsCount} />}
-            {activeTab === "config" && <ConfigTab />}
+            {activeTab === "config" && currentUser?.role === "ADMIN" && <ConfigTab />}
 
           </>
         )}

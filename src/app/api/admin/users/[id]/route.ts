@@ -17,7 +17,7 @@ export async function PATCH(
   try {
     const { role } = await req.json();
 
-    if (role !== "USER" && role !== "ADMIN") {
+    if (role !== "USER" && role !== "ADMIN" && role !== "ACCOUNTING") {
       return NextResponse.json({ error: "Função inválida" }, { status: 400 });
     }
 

@@ -24,7 +24,7 @@ function LoginForm() {
         const res = await authenticate(form.phone, form.password);
         console.log("Auth login result:", res);
         if (res && res.user) {
-          if (res.user.role === "ADMIN") {
+          if (res.user.role === "ADMIN" || res.user.role === "ACCOUNTING") {
             router.push("/dashboard/admin");
           } else {
             router.push("/dashboard");

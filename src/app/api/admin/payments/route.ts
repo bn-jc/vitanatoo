@@ -5,7 +5,7 @@ import { getSession } from "@/lib/auth";
 // GET /api/admin/payments — list all payments
 export async function GET() {
   const session = await getSession();
-  if (!session || session.user.role !== "ADMIN") {
+  if (!session || (session.user.role !== "ADMIN" && session.user.role !== "ACCOUNTING")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

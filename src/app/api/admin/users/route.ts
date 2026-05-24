@@ -8,7 +8,7 @@ import { r2, R2_BUCKET, getR2Key, deleteInvitationAssets } from "@/lib/r2";
 
 export async function GET() {
   const session = await getSession();
-  if (!session || session.user.role !== "ADMIN") {
+  if (!session || (session.user.role !== "ADMIN" && session.user.role !== "ACCOUNTING")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -40,107 +40,116 @@ export async function GET() {
       }
     }
 
-    // 2. Fetch all files from R2 to map sizes
+    // 2. Fetch all files from R2 to map sizes (skip if not ADMIN)
     const r2FilesMap = new Map<string, number>();
-    try {
-      const listCommand = new ListObjectsV2Command({ Bucket: R2_BUCKET });
-      const listRes = await r2.send(listCommand);
-      if (listRes.Contents) {
-        for (const item of listRes.Contents) {
-          if (item.Key && item.Size !== undefined) {
-            r2FilesMap.set(item.Key, item.Size);
+    if (session.user.role === "ADMIN") {
+      try {
+        const listCommand = new ListObjectsV2Command({ Bucket: R2_BUCKET });
+        const listRes = await r2.send(listCommand);
+        if (listRes.Contents) {
+          for (const item of listRes.Contents) {
+            if (item.Key && item.Size !== undefined) {
+              r2FilesMap.set(item.Key, item.Size);
+            }
           }
         }
+      } catch (e) {
+        console.error("Failed to list R2 files for admin space calculation:", e);
       }
-    } catch (e) {
-      console.error("Failed to list R2 files for admin space calculation:", e);
     }
 
-    // 3. Fetch all users with their invitations (with media fields)
-    const dbUsers = await prisma.user.findMany({
-      orderBy: { createdAt: "desc" },
-      include: {
-        invitations: {
-          select: {
-            brideImage: true,
-            groomImage: true,
-            heroImage: true,
-            splashImage: true,
-            coupleVideoUrl: true,
-            storyImage: true,
-            musicUrl: true,
-            galleryImages: true
+    // 3. Fetch all users with their invitations (with media fields) — ADMIN only
+    let users: any[] = [];
+    let totalSpaceUsed = 0;
+
+    if (session.user.role === "ADMIN") {
+      const dbUsers = await prisma.user.findMany({
+        orderBy: { createdAt: "desc" },
+        include: {
+          invitations: {
+            select: {
+              brideImage: true,
+              groomImage: true,
+              heroImage: true,
+              splashImage: true,
+              coupleVideoUrl: true,
+              storyImage: true,
+              musicUrl: true,
+              galleryImages: true
+            }
+          },
+          _count: {
+            select: { invitations: true }
           }
-        },
-        _count: {
-          select: { invitations: true }
         }
-      }
-    });
+      });
 
-    // 4. Calculate exactly what user is using what space
-    const users = dbUsers.map(user => {
-      let spaceUsed = 0;
+      // 4. Calculate exactly what user is using what space
+      users = dbUsers.map(user => {
+        let spaceUsed = 0;
 
-      for (const invite of user.invitations) {
-        const keysToSum = new Set<string>();
+        for (const invite of user.invitations) {
+          const keysToSum = new Set<string>();
 
-        const bKey = getR2Key(invite.brideImage);
-        if (bKey) keysToSum.add(bKey);
+          const bKey = getR2Key(invite.brideImage);
+          if (bKey) keysToSum.add(bKey);
 
-        const gKey = getR2Key(invite.groomImage);
-        if (gKey) keysToSum.add(gKey);
+          const gKey = getR2Key(invite.groomImage);
+          if (gKey) keysToSum.add(gKey);
 
-        const hKey = getR2Key(invite.heroImage);
-        if (hKey) keysToSum.add(hKey);
+          const hKey = getR2Key(invite.heroImage);
+          if (hKey) keysToSum.add(hKey);
 
-        const sKey = getR2Key(invite.splashImage);
-        if (sKey) keysToSum.add(sKey);
+          const sKey = getR2Key(invite.splashImage);
+          if (sKey) keysToSum.add(sKey);
 
-        const cvKey = getR2Key(invite.coupleVideoUrl);
-        if (cvKey) keysToSum.add(cvKey);
+          const cvKey = getR2Key(invite.coupleVideoUrl);
+          if (cvKey) keysToSum.add(cvKey);
 
-        const stKey = getR2Key(invite.storyImage);
-        if (stKey) keysToSum.add(stKey);
+          const stKey = getR2Key(invite.storyImage);
+          if (stKey) keysToSum.add(stKey);
 
-        const mKey = getR2Key(invite.musicUrl);
-        if (mKey) keysToSum.add(mKey);
+          const mKey = getR2Key(invite.musicUrl);
+          if (mKey) keysToSum.add(mKey);
 
-        // Parse gallery images
-        const parseImages = (field: any): string[] => {
-          if (!field) return [];
-          if (Array.isArray(field)) return field;
-          try {
-            const parsed = JSON.parse(field);
-            return Array.isArray(parsed) ? parsed : [];
-          } catch {
-            return [];
+          // Parse gallery images
+          const parseImages = (field: any): string[] => {
+            if (!field) return [];
+            if (Array.isArray(field)) return field;
+            try {
+              const parsed = JSON.parse(field);
+              return Array.isArray(parsed) ? parsed : [];
+            } catch {
+              return [];
+            }
+          };
+
+          const galleryImages = parseImages(invite.galleryImages);
+          for (const img of galleryImages) {
+            const k = getR2Key(img);
+            if (k) keysToSum.add(k);
           }
+
+          // Sum R2 sizes
+          for (const key of keysToSum) {
+            const size = r2FilesMap.get(key) || 0;
+            spaceUsed += size;
+          }
+        }
+
+        return {
+          id: user.id,
+          phone: user.phone,
+          name: user.name,
+          role: user.role,
+          createdAt: user.createdAt,
+          _count: user._count,
+          spaceUsed
         };
+      });
 
-        const galleryImages = parseImages(invite.galleryImages);
-        for (const img of galleryImages) {
-          const k = getR2Key(img);
-          if (k) keysToSum.add(k);
-        }
-
-        // Sum R2 sizes
-        for (const key of keysToSum) {
-          const size = r2FilesMap.get(key) || 0;
-          spaceUsed += size;
-        }
-      }
-
-      return {
-        id: user.id,
-        phone: user.phone,
-        name: user.name,
-        role: user.role,
-        createdAt: user.createdAt,
-        _count: user._count,
-        spaceUsed
-      };
-    });
+      totalSpaceUsed = users.reduce((sum, u) => sum + (u.spaceUsed || 0), 0);
+    }
 
     // Global platform metrics
     const totalUsers = await prisma.user.count();
@@ -153,8 +162,6 @@ export async function GET() {
     const pendingPaymentsCount = await prisma.payment.count({
       where: { status: "PENDING" }
     });
-
-    const totalSpaceUsed = users.reduce((sum, u) => sum + (u.spaceUsed || 0), 0);
 
     return NextResponse.json({
       users,
@@ -180,11 +187,13 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { name, phone, password } = await req.json();
+    const { name, phone, password, role } = await req.json();
 
     if (!name || !phone || !password) {
       return NextResponse.json({ error: "Todos os campos são obrigatórios" }, { status: 400 });
     }
+
+    const targetRole = role === "ACCOUNTING" ? "ACCOUNTING" : "ADMIN";
 
     // Sanitize input
     const cleanName = sanitizeString(name);
@@ -215,7 +224,7 @@ export async function POST(req: Request) {
         phone: cleanPhone,
         name: cleanName,
         password: hashedPassword,
-        role: "ADMIN"
+        role: targetRole
       },
       select: {
         id: true,

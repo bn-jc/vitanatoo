@@ -36,8 +36,8 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
     );
   }
 
-  // Check authorization: User must be ADMIN or the owner of the invitation
-  if (session.user.role !== "ADMIN" && payment.invitation.userId !== session.user.id) {
+  // Check authorization: User must be ADMIN, ACCOUNTING, or the owner of the invitation
+  if (session.user.role !== "ADMIN" && session.user.role !== "ACCOUNTING" && payment.invitation.userId !== session.user.id) {
     redirect("/dashboard");
   }
 
@@ -58,7 +58,7 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
           .no-print { display: none !important; }
           .receipt-container { box-shadow: none !important; border: none !important; padding: 0 !important; width: 100% !important; max-width: none !important; }
         }
-        @media (max-width: 640px) {
+        @media screen and (max-width: 640px) {
           .receipt-outer {
             padding: 1rem !important;
           }

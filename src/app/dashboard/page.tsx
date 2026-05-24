@@ -44,7 +44,7 @@ export default function DashboardHome() {
         router.push("/login");
         return;
       }
-      if (user.role === "ADMIN") {
+      if (user.role === "ADMIN" || user.role === "ACCOUNTING") {
         router.push("/dashboard/admin");
         return;
       }
