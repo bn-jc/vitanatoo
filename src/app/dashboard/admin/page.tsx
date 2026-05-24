@@ -94,7 +94,7 @@ export default function AdminDashboard() {
     <div className="dash-container">
       {/* Sidebar / Header */}
       <header className="dash-header glass" style={{ borderBottom: "1px solid hsl(var(--border))", padding: "1rem 2rem", position: "sticky", top: 0, zIndex: 100 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", maxWidth: 1200, margin: "0 auto" }}>
+        <div className="admin-header-container">
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", cursor: "pointer" }} onClick={() => router.push("/dashboard")}>
             <div className="brand-icon" style={{ width: "2.25rem", height: "2.25rem" }}>
               <Heart fill="white" color="white" size={14} />
@@ -141,7 +141,7 @@ export default function AdminDashboard() {
 
             {/* Stats Overview */}
             {stats && (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1.25rem", marginBottom: "2.5rem" }}>
+              <div className="admin-stats-grid">
                 <div onClick={currentUser?.role === "ADMIN" ? () => setActiveTab("users") : undefined} className="stat-card" style={{ cursor: currentUser?.role === "ADMIN" ? "pointer" : "default", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem", transition: "transform 0.2s" }} onMouseEnter={e => currentUser?.role === "ADMIN" ? e.currentTarget.style.transform = "scale(1.02)" : undefined} onMouseLeave={e => currentUser?.role === "ADMIN" ? e.currentTarget.style.transform = "scale(1)" : undefined}>
                   <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(var(--p)/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(var(--p))" }}>
                     <Users size={24} />
@@ -185,7 +185,7 @@ export default function AdminDashboard() {
             )}
 
             {/* Tab Selector */}
-            <div className="tab-selector" style={{ display: "flex", gap: "0.75rem", borderBottom: "1px solid hsl(var(--border))", paddingBottom: "1rem", marginBottom: "2rem", marginTop: "2rem", flexWrap: "wrap" }}>
+            <div className="tab-selector admin-tabs-scroll">
               {currentUser?.role === "ADMIN" && (
                 <>
                   <button onClick={() => setActiveTab("users")} className={`btn ${activeTab === "users" ? "btn-primary" : "btn-ghost"}`} style={{ color: activeTab === "users" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}>
