@@ -50,13 +50,43 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
   const supportMsisdn = configMap.support_msisdn || "";
 
   return (
-    <div style={{ minHeight: "100vh", background: "white", color: "black", padding: "2rem", display: "flex", justifyContent: "center", alignItems: "flex-start" }}>
-      {/* Print Styles */}
+    <div className="receipt-outer" style={{ minHeight: "100vh", background: "white", color: "black", padding: "2rem", display: "flex", justifyContent: "center", alignItems: "flex-start" }}>
+      {/* Responsive & Print Styles */}
       <style dangerouslySetInnerHTML={{ __html: `
         @media print {
           body { background: white !important; color: black !important; }
           .no-print { display: none !important; }
           .receipt-container { box-shadow: none !important; border: none !important; padding: 0 !important; width: 100% !important; max-width: none !important; }
+        }
+        @media (max-width: 640px) {
+          .receipt-outer {
+            padding: 1rem !important;
+          }
+          .receipt-container {
+            padding: 1.5rem !important;
+            border-radius: 1rem !important;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05) !important;
+          }
+          .receipt-header {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: 1.5rem !important;
+            margin-bottom: 2.5rem !important;
+          }
+          .receipt-header-right {
+            text-align: left !important;
+          }
+          .receipt-billing {
+            flex-direction: column !important;
+            gap: 1.5rem !important;
+            margin-bottom: 2rem !important;
+          }
+          .receipt-totals {
+            width: 100% !important;
+          }
+          .receipt-footer {
+            margin-top: 3rem !important;
+          }
         }
       `}} />
 
@@ -70,7 +100,7 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
         </div>
 
         {/* Receipt Content */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "4rem" }}>
+        <div className="receipt-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "4rem" }}>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "1rem" }}>
               <Heart fill="black" size={32} />
@@ -83,7 +113,7 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
               {supportMsisdn}
             </p>
           </div>
-          <div style={{ textAlign: "right" }}>
+          <div className="receipt-header-right" style={{ textAlign: "right" }}>
             <h1 style={{ fontFamily: "var(--serif)", fontSize: "2.5rem", fontWeight: 700, color: "black", marginBottom: "0.5rem", textTransform: "uppercase" }}>Recibo</h1>
             <p style={{ color: "#4b5563", fontSize: "0.875rem" }}>
               <span style={{ fontWeight: 600 }}>Data:</span> {new Date(payment.createdAt).toLocaleDateString("pt-PT")}<br />
@@ -93,7 +123,7 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
           </div>
         </div>
 
-        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "3rem", gap: "2rem" }}>
+        <div className="receipt-billing" style={{ display: "flex", justifyContent: "space-between", marginBottom: "3rem", gap: "2rem" }}>
           <div style={{ flex: 1 }}>
             <h3 style={{ fontSize: "0.875rem", fontWeight: 600, color: "#6b7280", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "0.5rem" }}>Faturado a</h3>
             <p style={{ fontSize: "1rem", color: "black", lineHeight: "1.5" }}>
@@ -113,29 +143,31 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
         </div>
 
         {/* Payment Line Items */}
-        <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: "3rem" }}>
-          <thead>
-            <tr style={{ borderBottom: "2px solid black" }}>
-              <th style={{ textAlign: "left", padding: "1rem 0", color: "black", fontWeight: 700 }}>Descrição do Serviço</th>
-              <th style={{ textAlign: "center", padding: "1rem 0", color: "black", fontWeight: 700 }}>Método</th>
-              <th style={{ textAlign: "right", padding: "1rem 0", color: "black", fontWeight: 700 }}>Valor (MZN)</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr style={{ borderBottom: "1px solid #e5e7eb" }}>
-              <td style={{ padding: "1.5rem 0", color: "black" }}>
-                <strong>Assinatura Vitana RSVP ({payment.tier === "tier1" ? "Básico" : payment.tier === "tier2" ? "Standard" : "Premium"})</strong>
-                <p style={{ margin: "0.25rem 0 0 0", fontSize: "0.875rem", color: "#6b7280" }}>Ativação de convite digital com suporte a confirmações de presença.</p>
-              </td>
-              <td style={{ textAlign: "center", padding: "1.5rem 0", color: "black", textTransform: "uppercase" }}>{payment.method}</td>
-              <td style={{ textAlign: "right", padding: "1.5rem 0", color: "black", fontWeight: 600 }}>{(payment.amount / 100).toFixed(2)} MT</td>
-            </tr>
-          </tbody>
-        </table>
+        <div style={{ overflowX: "auto", width: "100%", WebkitOverflowScrolling: "touch", marginBottom: "3rem" }}>
+          <table style={{ width: "100%", minWidth: "500px", borderCollapse: "collapse" }}>
+            <thead>
+              <tr style={{ borderBottom: "2px solid black" }}>
+                <th style={{ textAlign: "left", padding: "1rem 0", color: "black", fontWeight: 700 }}>Descrição do Serviço</th>
+                <th style={{ textAlign: "center", padding: "1rem 0", color: "black", fontWeight: 700 }}>Método</th>
+                <th style={{ textAlign: "right", padding: "1rem 0", color: "black", fontWeight: 700 }}>Valor (MZN)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style={{ borderBottom: "1px solid #e5e7eb" }}>
+                <td style={{ padding: "1.5rem 0", color: "black" }}>
+                  <strong>Assinatura Vitana RSVP ({payment.tier === "tier1" ? "Básico" : payment.tier === "tier2" ? "Standard" : "Premium"})</strong>
+                  <p style={{ margin: "0.25rem 0 0 0", fontSize: "0.875rem", color: "#6b7280" }}>Ativação de convite digital com suporte a confirmações de presença.</p>
+                </td>
+                <td style={{ textAlign: "center", padding: "1.5rem 0", color: "black", textTransform: "uppercase" }}>{payment.method}</td>
+                <td style={{ textAlign: "right", padding: "1.5rem 0", color: "black", fontWeight: 600 }}>{(payment.amount / 100).toFixed(2)} MT</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
         {/* Totals */}
         <div style={{ display: "flex", justifyContent: "flex-end" }}>
-          <div style={{ width: "300px" }}>
+          <div className="receipt-totals" style={{ width: "300px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", padding: "0.5rem 0", borderBottom: "1px solid #e5e7eb", color: "#4b5563" }}>
               <span>Subtotal</span>
               <span>{(payment.amount / 100).toFixed(2)} MT</span>
@@ -148,7 +180,7 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
         </div>
 
         {/* Footer */}
-        <div style={{ marginTop: "6rem", textAlign: "center", color: "#6b7280", fontSize: "0.875rem" }}>
+        <div className="receipt-footer" style={{ marginTop: "6rem", textAlign: "center", color: "#6b7280", fontSize: "0.875rem" }}>
           <p style={{ fontWeight: 600, color: "black", marginBottom: "0.25rem" }}>Obrigado por escolher a Vitana!</p>
           <p>Se tiver alguma dúvida sobre este recibo, por favor contacte o nosso suporte.</p>
         </div>
