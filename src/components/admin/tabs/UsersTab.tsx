@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Search, Plus, Trash2, UserPlus, ChevronDown, ChevronUp, ShieldCheck, Loader2, CreditCard } from "lucide-react";
+import { Search, Plus, Trash2, UserPlus, ChevronDown, ChevronUp, ShieldCheck, Loader2, CreditCard, Key } from "lucide-react";
 
 interface UserWithCount {
   id: string;
@@ -23,6 +23,11 @@ export function UsersTab({ onTotalUsersChange }: { onTotalUsersChange?: (count: 
   const [addAdminLoading, setAddAdminLoading] = useState(false);
   const [addAdminError, setAddAdminError] = useState<string | null>(null);
   const [addAdminForm, setAddAdminForm] = useState({ name: "", phone: "", password: "", role: "ADMIN" });
+
+  const [selectedUserForPassword, setSelectedUserForPassword] = useState<UserWithCount | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [changePasswordLoading, setChangePasswordLoading] = useState(false);
+  const [changePasswordError, setChangePasswordError] = useState<string | null>(null);
 
   useEffect(() => {
     loadUsers();
@@ -69,6 +74,35 @@ export function UsersTab({ onTotalUsersChange }: { onTotalUsersChange?: (count: 
     } catch (err) {
       console.error(err);
       alert("Ocorreu um erro ao apagar utilizador.");
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedUserForPassword) return;
+
+    setChangePasswordLoading(true);
+    setChangePasswordError(null);
+
+    try {
+      const res = await fetch(`/api/admin/users/${selectedUserForPassword.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: newPassword })
+      });
+
+      if (res.ok) {
+        setSelectedUserForPassword(null);
+        setNewPassword("");
+        alert("Palavra-passe alterada com sucesso!");
+      } else {
+        const data = await res.json();
+        setChangePasswordError(data.error || "Erro ao alterar palavra-passe.");
+      }
+    } catch (err) {
+      setChangePasswordError("Erro de conexão. Tente novamente.");
+    } finally {
+      setChangePasswordLoading(false);
     }
   };
 
@@ -183,15 +217,24 @@ export function UsersTab({ onTotalUsersChange }: { onTotalUsersChange?: (count: 
 
               {expandedUsers[u.id] && (
                 <div style={{ borderTop: "1px solid hsl(var(--border))", padding: "1.5rem", background: "hsl(var(--bg)/0.5)" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", flexWrap: "wrap", gap: "1rem" }}>
                     <h4 style={{ fontWeight: 600, fontSize: "0.95rem" }}>Convites do Utilizador</h4>
-                    <button
-                      onClick={() => setConfirmDelete(u.id)}
-                      className="btn btn-ghost"
-                      style={{ color: "hsl(0 80% 60%)", fontSize: "0.85rem", padding: "0.4rem 0.8rem" }}
-                    >
-                      <Trash2 size={14} /> Apagar Utilizador
-                    </button>
+                    <div style={{ display: "flex", gap: "0.75rem" }}>
+                      <button
+                        onClick={() => setSelectedUserForPassword(u)}
+                        className="btn btn-ghost"
+                        style={{ color: "hsl(var(--p))", fontSize: "0.85rem", padding: "0.4rem 0.8rem", display: "flex", alignItems: "center", gap: "0.4rem" }}
+                      >
+                        <Key size={14} /> Alterar Palavra-passe
+                      </button>
+                      <button
+                        onClick={() => setConfirmDelete(u.id)}
+                        className="btn btn-ghost"
+                        style={{ color: "hsl(0 80% 60%)", fontSize: "0.85rem", padding: "0.4rem 0.8rem", display: "flex", alignItems: "center", gap: "0.4rem" }}
+                      >
+                        <Trash2 size={14} /> Apagar Utilizador
+                      </button>
+                    </div>
                   </div>
 
                   {u.invitations && u.invitations.length > 0 ? (
@@ -305,6 +348,44 @@ export function UsersTab({ onTotalUsersChange }: { onTotalUsersChange?: (count: 
                 </button>
                 <button type="submit" className="btn btn-primary" style={{ flex: 1, color: "white" }} disabled={addAdminLoading}>
                   {addAdminLoading ? <Loader2 className="spin" size={18} /> : "Criar Utilizador"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Change Password Modal */}
+      {selectedUserForPassword && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}>
+          <div className="glass modal-container" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 450, width: "100%" }}>
+            <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", fontWeight: 700, marginBottom: "0.5rem" }}>Alterar Palavra-passe</h3>
+            <p style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem", marginBottom: "1.5rem" }}>
+              Defina uma nova palavra-passe para o utilizador <strong>{selectedUserForPassword.name}</strong>.
+            </p>
+
+            {changePasswordError && (
+              <div style={{ background: "rgba(248,113,113,0.1)", color: "#F87171", border: "1px solid rgba(248,113,113,0.2)", borderRadius: "0.75rem", padding: "0.75rem 1rem", fontSize: "0.85rem", marginBottom: "1.25rem", textAlign: "left", fontWeight: 500 }}>
+                {changePasswordError}
+              </div>
+            )}
+
+            <form onSubmit={handleChangePassword} style={{ display: "flex", flexDirection: "column", gap: "1.25rem", textAlign: "left" }}>
+              <div className="field">
+                <label className="label">Nova Palavra-passe</label>
+                <input
+                  type="password" required placeholder="Mínimo 6 caracteres" className="input" minLength={6}
+                  value={newPassword} onChange={e => setNewPassword(e.target.value)}
+                  style={{ width: "100%", padding: "0.75rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", borderRadius: "0.75rem", color: "hsl(var(--fg))", outline: "none" }}
+                />
+              </div>
+
+              <div style={{ display: "flex", gap: "1rem", marginTop: "1rem" }}>
+                <button type="button" onClick={() => { setSelectedUserForPassword(null); setNewPassword(""); setChangePasswordError(null); }} className="btn btn-ghost" style={{ flex: 1 }} disabled={changePasswordLoading}>
+                  Cancelar
+                </button>
+                <button type="submit" className="btn btn-primary" style={{ flex: 1, color: "white" }} disabled={changePasswordLoading}>
+                  {changePasswordLoading ? <Loader2 className="spin" size={18} /> : "Alterar Senha"}
                 </button>
               </div>
             </form>
