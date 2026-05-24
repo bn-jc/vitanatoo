@@ -52,13 +52,19 @@ export function UsersTab({ onTotalUsersChange }: { onTotalUsersChange?: (count: 
 
   const handleDeleteUser = async (id: string) => {
     try {
-      const res = await fetch(`/api/admin/users?id=${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/admin/users/${id}`, { method: "DELETE" });
       if (res.ok) {
         setUsers(users.filter(u => u.id !== id));
         setConfirmDelete(null);
       } else {
-        const data = await res.json();
-        alert(`Erro ao apagar utilizador: ${data.error}`);
+        let errorMessage = "Erro desconhecido";
+        try {
+          const data = await res.json();
+          errorMessage = data.error || errorMessage;
+        } catch {
+          // Response is not JSON
+        }
+        alert(`Erro ao apagar utilizador: ${errorMessage}`);
       }
     } catch (err) {
       console.error(err);
