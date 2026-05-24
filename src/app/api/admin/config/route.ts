@@ -16,10 +16,10 @@ const DEFAULT_CONFIG: Record<string, string> = {
   grace_period_hours: "24",
 };
 
-// GET /api/admin/config — return full config (admin) or payment-relevant subset (public)
+// GET /api/admin/config — return full config (admin/accounting) or payment-relevant subset (public)
 export async function GET(req: NextRequest) {
   const session = await getSession();
-  const isAdmin = session?.user?.role === "ADMIN";
+  const isAuthorized = session?.user?.role === "ADMIN" || session?.user?.role === "ACCOUNTING";
 
   try {
     const rows = await prisma.platformConfig.findMany();
@@ -29,8 +29,8 @@ export async function GET(req: NextRequest) {
     // Merge defaults with DB values
     const config = { ...DEFAULT_CONFIG, ...dbConfig };
 
-    // Non-admins only get payment-display fields
-    if (!isAdmin) {
+    // Non-authorized only get payment-display fields
+    if (!isAuthorized) {
       return NextResponse.json({
         mpesa_number: config.mpesa_number,
         emola_number: config.emola_number,
@@ -52,10 +52,10 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// PUT /api/admin/config — update config (admin only)
+// PUT /api/admin/config — update config (admin/accounting)
 export async function PUT(req: NextRequest) {
   const session = await getSession();
-  if (!session || session.user.role !== "ADMIN") {
+  if (!session || (session.user.role !== "ADMIN" && session.user.role !== "ACCOUNTING")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

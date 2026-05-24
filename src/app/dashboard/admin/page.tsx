@@ -207,7 +207,7 @@ export default function AdminDashboard() {
                   </span>
                 )}
               </button>
-              {currentUser?.role === "ADMIN" && (
+              {(currentUser?.role === "ADMIN" || currentUser?.role === "ACCOUNTING") && (
                 <button onClick={() => setActiveTab("config")} className={`btn ${activeTab === "config" ? "btn-primary" : "btn-ghost"}`} style={{ color: activeTab === "config" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}>
                   <Settings size={16} /> Configurações
                 </button>
@@ -220,7 +220,7 @@ export default function AdminDashboard() {
             {activeTab === "r2" && currentUser?.role === "ADMIN" && <R2AuditTab />}
             {activeTab === "templates" && currentUser?.role === "ADMIN" && <TemplatesTab />}
             {activeTab === "payments" && <PaymentsTab onPaymentsCountChange={updatePaymentsCount} />}
-            {activeTab === "config" && currentUser?.role === "ADMIN" && <ConfigTab />}
+            {activeTab === "config" && (currentUser?.role === "ADMIN" || currentUser?.role === "ACCOUNTING") && <ConfigTab />}
 
           </>
         )}
