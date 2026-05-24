@@ -4,7 +4,8 @@ import { prisma } from "@/lib/db";
 import { Printer, Heart, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
-export default async function ReceiptPage({ params }: { params: { id: string } }) {
+export default async function ReceiptPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getSession();
   if (!session) redirect("/login");
 
