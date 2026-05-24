@@ -219,7 +219,7 @@ export function UsersTab({ onTotalUsersChange }: { onTotalUsersChange?: (count: 
                 <div style={{ borderTop: "1px solid hsl(var(--border))", padding: "1.5rem", background: "hsl(var(--bg)/0.5)" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", flexWrap: "wrap", gap: "1rem" }}>
                     <h4 style={{ fontWeight: 600, fontSize: "0.95rem" }}>Convites do Utilizador</h4>
-                    <div style={{ display: "flex", gap: "0.75rem" }}>
+                    <div className="responsive-btn-group">
                       <button
                         onClick={() => setSelectedUserForPassword(u)}
                         className="btn btn-ghost"

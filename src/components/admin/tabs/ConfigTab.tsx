@@ -168,7 +168,7 @@ export function ConfigTab() {
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginTop: "1rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginTop: "1rem", flexWrap: "wrap" }}>
           <button type="submit" className="btn btn-primary" style={{ color: "white", padding: "1rem 2rem", display: "flex", alignItems: "center", gap: "0.5rem" }} disabled={configSaving}>
             {configSaving ? <Loader2 className="spin" size={16} /> : <Save size={16} />}
             Guardar Configurações

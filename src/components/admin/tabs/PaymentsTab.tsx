@@ -208,7 +208,7 @@ export function PaymentsTab({ onPaymentsCountChange }: { onPaymentsCountChange?:
   return (
     <div className="anim-up">
       {/* 🟢 TOP LEVEL SUMMARY & STATS BAR */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px,1fr))", gap: "1rem", marginBottom: "2rem" }}>
+      <div className="admin-stats-grid">
         {[
           { label: "Todos", value: payments.length, color: "hsl(var(--fg))" },
           { label: "Pendentes", value: payments.filter(p => p.status === "PENDING").length, color: "hsl(45 90% 50%)" },
@@ -299,7 +299,7 @@ export function PaymentsTab({ onPaymentsCountChange }: { onPaymentsCountChange?:
         </div>
         
         {/* Metric Cards Grid */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "1.25rem", marginBottom: "1.75rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "1rem", marginBottom: "1.75rem" }}>
           {[
             { label: "Receita Confirmada", value: (totalRevenue / 100).toLocaleString("pt-PT") + " MT", desc: "No período selecionado", color: "hsl(145 60% 50%)" },
             { label: "Média Transação", value: (avgAmount / 100).toLocaleString("pt-PT", { maximumFractionDigits: 0 }) + " MT", desc: "Valor médio da transacção", color: "hsl(200 80% 50%)" },
@@ -314,7 +314,7 @@ export function PaymentsTab({ onPaymentsCountChange }: { onPaymentsCountChange?:
         </div>
 
         {/* Tier Distribution Progress Bars */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "2.5rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "2rem" }}>
           {/* Revenue Distribution */}
           <div>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", fontWeight: 600, color: "hsl(var(--fg2))", marginBottom: "0.75rem" }}>
@@ -450,7 +450,7 @@ export function PaymentsTab({ onPaymentsCountChange }: { onPaymentsCountChange?:
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
           {finalFilteredList.map(p => (
             <div key={p.id} style={{ background: "hsl(var(--card))", border: `1px solid ${p.status === "PENDING" ? "hsl(45 90% 55%/0.4)" : p.status === "CONFIRMED" ? "hsl(145 60% 50%/0.3)" : "hsl(0 80% 60%/0.3)"}`, borderRadius: "1.5rem", padding: "1.5rem" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "1rem", flexWrap: "wrap" }}>
+              <div className="payment-item-header">
                 <div style={{ flex: 1 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "0.5rem" }}>
                     <div style={{ fontWeight: 700, fontSize: "1rem" }}>{p.invitation?.brideName} & {p.invitation?.groomName}</div>
@@ -473,7 +473,7 @@ export function PaymentsTab({ onPaymentsCountChange }: { onPaymentsCountChange?:
                   {p.adminNote && <div style={{ marginTop: "0.5rem", fontSize: "0.8rem", color: "hsl(var(--fg2))", fontStyle: "italic" }}>Nota: {p.adminNote}</div>}
                 </div>
                 {p.status === "PENDING" && (
-                  <div style={{ display: "flex", gap: "0.5rem", flexShrink: 0 }}>
+                  <div className="payment-action-buttons">
                     <button
                       onClick={() => handlePaymentAction(p.id, "CONFIRMED")}
                       className="btn"
@@ -494,7 +494,7 @@ export function PaymentsTab({ onPaymentsCountChange }: { onPaymentsCountChange?:
                   </div>
                 )}
                 {p.status === "CONFIRMED" && p.invitationId && (
-                  <div style={{ display: "flex", flexShrink: 0 }}>
+                  <div className="payment-action-buttons">
                     <a
                       href={`/dashboard/receipt/${p.invitationId}`}
                       target="_blank" rel="noopener noreferrer"

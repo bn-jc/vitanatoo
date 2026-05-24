@@ -67,8 +67,8 @@ export function TemplatesTab() {
   return (
     <div className="anim-up">
       {/* Template Stats */}
-      <div style={{ display: "flex", gap: "1.5rem", marginBottom: "2rem", flexWrap: "wrap" }}>
-        <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.25rem", padding: "1.5rem", flex: 1, minWidth: 200, display: "flex", alignItems: "center", gap: "1rem" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "1rem", marginBottom: "2rem" }}>
+        <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.25rem", padding: "1.5rem", display: "flex", alignItems: "center", gap: "1rem" }}>
           <div style={{ background: "hsl(var(--p)/0.1)", color: "hsl(var(--p))", padding: "1rem", borderRadius: "1rem" }}>
             <Activity size={24} />
           </div>
@@ -77,7 +77,7 @@ export function TemplatesTab() {
             <div style={{ fontSize: "1.75rem", fontWeight: 800 }}>{TEMPLATES.length}</div>
           </div>
         </div>
-        <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.25rem", padding: "1.5rem", flex: 1, minWidth: 200, display: "flex", alignItems: "center", gap: "1rem" }}>
+        <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.25rem", padding: "1.5rem", display: "flex", alignItems: "center", gap: "1rem" }}>
           <div style={{ background: "hsl(145 60% 50%/0.1)", color: "hsl(145 60% 50%)", padding: "1rem", borderRadius: "1rem" }}>
             <CheckCircle size={24} />
           </div>
@@ -89,7 +89,7 @@ export function TemplatesTab() {
       </div>
 
       {tmplList.length > 0 ? (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "1.5rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "1.25rem" }}>
           {tmplList.map(t => {
             const uses = tmplPopularity[t.id] || 0;
             const isCurrentlyActive = t.isActive;
