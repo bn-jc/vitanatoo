@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { notifyAdmins } from "@/lib/email";
 
 // GET /api/payments?invitationId=xxx — returns the payment for a given invitation
 export async function GET(req: NextRequest) {
@@ -83,6 +84,41 @@ export async function POST(req: NextRequest) {
       : await prisma.payment.create({
           data: { userId: session.user.id, invitationId, tier, amount, method, payerPhone: payerPhone.trim(), transactionRef: transactionRef.trim().toUpperCase() }
         });
+
+    // Notify administrators asynchronously
+    notifyAdmins(
+      "Novo Pagamento Submetido 💳",
+      `
+        <p>Um novo pagamento foi submetido na plataforma e requer a sua **validação manual** para ativar o convite.</p>
+        <table style="width: 100%; border-collapse: collapse; margin: 1.5rem 0;">
+          <tr>
+            <td style="padding: 0.5rem 0; font-weight: 600; color: #4b5563; width: 150px;">Casal / Noivos:</td>
+            <td style="padding: 0.5rem 0; color: #1f2937;">${invitation.brideName} & ${invitation.groomName}</td>
+          </tr>
+          <tr>
+            <td style="padding: 0.5rem 0; font-weight: 600; color: #4b5563;">Plano / Tier:</td>
+            <td style="padding: 0.5rem 0; color: #1f2937;"><span class="badge badge-primary">${tier === "tier1" ? "Básico" : tier === "tier2" ? "Standard" : "Premium"}</span></td>
+          </tr>
+          <tr>
+            <td style="padding: 0.5rem 0; font-weight: 600; color: #4b5563;">Método:</td>
+            <td style="padding: 0.5rem 0; color: #1f2937; text-transform: uppercase;">${method}</td>
+          </tr>
+          <tr>
+            <td style="padding: 0.5rem 0; font-weight: 600; color: #4b5563;">Número Payer:</td>
+            <td style="padding: 0.5rem 0; color: #1f2937;">${payerPhone}</td>
+          </tr>
+          <tr>
+            <td style="padding: 0.5rem 0; font-weight: 600; color: #4b5563;">Referência:</td>
+            <td style="padding: 0.5rem 0; font-family: monospace; font-weight: bold; font-size: 1.1rem; color: #be123c;">${transactionRef.trim().toUpperCase()}</td>
+          </tr>
+          <tr>
+            <td style="padding: 0.5rem 0; font-weight: 600; color: #4b5563;">Valor:</td>
+            <td style="padding: 0.5rem 0; color: #1f2937; font-weight: 600;">${(amount / 100).toLocaleString("pt-PT")} MZN</td>
+          </tr>
+        </table>
+        <a href="https://vitana.rsvp/dashboard/admin" class="btn">Validar no Painel Admin</a>
+      `
+    ).catch(e => console.error("Failed to dispatch payment email notification:", e));
 
     return NextResponse.json(payment, { status: 201 });
   } catch (error) {

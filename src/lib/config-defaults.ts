@@ -11,4 +11,5 @@ export const DEFAULT_CONFIG: Record<string, string> = {
   grace_period_hours: "24",
   support_email: "suporte@vitana.co.mz",
   support_msisdn: "",
+  admin_notify_emails: "",
 };

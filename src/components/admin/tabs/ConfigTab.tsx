@@ -168,6 +168,18 @@ export function ConfigTab() {
           </div>
         </div>
 
+        {/* Email Alerts Configuration */}
+        <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.75rem" }}>
+          <h3 style={{ fontWeight: 700, fontSize: "1rem", marginBottom: "0.35rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <Save size={18} color="hsl(var(--p))" /> Notificações do Sistema
+          </h3>
+          <p style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem", marginBottom: "1.25rem" }}>Defina os destinatários dos alertas automáticos (como novos registos ou pagamentos a aguardar aprovação).</p>
+          <div className="field">
+            <label className="label">Emails para Notificação (separados por vírgula)</label>
+            <input type="text" className="input" placeholder="ex: admin@vitana.rsvp, contabilidade@vitana.rsvp" value={configForm.admin_notify_emails || ""} onChange={e => setConfigForm(p => ({ ...p, admin_notify_emails: e.target.value }))} />
+          </div>
+        </div>
+
         <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginTop: "1rem", flexWrap: "wrap" }}>
           <button type="submit" className="btn btn-primary" style={{ color: "white", padding: "1rem 2rem", display: "flex", alignItems: "center", gap: "0.5rem" }} disabled={configSaving}>
             {configSaving ? <Loader2 className="spin" size={16} /> : <Save size={16} />}
@@ -212,7 +224,8 @@ export function ConfigTab() {
                   tier2_max_guests: "Máx Convidados Standard",
                   grace_period_hours: "Horas Período de Graça",
                   support_email: "Email de Suporte",
-                  support_msisdn: "Telefone de Suporte"
+                  support_msisdn: "Telefone de Suporte",
+                  admin_notify_emails: "Emails para Alertas"
                 };
                 const friendlyKey = keyMap[log.key] || log.key;
 

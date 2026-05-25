@@ -35,7 +35,7 @@ async function ensureAdminCreated() {
     const adminPhone = "842217064";
     const bcrypt = require("bcryptjs");
     const hashedPassword = await bcrypt.hash("admin", 10);
-    
+
     await prismaInstance.user.upsert({
       where: { phone: adminPhone },
       update: {
@@ -48,7 +48,7 @@ async function ensureAdminCreated() {
         role: "ADMIN"
       }
     });
-    console.log("Default admin user (842217064) with password 'admin' ensured successfully!");
+    // console.log("Default admin user (842217064) with password 'admin' ensured successfully!");
   } catch (err) {
     console.error("Failed to seed default admin user:", err);
   }

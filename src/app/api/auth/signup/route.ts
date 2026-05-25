@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { login } from "@/lib/auth";
 import { sanitizeString } from "@/lib/sanitize";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { notifyAdmins } from "@/lib/email";
 
 export async function POST(req: NextRequest) {
   try {
@@ -48,6 +49,29 @@ export async function POST(req: NextRequest) {
         name: cleanName
       }
     });
+
+    // Notify administrators asynchronously
+    notifyAdmins(
+      "Novo Registo de Utilizador 🆕",
+      `
+        <p>Um novo utilizador registou-se com sucesso na plataforma <strong>Vitana</strong>.</p>
+        <table style="width: 100%; border-collapse: collapse; margin: 1.5rem 0;">
+          <tr>
+            <td style="padding: 0.5rem 0; font-weight: 600; color: #4b5563; width: 120px;">Nome:</td>
+            <td style="padding: 0.5rem 0; color: #1f2937;">${user.name || "Não fornecido"}</td>
+          </tr>
+          <tr>
+            <td style="padding: 0.5rem 0; font-weight: 600; color: #4b5563;">Telemóvel:</td>
+            <td style="padding: 0.5rem 0; color: #1f2937;">${user.phone}</td>
+          </tr>
+          <tr>
+            <td style="padding: 0.5rem 0; font-weight: 600; color: #4b5563;">Data de Registo:</td>
+            <td style="padding: 0.5rem 0; color: #1f2937;">${new Date(user.createdAt).toLocaleString("pt-PT")}</td>
+          </tr>
+        </table>
+        <a href="https://vitana.rsvp/dashboard/admin" class="btn">Ir para o Painel</a>
+      `
+    ).catch(e => console.error("Failed to dispatch signup email notification:", e));
 
     await login({ id: user.id, phone: user.phone, name: user.name, role: user.role });
 

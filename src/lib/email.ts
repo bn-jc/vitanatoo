@@ -1,0 +1,193 @@
+import { prisma } from "./db";
+
+interface SendEmailParams {
+  to: string;
+  subject: string;
+  body: string;
+}
+
+/**
+ * Sends a transactional email using Plunk (useplunk.com) REST API.
+ * If PLUNK_API_KEY is not defined, it gracefully logs the output to console/logs without breaking.
+ */
+export async function sendEmail({ to, subject, body }: SendEmailParams): Promise<boolean> {
+  const apiKey = process.env.PLUNK_API_KEY;
+  if (!apiKey) {
+    console.warn(`[Plunk Email Bypass] No PLUNK_API_KEY configured. Mock sending email:
+To: ${to}
+Subject: ${subject}
+Body length: ${body.length} chars`);
+    return false;
+  }
+
+  try {
+    const response = await fetch("https://api.useplunk.com/v1/send", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        to,
+        subject,
+        body,
+        subscribed: true
+      })
+    });
+
+    if (!response.ok) {
+      const errText = await response.text();
+      console.error(`[Plunk Email Error] Failed to send email to ${to}. Status: ${response.status}. Response: ${errText}`);
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    console.error(`[Plunk Email Exception] Failed to send email to ${to}:`, error);
+    return false;
+  }
+}
+
+/**
+ * Fetches the admin notification emails from database configuration
+ * and sends an email alert to all configured addresses.
+ */
+export async function notifyAdmins(subject: string, htmlContent: string) {
+  try {
+    // 1. Get the admin_notify_emails from the database configuration
+    const config = await prisma.platformConfig.findUnique({
+      where: { key: "admin_notify_emails" }
+    });
+
+    // Fallback: Check if there's an environment variable, otherwise default to empty
+    const emailsString = config?.value || process.env.ADMIN_NOTIFY_EMAILS || "";
+    
+    // Split and clean email list
+    const emails = emailsString
+      .split(",")
+      .map(e => e.trim())
+      .filter(e => e.length > 0 && e.includes("@"));
+
+    if (emails.length === 0) {
+      console.info("[notifyAdmins] No admin notification emails configured. Skipping alert.");
+      return;
+    }
+
+    // 2. Wrap HTML content in a beautiful, premium HTML template
+    const fullHtml = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <style>
+            body {
+              font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+              background-color: #f3f4f6;
+              color: #1f2937;
+              margin: 0;
+              padding: 0;
+              -webkit-font-smoothing: antialiased;
+            }
+            .wrapper {
+              width: 100%;
+              padding: 2rem 0;
+              background-color: #f3f4f6;
+            }
+            .container {
+              max-width: 600px;
+              margin: 0 auto;
+              background-color: #ffffff;
+              border-radius: 16px;
+              overflow: hidden;
+              box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+              border: 1px solid #e5e7eb;
+            }
+            .header {
+              background: linear-gradient(135deg, #e11d48, #be123c);
+              padding: 2.5rem 2rem;
+              text-align: center;
+              color: #ffffff;
+            }
+            .header h1 {
+              margin: 0;
+              font-size: 1.5rem;
+              font-weight: 800;
+              letter-spacing: -0.025em;
+            }
+            .header p {
+              margin: 0.5rem 0 0 0;
+              font-size: 0.875rem;
+              opacity: 0.9;
+            }
+            .content {
+              padding: 2.5rem 2rem;
+              line-height: 1.6;
+            }
+            .footer {
+              background-color: #f9fafb;
+              padding: 1.5rem 2rem;
+              text-align: center;
+              font-size: 0.75rem;
+              color: #6b7280;
+              border-top: 1px solid #f3f4f6;
+            }
+            .footer a {
+              color: #e11d48;
+              text-decoration: none;
+              font-weight: 600;
+            }
+            .btn {
+              display: inline-block;
+              background-color: #e11d48;
+              color: #ffffff !important;
+              padding: 0.75rem 1.5rem;
+              border-radius: 9999px;
+              text-decoration: none;
+              font-weight: 700;
+              font-size: 0.875rem;
+              margin-top: 1.5rem;
+              box-shadow: 0 4px 6px -1px rgba(225, 29, 72, 0.2);
+            }
+            .badge {
+              display: inline-block;
+              padding: 0.25rem 0.75rem;
+              border-radius: 9999px;
+              font-size: 0.75rem;
+              font-weight: 700;
+              text-transform: uppercase;
+              letter-spacing: 0.05em;
+            }
+            .badge-primary {
+              background-color: #ffe4e6;
+              color: #be123c;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="wrapper">
+            <div class="container">
+              <div class="header">
+                <h1>Vitana Alerta</h1>
+                <p>Notificação Automática do Sistema</p>
+              </div>
+              <div class="content">
+                ${htmlContent}
+              </div>
+              <div class="footer">
+                Este é um email automático enviado pela plataforma <a href="https://vitana.rsvp">Vitana RSVP</a>.<br>
+                © ${new Date().getFullYear()} Vitana. Todos os direitos reservados.
+              </div>
+            </div>
+          </div>
+        </body>
+      </html>
+    `;
+
+    // 3. Dispatch emails in parallel
+    await Promise.all(
+      emails.map(email => sendEmail({ to: email, subject, body: fullHtml }))
+    );
+  } catch (error) {
+    console.error("[notifyAdmins] Failed to send email alert to administrators:", error);
+  }
+}
