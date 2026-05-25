@@ -183,10 +183,10 @@ export default function Home() {
       {/* FOOTER */}
       <footer className="footer">
         <div className="footer-inner">
-          <div className="brand">
+          <Link href="/" className="brand">
             <div className="brand-icon"><Heart fill="white" color="white" size={16} /></div>
             <span className="brand-name">Vitana.rsvp</span>
-          </div>
+          </Link>
           <div style={{ display: "flex", gap: "1.5rem", alignItems: "center", flexWrap: "wrap", justifyContent: "center", marginTop: "1rem" }}>
             <Link href="/terms" style={{ fontSize: "0.82rem", color: "hsl(var(--fg2))", textDecoration: "underline" }}>
               Termos e Condições

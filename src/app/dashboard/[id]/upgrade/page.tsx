@@ -163,10 +163,10 @@ export default function UpgradePage() {
       {/* Header */}
       <header className="dash-header">
         <div className="dash-header-inner">
-          <div className="brand">
+          <Link href="/dashboard" className="brand">
             <div className="brand-icon"><Heart fill="white" color="white" size={18} /></div>
             <span className="brand-name">Vitana.rsvp</span>
-          </div>
+          </Link>
           <Link href={`/dashboard/${id}`} className="btn btn-ghost" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <ArrowLeft size={16} /> Voltar
           </Link>

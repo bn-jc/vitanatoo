@@ -57,10 +57,10 @@ export default function ProfilePage() {
             <Link href="/dashboard" className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem" }}>
               <ArrowLeft size={15} /> Voltar
             </Link>
-            <div className="brand">
+            <Link href="/dashboard" className="brand">
               <div className="brand-icon"><User size={16} color="white" /></div>
               <span className="brand-name" style={{ fontSize: "1.1rem" }}>Meu Perfil</span>
-            </div>
+            </Link>
           </div>
         </div>
       </header>

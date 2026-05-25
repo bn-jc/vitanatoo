@@ -527,10 +527,10 @@ export default function GuestManagement() {
               <ArrowLeft size={15} /> <span className="hide-mobile">Painel do Convite</span><span className="show-mobile-inline-block" style={{ display: "none" }}>Voltar</span>
             </Link>
             <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
-            <div className="brand hide-mobile">
+            <Link href="/dashboard" className="brand hide-mobile">
               <div className="brand-icon"><Heart fill="white" color="white" size={16} /></div>
               <span className="brand-name" style={{ fontSize: "1.1rem" }}>{inv.brideName} &amp; {inv.groomName}</span>
-            </div>
+            </Link>
           </div>
           <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
             <ThemeToggle />
