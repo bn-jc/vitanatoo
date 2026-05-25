@@ -28,7 +28,7 @@ export default function TermsPage() {
 
       {/* TERMS CONTENT CONTAINER */}
       <main style={{ minHeight: "100vh", padding: "8rem 1.5rem 5rem", maxWidth: "800px", margin: "0 auto" }}>
-        <div className="auth-card anim-up" style={{ width: "100%", padding: "2.5rem 2rem", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem" }}>
+        <div className="terms-card anim-up">
           
           {/* Header */}
           <div style={{ borderBottom: "1px solid hsl(var(--border))", paddingBottom: "1.5rem", marginBottom: "2rem" }}>

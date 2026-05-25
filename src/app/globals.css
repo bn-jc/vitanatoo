@@ -894,5 +894,24 @@ body {
   }
 }
 
+/* ── TERMS AND CONDITIONS RESPONSIVENESS ── */
+.terms-card {
+  width: 100%;
+  max-width: 800px;
+  background: hsl(var(--card)/0.75);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid hsl(var(--border));
+  border-radius: 2rem;
+  padding: 3rem 2.5rem;
+}
+@media (max-width: 768px) {
+  .terms-card {
+    padding: 2rem 1.5rem;
+    border-radius: 1.5rem;
+  }
+}
+
+
 
 
