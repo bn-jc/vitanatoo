@@ -49,31 +49,46 @@ Body length: ${body.length} chars`);
 }
 
 /**
- * Fetches the admin notification emails from database configuration
- * and sends an email alert to all configured addresses.
+ * Fetches the admin/accounting notification emails from database configuration
+ * and sends an email alert to the configured addresses.
  */
-export async function notifyAdmins(subject: string, htmlContent: string) {
+export async function notifyAdmins(
+  subject: string,
+  htmlContent: string,
+  target: "ALL" | "ADMIN_ONLY" = "ADMIN_ONLY"
+) {
   try {
-    // 1. Get the admin_notify_emails from the database configuration
-    const config = await prisma.platformConfig.findUnique({
+    // 1. Get the admin emails from database or env variable
+    const adminConfig = await prisma.platformConfig.findUnique({
       where: { key: "admin_notify_emails" }
     });
-
-    // Fallback: Check if there's an environment variable, otherwise default to empty
-    const emailsString = config?.value || process.env.ADMIN_NOTIFY_EMAILS || "";
-    
-    // Split and clean email list
-    const emails = emailsString
+    const adminEmailsString = adminConfig?.value || process.env.ADMIN_NOTIFY_EMAILS || "";
+    let emailsList = adminEmailsString
       .split(",")
       .map(e => e.trim())
       .filter(e => e.length > 0 && e.includes("@"));
 
-    if (emails.length === 0) {
-      console.info("[notifyAdmins] No admin notification emails configured. Skipping alert.");
+    // 2. If target is ALL (e.g. for payments), load accountant emails too
+    if (target === "ALL") {
+      const accountingConfig = await prisma.platformConfig.findUnique({
+        where: { key: "accounting_notify_emails" }
+      });
+      const accountingEmailsString = accountingConfig?.value || process.env.ACCOUNTING_NOTIFY_EMAILS || "";
+      const accountingList = accountingEmailsString
+        .split(",")
+        .map(e => e.trim())
+        .filter(e => e.length > 0 && e.includes("@"));
+      
+      // Merge and deduplicate
+      emailsList = Array.from(new Set([...emailsList, ...accountingList]));
+    }
+
+    if (emailsList.length === 0) {
+      console.info(`[notifyAdmins] No notification emails configured for target ${target}. Skipping alert.`);
       return;
     }
 
-    // 2. Wrap HTML content in a beautiful, premium HTML template
+    // 3. Wrap HTML content in a beautiful, premium HTML template
     const fullHtml = `
       <!DOCTYPE html>
       <html>
@@ -185,7 +200,7 @@ export async function notifyAdmins(subject: string, htmlContent: string) {
 
     // 3. Dispatch emails in parallel
     await Promise.all(
-      emails.map(email => sendEmail({ to: email, subject, body: fullHtml }))
+      emailsList.map(email => sendEmail({ to: email, subject, body: fullHtml }))
     );
   } catch (error) {
     console.error("[notifyAdmins] Failed to send email alert to administrators:", error);

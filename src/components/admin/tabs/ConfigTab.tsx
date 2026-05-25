@@ -174,9 +174,15 @@ export function ConfigTab() {
             <Save size={18} color="hsl(var(--p))" /> Notificações do Sistema
           </h3>
           <p style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem", marginBottom: "1.25rem" }}>Defina os destinatários dos alertas automáticos (como novos registos ou pagamentos a aguardar aprovação).</p>
-          <div className="field">
-            <label className="label">Emails para Notificação (separados por vírgula)</label>
-            <input type="text" className="input" placeholder="ex: admin@vitana.rsvp, contabilidade@vitana.rsvp" value={configForm.admin_notify_emails || ""} onChange={e => setConfigForm(p => ({ ...p, admin_notify_emails: e.target.value }))} />
+          <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <div className="field">
+              <label className="label">Emails dos Administradores (recebem todas as notificações)</label>
+              <input type="text" className="input" placeholder="ex: admin@vitana.rsvp, geral@vitana.rsvp" value={configForm.admin_notify_emails || ""} onChange={e => setConfigForm(p => ({ ...p, admin_notify_emails: e.target.value }))} />
+            </div>
+            <div className="field">
+              <label className="label">Emails dos Contabilistas (recebem apenas alertas de pagamentos)</label>
+              <input type="text" className="input" placeholder="ex: contabilidade@vitana.rsvp, financas@vitana.rsvp" value={configForm.accounting_notify_emails || ""} onChange={e => setConfigForm(p => ({ ...p, accounting_notify_emails: e.target.value }))} />
+            </div>
           </div>
         </div>
 
@@ -225,7 +231,8 @@ export function ConfigTab() {
                   grace_period_hours: "Horas Período de Graça",
                   support_email: "Email de Suporte",
                   support_msisdn: "Telefone de Suporte",
-                  admin_notify_emails: "Emails para Alertas"
+                  admin_notify_emails: "Emails para Administração",
+                  accounting_notify_emails: "Emails para Contabilidade"
                 };
                 const friendlyKey = keyMap[log.key] || log.key;
 

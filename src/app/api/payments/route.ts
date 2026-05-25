@@ -117,7 +117,8 @@ export async function POST(req: NextRequest) {
           </tr>
         </table>
         <a href="https://vitana.rsvp/dashboard/admin" class="btn">Validar no Painel Admin</a>
-      `
+      `,
+      "ALL"
     ).catch(e => console.error("Failed to dispatch payment email notification:", e));
 
     return NextResponse.json(payment, { status: 201 });
