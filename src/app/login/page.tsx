@@ -2,7 +2,7 @@
 import React, { useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Heart, Phone, Lock, ArrowRight, Loader2, User as UserIcon, AlertCircle } from "lucide-react";
+import { Heart, Phone, Lock, ArrowRight, Loader2, User as UserIcon, AlertCircle, ArrowLeft } from "lucide-react";
 import { authenticate, signup } from "@/lib/users";
 
 function LoginForm() {
@@ -157,8 +157,16 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="auth-page">
+    <div className="auth-page" style={{ position: "relative" }}>
       <div className="mesh-bg" />
+      
+      {/* Voltar ao Início link */}
+      <div style={{ position: "absolute", top: "1.5rem", left: "1.5rem", zIndex: 10 }}>
+        <Link href="/" style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", textDecoration: "none", fontSize: "0.88rem", fontWeight: 600, color: "hsl(var(--fg2))", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "0.5rem 1rem", borderRadius: "999px", transition: "all 0.2s" }}>
+          <ArrowLeft size={16} /> Voltar ao Início
+        </Link>
+      </div>
+
       <Suspense fallback={
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh" }}>
           <Loader2 size={36} className="spin" style={{ color: "hsl(var(--p))" }} />

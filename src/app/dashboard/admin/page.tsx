@@ -95,7 +95,7 @@ export default function AdminDashboard() {
       {/* Sidebar / Header */}
       <header className="dash-header glass" style={{ borderBottom: "1px solid hsl(var(--border))", padding: "1rem 2rem", position: "sticky", top: 0, zIndex: 100 }}>
         <div className="admin-header-container">
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", cursor: "pointer" }} onClick={() => router.push("/dashboard")}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", cursor: "pointer" }} onClick={() => router.push("/")}>
             <div className="brand-icon" style={{ width: "2.25rem", height: "2.25rem" }}>
               <Heart fill="white" color="white" size={14} />
             </div>

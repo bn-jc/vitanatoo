@@ -185,10 +185,10 @@ export default function DashboardHome() {
       {/* Header */}
       <header className="dash-header">
         <div className="dash-header-inner">
-          <div className="brand">
+          <Link href="/" className="brand">
             <div className="brand-icon"><Heart fill="white" color="white" size={18} /></div>
             <span className="brand-name">Vitana.rsvp</span>
-          </div>
+          </Link>
           <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
             <ThemeToggle />
             <div style={{ width: 1, height: 20, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
