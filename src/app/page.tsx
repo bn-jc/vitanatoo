@@ -1,4 +1,3 @@
-"use client";
 import Link from "next/link";
 import { Heart, Sparkles, Users, Send, Star, ArrowRight, Check, Zap, Volume2, Gift, ShieldCheck, Layout } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";

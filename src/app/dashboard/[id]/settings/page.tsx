@@ -17,6 +17,7 @@ import { useToast } from "@/components/ui/Toast";
 
 import { getCurrentUser } from "@/lib/users";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import { compressImage } from "@/lib/image";
 
 type Tab = "Geral" | "Media" | "Seções" | "Presentes" | "Textos" | "Avançado";
 
@@ -237,13 +238,15 @@ export default function SettingsPage() {
         for (let i = 0; i < filesToUpload.length; i++) {
           setUploadFileIndex(i + 1);
           setUploadProgress(0);
-          const data = await uploadWithProgress(filesToUpload[i]);
+          const compressedFile = await compressImage(filesToUpload[i]);
+          const data = await uploadWithProgress(compressedFile);
           if (data.url) newUrls.push(data.url);
         }
         updateInv({ galleryImages: [...(inv.galleryImages || []), ...newUrls] });
         success(`${filesToUpload.length} fotos carregadas!`);
       } else {
-        const data = await uploadWithProgress(filesToUpload[0]);
+        const compressedFile = await compressImage(filesToUpload[0]);
+        const data = await uploadWithProgress(compressedFile);
         if (data.url) {
           updateInv({ [field]: data.url });
           success("Upload concluído!");

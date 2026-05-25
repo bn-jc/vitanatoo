@@ -108,6 +108,8 @@ model Invitation {
   tables        Table[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+
+  @@index([userId])
 }
 
 model Guest {
@@ -125,6 +127,9 @@ model Guest {
   
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
+
+  @@index([invitationId])
+  @@index([tableId])
 }
 
 model Message {
@@ -138,6 +143,8 @@ model Message {
   
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
+
+  @@index([invitationId])
 }
 
 model Table {
@@ -151,6 +158,8 @@ model Table {
   guests        Guest[]
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
+
+  @@index([invitationId])
 }
 
 model Payment {
@@ -169,6 +178,9 @@ model Payment {
 
   user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   invitation     Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
 }
 
 // Key-value store for admin-configurable platform settings

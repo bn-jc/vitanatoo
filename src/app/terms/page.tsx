@@ -1,7 +1,12 @@
-"use client";
+import { Metadata } from "next";
 import Link from "next/link";
-import { Heart, ArrowLeft, Shield, Clock, CreditCard, Users, MessageSquare } from "lucide-react";
+import { Heart, ArrowLeft, Shield, Clock, CreditCard, Users } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+
+export const metadata: Metadata = {
+  title: "Termos e Condições de Serviço",
+  description: "Consulte os termos e condições oficiais da plataforma Vitana.rsvp. Informações sobre criação antecipada de convites, limites de armazenamento de 100MB e políticas de privacidade.",
+};
 
 export default function TermsPage() {
   return (

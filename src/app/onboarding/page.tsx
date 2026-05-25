@@ -17,6 +17,7 @@ interface PhotoItem {
 }
 
 import { getCurrentUser } from "@/lib/users";
+import { compressImage } from "@/lib/image";
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -137,7 +138,8 @@ export default function OnboardingPage() {
       setUploadFileIndex(i + 1);
       setUploadProgress(0);
       try {
-        const data = await uploadWithProgress(filesToUpload[i]);
+        const compressedFile = await compressImage(filesToUpload[i]);
+        const data = await uploadWithProgress(compressedFile);
         if (data.url) {
           const type = filesToUpload[i].type.startsWith("video/") ? "video" : "image";
           newPhotos.push({ url: data.url, role: null, type });
