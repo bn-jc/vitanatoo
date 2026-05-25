@@ -98,23 +98,50 @@ export default function TermsPage() {
               <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.3rem", fontWeight: 700, marginBottom: "0.75rem", color: "hsl(var(--fg))" }}>
                 4. Conteúdo do Utilizador e Moderação
               </h2>
-              <p style={{ color: "hsl(var(--fg2))", margin: 0 }}>
+              <p style={{ color: "hsl(var(--fg2))", marginBottom: "0.75rem" }}>
                 O casal de noivos é o único e legítimo responsável por todos os textos, imagens, vídeos e músicas carregados na Plataforma. O Vitana disponibiliza ferramentas de moderação em tempo real (como a aprovação prévia de mensagens no Mural de Felicitações), devendo o utilizador zelar pelo bom uso e respeito aos bons costumes. Reservamo-nos o direito de remover qualquer conteúdo que viole os direitos de propriedade de terceiros ou contenha linguagem abusiva.
               </p>
+              <ul style={{ color: "hsl(var(--fg2))", margin: 0, paddingLeft: "1.25rem", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                <li><strong>Uso Aceitável do RSVP e Mural:</strong> As ferramentas de comunicação, mural de felicitações e confirmação de presença (RSVP) destinam-se exclusivamente à gestão do evento de casamento associado. É expressamente proibido o uso destas funcionalidades para o envio de spam, publicidade ou links maliciosos.</li>
+                <li><strong>Envio de Notificações:</strong> Caso utilize as nossas funcionalidades de notificação (como SMS ou e-mails automáticos aos convidados), o utilizador aceita que estes serviços dependem de operadoras parceiras, não sendo a Plataforma responsável por atrasos ou falhas na entrega nas redes de telecomunicações móveis locais.</li>
+              </ul>
             </section>
 
             <section>
               <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.3rem", fontWeight: 700, marginBottom: "0.75rem", color: "hsl(var(--fg))" }}>
                 5. Alojamento e Armazenamento
               </h2>
-              <p style={{ color: "hsl(var(--fg2))", margin: 0 }}>
+              <p style={{ color: "hsl(var(--fg2))", marginBottom: "0.75rem" }}>
                 Todos os ficheiros de média (imagens, vídeos de história e músicas de fundo) carregados na Plataforma são armazenados em servidores de alta velocidade e cloud buckets seguros. O utilizador garante que possui os direitos de autor das fotografias e ficheiros de música utilizados no seu convite.
+              </p>
+              <ul style={{ color: "hsl(var(--fg2))", margin: 0, paddingLeft: "1.25rem", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                <li><strong>Criação Antecipada:</strong> Os convites apenas podem ser criados com uma antecedência de até 60 dias antes da data do evento.</li>
+                <li><strong>Período de Conservação:</strong> O convite permanecerá ativo e disponível para consulta pública por um período máximo de 60 dias após a data oficial do evento, sendo depois removido permanentemente dos nossos servidores.</li>
+                <li><strong>Limite de Armazenamento:</strong> Cada utilizador dispõe de uma quota limite de 100MB de armazenamento na nuvem para carregar as suas imagens, áudios e vídeos. Ficheiros que excedam esta quota ou os limites individuais por tipo de ficheiro serão rejeitados pela Plataforma.</li>
+              </ul>
+            </section>
+
+            <section>
+              <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.3rem", fontWeight: 700, marginBottom: "0.75rem", color: "hsl(var(--fg))" }}>
+                6. Responsabilidade e Disponibilidade
+              </h2>
+              <p style={{ color: "hsl(var(--fg2))", margin: 0 }}>
+                Embora envidemos todos os esforços para garantir uma disponibilidade de 99.9% do serviço, o Vitana é fornecido &ldquo;tal como está&rdquo;. Não nos responsabilizamos por indisponibilidades técnicas temporárias, manutenções programadas ou falhas de força maior que impossibilitem o acesso à Plataforma ou ao convite no dia oficial do evento.
               </p>
             </section>
 
             <section>
               <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.3rem", fontWeight: 700, marginBottom: "0.75rem", color: "hsl(var(--fg))" }}>
-                6. Política de Reembolso
+                7. Privacidade e Dados dos Convidados
+              </h2>
+              <p style={{ color: "hsl(var(--fg2))", margin: 0 }}>
+                Os dados dos convidados recolhidos através dos formulários de RSVP (nomes, contactos, restrições alimentares e presenças) são estritamente confidenciais, servem unicamente para a organização do evento pelo casal e nunca serão partilhados com terceiros ou utilizados para fins comerciais pela Plataforma.
+              </p>
+            </section>
+
+            <section>
+              <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.3rem", fontWeight: 700, marginBottom: "0.75rem", color: "hsl(var(--fg))" }}>
+                8. Política de Reembolso
               </h2>
               <p style={{ color: "hsl(var(--fg2))", margin: 0 }}>
                 Devido à natureza imediata do serviço digital e ao fornecimento do período de teste gratuito de 24 horas (que permite avaliar na totalidade todas as funcionalidades da Plataforma antes da compra), <strong>não são efetuados reembolsos</strong> após a ativação oficial do convite pela contabilidade.
@@ -123,7 +150,7 @@ export default function TermsPage() {
 
             <section>
               <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.3rem", fontWeight: 700, marginBottom: "0.75rem", color: "hsl(var(--fg))" }}>
-                7. Apoio ao Cliente e Contactos
+                9. Apoio ao Cliente e Contactos
               </h2>
               <p style={{ color: "hsl(var(--fg2))", margin: 0 }}>
                 Para suporte técnico, dúvidas de faturação ou reclamações, por favor contacte-nos através do e-mail de suporte configurado no recibo de pagamento ou pelo WhatsApp de suporte disponibilizado no rodapé do seu painel.
