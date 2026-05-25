@@ -54,9 +54,24 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
       {/* Responsive & Print Styles */}
       <style dangerouslySetInnerHTML={{ __html: `
         @media print {
-          body { background: white !important; color: black !important; }
+          html, body, .receipt-outer {
+            background: white !important;
+            color: black !important;
+            height: auto !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            display: block !important;
+          }
           .no-print { display: none !important; }
-          .receipt-container { box-shadow: none !important; border: none !important; padding: 0 !important; width: 100% !important; max-width: none !important; }
+          .receipt-container {
+            box-shadow: none !important;
+            border: none !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            width: 100% !important;
+            max-width: none !important;
+          }
         }
         @media screen and (max-width: 640px) {
           .receipt-outer {
