@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Loader2, CheckCircle, XCircle, Download, Calendar, Filter, DollarSign, BarChart2 } from "lucide-react";
+import { Loader2, CheckCircle, XCircle, Download, Calendar, Filter, DollarSign, BarChart2, ChevronDown, ChevronUp } from "lucide-react";
 
 type DateRangeType = "ALL" | "TODAY" | "WEEK" | "MONTH" | "CUSTOM";
 type StatusFilterType = "ALL" | "PENDING" | "CONFIRMED" | "REJECTED";
@@ -15,6 +15,7 @@ export function PaymentsTab({ onPaymentsCountChange }: { onPaymentsCountChange?:
   const [customStartDate, setCustomStartDate] = useState("");
   const [customEndDate, setCustomEndDate] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilterType>("ALL");
+  const [isFinancialCollapsed, setIsFinancialCollapsed] = useState(true);
 
   useEffect(() => {
     loadPayments();
@@ -280,13 +281,19 @@ export function PaymentsTab({ onPaymentsCountChange }: { onPaymentsCountChange?:
       </div>
 
       {/* 🟢 FINANCIAL & POPULARITY METRICS SECTION */}
-      <div style={{ background: "linear-gradient(135deg, hsl(var(--card)), hsl(var(--bg)))", border: "1px solid hsl(var(--border))", borderRadius: "1.75rem", padding: "1.75rem", marginBottom: "2rem", boxShadow: "0 10px 30px -10px rgba(0,0,0,0.04)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem", flexWrap: "wrap", gap: "1rem" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+      <div style={{ background: "linear-gradient(135deg, hsl(var(--card)), hsl(var(--bg)))", border: "1px solid hsl(var(--border))", borderRadius: "1.75rem", padding: "1.5rem 1.75rem", marginBottom: "2rem", boxShadow: "0 10px 30px -10px rgba(0,0,0,0.04)" }}>
+        <div 
+          onClick={() => setIsFinancialCollapsed(!isFinancialCollapsed)}
+          style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", flexWrap: "wrap", gap: "1rem" }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
             <BarChart2 size={18} color="hsl(var(--p))" />
-            <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", fontWeight: 700, margin: 0 }}>📊 Relatório Financeiro Filtrado</h3>
+            <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", fontWeight: 700, margin: 0, display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              📊 Relatório Financeiro Filtrado
+              {isFinancialCollapsed ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
+            </h3>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }} onClick={e => e.stopPropagation()}>
             <button
               onClick={handleExportCSV}
               className="btn btn-ghost hover-scale"
@@ -298,93 +305,97 @@ export function PaymentsTab({ onPaymentsCountChange }: { onPaymentsCountChange?:
           </div>
         </div>
         
-        {/* Metric Cards Grid */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "1rem", marginBottom: "1.75rem" }}>
-          {[
-            { label: "Receita Confirmada", value: (totalRevenue / 100).toLocaleString("pt-PT") + " MT", desc: "No período selecionado", color: "hsl(145 60% 50%)" },
-            { label: "Média Transação", value: (avgAmount / 100).toLocaleString("pt-PT", { maximumFractionDigits: 0 }) + " MT", desc: "Valor médio da transacção", color: "hsl(200 80% 50%)" },
-            { label: "Transações Efetuadas", value: confirmedPayments.length, desc: "Vendas confirmadas", color: "hsl(var(--p))" },
-          ].map((m, i) => (
-            <div key={i} style={{ background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", borderRadius: "1.25rem", padding: "1.25rem", display: "flex", flexDirection: "column", gap: "0.35rem" }}>
-              <div style={{ fontSize: "0.82rem", color: "hsl(var(--fg2))", fontWeight: 600 }}>{m.label}</div>
-              <div style={{ fontSize: "1.6rem", fontWeight: 800, color: m.color }}>{m.value}</div>
-              <div style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", fontWeight: 500 }}>{m.desc}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* Tier Distribution Progress Bars */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "2rem" }}>
-          {/* Revenue Distribution */}
-          <div>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", fontWeight: 600, color: "hsl(var(--fg2))", marginBottom: "0.75rem" }}>
-              <span>Faturação por Plano (MZN)</span>
-              <span>Total: {(totalRevenue / 100).toLocaleString("pt-PT")} MT</span>
+        {!isFinancialCollapsed && (
+          <div style={{ marginTop: "1.5rem" }}>
+            {/* Metric Cards Grid */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "1rem", marginBottom: "1.75rem" }}>
+              {[
+                { label: "Receita Confirmada", value: (totalRevenue / 100).toLocaleString("pt-PT") + " MT", desc: "No período selecionado", color: "hsl(145 60% 50%)" },
+                { label: "Média Transação", value: (avgAmount / 100).toLocaleString("pt-PT", { maximumFractionDigits: 0 }) + " MT", desc: "Valor médio da transacção", color: "hsl(200 80% 50%)" },
+                { label: "Transações Efetuadas", value: confirmedPayments.length, desc: "Vendas confirmadas", color: "hsl(var(--p))" },
+              ].map((m, i) => (
+                <div key={i} style={{ background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", borderRadius: "1.25rem", padding: "1.25rem", display: "flex", flexDirection: "column", gap: "0.35rem" }}>
+                  <div style={{ fontSize: "0.82rem", color: "hsl(var(--fg2))", fontWeight: 600 }}>{m.label}</div>
+                  <div style={{ fontSize: "1.6rem", fontWeight: 800, color: m.color }}>{m.value}</div>
+                  <div style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", fontWeight: 500 }}>{m.desc}</div>
+                </div>
+              ))}
             </div>
 
-            {grandTotal > 0 ? (
+            {/* Tier Distribution Progress Bars */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "2rem" }}>
+              {/* Revenue Distribution */}
               <div>
-                <div style={{ height: 10, background: "hsl(var(--border))", borderRadius: "999px", display: "flex", overflow: "hidden", marginBottom: "1rem" }}>
-                  <div style={{ width: `${(t1Amt / grandTotal) * 100}%`, background: "hsl(200 80% 50%)", transition: "width 0.5s" }} />
-                  <div style={{ width: `${(t2Amt / grandTotal) * 100}%`, background: "hsl(var(--p))", transition: "width 0.5s" }} />
-                  <div style={{ width: `${(t3Amt / grandTotal) * 100}%`, background: "hsl(145 60% 50%)", transition: "width 0.5s" }} />
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", fontWeight: 600, color: "hsl(var(--fg2))", marginBottom: "0.75rem" }}>
+                  <span>Faturação por Plano (MZN)</span>
+                  <span>Total: {(totalRevenue / 100).toLocaleString("pt-PT")} MT</span>
                 </div>
 
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", fontSize: "0.8rem" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                    <div style={{ width: 8, height: 8, borderRadius: "50%", background: "hsl(200 80% 50%)" }} />
-                    <span style={{ color: "hsl(var(--fg2))" }}>Básico: <strong style={{ color: "hsl(var(--fg))" }}>{t1Amt.toLocaleString("pt-PT")} MT</strong> ({((t1Amt / grandTotal) * 100).toFixed(0)}%)</span>
+                {grandTotal > 0 ? (
+                  <div>
+                    <div style={{ height: 10, background: "hsl(var(--border))", borderRadius: "999px", display: "flex", overflow: "hidden", marginBottom: "1rem" }}>
+                      <div style={{ width: `${(t1Amt / grandTotal) * 100}%`, background: "hsl(200 80% 50%)", transition: "width 0.5s" }} />
+                      <div style={{ width: `${(t2Amt / grandTotal) * 100}%`, background: "hsl(var(--p))", transition: "width 0.5s" }} />
+                      <div style={{ width: `${(t3Amt / grandTotal) * 100}%`, background: "hsl(145 60% 50%)", transition: "width 0.5s" }} />
+                    </div>
+
+                    <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", fontSize: "0.8rem" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                        <div style={{ width: 8, height: 8, borderRadius: "50%", background: "hsl(200 80% 50%)" }} />
+                        <span style={{ color: "hsl(var(--fg2))" }}>Básico: <strong style={{ color: "hsl(var(--fg))" }}>{t1Amt.toLocaleString("pt-PT")} MT</strong> ({((t1Amt / grandTotal) * 100).toFixed(0)}%)</span>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                        <div style={{ width: 8, height: 8, borderRadius: "50%", background: "hsl(var(--p))" }} />
+                        <span style={{ color: "hsl(var(--fg2))" }}>Standard: <strong style={{ color: "hsl(var(--fg))" }}>{t2Amt.toLocaleString("pt-PT")} MT</strong> ({((t2Amt / grandTotal) * 100).toFixed(0)}%)</span>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                        <div style={{ width: 8, height: 8, borderRadius: "50%", background: "hsl(145 60% 50%)" }} />
+                        <span style={{ color: "hsl(var(--fg2))" }}>Premium: <strong style={{ color: "hsl(var(--fg))" }}>{t3Amt.toLocaleString("pt-PT")} MT</strong> ({((t3Amt / grandTotal) * 100).toFixed(0)}%)</span>
+                      </div>
+                    </div>
                   </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                    <div style={{ width: 8, height: 8, borderRadius: "50%", background: "hsl(var(--p))" }} />
-                    <span style={{ color: "hsl(var(--fg2))" }}>Standard: <strong style={{ color: "hsl(var(--fg))" }}>{t2Amt.toLocaleString("pt-PT")} MT</strong> ({((t2Amt / grandTotal) * 100).toFixed(0)}%)</span>
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                    <div style={{ width: 8, height: 8, borderRadius: "50%", background: "hsl(145 60% 50%)" }} />
-                    <span style={{ color: "hsl(var(--fg2))" }}>Premium: <strong style={{ color: "hsl(var(--fg))" }}>{t3Amt.toLocaleString("pt-PT")} MT</strong> ({((t3Amt / grandTotal) * 100).toFixed(0)}%)</span>
-                  </div>
-                </div>
+                ) : (
+                  <div style={{ fontSize: "0.82rem", color: "hsl(var(--fg2))", fontStyle: "italic", padding: "1rem 0" }}>Nenhum pagamento confirmado neste período.</div>
+                )}
               </div>
-            ) : (
-              <div style={{ fontSize: "0.82rem", color: "hsl(var(--fg2))", fontStyle: "italic", padding: "1rem 0" }}>Nenhum pagamento confirmado neste período.</div>
-            )}
-          </div>
 
-          {/* Popularity / Volume Distribution */}
-          <div>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", fontWeight: 600, color: "hsl(var(--fg2))", marginBottom: "0.75rem" }}>
-              <span>Popularidade por Plano (Quantidade)</span>
-              <span>Total: {totalCount} {totalCount === 1 ? "venda" : "vendas"}</span>
-            </div>
-
-            {totalCount > 0 ? (
+              {/* Popularity / Volume Distribution */}
               <div>
-                <div style={{ height: 10, background: "hsl(var(--border))", borderRadius: "999px", display: "flex", overflow: "hidden", marginBottom: "1rem" }}>
-                  <div style={{ width: `${(t1Count / totalCount) * 100}%`, background: "hsl(200 80% 50%)", transition: "width 0.5s" }} />
-                  <div style={{ width: `${(t2Count / totalCount) * 100}%`, background: "hsl(var(--p))", transition: "width 0.5s" }} />
-                  <div style={{ width: `${(t3Count / totalCount) * 100}%`, background: "hsl(145 60% 50%)", transition: "width 0.5s" }} />
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", fontWeight: 600, color: "hsl(var(--fg2))", marginBottom: "0.75rem" }}>
+                  <span>Popularidade por Plano (Quantidade)</span>
+                  <span>Total: {totalCount} {totalCount === 1 ? "venda" : "vendas"}</span>
                 </div>
 
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", fontSize: "0.8rem" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                    <div style={{ width: 8, height: 8, borderRadius: "50%", background: "hsl(200 80% 50%)" }} />
-                    <span style={{ color: "hsl(var(--fg2))" }}>Básico: <strong style={{ color: "hsl(var(--fg))" }}>{t1Count} {t1Count === 1 ? "compra" : "compras"}</strong> ({((t1Count / totalCount) * 100).toFixed(0)}%)</span>
+                {totalCount > 0 ? (
+                  <div>
+                    <div style={{ height: 10, background: "hsl(var(--border))", borderRadius: "999px", display: "flex", overflow: "hidden", marginBottom: "1rem" }}>
+                      <div style={{ width: `${(t1Count / totalCount) * 100}%`, background: "hsl(200 80% 50%)", transition: "width 0.5s" }} />
+                      <div style={{ width: `${(t2Count / totalCount) * 100}%`, background: "hsl(var(--p))", transition: "width 0.5s" }} />
+                      <div style={{ width: `${(t3Count / totalCount) * 100}%`, background: "hsl(145 60% 50%)", transition: "width 0.5s" }} />
+                    </div>
+
+                    <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", fontSize: "0.8rem" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                        <div style={{ width: 8, height: 8, borderRadius: "50%", background: "hsl(200 80% 50%)" }} />
+                        <span style={{ color: "hsl(var(--fg2))" }}>Básico: <strong style={{ color: "hsl(var(--fg))" }}>{t1Count} {t1Count === 1 ? "compra" : "compras"}</strong> ({((t1Count / totalCount) * 100).toFixed(0)}%)</span>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                        <div style={{ width: 8, height: 8, borderRadius: "50%", background: "hsl(var(--p))" }} />
+                        <span style={{ color: "hsl(var(--fg2))" }}>Standard: <strong style={{ color: "hsl(var(--fg))" }}>{t2Count} {t2Count === 1 ? "compra" : "compras"}</strong> ({((t2Count / totalCount) * 100).toFixed(0)}%)</span>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                        <div style={{ width: 8, height: 8, borderRadius: "50%", background: "hsl(145 60% 50%)" }} />
+                        <span style={{ color: "hsl(var(--fg2))" }}>Premium: <strong style={{ color: "hsl(var(--fg))" }}>{t3Count} {t3Count === 1 ? "compra" : "compras"}</strong> ({((t3Count / totalCount) * 100).toFixed(0)}%)</span>
+                      </div>
+                    </div>
                   </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                    <div style={{ width: 8, height: 8, borderRadius: "50%", background: "hsl(var(--p))" }} />
-                    <span style={{ color: "hsl(var(--fg2))" }}>Standard: <strong style={{ color: "hsl(var(--fg))" }}>{t2Count} {t2Count === 1 ? "compra" : "compras"}</strong> ({((t2Count / totalCount) * 100).toFixed(0)}%)</span>
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                    <div style={{ width: 8, height: 8, borderRadius: "50%", background: "hsl(145 60% 50%)" }} />
-                    <span style={{ color: "hsl(var(--fg2))" }}>Premium: <strong style={{ color: "hsl(var(--fg))" }}>{t3Count} {t3Count === 1 ? "compra" : "compras"}</strong> ({((t3Count / totalCount) * 100).toFixed(0)}%)</span>
-                  </div>
-                </div>
+                ) : (
+                  <div style={{ fontSize: "0.82rem", color: "hsl(var(--fg2))", fontStyle: "italic", padding: "1rem 0" }}>Nenhum pagamento confirmado neste período.</div>
+                )}
               </div>
-            ) : (
-              <div style={{ fontSize: "0.82rem", color: "hsl(var(--fg2))", fontStyle: "italic", padding: "1rem 0" }}>Nenhum pagamento confirmado neste período.</div>
-            )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* 🟢 2. QUICK STATUS-FILTER TABS & SEARCH BAR */}
