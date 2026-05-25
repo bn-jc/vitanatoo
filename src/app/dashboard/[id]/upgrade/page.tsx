@@ -301,24 +301,44 @@ export default function UpgradePage() {
               </div>
 
               {/* Step-by-step */}
-              {methodNumber ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: "1rem", marginBottom: "1.5rem" }}>
-                  {[
-                    { n: "1", t: "Abra o Menu M-Pesa no seu telefone", d: `Marque *150*1# ou abra a aplicação ${METHOD_LABELS[selectedMethod]}` },
-                    { n: "2", t: `Envie ${tiers.find(t => t.id === selectedTier)?.price || "—"} para o número`, d: `${methodNumber} • Nome: ${config?.mpesa_name || "Vitana RSVP"}` },
-                    { n: "3", t: "Use o ID do Convite como referência", d: `Referência: ${id.slice(0, 12).toUpperCase()}` },
-                    { n: "4", t: "Guarde a referência de transação", d: "Vai precisar dela no próximo passo" },
-                  ].map((step, i) => (
-                    <div key={i} style={{ display: "flex", gap: "1rem", alignItems: "flex-start" }}>
-                      <div style={{ width: 32, height: 32, borderRadius: "50%", background: "hsl(var(--p))", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: "0.85rem", flexShrink: 0 }}>{step.n}</div>
-                      <div>
-                        <div style={{ fontWeight: 600, fontSize: "0.9rem", marginBottom: "0.15rem" }}>{step.t}</div>
-                        <div style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem" }}>{step.d}</div>
+              {methodNumber ? (() => {
+                const methodDetails = {
+                  mpesa: {
+                    name: "M-Pesa",
+                    ussd: "*150#",
+                    app: "My M-Pesa"
+                  },
+                  emola: {
+                    name: "e-Mola",
+                    ussd: "*151#",
+                    app: "e-Mola"
+                  },
+                  mkesh: {
+                    name: "mKesh",
+                    ussd: "*111#",
+                    app: "mKesh"
+                  }
+                }[selectedMethod];
+
+                return (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "1rem", marginBottom: "1.5rem" }}>
+                    {[
+                      { n: "1", t: `Abra o Menu ${methodDetails.name} no seu telefone`, d: `Marque ${methodDetails.ussd} ou abra a aplicação ${methodDetails.app}` },
+                      { n: "2", t: `Envie ${tiers.find(t => t.id === selectedTier)?.price || "—"} para o número`, d: `${methodNumber} • Nome: ${config?.mpesa_name || "Vitana RSVP"}` },
+                      { n: "3", t: "Use o ID do Convite como referência", d: `Referência: ${id.slice(0, 12).toUpperCase()}` },
+                      { n: "4", t: "Guarde a referência de transação", d: "Vai precisar dela no próximo passo" },
+                    ].map((step, i) => (
+                      <div key={i} style={{ display: "flex", gap: "1rem", alignItems: "flex-start" }}>
+                        <div style={{ width: 32, height: 32, borderRadius: "50%", background: "hsl(var(--p))", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: "0.85rem", flexShrink: 0 }}>{step.n}</div>
+                        <div>
+                          <div style={{ fontWeight: 600, fontSize: "0.9rem", marginBottom: "0.15rem" }}>{step.t}</div>
+                          <div style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem" }}>{step.d}</div>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
+                    ))}
+                  </div>
+                );
+              })() : (
                 <div style={{ color: "hsl(var(--fg2))", fontSize: "0.875rem", marginBottom: "1.5rem", padding: "1rem", background: "hsl(var(--bg2))", borderRadius: "1rem" }}>
                   Número de pagamento não configurado. Por favor contacte o suporte.
                 </div>
