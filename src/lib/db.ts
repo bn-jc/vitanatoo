@@ -39,7 +39,6 @@ async function ensureAdminCreated() {
     await prismaInstance.user.upsert({
       where: { phone: adminPhone },
       update: {
-        password: hashedPassword,
         role: "ADMIN"
       },
       create: {
