@@ -310,12 +310,12 @@ export default function UpgradePage() {
                   },
                   emola: {
                     name: "e-Mola",
-                    ussd: "*151#",
+                    ussd: "*898#",
                     app: "e-Mola"
                   },
                   mkesh: {
                     name: "mKesh",
-                    ussd: "*111#",
+                    ussd: "*500#",
                     app: "mKesh"
                   }
                 }[selectedMethod];
@@ -323,7 +323,7 @@ export default function UpgradePage() {
                 return (
                   <div style={{ display: "flex", flexDirection: "column", gap: "1rem", marginBottom: "1.5rem" }}>
                     {[
-                      { n: "1", t: `Abra o Menu ${methodDetails.name} no seu telefone`, d: `Marque ${methodDetails.ussd} ou abra a aplicação ${methodDetails.app}` },
+                      { n: "1", t: `Abra o ${methodDetails.name} no seu telefone`, d: `Marque ${methodDetails.ussd} ou abra a aplicação ${methodDetails.app}` },
                       { n: "2", t: `Envie ${tiers.find(t => t.id === selectedTier)?.price || "—"} para o número`, d: `${methodNumber} • Nome: ${config?.mpesa_name || "Vitana RSVP"}` },
                       { n: "3", t: "Use o ID do Convite como referência", d: `Referência: ${id.slice(0, 12).toUpperCase()}` },
                       { n: "4", t: "Guarde a referência de transação", d: "Vai precisar dela no próximo passo" },
