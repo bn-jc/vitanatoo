@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    const fileName = `${nanoid()}.${fileExtension}`;
+    const fileName = `users/${session.user.id}/${nanoid()}.${fileExtension}`;
 
     const command = new PutObjectCommand({
       Bucket: R2_BUCKET,

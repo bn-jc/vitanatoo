@@ -5,6 +5,8 @@ import { login } from "@/lib/auth";
 import { sanitizeString } from "@/lib/sanitize";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { notifyAdmins } from "@/lib/email";
+import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { r2, R2_BUCKET } from "@/lib/r2";
 
 export async function POST(req: NextRequest) {
   try {
@@ -49,6 +51,19 @@ export async function POST(req: NextRequest) {
         name: cleanName
       }
     });
+
+    // Create user folder on R2 for media organization
+    try {
+      const folderCommand = new PutObjectCommand({
+        Bucket: R2_BUCKET,
+        Key: `users/${user.id}/`,
+        Body: "",
+        ContentType: "application/x-directory"
+      });
+      await r2.send(folderCommand);
+    } catch (e) {
+      console.error("Failed to create user directory on R2:", e);
+    }
 
     // Notify administrators asynchronously
     notifyAdmins(
