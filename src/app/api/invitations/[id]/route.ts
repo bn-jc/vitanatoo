@@ -13,7 +13,10 @@ export async function GET(
   
   try {
     const invitation = await prisma.invitation.findUnique({
-      where: { id }
+      where: { id },
+      include: {
+        payment: true
+      }
     });
 
     if (!invitation) {

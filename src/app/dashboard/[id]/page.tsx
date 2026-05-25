@@ -98,6 +98,57 @@ export default function InvitationDetail() {
   const confirmed = guests.filter(g => g.status === "CONFIRMED").reduce((a, g) => a + g.count, 0);
   const pending = guests.filter(g => g.status === "PENDING").reduce((a, g) => a + g.count, 0);
 
+  const getPaymentStatus = () => {
+    if (inv.isPaid) {
+      return {
+        label: "Plano Ativo",
+        color: "hsl(145 60% 45%)",
+        bgColor: "hsl(145 60% 50%/0.08)",
+        borderColor: "hsl(145 60% 50%/0.2)",
+        tierLabel: inv.tier === "tier3" ? "Premium" : inv.tier === "tier2" ? "Standard" : "Básico",
+        actionText: null,
+        actionUrl: null,
+      };
+    }
+
+    if (inv.payment) {
+      if (inv.payment.status === "PENDING") {
+        return {
+          label: "Pagamento em Validação",
+          color: "hsl(45 90% 50%)",
+          bgColor: "hsl(45 90% 55%/0.08)",
+          borderColor: "hsl(45 90% 55%/0.2)",
+          tierLabel: inv.payment.tier === "tier3" ? "Premium" : inv.payment.tier === "tier2" ? "Standard" : "Básico",
+          actionText: "Ver Detalhes",
+          actionUrl: `/dashboard/${id}/upgrade`,
+        };
+      }
+      if (inv.payment.status === "REJECTED") {
+        return {
+          label: "Pagamento Rejeitado",
+          color: "hsl(0 80% 55%)",
+          bgColor: "hsl(0 80% 60%/0.08)",
+          borderColor: "hsl(0 80% 60%/0.2)",
+          tierLabel: inv.payment.tier === "tier3" ? "Premium" : inv.payment.tier === "tier2" ? "Standard" : "Básico",
+          actionText: "Submeter Novamente",
+          actionUrl: `/dashboard/${id}/upgrade`,
+        };
+      }
+    }
+
+    return {
+      label: "Demonstração (Não Pago)",
+      color: "hsl(280 80% 55%)",
+      bgColor: "hsl(280 80% 50%/0.08)",
+      borderColor: "hsl(280 80% 50%/0.2)",
+      tierLabel: "Gratuito",
+      actionText: "Ativar Convite",
+      actionUrl: `/dashboard/${id}/upgrade`,
+    };
+  };
+
+  const status = getPaymentStatus();
+
   const togglePublish = async () => {
     const updated: Invitation = { ...inv, status: inv.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED" };
     await saveInvitation(updated);
@@ -201,6 +252,10 @@ export default function InvitationDetail() {
         .beat-animation {
           animation: beat 1.2s infinite ease-in-out;
         }
+        @keyframes pulse {
+          0%, 100% { opacity: 1; transform: scale(1); }
+          50% { opacity: 0.5; transform: scale(1.08); }
+        }
       `}} />
       <div className="mesh-bg" />
 
@@ -235,6 +290,54 @@ export default function InvitationDetail() {
       </header>
 
       <main className="dash-main">
+        {/* Payment Status Banner */}
+        <div 
+          style={{ 
+            display: "flex", 
+            justifyContent: "space-between", 
+            alignItems: "center", 
+            background: status.bgColor, 
+            border: `1px solid ${status.borderColor}`, 
+            borderRadius: "1.25rem", 
+            padding: "1rem 1.5rem", 
+            marginBottom: "2rem",
+            flexWrap: "wrap",
+            gap: "1rem"
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+            <div 
+              style={{ 
+                width: "10px", 
+                height: "10px", 
+                borderRadius: "50%", 
+                background: status.color,
+                animation: !inv.isPaid && inv.payment?.status !== "PENDING" ? "pulse 2s infinite ease-in-out" : "none" 
+              }} 
+            />
+            <span style={{ fontSize: "0.9rem", fontWeight: 500, color: "hsl(var(--fg2))" }}>
+              Estado do Convite: <strong style={{ color: "hsl(var(--fg))" }}>{status.label}</strong>
+              {status.tierLabel && (
+                <span> · Plano: <strong style={{ color: status.color }}>{status.tierLabel}</strong></span>
+              )}
+            </span>
+          </div>
+          {status.actionText && status.actionUrl && (
+            <Link 
+              href={status.actionUrl} 
+              className="btn btn-primary" 
+              style={{ 
+                padding: "0.4rem 1.25rem", 
+                fontSize: "0.82rem", 
+                fontWeight: 700,
+                color: "white"
+              }}
+            >
+              {status.actionText} <ChevronRight size={14} style={{ verticalAlign: "middle" }} />
+            </Link>
+          )}
+        </div>
+
         {/* Stats */}
         <div className="guests-stats-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: "1rem", marginBottom: "2rem" }}>
           {[

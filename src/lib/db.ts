@@ -1,4 +1,8 @@
 import { PrismaClient } from "@prisma/client";
+import { initGlobalLogging } from "./logger";
+
+// Initialize global logging interceptors to write all console errors/warnings to app.log inside the docker container
+initGlobalLogging();
 
 const globalForPrisma = globalThis as unknown as { prisma: PrismaClient };
 

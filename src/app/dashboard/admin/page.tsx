@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Heart, Users, Calendar, CheckCircle, LogOut, ShieldAlert, Palette, CreditCard, Settings } from "lucide-react";
+import { Heart, Users, LogOut, ShieldAlert, Palette, CreditCard, Settings } from "lucide-react";
 
 import { UsersTab } from "@/components/admin/tabs/UsersTab";
 import { R2AuditTab } from "@/components/admin/tabs/R2AuditTab";
@@ -138,51 +138,6 @@ export default function AdminDashboard() {
                 Acompanhe o crescimento da plataforma e controle os utilizadores registados.
               </p>
             </div>
-
-            {/* Stats Overview */}
-            {stats && (
-              <div className="admin-stats-grid">
-                <div onClick={currentUser?.role === "ADMIN" ? () => setActiveTab("users") : undefined} className="stat-card" style={{ cursor: currentUser?.role === "ADMIN" ? "pointer" : "default", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem", transition: "transform 0.2s" }} onMouseEnter={e => currentUser?.role === "ADMIN" ? e.currentTarget.style.transform = "scale(1.02)" : undefined} onMouseLeave={e => currentUser?.role === "ADMIN" ? e.currentTarget.style.transform = "scale(1)" : undefined}>
-                  <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(var(--p)/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(var(--p))" }}>
-                    <Users size={24} />
-                  </div>
-                  <div>
-                    <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", fontWeight: 500 }}>Total Utilizadores</div>
-                    <div style={{ fontSize: "1.75rem", fontWeight: 700, color: "hsl(var(--fg))" }}>{stats.totalUsers}</div>
-                  </div>
-                </div>
-
-                <div onClick={currentUser?.role === "ADMIN" ? () => setActiveTab("users") : undefined} className="stat-card" style={{ cursor: currentUser?.role === "ADMIN" ? "pointer" : "default", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem", transition: "transform 0.2s" }} onMouseEnter={e => currentUser?.role === "ADMIN" ? e.currentTarget.style.transform = "scale(1.02)" : undefined} onMouseLeave={e => currentUser?.role === "ADMIN" ? e.currentTarget.style.transform = "scale(1)" : undefined}>
-                  <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(145 60% 50%/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(145 60% 50%)" }}>
-                    <Calendar size={24} />
-                  </div>
-                  <div>
-                    <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", fontWeight: 500 }}>Total Convites</div>
-                    <div style={{ fontSize: "1.75rem", fontWeight: 700, color: "hsl(var(--fg))" }}>{stats.totalInvitations}</div>
-                  </div>
-                </div>
-
-                <div onClick={currentUser?.role === "ADMIN" ? () => setActiveTab("guests") : undefined} className="stat-card" style={{ cursor: currentUser?.role === "ADMIN" ? "pointer" : "default", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem", transition: "transform 0.2s" }} onMouseEnter={e => currentUser?.role === "ADMIN" ? e.currentTarget.style.transform = "scale(1.02)" : undefined} onMouseLeave={e => currentUser?.role === "ADMIN" ? e.currentTarget.style.transform = "scale(1)" : undefined}>
-                  <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(280 80% 50%/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(280 80% 50%)" }}>
-                    <Heart size={24} />
-                  </div>
-                  <div>
-                    <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", fontWeight: 500 }}>Convidados RSVP</div>
-                    <div style={{ fontSize: "1.75rem", fontWeight: 700, color: "hsl(var(--fg))" }}>{stats.totalGuests}</div>
-                  </div>
-                </div>
-
-                <div onClick={currentUser?.role === "ADMIN" ? () => setActiveTab("guests") : undefined} className="stat-card" style={{ cursor: currentUser?.role === "ADMIN" ? "pointer" : "default", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", alignItems: "center", gap: "1.25rem", transition: "transform 0.2s" }} onMouseEnter={e => currentUser?.role === "ADMIN" ? e.currentTarget.style.transform = "scale(1.02)" : undefined} onMouseLeave={e => currentUser?.role === "ADMIN" ? e.currentTarget.style.transform = "scale(1)" : undefined}>
-                  <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "1rem", background: "hsl(200 80% 50%/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(200 80% 50%)" }}>
-                    <CheckCircle size={24} />
-                  </div>
-                  <div>
-                    <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", fontWeight: 500 }}>Confirmados</div>
-                    <div style={{ fontSize: "1.75rem", fontWeight: 700, color: "hsl(var(--fg))" }}>{stats.confirmedGuests}</div>
-                  </div>
-                </div>
-              </div>
-            )}
 
             {/* Tab Selector */}
             <div className="tab-selector admin-tabs-scroll">

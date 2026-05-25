@@ -96,7 +96,9 @@ export async function GET() {
         totalFiles: allObjects.length,
         totalSize: totalSize,
         orphanCount: orphans.length,
-        orphanSize: orphanSize
+        orphanSize: orphanSize,
+        mismatchCount: orphans.length,
+        dbReferences: activeKeys.size
       },
       orphans: orphans.slice(0, 100) // limit returned list detail to 100 items to avoid payload bloating
     });
@@ -136,5 +138,101 @@ export async function POST(req: Request) {
   } catch (error) {
     console.error("Failed to delete orphan R2 files:", error);
     return NextResponse.json({ error: "Erro ao remover ficheiros órfãos" }, { status: 500 });
+  }
+}
+
+export async function DELETE() {
+  const session = await getSession();
+  if (!session || session.user.role !== "ADMIN") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  try {
+    // 1. Fetch all objects from R2
+    let isTruncated = true;
+    let continuationToken: string | undefined = undefined;
+    const allObjects: any[] = [];
+
+    while (isTruncated) {
+      const command: any = {
+        Bucket: R2_BUCKET,
+      };
+      if (continuationToken) {
+        command.ContinuationToken = continuationToken;
+      }
+      const listCommand = new ListObjectsV2Command(command);
+      const response = await r2.send(listCommand);
+      
+      if (response.Contents) {
+        allObjects.push(...response.Contents);
+      }
+      isTruncated = response.IsTruncated || false;
+      continuationToken = response.NextContinuationToken;
+    }
+
+    // 2. Query all invitations in database to identify active files
+    const invitations = await prisma.invitation.findMany();
+    const activeKeys = new Set<string>();
+
+    for (const inv of invitations) {
+      const fields = [
+        inv.brideImage,
+        inv.groomImage,
+        inv.heroImage,
+        inv.splashImage,
+        inv.coupleVideoUrl,
+        inv.storyImage,
+        inv.musicUrl
+      ];
+
+      for (const url of fields) {
+        const key = getR2Key(url);
+        if (key) activeKeys.add(key);
+      }
+
+      if (inv.galleryImages) {
+        try {
+          const images = typeof inv.galleryImages === "string"
+            ? JSON.parse(inv.galleryImages)
+            : inv.galleryImages;
+          if (Array.isArray(images)) {
+            for (const img of images) {
+              const key = getR2Key(img);
+              if (key) activeKeys.add(key);
+            }
+          }
+        } catch (e) {
+          console.error("Failed to parse gallery images during audit:", e);
+        }
+      }
+    }
+
+    // 3. Compute audit and orphan metrics
+    const orphanKeys: string[] = [];
+    for (const obj of allObjects) {
+      if (!obj.Key) continue;
+      if (!activeKeys.has(obj.Key)) {
+        orphanKeys.push(obj.Key);
+      }
+    }
+
+    // 4. Delete the collected orphan keys
+    let deletedCount = 0;
+    const publicUrl = process.env.R2_PUBLIC_URL || "https://dummy-public.r2.endpoint.com";
+
+    for (const key of orphanKeys) {
+      if (!key) continue;
+      const mockUrl = `${publicUrl.endsWith("/") ? publicUrl.slice(0, -1) : publicUrl}/${key}`;
+      await deleteR2Asset(mockUrl);
+      deletedCount++;
+    }
+
+    return NextResponse.json({
+      success: true,
+      deletedCount: deletedCount
+    });
+  } catch (error) {
+    console.error("Failed to clean orphan R2 files:", error);
+    return NextResponse.json({ error: "Erro ao limpar ficheiros órfãos" }, { status: 500 });
   }
 }
