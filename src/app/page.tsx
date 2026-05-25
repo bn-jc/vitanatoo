@@ -187,7 +187,12 @@ export default function Home() {
             <div className="brand-icon"><Heart fill="white" color="white" size={16} /></div>
             <span className="brand-name">Vitana.rsvp</span>
           </div>
-          <p className="footer-copy">© {new Date().getFullYear()} Vitana.rsvp · Feito com ❤ em Moçambique</p>
+          <div style={{ display: "flex", gap: "1.5rem", alignItems: "center", flexWrap: "wrap", justifyContent: "center", marginTop: "1rem" }}>
+            <Link href="/terms" style={{ fontSize: "0.82rem", color: "hsl(var(--fg2))", textDecoration: "underline" }}>
+              Termos e Condições
+            </Link>
+            <p className="footer-copy" style={{ margin: 0 }}>© {new Date().getFullYear()} Vitana.rsvp · Feito com ❤ em Moçambique</p>
+          </div>
         </div>
       </footer>
     </>

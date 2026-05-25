@@ -1,0 +1,146 @@
+"use client";
+import Link from "next/link";
+import { Heart, ArrowLeft, Shield, Clock, CreditCard, Users, MessageSquare } from "lucide-react";
+import ThemeToggle from "@/components/ui/ThemeToggle";
+
+export default function TermsPage() {
+  return (
+    <>
+      {/* Mesh Background */}
+      <div className="mesh-bg" />
+
+      {/* NAV */}
+      <nav className="nav">
+        <div className="nav-inner">
+          <Link href="/" className="brand">
+            <div className="brand-icon"><Heart fill="white" color="white" size={18} /></div>
+            <span className="brand-name">Vitana.rsvp</span>
+          </Link>
+          <div className="nav-actions">
+            <ThemeToggle />
+            <div className="nav-divider" />
+            <Link href="/" className="nav-entrar" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              <ArrowLeft size={16} /> Voltar ao Início
+            </Link>
+          </div>
+        </div>
+      </nav>
+
+      {/* TERMS CONTENT CONTAINER */}
+      <main style={{ minHeight: "100vh", padding: "8rem 1.5rem 5rem", maxWidth: "800px", margin: "0 auto" }}>
+        <div className="auth-card anim-up" style={{ width: "100%", padding: "2.5rem 2rem", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem" }}>
+          
+          {/* Header */}
+          <div style={{ borderBottom: "1px solid hsl(var(--border))", paddingBottom: "1.5rem", marginBottom: "2rem" }}>
+            <div style={{ display: "inline-flex", padding: "0.5rem 1rem", borderRadius: "999px", background: "hsl(var(--p)/0.1)", color: "hsl(var(--p))", fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "1rem", alignItems: "center", gap: "0.4rem" }}>
+              <Shield size={13} /> Documento Legal
+            </div>
+            <h1 style={{ fontFamily: "var(--serif)", fontSize: "clamp(2rem, 4vw, 2.5rem)", fontWeight: 700, color: "hsl(var(--fg))", lineHeight: 1.15 }}>
+              Termos e Condições de Serviço
+            </h1>
+            <p style={{ color: "hsl(var(--fg2))", fontSize: "0.88rem", marginTop: "0.5rem" }}>
+              Última actualização: 25 de Maio de 2026
+            </p>
+          </div>
+
+          {/* Quick Info Blocks */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1rem", marginBottom: "2rem" }}>
+            <div style={{ padding: "1rem", borderRadius: "1rem", background: "hsl(var(--bg))", border: "1px solid hsl(var(--border))" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "hsl(var(--p))", fontWeight: 700, fontSize: "0.9rem", marginBottom: "0.25rem" }}>
+                <Clock size={16} /> Período de Graça
+              </div>
+              <p style={{ color: "hsl(var(--fg2))", fontSize: "0.8rem", margin: 0 }}>Criação e testes gratuitos durante as primeiras 24 horas.</p>
+            </div>
+            <div style={{ padding: "1rem", borderRadius: "1rem", background: "hsl(var(--bg))", border: "1px solid hsl(var(--border))" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "hsl(var(--p))", fontWeight: 700, fontSize: "0.9rem", marginBottom: "0.25rem" }}>
+                <CreditCard size={16} /> Pagamento Único
+              </div>
+              <p style={{ color: "hsl(var(--fg2))", fontSize: "0.8rem", margin: 0 }}>Ativação sem mensalidades via M-Pesa, e-Mola ou mKesh.</p>
+            </div>
+          </div>
+
+          {/* Terms Text */}
+          <div className="terms-body" style={{ color: "hsl(var(--fg))", fontSize: "0.98rem", lineHeight: 1.75, display: "flex", flexDirection: "column", gap: "2rem" }}>
+            
+            <section>
+              <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.3rem", fontWeight: 700, marginBottom: "0.75rem", color: "hsl(var(--fg))" }}>
+                1. Objecto e Definições
+              </h2>
+              <p style={{ color: "hsl(var(--fg2))", margin: 0 }}>
+                A plataforma <strong>Vitana.rsvp</strong> (adiante designada por &ldquo;Plataforma&rdquo; ou &ldquo;Vitana&rdquo;) é um serviço digital concebido para a criação, edição e alojamento de convites de casamento interativos, gestão de convidados, mapas de mesas e lista de presentes. Ao registar-se ou utilizar a Plataforma, o utilizador aceita integralmente estes Termos e Condições.
+              </p>
+            </section>
+
+            <section>
+              <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.3rem", fontWeight: 700, marginBottom: "0.75rem", color: "hsl(var(--fg))" }}>
+                2. Registo e Autenticação
+              </h2>
+              <p style={{ color: "hsl(var(--fg2))", margin: 0 }}>
+                O acesso à plataforma é realizado exclusivamente através do número de telemóvel do utilizador e de uma palavra-passe pessoal e intransmissível. O utilizador é inteiramente responsável por manter a confidencialidade das suas credenciais e por todas as atividades que ocorram na sua conta.
+              </p>
+            </section>
+
+            <section>
+              <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.3rem", fontWeight: 700, marginBottom: "0.75rem", color: "hsl(var(--fg))" }}>
+                3. Planos, Pagamentos e Ativação
+              </h2>
+              <p style={{ color: "hsl(var(--fg2))", marginBottom: "0.75rem" }}>
+                O Vitana funciona sob o modelo de compra única por convite. 
+              </p>
+              <ul style={{ color: "hsl(var(--fg2))", margin: 0, paddingLeft: "1.25rem", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                <li><strong>Período de Graça:</strong> Cada novo convite beneficia de um período de teste gratuito de 24 horas. Findo este período, o convite entra em modo de Demonstração (com marcas de água e limitações de acesso) até que o pagamento seja submetido e validado.</li>
+                <li><strong>Métodos de Pagamento:</strong> Aceitamos pagamentos locais através de carteiras móveis moçambicanas (M-Pesa, e-Mola e mKesh).</li>
+                <li><strong>Validação Manual:</strong> Após o envio do pagamento, o utilizador deve submeter a referência da transação no seu painel. A validação é efetuada manualmente pela nossa equipa de contabilidade num prazo máximo de 12 horas.</li>
+              </ul>
+            </section>
+
+            <section>
+              <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.3rem", fontWeight: 700, marginBottom: "0.75rem", color: "hsl(var(--fg))" }}>
+                4. Conteúdo do Utilizador e Moderação
+              </h2>
+              <p style={{ color: "hsl(var(--fg2))", margin: 0 }}>
+                O casal de noivos é o único e legítimo responsável por todos os textos, imagens, vídeos e músicas carregados na Plataforma. O Vitana disponibiliza ferramentas de moderação em tempo real (como a aprovação prévia de mensagens no Mural de Felicitações), devendo o utilizador zelar pelo bom uso e respeito aos bons costumes. Reservamo-nos o direito de remover qualquer conteúdo que viole os direitos de propriedade de terceiros ou contenha linguagem abusiva.
+              </p>
+            </section>
+
+            <section>
+              <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.3rem", fontWeight: 700, marginBottom: "0.75rem", color: "hsl(var(--fg))" }}>
+                5. Alojamento e Armazenamento
+              </h2>
+              <p style={{ color: "hsl(var(--fg2))", margin: 0 }}>
+                Todos os ficheiros de média (imagens, vídeos de história e músicas de fundo) carregados na Plataforma são armazenados em servidores de alta velocidade e cloud buckets seguros. O utilizador garante que possui os direitos de autor das fotografias e ficheiros de música utilizados no seu convite.
+              </p>
+            </section>
+
+            <section>
+              <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.3rem", fontWeight: 700, marginBottom: "0.75rem", color: "hsl(var(--fg))" }}>
+                6. Política de Reembolso
+              </h2>
+              <p style={{ color: "hsl(var(--fg2))", margin: 0 }}>
+                Devido à natureza imediata do serviço digital e ao fornecimento do período de teste gratuito de 24 horas (que permite avaliar na totalidade todas as funcionalidades da Plataforma antes da compra), <strong>não são efetuados reembolsos</strong> após a ativação oficial do convite pela contabilidade.
+              </p>
+            </section>
+
+            <section>
+              <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.3rem", fontWeight: 700, marginBottom: "0.75rem", color: "hsl(var(--fg))" }}>
+                7. Apoio ao Cliente e Contactos
+              </h2>
+              <p style={{ color: "hsl(var(--fg2))", margin: 0 }}>
+                Para suporte técnico, dúvidas de faturação ou reclamações, por favor contacte-nos através do e-mail de suporte configurado no recibo de pagamento ou pelo WhatsApp de suporte disponibilizado no rodapé do seu painel.
+              </p>
+            </section>
+
+          </div>
+
+          {/* Footer inside card */}
+          <div style={{ borderTop: "1px solid hsl(var(--border))", marginTop: "2.5rem", paddingTop: "1.5rem", textAlign: "center" }}>
+            <Link href="/" className="btn btn-ghost" style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", fontSize: "0.95rem" }}>
+              <ArrowLeft size={16} /> Voltar à página principal
+            </Link>
+          </div>
+
+        </div>
+      </main>
+    </>
+  );
+}

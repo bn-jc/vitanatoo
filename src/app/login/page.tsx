@@ -127,6 +127,11 @@ function LoginForm() {
         <button type="submit" className="btn btn-primary" style={{ marginTop: "0.5rem", fontSize: "1rem", color: "white" }} disabled={loading}>
           {loading ? <Loader2 size={20} className="spin" /> : <><span>{mode === "login" ? "Entrar" : "Criar Conta"}</span><ArrowRight size={18} /></>}
         </button>
+        {mode === "signup" && (
+          <p style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", textAlign: "center", marginTop: "0.5rem", lineHeight: 1.4 }}>
+            Ao criar conta, confirma que leu e aceita os nossos <Link href="/terms" style={{ color: "hsl(var(--p))", textDecoration: "underline", fontWeight: 600 }}>Termos e Condições de Serviço</Link>.
+          </p>
+        )}
       </form>
 
       <p style={{ textAlign: "center", marginTop: "2rem", fontSize: "0.9rem", color: "hsl(var(--fg2))" }}>
