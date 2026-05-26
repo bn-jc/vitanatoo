@@ -44,13 +44,13 @@ export function GDPRNotice() {
       }}
     >
       <div
-        className="glass"
         style={{
           pointerEvents: "auto",
           maxWidth: "520px",
           width: "100%",
           padding: "1.5rem",
           borderRadius: "1.25rem",
+          background: "hsl(var(--card))",
           border: "1px solid hsl(var(--border))",
           boxShadow: "0 20px 40px rgba(0,0,0,0.15)",
           display: "flex",
