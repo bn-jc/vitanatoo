@@ -197,10 +197,12 @@ export function UsersTab({ onTotalUsersChange }: { onTotalUsersChange?: (count: 
                       </span>
                     )}
                   </div>
-                  <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", display: "flex", gap: "1rem", flexWrap: "wrap" }}>
+                  <div style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", display: "flex", gap: "1rem", flexWrap: "wrap", alignItems: "center" }}>
                     <span>{u.phone}</span>
                     <span className="hide-mobile">•</span>
                     <span>Registado a {new Date(u.createdAt).toLocaleDateString("pt-PT")}</span>
+                    <span>•</span>
+                    <span style={{ fontFamily: "monospace", fontSize: "0.75rem", background: "hsl(var(--bg))", color: "hsl(var(--fg))", padding: "0.15rem 0.4rem", borderRadius: "0.25rem", border: "1px solid hsl(var(--border))" }}>ID: {u.id}</span>
                   </div>
                 </div>
 
