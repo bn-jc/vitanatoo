@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { sanitizeObject } from "@/lib/sanitize";
+import { softDeleteGuest } from "@/lib/recycle-bin";
 
 export async function PUT(
   req: Request,
@@ -108,9 +109,10 @@ export async function DELETE(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    await prisma.guest.delete({ where: { id } });
+    // Soft delete the guest
+    await softDeleteGuest(id, session.user.phone);
     return NextResponse.json({ success: true });
-  } catch (error) {
-    return NextResponse.json({ error: "Error" }, { status: 500 });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message || "Error" }, { status: 500 });
   }
 }

@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { toClientInvitation, toDbInvitation } from "@/lib/db-utils";
 import { sanitizeObject } from "@/lib/sanitize";
-import { deleteInvitationAssets } from "@/lib/r2";
+import { softDeleteInvitation } from "@/lib/recycle-bin";
 
 export async function GET(
   req: Request,
@@ -126,12 +126,10 @@ export async function DELETE(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Safely delete all associated R2 storage assets
-    await deleteInvitationAssets(invitation);
-
-    await prisma.invitation.delete({ where: { id } });
+    // Soft delete the invitation
+    await softDeleteInvitation(id, session.user.phone);
     return NextResponse.json({ success: true });
-  } catch (error) {
-    return NextResponse.json({ error: "Error deleting" }, { status: 500 });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message || "Error deleting" }, { status: 500 });
   }
 }

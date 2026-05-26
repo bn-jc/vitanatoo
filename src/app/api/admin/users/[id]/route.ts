@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
-import { deleteInvitationAssets } from "@/lib/r2";
+import { softDeleteUser } from "@/lib/recycle-bin";
 import bcrypt from "bcryptjs";
 
 export async function PATCH(
@@ -97,23 +97,12 @@ export async function DELETE(
   }
 
   try {
-    // 1. Fetch all invitations belonging to the user so we can delete their R2 media files
-    const invitations = await prisma.invitation.findMany({
-      where: { userId: id }
-    });
-
-    for (const inv of invitations) {
-      await deleteInvitationAssets(inv);
-    }
-
-    // 2. Cascade delete the user from database
-    await prisma.user.delete({
-      where: { id }
-    });
+    // Soft delete the user (which packs all invitations and cascade deletes them from active DB)
+    await softDeleteUser(id, session.user.phone);
 
     return NextResponse.json({ success: true });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Admin user delete error:", error);
-    return NextResponse.json({ error: "Failed to delete user" }, { status: 500 });
+    return NextResponse.json({ error: error.message || "Failed to delete user" }, { status: 500 });
   }
 }

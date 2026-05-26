@@ -199,3 +199,13 @@ model ConfigAuditLog {
   newValue  String
   createdAt DateTime @default(now())
 }
+
+model DeletedItem {
+  id           String   @id @default(cuid())
+  type         String   // "USER" | "INVITATION" | "GUEST" | "TABLE" | "MESSAGE"
+  originalId   String   @unique
+  name         String   // Display name/title (e.g. User name, invite title, guest name)
+  payload      String   // Complete JSON representation of the entity and nested relations
+  deletedBy    String   // Phone or ID of the person who deleted it
+  deletedAt    DateTime @default(now())
+}
