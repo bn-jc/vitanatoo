@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { deleteInvitationAssets } from "@/lib/r2";
+import { deleteInvitationAssets, deleteR2Asset } from "@/lib/r2";
 
 export interface DeletedPayloadUser {
   user: any;
@@ -639,6 +639,8 @@ export async function restoreItem(deletedItemId: string) {
         updatedAt: new Date(data.updatedAt)
       }
     });
+  } else if (item.type === "FILE") {
+    // No operation needed: the physical file remains in R2 storage
   }
 
   // Delete from recycle bin after successful restoration
@@ -672,6 +674,10 @@ export async function purgeItem(deletedItemId: string) {
     const payload = data as DeletedPayloadInvitation;
     // Delete R2 assets for this invitation
     await deleteInvitationAssets(payload.invitation);
+  } else if (item.type === "FILE") {
+    if (data.mockUrl) {
+      await deleteR2Asset(data.mockUrl);
+    }
   }
 
   // Delete Recycle Bin record
