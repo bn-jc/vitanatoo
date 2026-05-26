@@ -694,41 +694,7 @@ export default function InviteClient() {
           .polaroid-card { width: 240px; height: 300px; }
         }
 
-        /* ── Vitana Watermark ── */
-        .vitana-watermark {
-          position: fixed;
-          bottom: 1.25rem;
-          left: 1.25rem;
-          z-index: 9999;
-          display: flex;
-          align-items: center;
-          gap: 0.4rem;
-          background: rgba(0,0,0,0.35);
-          backdrop-filter: blur(8px);
-          -webkit-backdrop-filter: blur(8px);
-          color: rgba(255,255,255,0.75);
-          padding: 0.4rem 0.85rem;
-          border-radius: 999px;
-          font-size: 0.7rem;
-          font-weight: 600;
-          text-decoration: none;
-          letter-spacing: 0.02em;
-          border: 1px solid rgba(255,255,255,0.15);
-          transition: opacity 0.2s, background 0.2s;
-          opacity: 0.55;
-        }
-        .vitana-watermark:hover {
-          opacity: 1 !important;
-          background: rgba(0,0,0,0.65) !important;
-        }
 
-        @media (max-width: 480px) {
-          .vitana-watermark {
-            top: 1rem;
-            bottom: auto;
-            left: 1rem;
-          }
-        }
       `}</style>
 
       {/* Splash Screen (Conditional Overlay) */}
@@ -1465,18 +1431,7 @@ export default function InviteClient() {
         </div>
       )}
 
-      {/* Vitana watermark — discrete floating pill, bottom-left */}
-      {inv && !inv.isPaid && (
-        <a
-          href="/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="vitana-watermark"
-        >
-          <Heart fill="rgba(255,255,255,0.75)" color="rgba(255,255,255,0.75)" size={10} />
-          Vitana
-        </a>
-      )}
+
     </div>
   );
 }
