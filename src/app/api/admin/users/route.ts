@@ -68,6 +68,10 @@ export async function GET() {
         include: {
           invitations: {
             select: {
+              id: true,
+              title: true,
+              eventDate: true,
+              status: true,
               brideImage: true,
               groomImage: true,
               heroImage: true,
@@ -144,6 +148,12 @@ export async function GET() {
           role: user.role,
           createdAt: user.createdAt,
           _count: user._count,
+          invitations: user.invitations.map(inv => ({
+            id: inv.id,
+            title: inv.title,
+            eventDate: inv.eventDate,
+            status: inv.status
+          })),
           spaceUsed
         };
       });
