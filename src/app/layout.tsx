@@ -48,6 +48,7 @@ export const viewport: Viewport = {
 };
 
 import { ToastProvider } from "@/components/ui/Toast";
+import { GDPRNotice } from "@/components/ui/GDPRNotice";
 
 export default function RootLayout({
   children,
@@ -59,6 +60,7 @@ export default function RootLayout({
       <body suppressHydrationWarning>
         <ToastProvider>
           {children}
+          <GDPRNotice />
         </ToastProvider>
       </body>
     </html>
