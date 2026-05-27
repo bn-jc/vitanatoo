@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { useRouter, useParams, useSearchParams } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import {
   Heart, LogOut, Plus, Trash2, UserPlus, Calendar, ExternalLink,
@@ -57,7 +57,6 @@ export default function InvitationDetail() {
   const [showForm, setShowForm] = useState(false);
   const [newName, setNewName] = useState("");
   const [newCount, setNewCount] = useState(1);
-  const searchParams = useSearchParams();
   const [showCreatedModal, setShowCreatedModal] = useState(false);
   const [optHubCollapsed, setOptHubCollapsed] = useState(true);
   const [showShareModal, setShowShareModal] = useState(false);
@@ -66,13 +65,14 @@ export default function InvitationDetail() {
   const [showConfetti, setShowConfetti] = useState(false);
   const prevScoreRef = React.useRef(0);
 
-
-
   useEffect(() => {
-    if (searchParams && searchParams.get("created") === "true") {
-      setShowCreatedModal(true);
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("created") === "true") {
+        setShowCreatedModal(true);
+      }
     }
-  }, [searchParams]);
+  }, []);
 
   useEffect(() => {
     async function load() {
