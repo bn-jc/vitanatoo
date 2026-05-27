@@ -411,9 +411,14 @@ export default function InvitationDetail() {
 
           const hasGallery = inv.galleryImages && inv.galleryImages.length > 0;
           const isGalleryEnabled = !!inv.showGallery;
+          
           const hasStory = !!inv.showStory && !!inv.storyContent && inv.storyContent.trim().length > 0;
+          const isStorySet = !inv.showStory || hasStory;
+
           const hasCustomColors = !!inv.customColors && Object.keys(inv.customColors).length > 0;
+          
           const hasRegistry = !!inv.showRegistry && ((inv.registryItems && inv.registryItems.length > 0) || (inv.registryAccounts && inv.registryAccounts.length > 0));
+          const isRegistrySet = !inv.showRegistry || hasRegistry;
 
           // Welcome text check
           const welcome = inv.welcomeText ? inv.welcomeText.trim() : "";
@@ -426,16 +431,23 @@ export default function InvitationDetail() {
           const isParentsEmpty = parents === "";
           const isParentsDefault = parents === "Com a bênção de Deus";
           const parentsScore = isParentsEmpty ? 0 : (isParentsDefault ? 4 : 10);
+          
+          const isParentsSet = inv.showParents === false || (!isParentsEmpty && !isParentsDefault);
 
           let score = 10; // base score for creation
           if (isMusicSet) score += 15;
           if (hasGallery) score += 15;
           if (isGalleryEnabled) score += 10;
-          if (hasStory) score += 15;
+          if (isStorySet) score += 15;
           score += 5; // Estilo & Cores has 5 points because every invite has a gorgeous premium template style!
-          if (hasRegistry) score += 10;
+          if (isRegistrySet) score += 10;
           score += welcomeScore;
-          score += parentsScore;
+          
+          if (inv.showParents === false) {
+            score += 10;
+          } else {
+            score += parentsScore;
+          }
 
           const tmplName = inv.templateId ? (inv.templateId.charAt(0).toUpperCase() + inv.templateId.slice(1)) : "Onyx";
 
@@ -444,6 +456,7 @@ export default function InvitationDetail() {
               id: "music",
               label: "Música de Fundo 🎵",
               done: isMusicSet,
+              isOptional: true,
               desc: "Adicione uma trilha sonora romântica ou confirme a opção de não ter música no convite.",
               tab: "Media",
               actionText: "Carregar Música",
@@ -476,13 +489,14 @@ export default function InvitationDetail() {
             {
               id: "story",
               label: "História do Casal 📖",
-              done: hasStory,
-              desc: "Escreva como se conheceram para que os convidados conheçam a vossa jornada de amor.",
+              done: isStorySet,
+              isOptional: true,
+              desc: "Escreva como se conheceram ou oculte esta seção nas configurações se preferir não mostrar.",
               tab: "Seções",
-              actionText: "Escrever História",
-              statusText: hasStory ? "✓ Pronto" : "Pendente",
-              statusColor: hasStory ? "hsl(145 60% 50%)" : "hsl(var(--p))",
-              statusBg: hasStory ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
+              actionText: "Definir História",
+              statusText: !inv.showStory ? "✓ Oculto" : hasStory ? "✓ Pronto" : "Pendente",
+              statusColor: isStorySet ? "hsl(145 60% 50%)" : "hsl(var(--p))",
+              statusBg: isStorySet ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
             },
             {
               id: "welcomeText",
@@ -498,13 +512,14 @@ export default function InvitationDetail() {
             {
               id: "parentsText",
               label: "Homenagem aos Pais 🙏",
-              done: !isParentsEmpty && !isParentsDefault,
-              desc: "Edite a frase de bênção inicial ou menção aos pais no vosso convite.",
+              done: isParentsSet,
+              isOptional: true,
+              desc: "Edite a frase de bênção ou menção aos pais, ou oculte esta seção se preferir.",
               tab: "Textos",
               actionText: "Personalizar Texto",
-              statusText: isParentsEmpty ? "Pendente" : (isParentsDefault ? "Padrão" : "✓ Personalizado"),
-              statusColor: isParentsEmpty ? "hsl(var(--p))" : (isParentsDefault ? "hsl(35 80% 50%)" : "hsl(145 60% 50%)"),
-              statusBg: isParentsEmpty ? "hsl(var(--p)/0.08)" : (isParentsDefault ? "hsl(35 80% 50%/0.08)" : "hsl(145 60% 50%/0.08)")
+              statusText: inv.showParents === false ? "✓ Oculto" : isParentsEmpty ? "Pendente" : (isParentsDefault ? "Padrão" : "✓ Personalizado"),
+              statusColor: isParentsSet ? "hsl(145 60% 50%)" : (isParentsDefault ? "hsl(35 80% 50%)" : "hsl(var(--p))"),
+              statusBg: isParentsSet ? "hsl(145 60% 50%/0.08)" : (isParentsDefault ? "hsl(35 80% 50%/0.08)" : "hsl(var(--p)/0.08)")
             },
             {
               id: "design",
@@ -520,13 +535,14 @@ export default function InvitationDetail() {
             {
               id: "registry",
               label: "Lista de Presentes ou IBAN 🎁",
-              done: hasRegistry,
-              desc: "Configure a lista de presentes ou conta bancária para receber as vossas ofertas.",
+              done: isRegistrySet,
+              isOptional: true,
+              desc: "Configure a lista de presentes ou conta bancária para receber as vossas ofertas, ou oculte esta seção.",
               tab: "Presentes",
               actionText: "Criar Lista",
-              statusText: hasRegistry ? "✓ Pronto" : "Pendente",
-              statusColor: hasRegistry ? "hsl(145 60% 50%)" : "hsl(var(--p))",
-              statusBg: hasRegistry ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
+              statusText: !inv.showRegistry ? "✓ Oculto" : hasRegistry ? "✓ Pronto" : "Pendente",
+              statusColor: isRegistrySet ? "hsl(145 60% 50%)" : "hsl(var(--p))",
+              statusBg: isRegistrySet ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
             }
           ];
 
@@ -683,7 +699,22 @@ export default function InvitationDetail() {
                   >
                     <div>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.25rem", gap: "0.5rem" }}>
-                        <span style={{ fontWeight: 700, fontSize: "0.95rem", color: task.done ? "hsl(var(--fg))" : "hsl(var(--fg2))" }}>{task.label}</span>
+                        <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap" }}>
+                          <span style={{ fontWeight: 700, fontSize: "0.95rem", color: task.done ? "hsl(var(--fg))" : "hsl(var(--fg2))" }}>{task.label}</span>
+                          {task.isOptional && (
+                            <span style={{ 
+                              fontSize: "0.65rem", 
+                              fontWeight: 700, 
+                              color: "hsl(var(--fg2)/0.6)", 
+                              background: "hsl(var(--border))", 
+                              padding: "0.08rem 0.35rem", 
+                              borderRadius: "4px",
+                              letterSpacing: "0.03em"
+                            }}>
+                              Opcional
+                            </span>
+                          )}
+                        </div>
                         <span style={{ 
                           fontSize: "0.72rem", 
                           fontWeight: 800, 
