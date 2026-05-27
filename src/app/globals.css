@@ -1005,9 +1005,11 @@ body {
 }
 @media (max-width: 768px) {
   .template-modal-container {
-    grid-template-columns: 1fr !important;
-    height: 90vh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    height: 92vh !important;
     border-radius: 1.75rem !important;
+    overflow-y: auto !important;
   }
 }
 
@@ -1022,9 +1024,9 @@ body {
 }
 @media (max-width: 768px) {
   .template-modal-preview {
-    padding: 2rem 1.5rem !important;
-    height: 55% !important;
-    overflow-y: auto !important;
+    padding: 2.5rem 1.25rem !important;
+    height: auto !important;
+    overflow-y: visible !important;
   }
 }
 
@@ -1043,11 +1045,11 @@ body {
   .template-modal-sidebar {
     border-left: none !important;
     border-top: 1px solid hsl(var(--border)) !important;
-    padding: 1.5rem !important;
-    height: 45% !important;
+    padding: 1.5rem 1.25rem 2.5rem !important;
+    height: auto !important;
     justify-content: flex-start !important;
-    gap: 1rem !important;
-    overflow-y: auto !important;
+    gap: 1.5rem !important;
+    overflow-y: visible !important;
   }
 }
 

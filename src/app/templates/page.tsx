@@ -162,36 +162,36 @@ function TemplatesContent() {
               <div className="template-modal-preview" style={{ color: previewTemplate.colors.text }}>
                 <div style={{ width: "100%", maxWidth: 500 }}>
                   {/* Mock Splash */}
-                  <div style={{ textAlign: "center", marginBottom: "4rem" }}>
-                    <div style={{ width: 120, height: 120, borderRadius: previewTemplate.styles.photoShape === 'circle' ? '50%' : '2rem', background: `linear-gradient(135deg, ${previewTemplate.colors.primary}40, ${previewTemplate.colors.secondary}20)`, border: `2px solid ${previewTemplate.colors.primary}30`, margin: "0 auto 2rem", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      <Heart fill={previewTemplate.colors.primary} color={previewTemplate.colors.primary} size={40} style={{ opacity: 0.5 }} />
+                  <div style={{ textAlign: "center", marginBottom: "3rem" }}>
+                    <div style={{ width: 100, height: 100, borderRadius: previewTemplate.styles.photoShape === 'circle' ? '50%' : '2rem', background: `linear-gradient(135deg, ${previewTemplate.colors.primary}40, ${previewTemplate.colors.secondary}20)`, border: `2px solid ${previewTemplate.colors.primary}30`, margin: "0 auto 1.5rem", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <Heart fill={previewTemplate.colors.primary} color={previewTemplate.colors.primary} size={32} style={{ opacity: 0.5 }} />
                     </div>
-                    <h2 style={{ fontFamily: previewTemplate.fonts.heading, fontSize: "3.5rem", fontWeight: 700, marginBottom: "0.5rem" }}>Sofia &amp; Marco</h2>
-                    <div style={{ fontSize: "0.9rem", textTransform: "uppercase", letterSpacing: "0.2em", color: previewTemplate.colors.primary, fontWeight: 800 }}>28 de Junho, 2025</div>
+                    <h2 style={{ fontFamily: previewTemplate.fonts.heading, fontSize: "clamp(2rem, 8vw, 3rem)", fontWeight: 700, marginBottom: "0.5rem", whiteSpace: "normal", wordBreak: "break-word", lineHeight: 1.2 }}>Sofia &amp; Marco</h2>
+                    <div style={{ fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "0.2em", color: previewTemplate.colors.primary, fontWeight: 800 }}>28 de Junho, 2025</div>
                   </div>
 
                   {/* Mock Intro */}
-                  <div style={{ textAlign: "center", color: previewTemplate.colors.muted, fontSize: "1.2rem", fontStyle: "italic", lineHeight: 1.8, marginBottom: "3rem" }}>
+                  <div style={{ textAlign: "center", color: previewTemplate.colors.muted, fontSize: "clamp(0.95rem, 4.5vw, 1.15rem)", fontStyle: "italic", lineHeight: 1.6, marginBottom: "2.5rem" }}>
                     &ldquo;O nosso amor é a nossa maior aventura. Convidamos-vos a celebrar connosco o início deste novo capítulo.&rdquo;
                   </div>
 
                   {/* Mock Info */}
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2rem", textAlign: "center" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: "1.25rem", textAlign: "center" }}>
                     <div>
-                      <Calendar size={24} color={previewTemplate.colors.primary} style={{ marginBottom: "0.75rem" }} />
-                      <div style={{ fontWeight: 800, fontSize: "0.9rem" }}>CERIMÓNIA</div>
-                      <div style={{ fontSize: "0.85rem", opacity: 0.8 }}>14:30 • Igreja de Santo António</div>
+                      <Calendar size={22} color={previewTemplate.colors.primary} style={{ marginBottom: "0.5rem", display: "inline-block" }} />
+                      <div style={{ fontWeight: 800, fontSize: "0.85rem" }}>CERIMÓNIA</div>
+                      <div style={{ fontSize: "0.8rem", opacity: 0.8 }}>14:30 • Igreja de Santo António</div>
                     </div>
                     <div>
-                      <MapPin size={24} color={previewTemplate.colors.primary} style={{ marginBottom: "0.75rem" }} />
-                      <div style={{ fontWeight: 800, fontSize: "0.9rem" }}>RECEÇÃO</div>
-                      <div style={{ fontSize: "0.85rem", opacity: 0.8 }}>18:00 • Quinta das Flores</div>
+                      <MapPin size={22} color={previewTemplate.colors.primary} style={{ marginBottom: "0.5rem", display: "inline-block" }} />
+                      <div style={{ fontWeight: 800, fontSize: "0.85rem" }}>RECEÇÃO</div>
+                      <div style={{ fontSize: "0.8rem", opacity: 0.8 }}>18:00 • Quinta das Flores</div>
                     </div>
                   </div>
 
                   {/* Mock RSVP */}
-                  <div style={{ marginTop: "4rem", textAlign: "center" }}>
-                    <div style={{ padding: "1.25rem 2.5rem", background: previewTemplate.colors.primary, color: "white", borderRadius: "999px", fontWeight: 700, fontSize: "1.1rem", display: "inline-block", boxShadow: `0 15px 30px ${previewTemplate.colors.primary}40` }}>
+                  <div style={{ marginTop: "3rem", textAlign: "center" }}>
+                    <div style={{ padding: "0.75rem 2rem", background: previewTemplate.colors.primary, color: "white", borderRadius: "999px", fontWeight: 700, fontSize: "0.95rem", display: "inline-block", boxShadow: `0 10px 20px ${previewTemplate.colors.primary}30` }}>
                       Confirmar Presença
                     </div>
                   </div>
