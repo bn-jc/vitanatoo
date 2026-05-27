@@ -1368,7 +1368,7 @@ export default function InviteClient() {
       </div>
 
       {/* Background Music Player */}
-      {inv.musicUrl && <MusicPlayer url={inv.musicUrl} color={c.primary} forcePlay={isOpened} />}
+      {inv.musicUrl && inv.musicUrl !== "none" && <MusicPlayer url={inv.musicUrl} color={c.primary} forcePlay={isOpened} />}
 
       {/* Lightbox Modal */}
       {selectedImg !== null && (

@@ -405,7 +405,10 @@ export default function InvitationDetail() {
 
         {/* Invitation Optimization Hub */}
         {(() => {
-          const hasMusic = !!inv.musicUrl;
+          const hasMusic = !!inv.musicUrl && inv.musicUrl !== "none";
+          const prefersNoMusic = inv.musicUrl === "none";
+          const isMusicSet = hasMusic || prefersNoMusic;
+
           const hasGallery = inv.galleryImages && inv.galleryImages.length > 0;
           const isGalleryEnabled = !!inv.showGallery;
           const hasStory = !!inv.showStory && !!inv.storyContent && inv.storyContent.trim().length > 0;
@@ -425,26 +428,28 @@ export default function InvitationDetail() {
           const parentsScore = isParentsEmpty ? 0 : (isParentsDefault ? 4 : 10);
 
           let score = 10; // base score for creation
-          if (hasMusic) score += 15;
+          if (isMusicSet) score += 15;
           if (hasGallery) score += 15;
           if (isGalleryEnabled) score += 10;
           if (hasStory) score += 15;
-          if (hasCustomColors) score += 5;
+          score += 5; // Estilo & Cores has 5 points because every invite has a gorgeous premium template style!
           if (hasRegistry) score += 10;
           score += welcomeScore;
           score += parentsScore;
+
+          const tmplName = inv.templateId ? (inv.templateId.charAt(0).toUpperCase() + inv.templateId.slice(1)) : "Onyx";
 
           const tasks = [
             {
               id: "music",
               label: "Música de Fundo 🎵",
-              done: hasMusic,
-              desc: "Adicione uma trilha sonora romântica para dar vida e emoção ao seu convite digital.",
+              done: isMusicSet,
+              desc: "Adicione uma trilha sonora romântica ou confirme a opção de não ter música no convite.",
               tab: "Media",
               actionText: "Carregar Música",
-              statusText: hasMusic ? "✓ Pronto" : "Pendente",
-              statusColor: hasMusic ? "hsl(145 60% 50%)" : "hsl(var(--p))",
-              statusBg: hasMusic ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
+              statusText: prefersNoMusic ? "✓ Sem Música" : hasMusic ? "✓ Pronto" : "Pendente",
+              statusColor: isMusicSet ? "hsl(145 60% 50%)" : "hsl(var(--p))",
+              statusBg: isMusicSet ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
             },
             {
               id: "gallery",
@@ -504,13 +509,13 @@ export default function InvitationDetail() {
             {
               id: "design",
               label: "Estilo & Cores Únicas 🎨",
-              done: hasCustomColors,
-              desc: "Personalize a paleta de cores ou mude o estilo das molduras de fotos.",
+              done: true,
+              desc: `O vosso convite está a usar o estilo '${tmplName}'. Pode alterar para outro template ou personalizar as cores se desejar.`,
               tab: "Geral",
               actionText: "Mudar Cores",
-              statusText: hasCustomColors ? "✓ Pronto" : "Pendente",
-              statusColor: hasCustomColors ? "hsl(145 60% 50%)" : "hsl(var(--p))",
-              statusBg: hasCustomColors ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
+              statusText: hasCustomColors ? "✓ Personalizado" : `✓ Estilo: ${tmplName}`,
+              statusColor: "hsl(145 60% 50%)",
+              statusBg: "hsl(145 60% 50%/0.08)"
             },
             {
               id: "registry",

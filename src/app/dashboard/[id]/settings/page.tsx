@@ -663,26 +663,92 @@ export default function SettingsPage() {
 
               <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
                 <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem" }}>Música de Fundo</h3>
-                <div style={{ position: "relative", display: "flex", alignItems: "center", gap: "1rem", padding: "1rem", borderRadius: "1rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", maxWidth: 500 }}>
-                  <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "0.75rem", background: "hsl(var(--bg))", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                    {uploading === "musicUrl" ? <Loader2 className="spin" size={20} color="hsl(var(--p))" /> : <Music size={20} color={inv.musicUrl ? "hsl(var(--p))" : "hsl(var(--fg2))"} />}
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 600, fontSize: "0.9rem", marginBottom: "0.15rem" }}>
-                      {inv.musicUrl ? "Música carregada" : uploading === "musicUrl" ? getUploadLabel("musicUrl") : "Escolher arquivo MP3"}
+                
+                <div style={{ display: "flex", flexDirection: "column", gap: "1rem", maxWidth: 500 }}>
+                  <div style={{ position: "relative", display: "flex", alignItems: "center", gap: "1rem", padding: "1rem", borderRadius: "1rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))" }}>
+                    <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "0.75rem", background: "hsl(var(--bg))", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                      {uploading === "musicUrl" ? (
+                        <Loader2 className="spin" size={20} color="hsl(var(--p))" />
+                      ) : (
+                        <Music size={20} color={inv.musicUrl && inv.musicUrl !== "none" ? "hsl(var(--p))" : "hsl(var(--fg2))"} />
+                      )}
                     </div>
-                    <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {inv.musicUrl ? "Música de fundo activa" : "Formatos aceites: .mp3, .wav"}
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontWeight: 600, fontSize: "0.9rem", marginBottom: "0.15rem" }}>
+                        {inv.musicUrl === "none" ? (
+                          "✓ Opção: Sem música"
+                        ) : inv.musicUrl ? (
+                          "Música carregada"
+                        ) : uploading === "musicUrl" ? (
+                          getUploadLabel("musicUrl")
+                        ) : (
+                          "Escolher arquivo MP3"
+                        )}
+                      </div>
+                      <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {inv.musicUrl === "none" ? (
+                          "Definido como sem trilha sonora"
+                        ) : inv.musicUrl ? (
+                          "Música de fundo ativa"
+                        ) : (
+                          "Formatos aceites: .mp3, .wav"
+                        )}
+                      </div>
                     </div>
+                    {inv.musicUrl && (
+                      <button onClick={() => updateInv({ musicUrl: "" })} style={{ padding: "0.5rem", borderRadius: "0.5rem", background: "none", border: "none", color: "hsl(var(--error))", cursor: "pointer", zIndex: 10 }}>
+                        <Trash2 size={18} />
+                      </button>
+                    )}
+                    {!inv.musicUrl && !uploading && (
+                      <input type="file" accept="audio/*" onChange={e => handleFileUpload(e, "musicUrl")}
+                        style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} />
+                    )}
                   </div>
-                  {inv.musicUrl && (
-                    <button onClick={() => updateInv({ musicUrl: "" })} style={{ padding: "0.5rem", borderRadius: "0.5rem", background: "none", border: "none", color: "hsl(var(--error))", cursor: "pointer" }}>
-                      <Trash2 size={18} />
+
+                  {/* Toggle button for users who prefer no music */}
+                  {inv.musicUrl !== "none" ? (
+                    <button 
+                      onClick={() => updateInv({ musicUrl: "none" })}
+                      style={{ 
+                        display: "flex", 
+                        alignItems: "center", 
+                        gap: "0.5rem", 
+                        background: "none", 
+                        border: "none", 
+                        color: "hsl(var(--fg2))", 
+                        fontSize: "0.85rem", 
+                        cursor: "pointer",
+                        fontWeight: 600,
+                        padding: "0.25rem 0.5rem",
+                        alignSelf: "flex-start"
+                      }}
+                    >
+                      <div style={{ width: 16, height: 16, borderRadius: "4px", border: "2px solid hsl(var(--border))", display: "flex", alignItems: "center", justifyContent: "center" }} />
+                      Prefiro não ter música no meu convite
                     </button>
-                  )}
-                  {!inv.musicUrl && !uploading && (
-                    <input type="file" accept="audio/*" onChange={e => handleFileUpload(e, "musicUrl")}
-                      style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} />
+                  ) : (
+                    <button 
+                      onClick={() => updateInv({ musicUrl: "" })}
+                      style={{ 
+                        display: "flex", 
+                        alignItems: "center", 
+                        gap: "0.5rem", 
+                        background: "none", 
+                        border: "none", 
+                        color: "hsl(var(--p))", 
+                        fontSize: "0.85rem", 
+                        cursor: "pointer",
+                        fontWeight: 700,
+                        padding: "0.25rem 0.5rem",
+                        alignSelf: "flex-start"
+                      }}
+                    >
+                      <div style={{ width: 16, height: 16, borderRadius: "4px", background: "hsl(var(--p))", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        <Check size={10} color="white" />
+                      </div>
+                      Prefiro não ter música no meu convite
+                    </button>
                   )}
                 </div>
               </div>
