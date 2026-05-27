@@ -313,7 +313,7 @@ export default function DashboardHome() {
                   <Trash2 size={18} />
                 </button>
                 <Link href="/onboarding" className="btn btn-primary" style={{ color: "white", flexShrink: 0, display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
-                  Completo <ChevronRight size={18} />
+                  Novo Convite <ChevronRight size={18} />
                 </Link>
               </div>
             </div>
