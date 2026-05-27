@@ -415,29 +415,127 @@ export default function OnboardingPage() {
               <div style={{ marginBottom: "2rem" }}>
                 <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", fontWeight: 700, marginBottom: "0.5rem" }}>Fotos Especiais 📸</h2>
 
-                <div style={{ 
-                  background: "hsl(var(--p)/0.05)", 
-                  borderLeft: "4px solid hsl(var(--p))", 
-                  padding: "1rem 1.25rem", 
-                  borderRadius: "0.5rem 1rem 1rem 0.5rem", 
-                  fontSize: "0.88rem", 
-                  color: "hsl(var(--fg))",
-                  lineHeight: 1.5,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "0.25rem",
-                  marginBottom: "1.5rem"
-                }}>
-                  <div style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: "0.4rem", color: "hsl(var(--p))" }}>
-                    <span>💡 Instruções Importantes:</span>
-                  </div>
-                  <div>
-                    Carregue <strong>4 fotos no mínimo</strong>, e identifique a <strong>foto da capa</strong>, a <strong>foto da noiva</strong>, a <strong>foto do noivo</strong> e a <strong>foto do casal</strong>.
-                  </div>
-                  <div style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", marginTop: "0.25rem" }}>
-                    * Cada foto deverá ter no máximo <strong>10MB</strong>.
-                  </div>
-                </div>
+                {(() => {
+                  const hasBride = photos.some(p => p.role === "bride");
+                  const hasGroom = photos.some(p => p.role === "groom");
+                  const hasSplash = photos.some(p => p.role === "splash");
+                  
+                  const assignedCount = (hasBride ? 1 : 0) + (hasGroom ? 1 : 0) + (hasSplash ? 1 : 0);
+                  const progressPct = Math.round((assignedCount / 3) * 100);
+                  
+                  let nextStepMsg = "";
+                  let nextStepIcon = "👉";
+                  if (photos.length === 0) {
+                    nextStepMsg = "Passo 1: Clique no botão pontilhado abaixo para carregar as vossas fotos.";
+                  } else if (assignedCount < 3) {
+                    const missing = [];
+                    if (!hasSplash) missing.push("Capa");
+                    if (!hasBride) missing.push("Noiva");
+                    if (!hasGroom) missing.push("Noivo");
+                    nextStepMsg = `Passo 2: Identifique quem é quem! Atribua a função de [${missing.join(", ")}] clicando nos botões coloridos no fundo de cada imagem.`;
+                  } else {
+                    nextStepMsg = "✨ Tudo pronto! Todas as fotos especiais foram identificadas. Já pode clicar em 'Criar Convite' abaixo!";
+                    nextStepIcon = "🎉";
+                  }
+
+                  return (
+                    <div style={{ 
+                      background: "hsl(var(--card))", 
+                      border: "1px solid hsl(var(--border))", 
+                      padding: "1.5rem", 
+                      borderRadius: "1.5rem", 
+                      fontSize: "0.9rem", 
+                      color: "hsl(var(--fg))",
+                      lineHeight: 1.5,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "1rem",
+                      marginBottom: "2rem",
+                      boxShadow: "0 4px 20px rgba(0, 0, 0, 0.05)"
+                    }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
+                        <div style={{ fontWeight: 800, color: "hsl(var(--p))", display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                          <span>📸 Progresso de Identificação:</span>
+                        </div>
+                        <div style={{ fontSize: "0.85rem", fontWeight: 700, color: progressPct === 100 ? "hsl(145 60% 50%)" : "hsl(var(--fg2))" }}>
+                          {assignedCount} de 3 Fotos Especiais
+                        </div>
+                      </div>
+                      
+                      {/* Progress bar */}
+                      <div style={{ width: "100%", height: "8px", borderRadius: "999px", background: "hsl(var(--border))", overflow: "hidden", position: "relative" }}>
+                        <div style={{ 
+                          height: "100%", 
+                          width: `${progressPct}%`, 
+                          background: progressPct === 100 ? "hsl(145 60% 50%)" : "linear-gradient(90deg, hsl(var(--p)), hsl(var(--s)))", 
+                          borderRadius: "999px", 
+                          transition: "width 0.4s cubic-bezier(0.4, 0, 0.2, 1)",
+                          boxShadow: progressPct === 100 ? "0 0 10px hsl(145 60% 50% / 0.5)" : "none"
+                        }} />
+                      </div>
+
+                      {/* Tracker guidance message */}
+                      <div style={{ 
+                        background: progressPct === 100 ? "hsl(145 60% 50% / 0.08)" : "hsl(var(--bg2))",
+                        borderLeft: `4px solid ${progressPct === 100 ? "hsl(145 60% 50%)" : "hsl(var(--p))"}`,
+                        padding: "0.85rem 1.15rem",
+                        borderRadius: "0.5rem",
+                        fontSize: "0.88rem",
+                        fontWeight: 500,
+                        color: "hsl(var(--fg))",
+                        display: "flex",
+                        alignItems: "flex-start",
+                        gap: "0.5rem"
+                      }}>
+                        <span style={{ fontSize: "1.1rem", lineHeight: 1 }}>{nextStepIcon}</span>
+                        <div>{nextStepMsg}</div>
+                      </div>
+
+                      {/* Photo Checklist */}
+                      <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", marginTop: "0.25rem" }}>
+                        {[
+                          { id: "splash", label: "Foto da Capa", done: hasSplash },
+                          { id: "bride", label: "Foto da Noiva", done: hasBride },
+                          { id: "groom", label: "Foto do Noivo", done: hasGroom }
+                        ].map(item => (
+                          <div 
+                            key={item.id} 
+                            style={{ 
+                              display: "flex", 
+                              alignItems: "center", 
+                              gap: "0.4rem", 
+                              fontSize: "0.82rem", 
+                              fontWeight: 600,
+                              color: item.done ? "hsl(145 60% 45%)" : "hsl(var(--fg2))",
+                              background: item.done ? "hsl(145 60% 50% / 0.08)" : "hsl(var(--card2))",
+                              border: `1px solid ${item.done ? "hsl(145 60% 50% / 0.2)" : "hsl(var(--border))"}`,
+                              padding: "0.35rem 0.75rem",
+                              borderRadius: "999px",
+                              transition: "all 0.2s"
+                            }}
+                          >
+                            <span style={{ 
+                              width: "12px", 
+                              height: "12px", 
+                              borderRadius: "50%", 
+                              background: item.done ? "hsl(145 60% 50%)" : "transparent",
+                              border: `1.5px solid ${item.done ? "hsl(145 60% 50%)" : "hsl(var(--fg2)/0.4)"}`,
+                              display: "inline-flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              color: "white",
+                              fontSize: "8px",
+                              fontWeight: 900
+                            }}>
+                              {item.done && "✓"}
+                            </span>
+                            <span>{item.label}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               {photos.length < 1 ? (
