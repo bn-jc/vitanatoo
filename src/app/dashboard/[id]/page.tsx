@@ -96,6 +96,48 @@ export default function InvitationDetail() {
     load();
   }, [id, router]);
 
+  useEffect(() => {
+    if (!inv) return;
+    
+    // Calculate the score locally
+    const hasMusic = !!inv.musicUrl && inv.musicUrl !== "none";
+    const prefersNoMusic = inv.musicUrl === "none";
+    const isMusicSet = hasMusic || prefersNoMusic;
+    const hasGallery = inv.galleryImages && inv.galleryImages.length > 0;
+    const isGalleryEnabled = !!inv.showGallery;
+    const hasStory = !!inv.showStory && !!inv.storyContent && inv.storyContent.trim().length > 0;
+    const isStorySet = !inv.showStory || hasStory;
+    const welcome = inv.welcomeText ? inv.welcomeText.trim() : "";
+    const welcomeScore = welcome === "" ? 0 : (welcome === "Convidam vos ao" ? 4 : 10);
+    const parents = inv.parentsText ? inv.parentsText.trim() : "";
+    const parentsScore = parents === "" ? 0 : (parents === "Com a bênção de Deus" ? 4 : 10);
+    const hasRegistry = !!inv.showRegistry && ((inv.registryItems && inv.registryItems.length > 0) || (inv.registryAccounts && inv.registryAccounts.length > 0));
+    const isRegistrySet = !inv.showRegistry || hasRegistry;
+
+    let s = 5;
+    if (isMusicSet) s += 10;
+    if (hasGallery) s += 10;
+    if (isGalleryEnabled) s += 10;
+    if (isStorySet) s += 10;
+    s += 5;
+    if (isRegistrySet) s += 10;
+    s += welcomeScore;
+    s += 10;
+    if (guests.length > 0) s += 10;
+    if (inv.showParents === false) {
+      s += 10;
+    } else {
+      s += parentsScore;
+    }
+
+    if (s === 100 && prevScoreRef.current < 100) {
+      setShowConfetti(true);
+      const timer = setTimeout(() => setShowConfetti(false), 7000);
+      return () => clearTimeout(timer);
+    }
+    prevScoreRef.current = s;
+  }, [inv, guests]);
+
   if (loading || !inv) return (
     <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <Loader2 className="spin" size={32} style={{ color: "hsl(var(--p))" }} />
@@ -260,14 +302,6 @@ export default function InvitationDetail() {
     };
   }
 
-  useEffect(() => {
-    if (score === 100 && prevScoreRef.current < 100) {
-      setShowConfetti(true);
-      const timer = setTimeout(() => setShowConfetti(false), 7000);
-      return () => clearTimeout(timer);
-    }
-    prevScoreRef.current = score;
-  }, [score]);
 
   const getPaymentStatus = () => {
     if (inv.isPaid) {
