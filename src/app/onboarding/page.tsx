@@ -420,13 +420,23 @@ export default function OnboardingPage() {
                   const hasGroom = photos.some(p => p.role === "groom");
                   const hasSplash = photos.some(p => p.role === "splash");
                   
+                  const uploadedCount = photos.length;
+                  const missingUploads = 4 - uploadedCount;
+                  
                   const assignedCount = (hasBride ? 1 : 0) + (hasGroom ? 1 : 0) + (hasSplash ? 1 : 0);
-                  const progressPct = Math.round((assignedCount / 3) * 100);
+                  // 4 tasks: (1) Upload min 4, (2) Splash, (3) Bride, (4) Groom
+                  const progressPct = Math.round(((Math.min(uploadedCount, 4) / 4 + (hasSplash ? 1 : 0) + (hasBride ? 1 : 0) + (hasGroom ? 1 : 0)) / 4) * 100);
                   
                   let nextStepMsg = "";
                   let nextStepIcon = "👉";
-                  if (photos.length === 0) {
-                    nextStepMsg = "Passo 1: Clique no botão pontilhado abaixo para carregar as vossas fotos.";
+                  
+                  if (uploadedCount < 4) {
+                    nextStepIcon = "📸";
+                    if (uploadedCount === 0) {
+                      nextStepMsg = "Passo 1: Carregue pelo menos 4 fotos. Clique no botão pontilhado abaixo para selecionar e carregar as vossas fotos.";
+                    } else {
+                      nextStepMsg = `Passo 1: Carregue mais ${missingUploads} ${missingUploads === 1 ? "foto" : "fotos"} (carregou ${uploadedCount} de 4 fotos recomendadas).`;
+                    }
                   } else if (assignedCount < 3) {
                     const missing = [];
                     if (!hasSplash) missing.push("Capa");
@@ -434,7 +444,7 @@ export default function OnboardingPage() {
                     if (!hasGroom) missing.push("Noivo");
                     nextStepMsg = `Passo 2: Identifique quem é quem! Atribua a função de [${missing.join(", ")}] clicando nos botões coloridos no fundo de cada imagem.`;
                   } else {
-                    nextStepMsg = "✨ Tudo pronto! Todas as fotos especiais foram identificadas. Já pode clicar em 'Criar Convite' abaixo!";
+                    nextStepMsg = "✨ Tudo pronto! O mínimo de fotos foi carregado e todas as fotos especiais foram identificadas. Já pode clicar em 'Criar Convite' abaixo!";
                     nextStepIcon = "🎉";
                   }
 
@@ -455,10 +465,10 @@ export default function OnboardingPage() {
                     }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
                         <div style={{ fontWeight: 800, color: "hsl(var(--p))", display: "flex", alignItems: "center", gap: "0.4rem" }}>
-                          <span>📸 Progresso de Identificação:</span>
+                          <span>📸 Progresso das Fotos:</span>
                         </div>
                         <div style={{ fontSize: "0.85rem", fontWeight: 700, color: progressPct === 100 ? "hsl(145 60% 50%)" : "hsl(var(--fg2))" }}>
-                          {assignedCount} de 3 Fotos Especiais
+                          {progressPct}% Concluído
                         </div>
                       </div>
                       
@@ -494,6 +504,7 @@ export default function OnboardingPage() {
                       {/* Photo Checklist */}
                       <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", marginTop: "0.25rem" }}>
                         {[
+                          { id: "uploads", label: `Mínimo de 4 Fotos (${uploadedCount}/4)`, done: uploadedCount >= 4 },
                           { id: "splash", label: "Foto da Capa", done: hasSplash },
                           { id: "bride", label: "Foto da Noiva", done: hasBride },
                           { id: "groom", label: "Foto do Noivo", done: hasGroom }
