@@ -127,6 +127,32 @@ function TemplatesContent() {
         {/* Live Preview Modal */}
         {previewTemplate && (
           <div className="template-modal" onClick={() => setPreviewTemplate(null)}>
+            {/* Floating Top-Right Close Button */}
+            <button 
+              onClick={() => setPreviewTemplate(null)}
+              style={{
+                position: "absolute",
+                top: "1.5rem",
+                right: "1.5rem",
+                zIndex: 1010,
+                background: "rgba(0,0,0,0.5)",
+                backdropFilter: "blur(10px)",
+                border: "1px solid rgba(255,255,255,0.15)",
+                color: "white",
+                width: "2.75rem",
+                height: "2.75rem",
+                borderRadius: "50%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+                boxShadow: "0 10px 25px rgba(0,0,0,0.3)"
+              }}
+              className="template-modal-close-btn"
+            >
+              <X size={20} />
+            </button>
+
             <div 
               className="template-modal-container anim-scale"
               style={{ background: previewTemplate.colors.bg, border: `1px solid ${previewTemplate.colors.primary}20` }}
@@ -296,6 +322,32 @@ function TemplateCard({ template: t, selected, onSelect, onPreview }: { template
         <div style={{ marginTop: "0.5rem", padding: "0.4rem 1rem", background: t.colors.primary, color: "white", borderRadius: "999px", fontSize: "0.6rem", fontWeight: 800, boxShadow: `0 8px 16px ${t.colors.primary}30` }}>
           Confirmar Presença
         </div>
+
+        {/* Mobile-visible Preview Button */}
+        <button
+          onClick={(e) => { e.stopPropagation(); onPreview(); }}
+          style={{
+            position: "absolute",
+            bottom: "0.75rem",
+            right: "0.75rem",
+            zIndex: 10,
+            background: "rgba(255, 255, 255, 0.95)",
+            color: "black",
+            border: "none",
+            borderRadius: "999px",
+            padding: "0.35rem 0.75rem",
+            fontSize: "0.7rem",
+            fontWeight: 800,
+            display: "flex",
+            alignItems: "center",
+            gap: "0.25rem",
+            boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+            cursor: "pointer"
+          }}
+          className="mobile-preview-btn"
+        >
+          <Maximize2 size={11} /> Ver
+        </button>
 
         {/* Hover overlay for preview */}
         <div className="template-card-overlay" style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", opacity: 0, transition: "opacity 0.2s" }} onClick={(e) => { e.stopPropagation(); onPreview(); }}>
