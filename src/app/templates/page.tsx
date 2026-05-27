@@ -93,7 +93,7 @@ function TemplatesContent() {
             <input
               type="text" placeholder="Pesquisar..."
               value={search} onChange={e => setSearch(e.target.value)}
-              style={{ width: "100%", padding: "0.75rem 1rem 0.75rem 2.75rem", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "999px", color: "hsl(var(--fg))", fontFamily: "var(--font)", fontSize: "0.95rem", outline: "none" }}
+              style={{ width: "100%", padding: "0.85rem 1.25rem 0.85rem 2.75rem", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "999px", color: "hsl(var(--fg))", fontFamily: "var(--font)", fontSize: "16px", outline: "none", transition: "all 0.2s" }}
             />
           </div>
           {/* Category filters */}

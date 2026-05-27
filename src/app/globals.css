@@ -959,10 +959,10 @@ body {
   gap: 1.25rem;
 }
 @media (max-width: 480px) {
-  /* Show templates in 2 columns on mobile for a stunning dashboard/selector! */
+  /* Generous single-column showcase on mobile for premium readability */
   .templates-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.75rem;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
   }
 }
 
