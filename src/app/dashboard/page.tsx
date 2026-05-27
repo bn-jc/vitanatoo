@@ -234,7 +234,7 @@ export default function DashboardHome() {
             gap: 0.75rem !important;
             width: 100% !important;
           }
-          .dashboard-actions-row .btn-primary {
+          .dashboard-actions-row .btn {
             flex: 1 !important;
             justify-content: center !important;
           }
@@ -293,24 +293,8 @@ export default function DashboardHome() {
             {/* Page title row */}
             <div className="dashboard-title-row" style={{ display: "flex", alignItems: "flex-start", justifyContent: "flex-end", marginBottom: "2.5rem", gap: "1rem", flexWrap: "wrap" }}>
               <div className="dashboard-actions-row" style={{ display: "flex", gap: "0.75rem" }}>
-                <button 
-                  onClick={() => setShowRecycleBin(true)} 
-                  className="btn btn-ghost" 
-                  title="Lixeira"
-                  style={{ 
-                    border: "1px solid hsl(var(--border))", 
-                    color: "hsl(var(--fg))",
-                    width: "2.75rem",
-                    height: "2.75rem",
-                    padding: 0,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    borderRadius: "0.75rem",
-                    flexShrink: 0
-                  }}
-                >
-                  <Trash2 size={18} />
+                <button onClick={() => setShowRecycleBin(true)} className="btn btn-ghost" style={{ border: "1px solid hsl(var(--border))", color: "hsl(var(--fg))", display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
+                  <Trash2 size={16} /> Lixeira
                 </button>
                 <Link href="/onboarding" className="btn btn-primary" style={{ color: "white", flexShrink: 0, display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
                   Novo Convite <ChevronRight size={18} />
