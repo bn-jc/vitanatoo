@@ -516,6 +516,23 @@ export default function GuestManagement() {
             opacity: 0.8;
           }
         }
+        @keyframes bubbleUp {
+          0% {
+            transform: translateY(0) scale(0.8);
+            opacity: 0;
+          }
+          50% {
+            opacity: 0.8;
+          }
+          100% {
+            transform: translateY(-80px) scale(1.2);
+            opacity: 0;
+          }
+        }
+        .bubble-anim {
+          animation: bubbleUp 3s infinite linear;
+          transform-origin: center;
+        }
       `}} />
       <div className="mesh-bg" />
 
@@ -579,6 +596,110 @@ export default function GuestManagement() {
             );
           })}
         </div>
+
+        {/* Termómetro da Festa (RSVP Gamificado) */}
+        {(() => {
+          const totalGuests = guests.reduce((a, g) => a + g.count, 0);
+          const confirmedCount = guests.filter(g => g.status === "CONFIRMED").reduce((a, g) => a + g.count, 0);
+          const rsvpRate = totalGuests > 0 ? Math.round((confirmedCount / totalGuests) * 100) : 0;
+
+          const getFestiveMessage = (rate: number) => {
+            if (rate === 0) return "A aguardar as primeiras confirmações! A festa começa aqui. 🥂";
+            if (rate < 30) return "Os primeiros convidados confirmaram! A contagem decrescente começou. 🍾";
+            if (rate < 60) return "Quase metade dos convidados confirmou! A vossa pista de dança vai ter movimento! 💃";
+            if (rate < 90) return "Mais de 70% confirmados! O vosso grande dia vai ser absolutamente memorável! 🌟";
+            return "Garrafa cheia! Rolha ao ar! Todos a bordo para celebrar o vosso amor! 👑🎉";
+          };
+
+          return (
+            <div style={{
+              background: "linear-gradient(135deg, hsl(var(--card)/0.85), hsl(var(--bg2)/0.85))",
+              backdropFilter: "blur(24px)",
+              WebkitBackdropFilter: "blur(24px)",
+              border: "1px solid hsl(var(--border))",
+              borderRadius: "1.5rem",
+              padding: "1.5rem 2rem",
+              display: "flex",
+              alignItems: "center",
+              gap: "2rem",
+              marginBottom: "2rem",
+              boxShadow: "0 10px 30px rgba(0, 0, 0, 0.03)",
+              flexWrap: "wrap"
+            }}>
+              {/* Garrafa Interativa */}
+              <div style={{ position: "relative", width: "70px", height: "150px", flexShrink: 0, margin: "0 auto" }}>
+                <svg viewBox="0 0 100 220" style={{ width: "100%", height: "100%" }}>
+                  {/* Contorno da Garrafa */}
+                  <path 
+                    d="M35,220 L65,220 C75,220 85,210 85,190 L85,110 C85,90 75,70 60,60 L60,20 L40,20 L40,60 C25,70 15,90 15,110 L15,190 C15,210 25,220 35,220 Z" 
+                    fill="none" 
+                    stroke="hsl(var(--border))" 
+                    strokeWidth="4" 
+                  />
+                  {/* Líquido Dourado com Mascaramento de Progresso */}
+                  <g clipPath="url(#bottle-clip)">
+                    <rect 
+                      x="0" 
+                      y={220 - (rsvpRate * 2.2)} // O líquido sobe dinamicamente
+                      width="100" 
+                      height="220" 
+                      fill="url(#gold-gradient)" 
+                      style={{ transition: "y 1.5s cubic-bezier(0.4, 0, 0.2, 1)" }}
+                    />
+                    {/* Bolhas dinâmicas flutuando */}
+                    {rsvpRate > 0 && (
+                      <g style={{ color: "rgba(251, 191, 36, 0.6)" }}>
+                        <circle cx="35" cy="180" r="3" className="bubble-anim" style={{ animationDelay: "0.2s" }} />
+                        <circle cx="50" cy="150" r="4" className="bubble-anim" style={{ animationDelay: "0.8s" }} />
+                        <circle cx="65" cy="190" r="2.5" className="bubble-anim" style={{ animationDelay: "0.5s" }} />
+                        <circle cx="45" cy="100" r="3.5" className="bubble-anim" style={{ animationDelay: "1.2s" }} />
+                      </g>
+                    )}
+                  </g>
+                  {/* ClipPath para conter o líquido no formato da garrafa */}
+                  <defs>
+                    <clipPath id="bottle-clip">
+                      <path d="M35,220 L65,220 C75,220 85,210 85,190 L85,110 C85,90 75,70 60,60 L60,20 L40,20 L40,60 C25,70 15,90 15,110 L15,190 C15,210 25,220 35,220 Z" />
+                    </clipPath>
+                    <linearGradient id="gold-gradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#fbbf24" />
+                      <stop offset="100%" stopColor="#b45309" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+                {/* Balão flutuante com a percentagem ao lado */}
+                <div style={{
+                  position: "absolute",
+                  top: "40%",
+                  right: "-25px",
+                  background: "hsl(var(--p))",
+                  color: "white",
+                  padding: "0.2rem 0.45rem",
+                  borderRadius: "0.5rem",
+                  fontSize: "0.7rem",
+                  fontWeight: 800,
+                  boxShadow: "0 4px 10px hsl(var(--p)/0.2)"
+                }}>
+                  {rsvpRate}%
+                </div>
+              </div>
+
+              {/* Informação e Mensagem de Progresso */}
+              <div style={{ flex: 1, minWidth: "250px" }}>
+                <span style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", color: "hsl(var(--p))", letterSpacing: "0.1em", display: "block", marginBottom: "0.25rem" }}>
+                  Termómetro da Festa 🍾
+                </span>
+                <h4 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", fontWeight: 700, margin: 0, color: "hsl(var(--fg))" }}>
+                  {confirmedCount} de {totalGuests} Confirmados
+                </h4>
+                <p style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", lineHeight: 1.5, marginTop: "0.5rem" }}>
+                  {getFestiveMessage(rsvpRate)}
+                </p>
+              </div>
+            </div>
+          );
+        })()}
+
         {/* Tabs */}
         <div style={{ display: "flex", gap: "1.5rem", marginBottom: "2rem", borderBottom: "1px solid hsl(var(--border))" }}>
           <button 
