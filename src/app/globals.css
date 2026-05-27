@@ -912,8 +912,158 @@ body {
     padding: 2rem 1.5rem;
     border-radius: 1.5rem;
   }
+}/* ── TEMPLATES RESPONSIVE ── */
+.templates-main {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 6rem 2rem 4rem;
+}
+@media (max-width: 768px) {
+  .templates-main {
+    padding: 5rem 1rem 3rem;
+  }
 }
 
+.templates-controls {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 2.5rem;
+  flex-wrap: wrap;
+}
+@media (max-width: 768px) {
+  .templates-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
 
+.templates-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1.25rem;
+}
+@media (max-width: 480px) {
+  /* Show templates in 2 columns on mobile for a stunning dashboard/selector! */
+  .templates-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+  }
+}
 
+/* Modal wrapper */
+.template-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+}
+@media (max-width: 768px) {
+  .template-modal {
+    padding: 1rem;
+  }
+}
 
+/* Modal Inner Container */
+.template-modal-container {
+  width: 100%;
+  max-width: 1000px;
+  height: 85vh;
+  border-radius: 2.5rem;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr 400px;
+  box-shadow: 0 50px 100px rgba(0,0,0,0.5);
+  transition: all 0.3s ease;
+}
+@media (max-width: 768px) {
+  .template-modal-container {
+    grid-template-columns: 1fr !important;
+    height: 90vh !important;
+    border-radius: 1.75rem !important;
+  }
+}
+
+/* Left side content inside modal */
+.template-modal-preview {
+  position: relative;
+  overflow-y: auto;
+  padding: 4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+@media (max-width: 768px) {
+  .template-modal-preview {
+    padding: 2rem 1.5rem !important;
+    height: 55% !important;
+    overflow-y: auto !important;
+  }
+}
+
+/* Right side sidebar inside modal */
+.template-modal-sidebar {
+  background: rgba(255,255,255,0.05);
+  border-left: 1px solid rgba(255,255,255,0.08);
+  padding: 3rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+@media (max-width: 768px) {
+  .template-modal-sidebar {
+    border-left: none !important;
+    border-top: 1px solid rgba(255,255,255,0.08) !important;
+    padding: 1.5rem !important;
+    height: 45% !important;
+    justify-content: flex-start !important;
+    gap: 1rem !important;
+    overflow-y: auto !important;
+  }
+}
+
+/* Sticky bottom selected template bar */
+.templates-sticky-bar {
+  position: fixed;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 999px;
+  padding: 1rem 2rem;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  z-index: 100;
+  white-space: nowrap;
+}
+@media (max-width: 768px) {
+  .templates-sticky-bar {
+    bottom: 1rem !important;
+    left: 1rem !important;
+    right: 1rem !important;
+    transform: none !important;
+    border-radius: 1.5rem !important;
+    padding: 0.8rem 1.2rem !important;
+    gap: 0.8rem !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+    white-space: normal !important;
+  }
+  .templates-sticky-bar .btn {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+}

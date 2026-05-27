@@ -71,7 +71,7 @@ function TemplatesContent() {
         </div>
       </header>
 
-      <main style={{ maxWidth: 1400, margin: "0 auto", padding: "6rem 2rem 4rem" }}>
+      <main className="templates-main">
         {/* Title */}
         <div style={{ textAlign: "center", marginBottom: "3rem" }}>
           <div className="section-eyebrow" style={{ marginBottom: "1rem" }}>
@@ -86,7 +86,7 @@ function TemplatesContent() {
         </div>
 
         {/* Controls */}
-        <div style={{ display: "flex", gap: "1rem", alignItems: "center", marginBottom: "2.5rem", flexWrap: "wrap" }}>
+        <div className="templates-controls">
           {/* Search */}
           <div style={{ position: "relative", flex: 1, minWidth: 200 }}>
             <Search size={16} style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", color: "hsl(var(--fg2))" }} />
@@ -112,7 +112,7 @@ function TemplatesContent() {
         </div>
 
         {/* Grid */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "1.25rem" }}>
+        <div className="templates-grid">
           {filtered.map(t => (
             <TemplateCard 
               key={t.id} 
@@ -126,14 +126,14 @@ function TemplatesContent() {
 
         {/* Live Preview Modal */}
         {previewTemplate && (
-          <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.85)", backdropFilter: "blur(10px)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: "2rem" }} onClick={() => setPreviewTemplate(null)}>
+          <div className="template-modal" onClick={() => setPreviewTemplate(null)}>
             <div 
-              style={{ width: "100%", maxWidth: 1000, height: "85vh", background: previewTemplate.colors.bg, borderRadius: "2.5rem", overflow: "hidden", display: "grid", gridTemplateColumns: "1fr 400px", boxShadow: "0 50px 100px rgba(0,0,0,0.5)", border: `1px solid ${previewTemplate.colors.primary}20` }}
+              className="template-modal-container anim-scale"
+              style={{ background: previewTemplate.colors.bg, border: `1px solid ${previewTemplate.colors.primary}20` }}
               onClick={e => e.stopPropagation()}
-              className="anim-scale"
             >
               {/* Left Side: Mock Page */}
-              <div style={{ position: "relative", overflowY: "auto", padding: "4rem", display: "flex", flexDirection: "column", alignItems: "center", color: previewTemplate.colors.text }}>
+              <div className="template-modal-preview" style={{ color: previewTemplate.colors.text }}>
                 <div style={{ width: "100%", maxWidth: 500 }}>
                   {/* Mock Splash */}
                   <div style={{ textAlign: "center", marginBottom: "4rem" }}>
@@ -173,7 +173,7 @@ function TemplatesContent() {
               </div>
 
               {/* Right Side: Sidebar */}
-              <div style={{ background: "rgba(255,255,255,0.05)", borderLeft: "1px solid rgba(0,0,0,0.1)", padding: "3rem", display: "flex", flexDirection: "column", justifyContent: "space-between", backdropFilter: "blur(20px)" }}>
+              <div className="template-modal-sidebar">
                 <div>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "2rem" }}>
                     <div>
@@ -231,10 +231,14 @@ function TemplatesContent() {
         {selected && (() => {
           const t = TEMPLATES.find(x => x.id === selected)!;
           return (
-            <div style={{ position: "fixed", bottom: "2rem", left: "50%", transform: "translateX(-50%)", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "999px", padding: "1rem 2rem", display: "flex", alignItems: "center", gap: "1.5rem", boxShadow: "0 20px 60px rgba(0,0,0,0.5)", backdropFilter: "blur(20px)", zIndex: 100, whiteSpace: "nowrap" }}>
-              <div style={{ width: 24, height: 24, borderRadius: "50%", background: `linear-gradient(135deg, ${t.colors.primary}, ${t.colors.secondary})`, flexShrink: 0 }} />
-              <span style={{ fontWeight: 700 }}>{t.name}</span>
-              <span style={{ color: "hsl(var(--fg2))", fontSize: "0.875rem" }}>{t.category}</span>
+            <div className="templates-sticky-bar">
+              <div style={{ display: "flex", alignItems: "center", gap: "1.5rem" }}>
+                <div style={{ width: 24, height: 24, borderRadius: "50%", background: `linear-gradient(135deg, ${t.colors.primary}, ${t.colors.secondary})`, flexShrink: 0 }} />
+                <div>
+                  <span style={{ fontWeight: 700, marginRight: "0.5rem" }}>{t.name}</span>
+                  <span style={{ color: "hsl(var(--fg2))", fontSize: "0.875rem" }}>{t.category}</span>
+                </div>
+              </div>
               <button className="btn btn-primary" style={{ color: "white", padding: "0.65rem 1.75rem" }} onClick={choose}>
                 Usar este Template <ArrowRight size={16} />
               </button>
