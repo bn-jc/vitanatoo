@@ -1453,56 +1453,42 @@ export default function SettingsPage() {
                   <Sparkles size={18} className="grad" /> Efeitos & Animações
                 </h3>
                 <p style={{ fontSize: "0.82rem", color: "hsl(var(--fg2))", marginBottom: "1.5rem" }}>
-                  ✨ <strong>Desbloqueio Mágico:</strong> Complete o vosso convite no painel principal para desbloquear efeitos mágicos especiais e impressionar os vossos convidados!
+                  ✨ <strong>Sugestão Vitana:</strong> Ative um efeito especial para dar um toque mágico e inesquecível ao vosso convite digital de casamento! Todos os efeitos estão totalmente desbloqueados para si.
                 </p>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "2rem" }}>
                   <div className="field">
                     <label className="label">Efeito Especial (Overlay)</label>
                     <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-                      {(() => {
-                        const currentScore = getInviteScore();
-                        const effects = [
-                          { id: 'none', label: 'Nenhum 🚫', req: 0 },
-                          { id: 'petals', label: 'Pétalas 🌸', req: 40 },
-                          { id: 'bubbles', label: 'Bolhas 🫧', req: 60 },
-                          { id: 'confetti', label: 'Confettis 🎉', req: 70 },
-                          { id: 'stars', label: 'Estrelas ✨', req: 85 },
-                          { id: 'hearts', label: 'Corações 💕', req: 100 }
-                        ];
-
-                        return effects.map(e => {
-                          const isLocked = currentScore < e.req;
-                          const isSelected = (inv.specialEffect || tmpl.styles.specialEffect || 'none') === e.id;
-                          return (
-                            <button 
-                              key={e.id}
-                              className={`btn ${isSelected ? "btn-primary" : "btn-ghost"}`}
-                              style={{ 
-                                flex: 1, 
-                                minWidth: "140px", 
-                                padding: "0.8rem", 
-                                fontSize: "0.85rem", 
-                                color: isSelected ? "white" : undefined,
-                                border: isLocked ? "1px dashed hsl(var(--border))" : undefined,
-                                opacity: isLocked ? 0.6 : 1,
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                gap: "0.35rem"
-                              }}
-                              onClick={() => {
-                                if (isLocked) {
-                                  error(`🔒 Efeito Especial Bloqueado! Atinja ${e.req}% de Força do Convite no Centro de Excelência para desbloquear este efeito!`);
-                                } else {
-                                  updateInv({ specialEffect: e.id as any });
-                                }
-                              }}
-                            >
-                              {isLocked ? `🔒 ${e.label.split(' ')[0]} (${e.req}%)` : e.label}
-                            </button>
-                          );
-                        });
-                      })()}
+                      {[
+                        { id: 'none', label: 'Nenhum 🚫' },
+                        { id: 'petals', label: 'Pétalas 🌸' },
+                        { id: 'bubbles', label: 'Bolhas 🫧' },
+                        { id: 'confetti', label: 'Confettis 🎉' },
+                        { id: 'stars', label: 'Estrelas ✨' },
+                        { id: 'hearts', label: 'Corações 💕' }
+                      ].map(e => {
+                        const isSelected = (inv.specialEffect || tmpl.styles.specialEffect || 'none') === e.id;
+                        return (
+                          <button 
+                            key={e.id}
+                            className={`btn ${isSelected ? "btn-primary" : "btn-ghost"}`}
+                            style={{ 
+                              flex: 1, 
+                              minWidth: "140px", 
+                              padding: "0.8rem", 
+                              fontSize: "0.85rem", 
+                              color: isSelected ? "white" : undefined,
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              gap: "0.35rem"
+                            }}
+                            onClick={() => updateInv({ specialEffect: e.id as any })}
+                          >
+                            {e.label}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>

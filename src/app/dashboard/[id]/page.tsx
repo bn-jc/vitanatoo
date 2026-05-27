@@ -420,6 +420,13 @@ export default function InvitationDetail() {
           const hasRegistry = !!inv.showRegistry && ((inv.registryItems && inv.registryItems.length > 0) || (inv.registryAccounts && inv.registryAccounts.length > 0));
           const isRegistrySet = !inv.showRegistry || hasRegistry;
 
+          const hasEffect = !!inv.specialEffect && inv.specialEffect !== "none";
+          const effectLabel = inv.specialEffect === "petals" ? "Pétalas 🌸" :
+                              inv.specialEffect === "confetti" ? "Confettis 🎉" :
+                              inv.specialEffect === "hearts" ? "Corações 💕" :
+                              inv.specialEffect === "stars" ? "Estrelas ✨" :
+                              inv.specialEffect === "bubbles" ? "Bolhas 🫧" : "Nenhum 🚫";
+
           // Welcome text check
           const welcome = inv.welcomeText ? inv.welcomeText.trim() : "";
           const isWelcomeEmpty = welcome === "";
@@ -435,13 +442,14 @@ export default function InvitationDetail() {
           const isParentsSet = inv.showParents === false || (!isParentsEmpty && !isParentsDefault);
 
           let score = 10; // base score for creation
-          if (isMusicSet) score += 15;
+          if (isMusicSet) score += 10;
           if (hasGallery) score += 15;
           if (isGalleryEnabled) score += 10;
-          if (isStorySet) score += 15;
-          score += 5; // Estilo & Cores has 5 points because every invite has a gorgeous premium template style!
+          if (isStorySet) score += 10;
+          score += 5; // Estilo & Cores (5%)
           if (isRegistrySet) score += 10;
           score += welcomeScore;
+          score += 10; // Efeitos Especiais (10% - always completed since Sem Efeitos is a valid choice)
           
           if (inv.showParents === false) {
             score += 10;
@@ -557,6 +565,18 @@ export default function InvitationDetail() {
               tab: "Geral",
               actionText: "Mudar Cores",
               statusText: hasCustomColors ? "✓ Personalizado" : `✓ Estilo: ${tmplName}`,
+              statusColor: "hsl(145 60% 50%)",
+              statusBg: "hsl(145 60% 50%/0.08)"
+            },
+            {
+              id: "effects",
+              label: "Efeitos Especiais 🪄",
+              done: true,
+              isOptional: true,
+              desc: "Dê um toque mágico ativando chuva de pétalas, estrelas, bolhas ou corações flutuantes nas Definições.",
+              tab: "Avançado",
+              actionText: "Ativar Efeitos",
+              statusText: hasEffect ? `✓ Ativo: ${effectLabel.split(' ')[0]}` : "✓ Sem Efeitos",
               statusColor: "hsl(145 60% 50%)",
               statusBg: "hsl(145 60% 50%/0.08)"
             },
