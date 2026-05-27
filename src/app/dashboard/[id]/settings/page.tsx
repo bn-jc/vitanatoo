@@ -1,6 +1,6 @@
 "use client";
-import React, { useEffect, useState } from "react";
-import { useRouter, useParams } from "next/navigation";
+import React, { useEffect, useState, Suspense } from "react";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   Heart, ArrowLeft, Save, Check, Loader2, Image as ImgIcon, Plus, Trash2, Camera,
@@ -27,6 +27,19 @@ export default function SettingsPage() {
   const { success, error } = useToast();
   const [inv, setInv] = useState<Invitation | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("Geral");
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    if (searchParams) {
+      const tabParam = searchParams.get("tab");
+      if (tabParam) {
+        const validTabs: Tab[] = ["Geral", "Media", "Seções", "Presentes", "Textos", "Avançado"];
+        if (validTabs.includes(tabParam as Tab)) {
+          setActiveTab(tabParam as Tab);
+        }
+      }
+    }
+  }, [searchParams]);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);

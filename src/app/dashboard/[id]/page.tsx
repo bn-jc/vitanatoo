@@ -4,7 +4,8 @@ import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   Heart, LogOut, Plus, Trash2, UserPlus, Calendar, ExternalLink,
-  Settings, Check, Loader2, X, Save, Palette, ArrowLeft, ChevronRight, Copy, Share2, Layout, Users, BookOpen
+  Settings, Check, Loader2, X, Save, Palette, ArrowLeft, ChevronRight, Copy, Share2, Layout, Users, BookOpen,
+  Sparkles, Gift, Music, Image as ImgIcon
 } from "lucide-react";
 import {
   getInvitation, saveInvitation, getGuests, saveGuest, deleteGuest,
@@ -400,6 +401,199 @@ export default function InvitationDetail() {
             </Link>
           </div>
         </div>
+
+        {/* Invitation Optimization Hub */}
+        {(() => {
+          const hasMusic = !!inv.musicUrl;
+          const hasGallery = inv.galleryImages && inv.galleryImages.length > 0;
+          const isGalleryEnabled = !!inv.showGallery;
+          const hasStory = !!inv.showStory && !!inv.storyContent && inv.storyContent.trim().length > 0;
+          const hasCustomColors = !!inv.customColors && Object.keys(inv.customColors).length > 0;
+          const hasCountdown = !!inv.showCountdown;
+          const hasRegistry = !!inv.showRegistry && ((inv.registryItems && inv.registryItems.length > 0) || (inv.registryAccounts && inv.registryAccounts.length > 0));
+
+          let score = 30; // base score for creation
+          if (hasMusic) score += 15;
+          if (hasGallery) score += 15;
+          if (isGalleryEnabled) score += 10;
+          if (hasStory) score += 15;
+          if (hasCustomColors) score += 5;
+          if (hasCountdown) score += 5;
+          if (hasRegistry) score += 5;
+
+          const tasks = [
+            {
+              id: "music",
+              label: "Música de Fundo 🎵",
+              done: hasMusic,
+              desc: "Adicione uma trilha sonora romântica para dar vida e emoção ao seu convite digital.",
+              tab: "Media",
+              actionText: "Carregar Música"
+            },
+            {
+              id: "gallery",
+              label: "Álbum de Fotos 📸",
+              done: hasGallery,
+              desc: "Carregue fotos especiais do casal no álbum para compartilhar os vossos momentos.",
+              tab: "Media",
+              actionText: "Carregar Fotos"
+            },
+            {
+              id: "showGallery",
+              label: "Mostrar Galeria ✨",
+              done: isGalleryEnabled,
+              desc: "Ative a exibição da galeria de fotos nas seções públicas do seu convite.",
+              tab: "Seções",
+              actionText: "Ativar Galeria"
+            },
+            {
+              id: "story",
+              label: "História do Casal 📖",
+              done: hasStory,
+              desc: "Escreva como se conheceram para que os convidados conheçam a vossa jornada de amor.",
+              tab: "Seções",
+              actionText: "Escrever História"
+            },
+            {
+              id: "design",
+              label: "Estilo & Cores Únicas 🎨",
+              done: hasCustomColors,
+              desc: "Personalize a paleta de cores ou mude o estilo das molduras de fotos.",
+              tab: "Geral",
+              actionText: "Mudar Cores"
+            },
+            {
+              id: "registry",
+              label: "Lista de Presentes ou IBAN 🎁",
+              done: hasRegistry,
+              desc: "Configure a lista de presentes ou conta bancária para receber as vossas ofertas.",
+              tab: "Presentes",
+              actionText: "Criar Lista"
+            }
+          ];
+
+          return (
+            <div style={{ 
+              background: "linear-gradient(135deg, hsl(var(--card)/0.8), hsl(var(--bg2)/0.8))", 
+              backdropFilter: "blur(20px)",
+              WebkitBackdropFilter: "blur(20px)",
+              border: "1px solid hsl(var(--border))", 
+              borderRadius: "1.75rem", 
+              padding: "2rem", 
+              marginBottom: "2.5rem",
+              boxShadow: "0 10px 30px rgba(0, 0, 0, 0.05)"
+            }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1.5rem", marginBottom: "1.5rem" }}>
+                <div>
+                  <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.5rem", fontWeight: 700, marginBottom: "0.25rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                    <Sparkles size={20} color="hsl(var(--p))" /> Centro de Excelência do Convite
+                  </h3>
+                  <p style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem" }}>
+                    Siga as recomendações abaixo para que o vosso convite digital fique 100% incrível e completo!
+                  </p>
+                </div>
+                
+                <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+                  <div style={{ textAlign: "right" }}>
+                    <div style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: "hsl(var(--fg2))" }}>Força do Convite</div>
+                    <div style={{ fontSize: "1.75rem", fontWeight: 800, color: score === 100 ? "hsl(145 60% 50%)" : "hsl(var(--p))" }}>{score}%</div>
+                  </div>
+                  <div style={{ width: 60, height: 60, borderRadius: "50%", background: "hsl(var(--card2))", border: "4px solid hsl(var(--border))", display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
+                    <div style={{ 
+                      position: "absolute", 
+                      inset: -4, 
+                      borderRadius: "50%", 
+                      border: `4px solid ${score === 100 ? "hsl(145 60% 50%)" : "hsl(var(--p))"}`, 
+                      clipPath: `polygon(50% 50%, 50% 0%, ${score >= 25 ? "100% 0%," : ""} ${score >= 50 ? "100% 100%," : ""} ${score >= 75 ? "0% 100%," : ""} ${score >= 100 ? "0% 0%," : ""} 50% 0%)`,
+                      transition: "all 0.5s ease"
+                    }} />
+                    <Sparkles size={22} color={score === 100 ? "hsl(145 60% 50%)" : "hsl(var(--p))"} className={score === 100 ? "beat-animation" : undefined} />
+                  </div>
+                </div>
+              </div>
+
+              {/* Progress Bar */}
+              <div style={{ width: "100%", height: "8px", borderRadius: "999px", background: "hsl(var(--border))", overflow: "hidden", marginBottom: "2rem" }}>
+                <div style={{ 
+                  height: "100%", 
+                  width: `${score}%`, 
+                  background: score === 100 ? "hsl(145 60% 50%)" : "linear-gradient(90deg, hsl(var(--p)), hsl(var(--p2)))", 
+                  borderRadius: "999px", 
+                  transition: "width 0.6s cubic-bezier(0.4, 0, 0.2, 1)" 
+                }} />
+              </div>
+
+              {/* Actionable recommendations list */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "1rem" }}>
+                {tasks.map(task => (
+                  <div 
+                    key={task.id} 
+                    style={{ 
+                      background: "hsl(var(--card2)/0.4)", 
+                      border: `1px solid ${task.done ? "hsl(145 60% 50%/0.15)" : "hsl(var(--border))"}`,
+                      borderRadius: "1.25rem",
+                      padding: "1.25rem",
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                      gap: "0.75rem",
+                      transition: "all 0.2s"
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.25rem", gap: "0.5rem" }}>
+                        <span style={{ fontWeight: 700, fontSize: "0.95rem", color: task.done ? "hsl(var(--fg))" : "hsl(var(--fg2))" }}>{task.label}</span>
+                        <span style={{ 
+                          fontSize: "0.72rem", 
+                          fontWeight: 800, 
+                          color: task.done ? "hsl(145 60% 50%)" : "hsl(var(--p))",
+                          background: task.done ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)",
+                          padding: "0.15rem 0.5rem",
+                          borderRadius: "999px",
+                          whiteSpace: "nowrap"
+                        }}>
+                          {task.done ? "✓ Pronto" : "Pendente"}
+                        </span>
+                      </div>
+                      <p style={{ fontSize: "0.82rem", color: "hsl(var(--fg2)/0.8)", lineHeight: 1.4 }}>{task.desc}</p>
+                    </div>
+
+                    {!task.done ? (
+                      <Link 
+                        href={`/dashboard/${id}/settings?tab=${task.tab}`}
+                        className="btn btn-primary"
+                        style={{ 
+                          padding: "0.45rem 1rem", 
+                          fontSize: "0.8rem", 
+                          fontWeight: 700, 
+                          color: "white", 
+                          width: "100%",
+                          textAlign: "center",
+                          justifyContent: "center"
+                        }}
+                      >
+                        {task.actionText} →
+                      </Link>
+                    ) : (
+                      <div style={{ 
+                        padding: "0.45rem 1rem", 
+                        fontSize: "0.8rem", 
+                        fontWeight: 700, 
+                        color: "hsl(145 60% 45%)", 
+                        textAlign: "center",
+                        background: "hsl(145 60% 50%/0.05)",
+                        borderRadius: "999px",
+                        border: "1px solid hsl(145 60% 50%/0.1)"
+                      }}>
+                        ✓ Perfeito
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Couple photos */}
         <div className="couple-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", marginBottom: "2.5rem" }}>
