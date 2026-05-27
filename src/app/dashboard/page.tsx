@@ -533,6 +533,71 @@ function InvitationCard({ inv, guests, onDelete, supportConfig }: { inv: Invitat
   const confirmed = guests.filter(g => g.status === "CONFIRMED").reduce((a, g) => a + g.count, 0);
   const createdDate = new Date(inv.createdAt).toLocaleDateString("pt-PT", { day: "2-digit", month: "short", year: "numeric" });
 
+  // Outer score & level calculation
+  const hasMusic = !!inv.musicUrl && inv.musicUrl !== "none";
+  const prefersNoMusic = inv.musicUrl === "none";
+  const isMusicSet = hasMusic || prefersNoMusic;
+
+  const hasGallery = inv.galleryImages && inv.galleryImages.length > 0;
+  const isGalleryEnabled = !!inv.showGallery;
+  
+  const hasStory = !!inv.showStory && !!inv.storyContent && inv.storyContent.trim().length > 0;
+  const isStorySet = !inv.showStory || hasStory;
+
+  const hasRegistry = !!inv.showRegistry && ((inv.registryItems && inv.registryItems.length > 0) || (inv.registryAccounts && inv.registryAccounts.length > 0));
+  const isRegistrySet = !inv.showRegistry || hasRegistry;
+
+  // Welcome text check
+  const welcome = inv.welcomeText ? inv.welcomeText.trim() : "";
+  const isWelcomeEmpty = welcome === "";
+  const isWelcomeDefault = welcome === "Convidam vos ao";
+  const welcomeScore = isWelcomeEmpty ? 0 : (isWelcomeDefault ? 4 : 10);
+
+  // Parents text check
+  const parents = inv.parentsText ? inv.parentsText.trim() : "";
+  const isParentsEmpty = parents === "";
+  const isParentsDefault = parents === "Com a bênção de Deus";
+  const parentsScore = isParentsEmpty ? 0 : (isParentsDefault ? 4 : 10);
+
+  let score = 10; // base score for creation
+  if (isMusicSet) score += 10;
+  if (hasGallery) score += 15;
+  if (isGalleryEnabled) score += 10;
+  if (isStorySet) score += 10;
+  score += 5; // Estilo & Cores (5%)
+  if (isRegistrySet) score += 10;
+  score += welcomeScore;
+  score += 10; // Efeitos Especiais (10% - always completed)
+  
+  if (inv.showParents === false) {
+    score += 10;
+  } else {
+    score += parentsScore;
+  }
+
+  // Dynamic Level/Title of the Couple
+  let levelTitle = "Iniciantes 💍";
+  let levelColor = "hsl(var(--p))";
+  let levelBg = "hsl(var(--p)/0.08)";
+
+  if (score >= 100) {
+    levelTitle = "Noivos do Ano! 👑";
+    levelColor = "hsl(145 60% 45%)";
+    levelBg = "hsl(145 60% 50%/0.08)";
+  } else if (score >= 90) {
+    levelTitle = "Mestres ✨";
+    levelColor = "hsl(280 80% 50%)";
+    levelBg = "hsl(280 80% 50%/0.08)";
+  } else if (score >= 70) {
+    levelTitle = "Sintonia 💖";
+    levelColor = "hsl(340 80% 50%)";
+    levelBg = "hsl(340 80% 50%/0.08)";
+  } else if (score >= 40) {
+    levelTitle = "Planeadores 📋";
+    levelColor = "hsl(35 80% 50%)";
+    levelBg = "hsl(35 80% 50%/0.08)";
+  }
+
   return (
     <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.75rem", overflow: "hidden", transition: "transform 0.3s, box-shadow 0.3s", cursor: "default" }}
       onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.transform = "translateY(-4px)"; (e.currentTarget as HTMLDivElement).style.boxShadow = `0 20px 50px ${tmpl.colors.primary}25`; }}
@@ -599,6 +664,28 @@ function InvitationCard({ inv, guests, onDelete, supportConfig }: { inv: Invitat
           <span style={{ display: "flex", alignItems: "center", gap: "0.3rem" }}>
             <Users size={13} />{totalGuests} convidados
           </span>
+        </div>
+
+        {/* Centro de Excelência rating indicator */}
+        <div style={{ marginBottom: "1.25rem" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.72rem", color: "hsl(var(--fg2))", marginBottom: "0.4rem" }}>
+            <span style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}>
+              ⭐ Excelência do Convite
+            </span>
+            <span style={{ 
+              fontWeight: 700, 
+              color: levelColor, 
+              background: levelBg, 
+              padding: "0.1rem 0.5rem", 
+              borderRadius: "0.35rem", 
+              fontSize: "0.68rem" 
+            }}>
+              {levelTitle} ({score}%)
+            </span>
+          </div>
+          <div style={{ height: 4, background: "hsl(var(--border))", borderRadius: 999, overflow: "hidden" }}>
+            <div style={{ height: "100%", width: `${score}%`, background: `linear-gradient(90deg, hsl(var(--p)), ${levelColor})`, borderRadius: 999, transition: "width 0.5s" }} />
+          </div>
         </div>
 
         {/* Guest progress bar */}
