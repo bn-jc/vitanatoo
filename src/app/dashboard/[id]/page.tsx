@@ -140,15 +140,19 @@ export default function InvitationDetail() {
   
   const isParentsSet = inv.showParents === false || (!isParentsEmpty && !isParentsDefault);
 
-  let score = 10; // base score for creation
+  // Adjusted scoring to make Adding Guests part of the game (10%)
+  const hasGuestsAdded = guests.length > 0;
+
+  let score = 5; // base score for creation (5%)
   if (isMusicSet) score += 10;
-  if (hasGallery) score += 15;
+  if (hasGallery) score += 10; // adjusted from 15% to 10%
   if (isGalleryEnabled) score += 10;
   if (isStorySet) score += 10;
   score += 5; // Estilo & Cores (5%)
   if (isRegistrySet) score += 10;
   score += welcomeScore;
   score += 10; // Efeitos Especiais (10% - always completed since Sem Efeitos is a valid choice)
+  if (hasGuestsAdded) score += 10; // Adicionar Convidados (10%)
   
   if (inv.showParents === false) {
     score += 10;
@@ -677,6 +681,17 @@ export default function InvitationDetail() {
               statusText: !inv.showRegistry ? "✓ Oculto" : hasRegistry ? "✓ Pronto" : "Pendente",
               statusColor: isRegistrySet ? "hsl(145 60% 50%)" : "hsl(var(--p))",
               statusBg: isRegistrySet ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
+            },
+            {
+              id: "guests",
+              label: "Lista de Convidados 👥",
+              done: hasGuestsAdded,
+              desc: "Adicione pelo menos 1 convidado à lista de presença para começar a gerir os RSVPs e presenças do vosso dia.",
+              tab: "Convidados",
+              actionText: "Adicionar Convidado",
+              statusText: hasGuestsAdded ? "✓ Pronto" : "Pendente",
+              statusColor: hasGuestsAdded ? "hsl(145 60% 50%)" : "hsl(var(--p))",
+              statusBg: hasGuestsAdded ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
             }
           ];
 
@@ -978,7 +993,7 @@ export default function InvitationDetail() {
 
                     {!task.done ? (
                       <Link 
-                        href={`/dashboard/${id}/settings?tab=${task.tab}`}
+                        href={task.tab === "Convidados" ? `/dashboard/${id}/guests` : `/dashboard/${id}/settings?tab=${task.tab}`}
                         className="btn btn-primary"
                         style={{ 
                           padding: "0.45rem 1rem", 

@@ -559,15 +559,19 @@ function InvitationCard({ inv, guests, onDelete, supportConfig }: { inv: Invitat
   const isParentsDefault = parents === "Com a bênção de Deus";
   const parentsScore = isParentsEmpty ? 0 : (isParentsDefault ? 4 : 10);
 
-  let score = 10; // base score for creation
+  // Adjusted scoring to make Adding Guests part of the game (10%)
+  const hasGuestsAdded = guests.length > 0;
+
+  let score = 5; // base score for creation (5%)
   if (isMusicSet) score += 10;
-  if (hasGallery) score += 15;
+  if (hasGallery) score += 10; // adjusted from 15% to 10%
   if (isGalleryEnabled) score += 10;
   if (isStorySet) score += 10;
   score += 5; // Estilo & Cores (5%)
   if (isRegistrySet) score += 10;
   score += welcomeScore;
   score += 10; // Efeitos Especiais (10% - always completed)
+  if (hasGuestsAdded) score += 10; // Adicionar Convidados (10%)
   
   if (inv.showParents === false) {
     score += 10;
