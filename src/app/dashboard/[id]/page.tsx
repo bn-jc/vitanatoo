@@ -410,17 +410,29 @@ export default function InvitationDetail() {
           const isGalleryEnabled = !!inv.showGallery;
           const hasStory = !!inv.showStory && !!inv.storyContent && inv.storyContent.trim().length > 0;
           const hasCustomColors = !!inv.customColors && Object.keys(inv.customColors).length > 0;
-          const hasCountdown = !!inv.showCountdown;
           const hasRegistry = !!inv.showRegistry && ((inv.registryItems && inv.registryItems.length > 0) || (inv.registryAccounts && inv.registryAccounts.length > 0));
 
-          let score = 30; // base score for creation
+          // Welcome text check
+          const welcome = inv.welcomeText ? inv.welcomeText.trim() : "";
+          const isWelcomeEmpty = welcome === "";
+          const isWelcomeDefault = welcome === "Convidam vos ao";
+          const welcomeScore = isWelcomeEmpty ? 0 : (isWelcomeDefault ? 4 : 10);
+
+          // Parents text check
+          const parents = inv.parentsText ? inv.parentsText.trim() : "";
+          const isParentsEmpty = parents === "";
+          const isParentsDefault = parents === "Com a bênção de Deus";
+          const parentsScore = isParentsEmpty ? 0 : (isParentsDefault ? 4 : 10);
+
+          let score = 10; // base score for creation
           if (hasMusic) score += 15;
           if (hasGallery) score += 15;
           if (isGalleryEnabled) score += 10;
           if (hasStory) score += 15;
           if (hasCustomColors) score += 5;
-          if (hasCountdown) score += 5;
-          if (hasRegistry) score += 5;
+          if (hasRegistry) score += 10;
+          score += welcomeScore;
+          score += parentsScore;
 
           const tasks = [
             {
@@ -429,7 +441,10 @@ export default function InvitationDetail() {
               done: hasMusic,
               desc: "Adicione uma trilha sonora romântica para dar vida e emoção ao seu convite digital.",
               tab: "Media",
-              actionText: "Carregar Música"
+              actionText: "Carregar Música",
+              statusText: hasMusic ? "✓ Pronto" : "Pendente",
+              statusColor: hasMusic ? "hsl(145 60% 50%)" : "hsl(var(--p))",
+              statusBg: hasMusic ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
             },
             {
               id: "gallery",
@@ -437,7 +452,10 @@ export default function InvitationDetail() {
               done: hasGallery,
               desc: "Carregue fotos especiais do casal no álbum para compartilhar os vossos momentos.",
               tab: "Media",
-              actionText: "Carregar Fotos"
+              actionText: "Carregar Fotos",
+              statusText: hasGallery ? "✓ Pronto" : "Pendente",
+              statusColor: hasGallery ? "hsl(145 60% 50%)" : "hsl(var(--p))",
+              statusBg: hasGallery ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
             },
             {
               id: "showGallery",
@@ -445,7 +463,10 @@ export default function InvitationDetail() {
               done: isGalleryEnabled,
               desc: "Ative a exibição da galeria de fotos nas seções públicas do seu convite.",
               tab: "Seções",
-              actionText: "Ativar Galeria"
+              actionText: "Ativar Galeria",
+              statusText: isGalleryEnabled ? "✓ Pronto" : "Pendente",
+              statusColor: isGalleryEnabled ? "hsl(145 60% 50%)" : "hsl(var(--p))",
+              statusBg: isGalleryEnabled ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
             },
             {
               id: "story",
@@ -453,7 +474,32 @@ export default function InvitationDetail() {
               done: hasStory,
               desc: "Escreva como se conheceram para que os convidados conheçam a vossa jornada de amor.",
               tab: "Seções",
-              actionText: "Escrever História"
+              actionText: "Escrever História",
+              statusText: hasStory ? "✓ Pronto" : "Pendente",
+              statusColor: hasStory ? "hsl(145 60% 50%)" : "hsl(var(--p))",
+              statusBg: hasStory ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
+            },
+            {
+              id: "welcomeText",
+              label: "Frase de Boas-vindas ✍️",
+              done: !isWelcomeEmpty && !isWelcomeDefault,
+              desc: "Personalize a frase de introdução do vosso convite de casamento.",
+              tab: "Textos",
+              actionText: "Personalizar Texto",
+              statusText: isWelcomeEmpty ? "Pendente" : (isWelcomeDefault ? "Padrão" : "✓ Personalizado"),
+              statusColor: isWelcomeEmpty ? "hsl(var(--p))" : (isWelcomeDefault ? "hsl(35 80% 50%)" : "hsl(145 60% 50%)"),
+              statusBg: isWelcomeEmpty ? "hsl(var(--p)/0.08)" : (isWelcomeDefault ? "hsl(35 80% 50%/0.08)" : "hsl(145 60% 50%/0.08)")
+            },
+            {
+              id: "parentsText",
+              label: "Homenagem aos Pais 🙏",
+              done: !isParentsEmpty && !isParentsDefault,
+              desc: "Edite a frase de bênção inicial ou menção aos pais no vosso convite.",
+              tab: "Textos",
+              actionText: "Personalizar Texto",
+              statusText: isParentsEmpty ? "Pendente" : (isParentsDefault ? "Padrão" : "✓ Personalizado"),
+              statusColor: isParentsEmpty ? "hsl(var(--p))" : (isParentsDefault ? "hsl(35 80% 50%)" : "hsl(145 60% 50%)"),
+              statusBg: isParentsEmpty ? "hsl(var(--p)/0.08)" : (isParentsDefault ? "hsl(35 80% 50%/0.08)" : "hsl(145 60% 50%/0.08)")
             },
             {
               id: "design",
@@ -461,7 +507,10 @@ export default function InvitationDetail() {
               done: hasCustomColors,
               desc: "Personalize a paleta de cores ou mude o estilo das molduras de fotos.",
               tab: "Geral",
-              actionText: "Mudar Cores"
+              actionText: "Mudar Cores",
+              statusText: hasCustomColors ? "✓ Pronto" : "Pendente",
+              statusColor: hasCustomColors ? "hsl(145 60% 50%)" : "hsl(var(--p))",
+              statusBg: hasCustomColors ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
             },
             {
               id: "registry",
@@ -469,7 +518,10 @@ export default function InvitationDetail() {
               done: hasRegistry,
               desc: "Configure a lista de presentes ou conta bancária para receber as vossas ofertas.",
               tab: "Presentes",
-              actionText: "Criar Lista"
+              actionText: "Criar Lista",
+              statusText: hasRegistry ? "✓ Pronto" : "Pendente",
+              statusColor: hasRegistry ? "hsl(145 60% 50%)" : "hsl(var(--p))",
+              statusBg: hasRegistry ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
             }
           ];
 
@@ -630,13 +682,13 @@ export default function InvitationDetail() {
                         <span style={{ 
                           fontSize: "0.72rem", 
                           fontWeight: 800, 
-                          color: task.done ? "hsl(145 60% 50%)" : "hsl(var(--p))",
-                          background: task.done ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)",
+                          color: task.statusColor,
+                          background: task.statusBg,
                           padding: "0.15rem 0.5rem",
                           borderRadius: "999px",
                           whiteSpace: "nowrap"
                         }}>
-                          {task.done ? "✓ Pronto" : "Pendente"}
+                          {task.statusText}
                         </span>
                       </div>
                       <p style={{ fontSize: "0.82rem", color: "hsl(var(--fg2)/0.8)", lineHeight: 1.4 }}>{task.desc}</p>
