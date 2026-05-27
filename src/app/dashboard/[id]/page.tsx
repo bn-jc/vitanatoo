@@ -190,6 +190,72 @@ export default function InvitationDetail() {
     levelBg = "hsl(35 80% 50%/0.08)";
   }
 
+  // Dynamic Cupid Tip
+  let cupidTip = {
+    title: "Tudo Perfeito! 🎉",
+    text: "O vosso convite atingiu a excelência máxima. Estão prontos para partilhar o vosso amor com o mundo e receber as confirmações!",
+    actionText: "Partilhar Conquista",
+    actionUrl: null as string | null,
+  };
+
+  if (!hasGuestsAdded) {
+    cupidTip = {
+      title: "Lista de Convidados 👥",
+      text: "Os vossos convidados são a alma da festa! Adicione pelo menos uma pessoa à lista para começar a receber as confirmações de presença.",
+      actionText: "Adicionar Convidado",
+      actionUrl: `/dashboard/${id}/guests`,
+    };
+  } else if (!isMusicSet) {
+    cupidTip = {
+      title: "Trilha Sonora do Amor 🎵",
+      text: "Sabia que convites com uma música romântica de fundo aumentam o engajamento e a velocidade de resposta dos convidados em até 40%? Escolha a vossa canção especial!",
+      actionText: "Escolher Música",
+      actionUrl: `/dashboard/${id}/settings?tab=Media`,
+    };
+  } else if (!hasGallery) {
+    cupidTip = {
+      title: "Álbum de Fotos 📸",
+      text: "Uma imagem vale mais que mil palavras! Carregue as vossas fotos favoritas juntos para partilhar a beleza da vossa jornada com os convidados.",
+      actionText: "Carregar Fotos",
+      actionUrl: `/dashboard/${id}/settings?tab=Media`,
+    };
+  } else if (!isGalleryEnabled) {
+    cupidTip = {
+      title: "Galeria Invisível? ✨",
+      text: "Carregou fotos maravilhosas, mas a seção da Galeria ainda está oculta! Ative a galeria de fotos para que ela apareça no convite público.",
+      actionText: "Ativar Seção",
+      actionUrl: `/dashboard/${id}/settings?tab=Seções`,
+    };
+  } else if (!isStorySet) {
+    cupidTip = {
+      title: "História do Casal 📖",
+      text: "Os vossos convidados adoram saber os detalhes! Conte como se conheceram ou o momento do pedido para emocionar a todos.",
+      actionText: "Escrever História",
+      actionUrl: `/dashboard/${id}/settings?tab=Seções`,
+    };
+  } else if (isWelcomeDefault) {
+    cupidTip = {
+      title: "Boas-vindas Personalizadas ✍️",
+      text: "A vossa frase de introdução ainda é a padrão. Que tal escrever algo único e com o vosso estilo para dar as boas-vindas aos vossos entes queridos?",
+      actionText: "Personalizar Frase",
+      actionUrl: `/dashboard/${id}/settings?tab=Textos`,
+    };
+  } else if (isParentsDefault) {
+    cupidTip = {
+      title: "Homenagem aos Pais 🙏",
+      text: "Uma bênção ou agradecimento aos pais no convite demonstra carinho e união familiar. Personalize esta mensagem!",
+      actionText: "Personalizar Homenagem",
+      actionUrl: `/dashboard/${id}/settings?tab=Textos`,
+    };
+  } else if (!isRegistrySet) {
+    cupidTip = {
+      title: "Lista de Presentes ou IBAN 🎁",
+      text: "Facilitar a forma de presentear é um ato de atenção para com os convidados. Adicione os vossos dados bancários ou lista de presentes!",
+      actionText: "Configurar Presentes",
+      actionUrl: `/dashboard/${id}/settings?tab=Presentes`,
+    };
+  }
+
   const getPaymentStatus = () => {
     if (inv.isPaid) {
       return {
@@ -857,6 +923,98 @@ export default function InvitationDetail() {
                   borderRadius: "999px", 
                   transition: "width 0.6s cubic-bezier(0.4, 0, 0.2, 1)" 
                 }} />
+              </div>
+
+              {/* Dicas do Cupido Bubble */}
+              <div style={{
+                background: "linear-gradient(135deg, hsl(340 85% 60%/0.07), hsl(350 90% 65%/0.03))",
+                border: "1px solid hsl(340 85% 60%/0.12)",
+                borderRadius: "1.25rem",
+                padding: "1.25rem 1.5rem",
+                marginBottom: "2rem",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "1.5rem",
+                flexWrap: "wrap",
+                position: "relative",
+                overflow: "hidden",
+                boxShadow: "0 4px 15px rgba(219, 39, 119, 0.02)"
+              }}>
+                <div style={{ position: "absolute", width: 80, height: 80, borderRadius: "50%", background: "hsl(340 85% 60%/0.02)", top: -30, left: -30 }} />
+                
+                <div style={{ display: "flex", gap: "1rem", alignItems: "flex-start", flex: 1, minWidth: 260 }}>
+                  <div style={{ 
+                    fontSize: "2rem", 
+                    lineHeight: 1, 
+                    transform: "rotate(-10deg)", 
+                    filter: "drop-shadow(0 2px 5px rgba(219,39,119,0.15))"
+                  }}>
+                    💘
+                  </div>
+                  <div>
+                    <h4 style={{ 
+                      fontFamily: "var(--serif)", 
+                      fontSize: "1.05rem", 
+                      fontWeight: 700, 
+                      color: "hsl(340 85% 55%)", 
+                      marginBottom: "0.25rem",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "0.35rem" 
+                    }}>
+                      Dicas do Cupido: {cupidTip.title}
+                    </h4>
+                    <p style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem", lineHeight: 1.5 }}>
+                      {cupidTip.text}
+                    </p>
+                  </div>
+                </div>
+
+                {cupidTip.actionUrl ? (
+                  <Link 
+                    href={cupidTip.actionUrl}
+                    className="btn hover-scale"
+                    style={{ 
+                      padding: "0.5rem 1.25rem", 
+                      fontSize: "0.8rem", 
+                      fontWeight: 700, 
+                      color: "white", 
+                      background: "linear-gradient(135deg, hsl(340 80% 55%), hsl(350 85% 50%))",
+                      border: "none",
+                      borderRadius: "999px",
+                      boxShadow: "0 4px 12px rgba(219, 39, 119, 0.15)",
+                      cursor: "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.25rem",
+                      textDecoration: "none"
+                    }}
+                  >
+                    {cupidTip.actionText} →
+                  </Link>
+                ) : (
+                  <button 
+                    onClick={() => setShowShareModal(true)}
+                    className="btn hover-scale"
+                    style={{ 
+                      padding: "0.5rem 1.25rem", 
+                      fontSize: "0.8rem", 
+                      fontWeight: 700, 
+                      color: "white", 
+                      background: "linear-gradient(135deg, hsl(340 80% 55%), hsl(350 85% 50%))",
+                      border: "none",
+                      borderRadius: "999px",
+                      boxShadow: "0 4px 12px rgba(219, 39, 119, 0.15)",
+                      cursor: "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "0.25rem"
+                    }}
+                  >
+                    {cupidTip.actionText} 🌟
+                  </button>
+                )}
               </div>
 
               {/* Actionable recommendations list */}
