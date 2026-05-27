@@ -230,11 +230,17 @@ export default function DashboardHome() {
             gap: 1.25rem !important;
           }
           .dashboard-actions-row {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr !important;
+            gap: 0.75rem !important;
             width: 100% !important;
           }
           .dashboard-actions-row .btn {
-            flex: 1 !important;
+            width: 100% !important;
             justify-content: center !important;
+          }
+          .dashboard-actions-row > *:last-child {
+            grid-column: span 2 !important;
           }
           .modal-container {
             padding: 1.5rem !important;
