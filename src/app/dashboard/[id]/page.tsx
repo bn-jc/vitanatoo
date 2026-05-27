@@ -709,6 +709,69 @@ export default function InvitationDetail() {
                 </div>
                 
                 <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+                  <div style={{ width: 65, height: 65, display: "flex", alignItems: "center", justifyContent: "center", marginRight: "0.25rem" }} title="Complete tarefas para construir o vosso bolo de casamento! 🎂">
+                    <svg viewBox="0 0 100 100" style={{ width: "100%", height: "100%", filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.03))" }}>
+                      {/* Base Plate */}
+                      <line x1="10" y1="90" x2="90" y2="90" stroke="hsl(var(--border))" strokeWidth="4" strokeLinecap="round" />
+                      
+                      {/* Tier 1 (Base) - active if score >= 40 */}
+                      <rect 
+                        x="20" y="65" width="60" height="25" rx="3" 
+                        fill={score >= 40 ? "url(#cake-gradient-1)" : "none"} 
+                        stroke={score >= 40 ? "hsl(var(--p))" : "hsl(var(--border))"} 
+                        strokeWidth="3" 
+                        strokeDasharray={score >= 40 ? "none" : "3 3"}
+                        style={{ transition: "all 0.5s ease" }}
+                      />
+                      
+                      {/* Tier 2 (Middle) - active if score >= 70 */}
+                      <rect 
+                        x="30" y="43" width="40" height="22" rx="3" 
+                        fill={score >= 70 ? "url(#cake-gradient-2)" : "none"} 
+                        stroke={score >= 70 ? "hsl(280 80% 50%)" : "hsl(var(--border))"} 
+                        strokeWidth="3" 
+                        strokeDasharray={score >= 70 ? "none" : "3 3"}
+                        style={{ transition: "all 0.5s ease" }}
+                      />
+
+                      {/* Tier 3 (Top) - active if score >= 90 */}
+                      <rect 
+                        x="40" y="23" width="20" height="20" rx="2" 
+                        fill={score >= 90 ? "url(#cake-gradient-3)" : "none"} 
+                        stroke={score >= 90 ? "hsl(340 80% 50%)" : "hsl(var(--border))"} 
+                        strokeWidth="3" 
+                        strokeDasharray={score >= 90 ? "none" : "3 3"}
+                        style={{ transition: "all 0.5s ease" }}
+                      />
+
+                      {/* Cake Topper (Heart) - active if score === 100 */}
+                      <g transform="translate(50, 13)">
+                        <path 
+                          d="M-4,0 C-7,-3 -7,-7 -4,-9 C-1,-10 0,-7 0,-7 C0,-7 1,-10 4,-9 C7,-7 7,-3 4,0 L0,4 Z" 
+                          fill={score === 100 ? "hsl(340 80% 55%)" : "none"} 
+                          stroke={score === 100 ? "hsl(340 80% 55%)" : "hsl(var(--border))"} 
+                          strokeWidth="2" 
+                          className={score === 100 ? "beat-animation" : undefined}
+                          style={{ transition: "all 0.5s ease" }}
+                        />
+                      </g>
+
+                      <defs>
+                        <linearGradient id="cake-gradient-1" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="hsl(var(--p)/0.8)" />
+                          <stop offset="100%" stopColor="hsl(var(--p))" />
+                        </linearGradient>
+                        <linearGradient id="cake-gradient-2" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="hsl(280 80% 60%/0.8)" />
+                          <stop offset="100%" stopColor="hsl(280 80% 50%)" />
+                        </linearGradient>
+                        <linearGradient id="cake-gradient-3" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="hsl(340 80% 60%/0.8)" />
+                          <stop offset="100%" stopColor="hsl(340 80% 50%)" />
+                        </linearGradient>
+                      </defs>
+                    </svg>
+                  </div>
                   <div style={{ textAlign: "right" }}>
                     <div style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: "hsl(var(--fg2))" }}>Força do Convite</div>
                     <div style={{ fontSize: "1.75rem", fontWeight: 800, color: score === 100 ? "hsl(145 60% 50%)" : "hsl(var(--p))" }}>{score}%</div>
