@@ -451,6 +451,34 @@ export default function InvitationDetail() {
 
           const tmplName = inv.templateId ? (inv.templateId.charAt(0).toUpperCase() + inv.templateId.slice(1)) : "Onyx";
 
+          // Dynamic Level/Title of the Couple
+          let levelTitle = "Noivos Iniciantes 💍";
+          let levelDesc = "A dar os primeiros passos no grande sonho.";
+          let levelColor = "hsl(var(--p))";
+          let levelBg = "hsl(var(--p)/0.08)";
+
+          if (score >= 100) {
+            levelTitle = "👑 Noivos do Ano!";
+            levelDesc = "Prontos para o SIM mais bonito do mundo!";
+            levelColor = "hsl(145 60% 45%)";
+            levelBg = "hsl(145 60% 50%/0.08)";
+          } else if (score >= 90) {
+            levelTitle = "Mestres dos Detalhes ✨";
+            levelDesc = "Quase, quase no altar com tudo perfeito!";
+            levelColor = "hsl(280 80% 50%)";
+            levelBg = "hsl(280 80% 50%/0.08)";
+          } else if (score >= 70) {
+            levelTitle = "Casal em Sintonia 💖";
+            levelDesc = "O convite brilha como a vossa união!";
+            levelColor = "hsl(340 80% 50%)";
+            levelBg = "hsl(340 80% 50%/0.08)";
+          } else if (score >= 40) {
+            levelTitle = "Planeadores Dedicados 📋";
+            levelDesc = "A dar vida aos detalhes mais importantes.";
+            levelColor = "hsl(35 80% 50%)";
+            levelBg = "hsl(35 80% 50%/0.08)";
+          }
+
           const tasks = [
             {
               id: "music",
@@ -584,6 +612,18 @@ export default function InvitationDetail() {
                   }}>
                     Força do Convite: {score}%
                   </span>
+                  <span style={{ 
+                    fontSize: "0.75rem", 
+                    fontWeight: 700, 
+                    color: levelColor, 
+                    background: levelBg,
+                    padding: "0.2rem 0.65rem", 
+                    borderRadius: "999px",
+                    display: "inline-flex",
+                    alignItems: "center"
+                  }}>
+                    {levelTitle}
+                  </span>
                   {pendingCount > 0 && (
                     <span style={{ fontSize: "0.82rem", color: "hsl(var(--fg2))" }}>
                       · {pendingCount} {pendingCount === 1 ? "recomendação pendente" : "recomendações pendentes"}
@@ -628,9 +668,24 @@ export default function InvitationDetail() {
                   <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.5rem", fontWeight: 700, marginBottom: "0.25rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
                     <Sparkles size={20} color="hsl(var(--p))" /> Centro de Excelência do Convite
                   </h3>
-                  <p style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem" }}>
+                  <p style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem", marginBottom: "0.5rem" }}>
                     Siga as recomendações abaixo para que o vosso convite digital fique 100% incrível e completo!
                   </p>
+                  <div style={{ display: "inline-flex", flexDirection: "column", gap: "0.25rem", marginBottom: "0.5rem" }}>
+                    <span style={{ 
+                      fontSize: "0.8rem", 
+                      fontWeight: 700, 
+                      color: levelColor, 
+                      background: levelBg,
+                      padding: "0.25rem 0.75rem", 
+                      borderRadius: "0.5rem",
+                      border: `1px solid ${levelColor}20`,
+                      width: "fit-content"
+                    }}>
+                      Nível Atual: <strong>{levelTitle}</strong>
+                    </span>
+                    <span style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.8)" }}>{levelDesc}</span>
+                  </div>
                 </div>
                 
                 <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>

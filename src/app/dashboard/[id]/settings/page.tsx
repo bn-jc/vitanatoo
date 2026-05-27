@@ -108,6 +108,50 @@ export default function SettingsPage() {
 
   const tmpl = getTemplate(inv.templateId || "onyx");
 
+  const getInviteScore = () => {
+    if (!inv) return 0;
+    const hasMusic = !!inv.musicUrl && inv.musicUrl !== "none";
+    const prefersNoMusic = inv.musicUrl === "none";
+    const isMusicSet = hasMusic || prefersNoMusic;
+
+    const hasGallery = inv.galleryImages && inv.galleryImages.length > 0;
+    const isGalleryEnabled = !!inv.showGallery;
+    
+    const hasStory = !!inv.showStory && !!inv.storyContent && inv.storyContent.trim().length > 0;
+    const isStorySet = !inv.showStory || hasStory;
+
+    const hasRegistry = !!inv.showRegistry && ((inv.registryItems && inv.registryItems.length > 0) || (inv.registryAccounts && inv.registryAccounts.length > 0));
+    const isRegistrySet = !inv.showRegistry || hasRegistry;
+
+    // Welcome text check
+    const welcome = inv.welcomeText ? inv.welcomeText.trim() : "";
+    const isWelcomeEmpty = welcome === "";
+    const isWelcomeDefault = welcome === "Convidam vos ao";
+    const welcomeScore = isWelcomeEmpty ? 0 : (isWelcomeDefault ? 4 : 10);
+
+    // Parents text check
+    const parents = inv.parentsText ? inv.parentsText.trim() : "";
+    const isParentsEmpty = parents === "";
+    const isParentsDefault = parents === "Com a bênção de Deus";
+    const parentsScore = isParentsEmpty ? 0 : (isParentsDefault ? 4 : 10);
+
+    let score = 10; // base score for creation
+    if (isMusicSet) score += 15;
+    if (hasGallery) score += 15;
+    if (isGalleryEnabled) score += 10;
+    if (isStorySet) score += 15;
+    score += 5; // Estilo & Cores has 5 points because every invite has a gorgeous premium template style!
+    if (isRegistrySet) score += 10;
+    score += welcomeScore;
+    
+    if (inv.showParents === false) {
+      score += 10;
+    } else {
+      score += parentsScore;
+    }
+    return score;
+  };
+
   const validateName = (name: string, isRequired = false) => {
     if (isRequired && !name.trim()) return "Este campo é obrigatório.";
     if (name && name.trim().length < 2) return "O nome deve ter no mínimo 2 caracteres.";
@@ -1405,30 +1449,60 @@ export default function SettingsPage() {
 
               {/* Effects & Animations */}
               <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
-                <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "0.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
                   <Sparkles size={18} className="grad" /> Efeitos & Animações
                 </h3>
+                <p style={{ fontSize: "0.82rem", color: "hsl(var(--fg2))", marginBottom: "1.5rem" }}>
+                  ✨ <strong>Desbloqueio Mágico:</strong> Complete o vosso convite no painel principal para desbloquear efeitos mágicos especiais e impressionar os vossos convidados!
+                </p>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "2rem" }}>
                   <div className="field">
                     <label className="label">Efeito Especial (Overlay)</label>
                     <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-                      {[
-                        { id: 'none', label: 'Nenhum' },
-                        { id: 'petals', label: 'Pétalas' },
-                        { id: 'confetti', label: 'Confettis' },
-                        { id: 'hearts', label: 'Corações' },
-                        { id: 'stars', label: 'Estrelas' },
-                        { id: 'bubbles', label: 'Bolhas' }
-                      ].map(e => (
-                        <button 
-                          key={e.id}
-                          className={`btn ${(inv.specialEffect || tmpl.styles.specialEffect || 'none') === e.id ? "btn-primary" : "btn-ghost"}`}
-                          style={{ flex: 1, minWidth: "120px", padding: "0.8rem", fontSize: "0.85rem", color: (inv.specialEffect || tmpl.styles.specialEffect || 'none') === e.id ? "white" : undefined }}
-                          onClick={() => updateInv({ specialEffect: e.id as any })}
-                        >
-                          {e.label}
-                        </button>
-                      ))}
+                      {(() => {
+                        const currentScore = getInviteScore();
+                        const effects = [
+                          { id: 'none', label: 'Nenhum 🚫', req: 0 },
+                          { id: 'petals', label: 'Pétalas 🌸', req: 40 },
+                          { id: 'bubbles', label: 'Bolhas 🫧', req: 60 },
+                          { id: 'confetti', label: 'Confettis 🎉', req: 70 },
+                          { id: 'stars', label: 'Estrelas ✨', req: 85 },
+                          { id: 'hearts', label: 'Corações 💕', req: 100 }
+                        ];
+
+                        return effects.map(e => {
+                          const isLocked = currentScore < e.req;
+                          const isSelected = (inv.specialEffect || tmpl.styles.specialEffect || 'none') === e.id;
+                          return (
+                            <button 
+                              key={e.id}
+                              className={`btn ${isSelected ? "btn-primary" : "btn-ghost"}`}
+                              style={{ 
+                                flex: 1, 
+                                minWidth: "140px", 
+                                padding: "0.8rem", 
+                                fontSize: "0.85rem", 
+                                color: isSelected ? "white" : undefined,
+                                border: isLocked ? "1px dashed hsl(var(--border))" : undefined,
+                                opacity: isLocked ? 0.6 : 1,
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: "0.35rem"
+                              }}
+                              onClick={() => {
+                                if (isLocked) {
+                                  error(`🔒 Efeito Especial Bloqueado! Atinja ${e.req}% de Força do Convite no Centro de Excelência para desbloquear este efeito!`);
+                                } else {
+                                  updateInv({ specialEffect: e.id as any });
+                                }
+                              }}
+                            >
+                              {isLocked ? `🔒 ${e.label.split(' ')[0]} (${e.req}%)` : e.label}
+                            </button>
+                          );
+                        });
+                      })()}
                     </div>
                   </div>
                 </div>
