@@ -63,6 +63,10 @@ export default function InvitationDetail() {
   const [showShareModal, setShowShareModal] = useState(false);
   const [copiedText, setCopiedText] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [showConfetti, setShowConfetti] = useState(false);
+  const prevScoreRef = React.useRef(0);
+
+
 
   useEffect(() => {
     if (searchParams && searchParams.get("created") === "true") {
@@ -256,6 +260,15 @@ export default function InvitationDetail() {
     };
   }
 
+  useEffect(() => {
+    if (score === 100 && prevScoreRef.current < 100) {
+      setShowConfetti(true);
+      const timer = setTimeout(() => setShowConfetti(false), 7000);
+      return () => clearTimeout(timer);
+    }
+    prevScoreRef.current = score;
+  }, [score]);
+
   const getPaymentStatus = () => {
     if (inv.isPaid) {
       return {
@@ -345,6 +358,7 @@ export default function InvitationDetail() {
 
   return (
     <>
+      <ConfettiCelebration active={showConfetti} />
       <style dangerouslySetInnerHTML={{ __html: `
         @media (max-width: 768px) {
           .guests-stats-grid {
@@ -1315,5 +1329,160 @@ export default function InvitationDetail() {
         )}
       </main>
     </>
+  );
+}
+
+interface ConfettiParticle {
+  x: number;
+  y: number;
+  size: number;
+  color: string;
+  speedX: number;
+  speedY: number;
+  rotation: number;
+  rotationSpeed: number;
+  shape: "circle" | "square" | "triangle";
+}
+
+function ConfettiCelebration({ active }: { active: boolean }) {
+  const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
+
+  React.useEffect(() => {
+    if (!active) return;
+
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let animationId: number;
+    let width = (canvas.width = window.innerWidth);
+    let height = (canvas.height = window.innerHeight);
+
+    const handleResize = () => {
+      if (canvas) {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      }
+    };
+    window.addEventListener("resize", handleResize);
+
+    const colors = [
+      "#FF1493", // Deep Pink
+      "#FF69B4", // Hot Pink
+      "#FFB6C1", // Light Pink
+      "#9370DB", // Medium Purple
+      "#8A2BE2", // Blue Violet
+      "#DA70D6", // Orchid
+      "#FFD700", // Gold
+      "#FF4500", // Orange Red
+      "#00FA9A", // Medium Spring Green
+    ];
+
+    const particles: ConfettiParticle[] = [];
+
+    // Create particles
+    const createParticle = (side: "left" | "right" | "center"): ConfettiParticle => {
+      let x = width / 2;
+      let speedX = (Math.random() - 0.5) * 15;
+      
+      if (side === "left") {
+        x = 0;
+        speedX = Math.random() * 15 + 5;
+      } else if (side === "right") {
+        x = width;
+        speedX = -(Math.random() * 15 + 5);
+      }
+
+      return {
+        x,
+        y: side === "center" ? height + 20 : height - Math.random() * 100,
+        size: Math.random() * 8 + 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        speedX,
+        speedY: -(Math.random() * 15 + 15),
+        rotation: Math.random() * 360,
+        rotationSpeed: (Math.random() - 0.5) * 5,
+        shape: ["circle", "square", "triangle"][Math.floor(Math.random() * 3)] as any,
+      };
+    };
+
+    // Initialize initial blast
+    for (let i = 0; i < 70; i++) {
+      particles.push(createParticle("left"));
+      particles.push(createParticle("right"));
+    }
+
+    const animate = () => {
+      ctx.clearRect(0, 0, width, height);
+
+      // Randomly spawn more from the bottom center sometimes
+      if (particles.length < 250 && Math.random() < 0.3) {
+        particles.push(createParticle("center"));
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+
+        // Apply gravity and drag
+        p.speedY += 0.25; // gravity
+        p.speedX *= 0.98; // drag
+        p.x += p.speedX;
+        p.y += p.speedY;
+        p.rotation += p.rotationSpeed;
+
+        // Draw particle
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+
+        ctx.beginPath();
+        if (p.shape === "circle") {
+          ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+        } else if (p.shape === "triangle") {
+          ctx.moveTo(0, -p.size / 2);
+          ctx.lineTo(p.size / 2, p.size / 2);
+          ctx.lineTo(-p.size / 2, p.size / 2);
+        } else {
+          ctx.rect(-p.size / 2, -p.size / 2, p.size, p.size);
+        }
+        ctx.fill();
+        ctx.restore();
+
+        // Remove out-of-bounds particles
+        if (p.y > height + 20 || p.x < -20 || p.x > width + 20) {
+          particles.splice(i, 1);
+        }
+      }
+
+      if (particles.length > 0) {
+        animationId = requestAnimationFrame(animate);
+      }
+    };
+
+    animate();
+
+    return () => {
+      cancelAnimationFrame(animationId);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [active]);
+
+  if (!active) return null;
+
+  return (
+    <canvas
+      ref={canvasRef}
+      style={{
+        position: "fixed",
+        inset: 0,
+        pointerEvents: "none",
+        zIndex: 9999,
+        width: "100vw",
+        height: "100vh",
+      }}
+    />
   );
 }
