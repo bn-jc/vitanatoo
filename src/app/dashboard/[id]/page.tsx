@@ -59,6 +59,7 @@ export default function InvitationDetail() {
   const [newCount, setNewCount] = useState(1);
   const searchParams = useSearchParams();
   const [showCreatedModal, setShowCreatedModal] = useState(false);
+  const [optHubCollapsed, setOptHubCollapsed] = useState(true);
 
   useEffect(() => {
     if (searchParams && searchParams.get("created") === "true") {
@@ -472,18 +473,84 @@ export default function InvitationDetail() {
             }
           ];
 
+          const pendingCount = tasks.filter(t => !t.done).length;
+
+          if (optHubCollapsed) {
+            return (
+              <div style={{ 
+                background: "linear-gradient(135deg, hsl(var(--card)/0.85), hsl(var(--bg2)/0.85))", 
+                backdropFilter: "blur(24px)",
+                WebkitBackdropFilter: "blur(24px)",
+                border: "1px solid hsl(var(--border))", 
+                borderRadius: "1.25rem", 
+                padding: "1rem 1.5rem", 
+                marginBottom: "2rem",
+                boxShadow: "0 8px 30px rgba(0, 0, 0, 0.04)",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "1rem"
+              }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                    <Sparkles size={16} color="hsl(var(--p))" className={score < 100 ? "beat-animation" : undefined} />
+                    <span style={{ fontWeight: 700, fontSize: "0.92rem", color: "hsl(var(--fg))" }}>Centro de Excelência</span>
+                  </div>
+                  <div style={{ width: 1, height: 16, background: "hsl(var(--border))" }} />
+                  <span style={{ 
+                    fontSize: "0.78rem", 
+                    fontWeight: 800, 
+                    color: score === 100 ? "hsl(145 60% 45%)" : "hsl(var(--p))", 
+                    background: score === 100 ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)",
+                    padding: "0.2rem 0.65rem", 
+                    borderRadius: "999px",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.25rem"
+                  }}>
+                    Força do Convite: {score}%
+                  </span>
+                  {pendingCount > 0 && (
+                    <span style={{ fontSize: "0.82rem", color: "hsl(var(--fg2))" }}>
+                      · {pendingCount} {pendingCount === 1 ? "recomendação pendente" : "recomendações pendentes"}
+                    </span>
+                  )}
+                </div>
+                
+                <button 
+                  onClick={() => setOptHubCollapsed(false)}
+                  className="btn btn-ghost"
+                  style={{ 
+                    padding: "0.45rem 1rem", 
+                    fontSize: "0.8rem", 
+                    fontWeight: 700, 
+                    borderRadius: "999px", 
+                    display: "flex", 
+                    alignItems: "center", 
+                    gap: "0.35rem",
+                    border: "1px solid hsl(var(--border))",
+                    background: "hsl(var(--card2))"
+                  }}
+                >
+                  Otimizar Convite <ChevronRight size={14} style={{ transform: "rotate(90deg)", color: "hsl(var(--p))" }} />
+                </button>
+              </div>
+            );
+          }
+
           return (
             <div style={{ 
-              background: "linear-gradient(135deg, hsl(var(--card)/0.8), hsl(var(--bg2)/0.8))", 
-              backdropFilter: "blur(20px)",
-              WebkitBackdropFilter: "blur(20px)",
+              background: "linear-gradient(135deg, hsl(var(--card)/0.85), hsl(var(--bg2)/0.85))", 
+              backdropFilter: "blur(24px)",
+              WebkitBackdropFilter: "blur(24px)",
               border: "1px solid hsl(var(--border))", 
               borderRadius: "1.75rem", 
               padding: "2rem", 
               marginBottom: "2.5rem",
               boxShadow: "0 10px 30px rgba(0, 0, 0, 0.05)"
             }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1.5rem", marginBottom: "1.5rem" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "1.5rem", marginBottom: "1.5rem" }}>
                 <div>
                   <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.5rem", fontWeight: 700, marginBottom: "0.25rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
                     <Sparkles size={20} color="hsl(var(--p))" /> Centro de Excelência do Convite
@@ -509,6 +576,23 @@ export default function InvitationDetail() {
                     }} />
                     <Sparkles size={22} color={score === 100 ? "hsl(145 60% 50%)" : "hsl(var(--p))"} className={score === 100 ? "beat-animation" : undefined} />
                   </div>
+                  <button 
+                    onClick={() => setOptHubCollapsed(true)}
+                    className="btn btn-ghost"
+                    style={{ 
+                      padding: "0.45rem 1rem", 
+                      fontSize: "0.8rem", 
+                      fontWeight: 700, 
+                      borderRadius: "999px", 
+                      display: "flex", 
+                      alignItems: "center", 
+                      gap: "0.35rem",
+                      border: "1px solid hsl(var(--border))",
+                      background: "hsl(var(--card2))"
+                    }}
+                  >
+                    Ocultar <ChevronRight size={14} style={{ transform: "rotate(-90deg)", color: "hsl(var(--p))" }} />
+                  </button>
                 </div>
               </div>
 
