@@ -714,15 +714,17 @@ body {
     width: auto !important;
   }
 
-  /* Onboarding bottom actions side-by-side flex balance */
+  /* Onboarding bottom actions vertical stack to prevent overlap */
   .onboarding-actions {
     display: flex !important;
-    flex-direction: row !important;
+    flex-direction: column-reverse !important;
     gap: 0.75rem !important;
+    width: 100% !important;
   }
   .onboarding-actions .btn {
-    flex: 1 !important;
-    width: auto !important;
+    width: 100% !important;
+    flex: none !important;
+    padding: 0.8rem 1.5rem !important;
   }
 
   .section-title { font-size: 1.75rem; }
