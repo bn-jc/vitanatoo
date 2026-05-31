@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Heart, Calendar, MapPin, ArrowLeft, Clock, History, Image as ImgIcon, Video, BookOpen, Music, Pause, Play, Search, Table as TableIcon, Copy, Gift, Sun, Moon, X, ChevronLeft, ChevronRight, Check } from "lucide-react";
+import { Heart, Calendar, MapPin, ArrowLeft, Clock, History, Image as ImgIcon, Video, BookOpen, Music, Pause, Play, Search, Table as TableIcon, Copy, Gift, Sun, Moon, X, ChevronLeft, ChevronRight, Check, Lock } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { getInvitation, getGuests, saveGuest, DEMO_ID, type Invitation, type Guest } from "@/lib/invitations";
@@ -298,7 +298,7 @@ export default function InviteClient() {
       {(inv.specialEffect || tmpl.styles.specialEffect) && (inv.specialEffect !== 'none') && <SpecialEffects type={inv.specialEffect || tmpl.styles.specialEffect || 'none'} color={c.primary} />}
       
       {/* Navigation Bar */}
-      {isOpened && (
+      {inv.isPaid && isOpened && (
         <nav className="nav-slide-up invite-nav" style={{ animationDelay: "1s" }}>
           <div 
             className="invite-nav-inner" 
@@ -912,9 +912,9 @@ export default function InviteClient() {
         {/* Dynamic Sections */}
         <div className="invite-sections">
           
-
-
-          {inv.showStory && (
+          {inv.isPaid ? (
+            <>
+              {inv.showStory && (
             <section id="story" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", maxWidth: 800, textAlign: "center", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
               {inv.storyTitle && inv.storyTitle.trim() !== "" && (
                 <SectionTitle title={inv.storyTitle} colors={c} fonts={f} />
@@ -1319,6 +1319,142 @@ export default function InviteClient() {
             <div id="registry" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
               <Registry inv={inv} colors={c} fonts={f} title={inv.registryTitle || "Lista de Presentes"} />
             </div>
+          )}
+
+            </>
+          ) : (
+            <section style={{
+              minHeight: "80dvh",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              alignItems: "center",
+              width: "100%",
+              maxWidth: 600,
+              margin: "0 auto",
+              padding: "4rem 1.5rem",
+              boxSizing: "border-box",
+              textAlign: "center",
+              position: "relative",
+              zIndex: 10
+            }}>
+              <div style={{
+                background: theme === 'dark' ? 'rgba(20, 20, 20, 0.65)' : 'rgba(255, 255, 255, 0.65)',
+                backdropFilter: "blur(16px)",
+                WebkitBackdropFilter: "blur(16px)",
+                border: `1.5px solid ${c.primary}30`,
+                borderRadius: "2.5rem",
+                padding: "3.5rem 2.5rem",
+                boxShadow: theme === 'dark' ? "0 30px 60px rgba(0,0,0,0.5)" : "0 30px 60px rgba(0,0,0,0.06)",
+                width: "100%",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: "1.75rem",
+                animation: "fade-in 0.8s ease-out"
+              }}>
+                <div style={{
+                  width: 72,
+                  height: 72,
+                  borderRadius: "50%",
+                  background: `${c.primary}15`,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  border: `1.5px solid ${c.primary}40`,
+                  color: c.primary,
+                  boxShadow: `0 10px 25px ${c.primary}15`,
+                  animation: "pulse 2s infinite"
+                }}>
+                  <Lock size={32} />
+                </div>
+
+                <h2 style={{
+                  fontFamily: `'${f.heading}', serif`,
+                  fontSize: "2rem",
+                  color: c.primary,
+                  margin: 0,
+                  fontWeight: 700,
+                  letterSpacing: "0.02em"
+                }}>
+                  Ativação Pendente
+                </h2>
+
+                {!guestId ? (
+                  // For the Owner/Customer
+                  <>
+                    <p style={{
+                      fontSize: "1.05rem",
+                      lineHeight: 1.7,
+                      color: c.text,
+                      opacity: 0.95,
+                      margin: 0,
+                      fontWeight: 500
+                    }}>
+                      O vosso convite está em modo de <strong>demonstração/rascunho</strong>.
+                    </p>
+                    <p style={{
+                      fontSize: "0.95rem",
+                      lineHeight: 1.6,
+                      color: c.muted,
+                      margin: 0
+                    }}>
+                      Ative o convite para desbloquear todas as funcionalidades premium (Galeria, confirmação RSVP de convidados, localização no mapa, música e mais) para os seus convidados.
+                    </p>
+                    <Link
+                      href={`/dashboard/${id}/upgrade`}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "0.75rem",
+                        padding: "1.1rem 2.75rem",
+                        borderRadius: "999px",
+                        background: c.primary,
+                        color: "#FFFFFF",
+                        fontWeight: 700,
+                        fontSize: "1.05rem",
+                        textDecoration: "none",
+                        boxShadow: `0 10px 30px ${c.primary}40`,
+                        transition: "all 0.25s",
+                        marginTop: "0.5rem"
+                      }}
+                      onMouseEnter={e => {
+                        e.currentTarget.style.transform = "translateY(-2px)";
+                        e.currentTarget.style.boxShadow = `0 15px 35px ${c.primary}50`;
+                      }}
+                      onMouseLeave={e => {
+                        e.currentTarget.style.transform = "none";
+                        e.currentTarget.style.boxShadow = `0 10px 30px ${c.primary}40`;
+                      }}
+                    >
+                      Ativar Convite / Pagar
+                    </Link>
+                  </>
+                ) : (
+                  // For Guests
+                  <>
+                    <p style={{
+                      fontSize: "1.05rem",
+                      lineHeight: 1.7,
+                      color: c.text,
+                      opacity: 0.95,
+                      margin: 0,
+                      fontWeight: 500
+                    }}>
+                      Este convite digital premium está a aguardar ativação.
+                    </p>
+                    <p style={{
+                      fontSize: "0.95rem",
+                      lineHeight: 1.6,
+                      color: c.muted,
+                      margin: 0
+                    }}>
+                      Por favor, volte a aceder mais tarde ou contacte o casal para mais informações sobre a ativação.
+                    </p>
+                  </>
+                )}
+              </div>
+            </section>
           )}
 
         </div>
