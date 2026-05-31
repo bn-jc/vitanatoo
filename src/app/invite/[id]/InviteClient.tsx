@@ -137,6 +137,8 @@ export default function InviteClient() {
     borderStyle: inv.borderStyle || tmpl.styles.borderStyle
   };
 
+  const shouldBlock = !inv.isPaid && !!guestId;
+
   const hasBrideParents = !!(inv.brideMother || inv.brideFather || inv.brideParents);
   const hasGroomParents = !!(inv.groomMother || inv.groomFather || inv.groomParents);
   const hasParentsDisplay = (inv.showParents !== false) && (hasBrideParents || hasGroomParents);
@@ -298,7 +300,7 @@ export default function InviteClient() {
       {(inv.specialEffect || tmpl.styles.specialEffect) && (inv.specialEffect !== 'none') && <SpecialEffects type={inv.specialEffect || tmpl.styles.specialEffect || 'none'} color={c.primary} />}
       
       {/* Navigation Bar */}
-      {inv.isPaid && isOpened && (
+      {!shouldBlock && isOpened && (
         <nav className="nav-slide-up invite-nav" style={{ animationDelay: "1s" }}>
           <div 
             className="invite-nav-inner" 
@@ -912,7 +914,7 @@ export default function InviteClient() {
         {/* Dynamic Sections */}
         <div className="invite-sections">
           
-          {inv.isPaid ? (
+          {!shouldBlock ? (
             <>
               {inv.showStory && (
             <section id="story" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", maxWidth: 800, textAlign: "center", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
@@ -1380,79 +1382,24 @@ export default function InviteClient() {
                   Ativação Pendente
                 </h2>
 
-                {!guestId ? (
-                  // For the Owner/Customer
-                  <>
-                    <p style={{
-                      fontSize: "1.05rem",
-                      lineHeight: 1.7,
-                      color: c.text,
-                      opacity: 0.95,
-                      margin: 0,
-                      fontWeight: 500
-                    }}>
-                      O vosso convite está em modo de <strong>demonstração/rascunho</strong>.
-                    </p>
-                    <p style={{
-                      fontSize: "0.95rem",
-                      lineHeight: 1.6,
-                      color: c.muted,
-                      margin: 0
-                    }}>
-                      Ative o convite para desbloquear todas as funcionalidades premium (Galeria, confirmação RSVP de convidados, localização no mapa, música e mais) para os seus convidados.
-                    </p>
-                    <Link
-                      href={`/dashboard/${id}/upgrade`}
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "0.75rem",
-                        padding: "1.1rem 2.75rem",
-                        borderRadius: "999px",
-                        background: c.primary,
-                        color: "#FFFFFF",
-                        fontWeight: 700,
-                        fontSize: "1.05rem",
-                        textDecoration: "none",
-                        boxShadow: `0 10px 30px ${c.primary}40`,
-                        transition: "all 0.25s",
-                        marginTop: "0.5rem"
-                      }}
-                      onMouseEnter={e => {
-                        e.currentTarget.style.transform = "translateY(-2px)";
-                        e.currentTarget.style.boxShadow = `0 15px 35px ${c.primary}50`;
-                      }}
-                      onMouseLeave={e => {
-                        e.currentTarget.style.transform = "none";
-                        e.currentTarget.style.boxShadow = `0 10px 30px ${c.primary}40`;
-                      }}
-                    >
-                      Ativar Convite / Pagar
-                    </Link>
-                  </>
-                ) : (
-                  // For Guests
-                  <>
-                    <p style={{
-                      fontSize: "1.05rem",
-                      lineHeight: 1.7,
-                      color: c.text,
-                      opacity: 0.95,
-                      margin: 0,
-                      fontWeight: 500
-                    }}>
-                      Este convite digital premium está a aguardar ativação.
-                    </p>
-                    <p style={{
-                      fontSize: "0.95rem",
-                      lineHeight: 1.6,
-                      color: c.muted,
-                      margin: 0
-                    }}>
-                      Por favor, volte a aceder mais tarde ou contacte o casal para mais informações sobre a ativação.
-                    </p>
-                  </>
-                )}
+                <p style={{
+                  fontSize: "1.05rem",
+                  lineHeight: 1.7,
+                  color: c.text,
+                  opacity: 0.95,
+                  margin: 0,
+                  fontWeight: 500
+                }}>
+                  Este convite digital premium está a aguardar ativação.
+                </p>
+                <p style={{
+                  fontSize: "0.95rem",
+                  lineHeight: 1.6,
+                  color: c.muted,
+                  margin: 0
+                }}>
+                  Por favor, volte a aceder mais tarde ou contacte o casal para mais informações sobre a ativação.
+                </p>
               </div>
             </section>
           )}
