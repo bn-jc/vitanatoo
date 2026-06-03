@@ -247,17 +247,82 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
     return `https://outlook.live.com/calendar/0/deeplink/compose?path=/calendar/action/compose&rru=addevent&subject=${title}&startdt=${startStr}&enddt=${endStr}&body=${details}&location=${location}`;
   };
 
+  const getOrderedSections = () => {
+    const list: string[] = ['hero'];
+    
+    if (!shouldBlock) {
+      list.push('couple-intro');
+      if (inv.showStory) list.push('story');
+      if (inv.showProgram && inv.programItems && inv.programItems.length > 0) list.push('program');
+      if (inv.showGallery && inv.galleryImages && inv.galleryImages.length > 0) list.push('gallery');
+      if (inv.showVideo && (inv.videoUrl || inv.coupleVideoUrl)) list.push('video');
+      list.push('rsvp');
+      if (inv.showGuestbook) list.push('messages');
+      if (inv.showSeating) list.push('seating');
+      if (inv.showRegistry) list.push('registry');
+    }
+    
+    return list;
+  };
+
+  const scrollToNextFrom = (currentId: string) => {
+    const sections = getOrderedSections();
+    const currentIndex = sections.indexOf(currentId);
+    if (currentIndex !== -1 && currentIndex < sections.length - 1) {
+      const nextId = sections[currentIndex + 1];
+      const target = document.getElementById(nextId);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+  };
+
   const scrollToHero = () => {
     document.getElementById('hero')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   const scrollToNext = () => {
-    const target = document.getElementById('couple-intro') || document.getElementById('story') || document.getElementById('program');
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth' });
+    const sections = getOrderedSections();
+    if (sections.includes('couple-intro')) {
+      document.getElementById('couple-intro')?.scrollIntoView({ behavior: 'smooth' });
     } else {
-      window.scrollBy({ top: window.innerHeight, behavior: 'smooth' });
+      scrollToNextFrom('hero');
     }
+  };
+
+  const renderScrollButton = (currentId: string, label: string = "Ver mais detalhes") => {
+    const sections = getOrderedSections();
+    const currentIndex = sections.indexOf(currentId);
+    if (currentIndex === -1 || currentIndex === sections.length - 1) {
+      return null;
+    }
+    return (
+      <button 
+        onClick={() => scrollToNextFrom(currentId)}
+        style={{ 
+          display: "flex", 
+          flexDirection: "column", 
+          alignItems: "center", 
+          gap: "0.25rem", 
+          opacity: 0.6,
+          background: "none", 
+          border: "none", 
+          cursor: "pointer", 
+          color: c.muted,
+          fontFamily: "inherit", 
+          padding: 0,
+          marginTop: "3.5rem",
+          marginBottom: "1rem",
+          alignSelf: "center",
+          transition: "opacity 0.2s"
+        }}
+        onMouseEnter={e => e.currentTarget.style.opacity = "1"}
+        onMouseLeave={e => e.currentTarget.style.opacity = "0.6"}
+      >
+        <span style={{ fontSize: "0.65rem", textTransform: "uppercase", letterSpacing: "0.15em", color: c.muted, fontWeight: 700 }}>{label}</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginTop: "0.25rem", color: c.primary, animation: "float 2s infinite" }}><polyline points="6 9 12 15 18 9"></polyline></svg>
+      </button>
+    );
   };
 
   // ── Style Helpers ─────────────────────────────────────────────────────────
@@ -1022,6 +1087,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                   })}
                 </div>
               </div>
+              {renderScrollButton('story', 'Ver Cronograma')}
             </section>
           )}
 
@@ -1098,6 +1164,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                   </div>
                 ))}
               </div>
+              {renderScrollButton('program', 'Ver Galeria')}
             </section>
           )}
 
@@ -1189,11 +1256,12 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                   ))}
                 </div>
               )}
+              {renderScrollButton('gallery', inv.showVideo ? 'Ver Vídeo' : 'Confirmar Presença')}
             </section>
           )}
 
           {inv.showVideo && (inv.videoUrl || inv.coupleVideoUrl) && (
-            <section style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", maxWidth: 800, padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+            <section id="video" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", maxWidth: 800, padding: "4rem 1.5rem", boxSizing: "border-box" }}>
               <SectionTitle title="Vídeo do Casal" colors={c} fonts={f} />
               <div className="glass" style={{ padding: "1rem", borderRadius: "2rem", overflow: "hidden", background: c.card, border: `1px solid ${c.primary}15`, width: "100%" }}>
                 <div style={{ position: "relative", width: "100%", aspectRatio: "16/9", borderRadius: "1.25rem", overflow: "hidden", background: "black" }}>
@@ -1235,16 +1303,17 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                   )}
                 </div>
               </div>
+              {renderScrollButton('video', 'Confirmar Presença')}
             </section>
           )}
 
-          <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+          <div id="rsvp" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
             {inv.showCountdown && inv.eventDate && (
               <div style={{ marginBottom: "2.5rem", width: "100%", display: "flex", justifyContent: "center" }}>
                 <Countdown date={inv.eventDate} colors={c} fonts={f} />
               </div>
             )}
-            <div id="rsvp" className="rsvp-card" style={{ background: c.card, border: `1px solid ${c.primary}15`, boxShadow: "0 40px 100px rgba(0,0,0,0.05)", width: "100%" }}>
+            <div className="rsvp-card" style={{ background: c.card, border: `1px solid ${c.primary}15`, boxShadow: "0 40px 100px rgba(0,0,0,0.05)", width: "100%" }}>
                {inv.rsvpTitle && inv.rsvpTitle.trim() !== "" && (
                  <SectionTitle title={inv.rsvpTitle} colors={c} fonts={f} compact />
                )}
@@ -1377,17 +1446,20 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                  </div>
                )}
             </div>
+             {renderScrollButton('rsvp', inv.showGuestbook ? 'Deixar Mensagem' : inv.showSeating ? 'Mapa de Mesas' : 'Lista de Presentes')}
           </div>
 
           {inv.showGuestbook && (
             <div id="messages" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
               <Guestbook invitationId={id} colors={c} fonts={f} predefinedAuthor={guest?.name} title={inv.messagesTitle || "Felicitações"} />
+              {renderScrollButton('messages', inv.showSeating ? 'Mapa de Mesas' : 'Lista de Presentes')}
             </div>
           )}
 
           {inv.showSeating && (
             <div id="seating" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
               <SeatingChart invitationId={id} colors={c} fonts={f} revealDate={inv.seatingRevealDate} guest={guest} title={inv.seatingTitle || "Mapa de Mesas"} />
+              {renderScrollButton('seating', 'Lista de Presentes')}
             </div>
           )}
 
