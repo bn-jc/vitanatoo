@@ -245,40 +245,44 @@ export default function SettingsPage() {
   };
 
   const uploadWithProgress = (file: File): Promise<any> => {
-    return new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open("POST", "/api/upload", true);
-      
-      xhr.upload.onprogress = (event) => {
-        if (event.lengthComputable) {
-          const percentComplete = Math.round((event.loaded / event.total) * 100);
-          setUploadProgress(percentComplete);
+    return new Promise(async (resolve, reject) => {
+      try {
+        const params = new URLSearchParams({
+          filename: file.name,
+          contentType: file.type,
+          fileSize: file.size.toString()
+        });
+        const res = await fetch(`/api/upload?${params.toString()}`);
+        if (!res.ok) {
+          const errData = await res.json();
+          throw new Error(errData.error || "Failed to get upload authorization");
         }
-      };
+        const { uploadUrl, fileUrl } = await res.json();
 
-      xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          try {
-            const response = JSON.parse(xhr.responseText);
-            resolve(response);
-          } catch {
-            reject(new Error("Failed to parse response"));
+        const xhr = new XMLHttpRequest();
+        xhr.open("PUT", uploadUrl, true);
+        xhr.setRequestHeader("Content-Type", file.type);
+        
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable) {
+            const percentComplete = Math.round((event.loaded / event.total) * 100);
+            setUploadProgress(percentComplete);
           }
-        } else {
-          try {
-            const response = JSON.parse(xhr.responseText);
-            reject(new Error(response.error || `Upload failed with status: ${xhr.status}`));
-          } catch {
+        };
+
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve({ url: fileUrl });
+          } else {
             reject(new Error(`Upload failed with status: ${xhr.status}`));
           }
-        }
-      };
+        };
 
-      xhr.onerror = () => reject(new Error("Network error"));
-
-      const body = new FormData();
-      body.append("file", file);
-      xhr.send(body);
+        xhr.onerror = () => reject(new Error("Network error"));
+        xhr.send(file);
+      } catch (err: any) {
+        reject(err);
+      }
     });
   };
 
