@@ -55,3 +55,6 @@ dev.db
 
 # Scratch files
 /scratch/
+
+# Reference files
+/demo-urls.json
