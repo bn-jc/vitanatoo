@@ -324,6 +324,10 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
           scroll-snap-stop: always;
           margin: 0 !important;
         }
+        .invite-sections > div,
+        .invite-sections > section {
+          padding: 2.25rem 1.5rem !important;
+        }
       `}</style>
       {(inv.specialEffect || tmpl.styles.specialEffect) && (inv.specialEffect !== 'none') && <SpecialEffects type={inv.specialEffect || tmpl.styles.specialEffect || 'none'} color={c.primary} />}
       
@@ -670,6 +674,10 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
         @media (max-width: 480px) {
           .invite-main { padding: 0 !important; }
           .invite-sections { gap: 0 !important; }
+          .invite-sections > div,
+          .invite-sections > section {
+            padding: 1.25rem 1rem !important;
+          }
 
           .splash-title { font-size: 2rem !important; }
 
@@ -748,7 +756,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
 
       {/* Splash Screen (Conditional Overlay) */}
       {!isOpened && inv.showSplash !== false && (
-        <div style={{ height: "100dvh", minHeight: "100%", width: "100%", background: c.bg, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "fixed", inset: 0, zIndex: 99999, transition: "all 0.8s" }} className={isClosing ? "fade-out" : ""}>
+        <div style={{ height: "100vh", minHeight: "100%", width: "100%", background: c.bg, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "fixed", inset: 0, zIndex: 99999, transition: "all 0.8s" }} className={isClosing ? "fade-out" : ""}>
           {inv.splashImage ? (
             <>
               <img src={inv.splashImage || undefined} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
@@ -813,7 +821,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
         
         {/* Welcome Header */}
         <div style={{ 
-          minHeight: "100dvh", 
+          minHeight: "100vh", 
           display: "flex", 
           flexDirection: "column", 
           justifyContent: "space-between", 
@@ -900,7 +908,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
 
         {/* Hero Section */}
         <div id="hero" className="invite-hero" style={{ 
-          minHeight: "100dvh", 
+          minHeight: "100vh", 
           display: "flex", 
           flexDirection: "column", 
           justifyContent: "center", 
@@ -983,7 +991,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
           {!shouldBlock ? (
             <>
               {inv.showStory && (
-            <section id="story" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", maxWidth: 800, textAlign: "center", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+            <section id="story" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", maxWidth: 800, textAlign: "center", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
               {inv.storyTitle && inv.storyTitle.trim() !== "" && (
                 <SectionTitle title={inv.storyTitle} colors={c} fonts={f} />
               )}
@@ -1018,7 +1026,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
           )}
 
           {inv.showProgram && inv.programItems?.length > 0 && (
-            <section id="program" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", maxWidth: 800, padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+            <section id="program" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", maxWidth: 800, padding: "4rem 1.5rem", boxSizing: "border-box" }}>
               {inv.programTitle && inv.programTitle.trim() !== "" && (
                 <SectionTitle title={inv.programTitle} colors={c} fonts={f} />
               )}
@@ -1094,7 +1102,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
           )}
 
           {inv.showGallery && inv.galleryImages?.length > 0 && (
-            <section id="gallery" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+            <section id="gallery" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
               {inv.galleryTitle && inv.galleryTitle.trim() !== "" && (
                 <SectionTitle title={inv.galleryTitle} colors={c} fonts={f} />
               )}
@@ -1185,7 +1193,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
           )}
 
           {inv.showVideo && (inv.videoUrl || inv.coupleVideoUrl) && (
-            <section style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", maxWidth: 800, padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+            <section style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", maxWidth: 800, padding: "4rem 1.5rem", boxSizing: "border-box" }}>
               <SectionTitle title="Vídeo do Casal" colors={c} fonts={f} />
               <div className="glass" style={{ padding: "1rem", borderRadius: "2rem", overflow: "hidden", background: c.card, border: `1px solid ${c.primary}15`, width: "100%" }}>
                 <div style={{ position: "relative", width: "100%", aspectRatio: "16/9", borderRadius: "1.25rem", overflow: "hidden", background: "black" }}>
@@ -1230,7 +1238,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
             </section>
           )}
 
-          <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+          <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
             {inv.showCountdown && inv.eventDate && (
               <div style={{ marginBottom: "2.5rem", width: "100%", display: "flex", justifyContent: "center" }}>
                 <Countdown date={inv.eventDate} colors={c} fonts={f} />
@@ -1372,19 +1380,19 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
           </div>
 
           {inv.showGuestbook && (
-            <div id="messages" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+            <div id="messages" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
               <Guestbook invitationId={id} colors={c} fonts={f} predefinedAuthor={guest?.name} title={inv.messagesTitle || "Felicitações"} />
             </div>
           )}
 
           {inv.showSeating && (
-            <div id="seating" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+            <div id="seating" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
               <SeatingChart invitationId={id} colors={c} fonts={f} revealDate={inv.seatingRevealDate} guest={guest} title={inv.seatingTitle || "Mapa de Mesas"} />
             </div>
           )}
 
           {inv.showRegistry && (
-            <div id="registry" style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+            <div id="registry" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
               <Registry inv={inv} colors={c} fonts={f} title={inv.registryTitle || "Lista de Presentes"} />
             </div>
           )}
@@ -1392,7 +1400,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
             </>
           ) : (
             <section style={{
-              minHeight: "80dvh",
+              minHeight: "80vh",
               display: "flex",
               flexDirection: "column",
               justifyContent: "center",

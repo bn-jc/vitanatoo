@@ -50,7 +50,7 @@ export default function ScrollytellingCouple({ colors, fonts }: ScrollytellingCo
       id="couple-intro"
       className="snap-section"
       style={{
-        height: "100dvh",
+        height: "100vh",
         width: "100%",
         display: "flex",
         flexDirection: "column",
