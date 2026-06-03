@@ -12,6 +12,7 @@ import {
   getTables, saveTable, deleteTable, type Invitation, type Guest, type Table 
 } from "@/lib/invitations";
 import { useToast } from "@/components/ui/Toast";
+import * as XLSX from "xlsx";
 
 import { getCurrentUser } from "@/lib/users";
 import ThemeToggle from "@/components/ui/ThemeToggle";
@@ -298,56 +299,80 @@ export default function GuestManagement() {
 
     const reader = new FileReader();
     reader.onload = async (event) => {
-      const text = event.target?.result as string;
-      const rows = text.split("\n").map(row => row.split(",").map(cell => cell.trim()));
-      
-      const startIndex = rows[0][0].toLowerCase().includes("nome") ? 1 : 0;
-      
-      const addedGuests: Guest[] = [];
-      let currentTables = [...tables];
-      
-      for (let i = startIndex; i < rows.length; i++) {
-        const [name, phone, countStr, tableName] = rows[i];
-        if (!name) continue;
-        
-        const count = parseInt(countStr) || 1;
-        let tableId = undefined;
-        
-        if (tableName) {
-          let table = currentTables.find(t => t.name.toLowerCase() === tableName.toLowerCase());
-          if (!table) {
-            // Auto-create missing table on the fly!
-            const created = await saveTable({
-              invitationId: id as string,
-              name: tableName,
-              capacity: 10
-            } as any);
-            if (created) {
-              currentTables.push(created);
-              table = created;
-            }
-          }
-          if (table) tableId = table.id;
+      try {
+        const data = new Uint8Array(event.target?.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: "array" });
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        if (!worksheet) {
+          error("Ficheiro inválido ou sem folhas de cálculo.");
+          return;
         }
-        
-        const g: any = {
-          invitationId: id as string,
-          name,
-          phone: phone || "",
-          count,
-          status: "PENDING",
-          tableId
-        };
-        const saved = await saveGuest(g);
-        if (saved) addedGuests.push(saved);
+
+        const rows = XLSX.utils.sheet_to_json<any[]>(worksheet, { header: 1 });
+        if (rows.length === 0) {
+          error("O ficheiro está vazio.");
+          return;
+        }
+
+        const firstCell = rows[0] && rows[0][0] ? String(rows[0][0]).toLowerCase() : "";
+        const startIndex = firstCell.includes("nome") ? 1 : 0;
+
+        const addedGuests: Guest[] = [];
+        let currentTables = [...tables];
+
+        for (let i = startIndex; i < rows.length; i++) {
+          const row = rows[i] || [];
+          const name = row[0] ? String(row[0]).trim() : "";
+          const phone = row[1] ? String(row[1]).trim() : "";
+          const countStr = row[2] ? String(row[2]).trim() : "";
+          const tableName = row[3] ? String(row[3]).trim() : "";
+
+          if (!name) continue;
+
+          const count = parseInt(countStr) || 1;
+          let tableId = undefined;
+
+          if (tableName) {
+            let table = currentTables.find(t => t.name.toLowerCase() === tableName.toLowerCase());
+            if (!table) {
+              // Auto-create missing table on the fly!
+              const created = await saveTable({
+                invitationId: id as string,
+                name: tableName,
+                capacity: 10
+              } as any);
+              if (created) {
+                currentTables.push(created);
+                table = created;
+              }
+            }
+            if (table) tableId = table.id;
+          }
+
+          const g: any = {
+            invitationId: id as string,
+            name,
+            phone: phone || "",
+            count,
+            status: "PENDING",
+            tableId
+          };
+          const saved = await saveGuest(g);
+          if (saved) addedGuests.push(saved);
+        }
+
+        setTables(currentTables);
+        setGuests(prev => [...prev, ...addedGuests]);
+        success(`${addedGuests.length} convidados adicionados!`);
+      } catch (err) {
+        console.error("Error parsing bulk upload:", err);
+        error("Erro ao processar o ficheiro. Certifique-se de que é um formato válido (.csv, .xls ou .xlsx).");
+      } finally {
+        e.target.value = "";
       }
-      
-      setTables(currentTables);
-      setGuests(prev => [...prev, ...addedGuests]);
-      success(`${addedGuests.length} convidados adicionados!`);
-      e.target.value = "";
     };
-    reader.readAsText(file);
+    reader.readAsArrayBuffer(file);
   };
 
   const downloadCSVTemplate = () => {
@@ -738,9 +763,9 @@ export default function GuestManagement() {
                 </button>
                 <div style={{ position: "relative" }}>
                   <button className="btn btn-ghost" style={{ fontSize: "0.85rem" }}>
-                    <Upload size={16} /> Bulk Upload (CSV)
+                    <Upload size={16} /> Bulk Upload (Excel/CSV)
                   </button>
-                  <input type="file" accept=".csv" onChange={handleBulkUpload} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} title="Carregar ficheiro CSV" />
+                  <input type="file" accept=".csv, .xls, .xlsx" onChange={handleBulkUpload} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} title="Carregar ficheiro CSV ou Excel" />
                 </div>
                 <button className="btn btn-primary" style={{ color: "white" }} onClick={handleOpenCreate}>
                   <UserPlus size={18} /> Adicionar Convidado
