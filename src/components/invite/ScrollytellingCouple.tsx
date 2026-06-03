@@ -17,9 +17,10 @@ interface ScrollytellingCoupleProps {
   };
   title?: string;
   subtitle?: string;
+  onScrollNext?: () => void;
 }
 
-export default function ScrollytellingCouple({ colors, fonts, title, subtitle }: ScrollytellingCoupleProps) {
+export default function ScrollytellingCouple({ colors, fonts, title, subtitle, onScrollNext }: ScrollytellingCoupleProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Track scroll progress when container enters screen to when it exits
@@ -28,15 +29,13 @@ export default function ScrollytellingCouple({ colors, fonts, title, subtitle }:
     offset: ["start end", "end start"],
   });
 
-  // Calculate transitions:
-  // Bride moves from left (-130px) to center (-12px)
-  // Groom moves from right (+130px) to center (+12px)
-  const brideX = useTransform(scrollYProgress, [0.15, 0.45], ["-130px", "-12px"]);
-  const groomX = useTransform(scrollYProgress, [0.15, 0.45], ["130px", "12px"]);
+  // Slide & opacity transformations for BRIDE (Left side)
+  const brideX = useTransform(scrollYProgress, [0.08, 0.45, 0.58, 0.68], ["-120%", "0%", "0%", "-120%"]);
+  const brideOpacity = useTransform(scrollYProgress, [0.08, 0.22, 0.58, 0.68], [0, 1, 1, 0]);
 
-  // Opacity transitions
-  const brideOpacity = useTransform(scrollYProgress, [0.1, 0.25, 0.65, 0.8], [0, 1, 1, 0]);
-  const groomOpacity = useTransform(scrollYProgress, [0.1, 0.25, 0.65, 0.8], [0, 1, 1, 0]);
+  // Slide & opacity transformations for GROOM (Right side)
+  const groomX = useTransform(scrollYProgress, [0.08, 0.45, 0.58, 0.68], ["120%", "0%", "0%", "120%"]);
+  const groomOpacity = useTransform(scrollYProgress, [0.08, 0.22, 0.58, 0.68], [0, 1, 1, 0]);
 
   // Heart scaling and opacity (pulsing & scaling up when they meet)
   const heartScale = useTransform(scrollYProgress, [0.42, 0.48, 0.58, 0.68], [0, 1.25, 1, 0]);
@@ -138,62 +137,34 @@ export default function ScrollytellingCouple({ colors, fonts, title, subtitle }:
           <motion.div
             style={{
               position: "absolute",
+              left: "5%",
               x: brideX,
               opacity: brideOpacity,
-              willChange: "transform",
             }}
           >
-            <svg
-              width="110"
-              height="165"
-              viewBox="0 0 100 150"
-              fill="none"
-              stroke={colors.primary}
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              {/* Veil */}
-              <path
-                d="M45,30 C30,30 25,60 20,110 C18,125 15,135 25,135 C35,135 38,120 40,110"
-                opacity="0.5"
-                strokeDasharray="3 3"
-              />
-              {/* Head / Bun */}
-              <circle cx="48" cy="22" r="10" />
-              <path d="M42,16 C38,18 38,26 42,28" />
-              <path d="M38,22 C35,20 35,24 38,22 Z" fill={colors.primary} />
-              {/* Neck & Shoulder */}
-              <path d="M48,32 C48,40 45,44 52,48 C58,51 60,55 58,62" />
-              {/* Dress Body */}
-              <path d="M52,48 C50,60 48,75 42,90 C36,105 28,120 22,135 C45,140 70,140 85,135 C78,110 65,80 58,62 Z" />
-              {/* Waist details (belt/sash) */}
-              <path d="M49,65 C55,67 59,65 61,62" />
+            {/* Bride Avatar/SVG */}
+            <svg width="100" height="150" viewBox="0 0 100 150" fill="none" stroke={colors.primary} strokeWidth="1.5">
+              {/* Hair/Head Silhouette */}
+              <path d="M50,15 C42,15 36,22 36,30 C36,36 40,40 42,42 C38,48 33,55 30,65 C25,80 18,115 15,135 C35,138 65,138 85,135 C82,115 75,80 70,65 C67,55 62,48 58,42 C60,40 64,36 64,30 C64,22 58,15 50,15 Z" fill={`${colors.primary}08`} />
+              <circle cx="50" cy="30" r="10" />
+              <path d="M42,26 C38,28 38,36 42,38" />
+              <path d="M58,26 C62,28 62,36 58,38" />
+              {/* Dress neckline */}
+              <path d="M42,45 C45,50 55,50 58,45" />
+              {/* Tiara/Crown details */}
+              <path d="M46,20 L50,16 L54,20" />
             </svg>
           </motion.div>
 
-          {/* CENTRAL HEART (fades and scales up in the middle) */}
+          {/* MEETING HEART (Pulsating and scaling at center) */}
           <motion.div
             style={{
-              position: "absolute",
               scale: heartScale,
               opacity: heartOpacity,
-              zIndex: 2,
-              willChange: "transform",
             }}
           >
-            <svg
-              width="50"
-              height="50"
-              viewBox="0 0 24 24"
-              fill={colors.primary}
-              stroke={colors.primary}
-              strokeWidth="1.5"
-              style={{
-                filter: `drop-shadow(0 0 8px ${colors.primary}60)`,
-              }}
-            >
-              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+            <svg width="50" height="50" viewBox="0 0 24 24" fill={colors.primary} stroke={colors.primary} strokeWidth="2">
+              <path d="M12,21.35 L10.55,20.03 C5.4,15.36 2,12.27 2,8.5 C2,5.41 4.42,3 7.5,3 C9.24,3 10.91,3.81 12,5.08 C13.09,3.81 14.76,3 16.5,3 C19.58,3 22,5.41 22,8.5 C22,12.27 18.6,15.36 13.45,20.04 L12,21.35 Z" />
             </svg>
           </motion.div>
 
@@ -201,22 +172,16 @@ export default function ScrollytellingCouple({ colors, fonts, title, subtitle }:
           <motion.div
             style={{
               position: "absolute",
+              right: "5%",
               x: groomX,
               opacity: groomOpacity,
-              willChange: "transform",
             }}
           >
-            <svg
-              width="110"
-              height="165"
-              viewBox="0 0 100 150"
-              fill="none"
-              stroke={colors.primary}
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              {/* Head / Hair */}
+            {/* Groom Avatar/SVG */}
+            <svg width="100" height="150" viewBox="0 0 100 150" fill="none" stroke={colors.primary} strokeWidth="1.5">
+              {/* Head Silhouette */}
+              <path d="M48,16 C42,18 42,26 48,28 M52,28 M48,32 C48,40 51,44 48,48 M52,32 C52,40 55,44 52,48" />
+              <circle cx="48" cy="22" r="10" />
               <circle cx="52" cy="22" r="10" />
               <path d="M58,16 C62,18 62,26 58,28" />
               {/* Suit Jacket Outline */}
@@ -239,19 +204,48 @@ export default function ScrollytellingCouple({ colors, fonts, title, subtitle }:
             textAlign: "center",
           }}
         >
-          <p
+          <button
+            onClick={onScrollNext}
             style={{
+              background: "none",
+              border: "none",
+              cursor: onScrollNext ? "pointer" : "default",
+              color: colors.muted,
               fontFamily: `'${fonts.body}', sans-serif`,
               fontSize: "0.75rem",
               textTransform: "uppercase",
               letterSpacing: "0.15em",
-              color: colors.muted,
               fontWeight: 600,
               margin: 0,
+              padding: "0.5rem 1rem",
+              display: "inline-flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: "0.25rem",
+              transition: "opacity 0.2s"
+            }}
+            onMouseEnter={e => {
+              if (onScrollNext) e.currentTarget.style.opacity = "1";
+            }}
+            onMouseLeave={e => {
+              if (onScrollNext) e.currentTarget.style.opacity = "0.8";
             }}
           >
-            Continue a rolar
-          </p>
+            <span>Continue a rolar</span>
+            <svg 
+              width="14" 
+              height="14" 
+              viewBox="0 0 24 24" 
+              fill="none" 
+              stroke="currentColor" 
+              strokeWidth="2.5" 
+              strokeLinecap="round" 
+              strokeLinejoin="round" 
+              style={{ marginTop: "0.25rem", color: colors.primary, animation: "float 2s infinite" }}
+            >
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
         </motion.div>
       </div>
     </section>
