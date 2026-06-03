@@ -103,6 +103,8 @@ export default function SettingsPage() {
       if (!data.rsvpTitle) data.rsvpTitle = "Confirmar Presença";
       if (!data.seatingTitle) data.seatingTitle = "Mapa de Mesas";
       if (!data.registryTitle) data.registryTitle = "Lista de Presentes";
+      if (!data.coupleTitle) data.coupleTitle = "Dois Caminhos, Um Destino";
+      if (!data.coupleSubtitle) data.coupleSubtitle = "Onde o amor se une para sempre";
       
       setInv(data);
       const msgs = await getMessages(id as string);
@@ -1237,6 +1239,14 @@ export default function SettingsPage() {
                   <div className="field">
                     <label className="label">Título do Evento</label>
                     <input type="text" className="input" placeholder="Ex: Casamento" value={inv.eventTitle || ""} onChange={e => updateInv({ eventTitle: e.target.value })} />
+                  </div>
+                  <div className="field">
+                    <label className="label">Título da Animação (Caminhos)</label>
+                    <input type="text" className="input" placeholder="Ex: Dois Caminhos, Um Destino" value={inv.coupleTitle || ""} onChange={e => updateInv({ coupleTitle: e.target.value })} />
+                  </div>
+                  <div className="field">
+                    <label className="label">Subtítulo da Animação (Caminhos)</label>
+                    <input type="text" className="input" placeholder="Ex: Onde o amor se une para sempre" value={inv.coupleSubtitle || ""} onChange={e => updateInv({ coupleSubtitle: e.target.value })} />
                   </div>
                 </div>
               </div>

@@ -982,7 +982,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
 
         {/* Scrollytelling Couple Transition */}
         {!shouldBlock && (
-          <ScrollytellingCouple colors={c} fonts={f} />
+          <ScrollytellingCouple colors={c} fonts={f} title={inv.coupleTitle} subtitle={inv.coupleSubtitle} />
         )}
 
         {/* Dynamic Sections */}

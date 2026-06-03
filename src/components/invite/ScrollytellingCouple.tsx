@@ -15,9 +15,11 @@ interface ScrollytellingCoupleProps {
     heading: string;
     body: string;
   };
+  title?: string;
+  subtitle?: string;
 }
 
-export default function ScrollytellingCouple({ colors, fonts }: ScrollytellingCoupleProps) {
+export default function ScrollytellingCouple({ colors, fonts, title, subtitle }: ScrollytellingCoupleProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Track scroll progress when container enters screen to when it exits
@@ -106,7 +108,7 @@ export default function ScrollytellingCouple({ colors, fonts }: ScrollytellingCo
               fontWeight: 600,
             }}
           >
-            Dois Caminhos, Um Destino
+            {title || "Dois Caminhos, Um Destino"}
           </h2>
           <p
             style={{
@@ -117,7 +119,7 @@ export default function ScrollytellingCouple({ colors, fonts }: ScrollytellingCo
               fontStyle: "italic",
             }}
           >
-            Onde o amor se une para sempre
+            {subtitle || "Onde o amor se une para sempre"}
           </p>
         </motion.div>
 

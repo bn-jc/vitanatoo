@@ -80,6 +80,8 @@ export interface Invitation {
   registryTitle?: string;
   splashIntro?: string;
   splashButton?: string;
+  coupleTitle?: string;
+  coupleSubtitle?: string;
   rsvpDeadlineDate?: string;
 }
 
@@ -178,7 +180,9 @@ export const DEMO_INVITATION: Invitation = {
   showRegistry: false,
   registryItems: [],
   registryAccounts: [],
-  specialEffect: 'petals'
+  specialEffect: 'petals',
+  coupleTitle: 'Dois Caminhos, Um Destino',
+  coupleSubtitle: 'Onde o amor se une para sempre'
 };
 
 // ── Invitations ──────────────────────────────────────────────────────────────
@@ -260,6 +264,8 @@ export async function createInvitation(data: Partial<Invitation>): Promise<Invit
     splashImage: 'https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=2070',
     showSplash: true,
     showSeating: false,
+    coupleTitle: 'Dois Caminhos, Um Destino',
+    coupleSubtitle: 'Onde o amor se une para sempre',
     ...data,
   };
 

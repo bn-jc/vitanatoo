@@ -91,6 +91,8 @@ model Invitation {
   registryTitle     String    @default("Lista de Presentes")
   splashIntro       String    @default("Convite de Casamento")
   splashButton      String    @default("Abrir Convite")
+  coupleTitle       String    @default("Dois Caminhos, Um Destino")
+  coupleSubtitle    String    @default("Onde o amor se une para sempre")
   rsvpDeadlineDate  DateTime?
 
   // Payment
