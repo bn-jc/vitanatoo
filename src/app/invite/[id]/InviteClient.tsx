@@ -290,11 +290,15 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
     }}>
       <style>{`
         /* Hide scrollbar for Chrome, Safari and Opera */
-        html, body {
+        html {
           -ms-overflow-style: none !important;
           scrollbar-width: none !important;
           scroll-snap-type: y mandatory;
           scroll-behavior: smooth;
+        }
+        body {
+          -ms-overflow-style: none !important;
+          scrollbar-width: none !important;
         }
         html::-webkit-scrollbar, body::-webkit-scrollbar {
           display: none !important;
@@ -305,6 +309,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
         .invite-sections > section {
           scroll-snap-align: start;
           scroll-snap-stop: always;
+          margin: 0 !important;
         }
       `}</style>
       {(inv.specialEffect || tmpl.styles.specialEffect) && (inv.specialEffect !== 'none') && <SpecialEffects type={inv.specialEffect || tmpl.styles.specialEffect || 'none'} color={c.primary} />}
