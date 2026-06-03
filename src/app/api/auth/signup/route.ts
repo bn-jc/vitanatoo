@@ -11,8 +11,8 @@ import { r2, R2_BUCKET } from "@/lib/r2";
 export async function POST(req: NextRequest) {
   try {
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
-    if (!checkRateLimit(ip)) {
-      return NextResponse.json({ error: "Demasiadas tentativas. Aguarde um momento antes de tentar novamente." }, { status: 429 });
+    if (!checkRateLimit(ip, "signup", 3)) {
+      return NextResponse.json({ error: "Demasiadas tentativas de registo. Aguarde um momento antes de tentar novamente." }, { status: 429 });
     }
 
     const { phone, password, name } = await req.json();

@@ -8,34 +8,38 @@
 interface RateLimitEntry {
   count: number;
   windowStart: number;
+  windowMs: number;
 }
 
 const store = new Map<string, RateLimitEntry>();
-
-const WINDOW_MS = 60 * 1000; // 1 minute
-const MAX_REQUESTS = 10;     // max attempts per window per IP
 
 // Prune stale entries every 5 minutes to prevent memory growth
 setInterval(() => {
   const now = Date.now();
   for (const [key, entry] of store.entries()) {
-    if (now - entry.windowStart > WINDOW_MS) store.delete(key);
+    if (now - entry.windowStart > entry.windowMs) store.delete(key);
   }
 }, 5 * 60 * 1000);
 
 /**
  * Returns true if the request is allowed, false if rate-limited.
  */
-export function checkRateLimit(ip: string): boolean {
+export function checkRateLimit(
+  ip: string,
+  prefix = "default",
+  maxRequests = 10,
+  windowMs = 60 * 1000
+): boolean {
   const now = Date.now();
-  const entry = store.get(ip);
+  const key = `${prefix}:${ip}`;
+  const entry = store.get(key);
 
-  if (!entry || now - entry.windowStart > WINDOW_MS) {
-    store.set(ip, { count: 1, windowStart: now });
+  if (!entry || now - entry.windowStart > entry.windowMs) {
+    store.set(key, { count: 1, windowStart: now, windowMs });
     return true;
   }
 
-  if (entry.count >= MAX_REQUESTS) {
+  if (entry.count >= maxRequests) {
     return false;
   }
 
