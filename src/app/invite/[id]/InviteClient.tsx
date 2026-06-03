@@ -797,6 +797,8 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                 </p>
                 {/* Parents grid: mother bride | mother groom / father bride | father groom */}
                 <div className="parent-blessings-grid" style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
                   gap: "0.5rem 1.5rem",
                   width: "100%",
                   maxWidth: "560px",

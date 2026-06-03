@@ -753,13 +753,8 @@ body {
 
 .parent-blessings-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 1.5rem;
-}
-@media (min-width: 641px) {
-  .parent-blessings-grid {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
 .program-item-grid {
