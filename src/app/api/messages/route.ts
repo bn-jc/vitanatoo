@@ -49,10 +49,18 @@ export async function POST(req: Request) {
 
     const invitation = await prisma.invitation.findUnique({
       where: { id: invitationId },
-      select: { requireMessageModeration: true }
+      select: { requireMessageModeration: true, status: true, isPaid: true }
     });
 
-    const approved = invitation ? !invitation.requireMessageModeration : true;
+    if (!invitation || invitation.status !== "PUBLISHED") {
+      return NextResponse.json({ error: "Convite não encontrado ou indisponível." }, { status: 404 });
+    }
+
+    if (!invitation.isPaid) {
+      return NextResponse.json({ error: "Este convite ainda não foi ativado." }, { status: 403 });
+    }
+
+    const approved = !invitation.requireMessageModeration;
 
     const msg = await prisma.message.create({
       data: {

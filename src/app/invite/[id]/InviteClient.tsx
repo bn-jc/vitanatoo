@@ -47,9 +47,10 @@ const renderParentName = (name: string | null | undefined, colors: any) => {
 interface InviteClientProps {
   initialInvitation: Invitation;
   guestId?: string;
+  isOwner?: boolean;
 }
 
-export default function InviteClient({ initialInvitation, guestId }: InviteClientProps) {
+export default function InviteClient({ initialInvitation, guestId, isOwner = false }: InviteClientProps) {
   const id = initialInvitation.id;
   const [inv, setInv] = useState<Invitation>(initialInvitation);
   const [tmpl, setTmpl] = useState<Template>(() => getTemplate(initialInvitation.templateId || "onyx"));
@@ -136,7 +137,7 @@ export default function InviteClient({ initialInvitation, guestId }: InviteClien
     borderStyle: inv.borderStyle || tmpl.styles.borderStyle
   };
 
-  const shouldBlock = !inv.isPaid && !!guestId;
+  const shouldBlock = !inv.isPaid && !isOwner;
 
   const hasBrideParents = !!(inv.brideMother || inv.brideFather || inv.brideParents);
   const hasGroomParents = !!(inv.groomMother || inv.groomFather || inv.groomParents);

@@ -83,13 +83,16 @@ export default async function InvitePage({ params, searchParams }: Props) {
     return notFound();
   }
 
+  const session = await getSession();
+  
   // Non-published invitations are only accessible to their owner
   if (invitation.status !== "PUBLISHED") {
-    const session = await getSession();
     if (!session || invitation.userId !== session.user.id) {
       return notFound();
     }
   }
+
+  const isOwner = session ? invitation.userId === session.user.id : false;
 
   const clientInv = (id === DEMO_ID ? invitation : toClientInvitation(invitation)) as Invitation;
 
@@ -99,7 +102,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
         <Loader2 size={36} className="spin" style={{ color: "#E0A96D" }} />
       </div>
     }>
-      <InviteClient initialInvitation={clientInv} guestId={guestId} />
+      <InviteClient initialInvitation={clientInv} guestId={guestId} isOwner={isOwner} />
     </Suspense>
   );
 }

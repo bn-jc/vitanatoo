@@ -33,6 +33,10 @@ export async function PUT(
         return NextResponse.json({ error: "Unauthorized field update" }, { status: 401 });
       }
 
+      if (!guest.invitation.isPaid) {
+        return NextResponse.json({ error: "Este convite ainda não foi ativado." }, { status: 403 });
+      }
+
       // Check RSVP Deadline
       let deadline: Date | null = null;
       if (guest.invitation.rsvpDeadlineDate) {
