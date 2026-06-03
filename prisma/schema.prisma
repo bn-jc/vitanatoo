@@ -170,7 +170,7 @@ model Payment {
   amount         Int        // in MZN centavos (e.g. 50000 = 500 MZN)
   method         String     @default("mpesa") // mpesa | emola | mkesh
   payerPhone     String
-  transactionRef String
+  transactionRef String     @unique
   status         String     @default("PENDING") // PENDING | CONFIRMED | REJECTED
   adminNote      String?
   createdAt      DateTime   @default(now())

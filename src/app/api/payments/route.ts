@@ -71,6 +71,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Já existe um pagamento pendente para este convite." }, { status: 400 });
     }
 
+    const cleanRef = transactionRef.trim().toUpperCase();
+
+    // Check if this transaction reference has already been used by any other invitation
+    const duplicateRef = await prisma.payment.findFirst({
+      where: {
+        transactionRef: cleanRef,
+        invitationId: {
+          not: invitationId
+        }
+      }
+    });
+
+    if (duplicateRef) {
+      return NextResponse.json({ 
+        error: "Esta referência de transação já foi utilizada noutro convite." 
+      }, { status: 400 });
+    }
+
     // Get tier price from config
     const priceConfig = await prisma.platformConfig.findUnique({ where: { key: `price_${tier}` } });
     const amount = priceConfig ? parseInt(priceConfig.value) : (tier === "tier1" ? 50000 : tier === "tier2" ? 90000 : 150000);
@@ -79,10 +97,10 @@ export async function POST(req: NextRequest) {
     const payment = existing
       ? await prisma.payment.update({
           where: { invitationId },
-          data: { tier, amount, method, payerPhone: payerPhone.trim(), transactionRef: transactionRef.trim().toUpperCase(), status: "PENDING", adminNote: null }
+          data: { tier, amount, method, payerPhone: payerPhone.trim(), transactionRef: cleanRef, status: "PENDING", adminNote: null }
         })
       : await prisma.payment.create({
-          data: { userId: session.user.id, invitationId, tier, amount, method, payerPhone: payerPhone.trim(), transactionRef: transactionRef.trim().toUpperCase() }
+          data: { userId: session.user.id, invitationId, tier, amount, method, payerPhone: payerPhone.trim(), transactionRef: cleanRef }
         });
 
     // Notify administrators asynchronously
