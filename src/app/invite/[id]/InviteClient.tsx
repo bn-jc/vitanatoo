@@ -430,32 +430,36 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
         }
 
         @media (max-width: 480px) {
+          .couple-photo-img {
+            width: 110px;
+            height: 145px;
+          }
           .couple-photo-img.shape-circle {
-            width: 240px;
-            height: 240px;
+            width: 110px;
+            height: 110px;
           }
           .couple-photo-img.shape-arch {
-            border-radius: 120px 120px 0 0;
+            border-radius: 60px 60px 0 0;
           }
           .couple-photo-img.shape-polaroid {
-            width: 240px;
-            height: 300px;
-            padding: 12px 12px 55px;
+            width: 110px;
+            height: 140px;
+            padding: 6px 6px 25px;
           }
           .couple-photo-img.shape-diamond {
-            width: 160px;
-            height: 160px;
-            border-radius: 16px;
+            width: 80px;
+            height: 80px;
+            border-radius: 8px;
           }
           .couple-photo-img.shape-square {
-            width: 240px;
-            height: 240px;
-            border-radius: 1.5rem;
+            width: 110px;
+            height: 110px;
+            border-radius: 0.75rem;
           }
           .couple-photo-img.shape-squircle {
-            width: 240px;
-            height: 240px;
-            border-radius: 5rem;
+            width: 110px;
+            height: 110px;
+            border-radius: 2.5rem;
           }
         }
 
@@ -651,11 +655,26 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
           .splash-title { font-size: 2rem !important; }
 
           .couple-row {
-            flex-direction: column;
-            gap: 1rem;
+            flex-direction: row;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            width: 100%;
           }
-          .couple-heart { margin: 0; }
-          .couple-photo-name { font-size: 1.2rem; }
+          .couple-heart {
+            width: 32px;
+            height: 32px;
+            margin: 0;
+          }
+          .couple-heart svg {
+            width: 14px !important;
+            height: 14px !important;
+          }
+          .couple-photo-name {
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+          }
+
 
           .countdown-grid { gap: 1rem; }
           .countdown-val { font-size: 1.8rem; }
