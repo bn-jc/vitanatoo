@@ -151,7 +151,7 @@ body {
 }
 .input {
   width: 100%;
-  padding: 0.9rem 1rem 0.9rem 3rem;
+  padding: 0.9rem 1.25rem;
   background: hsl(var(--card2));
   border: 1px solid hsl(var(--border));
   border-radius: 999px;
@@ -159,6 +159,10 @@ body {
   font-family: var(--font); font-size: 1rem;
   outline: none;
   transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.input-wrap .input {
+  padding-left: 3rem;
+  padding-right: 1rem;
 }
 .input::placeholder { color: hsl(var(--fg2)/0.6); }
 .input:focus {
