@@ -78,6 +78,26 @@ export async function PUT(
 
     const dbData = toDbInvitation(data);
 
+    if (invitation.isPaid) {
+      const brideNameChanged = dbData.brideName !== undefined && dbData.brideName !== invitation.brideName;
+      const groomNameChanged = dbData.groomName !== undefined && dbData.groomName !== invitation.groomName;
+      
+      let eventDateChanged = false;
+      if (dbData.eventDate !== undefined) {
+        const currentDateStr = invitation.eventDate ? new Date(invitation.eventDate).toISOString().split('T')[0] : "";
+        const newDateStr = dbData.eventDate ? new Date(dbData.eventDate).toISOString().split('T')[0] : "";
+        if (currentDateStr !== newDateStr) {
+          eventDateChanged = true;
+        }
+      }
+
+      if (brideNameChanged || groomNameChanged || eventDateChanged) {
+        return NextResponse.json({ 
+          error: "Não é permitido alterar os noivos ou a data do casamento após o convite ser ativado/pago." 
+        }, { status: 400 });
+      }
+    }
+
     if (data.galleryImages && Array.isArray(data.galleryImages)) {
       if (data.galleryImages.length > 4) {
         return NextResponse.json({ 

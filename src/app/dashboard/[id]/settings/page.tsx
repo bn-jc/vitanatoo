@@ -531,12 +531,14 @@ export default function SettingsPage() {
                 </div>
                 <div className="field">
                   <label className="label">Nome da Noiva</label>
-                  <input type="text" className="input" placeholder="Ex: Maria" value={inv.brideName || ""} onChange={e => updateInv({ brideName: e.target.value })} />
+                  <input type="text" className="input" placeholder="Ex: Maria" value={inv.brideName || ""} onChange={e => updateInv({ brideName: e.target.value })} disabled={inv.isPaid} />
+                  {inv.isPaid && <p style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", marginTop: "0.25rem" }}>Bloqueado após ativação do convite.</p>}
                   {brideNameError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideNameError}</div>}
                 </div>
                 <div className="field">
                   <label className="label">Nome do Noivo</label>
-                  <input type="text" className="input" placeholder="Ex: João" value={inv.groomName || ""} onChange={e => updateInv({ groomName: e.target.value })} />
+                  <input type="text" className="input" placeholder="Ex: João" value={inv.groomName || ""} onChange={e => updateInv({ groomName: e.target.value })} disabled={inv.isPaid} />
+                  {inv.isPaid && <p style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", marginTop: "0.25rem" }}>Bloqueado após ativação do convite.</p>}
                   {groomNameError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomNameError}</div>}
                 </div>
                 <div className="field" style={{ gridColumn: "1/-1" }}>
@@ -556,7 +558,8 @@ export default function SettingsPage() {
                 </div>
                  <div className="field">
                   <label className="label">Data do Casamento</label>
-                  <input type="date" className="input" value={inv.eventDate?.split('T')[0] || ""} onChange={e => updateInv({ eventDate: e.target.value })} />
+                  <input type="date" className="input" value={inv.eventDate?.split('T')[0] || ""} onChange={e => updateInv({ eventDate: e.target.value })} disabled={inv.isPaid} />
+                  {inv.isPaid && <p style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", marginTop: "0.25rem" }}>Bloqueado após ativação do convite.</p>}
                   {dateError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {dateError}</div>}
                 </div>
                 <div className="field">
