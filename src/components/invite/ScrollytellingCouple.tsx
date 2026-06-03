@@ -47,6 +47,7 @@ export default function ScrollytellingCouple({ colors, fonts }: ScrollytellingCo
   return (
     <section
       ref={containerRef}
+      id="couple-intro"
       className="snap-section"
       style={{
         height: "100dvh",
