@@ -165,7 +165,7 @@ export default function DashboardHome() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const maxAdvance = new Date(today);
-    maxAdvance.setDate(maxAdvance.getDate() + 60);
+    maxAdvance.setDate(maxAdvance.getDate() + 90);
     maxAdvance.setHours(23, 59, 59, 999);
     
     const eventDate = new Date(dateStr);
@@ -173,7 +173,7 @@ export default function DashboardHome() {
       return "A data do evento não pode ser no passado.";
     }
     if (eventDate > maxAdvance) {
-      return "A data do evento não pode ser superior a 60 dias de antecedência a partir de hoje.";
+      return "A data do evento não pode ser superior a 90 dias de antecedência a partir de hoje.";
     }
     return null;
   };

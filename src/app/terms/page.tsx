@@ -120,8 +120,8 @@ export default function TermsPage() {
                 Todos os ficheiros de média (imagens, vídeos de história e músicas de fundo) carregados na Plataforma são armazenados em servidores de alta velocidade e cloud buckets seguros. O utilizador garante que possui os direitos de autor das fotografias e ficheiros de música utilizados no seu convite.
               </p>
               <ul style={{ color: "hsl(var(--fg2))", margin: 0, paddingLeft: "1.25rem", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                <li><strong>Criação Antecipada:</strong> Os convites apenas podem ser criados com uma antecedência de até 60 dias antes da data do evento.</li>
-                <li><strong>Período de Conservação:</strong> O convite permanecerá ativo e disponível para consulta pública por um período máximo de 60 dias após a data oficial do evento, sendo depois removido permanentemente dos nossos servidores.</li>
+                <li><strong>Criação Antecipada:</strong> Os convites apenas podem ser criados com uma antecedência de até 90 dias antes da data do evento.</li>
+                <li><strong>Período de Conservação:</strong> O convite permanecerá ativo e disponível para consulta pública por um período máximo de 30 dias após a data oficial do evento, sendo depois removido permanentemente dos nossos servidores.</li>
                 <li><strong>Limite de Armazenamento:</strong> Cada utilizador dispõe de uma quota limite de 100MB de armazenamento na nuvem para carregar as suas imagens, áudios e vídeos. Ficheiros que excedam esta quota ou os limites individuais por tipo de ficheiro serão rejeitados pela Plataforma.</li>
               </ul>
             </section>

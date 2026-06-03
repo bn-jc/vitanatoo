@@ -4,7 +4,7 @@ import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   Heart, ArrowLeft, Save, Check, Loader2, Image as ImgIcon, Plus, Trash2, Camera,
-  Settings, Clock, Video, BookOpen, Map as MapIcon, History, Layout, Eye, Music, Gift, CreditCard, DollarSign, ExternalLink as ExtLink, Palette, Type, Shield, Sparkles
+  Settings, Clock, Video, BookOpen, Map as MapIcon, History, Layout, Eye, Music, Gift, CreditCard, DollarSign, ExternalLink as ExtLink, Palette, Type, Shield, Sparkles, AlertTriangle
 } from "lucide-react";
 import { getInvitation, saveInvitation, getMessages, updateMessage, deleteMessage, type Invitation, type RegistryItem, type RegistryAccount, type Message as GuestMessage } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
@@ -26,6 +26,17 @@ export default function SettingsPage() {
   const { id } = useParams<{ id: string }>();
   const { success, error } = useToast();
   const [inv, setInv] = useState<Invitation | null>(null);
+
+  const isReadOnly = (() => {
+    if (!inv || !inv.eventDate) return false;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const eventDate = new Date(inv.eventDate);
+    eventDate.setHours(0, 0, 0, 0);
+    const diffTime = eventDate.getTime() - today.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays < 60;
+  })();
   const [activeTab, setActiveTab] = useState<Tab>("Geral");
   const searchParams = useSearchParams();
 
@@ -163,7 +174,7 @@ export default function SettingsPage() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const maxAdvance = new Date(today);
-    maxAdvance.setDate(maxAdvance.getDate() + 60);
+    maxAdvance.setDate(maxAdvance.getDate() + 90);
     maxAdvance.setHours(23, 59, 59, 999);
     
     const eventDate = new Date(dateStr);
@@ -171,7 +182,7 @@ export default function SettingsPage() {
       return "A data do evento não pode ser no passado.";
     }
     if (eventDate > maxAdvance) {
-      return "A data do evento não pode ser superior a 60 dias de antecedência a partir de hoje.";
+      return "A data do evento não pode ser superior a 90 dias de antecedência a partir de hoje.";
     }
     return null;
   };
@@ -190,6 +201,10 @@ export default function SettingsPage() {
 
   const handleSave = async () => {
     if (!inv) return;
+    if (isReadOnly) {
+      alert("Não é permitido editar o convite quando faltam menos de 60 dias para o evento.");
+      return;
+    }
     
     const dErr = inv.eventDate ? validateDate(inv.eventDate) : null;
     if (dErr) {
@@ -464,7 +479,7 @@ export default function SettingsPage() {
               onClick={() => window.open(`/invite/${inv.id}`, "_blank")}>
               <ExtLink size={15} /> <span className="hide-mobile">Ver Convite</span>
             </button>
-            <button className="btn btn-primary" style={{ padding: "0.5rem 1.5rem", fontSize: "0.875rem", color: "white" }} onClick={handleSave} disabled={loading}>
+            <button className="btn btn-primary" style={{ padding: "0.5rem 1.5rem", fontSize: "0.875rem", color: "white" }} onClick={handleSave} disabled={loading || isReadOnly}>
               {saveMsg ? <Check size={16} /> : loading ? <Loader2 size={16} className="spin" /> : <Save size={16} />}
               <span style={{ marginLeft: 6 }}>{saveMsg ? "Guardado!" : "Guardar"}</span>
             </button>
@@ -473,6 +488,25 @@ export default function SettingsPage() {
       </header>
 
       <main className="dash-main" style={{ maxWidth: "1000px" }}>
+        {isReadOnly && (
+          <div style={{
+            background: "rgba(239, 68, 68, 0.1)",
+            border: "1px solid rgba(239, 68, 68, 0.2)",
+            borderRadius: "1rem",
+            padding: "1rem 1.25rem",
+            marginBottom: "1.5rem",
+            display: "flex",
+            alignItems: "center",
+            gap: "0.75rem",
+            color: "rgb(239, 68, 68)"
+          }}>
+            <AlertTriangle size={20} style={{ flexShrink: 0 }} />
+            <span style={{ fontSize: "0.9rem", fontWeight: 500 }}>
+              Edição Bloqueada: Faltam menos de 60 dias para o evento. Não é possível alterar as configurações do convite.
+            </span>
+          </div>
+        )}
+
         {/* Tabs */}
         <div className="settings-tabs-wrapper" style={{ display: "flex", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>
           {(["Geral", "Media", "Seções", "Presentes", "Textos", "Avançado"] as Tab[]).map(t => (
@@ -579,7 +613,7 @@ export default function SettingsPage() {
                           </div>
                         ) : (
                           <div style={{ position: "relative", width: "100%", height: "100%" }}>
-                            <img src={inv[f]} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                            <img src={inv[f] || undefined} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                             <div className="upload-overlay" style={{
                               position: "absolute",
                               inset: 0,
@@ -660,7 +694,7 @@ export default function SettingsPage() {
                         </div>
                       ) : inv.splashImage ? (
                         <div style={{ position: "relative", width: "100%", height: "100%" }}>
-                          <img src={inv.splashImage} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                          <img src={inv.splashImage || undefined} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                           <div className="upload-overlay" style={{
                             position: "absolute",
                             inset: 0,
@@ -942,7 +976,7 @@ export default function SettingsPage() {
                           </div>
                         ) : inv.storyImage ? (
                           <div style={{ position: "relative", width: "100%", height: "100%" }}>
-                            <img src={inv.storyImage} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                            <img src={inv.storyImage || undefined} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                             <div className="upload-overlay" style={{
                               position: "absolute",
                               inset: 0,

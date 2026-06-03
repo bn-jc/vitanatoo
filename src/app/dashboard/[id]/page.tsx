@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   Heart, LogOut, Plus, Trash2, UserPlus, Calendar, ExternalLink,
   Settings, Check, Loader2, X, Save, Palette, ArrowLeft, ChevronRight, Copy, Share2, Layout, Users, BookOpen,
-  Sparkles, Gift, Music, Image as ImgIcon
+  Sparkles, Gift, Music, Image as ImgIcon, AlertTriangle
 } from "lucide-react";
 import {
   getInvitation, saveInvitation, getGuests, saveGuest, deleteGuest,
@@ -52,6 +52,17 @@ export default function InvitationDetail() {
   const { id } = useParams<{ id: string }>();
 
   const [inv, setInv] = useState<Invitation | null>(null);
+
+  const isReadOnly = (() => {
+    if (!inv || !inv.eventDate) return false;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const eventDate = new Date(inv.eventDate);
+    eventDate.setHours(0, 0, 0, 0);
+    const diffTime = eventDate.getTime() - today.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays < 60;
+  })();
   const [guests, setGuests] = useState<Guest[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -355,6 +366,11 @@ export default function InvitationDetail() {
   const status = getPaymentStatus();
 
   const togglePublish = async () => {
+    if (!inv) return;
+    if (isReadOnly) {
+      alert("Não é permitido alterar a publicação do convite quando faltam menos de 60 dias para o evento.");
+      return;
+    }
     const updated: Invitation = { ...inv, status: inv.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED" };
     await saveInvitation(updated);
     setInv(updated);
@@ -488,7 +504,7 @@ export default function InvitationDetail() {
             </button>
             <button
               className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem", color: "white", background: inv.status === "PUBLISHED" ? "hsl(145 60% 40%)" : undefined }}
-              onClick={togglePublish}>
+              onClick={togglePublish} disabled={isReadOnly}>
               {inv.status === "PUBLISHED" ? "✓ Publicado" : "Publicar"}
             </button>
           </div>
@@ -496,6 +512,25 @@ export default function InvitationDetail() {
       </header>
 
       <main className="dash-main">
+        {isReadOnly && (
+          <div style={{
+            background: "rgba(239, 68, 68, 0.1)",
+            border: "1px solid rgba(239, 68, 68, 0.2)",
+            borderRadius: "1rem",
+            padding: "1rem 1.25rem",
+            marginBottom: "1.5rem",
+            display: "flex",
+            alignItems: "center",
+            gap: "0.75rem",
+            color: "rgb(239, 68, 68)"
+          }}>
+            <AlertTriangle size={20} style={{ flexShrink: 0 }} />
+            <span style={{ fontSize: "0.9rem", fontWeight: 500 }}>
+              Edição Bloqueada: Faltam menos de 60 dias para o evento. Não é possível alterar as configurações ou publicação do convite.
+            </span>
+          </div>
+        )}
+
         {/* Payment Status Banner */}
         <div 
           style={{ 
@@ -1156,7 +1191,7 @@ export default function InvitationDetail() {
         <div className="couple-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", marginBottom: "2.5rem" }}>
           {(["bride", "groom"] as const).map(who => (
             <div key={who} className="couple-card" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.25rem 1.5rem", display: "flex", alignItems: "center", gap: "1.25rem" }}>
-              <img src={who === "bride" ? inv.brideImage : inv.groomImage} alt=""
+              <img src={(who === "bride" ? inv.brideImage : inv.groomImage) || undefined} alt=""
                 style={{ width: 64, height: 64, borderRadius: "1rem", objectFit: "cover", flexShrink: 0 }} />
               <div>
                 <div className="label" style={{ marginBottom: "0.25rem" }}>{who === "bride" ? "A Noiva" : "O Noivo"}</div>

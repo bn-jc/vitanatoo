@@ -208,4 +208,7 @@ model DeletedItem {
   payload      String   // Complete JSON representation of the entity and nested relations
   deletedBy    String   // Phone or ID of the person who deleted it
   deletedAt    DateTime @default(now())
+
+  @@index([deletedBy])
 }
+

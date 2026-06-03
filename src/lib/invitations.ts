@@ -4,8 +4,8 @@ export interface Invitation {
   title: string;
   brideName: string;
   groomName: string;
-  brideImage: string;
-  groomImage: string;
+  brideImage?: string | null;
+  groomImage?: string | null;
   eventDate?: string;
   location?: string;
   message?: string;
@@ -135,7 +135,7 @@ export interface Table {
 
 export const DEMO_ID = 'demo-vitana-premium';
 
-const DEMO_INVITATION: Invitation = {
+export const DEMO_INVITATION: Invitation = {
   id: DEMO_ID,
   title: 'Vitana Premium Demo: Sarah & Michael',
   brideName: 'Sarah',

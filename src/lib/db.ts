@@ -1,16 +1,17 @@
 import { PrismaClient } from "@prisma/client";
 import { initGlobalLogging } from "./logger";
+import bcrypt from "bcryptjs";
 
 // Initialize global logging interceptors to write all console errors/warnings to app.log inside the docker container
 initGlobalLogging();
 
 const globalForPrisma = globalThis as unknown as { prisma: PrismaClient };
 
-const isProd = process.env.NODE_ENV === "production";
-const dbUrl = process.env.DATABASE_URL || (isProd ? "postgresql://localhost:5432/dummy" : "file:./dev.db");
+const dbUrl = process.env.DATABASE_URL || "file:./dev.db";
 
 let prismaInstance: PrismaClient;
 
+/* eslint-disable @typescript-eslint/no-require-imports */
 if (dbUrl.startsWith("postgresql://") || dbUrl.startsWith("postgres://")) {
   // Production PostgreSQL setup: use pg driver adapter required in Prisma 7
   const { Pool } = require("pg");
@@ -25,6 +26,7 @@ if (dbUrl.startsWith("postgresql://") || dbUrl.startsWith("postgres://")) {
   const adapter = new PrismaBetterSqlite3({ url: dbPath });
   prismaInstance = globalForPrisma.prisma || new PrismaClient({ adapter });
 }
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 export const prisma = prismaInstance;
 
@@ -33,22 +35,36 @@ if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
 async function ensureAdminCreated() {
   try {
     const adminPhone = "842217064";
-    const bcrypt = require("bcryptjs");
-    const hashedPassword = await bcrypt.hash("admin", 10);
-
-    await prismaInstance.user.upsert({
-      where: { phone: adminPhone },
-      update: {
-        role: "ADMIN"
-      },
-      create: {
-        phone: adminPhone,
-        password: hashedPassword,
-        name: "Administrador Vitana",
-        role: "ADMIN"
-      }
+    
+    // Check if the admin user already exists
+    const existing = await prismaInstance.user.findUnique({
+      where: { phone: adminPhone }
     });
-    // console.log("Default admin user (842217064) with password 'admin' ensured successfully!");
+
+    if (!existing) {
+      // Only hash password when creating the admin user
+      const hashedPassword = await bcrypt.hash("admin", 10);
+      try {
+        await prismaInstance.user.create({
+          data: {
+            phone: adminPhone,
+            password: hashedPassword,
+            name: "Administrador Vitana",
+            role: "ADMIN"
+          }
+        });
+      } catch (createErr: any) {
+        if (createErr.code !== "P2002") {
+          throw createErr;
+        }
+      }
+    } else if (existing.role !== "ADMIN") {
+      // Ensure existing admin user has the correct role
+      await prismaInstance.user.update({
+        where: { phone: adminPhone },
+        data: { role: "ADMIN" }
+      });
+    }
   } catch (err) {
     console.error("Failed to seed default admin user:", err);
   }
@@ -56,4 +72,5 @@ async function ensureAdminCreated() {
 
 // Execute background database seeding
 ensureAdminCreated();
+
 

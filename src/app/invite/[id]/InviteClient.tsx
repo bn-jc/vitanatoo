@@ -2,8 +2,7 @@
 import { useEffect, useState } from "react";
 import { Heart, Calendar, MapPin, ArrowLeft, Clock, History, Image as ImgIcon, Video, BookOpen, Music, Pause, Play, Search, Table as TableIcon, Copy, Gift, Sun, Moon, X, ChevronLeft, ChevronRight, Check, Lock } from "lucide-react";
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
-import { getInvitation, getGuests, saveGuest, DEMO_ID, type Invitation, type Guest } from "@/lib/invitations";
+import { getGuests, saveGuest, DEMO_ID, type Invitation, type Guest } from "@/lib/invitations";
 import { getTemplate, type Template } from "@/lib/templates";
 
 // Extracted Components
@@ -45,13 +44,15 @@ const renderParentName = (name: string | null | undefined, colors: any) => {
   return <span>{name}</span>;
 };
 
-export default function InviteClient() {
-  const { id } = useParams<{ id: string }>();
-  const searchParams = useSearchParams();
-  const guestId = searchParams.get("g");
+interface InviteClientProps {
+  initialInvitation: Invitation;
+  guestId?: string;
+}
 
-  const [inv, setInv] = useState<Invitation | null>(null);
-  const [tmpl, setTmpl] = useState<Template | null>(null);
+export default function InviteClient({ initialInvitation, guestId }: InviteClientProps) {
+  const id = initialInvitation.id;
+  const [inv, setInv] = useState<Invitation>(initialInvitation);
+  const [tmpl, setTmpl] = useState<Template>(() => getTemplate(initialInvitation.templateId || "onyx"));
   const [guest, setGuest] = useState<Guest | null>(null);
   const [rsvpDone, setRsvpDone] = useState(false);
   const [rsvpStatus, setRsvpStatus] = useState<'CONFIRMED' | 'DECLINED' | null>(null);
@@ -74,22 +75,20 @@ export default function InviteClient() {
     }
     return () => { document.body.style.overflow = ''; };
   }, [isOpened]);
-  const [theme, setTheme] = useState<'light' | 'dark'>('dark');
+
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => tmpl.category === 'Dark' ? 'dark' : 'light');
 
   useEffect(() => {
     async function load() {
-      if (!id) return;
-      const data = await getInvitation(id);
-      if (data) {
-        if (!data.galleryImages) data.galleryImages = [];
-        if (!data.programItems) data.programItems = [];
-        setInv(data);
-        const t = getTemplate(data.templateId || "onyx");
-        setTmpl(t);
-        setTheme(t.category === 'Dark' ? 'dark' : 'light');
-      }
-      if (guestId && id) {
-        const guests = await getGuests(id);
+      // Set values based on current initialInvitation if it changes
+      if (!initialInvitation.galleryImages) initialInvitation.galleryImages = [];
+      if (!initialInvitation.programItems) initialInvitation.programItems = [];
+      setInv(initialInvitation);
+      const t = getTemplate(initialInvitation.templateId || "onyx");
+      setTmpl(t);
+      
+      if (guestId && initialInvitation.id) {
+        const guests = await getGuests(initialInvitation.id);
         const g = guests.find(g => g.id === guestId);
         if (g) {
           setGuest(g);
@@ -101,7 +100,7 @@ export default function InviteClient() {
       }
     }
     load();
-  }, [id, guestId]);
+  }, [initialInvitation, guestId]);
 
   if (!inv || !tmpl) return null;
 
@@ -704,7 +703,7 @@ export default function InviteClient() {
         <div style={{ height: "100dvh", minHeight: "100%", width: "100%", background: c.bg, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "fixed", inset: 0, zIndex: 99999, transition: "all 0.8s" }} className={isClosing ? "fade-out" : ""}>
           {inv.splashImage ? (
             <>
-              <img src={inv.splashImage} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+              <img src={inv.splashImage || undefined} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
               <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.7))" }} />
             </>
           ) : (
@@ -865,7 +864,7 @@ export default function InviteClient() {
                 className={getPhotoStyleClass()} 
                 style={{ ...getPhotoStyle(), border: getBorder(), boxShadow: s.photoShape === 'polaroid' ? 'none' : undefined }}
               >
-                <img src={inv.brideImage} style={getImgStyle() as any} alt="" />
+                <img src={inv.brideImage || undefined} style={getImgStyle() as any} alt="" />
               </div>
               <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>{inv.brideName}</div>
             </div>
@@ -879,7 +878,7 @@ export default function InviteClient() {
                 className={getPhotoStyleClass()} 
                 style={{ ...getPhotoStyle(), border: getBorder(), boxShadow: s.photoShape === 'polaroid' ? 'none' : undefined }}
               >
-                <img src={inv.groomImage} style={getImgStyle() as any} alt="" />
+                <img src={inv.groomImage || undefined} style={getImgStyle() as any} alt="" />
               </div>
               <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>{inv.groomName}</div>
             </div>
@@ -924,7 +923,7 @@ export default function InviteClient() {
               <div className={`story-grid${inv.storyImage ? '' : ' story-grid-single'}`}>
                 {inv.storyImage && (
                   <div className="story-img" style={{ height: 400, borderRadius: "2rem", overflow: "hidden", boxShadow: "0 30px 60px rgba(0,0,0,0.15)" }}>
-                    <img src={inv.storyImage} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt="" />
+                    <img src={inv.storyImage || undefined} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt="" />
                   </div>
                 )}
                 <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem", textAlign: "left" }}>

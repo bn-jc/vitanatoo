@@ -60,6 +60,22 @@ export async function PUT(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    if (invitation.eventDate) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const eventDate = new Date(invitation.eventDate);
+      eventDate.setHours(0, 0, 0, 0);
+      
+      const diffTime = eventDate.getTime() - today.getTime();
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      
+      if (diffDays < 60) {
+        return NextResponse.json({ 
+          error: "Não é permitido editar o convite quando faltam menos de 60 dias para o evento." 
+        }, { status: 400 });
+      }
+    }
+
     const dbData = toDbInvitation(data);
 
     if (data.galleryImages && Array.isArray(data.galleryImages)) {
@@ -75,7 +91,7 @@ export async function PUT(
       today.setHours(0, 0, 0, 0);
       
       const maxAdvanceDate = new Date(today);
-      maxAdvanceDate.setDate(maxAdvanceDate.getDate() + 60);
+      maxAdvanceDate.setDate(maxAdvanceDate.getDate() + 90);
       maxAdvanceDate.setHours(23, 59, 59, 999);
       
       const eventDateObj = new Date(dbData.eventDate);
@@ -86,9 +102,17 @@ export async function PUT(
         }, { status: 400 });
       }
       
+      const diffTime = eventDateObj.getTime() - today.getTime();
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      if (diffDays < 60) {
+        return NextResponse.json({ 
+          error: "A data do evento deve ter antecedência mínima de 60 dias." 
+        }, { status: 400 });
+      }
+      
       if (eventDateObj > maxAdvanceDate) {
         return NextResponse.json({ 
-          error: "A data do evento não pode ser superior a 60 dias de antecedência a partir de hoje." 
+          error: "A data do evento não pode ser superior a 90 dias de antecedência a partir de hoje." 
         }, { status: 400 });
       }
     }

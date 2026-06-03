@@ -13,14 +13,14 @@ export async function GET() {
   }
 
   try {
-    // 1. Automatically remove invitations with eventDate > 60 days in the past
-    const sixtyDaysAgo = new Date();
-    sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60);
+    // 1. Automatically remove invitations with eventDate > 30 days in the past
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
     const expiredInvitations = await prisma.invitation.findMany({
       where: {
         eventDate: {
-          lt: sixtyDaysAgo
+          lt: thirtyDaysAgo
         }
       }
     });

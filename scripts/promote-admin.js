@@ -2,7 +2,7 @@
 require('dotenv').config();
 const { PrismaClient } = require('@prisma/client');
 
-const dbUrl = process.env.DATABASE_URL || "file:./prisma/dev.db";
+const dbUrl = process.env.DATABASE_URL || "file:./dev.db";
 const adminPhone = "842217064";
 
 let prisma;
