@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Heart, Calendar, MapPin, ArrowLeft, Clock, History, Image as ImgIcon, Video, BookOpen, Music, Pause, Play, Search, Table as TableIcon, Copy, Gift, Sun, Moon, X, ChevronLeft, ChevronRight, Check, Lock } from "lucide-react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { getGuests, saveGuest, DEMO_ID, type Invitation, type Guest } from "@/lib/invitations";
 import { getTemplate, type Template } from "@/lib/templates";
 
@@ -61,6 +62,22 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
   const [isOpened, setIsOpened] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const [selectedImg, setSelectedImg] = useState<number | null>(null);
+  const [envelopeState, setEnvelopeState] = useState<'closed' | 'opening' | 'open' | 'slid-out'>('closed');
+
+  const handleOpenInvite = () => {
+    if (envelopeState !== 'closed') return;
+    setEnvelopeState('opening');
+    setTimeout(() => {
+      setEnvelopeState('open');
+      setTimeout(() => {
+        setEnvelopeState('slid-out');
+        setIsClosing(true);
+        setTimeout(() => {
+          setIsOpened(true);
+        }, 800);
+      }, 900);
+    }, 700);
+  };
 
   useEffect(() => {
     if (inv?.showSplash === false) {
@@ -819,47 +836,246 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
 
       `}</style>
 
-      {/* Splash Screen (Conditional Overlay) */}
+      {/* Splash Screen (Interactive Envelope Opening Overlay) */}
       {!isOpened && inv.showSplash !== false && (
-        <div style={{ height: "100vh", minHeight: "100%", width: "100%", background: c.bg, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", position: "fixed", inset: 0, zIndex: 99999, transition: "all 0.8s" }} className={isClosing ? "fade-out" : ""}>
+        <div 
+          style={{ 
+            height: "100vh", 
+            minHeight: "100%", 
+            width: "100%", 
+            background: theme === 'dark' ? "#121212" : "#fdfbf7", 
+            display: "flex", 
+            flexDirection: "column",
+            alignItems: "center", 
+            justifyContent: "center", 
+            overflow: "hidden", 
+            position: "fixed", 
+            inset: 0, 
+            zIndex: 99999, 
+            transition: "opacity 0.8s ease-in-out" 
+          }} 
+          className={isClosing ? "fade-out" : ""}
+        >
           {inv.splashImage ? (
             <>
-              <img src={inv.splashImage || undefined} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
-              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.7))" }} />
+              <img src={inv.splashImage || undefined} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.35, filter: "blur(4px)" }} />
+              <div style={{ position: "absolute", inset: 0, background: theme === 'dark' ? "rgba(0,0,0,0.6)" : "rgba(255,255,255,0.4)" }} />
             </>
           ) : (
-            <div style={{ position: "absolute", inset: 0, opacity: 0.1, backgroundImage: `radial-gradient(${c.primary} 1px, transparent 1px)`, backgroundSize: "40px 40px" }} />
+            <div style={{ position: "absolute", inset: 0, opacity: 0.05, backgroundImage: `radial-gradient(${c.primary} 1px, transparent 1px)`, backgroundSize: "40px 40px" }} />
           )}
-          
-          <div style={{ textAlign: "center", zIndex: 1, padding: "2rem" }}>
-            <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "1.2rem", color: inv.splashImage ? "white" : c.primary, marginBottom: "1rem", letterSpacing: "0.2em", textTransform: "uppercase" }}>{inv.splashIntro || "Convite de Casamento"}</div>
-            <div style={{ width: 100, height: 100, borderRadius: "50%", background: `linear-gradient(135deg, ${c.primary}, ${c.secondary})`, margin: "0 auto 2rem", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: `0 20px 40px rgba(0,0,0,0.3)` }}>
-              <Heart fill="white" color="white" size={40} className="anim-float" />
-            </div>
-            <h1 className="splash-title" style={{ 
-              fontFamily: `'${f.heading}', serif`, 
-              fontSize: "3.5rem", 
-              color: "white", 
-              marginBottom: "2rem", 
-              textShadow: "0 2px 20px rgba(0,0,0,0.5)", 
-              fontWeight: 700,
+
+          {/* Envelope Wrapper */}
+          <div style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", width: "100%", maxWidth: "440px", padding: "0 1.5rem", boxSizing: "border-box" }}>
+            
+            {/* The Envelope */}
+            <div style={{ 
+              position: "relative",
+              width: "100%",
+              aspectRatio: "1.45",
+              perspective: 1200,
               display: "flex",
-              flexDirection: "column",
               alignItems: "center",
-              gap: "0.2rem",
-              lineHeight: 1.15
+              justifyContent: "center",
+              boxShadow: "0 30px 70px rgba(0,0,0,0.15)",
+              borderRadius: "1rem",
+              background: "transparent",
             }}>
-              <span>{inv.brideName}</span>
-              <span style={{ fontSize: "0.75em", opacity: 0.9, fontFamily: "sans-serif", fontWeight: 300 }}>&</span>
-              <span>{inv.groomName}</span>
-            </h1>
-            <button onClick={() => { 
-                setIsClosing(true); 
-                setTimeout(() => setIsOpened(true), 800);
-              }} 
-              style={{ padding: "1.2rem 3.5rem", borderRadius: "999px", background: c.primary, color: "white", border: "none", fontWeight: 700, cursor: "pointer", fontSize: "1.1rem", boxShadow: `0 10px 30px ${c.primary}40`, touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
-              {inv.splashButton || "Abrir Convite"}
-            </button>
+              
+              {/* Pocket back */}
+              <div style={{
+                position: "absolute",
+                inset: 0,
+                background: theme === 'dark' ? "#2d2a26" : "#fbf9f5",
+                border: `1.5px solid ${c.primary}20`,
+                borderRadius: "1rem",
+                boxShadow: "inset 0 10px 40px rgba(0,0,0,0.06)",
+                zIndex: 1,
+              }} />
+
+              {/* The Invitation Card inside */}
+              <motion.div
+                style={{
+                  position: "absolute",
+                  width: "92%",
+                  height: "92%",
+                  background: theme === 'dark' ? "#1d1b19" : "#ffffff",
+                  border: `1.5px solid ${c.primary}35`,
+                  borderRadius: "0.85rem",
+                  padding: "2rem 1.5rem",
+                  boxSizing: "border-box",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  textAlign: "center",
+                  boxShadow: "0 12px 35px rgba(0,0,0,0.1)",
+                  zIndex: 2,
+                  originY: 0.5,
+                }}
+                animate={
+                  envelopeState === 'closed'
+                    ? { y: 15, scale: 0.95 }
+                    : envelopeState === 'opening'
+                    ? { y: 15, scale: 0.95 }
+                    : envelopeState === 'open'
+                    ? { y: -220, scale: 1.02 }
+                    : { y: -450, scale: 1.4, opacity: 0 }
+                }
+                transition={{
+                  duration: envelopeState === 'slid-out' ? 0.7 : 0.8,
+                  ease: "easeInOut",
+                }}
+              >
+                <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "0.65rem", textTransform: "uppercase", letterSpacing: "0.2em", color: c.primary, marginBottom: "0.5rem", fontWeight: 700 }}>
+                  {inv.splashIntro || "Convite de Casamento"}
+                </div>
+                <div style={{ width: 32, height: 32, borderRadius: "50%", background: `${c.primary}12`, margin: "0.5rem auto 1rem", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Heart fill={c.primary} color={c.primary} size={14} className="anim-float" />
+                </div>
+                <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "clamp(1.4rem, 5vw, 1.9rem)", color: theme === 'dark' ? '#ffffff' : '#111111', margin: "0.5rem 0", lineHeight: 1.25, fontWeight: 600 }}>
+                  {inv.brideName} & {inv.groomName}
+                </div>
+                <div style={{ width: "30px", height: "1px", background: c.primary, opacity: 0.4, margin: "0.75rem 0" }} />
+                <div style={{ fontSize: "0.72rem", color: c.muted, letterSpacing: "0.05em", fontWeight: 600, textTransform: "uppercase" }}>
+                  {formatDate(inv.eventDate || "")}
+                </div>
+              </motion.div>
+
+              {/* Pocket front cover */}
+              <div style={{
+                position: "absolute",
+                bottom: 0,
+                left: 0,
+                width: "100%",
+                height: "65%",
+                background: theme === 'dark' ? "#282522" : "#f7f4ed",
+                borderTop: `1px solid ${c.primary}10`,
+                borderRadius: "0 0 1rem 1rem",
+                clipPath: "polygon(0 30%, 50% 68%, 100% 30%, 100% 100%, 0 100%)",
+                boxShadow: "0 -8px 25px rgba(0,0,0,0.06)",
+                zIndex: 3,
+              }} />
+
+              {/* Envelope Top Flap (Rotating) */}
+              <motion.div
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: "100%",
+                  height: "50%",
+                  background: theme === 'dark' ? "#33302c" : "#f1ede2",
+                  borderRadius: "1rem 1rem 0 0",
+                  clipPath: "polygon(0 0, 100% 0, 50% 100%)",
+                  borderBottom: `1.5px solid ${c.primary}15`,
+                  transformOrigin: "top center",
+                  zIndex: envelopeState === 'closed' || envelopeState === 'opening' ? 4 : 1,
+                }}
+                animate={{
+                  rotateX: envelopeState === 'closed' ? 0 : 180,
+                }}
+                transition={{
+                  duration: 0.65,
+                  ease: "easeInOut",
+                }}
+              />
+
+              {/* Pulsing guidance ring */}
+              {envelopeState === 'closed' && (
+                <motion.div
+                  style={{
+                    position: "absolute",
+                    top: "50%",
+                    left: "50%",
+                    width: "74px",
+                    height: "74px",
+                    borderRadius: "50%",
+                    border: `2px solid ${c.primary}`,
+                    x: "-50%",
+                    y: "-50%",
+                    pointerEvents: "none",
+                    zIndex: 4,
+                  }}
+                  animate={{
+                    scale: [1, 1.35],
+                    opacity: [0.6, 0],
+                  }}
+                  transition={{
+                    duration: 2,
+                    repeat: Infinity,
+                    ease: "easeOut",
+                  }}
+                />
+              )}
+
+              {/* Golden Wax Seal Button */}
+              <motion.button
+                onClick={handleOpenInvite}
+                style={{
+                  position: "absolute",
+                  top: "50%",
+                  left: "50%",
+                  width: "68px",
+                  height: "68px",
+                  borderRadius: "50%",
+                  background: "radial-gradient(circle at 35% 35%, #ffeaa7 0%, #d4af37 40%, #aa7c11 75%, #8b6508 100%)",
+                  border: "none",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  boxShadow: "0 10px 25px rgba(0,0,0,0.35), inset 0 2px 4px rgba(255,255,255,0.4), inset 0 -3px 6px rgba(0,0,0,0.4)",
+                  zIndex: 5,
+                  transform: "translate(-50%, -50%)",
+                  outline: "none",
+                }}
+                whileHover={{ scale: 1.06 }}
+                whileTap={{ scale: 0.95 }}
+                animate={
+                  envelopeState === 'closed'
+                    ? { scale: 1, opacity: 1, x: "-50%", y: "-50%" }
+                    : { scale: 0, opacity: 0, x: "-50%", y: "-50%", pointerEvents: "none" }
+                }
+                transition={{
+                  duration: 0.35,
+                  ease: "easeOut",
+                }}
+              >
+                <Heart fill="#d4af37" color="#8b6508" size={24} style={{ filter: "drop-shadow(1.5px 1.5px 1px rgba(255,255,255,0.35))" }} />
+              </motion.button>
+
+            </div>
+
+            {/* Instruction tooltip */}
+            {envelopeState === 'closed' && (
+              <motion.div
+                style={{
+                  marginTop: "2.5rem",
+                  color: inv.splashImage ? "white" : c.text,
+                  fontFamily: `'${f.body}', sans-serif`,
+                  fontSize: "0.72rem",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.15em",
+                  opacity: 0.85,
+                  whiteSpace: "nowrap",
+                  pointerEvents: "none",
+                  fontWeight: 700,
+                  textShadow: inv.splashImage ? "0 2px 8px rgba(0,0,0,0.5)" : "none"
+                }}
+                animate={{
+                  y: [0, 5, 0],
+                }}
+                transition={{
+                  duration: 2,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+              >
+                {inv.splashButton || "Clique no lacre de cera para abrir"}
+              </motion.div>
+            )}
+
           </div>
         </div>
       )}
