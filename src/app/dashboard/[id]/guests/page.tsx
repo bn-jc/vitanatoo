@@ -1281,7 +1281,53 @@ export default function GuestManagement() {
                   </div>
                 </div>
 
-                <div className="glass glass-table-container desktop-table-only" style={{ overflowX: "auto", borderRadius: "1.5rem" }}>
+                {guests.length === 0 ? (
+                  <div style={{
+                    textAlign: "center",
+                    padding: "5rem 2rem",
+                    background: "hsl(var(--card))",
+                    border: "1px solid hsl(var(--border))",
+                    borderRadius: "1.75rem",
+                    boxShadow: "0 10px 30px rgba(0, 0, 0, 0.02)",
+                    marginTop: "1rem",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: "1.25rem"
+                  }}>
+                    <div style={{
+                      width: "4.5rem",
+                      height: "4.5rem",
+                      borderRadius: "50%",
+                      background: "hsl(var(--p)/0.1)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      color: "hsl(var(--p))"
+                    }}>
+                      <Users size={32} />
+                    </div>
+                    <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.40rem", fontWeight: 700, margin: 0, color: "hsl(var(--fg))" }}>
+                      A sua lista de convidados está vazia
+                    </h3>
+                    <p style={{ color: "hsl(var(--fg2))", maxWidth: "480px", margin: 0, fontSize: "0.9rem", lineHeight: 1.6 }}>
+                      {!inv.isPaid ? (
+                        <span>
+                          Adicione o seu primeiro convidado. O link personalizado dele ficará ativo como <strong>Convite de Teste (Teste de Fluxo)</strong>, permitindo-lhe experimentar o RSVP, mural e lista de presentes gratuitamente antes de ativar o convite!
+                        </span>
+                      ) : (
+                        <span>
+                          Adicione os seus convidados para poder partilhar os links personalizados, gerir a mesa de cada um e acompanhar as confirmações.
+                        </span>
+                      )}
+                    </p>
+                    <button className="btn btn-primary" style={{ color: "white", padding: "0.75rem 2rem", marginTop: "0.5rem" }} onClick={handleOpenCreate}>
+                      <UserPlus size={18} /> Adicionar Primeiro Convidado
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="glass glass-table-container desktop-table-only" style={{ overflowX: "auto", borderRadius: "1.5rem" }}>
                   <table className="data-table" style={{ width: "100%", minWidth: "1000px", borderCollapse: "collapse", textAlign: "left" }}>
                     <thead>
                       <tr style={{ background: "hsl(var(--card2))", borderBottom: "1px solid hsl(var(--border))" }}>
@@ -1760,6 +1806,8 @@ export default function GuestManagement() {
                       </div>
                     </div>
                   </div>
+                )}
+                  </>
                 )}
               </>
             )}
