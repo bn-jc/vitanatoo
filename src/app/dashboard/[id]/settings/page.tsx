@@ -3,7 +3,7 @@ import React, { useEffect, useState, Suspense } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  Heart, ArrowLeft, Save, Check, Loader2, Image as ImgIcon, Plus, Trash2, Camera,
+  Heart, ArrowLeft, Save, Check, Loader2, Image as ImgIcon, Plus, Trash2, Camera, Smartphone,
   Settings, Clock, Video, BookOpen, Map as MapIcon, History, Layout, Eye, Music, Gift, CreditCard, DollarSign, ExternalLink as ExtLink, Palette, Type, Shield, Sparkles, AlertTriangle
 } from "lucide-react";
 import { getInvitation, saveInvitation, getMessages, updateMessage, deleteMessage, type Invitation, type RegistryItem, type RegistryAccount, type Message as GuestMessage } from "@/lib/invitations";
@@ -187,6 +187,10 @@ export default function SettingsPage() {
       await saveInvitation(inv);
       success("Alterações guardadas com sucesso!");
       setSaveMsg(true);
+      
+      const iframe = document.getElementById("preview-iframe") as HTMLIFrameElement;
+      if (iframe) iframe.src = iframe.src;
+
       setTimeout(() => {
         setLoading(false);
         setSaveMsg(false);
@@ -393,6 +397,22 @@ export default function SettingsPage() {
         .upload-zone:hover .upload-overlay {
           opacity: 1 !important;
         }
+        @media (min-width: 1024px) {
+          .settings-layout-grid {
+            grid-template-columns: 1.15fr 0.85fr !important;
+          }
+          .simulator-column {
+            display: flex !important;
+          }
+        }
+        @media (max-width: 1023px) {
+          .settings-layout-grid {
+            grid-template-columns: 1fr !important;
+          }
+          .simulator-column {
+            display: none !important;
+          }
+        }
         @media (max-width: 768px) {
           .settings-tabs-wrapper {
             flex-wrap: nowrap !important;
@@ -479,7 +499,7 @@ export default function SettingsPage() {
         </div>
       </header>
 
-      <main className="dash-main" style={{ maxWidth: "1000px" }}>
+      <main className="dash-main" style={{ maxWidth: "1280px" }}>
         {isReadOnly && (
           <div style={{
             background: "rgba(239, 68, 68, 0.1)",
@@ -508,7 +528,9 @@ export default function SettingsPage() {
           ))}
         </div>
 
-        <div style={{ display: "grid", gap: "2rem" }}>
+        <div className="settings-layout-grid" style={{ display: "grid", gridTemplateColumns: "1fr", gap: "2rem" }}>
+          {/* Left Column: Forms */}
+          <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
 
           {/* TAB: GERAL */}
           {activeTab === "Geral" && (
@@ -1807,6 +1829,76 @@ export default function SettingsPage() {
               </div>
             </div>
           )}
+          </div>
+
+          {/* Right Column: Device Simulator (Sticky) */}
+          <div className="simulator-column" style={{ position: "sticky", top: "5.5rem", height: "calc(100vh - 8rem)", display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h4 style={{ margin: 0, fontWeight: 700, fontSize: "0.85rem", color: "hsl(var(--fg2))", textTransform: "uppercase", letterSpacing: "0.05em", display: "flex", alignItems: "center", gap: "0.35rem" }}>
+                <Smartphone size={14} /> Antevisão do Convite
+              </h4>
+              <button
+                type="button"
+                onClick={() => {
+                  const iframe = document.getElementById("preview-iframe") as HTMLIFrameElement;
+                  if (iframe) iframe.src = iframe.src;
+                }}
+                className="btn btn-ghost"
+                style={{ padding: "0.35rem 0.75rem", fontSize: "0.72rem", borderRadius: "999px", fontWeight: 700 }}
+              >
+                Atualizar Preview
+              </button>
+            </div>
+
+            {/* Mobile Phone Mockup */}
+            <div style={{
+              flex: 1,
+              background: "hsl(var(--card))",
+              border: "10px solid #1a1a1a",
+              borderRadius: "2rem",
+              boxShadow: "0 20px 40px -10px rgba(0,0,0,0.5), 0 0 0 1px hsl(var(--border))",
+              overflow: "hidden",
+              display: "flex",
+              flexDirection: "column",
+              position: "relative",
+              minHeight: "450px",
+              maxHeight: "680px",
+              aspectRatio: "9/18"
+            }}>
+              {/* Speaker Notch */}
+              <div style={{
+                position: "absolute",
+                top: 0,
+                left: "50%",
+                transform: "translateX(-50%)",
+                width: "90px",
+                height: "14px",
+                background: "#1a1a1a",
+                borderBottomLeftRadius: "0.75rem",
+                borderBottomRightRadius: "0.75rem",
+                zIndex: 10,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "0.25rem"
+              }}>
+                <div style={{ width: "24px", height: "2px", background: "#333", borderRadius: "1px" }} />
+                <div style={{ width: "4px", height: "4px", background: "#222", borderRadius: "50%" }} />
+              </div>
+
+              {/* Iframe */}
+              <iframe
+                id="preview-iframe"
+                src={`/invite/${inv.id}`}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  border: "none",
+                  background: "hsl(var(--bg))"
+                }}
+              />
+            </div>
+          </div>
         </div>
       </main>
 
