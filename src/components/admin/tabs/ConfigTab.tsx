@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Loader2, Save, Smartphone, Zap, Clock, History } from "lucide-react";
+import { Loader2, Save, Smartphone, Zap, Clock, History, Trash2 } from "lucide-react";
 
 export function ConfigTab() {
   const [configForm, setConfigForm] = useState<Record<string, string>>({});
@@ -11,10 +11,54 @@ export function ConfigTab() {
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
 
+  const [expiredCount, setExpiredCount] = useState(0);
+  const [cleanupLoading, setCleanupLoading] = useState(true);
+  const [cleaningInvites, setCleaningInvites] = useState(false);
+
   useEffect(() => {
     loadConfig();
     loadAuditLogs();
+    loadExpiredCount();
   }, []);
+
+  const loadExpiredCount = async () => {
+    setCleanupLoading(true);
+    try {
+      const res = await fetch("/api/admin/invitations/cleanup");
+      if (res.ok) {
+        const data = await res.json();
+        setExpiredCount(data.count);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setCleanupLoading(false);
+    }
+  };
+
+  const handleCleanupInvites = async () => {
+    if (expiredCount === 0) return;
+    if (!confirm(`Tem a certeza de que deseja eliminar permanentemente todos os ${expiredCount} convites com eventos realizados há mais de 30 dias? Esta ação é irreversível, removerá todos os convidados, mensagens, mesas, pagamentos e todos os ficheiros de média do Cloudflare R2 storage correspondentes!`)) {
+      return;
+    }
+
+    setCleaningInvites(true);
+    try {
+      const res = await fetch("/api/admin/invitations/cleanup", { method: "POST" });
+      if (res.ok) {
+        const data = await res.json();
+        alert(`${data.cleanedCount} convites antigos e respetivas mídias foram permanentemente eliminados!`);
+        loadExpiredCount();
+      } else {
+        const err = await res.json();
+        alert(err.error || "Ocorreu um erro ao limpar convites");
+      }
+    } catch (e) {
+      alert("Erro de ligação ao servidor");
+    } finally {
+      setCleaningInvites(false);
+    }
+  };
 
   const loadConfig = async () => {
     setConfigLoading(true);
@@ -266,6 +310,51 @@ export function ConfigTab() {
           )}
         </div>
       </form>
+
+      {/* Maintenance Section */}
+      <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.75rem", marginTop: "2rem", maxWidth: 640 }}>
+        <h3 style={{ fontWeight: 700, fontSize: "1rem", marginBottom: "0.35rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+          <Trash2 size={18} style={{ color: "hsl(var(--error))" }} /> Limpeza e Manutenção
+        </h3>
+        <p style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem", marginBottom: "1.25rem" }}>
+          Remova permanentemente convites antigos cujos eventos já foram realizados há mais de 30 dias para liberar espaço no banco de dados e Cloudflare R2 storage.
+        </p>
+        
+        {cleanupLoading ? (
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.85rem", color: "hsl(var(--fg2))" }}>
+            <Loader2 className="spin" size={14} />
+            <span>Procurando convites expirados...</span>
+          </div>
+        ) : (
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1rem" }}>
+            <div style={{ fontSize: "0.85rem", color: "hsl(var(--fg))" }}>
+              Encontrados: <strong style={{ color: expiredCount > 0 ? "hsl(var(--error))" : "hsl(var(--fg2))" }}>{expiredCount} convites expirados</strong> (+30 dias pós-evento).
+            </div>
+            {expiredCount > 0 && (
+              <button
+                type="button"
+                className="btn"
+                style={{ 
+                  background: "hsl(var(--error))", 
+                  color: "white", 
+                  border: "none", 
+                  fontSize: "0.85rem",
+                  padding: "0.5rem 1rem",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.35rem"
+                }}
+                onClick={handleCleanupInvites}
+                disabled={cleaningInvites}
+              >
+                {cleaningInvites ? <Loader2 className="spin" size={14} /> : <Trash2 size={14} />}
+                Limpar Convites Expirados
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
     </div>
   );
 }
