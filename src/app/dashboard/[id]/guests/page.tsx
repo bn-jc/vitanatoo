@@ -5,7 +5,8 @@ import Link from "next/link";
 import {
   Heart, ArrowLeft, Users, Plus, Trash2, Check, X,
   Search, Layout, UserPlus, Phone, Loader2, Save, MoreVertical,
-  ChevronRight, Calendar, Table as TableIcon, Filter, Upload, Download, FileText, ExternalLink, Copy
+  ChevronRight, Calendar, Table as TableIcon, Filter, Upload, Download, FileText, ExternalLink, Copy,
+  Send, MessageSquare
 } from "lucide-react";
 import {
   getInvitation, saveInvitation, getGuests, saveGuest, deleteGuest,
@@ -124,7 +125,13 @@ export default function GuestManagement() {
   const [guests, setGuests] = useState<Guest[]>([]);
   const [tables, setTables] = useState<Table[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"guests" | "tables">("guests");
+  const [activeTab, setActiveTab] = useState<"guests" | "tables" | "broadcast">("guests");
+  const [sharedGuestIds, setSharedGuestIds] = useState<string[]>([]);
+  const [broadcastFilter, setBroadcastFilter] = useState<"NOT_SENT" | "NUDGE" | "CONFIRMED">("NOT_SENT");
+  const [queueIndex, setQueueIndex] = useState(0);
+  const [nudgeTemplate, setNudgeTemplate] = useState("Olá *{{nome}}*! Só para lembrar que o prazo para confirmar a presença no nosso casamento está a terminar. Confirma o RSVP no link: {{link}}");
+  const [infoTemplate, setInfoTemplate] = useState("Olá *{{nome}}*! Obrigado por confirmares a tua presença no nosso casamento. Acede ao link para ver o mapa de mesas e outras novidades: {{link}}");
+  const [showNudgeEditor, setShowNudgeEditor] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [filterLoading, setFilterLoading] = useState(false);
 
@@ -168,8 +175,23 @@ export default function GuestManagement() {
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem("vitanatoo_wa_template");
       if (saved) setWaTemplate(saved);
+
+      const savedNudge = localStorage.getItem("vitanatoo_wa_nudge_template");
+      if (savedNudge) setNudgeTemplate(savedNudge);
+
+      const savedInfo = localStorage.getItem("vitanatoo_wa_info_template");
+      if (savedInfo) setInfoTemplate(savedInfo);
+
+      const savedShared = localStorage.getItem(`vitanatoo_shared_guests_${id}`);
+      if (savedShared) {
+        try {
+          setSharedGuestIds(JSON.parse(savedShared));
+        } catch (e) {
+          console.error("Error parsing shared guest list", e);
+        }
+      }
     }
-  }, []);
+  }, [id]);
 
   const handleSaveTemplate = (text: string) => {
     setWaTemplate(text);
@@ -177,6 +199,77 @@ export default function GuestManagement() {
       localStorage.setItem("vitanatoo_wa_template", text);
     }
   };
+
+  const handleSaveNudgeTemplate = (text: string) => {
+    setNudgeTemplate(text);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("vitanatoo_wa_nudge_template", text);
+    }
+  };
+
+  const handleSaveInfoTemplate = (text: string) => {
+    setInfoTemplate(text);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("vitanatoo_wa_info_template", text);
+    }
+  };
+
+  const markAsShared = (gId: string) => {
+    setSharedGuestIds(prev => {
+      const next = prev.includes(gId) ? prev : [...prev, gId];
+      if (typeof window !== "undefined") {
+        localStorage.setItem(`vitanatoo_shared_guests_${id}`, JSON.stringify(next));
+      }
+      return next;
+    });
+  };
+
+  const handleBroadcastWhatsAppShare = (g: Guest) => {
+    const url = `${window.location.origin}/invite/${id}?g=${g.id}`;
+    let message = waTemplate;
+    if (broadcastFilter === "NUDGE") {
+      message = nudgeTemplate;
+    } else if (broadcastFilter === "CONFIRMED") {
+      message = infoTemplate;
+    }
+
+    message = message.replace(/\{\{nome\}\}/g, g.name).replace(/\{\{link\}\}/g, url);
+
+    const encodedText = encodeURIComponent(message);
+    let cleanPhone = g.phone ? g.phone.replace(/\D/g, "") : "";
+
+    if (cleanPhone.length === 9 && cleanPhone.startsWith("8")) {
+      cleanPhone = "258" + cleanPhone;
+    }
+
+    const waUrl = cleanPhone
+      ? `https://wa.me/${cleanPhone}?text=${encodedText}`
+      : `https://wa.me/?text=${encodedText}`;
+
+    window.open(waUrl, "_blank");
+    markAsShared(g.id);
+
+    setTimeout(() => {
+      success(`Mensagem aberta para ${g.name}!`);
+    }, 100);
+  };
+
+  const handleBroadcastFilterChange = (filter: typeof broadcastFilter) => {
+    setBroadcastFilter(filter);
+    setQueueIndex(0);
+  };
+
+  const activeQueue = React.useMemo(() => {
+    if (broadcastFilter === "NOT_SENT") {
+      return guests.filter(g => g.status === "PENDING" && !sharedGuestIds.includes(g.id));
+    } else if (broadcastFilter === "NUDGE") {
+      return guests.filter(g => g.status === "PENDING" && sharedGuestIds.includes(g.id));
+    } else {
+      return guests.filter(g => g.status === "CONFIRMED");
+    }
+  }, [guests, sharedGuestIds, broadcastFilter]);
+
+  const currentGuest = activeQueue[queueIndex] || null;
 
   const handleWhatsAppShare = (g: Guest) => {
     const url = `${window.location.origin}/invite/${id}?g=${g.id}`;
@@ -256,8 +349,8 @@ export default function GuestManagement() {
       handleFilterChange(filterParam);
     }
     const tabParam = searchParams.get("tab");
-    if (tabParam === "tables" || tabParam === "guests") {
-      setActiveTab(tabParam);
+    if (tabParam === "tables" || tabParam === "guests" || tabParam === "broadcast") {
+      setActiveTab(tabParam as any);
     }
   }, [searchParams]);
 
@@ -912,7 +1005,7 @@ export default function GuestManagement() {
         })()}
 
         {/* Tabs */}
-        <div style={{ display: "flex", gap: "1.5rem", marginBottom: "2rem", borderBottom: "1px solid hsl(var(--border))" }}>
+        <div style={{ display: "flex", gap: "1.5rem", marginBottom: "2rem", borderBottom: "1px solid hsl(var(--border))", flexWrap: "wrap" }}>
           <button
             onClick={() => setActiveTab("guests")}
             style={{ padding: "1rem 0.5rem", background: "none", border: "none", color: activeTab === "guests" ? "hsl(var(--p))" : "hsl(var(--fg2))", fontWeight: 700, borderBottom: activeTab === "guests" ? "2px solid hsl(var(--p))" : "none", cursor: "pointer", display: "flex", alignItems: "center", gap: "0.5rem", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
@@ -924,6 +1017,12 @@ export default function GuestManagement() {
             style={{ padding: "1rem 0.5rem", background: "none", border: "none", color: activeTab === "tables" ? "hsl(var(--p))" : "hsl(var(--fg2))", fontWeight: 700, borderBottom: activeTab === "tables" ? "2px solid hsl(var(--p))" : "none", cursor: "pointer", display: "flex", alignItems: "center", gap: "0.5rem", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
           >
             <TableIcon size={18} /> Mesas ({tables.length})
+          </button>
+          <button
+            onClick={() => setActiveTab("broadcast")}
+            style={{ padding: "1rem 0.5rem", background: "none", border: "none", color: activeTab === "broadcast" ? "hsl(var(--p))" : "hsl(var(--fg2))", fontWeight: 700, borderBottom: activeTab === "broadcast" ? "2px solid hsl(var(--p))" : "none", cursor: "pointer", display: "flex", alignItems: "center", gap: "0.5rem", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
+          >
+            <Send size={18} /> Assistente de Envio
           </button>
         </div>
 
@@ -1870,6 +1969,257 @@ export default function GuestManagement() {
                 );
               })}
             </div>
+          </div>
+        )}
+
+        {/* BROADCAST TAB */}
+        {activeTab === "broadcast" && (
+          <div className="anim-up" style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
+            {/* Category Cards summary */}
+            {(() => {
+              const notSentCount = guests.filter(g => g.status === "PENDING" && !sharedGuestIds.includes(g.id)).length;
+              const nudgeCount = guests.filter(g => g.status === "PENDING" && sharedGuestIds.includes(g.id)).length;
+              const confirmedCount = guests.filter(g => g.status === "CONFIRMED").length;
+
+              return (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "1rem" }}>
+                  {[
+                    { id: "NOT_SENT", title: "Não Enviados 📩", desc: "Convites iniciais para quem ainda não recebeu o link", count: notSentCount, color: "hsl(var(--p))" },
+                    { id: "NUDGE", title: "Lembretes / Cobranças ⏰", desc: "Cobrar respostas de quem já foi convidado", count: nudgeCount, color: "hsl(45 90% 55%)" },
+                    { id: "CONFIRMED", title: "Mensagens de Grupo 🎉", desc: "Agradecimentos ou informações para confirmados", count: confirmedCount, color: "hsl(145 60% 50%)" },
+                  ].map(cat => (
+                    <div 
+                      key={cat.id}
+                      onClick={() => handleBroadcastFilterChange(cat.id as any)}
+                      style={{
+                        padding: "1.5rem",
+                        background: "hsl(var(--card))",
+                        border: `2px solid ${broadcastFilter === cat.id ? cat.color : "hsl(var(--border))"}`,
+                        borderRadius: "1.25rem",
+                        cursor: "pointer",
+                        transition: "all 0.25s ease",
+                        boxShadow: broadcastFilter === cat.id ? `0 8px 24px ${cat.color}15` : "none",
+                        position: "relative"
+                      }}
+                    >
+                      <h4 style={{ fontWeight: 700, fontSize: "1rem", marginBottom: "0.25rem", color: "hsl(var(--fg))" }}>{cat.title}</h4>
+                      <p style={{ color: "hsl(var(--fg2))", fontSize: "0.78rem", lineHeight: 1.4, paddingRight: "3.5rem" }}>{cat.desc}</p>
+                      <span style={{ 
+                        position: "absolute", 
+                        right: "1.25rem", 
+                        top: "50%", 
+                        transform: "translateY(-50%)", 
+                        fontSize: "1.75rem", 
+                        fontWeight: 900, 
+                        color: broadcastFilter === cat.id ? cat.color : "hsl(var(--fg2)/0.3)",
+                        transition: "color 0.25s"
+                      }}>{cat.count}</span>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
+
+            {/* Template Editor Customization */}
+            <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.5rem" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }} onClick={() => setShowNudgeEditor(!showNudgeEditor)}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  <MessageSquare size={18} style={{ color: "hsl(var(--p))" }} />
+                  <h4 style={{ margin: 0, fontWeight: 700, fontSize: "0.95rem" }}>Modelo de Mensagem Ativo</h4>
+                </div>
+                <span style={{ fontSize: "0.75rem", color: "hsl(var(--p))", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                  {showNudgeEditor ? "Ocultar Editor" : "Editar Modelo"}
+                </span>
+              </div>
+
+              {showNudgeEditor ? (
+                <div style={{ marginTop: "1rem", borderTop: "1px solid hsl(var(--border))", paddingTop: "1rem" }}>
+                  <div className="field">
+                    <label className="label">Escreva a mensagem (Use tags: {"{{nome}}"} e {"{{link}}"})</label>
+                    <textarea 
+                      className="input" 
+                      rows={4}
+                      style={{ borderRadius: "1rem", width: "100%", fontFamily: "var(--font)", resize: "vertical" }}
+                      value={
+                        broadcastFilter === "NOT_SENT" ? waTemplate : 
+                        broadcastFilter === "NUDGE" ? nudgeTemplate : 
+                        infoTemplate
+                      }
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (broadcastFilter === "NOT_SENT") {
+                          handleSaveTemplate(val);
+                        } else if (broadcastFilter === "NUDGE") {
+                          handleSaveNudgeTemplate(val);
+                        } else {
+                          handleSaveInfoTemplate(val);
+                        }
+                      }}
+                    />
+                  </div>
+                  <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.5rem", flexWrap: "wrap" }}>
+                    <button type="button" className="btn btn-ghost" style={{ padding: "0.4rem 0.8rem", fontSize: "0.75rem", borderRadius: "999px" }} 
+                      onClick={() => {
+                        const val = broadcastFilter === "NOT_SENT" ? waTemplate : broadcastFilter === "NUDGE" ? nudgeTemplate : infoTemplate;
+                        const suffix = " {{nome}}";
+                        if (broadcastFilter === "NOT_SENT") handleSaveTemplate(val + suffix);
+                        else if (broadcastFilter === "NUDGE") handleSaveNudgeTemplate(val + suffix);
+                        else handleSaveInfoTemplate(val + suffix);
+                      }}
+                    >+ Nome do Convidado</button>
+                    <button type="button" className="btn btn-ghost" style={{ padding: "0.4rem 0.8rem", fontSize: "0.75rem", borderRadius: "999px" }}
+                      onClick={() => {
+                        const val = broadcastFilter === "NOT_SENT" ? waTemplate : broadcastFilter === "NUDGE" ? nudgeTemplate : infoTemplate;
+                        const suffix = " {{link}}";
+                        if (broadcastFilter === "NOT_SENT") handleSaveTemplate(val + suffix);
+                        else if (broadcastFilter === "NUDGE") handleSaveNudgeTemplate(val + suffix);
+                        else handleSaveInfoTemplate(val + suffix);
+                      }}
+                    >+ Link do Convite</button>
+                  </div>
+                </div>
+              ) : (
+                <div style={{ marginTop: "1rem", padding: "1rem", background: "hsl(var(--bg2))", borderRadius: "1rem", border: "1px solid hsl(var(--border)/0.5)", fontSize: "0.85rem", color: "hsl(var(--fg2))", fontStyle: "italic", whiteSpace: "pre-wrap" }}>
+                  {broadcastFilter === "NOT_SENT" ? waTemplate : broadcastFilter === "NUDGE" ? nudgeTemplate : infoTemplate}
+                </div>
+              )}
+            </div>
+
+            {/* Active Queue Card Engine */}
+            {activeQueue.length === 0 ? (
+              <div className="glass" style={{ padding: "3rem 2rem", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: "1rem" }}>
+                <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "50%", background: "hsl(145 60% 50%/0.15)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(145 60% 50%)" }}>
+                  <Check size={28} />
+                </div>
+                <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.5rem", fontWeight: 700 }}>Fila Concluída! 🎉</h3>
+                <p style={{ color: "hsl(var(--fg2))", maxWidth: "420px", fontSize: "0.88rem", lineHeight: 1.6, margin: "0 auto" }}>
+                  {broadcastFilter === "NOT_SENT" && "Todos os convidados pendentes receberam o convite inicial. Excelente trabalho!"}
+                  {broadcastFilter === "NUDGE" && "Todos os convidados notificados foram cobrados. Aguarde agora pelas confirmações de presença!"}
+                  {broadcastFilter === "CONFIRMED" && "Não existem convidados confirmados registados ou já enviou mensagens para todos na fila."}
+                </p>
+              </div>
+            ) : (
+              (() => {
+                const current = currentGuest;
+                if (!current) return null;
+
+                const url = `${window.location.origin}/invite/${id}?g=${current.id}`;
+                let finalMsg = broadcastFilter === "NOT_SENT" ? waTemplate : broadcastFilter === "NUDGE" ? nudgeTemplate : infoTemplate;
+                finalMsg = finalMsg.replace(/\{\{nome\}\}/g, current.name).replace(/\{\{link\}\}/g, url);
+
+                return (
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "1.5rem" }}>
+                    <div className="glass" style={{ padding: "2rem", display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+                      
+                      {/* Progress header */}
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
+                        <span style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: "hsl(var(--p))" }}>
+                          Fila de Trabalho: {broadcastFilter === "NOT_SENT" ? "Novos Envios" : broadcastFilter === "NUDGE" ? "Lembretes" : "Confirmados"}
+                        </span>
+                        <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "hsl(var(--fg2))" }}>
+                          Convidado {queueIndex + 1} de {activeQueue.length}
+                        </span>
+                      </div>
+
+                      {/* Progress bar */}
+                      <div style={{ height: 6, width: "100%", background: "hsl(var(--card2))", borderRadius: 3, overflow: "hidden" }}>
+                        <div style={{ height: "100%", width: `${((queueIndex + 1) / activeQueue.length) * 100}%`, background: "linear-gradient(90deg, hsl(var(--p)), hsl(var(--p2)))", transition: "width 0.3s ease" }} />
+                      </div>
+
+                      {/* Guest Details */}
+                      <div style={{ background: "hsl(var(--card2))", padding: "1.25rem", borderRadius: "1rem", border: "1px solid hsl(var(--border))" }}>
+                        <h3 style={{ fontSize: "1.2rem", fontWeight: 700, marginBottom: "0.25rem" }}>{current.name}</h3>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", fontSize: "0.85rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
+                          {current.phone ? (
+                            <span style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}><Phone size={13} /> {current.phone}</span>
+                          ) : (
+                            <span style={{ color: "hsl(0 80% 60%)" }}>⚠️ Sem telemóvel configurado</span>
+                          )}
+                          <span>👥 {current.count} {current.count === 1 ? "pessoa" : "pessoas"}</span>
+                        </div>
+                      </div>
+
+                      {/* SMS Mockup Preview */}
+                      <div className="field">
+                        <label className="label">Antevisão da Mensagem (Formato WhatsApp)</label>
+                        <div style={{
+                          background: "#0b141a",
+                          borderRadius: "1rem",
+                          padding: "1rem 1.25rem",
+                          border: "1px solid #202c33",
+                          fontFamily: "var(--font)",
+                          fontSize: "0.9rem",
+                          color: "#e9edef",
+                          position: "relative"
+                        }}>
+                          <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.5 }}>
+                            {finalMsg}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Action buttons */}
+                      <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", borderTop: "1px solid hsl(var(--border))", paddingTop: "1.5rem", marginTop: "0.5rem" }}>
+                        <button
+                          type="button"
+                          onClick={() => handleBroadcastWhatsAppShare(current)}
+                          className="btn"
+                          style={{
+                            background: "#25D366",
+                            color: "white",
+                            flex: 1,
+                            minWidth: "200px",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: "0.5rem",
+                            boxShadow: "0 4px 14px rgba(37, 211, 102, 0.3)"
+                          }}
+                        >
+                          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12.031 6c-2.756 0-4.996 2.24-4.996 4.996 0 .88.228 1.708.629 2.428L7 17l3.696-.968a4.954 4.954 0 0 0 2.335.586c2.756 0 4.996-2.24 4.996-4.996C17.027 8.24 14.787 6 12.031 6zm3.328 6.964c-.136.384-.664.712-1.072.8-.28.056-.64.088-1.032-.04a4.673 4.673 0 0 1-2.248-1.488 4.746 4.746 0 0 1-1.032-2.184c-.096-.48.168-.736.376-.944l.264-.264c.08-.08.152-.104.208-.04.056.056.496 1.208.536 1.296.04.08.024.168-.024.264l-.176.216c-.056.072-.112.152-.048.264.296.504.656.92 1.072 1.296.544.488 1.024.712 1.168.784.144.072.224.056.312-.04l.296-.344c.08-.096.168-.08.264-.048.096.032 1.632.768 1.688.824.056.056.096.128.064.264z" /><path d="M12 2C6.477 2 2 6.477 2 12c0 2.012.597 3.887 1.625 5.46L2 22l4.73-1.573A9.954 9.954 0 0 0 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18a7.95 7.95 0 0 1-4.223-1.207l-.3-.178-2.816.937.954-2.756-.195-.31A7.952 7.952 0 0 1 4 12c0-4.41 3.59-8 8-8s8 3.59 8 8-3.59 8-8 8z" /></svg>
+                          Enviar pelo WhatsApp
+                        </button>
+                        
+                        <button
+                          type="button"
+                          onClick={() => {
+                            markAsShared(current.id);
+                            success(`${current.name} marcado como enviado!`);
+                          }}
+                          className="btn btn-ghost"
+                          style={{ flex: 1, minWidth: "180px", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}
+                        >
+                          <Check size={16} /> Marcar como Enviado
+                        </button>
+                      </div>
+
+                      {/* Pagination buttons */}
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "0.5rem" }}>
+                        <button
+                          type="button"
+                          disabled={queueIndex === 0}
+                          onClick={() => setQueueIndex(prev => prev - 1)}
+                          className="btn btn-ghost"
+                          style={{ padding: "0.5rem 1rem", fontSize: "0.85rem", borderRadius: "999px", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
+                        >
+                          Anterior
+                        </button>
+                        <button
+                          type="button"
+                          disabled={queueIndex >= activeQueue.length - 1}
+                          onClick={() => setQueueIndex(prev => prev + 1)}
+                          className="btn btn-ghost"
+                          style={{ padding: "0.5rem 1rem", fontSize: "0.85rem", borderRadius: "999px", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
+                        >
+                          Seguinte
+                        </button>
+                      </div>
+
+                    </div>
+                  </div>
+                );
+              })()
+            )}
           </div>
         )}
 

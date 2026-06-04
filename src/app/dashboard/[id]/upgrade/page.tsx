@@ -4,7 +4,8 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Heart, ArrowLeft, CheckCircle, Clock, XCircle,
-  Smartphone, Users, Zap, Shield, Loader2, ChevronRight
+  Smartphone, Users, Zap, Shield, Loader2, ChevronRight,
+  Copy, Check
 } from "lucide-react";
 import { getInvitation } from "@/lib/invitations";
 import { getCurrentUser } from "@/lib/users";
@@ -53,6 +54,31 @@ export default function UpgradePage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [pollingStatus, setPollingStatus] = useState(false);
+
+  const handleCopy = (text: string, field: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedField(field);
+    setTimeout(() => setCopiedField(null), 2000);
+  };
+
+  const handleManualStatusCheck = async () => {
+    setPollingStatus(true);
+    try {
+      const res = await fetch(`/api/payments?invitationId=${id}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data) {
+          setPayment(data);
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setPollingStatus(false);
+    }
+  };
 
   useEffect(() => {
     async function load() {
@@ -78,6 +104,26 @@ export default function UpgradePage() {
     }
     load();
   }, [id, router]);
+
+  useEffect(() => {
+    if (!payment || payment.status !== "PENDING") return;
+
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/payments?invitationId=${id}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.status !== "PENDING") {
+            setPayment(data);
+          }
+        }
+      } catch (error) {
+        console.error("Error polling payment status:", error);
+      }
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [payment, id]);
 
   const fmt = (centavos: string) => `${(parseInt(centavos) / 100).toFixed(0)} MZN`;
 
@@ -203,14 +249,24 @@ export default function UpgradePage() {
         {/* Payment PENDING */}
         {payment?.status === "PENDING" && (
           <div style={{ background: "hsl(45 90% 55%/0.1)", border: "1px solid hsl(45 90% 55%/0.3)", borderRadius: "1.5rem", padding: "2rem", textAlign: "center", marginBottom: "2rem" }}>
-            <Clock size={48} color="hsl(45 90% 55%)" style={{ marginBottom: "1rem" }} />
+            <Clock size={48} color="hsl(45 90% 55%)" style={{ marginBottom: "1rem" }} className="spin-slow" />
             <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.5rem", fontWeight: 700, marginBottom: "0.5rem" }}>Pagamento em Análise</h2>
             <p style={{ color: "hsl(var(--fg2))", marginBottom: "0.5rem" }}>
               Referência submetida: <strong>{payment.transactionRef}</strong> via <strong>{METHOD_LABELS[payment.method]}</strong>
             </p>
-            <p style={{ color: "hsl(var(--fg2))", fontSize: "0.875rem" }}>
-              O nosso equipa irá confirmar o pagamento em breve. Pode fechar esta página.
+            <p style={{ color: "hsl(var(--fg2))", fontSize: "0.875rem", marginBottom: "1.5rem" }}>
+              A nossa equipa está a validar o pagamento. Esta página atualiza automaticamente quando for confirmado.
             </p>
+            <button 
+              type="button" 
+              disabled={pollingStatus}
+              onClick={handleManualStatusCheck}
+              className="btn btn-ghost" 
+              style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", padding: "0.6rem 1.25rem", fontSize: "0.875rem", margin: "0 auto" }}
+            >
+              {pollingStatus ? <Loader2 className="spin" size={16} /> : <Zap size={14} />}
+              Verificar Status Agora
+            </button>
           </div>
         )}
 
@@ -320,21 +376,133 @@ export default function UpgradePage() {
                   }
                 }[selectedMethod];
 
+                const rawPrice = tiers.find(t => t.id === selectedTier)?.rawPrice || 0;
+                const displayPrice = tiers.find(t => t.id === selectedTier)?.price || "—";
+                const cleanAmount = (rawPrice / 100).toString();
+
                 return (
-                  <div style={{ display: "flex", flexDirection: "column", gap: "1rem", marginBottom: "1.5rem" }}>
-                    {[
-                      { n: "1", t: `Abra o ${methodDetails.name} no seu telefone`, d: `Marque ${methodDetails.ussd} ou abra a aplicação ${methodDetails.app}` },
-                      { n: "2", t: `Envie ${tiers.find(t => t.id === selectedTier)?.price || "—"} para o número`, d: `${methodNumber} • Nome: ${config?.mpesa_name || "Vitana RSVP"}` },
-                      { n: "3", t: "Guarde a referência de transação", d: "Vai precisar dela no próximo passo" },
-                    ].map((step, i) => (
-                      <div key={i} style={{ display: "flex", gap: "1rem", alignItems: "flex-start" }}>
-                        <div style={{ width: 32, height: 32, borderRadius: "50%", background: "hsl(var(--p))", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: "0.85rem", flexShrink: 0 }}>{step.n}</div>
-                        <div>
-                          <div style={{ fontWeight: 600, fontSize: "0.9rem", marginBottom: "0.15rem" }}>{step.t}</div>
-                          <div style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem" }}>{step.d}</div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem", marginBottom: "1.5rem" }}>
+                    <style>{`
+                      .mobile-only { display: none !important; }
+                      @media (max-width: 768px) {
+                        .mobile-only { display: inline-flex !important; }
+                      }
+                      .copy-btn {
+                        background: transparent;
+                        border: none;
+                        cursor: pointer;
+                        color: hsl(var(--fg2));
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        padding: 0.25rem;
+                        border-radius: 4px;
+                        transition: all 0.2s;
+                        vertical-align: middle;
+                        margin-left: 0.25rem;
+                      }
+                      .copy-btn:hover {
+                        color: hsl(var(--p));
+                        background: hsl(var(--border)/0.3);
+                      }
+                      .copy-btn.copied {
+                        color: hsl(145 60% 50%) !important;
+                      }
+                    `}</style>
+
+                    {/* Step 1 */}
+                    <div style={{ display: "flex", gap: "1rem", alignItems: "flex-start" }}>
+                      <div style={{ width: 32, height: 32, borderRadius: "50%", background: "hsl(var(--p))", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: "0.85rem", flexShrink: 0 }}>1</div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontWeight: 600, fontSize: "0.9rem", marginBottom: "0.15rem", display: "flex", alignItems: "center", flexWrap: "wrap" }}>
+                          Abra o {methodDetails.name} no seu telefone
+                          <button 
+                            type="button"
+                            onClick={() => handleCopy(methodDetails.ussd, "ussd")}
+                            className={`copy-btn ${copiedField === "ussd" ? "copied" : ""}`}
+                            title="Copiar código USSD"
+                          >
+                            {copiedField === "ussd" ? <Check size={14} /> : <Copy size={14} />}
+                          </button>
+                          {copiedField === "ussd" && <span style={{ fontSize: "0.75rem", color: "hsl(145 60% 50%)", marginLeft: "0.5rem" }}>Copiado!</span>}
+                        </div>
+                        <div style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem" }}>
+                          Marque <strong>{methodDetails.ussd}</strong> ou abra a aplicação {methodDetails.app}
+                        </div>
+                        <div className="mobile-only" style={{ marginTop: "0.5rem" }}>
+                          <a 
+                            href={`tel:${encodeURIComponent(methodDetails.ussd)}`}
+                            className="btn btn-ghost"
+                            style={{
+                              padding: "0.35rem 0.75rem",
+                              fontSize: "0.72rem",
+                              borderRadius: "999px",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "0.25rem",
+                              textDecoration: "none",
+                              fontWeight: 600,
+                            }}
+                          >
+                            <Smartphone size={12} /> Discar {methodDetails.ussd}
+                          </a>
                         </div>
                       </div>
-                    ))}
+                    </div>
+
+                    {/* Step 2 */}
+                    <div style={{ display: "flex", gap: "1rem", alignItems: "flex-start" }}>
+                      <div style={{ width: 32, height: 32, borderRadius: "50%", background: "hsl(var(--p))", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: "0.85rem", flexShrink: 0 }}>2</div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontWeight: 600, fontSize: "0.9rem", marginBottom: "0.15rem", display: "flex", alignItems: "center", flexWrap: "wrap" }}>
+                          Envie <strong style={{ color: "hsl(var(--p))", marginLeft: "0.25rem" }}>{displayPrice}</strong> para o número
+                          <button 
+                            type="button"
+                            onClick={() => handleCopy(cleanAmount, "amount")}
+                            className={`copy-btn ${copiedField === "amount" ? "copied" : ""}`}
+                            title="Copiar valor"
+                          >
+                            {copiedField === "amount" ? <Check size={14} /> : <Copy size={14} />}
+                          </button>
+                          {copiedField === "amount" && <span style={{ fontSize: "0.75rem", color: "hsl(145 60% 50%)", marginLeft: "0.5rem" }}>Valor copiado!</span>}
+                        </div>
+                        <div style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem", display: "flex", flexDirection: "column", gap: "0.35rem", marginTop: "0.25rem" }}>
+                          <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap" }}>
+                            <span>Número: <strong>{methodNumber}</strong></span>
+                            <button 
+                              type="button"
+                              onClick={() => handleCopy(methodNumber, "phone")}
+                              className={`copy-btn ${copiedField === "phone" ? "copied" : ""}`}
+                              title="Copiar número"
+                            >
+                              {copiedField === "phone" ? <Check size={14} /> : <Copy size={14} />}
+                            </button>
+                            {copiedField === "phone" && <span style={{ fontSize: "0.7rem", color: "hsl(145 60% 50%)", marginLeft: "0.5rem" }}>Copiado!</span>}
+                          </div>
+                          <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap" }}>
+                            <span>Nome: <strong>{config?.mpesa_name || "Vitana RSVP"}</strong></span>
+                            <button 
+                              type="button"
+                              onClick={() => handleCopy(config?.mpesa_name || "Vitana RSVP", "name")}
+                              className={`copy-btn ${copiedField === "name" ? "copied" : ""}`}
+                              title="Copiar nome do destinatário"
+                            >
+                              {copiedField === "name" ? <Check size={14} /> : <Copy size={14} />}
+                            </button>
+                            {copiedField === "name" && <span style={{ fontSize: "0.7rem", color: "hsl(145 60% 50%)", marginLeft: "0.5rem" }}>Copiado!</span>}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Step 3 */}
+                    <div style={{ display: "flex", gap: "1rem", alignItems: "flex-start" }}>
+                      <div style={{ width: 32, height: 32, borderRadius: "50%", background: "hsl(var(--p))", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: "0.85rem", flexShrink: 0 }}>3</div>
+                      <div>
+                        <div style={{ fontWeight: 600, fontSize: "0.9rem", marginBottom: "0.15rem" }}>Guarde a referência de transação</div>
+                        <div style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem" }}>Vai precisar dela no próximo passo</div>
+                      </div>
+                    </div>
                   </div>
                 );
               })() : (
@@ -367,6 +535,17 @@ export default function UpgradePage() {
                     onChange={e => setTransactionRef(e.target.value.toUpperCase())}
                     required
                   />
+                  <div style={{ marginTop: "0.25rem", color: "hsl(var(--fg2))", fontSize: "0.78rem", lineHeight: 1.4 }}>
+                    {selectedMethod === "mpesa" && (
+                      <span>💡 <strong>Dica M-Pesa:</strong> A referência tem 10 caracteres alfanuméricos e encontra-se no início do SMS de confirmação (ex: <em>8G4B2D9F8A</em>).</span>
+                    )}
+                    {selectedMethod === "emola" && (
+                      <span>💡 <strong>Dica e-Mola:</strong> A referência segue após 'Id. Transação' no SMS de confirmação (ex: <em>EM8B4C92A</em>).</span>
+                    )}
+                    {selectedMethod === "mkesh" && (
+                      <span>💡 <strong>Dica mKesh:</strong> A referência de transação encontra-se no SMS de confirmação (ex: <em>MK987654</em>).</span>
+                    )}
+                  </div>
                 </div>
 
                 {submitError && (

@@ -123,6 +123,33 @@ export default function InvitationDetail() {
     prevScoreRef.current = s;
   }, [inv, guests]);
 
+  useEffect(() => {
+    if (!inv || inv.isPaid || !inv.payment || inv.payment.status !== "PENDING") return;
+
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/payments?invitationId=${id}`);
+        if (res.ok) {
+          const paymentData = await res.json();
+          if (paymentData && paymentData.status !== "PENDING") {
+            const updatedInv = await getInvitation(id as string);
+            if (updatedInv) {
+              setInv(updatedInv);
+              if (updatedInv.isPaid) {
+                setShowConfetti(true);
+                setTimeout(() => setShowConfetti(false), 7000);
+              }
+            }
+          }
+        }
+      } catch (error) {
+        console.error("Error polling payment status in dashboard:", error);
+      }
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [inv, id]);
+
   if (loading || !inv) return (
     <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <Loader2 className="spin" size={32} style={{ color: "hsl(var(--p))" }} />
