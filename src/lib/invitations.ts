@@ -60,6 +60,7 @@ export interface Invitation {
   requireMessageModeration?: boolean;
   specialEffect?: 'petals' | 'confetti' | 'hearts' | 'stars' | 'bubbles' | 'none';
   showSplash?: boolean;
+  splashStyle?: 'envelope' | 'clean' | 'hero' | 'gatefold';
   showParents?: boolean;
 
   // Parents and Customizable Texts
@@ -181,6 +182,8 @@ export const DEMO_INVITATION: Invitation = {
   registryItems: [],
   registryAccounts: [],
   specialEffect: 'petals',
+  showSplash: true,
+  splashStyle: 'envelope',
   coupleTitle: 'Dois Caminhos, Um Destino',
   coupleSubtitle: 'Onde o amor se une para sempre'
 };
@@ -263,6 +266,7 @@ export async function createInvitation(data: Partial<Invitation>): Promise<Invit
     musicUrl: 'https://vitanatoo.r2.cloudflarestorage.com/soft-wedding-piano.mp3',
     splashImage: 'https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=2070',
     showSplash: true,
+    splashStyle: 'envelope',
     showSeating: false,
     coupleTitle: 'Dois Caminhos, Um Destino',
     coupleSubtitle: 'Onde o amor se une para sempre',

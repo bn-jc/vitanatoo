@@ -70,6 +70,7 @@ model Invitation {
   programAlignment String @default("center")
   specialEffect   String  @default("none")
   showSplash      Boolean @default(true)
+  splashStyle     String  @default("envelope")
   showParents     Boolean @default(true)
   requireMessageModeration Boolean @default(false)
 

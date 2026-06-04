@@ -1498,6 +1498,60 @@ export default function SettingsPage() {
                 </div>
               </div>
 
+              {/* Entrance Screen (Splash) */}
+              <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.5rem" }}>
+                  <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+                    <div className="stat-card" style={{ padding: "0.75rem", borderRadius: "0.75rem" }}><Heart size={20} className="grad" /></div>
+                    <div>
+                      <h4 style={{ fontWeight: 700 }}>Ecrã de Boas-vindas (Splash)</h4>
+                      <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>Mostra uma bela introdução interativa antes de abrir o convite.</p>
+                    </div>
+                  </div>
+                  <Toggle enabled={inv.showSplash !== false} onToggle={v => updateInv({ showSplash: v })} />
+                </div>
+                {inv.showSplash !== false && (
+                  <div style={{ display: "grid", gap: "1.25rem", borderTop: "1px solid hsl(var(--border))", paddingTop: "1.5rem" }}>
+                    <div className="field">
+                      <label className="label">Estilo da Entrada</label>
+                      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                        {[
+                          { id: 'envelope', label: 'Envelope Animado ✉️' },
+                          { id: 'clean', label: 'Entrada Limpa ✨' },
+                          { id: 'hero', label: 'Capa de Foto 📸' },
+                          { id: 'gatefold', label: 'Portas Deslizantes 🚪' }
+                        ].map(e => {
+                          const isSelected = (inv.splashStyle || 'envelope') === e.id;
+                          return (
+                            <button 
+                              key={e.id}
+                              className={`btn ${isSelected ? "btn-primary" : "btn-ghost"}`}
+                              style={{ 
+                                flex: 1, 
+                                minWidth: "150px", 
+                                padding: "0.8rem", 
+                                fontSize: "0.85rem", 
+                                color: isSelected ? "white" : undefined,
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: "0.35rem"
+                              }}
+                              onClick={() => updateInv({ splashStyle: e.id as any })}
+                            >
+                              {e.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
+                        Escolha se prefere a animação de envelope de cera ou uma entrada limpa e minimalista com tipografia elegante.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {/* Effects & Animations */}
               <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
                 <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "0.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
