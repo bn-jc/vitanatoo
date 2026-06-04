@@ -465,6 +465,35 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
       `}</style>
       {(inv.specialEffect || tmpl.styles.specialEffect) && (inv.specialEffect !== 'none') && <SpecialEffects type={inv.specialEffect || tmpl.styles.specialEffect || 'none'} color={c.primary} />}
       
+      {/* Test Mode Floating Banner */}
+      {isTestGuest && isOpened && (
+        <div style={{
+          position: "fixed",
+          top: "1.5rem",
+          left: "50%",
+          transform: "translateX(-50%)",
+          background: "rgba(10, 10, 10, 0.85)",
+          backdropFilter: "blur(12px)",
+          WebkitBackdropFilter: "blur(12px)",
+          border: `1.5px solid ${c.primary}40`,
+          color: "#ffffff",
+          padding: "0.5rem 1.25rem",
+          borderRadius: "999px",
+          fontSize: "0.75rem",
+          fontWeight: 700,
+          zIndex: 99999,
+          boxShadow: "0 10px 30px rgba(0,0,0,0.3)",
+          display: "flex",
+          alignItems: "center",
+          gap: "0.6rem",
+          whiteSpace: "nowrap",
+          animation: "fade-in 0.5s ease-out"
+        }}>
+          <span style={{ display: "inline-flex", width: 6, height: 6, borderRadius: "50%", background: c.primary, boxShadow: `0 0 10px ${c.primary}` }} />
+          <span>Modo de Teste: A simular como <strong style={{ color: c.primary }}>{guest?.name}</strong></span>
+        </div>
+      )}
+
       {/* Navigation Bar */}
       {!shouldBlock && isOpened && (
         <nav className="nav-slide-up invite-nav" style={{ animationDelay: "1s" }}>
