@@ -20,6 +20,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
   const [claimingItem, setClaimingItem] = useState<RegistryItem | null>(null);
   const [guestName, setGuestName] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showClaimCelebration, setShowClaimCelebration] = useState(false);
 
   useEffect(() => {
     setLocalItems(inv.registryItems || []);
@@ -41,6 +42,8 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
       success("Presente reservado com sucesso! Obrigado!");
       setClaimingItem(null);
       setGuestName("");
+      setShowClaimCelebration(true);
+      setTimeout(() => setShowClaimCelebration(false), 5000);
     } else {
       error("Erro ao reservar o presente. Por favor tente novamente.");
     }
@@ -51,6 +54,55 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
       {title && title.trim() !== "" && (
         <SectionTitle title={title} colors={c} fonts={fonts} />
       )}
+
+      {/* Progress Tracker (Gamification) */}
+      {localItems.length > 0 && (
+        <div style={{
+          background: "linear-gradient(135deg, hsl(var(--card)/0.85), hsl(var(--bg2)/0.85))",
+          backdropFilter: "blur(24px)",
+          WebkitBackdropFilter: "blur(24px)",
+          border: `1.5px solid ${c.primary}15`,
+          borderRadius: "2rem",
+          padding: "2rem",
+          textAlign: "center",
+          boxShadow: "0 10px 30px rgba(0, 0, 0, 0.02)",
+          maxWidth: "500px",
+          margin: "0 auto 3rem"
+        }}>
+          <span style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", color: c.primary, letterSpacing: "0.1em", display: "block", marginBottom: "0.25rem" }}>
+            Construindo o Nosso Lar 🏡
+          </span>
+          <h4 style={{ fontFamily: "var(--serif)", fontSize: "1.2rem", fontWeight: 700, margin: "0 0 1rem", color: c.text }}>
+            {localItems.filter(item => item.claimed).length} de {localItems.length} Presentes Oferecidos
+          </h4>
+          
+          {/* Progress Bar */}
+          {(() => {
+            const claimedCount = localItems.filter(item => item.claimed).length;
+            const rate = localItems.length > 0 ? Math.round((claimedCount / localItems.length) * 100) : 0;
+            
+            const getCelebrationMessage = (rate: number) => {
+              if (rate === 0) return "Ajude-nos a equipar o nosso novo ninho! Escolha um item abaixo. 🏠";
+              if (rate < 30) return "Os primeiros presentes estão reservados! A nossa casinha agradece. 🍳";
+              if (rate < 60) return "Quase metade dos itens reservados! Que generosidade maravilhosa! 🛋️";
+              if (rate < 90) return "Mais de 70% dos presentes garantidos! O nosso novo lar está a ganhar vida! 📺";
+              return "Tudo pronto para o nosso novo começo! Muito obrigado pelo vosso amor e carinho! 🏡✨";
+            };
+
+            return (
+              <>
+                <div style={{ width: "100%", height: "10px", background: `${c.primary}15`, borderRadius: "999px", overflow: "hidden", position: "relative", marginBottom: "0.75rem" }}>
+                  <div style={{ width: `${rate}%`, height: "100%", background: c.primary, borderRadius: "999px", transition: "width 1s cubic-bezier(0.4, 0, 0.2, 1)" }} />
+                </div>
+                <p style={{ color: c.muted, fontSize: "0.85rem", margin: 0, lineHeight: 1.4 }}>
+                  {getCelebrationMessage(rate)}
+                </p>
+              </>
+            );
+          })()}
+        </div>
+      )}
+
       <div style={{ display: "flex", flexDirection: "column", gap: "3rem" }}>
         
         {/* Accounts */}
@@ -226,6 +278,53 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Claim Celebration Effect (Confetti) */}
+      {showClaimCelebration && (
+        <div style={{
+          position: "fixed",
+          inset: 0,
+          pointerEvents: "none",
+          zIndex: 99999,
+          overflow: "hidden"
+        }}>
+          {Array.from({ length: 30 }).map((_, i) => {
+            const size = Math.random() * 20 + 15;
+            const left = Math.random() * 100;
+            const delay = Math.random() * 1.5;
+            const duration = Math.random() * 2.5 + 2;
+            const colorsList = ["#fbbf24", "#f43f5e", "#ec4899", "#3b82f6", "#10b981", "#8b5cf6"];
+            const color = colorsList[Math.floor(Math.random() * colorsList.length)];
+            const type = Math.random() > 0.5 ? "❤" : "🎉";
+            
+            return (
+              <div 
+                key={i} 
+                style={{
+                  position: "absolute",
+                  left: `${left}%`,
+                  top: "-50px",
+                  fontSize: `${size}px`,
+                  color: color,
+                  opacity: 0.8,
+                  animationDelay: `${delay}s`,
+                  animation: `registry-confetti-fall ${duration}s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards`
+                }}
+              >
+                {type}
+              </div>
+            );
+          })}
+          <style>{`
+            @keyframes registry-confetti-fall {
+              0% { transform: translateY(-50px) rotate(0deg) scale(0.5); opacity: 0; }
+              10% { opacity: 1; }
+              90% { opacity: 1; }
+              100% { transform: translateY(110vh) rotate(360deg) scale(1.2); opacity: 0; }
+            }
+          `}</style>
         </div>
       )}
     </section>
