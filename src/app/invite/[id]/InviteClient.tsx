@@ -1451,8 +1451,8 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
 
       {/* Main Content */}
       <div className="anim-up" style={{ display: isOpened ? "block" : "none", opacity: isOpened ? 1 : 0, transition: "opacity 0.5s" }}>
-        {/* Back button - Only show for owners (no guestId) */}
-        {!guestId && (
+        {/* Back button - Only show for the invite owner */}
+        {isOwner && (
           <div style={{ position: "fixed", top: "1.5rem", left: "1.5rem", zIndex: 50 }}>
             <Link href={`/dashboard/${id}`} style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", padding: "0.6rem 1.2rem", borderRadius: "999px", background: "rgba(0,0,0,0.3)", backdropFilter: "blur(10px)", border: `1px solid ${c.primary}40`, color: c.text, textDecoration: "none", fontSize: "0.9rem", fontWeight: 600, touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
               <ArrowLeft size={15} /> Início
