@@ -99,7 +99,7 @@ export interface RegistryItem {
 
 export interface RegistryAccount {
   id: string;
-  type: 'MPESA' | 'EMOLA' | 'IBAN' | 'OTHER';
+  type: 'MPESA' | 'EMOLA' | 'MKESH' | 'IBAN' | 'OTHER';
   bankName?: string;
   accountHolder: string;
   accountNumber: string;

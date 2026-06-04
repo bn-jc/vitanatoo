@@ -1228,6 +1228,7 @@ export default function SettingsPage() {
                               }}>
                                 <option value="MPESA">M-Pesa</option>
                                 <option value="EMOLA">e-Mola</option>
+                                <option value="MKESH">M-Kesh</option>
                                 <option value="IBAN">Banco (Transferência)</option>
                                 <option value="OTHER">Outro</option>
                               </select>

@@ -13,6 +13,12 @@ interface RegistryProps {
   predefinedGuestName?: string;
 }
 
+const typeLabels: Record<string, string> = {
+  MPESA: 'M-Pesa',
+  EMOLA: 'e-Mola',
+  MKESH: 'M-Kesh'
+};
+
 export default function Registry({ inv, colors, fonts, title = "Lista de Presentes", predefinedGuestName }: RegistryProps) {
   const c = colors;
   const { success, error } = useToast();
@@ -138,7 +144,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
               {inv.registryAccounts.map(acc => (
                 <div key={acc.id} style={{ background: c.card, padding: "2rem", borderRadius: "2rem", border: `1px solid ${c.primary}15`, position: "relative" }}>
                   <div style={{ color: c.primary, fontWeight: 800, fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: "1rem" }}>
-                    {acc.type === 'IBAN' ? (acc.bankName || "Transferência Bancária") : acc.type}
+                    {acc.type === 'IBAN' ? (acc.bankName || "Transferência Bancária") : (typeLabels[acc.type] || acc.type)}
                   </div>
                   <div style={{ fontSize: "1.2rem", fontWeight: 700, marginBottom: "0.5rem" }}>{acc.accountNumber}</div>
                   <div style={{ color: c.muted, fontSize: "0.9rem" }}>{acc.accountHolder}</div>
