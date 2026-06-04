@@ -16,6 +16,7 @@ export function RecycleBinTab() {
   const [items, setItems] = useState<DeletedItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [cleaningOrphans, setCleaningOrphans] = useState(false);
 
   const fetchItems = async () => {
     setLoading(true);
@@ -81,18 +82,75 @@ export function RecycleBinTab() {
     }
   };
 
+  const handlePurgeAllFiles = async () => {
+    const fileItems = items.filter(item => item.type === "FILE");
+    if (fileItems.length === 0) return;
+    
+    if (!confirm(`Tem a certeza que deseja eliminar permanentemente todos os ${fileItems.length} ficheiros órfãos do Cloudflare R2? Esta ação é irreversível e os ficheiros serão excluídos do storage!`)) {
+      return;
+    }
+    
+    setCleaningOrphans(true);
+    try {
+      const res = await fetch("/api/admin/recycle-bin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "purge_all_files" })
+      });
+      if (res.ok) {
+        alert("Todos os ficheiros órfãos R2 foram eliminados permanentemente!");
+        fetchItems();
+      } else {
+        const err = await res.json();
+        alert(err.error || "Erro ao eliminar ficheiros órfãos");
+      }
+    } catch (e) {
+      alert("Erro ao conectar ao servidor");
+    } finally {
+      setCleaningOrphans(false);
+    }
+  };
+
   return (
     <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "2rem", marginTop: "2rem" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem", flexWrap: "wrap", gap: "1rem" }}>
         <div>
           <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.4rem", fontWeight: 700 }}>♻️ Lixeira do Sistema</h2>
           <p style={{ color: "hsl(var(--fg2))", fontSize: "0.875rem", marginTop: "0.25rem" }}>
             Administre os itens eliminados globalmente pela plataforma.
           </p>
         </div>
-        <button className="btn btn-ghost" style={{ fontSize: "0.85rem", padding: "0.5rem 1rem", border: "1px solid hsl(var(--border))" }} onClick={fetchItems}>
-          Actualizar
-        </button>
+        <div style={{ display: "flex", gap: "0.5rem" }}>
+          {(() => {
+            const r2OrphansCount = items.filter(item => item.type === "FILE").length;
+            if (r2OrphansCount > 0) {
+              return (
+                <button 
+                  className="btn" 
+                  style={{ 
+                    fontSize: "0.85rem", 
+                    padding: "0.5rem 1rem", 
+                    background: "hsl(var(--error)/10)", 
+                    color: "hsl(var(--error))", 
+                    border: "1px solid hsl(var(--error)/20)",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.35rem"
+                  }} 
+                  onClick={handlePurgeAllFiles}
+                  disabled={cleaningOrphans}
+                >
+                  {cleaningOrphans ? <Loader2 className="spin" size={14} /> : <Trash2 size={14} />}
+                  Eliminar {r2OrphansCount} Órfãos R2
+                </button>
+              );
+            }
+            return null;
+          })()}
+          <button className="btn btn-ghost" style={{ fontSize: "0.85rem", padding: "0.5rem 1rem", border: "1px solid hsl(var(--border))" }} onClick={fetchItems}>
+            Actualizar
+          </button>
+        </div>
       </div>
 
       {error && (

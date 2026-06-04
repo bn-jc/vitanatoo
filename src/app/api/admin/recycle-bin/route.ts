@@ -27,6 +27,16 @@ export async function POST(req: Request) {
 
   try {
     const { id, action } = await req.json();
+    if (action === "purge_all_files") {
+      const fileItems = await prisma.deletedItem.findMany({
+        where: { type: "FILE" }
+      });
+      for (const item of fileItems) {
+        await purgeItem(item.id);
+      }
+      return NextResponse.json({ success: true, count: fileItems.length });
+    }
+
     if (!id || !action) {
       return NextResponse.json({ error: "Parâmetros em falta" }, { status: 400 });
     }
