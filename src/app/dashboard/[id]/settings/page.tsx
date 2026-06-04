@@ -77,13 +77,13 @@ export default function SettingsPage() {
       if (!id) return;
       const data = await getInvitation(id as string);
       if (!data || data.userId !== user.id) { router.push("/dashboard"); return; }
-      
+
       // Ensure arrays exist
       if (!data.galleryImages) data.galleryImages = [];
       if (!data.programItems) data.programItems = [];
       if (!data.registryItems) data.registryItems = [];
       if (!data.registryAccounts) data.registryAccounts = [];
-      
+
       // Sensible text defaults
       if (!data.splashIntro) data.splashIntro = "Convite de Casamento";
       if (!data.splashButton) data.splashButton = "Abrir Convite";
@@ -99,7 +99,7 @@ export default function SettingsPage() {
       if (!data.registryTitle) data.registryTitle = "Lista de Presentes";
       if (!data.coupleTitle) data.coupleTitle = "Dois Caminhos, Um Destino";
       if (!data.coupleSubtitle) data.coupleSubtitle = "Onde o amor se une para sempre";
-      
+
       setInv(data);
       const msgs = await getMessages(id as string);
       setMessages(msgs);
@@ -129,7 +129,7 @@ export default function SettingsPage() {
     const maxAdvance = new Date(today);
     maxAdvance.setDate(maxAdvance.getDate() + 60);
     maxAdvance.setHours(23, 59, 59, 999);
-    
+
     const eventDate = new Date(dateStr);
     if (eventDate < today) {
       return "A data do evento não pode ser no passado.";
@@ -158,13 +158,13 @@ export default function SettingsPage() {
       alert("Não é permitido editar o convite quando faltam menos de 60 dias para o evento.");
       return;
     }
-    
+
     const dErr = inv.eventDate ? validateDate(inv.eventDate) : null;
     if (dErr) {
       alert(`Erro na data do casamento: ${dErr}`);
       return;
     }
-    
+
     const bnErr = validateName(inv.brideName || "", true);
     const gnErr = validateName(inv.groomName || "", true);
     if (bnErr || gnErr) {
@@ -176,7 +176,7 @@ export default function SettingsPage() {
     const bfErr = inv.brideFather ? validateName(inv.brideFather) : null;
     const gmErr = inv.groomMother ? validateName(inv.groomMother) : null;
     const gfErr = inv.groomFather ? validateName(inv.groomFather) : null;
-    
+
     if (bmErr || bfErr || gmErr || gfErr) {
       alert("Erro nos nomes dos pais dos noivos. Todos os nomes preenchidos devem ter pelo menos 2 caracteres.");
       return;
@@ -187,8 +187,8 @@ export default function SettingsPage() {
       await saveInvitation(inv);
       success("Alterações guardadas com sucesso!");
       setSaveMsg(true);
-      setTimeout(() => { 
-        setLoading(false); 
+      setTimeout(() => {
+        setLoading(false);
         setSaveMsg(false);
       }, 2000);
     } catch (err: any) {
@@ -205,7 +205,7 @@ export default function SettingsPage() {
 
         const xhr = new XMLHttpRequest();
         xhr.open("POST", "/api/upload", true);
-        
+
         xhr.upload.onprogress = (event) => {
           if (event.lengthComputable) {
             const percentComplete = Math.round((event.loaded / event.total) * 100);
@@ -281,12 +281,12 @@ export default function SettingsPage() {
           success("Upload concluído!");
         }
       }
-    } catch (err: any) { 
-      error(err.message || "Erro ao carregar mídia"); 
+    } catch (err: any) {
+      error(err.message || "Erro ao carregar mídia");
     }
-    finally { 
-      setUploading(null); 
-      setUploadProgress(null); 
+    finally {
+      setUploading(null);
+      setUploadProgress(null);
       setUploadFileIndex(0);
       setUploadTotalFiles(0);
     }
@@ -388,7 +388,8 @@ export default function SettingsPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
-      <style dangerouslySetInnerHTML={{ __html: `
+      <style dangerouslySetInnerHTML={{
+        __html: `
         .upload-zone:hover .upload-overlay {
           opacity: 1 !important;
         }
@@ -508,7 +509,7 @@ export default function SettingsPage() {
         </div>
 
         <div style={{ display: "grid", gap: "2rem" }}>
-          
+
           {/* TAB: GERAL */}
           {activeTab === "Geral" && (
             <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
@@ -545,7 +546,7 @@ export default function SettingsPage() {
                     </Link>
                   </div>
                 </div>
-                 <div className="field">
+                <div className="field">
                   <label className="label">Data do Casamento</label>
                   <input type="date" className="input" value={inv.eventDate?.split('T')[0] || ""} onChange={e => updateInv({ eventDate: e.target.value })} />
                   {dateError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {dateError}</div>}
@@ -590,9 +591,9 @@ export default function SettingsPage() {
             <>
               <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
                 <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem" }}>
-                Informações Gerais
-              </h3>
-              <div className="stat-grid settings-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
+                  Informações Gerais
+                </h3>
+                <div className="stat-grid settings-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
                   {(["brideImage", "groomImage"] as const).map(f => (
                     <div key={f} className="field">
                       <label className="label">{f === "brideImage" ? "Foto da Noiva" : "Foto do Noivo"}</label>
@@ -659,8 +660,8 @@ export default function SettingsPage() {
                         { id: 'polaroid', label: 'Polaroid' },
                         { id: 'heart', label: 'Coração' }
                       ].map(s => (
-                        <button 
-                          key={s.id} 
+                        <button
+                          key={s.id}
                           onClick={() => updateInv({ photoShape: s.id as any })}
                           className={`btn ${inv.photoShape === s.id ? "btn-primary" : "btn-ghost"}`}
                           style={{ padding: "0.5rem 1.25rem", fontSize: "0.85rem", color: inv.photoShape === s.id ? "white" : undefined }}
@@ -733,7 +734,7 @@ export default function SettingsPage() {
 
               <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
                 <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem" }}>Música de Fundo</h3>
-                
+
                 <div style={{ display: "flex", flexDirection: "column", gap: "1rem", maxWidth: 500 }}>
                   <div style={{ position: "relative", display: "flex", alignItems: "center", gap: "1rem", padding: "1rem", borderRadius: "1rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))" }}>
                     <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "0.75rem", background: "hsl(var(--bg))", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
@@ -778,16 +779,16 @@ export default function SettingsPage() {
 
                   {/* Toggle button for users who prefer no music */}
                   {inv.musicUrl !== "none" ? (
-                    <button 
+                    <button
                       onClick={() => updateInv({ musicUrl: "none" })}
-                      style={{ 
-                        display: "flex", 
-                        alignItems: "center", 
-                        gap: "0.5rem", 
-                        background: "none", 
-                        border: "none", 
-                        color: "hsl(var(--fg2))", 
-                        fontSize: "0.85rem", 
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "0.5rem",
+                        background: "none",
+                        border: "none",
+                        color: "hsl(var(--fg2))",
+                        fontSize: "0.85rem",
                         cursor: "pointer",
                         fontWeight: 600,
                         padding: "0.25rem 0.5rem",
@@ -798,16 +799,16 @@ export default function SettingsPage() {
                       Prefiro não ter música no meu convite
                     </button>
                   ) : (
-                    <button 
+                    <button
                       onClick={() => updateInv({ musicUrl: "" })}
-                      style={{ 
-                        display: "flex", 
-                        alignItems: "center", 
-                        gap: "0.5rem", 
-                        background: "none", 
-                        border: "none", 
-                        color: "hsl(var(--p))", 
-                        fontSize: "0.85rem", 
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "0.5rem",
+                        background: "none",
+                        border: "none",
+                        color: "hsl(var(--p))",
+                        fontSize: "0.85rem",
                         cursor: "pointer",
                         fontWeight: 700,
                         padding: "0.25rem 0.5rem",
@@ -861,7 +862,7 @@ export default function SettingsPage() {
           {/* TAB: SEÇÕES */}
           {activeTab === "Seções" && (
             <div style={{ display: "grid", gap: "1.5rem" }}>
-              
+
               {/* Countdown */}
               <SectionToggle
                 icon={<Clock size={20} />}
@@ -898,7 +899,7 @@ export default function SettingsPage() {
                       { id: 'masonry', label: 'Mosaico' },
                       { id: 'stacked', label: 'Polaroid' }
                     ].map(l => (
-                      <button 
+                      <button
                         key={l.id}
                         className={`btn ${(inv.galleryLayout || 'grid') === l.id ? "btn-primary" : "btn-ghost"}`}
                         style={{ flex: 1, padding: "0.5rem", fontSize: "0.8rem", color: (inv.galleryLayout || 'grid') === l.id ? "white" : undefined }}
@@ -1054,7 +1055,7 @@ export default function SettingsPage() {
                           { id: 'center', label: 'Centro' },
                           { id: 'right', label: 'Direita' }
                         ].map(a => (
-                          <button 
+                          <button
                             key={a.id}
                             className={`btn ${(inv.programAlignment || 'center') === a.id ? "btn-primary" : "btn-ghost"}`}
                             style={{ flex: 1, padding: "0.5rem", fontSize: "0.8rem", color: (inv.programAlignment || 'center') === a.id ? "white" : undefined }}
@@ -1155,7 +1156,7 @@ export default function SettingsPage() {
                             <rect x="42" y="68" width="16" height="22" fill="none" stroke="hsl(var(--border))" strokeWidth="3" />
                             <rect x="30" y="42" width="12" height="12" fill="none" stroke="hsl(var(--border))" strokeWidth="3" />
                             <rect x="58" y="42" width="12" height="12" fill="none" stroke="hsl(var(--border))" strokeWidth="3" />
-                            
+
                             {/* Filling area using clipPath */}
                             <g clipPath="url(#house-clip)">
                               <rect
@@ -1236,7 +1237,7 @@ export default function SettingsPage() {
                                 <option value="MPESA">M-Pesa</option>
                                 <option value="EMOLA">e-Mola</option>
                                 <option value="MKESH">M-Kesh</option>
-                                <option value="IBAN">Banco (Transferência)</option>
+                                <option value="IBAN">Banco</option>
                                 <option value="OTHER">Outro</option>
                               </select>
                             </div>
@@ -1244,9 +1245,9 @@ export default function SettingsPage() {
                               <div className="field">
                                 <label className="label">Banco</label>
                                 <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                                  <select 
-                                    className="input input-plain" 
-                                    value={selectValue} 
+                                  <select
+                                    className="input input-plain"
+                                    value={selectValue}
                                     onChange={e => {
                                       const val = e.target.value;
                                       const next = [...inv.registryAccounts];
@@ -1267,16 +1268,16 @@ export default function SettingsPage() {
                                     <option value="OUTRO">Outro (especificar)</option>
                                   </select>
                                   {isCustom && (
-                                    <input 
-                                      type="text" 
-                                      className="input input-plain" 
-                                      placeholder="Nome do Banco" 
-                                      value={acc.bankName || ''} 
+                                    <input
+                                      type="text"
+                                      className="input input-plain"
+                                      placeholder="Nome do Banco"
+                                      value={acc.bankName || ''}
                                       onChange={e => {
                                         const next = [...inv.registryAccounts];
                                         next[i].bankName = e.target.value;
                                         updateInv({ registryAccounts: next });
-                                      }} 
+                                      }}
                                     />
                                   )}
                                 </div>
@@ -1337,14 +1338,14 @@ export default function SettingsPage() {
                               }} />
                             </div>
                             {item.claimed && (
-                              <div style={{ 
-                                background: "hsl(145 60% 50% / 0.08)", 
-                                border: "1px solid hsl(145 60% 50% / 0.15)", 
-                                borderRadius: "1rem", 
-                                padding: "1rem", 
-                                display: "flex", 
-                                flexDirection: "column", 
-                                gap: "0.5rem" 
+                              <div style={{
+                                background: "hsl(145 60% 50% / 0.08)",
+                                border: "1px solid hsl(145 60% 50% / 0.15)",
+                                borderRadius: "1rem",
+                                padding: "1rem",
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: "0.5rem"
                               }}>
                                 <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "hsl(145 60% 40%)", fontWeight: 700, fontSize: "0.85rem" }}>
                                   <Check size={16} /> Reservado
@@ -1352,20 +1353,20 @@ export default function SettingsPage() {
                                 <div style={{ fontSize: "0.8rem", color: "hsl(var(--fg))" }}>
                                   Por: <strong>{item.claimedBy || "Convidado Anónimo"}</strong>
                                 </div>
-                                <button 
-                                  type="button" 
-                                  onClick={() => handleUnclaimItem(i)} 
-                                  style={{ 
-                                    marginTop: "0.25rem", 
-                                    padding: "0.4rem 0.8rem", 
-                                    borderRadius: "0.5rem", 
-                                    background: "hsl(var(--bg))", 
-                                    border: "1px solid hsl(var(--border))", 
-                                    color: "hsl(var(--fg2))", 
-                                    fontSize: "0.75rem", 
-                                    fontWeight: 600, 
+                                <button
+                                  type="button"
+                                  onClick={() => handleUnclaimItem(i)}
+                                  style={{
+                                    marginTop: "0.25rem",
+                                    padding: "0.4rem 0.8rem",
+                                    borderRadius: "0.5rem",
+                                    background: "hsl(var(--bg))",
+                                    border: "1px solid hsl(var(--border))",
+                                    color: "hsl(var(--fg2))",
+                                    fontSize: "0.75rem",
+                                    fontWeight: 600,
                                     cursor: "pointer",
-                                    alignSelf: "flex-start" 
+                                    alignSelf: "flex-start"
                                   }}
                                 >
                                   Anular Reserva
@@ -1385,7 +1386,7 @@ export default function SettingsPage() {
           {/* TAB: TEXTOS */}
           {activeTab === "Textos" && (
             <div style={{ display: "grid", gap: "2rem" }}>
-              
+
               {/* Introduction & Splash */}
               <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
                 <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
@@ -1522,10 +1523,10 @@ export default function SettingsPage() {
                     <div key={c.key} className="field">
                       <label className="label">{c.label}</label>
                       <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
-                        <div 
-                          style={{ 
-                            width: "3rem", height: "3rem", borderRadius: "1rem", 
-                            background: inv.customColors?.[c.key as keyof typeof inv.customColors] || tmpl.colors[c.key as keyof typeof tmpl.colors] || "#ffffff", 
+                        <div
+                          style={{
+                            width: "3rem", height: "3rem", borderRadius: "1rem",
+                            background: inv.customColors?.[c.key as keyof typeof inv.customColors] || tmpl.colors[c.key as keyof typeof tmpl.colors] || "#ffffff",
                             border: "1px solid hsl(var(--border))", cursor: "pointer",
                             boxShadow: "0 8px 20px rgba(0,0,0,0.1)",
                             position: "relative", flexShrink: 0,
@@ -1533,19 +1534,19 @@ export default function SettingsPage() {
                           }}
                           onClick={() => (document.getElementById(`color-${c.key}`) as HTMLInputElement).click()}
                         >
-                          <input 
+                          <input
                             id={`color-${c.key}`}
-                            type="color" 
-                            value={inv.customColors?.[c.key as keyof typeof inv.customColors] || tmpl.colors[c.key as keyof typeof tmpl.colors] || "#ffffff"} 
+                            type="color"
+                            value={inv.customColors?.[c.key as keyof typeof inv.customColors] || tmpl.colors[c.key as keyof typeof tmpl.colors] || "#ffffff"}
                             onChange={e => updateInv({ customColors: { ...inv.customColors, [c.key]: e.target.value } })}
                             style={{ position: "absolute", opacity: 0, inset: 0, width: "100%", height: "100%", cursor: "pointer", scale: "2" }}
                           />
                         </div>
-                        <input 
-                          type="text" 
-                          className="input" 
+                        <input
+                          type="text"
+                          className="input"
                           style={{ paddingLeft: "1.25rem", flex: 1 }}
-                          value={inv.customColors?.[c.key as keyof typeof inv.customColors] || ""} 
+                          value={inv.customColors?.[c.key as keyof typeof inv.customColors] || ""}
                           onChange={e => updateInv({ customColors: { ...inv.customColors, [c.key]: e.target.value } })}
                           placeholder={tmpl.colors[c.key as keyof typeof tmpl.colors]}
                         />
@@ -1568,9 +1569,9 @@ export default function SettingsPage() {
                 <div className="settings-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
                   <div className="field">
                     <label className="label">Fonte de Título</label>
-                    <select 
-                      className="input input-plain" 
-                      value={inv.customFonts?.heading || ""} 
+                    <select
+                      className="input input-plain"
+                      value={inv.customFonts?.heading || ""}
                       onChange={e => updateInv({ customFonts: { ...inv.customFonts, heading: e.target.value } })}
                     >
                       <option value="">Padrão do Template ({tmpl.fonts.heading})</option>
@@ -1583,9 +1584,9 @@ export default function SettingsPage() {
                   </div>
                   <div className="field">
                     <label className="label">Fonte de Corpo</label>
-                    <select 
-                      className="input input-plain" 
-                      value={inv.customFonts?.body || ""} 
+                    <select
+                      className="input input-plain"
+                      value={inv.customFonts?.body || ""}
                       onChange={e => updateInv({ customFonts: { ...inv.customFonts, body: e.target.value } })}
                     >
                       <option value="">Padrão do Template ({tmpl.fonts.body})</option>
@@ -1616,8 +1617,8 @@ export default function SettingsPage() {
                         { id: 'polaroid', label: 'Polaroid' },
                         { id: 'heart', label: 'Coração' }
                       ].map(s => (
-                        <button 
-                          key={s.id} 
+                        <button
+                          key={s.id}
                           onClick={() => updateInv({ photoShape: s.id as any })}
                           className={`btn ${(inv.photoShape || tmpl.styles.photoShape) === s.id ? "btn-primary" : "btn-ghost"}`}
                           style={{ padding: "0.5rem 1.25rem", fontSize: "0.85rem", color: (inv.photoShape || tmpl.styles.photoShape) === s.id ? "white" : undefined }}
@@ -1634,7 +1635,7 @@ export default function SettingsPage() {
                         { id: 'centered', label: 'Centrado' },
                         { id: 'magazine', label: 'Revista' }
                       ].map(l => (
-                        <button 
+                        <button
                           key={l.id}
                           className={`btn ${(inv.layout || tmpl.styles.layout) === l.id ? "btn-primary" : "btn-ghost"}`}
                           style={{ flex: 1, padding: "0.6rem", fontSize: "0.85rem", color: (inv.layout || tmpl.styles.layout) === l.id ? "white" : undefined }}
@@ -1653,7 +1654,7 @@ export default function SettingsPage() {
                         { id: 'thin', label: 'Fina' },
                         { id: 'ornate', label: 'Ornada' }
                       ].map(b => (
-                        <button 
+                        <button
                           key={b.id}
                           className={`btn ${(inv.borderStyle || tmpl.styles.borderStyle) === b.id ? "btn-primary" : "btn-ghost"}`}
                           style={{ flex: 1, padding: "0.6rem", fontSize: "0.85rem", color: (inv.borderStyle || tmpl.styles.borderStyle) === b.id ? "white" : undefined }}
@@ -1692,14 +1693,14 @@ export default function SettingsPage() {
                         ].map(e => {
                           const isSelected = (inv.splashStyle || 'envelope') === e.id;
                           return (
-                            <button 
+                            <button
                               key={e.id}
                               className={`btn ${isSelected ? "btn-primary" : "btn-ghost"}`}
-                              style={{ 
-                                flex: 1, 
-                                minWidth: "150px", 
-                                padding: "0.8rem", 
-                                fontSize: "0.85rem", 
+                              style={{
+                                flex: 1,
+                                minWidth: "150px",
+                                padding: "0.8rem",
+                                fontSize: "0.85rem",
                                 color: isSelected ? "white" : undefined,
                                 display: "flex",
                                 alignItems: "center",
@@ -1729,14 +1730,14 @@ export default function SettingsPage() {
                         ].map(s => {
                           const isSelected = (inv.splashSound || 'default') === s.id;
                           return (
-                            <button 
+                            <button
                               key={s.id}
                               className={`btn ${isSelected ? "btn-primary" : "btn-ghost"}`}
-                              style={{ 
-                                flex: 1, 
-                                minWidth: "150px", 
-                                padding: "0.8rem", 
-                                fontSize: "0.85rem", 
+                              style={{
+                                flex: 1,
+                                minWidth: "150px",
+                                padding: "0.8rem",
+                                fontSize: "0.85rem",
                                 color: isSelected ? "white" : undefined,
                                 display: "flex",
                                 alignItems: "center",
@@ -1780,14 +1781,14 @@ export default function SettingsPage() {
                       ].map(e => {
                         const isSelected = (inv.specialEffect || tmpl.styles.specialEffect || 'none') === e.id;
                         return (
-                          <button 
+                          <button
                             key={e.id}
                             className={`btn ${isSelected ? "btn-primary" : "btn-ghost"}`}
-                            style={{ 
-                              flex: 1, 
-                              minWidth: "140px", 
-                              padding: "0.8rem", 
-                              fontSize: "0.85rem", 
+                            style={{
+                              flex: 1,
+                              minWidth: "140px",
+                              padding: "0.8rem",
+                              fontSize: "0.85rem",
                               color: isSelected ? "white" : undefined,
                               display: "flex",
                               alignItems: "center",

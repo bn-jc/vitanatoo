@@ -200,9 +200,20 @@ export default function GuestManagement() {
 
   const togglePublish = async () => {
     if (!inv) return;
-    const updated: Invitation = { ...inv, status: inv.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED" };
-    await saveInvitation(updated);
-    setInv(updated);
+    const isPublished = inv.status === "PUBLISHED";
+    setConfirmModal({
+      show: true,
+      title: isPublished ? "Alterar Status do Convite?" : "Publicar Convite?",
+      description: isPublished
+        ? "Tem a certeza que deseja alterar o status do convite para Rascunho (ocultar do público)?"
+        : "Tem a certeza que deseja publicar o convite e torná-lo visível para todos os convidados?",
+      onConfirm: async () => {
+        const updated: Invitation = { ...inv, status: isPublished ? "DRAFT" : "PUBLISHED" };
+        await saveInvitation(updated);
+        setInv(updated);
+        success(isPublished ? "Status alterado para rascunho!" : "Convite publicado com sucesso!");
+      }
+    });
   };
 
   useEffect(() => {
