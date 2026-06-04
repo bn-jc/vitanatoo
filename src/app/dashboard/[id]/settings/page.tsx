@@ -247,23 +247,13 @@ export default function SettingsPage() {
   };
 
   const uploadWithProgress = (file: File): Promise<any> => {
-    return new Promise(async (resolve, reject) => {
+    return new Promise((resolve, reject) => {
       try {
-        const params = new URLSearchParams({
-          filename: file.name,
-          contentType: file.type,
-          fileSize: file.size.toString()
-        });
-        const res = await fetch(`/api/upload?${params.toString()}`);
-        if (!res.ok) {
-          const errData = await res.json();
-          throw new Error(errData.error || "Failed to get upload authorization");
-        }
-        const { uploadUrl, fileUrl } = await res.json();
+        const formData = new FormData();
+        formData.append("file", file);
 
         const xhr = new XMLHttpRequest();
-        xhr.open("PUT", uploadUrl, true);
-        xhr.setRequestHeader("Content-Type", file.type);
+        xhr.open("POST", "/api/upload", true);
         
         xhr.upload.onprogress = (event) => {
           if (event.lengthComputable) {
@@ -274,14 +264,24 @@ export default function SettingsPage() {
 
         xhr.onload = () => {
           if (xhr.status >= 200 && xhr.status < 300) {
-            resolve({ url: fileUrl });
+            try {
+              const data = JSON.parse(xhr.responseText);
+              resolve({ url: data.url });
+            } catch (err) {
+              reject(new Error("Erro ao processar resposta do servidor."));
+            }
           } else {
-            reject(new Error(`Upload failed with status: ${xhr.status}`));
+            try {
+              const data = JSON.parse(xhr.responseText);
+              reject(new Error(data.error || `Upload falhou com status: ${xhr.status}`));
+            } catch {
+              reject(new Error(`Upload falhou com status: ${xhr.status}`));
+            }
           }
         };
 
-        xhr.onerror = () => reject(new Error("Network error"));
-        xhr.send(file);
+        xhr.onerror = () => reject(new Error("Erro de rede durante o upload. Por favor, verifique a sua ligação."));
+        xhr.send(formData);
       } catch (err: any) {
         reject(err);
       }
