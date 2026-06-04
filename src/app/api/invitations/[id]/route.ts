@@ -69,9 +69,9 @@ export async function PUT(
       const diffTime = eventDate.getTime() - today.getTime();
       const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
       
-      if (diffDays < 60) {
+      if (diffDays < 0) {
         return NextResponse.json({ 
-          error: "Não é permitido editar o convite quando faltam menos de 60 dias para o evento." 
+          error: "Não é permitido editar o convite de um evento que já passou." 
         }, { status: 400 });
       }
     }
@@ -111,7 +111,7 @@ export async function PUT(
       today.setHours(0, 0, 0, 0);
       
       const maxAdvanceDate = new Date(today);
-      maxAdvanceDate.setDate(maxAdvanceDate.getDate() + 90);
+      maxAdvanceDate.setDate(maxAdvanceDate.getDate() + 60);
       maxAdvanceDate.setHours(23, 59, 59, 999);
       
       const eventDateObj = new Date(dbData.eventDate);
@@ -122,17 +122,9 @@ export async function PUT(
         }, { status: 400 });
       }
       
-      const diffTime = eventDateObj.getTime() - today.getTime();
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      if (diffDays < 60) {
-        return NextResponse.json({ 
-          error: "A data do evento deve ter antecedência mínima de 60 dias." 
-        }, { status: 400 });
-      }
-      
       if (eventDateObj > maxAdvanceDate) {
         return NextResponse.json({ 
-          error: "A data do evento não pode ser superior a 90 dias de antecedência a partir de hoje." 
+          error: "A data do evento não pode ser superior a 60 dias de antecedência a partir de hoje." 
         }, { status: 400 });
       }
     }

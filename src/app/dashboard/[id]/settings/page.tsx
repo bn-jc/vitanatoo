@@ -35,7 +35,7 @@ export default function SettingsPage() {
     eventDate.setHours(0, 0, 0, 0);
     const diffTime = eventDate.getTime() - today.getTime();
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays < 60;
+    return diffDays < 0;
   })();
   const [activeTab, setActiveTab] = useState<Tab>("Geral");
   const searchParams = useSearchParams();
@@ -176,7 +176,7 @@ export default function SettingsPage() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const maxAdvance = new Date(today);
-    maxAdvance.setDate(maxAdvance.getDate() + 90);
+    maxAdvance.setDate(maxAdvance.getDate() + 60);
     maxAdvance.setHours(23, 59, 59, 999);
     
     const eventDate = new Date(dateStr);
@@ -184,7 +184,7 @@ export default function SettingsPage() {
       return "A data do evento não pode ser no passado.";
     }
     if (eventDate > maxAdvance) {
-      return "A data do evento não pode ser superior a 90 dias de antecedência a partir de hoje.";
+      return "A data do evento não pode ser superior a 60 dias de antecedência a partir de hoje.";
     }
     return null;
   };
