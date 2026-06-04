@@ -53,16 +53,7 @@ export default function InvitationDetail() {
 
   const [inv, setInv] = useState<Invitation | null>(null);
 
-  const isReadOnly = (() => {
-    if (!inv || !inv.eventDate) return false;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const eventDate = new Date(inv.eventDate);
-    eventDate.setHours(0, 0, 0, 0);
-    const diffTime = eventDate.getTime() - today.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays < 60;
-  })();
+  const isReadOnly = false;
   const [guests, setGuests] = useState<Guest[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
