@@ -2050,7 +2050,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
 
           {inv.showRegistry && (
             <div id="registry" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
-              <Registry inv={inv} colors={c} fonts={f} title={inv.registryTitle || "Lista de Presentes"} />
+              <Registry inv={inv} colors={c} fonts={f} title={inv.registryTitle || "Lista de Presentes"} predefinedGuestName={guest?.name} />
             </div>
           )}
 

@@ -10,9 +10,10 @@ interface RegistryProps {
   colors: any;
   fonts: any;
   title?: string;
+  predefinedGuestName?: string;
 }
 
-export default function Registry({ inv, colors, fonts, title = "Lista de Presentes" }: RegistryProps) {
+export default function Registry({ inv, colors, fonts, title = "Lista de Presentes", predefinedGuestName }: RegistryProps) {
   const c = colors;
   const { success, error } = useToast();
 
@@ -46,6 +47,30 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
       setTimeout(() => setShowClaimCelebration(false), 5000);
     } else {
       error("Erro ao reservar o presente. Por favor tente novamente.");
+    }
+  };
+
+  const handleClaimClick = async (item: RegistryItem) => {
+    if (predefinedGuestName && predefinedGuestName.trim() !== "") {
+      setIsSubmitting(true);
+      const ok = await claimRegistryItem(inv.id, item.id, predefinedGuestName);
+      setIsSubmitting(false);
+
+      if (ok) {
+        setLocalItems(prev => prev.map(i => {
+          if (i.id === item.id) {
+            return { ...i, claimed: true };
+          }
+          return i;
+        }));
+        success("Presente reservado com sucesso! Obrigado!");
+        setShowClaimCelebration(true);
+        setTimeout(() => setShowClaimCelebration(false), 5000);
+      } else {
+        error("Erro ao reservar o presente. Por favor tente novamente.");
+      }
+    } else {
+      setClaimingItem(item);
     }
   };
 
@@ -156,7 +181,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
                       </span>
                     ) : (
                       <button 
-                        onClick={() => setClaimingItem(item)}
+                        onClick={() => handleClaimClick(item)}
                         style={{ padding: "0.5rem 1.25rem", borderRadius: "999px", background: c.primary, color: "#ffffff", border: "none", fontSize: "0.82rem", fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", boxShadow: `0 4px 10px ${c.primary}20` }}
                       >
                         Oferecer
