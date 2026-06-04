@@ -1211,7 +1211,7 @@ export default function GuestManagement() {
                 </div>
 
                 <div className="glass glass-table-container desktop-table-only" style={{ overflowX: "auto", borderRadius: "1.5rem" }}>
-                  <table className="data-table" style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+                  <table className="data-table" style={{ width: "100%", minWidth: "1000px", borderCollapse: "collapse", textAlign: "left" }}>
                     <thead>
                       <tr style={{ background: "hsl(var(--card2))", borderBottom: "1px solid hsl(var(--border))" }}>
                         <th style={{ padding: "1.25rem 1.5rem", width: "50px" }}>
@@ -1231,7 +1231,7 @@ export default function GuestManagement() {
                         <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Mesa</th>
                         <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Status</th>
                         <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Convite Individual</th>
-                        <th style={{ padding: "1.25rem 1.5rem" }}></th>
+                        <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))", textAlign: "right" }}>Acções</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1331,6 +1331,7 @@ export default function GuestManagement() {
                             <div style={{ display: "flex", gap: "0.5rem" }}>
                               <button
                                 className="btn btn-ghost"
+                                disabled={!inv.isPaid}
                                 style={{
                                   padding: "0.5rem",
                                   fontSize: "0.75rem",
@@ -1338,7 +1339,9 @@ export default function GuestManagement() {
                                   color: copiedId === g.id ? "hsl(145 60% 50%)" : "hsl(var(--fg2))",
                                   border: "1px solid hsl(var(--border))",
                                   borderRadius: "0.75rem",
-                                  transition: "all 0.2s ease"
+                                  transition: "all 0.2s ease",
+                                  opacity: !inv.isPaid ? 0.5 : 1,
+                                  cursor: !inv.isPaid ? "not-allowed" : "pointer"
                                 }}
                                 onClick={() => {
                                   const url = `${window.location.origin}/invite/${id}?g=${g.id}`;
@@ -1347,12 +1350,13 @@ export default function GuestManagement() {
                                   setTimeout(() => setCopiedId(null), 2000);
                                   success("Link copiado!");
                                 }}
-                                title="Copiar Link"
+                                title={!inv.isPaid ? "Ativação necessária" : "Copiar Link"}
                               >
                                 {copiedId === g.id ? <Check size={14} /> : <Copy size={14} />}
                               </button>
                               <button
                                 className="btn btn-ghost"
+                                disabled={!inv.isPaid}
                                 style={{
                                   padding: "0.5rem",
                                   fontSize: "0.75rem",
@@ -1363,31 +1367,57 @@ export default function GuestManagement() {
                                   transition: "all 0.2s ease",
                                   display: "inline-flex",
                                   alignItems: "center",
-                                  justifyContent: "center"
+                                  justifyContent: "center",
+                                  opacity: !inv.isPaid ? 0.5 : 1,
+                                  cursor: !inv.isPaid ? "not-allowed" : "pointer"
                                 }}
                                 onClick={() => handleWhatsAppShare(g)}
-                                title="Enviar por WhatsApp"
+                                title={!inv.isPaid ? "Ativação necessária" : "Enviar por WhatsApp"}
                               >
                                 <WhatsAppIcon size={14} />
                               </button>
-                              <a
-                                href={`/invite/${id}?g=${g.id}`}
-                                target="_blank"
-                                className="btn btn-ghost"
-                                style={{
-                                  padding: "0.5rem",
-                                  fontSize: "0.75rem",
-                                  textDecoration: "none",
-                                  background: "hsl(var(--bg2))",
-                                  color: "hsl(var(--fg2))",
-                                  border: "1px solid hsl(var(--border))",
-                                  borderRadius: "0.75rem",
-                                  transition: "all 0.2s ease"
-                                }}
-                                title="Ver Convite"
-                              >
-                                <ExternalLink size={14} />
-                              </a>
+                              {!inv.isPaid ? (
+                                <button
+                                  className="btn btn-ghost"
+                                  disabled
+                                  style={{
+                                    padding: "0.5rem",
+                                    fontSize: "0.75rem",
+                                    background: "hsl(var(--bg2))",
+                                    color: "hsl(var(--fg2))",
+                                    border: "1px solid hsl(var(--border))",
+                                    borderRadius: "0.75rem",
+                                    transition: "all 0.2s ease",
+                                    opacity: 0.5,
+                                    cursor: "not-allowed",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    justifyContent: "center"
+                                  }}
+                                  title="Ativação necessária"
+                                >
+                                  <ExternalLink size={14} />
+                                </button>
+                              ) : (
+                                <a
+                                  href={`/invite/${id}?g=${g.id}`}
+                                  target="_blank"
+                                  className="btn btn-ghost"
+                                  style={{
+                                    padding: "0.5rem",
+                                    fontSize: "0.75rem",
+                                    textDecoration: "none",
+                                    background: "hsl(var(--bg2))",
+                                    color: "hsl(var(--fg2))",
+                                    border: "1px solid hsl(var(--border))",
+                                    borderRadius: "0.75rem",
+                                    transition: "all 0.2s ease"
+                                  }}
+                                  title="Ver Convite"
+                                >
+                                  <ExternalLink size={14} />
+                                </a>
+                              )}
                             </div>
                           </td>
                           <td style={{ padding: "1.25rem 1.5rem", textAlign: "right" }} data-label="Acções">
@@ -1519,6 +1549,7 @@ export default function GuestManagement() {
                         <div style={{ display: "flex", gap: "0.4rem" }}>
                           <button
                             className="btn btn-ghost"
+                            disabled={!inv.isPaid}
                             style={{
                               padding: "0.4rem",
                               background: copiedId === g.id ? "hsl(145 60% 50% / 0.1)" : "hsl(var(--bg2))",
@@ -1526,7 +1557,9 @@ export default function GuestManagement() {
                               border: "1px solid hsl(var(--border))",
                               borderRadius: "0.5rem",
                               display: "flex",
-                              alignItems: "center"
+                              alignItems: "center",
+                              opacity: !inv.isPaid ? 0.5 : 1,
+                              cursor: !inv.isPaid ? "not-allowed" : "pointer"
                             }}
                             onClick={() => {
                               const url = `${window.location.origin}/invite/${id}?g=${g.id}`;
@@ -1535,11 +1568,13 @@ export default function GuestManagement() {
                               setTimeout(() => setCopiedId(null), 2000);
                               success("Link copiado!");
                             }}
+                            title={!inv.isPaid ? "Ativação necessária" : "Copiar Link"}
                           >
                             {copiedId === g.id ? <Check size={13} /> : <Copy size={13} />}
                           </button>
                           <button
                             className="btn btn-ghost"
+                            disabled={!inv.isPaid}
                             style={{
                               padding: "0.4rem",
                               background: "hsl(145 60% 50% / 0.08)",
@@ -1548,30 +1583,54 @@ export default function GuestManagement() {
                               borderRadius: "0.5rem",
                               display: "flex",
                               alignItems: "center",
-                              justifyContent: "center"
+                              justifyContent: "center",
+                              opacity: !inv.isPaid ? 0.5 : 1,
+                              cursor: !inv.isPaid ? "not-allowed" : "pointer"
                             }}
                             onClick={() => handleWhatsAppShare(g)}
-                            title="WhatsApp"
+                            title={!inv.isPaid ? "Ativação necessária" : "WhatsApp"}
                           >
                             <WhatsAppIcon size={13} />
                           </button>
 
-                          <a
-                            href={`/invite/${id}?g=${g.id}`}
-                            target="_blank"
-                            className="btn btn-ghost"
-                            style={{
-                              padding: "0.4rem",
-                              background: "hsl(var(--bg2))",
-                              color: "hsl(var(--fg2))",
-                              border: "1px solid hsl(var(--border))",
-                              borderRadius: "0.5rem",
-                              display: "flex",
-                              alignItems: "center"
-                            }}
-                          >
-                            <ExternalLink size={13} />
-                          </a>
+                          {!inv.isPaid ? (
+                            <button
+                              className="btn btn-ghost"
+                              disabled
+                              style={{
+                                padding: "0.4rem",
+                                background: "hsl(var(--bg2))",
+                                color: "hsl(var(--fg2))",
+                                border: "1px solid hsl(var(--border))",
+                                borderRadius: "0.5rem",
+                                display: "flex",
+                                alignItems: "center",
+                                opacity: 0.5,
+                                cursor: "not-allowed"
+                              }}
+                              title="Ativação necessária"
+                            >
+                              <ExternalLink size={13} />
+                            </button>
+                          ) : (
+                            <a
+                              href={`/invite/${id}?g=${g.id}`}
+                              target="_blank"
+                              className="btn btn-ghost"
+                              style={{
+                                padding: "0.4rem",
+                                background: "hsl(var(--bg2))",
+                                color: "hsl(var(--fg2))",
+                                border: "1px solid hsl(var(--border))",
+                                borderRadius: "0.5rem",
+                                display: "flex",
+                                alignItems: "center"
+                              }}
+                              title="Ver Convite"
+                            >
+                              <ExternalLink size={13} />
+                            </a>
+                          )}
 
                           <button
                             className="btn btn-ghost"
