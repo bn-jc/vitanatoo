@@ -53,6 +53,67 @@ const WhatsAppIcon = ({ size = 16 }: { size?: number }) => (
   </svg>
 );
 
+interface RecommendationCategory {
+  id: string;
+  label: string;
+  description: string;
+  icon: string;
+  templates: string[];
+}
+
+const MESSAGE_RECOMMENDATIONS: RecommendationCategory[] = [
+  {
+    id: "formal",
+    label: "Formal",
+    icon: "👔",
+    description: "Mensagens com tom de respeito e sofisticação, ideal para casamentos clássicos.",
+    templates: [
+      "Olá *{{nome}}*, temos a honra de vos convidar para o nosso casamento. A vossa presença será muito especial para nós. Por favor, confirmem a vossa presença através do link: {{link}}",
+      "Prezado(a) *{{nome}}*, é com grande alegria que o(a) convidamos para celebrar a nossa união matrimonial. Encontrará todos os detalhes e o RSVP no link: {{link}}"
+    ]
+  },
+  {
+    id: "casual",
+    label: "Descontraído",
+    icon: "😊",
+    description: "Mensagens informais, calorosas e amigáveis, perfeitas para amigos e familiares próximos.",
+    templates: [
+      "Olá *{{nome}}*! O nosso grande dia está a chegar e não faria sentido sem ti. Contamos contigo? Confirma tudo aqui: {{link}}",
+      "Oi *{{nome}}*! Vamos casar e tu és convidado de honra! Prepara a roupa de festa e confirma a tua presença neste link: {{link}}"
+    ]
+  },
+  {
+    id: "divertido",
+    label: "Com Emojis",
+    icon: "🎉",
+    description: "Mensagens animadas, expressivas e cheias de energia positiva e emojis.",
+    templates: [
+      "Olá *{{nome}}*! 🎉 O nosso casamento está a chegar e queremos muito celebrar contigo! 🥳 Confirma a tua presença e vê os detalhes aqui: {{link}} 💖",
+      "Oi *{{nome}}*! 💍✨ Chegou a hora de dar o nó! Queremos festejar muito contigo. 🥂 Clica no link para confirmares a tua presença: {{link}} 🎈"
+    ]
+  },
+  {
+    id: "romantico",
+    label: "Romântico",
+    icon: "💕",
+    description: "Mensagens focadas na história de amor, poesia e na beleza do compromisso.",
+    templates: [
+      "Olá *{{nome}}*. O amor é um caminho que decidimos trilhar juntos. Queremos que faças parte deste início. Confirma a tua presença: {{link}}",
+      "Querido(a) *{{nome}}*, duas vidas, um só caminho guiado pelo amor. Convidamos-te a testemunhar a nossa promessa de união. RSVP no link: {{link}}"
+    ]
+  },
+  {
+    id: "curto",
+    label: "Curto/Direto",
+    icon: "⚡",
+    description: "Mensagens minimalistas e diretas ao ponto, ideais para mensagens rápidas.",
+    templates: [
+      "Olá *{{nome}}*, o nosso convite de casamento está pronto! Confirma a tua presença no link: {{link}}",
+      "Olá *{{nome}}*! Vamos casar! Clica no link para veres os detalhes e confirmares presença: {{link}}"
+    ]
+  }
+];
+
 export default function GuestManagement() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
@@ -99,6 +160,8 @@ export default function GuestManagement() {
   // WhatsApp states & handlers
   const [waTemplate, setWaTemplate] = useState("Olá *{{nome}}*! Temos o prazer de vos convidar para o nosso casamento. Por favor confirmem a vossa presença através do link personalizado: {{link}}");
   const [showWATemplateEditor, setShowWATemplateEditor] = useState(false);
+  const [wizardCategory, setWizardCategory] = useState("formal");
+  const [wizardTemplateIndex, setWizardTemplateIndex] = useState(0);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -819,6 +882,234 @@ export default function GuestManagement() {
 
                   {showWATemplateEditor && (
                     <div style={{ marginTop: "1.25rem", borderTop: "1px solid hsl(var(--border))", paddingTop: "1.25rem" }}>
+                      
+                      {/* AI Message Recommendation Wizard */}
+                      <div style={{
+                        background: "hsl(var(--bg2))",
+                        border: "1px solid hsl(var(--border))",
+                        borderRadius: "1rem",
+                        padding: "1.25rem",
+                        marginBottom: "1.5rem",
+                        position: "relative",
+                        overflow: "hidden"
+                      }}>
+                        {/* Title & Badge */}
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem", flexWrap: "wrap", gap: "0.5rem" }}>
+                          <span style={{ fontSize: "0.85rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.4rem", color: "hsl(var(--p))" }}>
+                            <span>🪄</span> Assistente de Mensagens Inteligentes
+                          </span>
+                          <span style={{
+                            background: "linear-gradient(135deg, hsl(145 60% 50% / 0.15) 0%, hsl(145 60% 50% / 0.05) 100%)",
+                            color: "hsl(145 60% 50%)",
+                            fontSize: "0.68rem",
+                            fontWeight: 700,
+                            padding: "0.15rem 0.5rem",
+                            borderRadius: "2rem",
+                            border: "1px solid hsl(145 60% 50% / 0.2)"
+                          }}>
+                            Recomendado
+                          </span>
+                        </div>
+
+                        <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", margin: "0 0 1rem 0", lineHeight: 1.4 }}>
+                          Escolha um tom abaixo para visualizar diferentes sugestões pré-configuradas para os seus convidados.
+                        </p>
+
+                        {/* Tone Selector Pills */}
+                        <div style={{
+                          display: "flex",
+                          gap: "0.5rem",
+                          overflowX: "auto",
+                          paddingBottom: "0.5rem",
+                          marginBottom: "1rem",
+                        }} className="no-scrollbar">
+                          {MESSAGE_RECOMMENDATIONS.map(cat => {
+                            const isSelected = wizardCategory === cat.id;
+                            return (
+                              <button
+                                key={cat.id}
+                                type="button"
+                                onClick={() => {
+                                  setWizardCategory(cat.id);
+                                  setWizardTemplateIndex(0);
+                                }}
+                                style={{
+                                  background: isSelected ? "hsl(var(--fg))" : "hsl(var(--card))",
+                                  color: isSelected ? "hsl(var(--bg))" : "hsl(var(--fg))",
+                                  border: "1px solid " + (isSelected ? "hsl(var(--fg))" : "hsl(var(--border))"),
+                                  borderRadius: "2rem",
+                                  padding: "0.4rem 0.8rem",
+                                  fontSize: "0.75rem",
+                                  fontWeight: 600,
+                                  cursor: "pointer",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "0.3rem",
+                                  whiteSpace: "nowrap",
+                                  transition: "all 0.2s ease"
+                                }}
+                              >
+                                <span>{cat.icon}</span>
+                                <span>{cat.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {/* Current Category Info & Variation Selector */}
+                        {(() => {
+                          const catObj = MESSAGE_RECOMMENDATIONS.find(c => c.id === wizardCategory) || MESSAGE_RECOMMENDATIONS[0];
+                          const currentTemplate = catObj.templates[wizardTemplateIndex] || catObj.templates[0];
+                          
+                          // Mock substitution for preview
+                          const mockName = "Maria Silva";
+                          const mockLink = "vitanatoo.com/invite/convite-exemplo";
+                          const previewText = currentTemplate
+                            .replace(/\{\{nome\}\}/g, mockName)
+                            .replace(/\{\{link\}\}/g, mockLink);
+
+                          return (
+                            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+                              
+                              {/* Tone Description */}
+                              <div style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", fontStyle: "italic" }}>
+                                {catObj.description}
+                              </div>
+
+                              {/* WhatsApp Chat-like Bubble Preview */}
+                              <div style={{
+                                background: "hsl(var(--card))",
+                                border: "1px solid hsl(var(--border))",
+                                borderRadius: "1rem",
+                                padding: "1rem",
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: "0.5rem"
+                              }}>
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid hsl(var(--border))", paddingBottom: "0.4rem" }}>
+                                  <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "hsl(var(--fg2))", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                                    Visualização do WhatsApp
+                                  </span>
+                                  <span style={{ fontSize: "0.68rem", color: "#25D366", fontWeight: 600 }}>
+                                    ● Envio de Teste
+                                  </span>
+                                </div>
+                                
+                                {/* Simulated Chat Bubble */}
+                                <div style={{
+                                  background: "hsl(var(--border) / 0.2)",
+                                  alignSelf: "flex-start",
+                                  maxWidth: "90%",
+                                  padding: "0.75rem 1rem",
+                                  borderRadius: "0.75rem 0.75rem 0.75rem 0",
+                                  fontSize: "0.8rem",
+                                  lineHeight: "1.4",
+                                  color: "hsl(var(--fg))",
+                                  border: "1px solid hsl(var(--border) / 0.5)",
+                                  position: "relative"
+                                }}>
+                                  <div style={{ whiteSpace: "pre-line" }}>
+                                    {/* Format WhatsApp style wildcards: *bold* -> <strong>bold</strong> */}
+                                    {previewText.split("\n").map((line, idx) => {
+                                      // Render bold formatting for preview
+                                      const parts = line.split(/\*(.*?)\*/g);
+                                      return (
+                                        <div key={idx}>
+                                          {parts.map((part, pIdx) => {
+                                            if (pIdx % 2 === 1) {
+                                              return <strong key={pIdx} style={{ fontWeight: 800 }}>{part}</strong>;
+                                            }
+                                            return part;
+                                          })}
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                  <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "0.2rem", marginTop: "0.25rem" }}>
+                                    <span style={{ fontSize: "0.65rem", color: "hsl(var(--fg2))" }}>12:00</span>
+                                    <svg viewBox="0 0 16 15" width="13" height="12" fill="none" style={{ display: "inline-block" }}>
+                                      <path d="M15 3L8.5 9.5L5.5 6.5M11.5 3L8.5 6M2 7.5L5 10.5" stroke="#4FC3F7" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                    </svg>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Variation Selector (Footer of Wizard) */}
+                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem", marginTop: "0.25rem" }}>
+                                <div style={{ display: "flex", gap: "0.3rem" }}>
+                                  {catObj.templates.map((_, idx) => (
+                                    <button
+                                      key={idx}
+                                      type="button"
+                                      onClick={() => setWizardTemplateIndex(idx)}
+                                      style={{
+                                        border: "none",
+                                        background: wizardTemplateIndex === idx ? "hsl(var(--p))" : "hsl(var(--border))",
+                                        width: "2rem",
+                                        height: "0.4rem",
+                                        borderRadius: "1rem",
+                                        cursor: "pointer",
+                                        padding: 0,
+                                        transition: "all 0.2s"
+                                      }}
+                                      title={`Sugestão ${idx + 1}`}
+                                    />
+                                  ))}
+                                </div>
+
+                                <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+                                  {catObj.templates.length > 1 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setWizardTemplateIndex((prev) => (prev + 1) % catObj.templates.length)}
+                                      style={{
+                                        background: "transparent",
+                                        border: "none",
+                                        color: "hsl(var(--fg))",
+                                        fontSize: "0.72rem",
+                                        fontWeight: 600,
+                                        cursor: "pointer",
+                                        display: "flex",
+                                        alignItems: "center",
+                                        gap: "0.25rem"
+                                      }}
+                                    >
+                                      🔄 Outra Sugestão
+                                    </button>
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      handleSaveTemplate(currentTemplate);
+                                      success("Mensagem sugerida aplicada com sucesso!");
+                                    }}
+                                    style={{
+                                      background: "#25D366",
+                                      color: "#fff",
+                                      border: "none",
+                                      borderRadius: "0.5rem",
+                                      padding: "0.4rem 0.8rem",
+                                      fontSize: "0.72rem",
+                                      fontWeight: 700,
+                                      cursor: "pointer",
+                                      display: "flex",
+                                      alignItems: "center",
+                                      gap: "0.3rem",
+                                      boxShadow: "0 2px 8px rgba(37, 211, 102, 0.2)",
+                                      transition: "all 0.2s"
+                                    }}
+                                  >
+                                    <span>🪄</span> Usar Este Modelo
+                                  </button>
+                                </div>
+                              </div>
+
+                            </div>
+                          );
+                        })()}
+                      </div>
+
                       <div className="field" style={{ margin: 0 }}>
                         <textarea
                           className="input"
