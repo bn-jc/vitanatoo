@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import { Heart, Calendar, MapPin, ArrowLeft, Clock, History, Image as ImgIcon, Video, BookOpen, Music, Pause, Play, Search, Table as TableIcon, Copy, Gift, Sun, Moon, X, ChevronLeft, ChevronRight, Check, Lock } from "lucide-react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { getGuests, saveGuest, DEMO_ID, type Invitation, type Guest } from "@/lib/invitations";
 import { getTemplate, type Template } from "@/lib/templates";
 import { playChimeSound, playOpenSound } from "@/lib/audio-synth";
@@ -15,6 +14,11 @@ import SeatingChart from "@/components/invite/SeatingChart";
 import Registry from "@/components/invite/Registry";
 import SpecialEffects from "@/components/invite/SpecialEffects";
 import ScrollytellingCouple from "@/components/invite/ScrollytellingCouple";
+import Countdown from "@/components/invite/Countdown";
+import Splash from "@/components/invite/Splash";
+import InviteNavigation from "@/components/invite/InviteNavigation";
+import GalleryLightbox from "@/components/invite/GalleryLightbox";
+import InviteHero from "@/components/invite/InviteHero";
 
 const renderParentName = (name: string | null | undefined, colors: any) => {
   if (!name) return null;
@@ -394,33 +398,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
     );
   };
 
-  // ── Style Helpers ─────────────────────────────────────────────────────────
-  
-  const getPhotoStyleClass = () => {
-    const shape = inv.photoShape || tmpl.styles.photoShape;
-    return `couple-photo-img shape-${shape || 'default'}`;
-  };
 
-  const getPhotoStyle = () => {
-    const shape = inv.photoShape || tmpl.styles.photoShape;
-    const base: React.CSSProperties = {};
-    if (!shape) {
-      base.borderRadius = "2rem";
-    }
-    return base;
-  };
-
-  const getImgStyle = () => {
-    const shape = inv.photoShape || s.photoShape;
-    if (shape === 'diamond') return { width: "140%", height: "140%", objectFit: "cover", transform: "rotate(-45deg) scale(1.2)" };
-    return { width: "100%", height: "100%", objectFit: "cover" };
-  };
-
-  const getBorder = () => {
-    if (s.borderStyle === 'thin') return `1px solid ${c.primary}40`;
-    if (s.borderStyle === 'ornate') return `4px double ${c.primary}60`;
-    return 'none';
-  };
 
   // ── Main Layout ──────────────────────────────────────────────────────────
 
@@ -494,48 +472,13 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
         </div>
       )}
 
-      {/* Navigation Bar */}
-      {!shouldBlock && isOpened && (
-        <nav className="nav-slide-up invite-nav" style={{ animationDelay: "1s" }}>
-          <div 
-            className="invite-nav-inner" 
-            style={{ 
-              border: `1.5px solid ${c.primary}30`,
-              background: theme === 'dark' ? 'rgba(18, 18, 18, 0.85)' : 'rgba(255, 255, 255, 0.85)',
-              backdropFilter: "blur(16px)"
-            }}
-          >
-            {[
-              { id: 'home',      icon: <Heart size={18} />,    label: 'Início',  target: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
-              { id: 'story-nav', icon: <History size={18} />,  label: 'Casal',   target: () => document.getElementById('story')?.scrollIntoView({ behavior: 'smooth' }) },
-              { id: 'event-nav', icon: <Calendar size={18} />, label: 'Evento',  target: () => document.getElementById('program')?.scrollIntoView({ behavior: 'smooth' }) },
-              { id: 'gal-nav',   icon: <ImgIcon size={18} />,  label: 'Galeria', target: () => document.getElementById('gallery')?.scrollIntoView({ behavior: 'smooth' }) },
-              { id: 'rsvp-nav',  icon: <Check size={18} />,    label: 'RSVP',    target: () => document.getElementById('rsvp')?.scrollIntoView({ behavior: 'smooth' }) }
-            ].map(item => (
-              <button 
-                key={item.id} 
-                onClick={item.target} 
-                className="invite-nav-btn" 
-                style={{ color: c.text }}
-                onMouseEnter={e => e.currentTarget.style.background = theme === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)'}
-                onMouseLeave={e => e.currentTarget.style.background = 'none'}
-              >
-                <span style={{ color: c.primary, display: "inline-flex" }}>{item.icon}</span>
-                <span className="invite-nav-label" style={{ color: c.text, opacity: 0.9 }}>{item.label}</span>
-              </button>
-            ))}
-          </div>
-        </nav>
-      )}
-      <div className="invite-theme-toggle" style={{ display: isOpened ? "flex" : "none" }}>
-        <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} style={{ 
-          width: "3rem", height: "3rem", borderRadius: "50%", background: c.card, color: c.primary, 
-          display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${c.primary}40`, 
-          cursor: "pointer", boxShadow: `0 10px 30px rgba(0,0,0,0.1)` 
-        }}>
-          {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-        </button>
-      </div>
+      <InviteNavigation
+        shouldBlock={shouldBlock}
+        isOpened={isOpened}
+        c={c}
+        theme={theme}
+        setTheme={setTheme}
+      />
 
       <style>{`
         @keyframes fadeIn {
@@ -935,572 +878,18 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
 
       `}</style>
 
-      {!isOpened && inv.showSplash !== false && (
-        <div 
-          style={{ 
-            height: "100vh", 
-            minHeight: "100%", 
-            width: "100%", 
-            background: (inv.splashStyle === 'gatefold' && isClosing) ? "transparent" : (theme === 'dark' ? "#121212" : "#fdfbf7"), 
-            display: "flex", 
-            flexDirection: "column",
-            alignItems: "center", 
-            justifyContent: "center", 
-            overflow: "hidden", 
-            position: "fixed", 
-            inset: 0, 
-            zIndex: 99999, 
-            transition: "background 0.8s ease-in-out, opacity 0.8s ease-in-out" 
-          }} 
-          className={isClosing && inv.splashStyle !== 'gatefold' ? "fade-out" : ""}
-        >
-          {/* Background decoration (Only if not using hero or gatefold, which have their own styled door/backdrop) */}
-          {inv.splashStyle !== 'hero' && inv.splashStyle !== 'gatefold' && (
-            inv.splashImage ? (
-              <>
-                <img src={inv.splashImage || undefined} alt="" style={{ position: "absolute", top: "-5%", left: "-5%", width: "110%", height: "110%", objectFit: "cover", opacity: 0.35, filter: "blur(4px)" }} />
-                <div style={{ position: "absolute", inset: 0, background: theme === 'dark' ? "rgba(0,0,0,0.6)" : "rgba(255,255,255,0.4)" }} />
-              </>
-            ) : (
-              <div style={{ position: "absolute", inset: 0, opacity: 0.05, backgroundImage: `radial-gradient(${c.primary} 1px, transparent 1px)`, backgroundSize: "40px 40px" }} />
-            )
-          )}
-
-          {inv.splashStyle === 'clean' ? (
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 1, ease: "easeOut" }}
-              style={{ 
-                position: "relative", 
-                display: "flex", 
-                flexDirection: "column", 
-                alignItems: "center", 
-                justifyContent: "center", 
-                width: "100%", 
-                maxWidth: "600px", 
-                padding: "2rem", 
-                boxSizing: "border-box",
-                textAlign: "center",
-                zIndex: 10
-              }}
-            >
-              <motion.div 
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 0.85, y: 0 }}
-                transition={{ delay: 0.2, duration: 0.8 }}
-                style={{ 
-                  fontFamily: `'${f.heading}', serif`, 
-                  fontSize: "0.85rem", 
-                  textTransform: "uppercase", 
-                  letterSpacing: "0.25em", 
-                  color: c.primary, 
-                  marginBottom: "1.5rem", 
-                  fontWeight: 700,
-                  textShadow: inv.splashImage ? "0 2px 8px rgba(0,0,0,0.4)" : "none"
-                }}
-              >
-                {sanitizeText(inv.splashIntro, "Convite de Casamento")}
-              </motion.div>
-              
-              <motion.div 
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ delay: 0.4, type: "spring", stiffness: 120 }}
-                style={{ 
-                  width: 44, 
-                  height: 44, 
-                  borderRadius: "50%", 
-                  background: theme === 'dark' ? "rgba(255,255,255,0.06)" : `${c.primary}12`, 
-                  border: `1px solid ${c.primary}30`,
-                  margin: "0 auto 1.5rem", 
-                  display: "flex", 
-                  alignItems: "center", 
-                  justifyContent: "center" 
-                }}
-              >
-                <Heart fill={c.primary} color={c.primary} size={18} className="anim-float" />
-              </motion.div>
-
-              <motion.h1 
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.6, duration: 0.8 }}
-                style={{ 
-                  fontFamily: `'${f.heading}', serif`, 
-                  fontSize: "clamp(2.2rem, 8vw, 3.8rem)", 
-                  color: theme === 'dark' ? '#ffffff' : '#111111', 
-                  margin: "1rem 0", 
-                  lineHeight: 1.25, 
-                  fontWeight: 500,
-                  textShadow: inv.splashImage ? "0 4px 12px rgba(0,0,0,0.5)" : "none"
-                }}
-              >
-                {inv.brideName} <span style={{ fontFamily: `'${f.body}', sans-serif`, fontSize: "clamp(1.5rem, 5vw, 2.5rem)", display: "block", margin: "0.2rem 0", color: c.primary, opacity: 0.8 }}>&</span> {inv.groomName}
-              </motion.h1>
-
-              <motion.div 
-                initial={{ width: 0 }}
-                animate={{ width: "60px" }}
-                transition={{ delay: 0.8, duration: 0.8 }}
-                style={{ height: "1px", background: c.primary, opacity: 0.4, margin: "2rem auto" }} 
-              />
-
-              <motion.div 
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 0.9 }}
-                transition={{ delay: 1, duration: 0.8 }}
-                style={{ 
-                  fontSize: "0.9rem", 
-                  color: inv.splashImage ? "white" : c.text, 
-                  letterSpacing: "0.12em", 
-                  fontWeight: 500, 
-                  textTransform: "uppercase", 
-                  marginBottom: "3rem",
-                  textShadow: inv.splashImage ? "0 2px 8px rgba(0,0,0,0.5)" : "none"
-                }}
-              >
-                {formatDate(inv.eventDate || "")}
-              </motion.div>
-
-              <motion.button
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 1.2, duration: 0.8 }}
-                onClick={handleOpenInvite}
-                style={{
-                  fontFamily: `'${f.body}', sans-serif`,
-                  fontSize: "0.85rem",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.2em",
-                  color: "#ffffff",
-                  background: c.primary,
-                  border: "none",
-                  borderRadius: "999px",
-                  padding: "1.1rem 2.8rem",
-                  cursor: "pointer",
-                  fontWeight: 700,
-                  boxShadow: `0 10px 25px ${c.primary}40`,
-                  outline: "none",
-                }}
-                whileHover={{ scale: 1.05, boxShadow: `0 15px 30px ${c.primary}60` }}
-                whileTap={{ scale: 0.97 }}
-              >
-                {sanitizeText(inv.splashButton, "Entrar")}
-              </motion.button>
-            </motion.div>
-          ) : inv.splashStyle === 'hero' ? (
-            <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%", overflow: "hidden" }}>
-              {/* Ken Burns zooming backdrop image */}
-              <motion.div
-                initial={{ scale: 1.05 }}
-                animate={{ scale: 1.15 }}
-                transition={{ duration: 15, ease: "linear", repeat: Infinity, repeatType: "reverse" }}
-                style={{
-                  position: "absolute",
-                  top: "-5%",
-                  left: "-5%",
-                  width: "110%",
-                  height: "110%",
-                  backgroundImage: `url(${inv.splashImage || 'https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=2070'})`,
-                  backgroundSize: "cover",
-                  backgroundPosition: "center",
-                  zIndex: 1
-                }}
-              />
-              {/* Elegant dark overlay gradient */}
-              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.5) 50%, rgba(0,0,0,0.7) 100%)", zIndex: 2 }} />
-
-              {/* Foreground content card */}
-              <motion.div
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 1, ease: "easeOut" }}
-                style={{
-                  position: "relative",
-                  zIndex: 3,
-                  width: "90%",
-                  maxWidth: "460px",
-                  padding: "3rem 2rem",
-                  boxSizing: "border-box",
-                  textAlign: "center",
-                  border: "1px solid rgba(255, 255, 255, 0.2)",
-                  borderRadius: "1.5rem",
-                  background: "rgba(0, 0, 0, 0.4)",
-                  backdropFilter: "blur(12px)",
-                  boxShadow: "0 30px 60px rgba(0,0,0,0.4)"
-                }}
-              >
-                <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.3em", color: "#f3e1c9", marginBottom: "1.5rem", fontWeight: 700 }}>
-                  {sanitizeText(inv.splashIntro, "Convite de Casamento")}
-                </div>
-
-                <h1 style={{ fontFamily: `'${f.heading}', serif`, fontSize: "clamp(2rem, 6vw, 3rem)", color: "#ffffff", margin: "1rem 0", lineHeight: 1.2, fontWeight: 500, textShadow: "0 2px 10px rgba(0,0,0,0.5)" }}>
-                  {inv.brideName} <span style={{ fontFamily: `'${f.body}', sans-serif`, fontSize: "clamp(1.2rem, 4vw, 2rem)", color: "#f3e1c9", opacity: 0.9 }}>&</span> {inv.groomName}
-                </h1>
-
-                <div style={{ width: "50px", height: "1px", background: "#f3e1c9", opacity: 0.5, margin: "1.5rem auto" }} />
-
-                <div style={{ fontSize: "0.85rem", color: "#f3e1c9", letterSpacing: "0.15em", fontWeight: 500, textTransform: "uppercase", marginBottom: "3rem", textShadow: "0 2px 6px rgba(0,0,0,0.5)" }}>
-                  {formatDate(inv.eventDate || "")}
-                </div>
-
-                <motion.button
-                  onClick={handleOpenInvite}
-                  style={{
-                    fontFamily: `'${f.body}', sans-serif`,
-                    fontSize: "0.8rem",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.2em",
-                    color: "#2b2520",
-                    background: "#f3e1c9",
-                    border: "none",
-                    borderRadius: "999px",
-                    padding: "1rem 2.8rem",
-                    cursor: "pointer",
-                    fontWeight: 700,
-                    boxShadow: "0 10px 20px rgba(0,0,0,0.3)",
-                    outline: "none"
-                  }}
-                  whileHover={{ scale: 1.05, background: "#ffffff", boxShadow: "0 15px 25px rgba(255,255,255,0.2)" }}
-                  whileTap={{ scale: 0.98 }}
-                >
-                  {sanitizeText(inv.splashButton, "Abrir Convite")}
-                </motion.button>
-              </motion.div>
-            </div>
-          ) : inv.splashStyle === 'gatefold' ? (
-            <div style={{ position: "absolute", inset: 0, display: "flex", width: "100%", height: "100%", overflow: "hidden" }}>
-              {/* Left Door */}
-              <motion.div 
-                animate={{ x: isClosing ? "-100%" : "0%" }}
-                transition={{ duration: 0.8, ease: [0.85, 0, 0.15, 1] }}
-                style={{ 
-                  width: "50%", 
-                  height: "100%", 
-                  background: theme === 'dark' ? "#1a1816" : "#fcfaf6", 
-                  borderRight: `1px solid ${c.primary}30`, 
-                  boxShadow: "5px 0 25px rgba(0,0,0,0.05)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "flex-end",
-                  paddingRight: "2rem",
-                  boxSizing: "border-box"
-                }}
-              >
-                {/* Visual decoration on left door edge */}
-                <div style={{ width: "3px", height: "100px", background: c.primary, opacity: 0.3, borderRadius: "999px" }} />
-              </motion.div>
-
-              {/* Right Door */}
-              <motion.div 
-                animate={{ x: isClosing ? "100%" : "0%" }}
-                transition={{ duration: 0.8, ease: [0.85, 0, 0.15, 1] }}
-                style={{ 
-                  width: "50%", 
-                  height: "100%", 
-                  background: theme === 'dark' ? "#1a1816" : "#fcfaf6", 
-                  borderLeft: `1px solid ${c.primary}30`, 
-                  boxShadow: "-5px 0 25px rgba(0,0,0,0.05)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "flex-start",
-                  paddingLeft: "2rem",
-                  boxSizing: "border-box"
-                }}
-              >
-                {/* Visual decoration on right door edge */}
-                <div style={{ width: "3px", height: "100px", background: c.primary, opacity: 0.3, borderRadius: "999px" }} />
-              </motion.div>
-
-              {/* Central Opening Button/Badge */}
-              <motion.div
-                animate={{ 
-                  opacity: isClosing ? 0 : 1, 
-                  scale: isClosing ? 0.9 : 1,
-                  x: "-50%",
-                  y: "-50%"
-                }}
-                style={{
-                  position: "absolute",
-                  top: "50%",
-                  left: "50%",
-                  zIndex: 20,
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  textAlign: "center",
-                  width: "90%",
-                  maxWidth: "380px"
-                }}
-              >
-                <div style={{ 
-                  background: theme === 'dark' ? "rgba(20, 18, 16, 0.95)" : "rgba(252, 250, 246, 0.95)",
-                  border: `1.5px solid ${c.primary}`,
-                  borderRadius: "2rem",
-                  padding: "2.5rem 2rem",
-                  boxShadow: "0 20px 50px rgba(0,0,0,0.15)",
-                  backdropFilter: "blur(10px)",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  width: "100%"
-                }}>
-                  <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "0.65rem", textTransform: "uppercase", letterSpacing: "0.2em", color: c.primary, marginBottom: "1rem", fontWeight: 700 }}>
-                    {sanitizeText(inv.splashIntro, "Convite de Casamento")}
-                  </div>
-                  <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "clamp(1.5rem, 5vw, 2.2rem)", color: theme === 'dark' ? '#ffffff' : '#111111', margin: "0.5rem 0", lineHeight: 1.2, fontWeight: 600 }}>
-                    {inv.brideName} & {inv.groomName}
-                  </div>
-                  <div style={{ width: "40px", height: "1px", background: c.primary, opacity: 0.4, margin: "1rem 0" }} />
-                  <div style={{ fontSize: "0.75rem", color: c.muted, letterSpacing: "0.08em", fontWeight: 600, textTransform: "uppercase", marginBottom: "2rem" }}>
-                    {formatDate(inv.eventDate || "")}
-                  </div>
-                  
-                  <motion.button
-                    onClick={handleOpenInvite}
-                    style={{
-                      position: "relative",
-                      width: "64px",
-                      height: "64px",
-                      borderRadius: "50%",
-                      background: "radial-gradient(circle at 35% 35%, #ffeaa7 0%, #d4af37 40%, #aa7c11 75%, #8b6508 100%)",
-                      border: "none",
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      boxShadow: "0 10px 25px rgba(0,0,0,0.25), inset 0 2px 4px rgba(255,255,255,0.4), inset 0 -3px 6px rgba(0,0,0,0.4)",
-                      outline: "none"
-                    }}
-                    whileHover={{ scale: 1.08 }}
-                    whileTap={{ scale: 0.94 }}
-                  >
-                    <Heart fill="#d4af37" color="#8b6508" size={22} style={{ filter: "drop-shadow(1.5px 1.5px 1px rgba(255,255,255,0.35))" }} />
-                  </motion.button>
-                  <div style={{ fontSize: "0.65rem", color: c.primary, letterSpacing: "0.1em", textTransform: "uppercase", marginTop: "1rem", fontWeight: 700 }}>
-                    {sanitizeText(inv.splashButton, "Abrir Convite")}
-                  </div>
-                </div>
-              </motion.div>
-            </div>
-          ) : (
-            /* Envelope Wrapper */
-            <div style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", width: "100%", maxWidth: "440px", padding: "0 1.5rem", boxSizing: "border-box" }}>
-              
-              {/* The Envelope */}
-              <div style={{ 
-                position: "relative",
-                width: "100%",
-                aspectRatio: "1.45",
-                perspective: 1200,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                boxShadow: "0 30px 70px rgba(0,0,0,0.15)",
-                borderRadius: "1rem",
-                background: "transparent",
-              }}>
-                
-                {/* Pocket back */}
-                <div style={{
-                  position: "absolute",
-                  inset: 0,
-                  background: theme === 'dark' ? "#2d2a26" : "#fbf9f5",
-                  border: `1.5px solid ${c.primary}20`,
-                  borderRadius: "1rem",
-                  boxShadow: "inset 0 10px 40px rgba(0,0,0,0.06)",
-                  zIndex: 1,
-                }} />
-
-                {/* The Invitation Card inside */}
-                <motion.div
-                  style={{
-                    position: "absolute",
-                    width: "92%",
-                    height: "92%",
-                    background: theme === 'dark' ? "#1d1b19" : "#ffffff",
-                    border: `1.5px solid ${c.primary}35`,
-                    borderRadius: "0.85rem",
-                    padding: "2rem 1.5rem",
-                    boxSizing: "border-box",
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    textAlign: "center",
-                    boxShadow: "0 12px 35px rgba(0,0,0,0.1)",
-                    zIndex: 2,
-                    originY: 0.5,
-                  }}
-                  animate={
-                    envelopeState === 'closed'
-                      ? { y: 15, scale: 0.95 }
-                      : envelopeState === 'opening'
-                      ? { y: 15, scale: 0.95 }
-                      : envelopeState === 'open'
-                      ? { y: -220, scale: 1.02 }
-                      : { y: -450, scale: 1.4, opacity: 0 }
-                  }
-                  transition={{
-                    duration: envelopeState === 'slid-out' ? 0.7 : 0.8,
-                    ease: "easeInOut",
-                  }}
-                >
-                  <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "0.65rem", textTransform: "uppercase", letterSpacing: "0.2em", color: c.primary, marginBottom: "0.5rem", fontWeight: 700 }}>
-                    {sanitizeText(inv.splashIntro, "Convite de Casamento")}
-                  </div>
-                  <div style={{ width: 32, height: 32, borderRadius: "50%", background: `${c.primary}12`, margin: "0.5rem auto 1rem", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <Heart fill={c.primary} color={c.primary} size={14} className="anim-float" />
-                  </div>
-                  <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "clamp(1.4rem, 5vw, 1.9rem)", color: theme === 'dark' ? '#ffffff' : '#111111', margin: "0.5rem 0", lineHeight: 1.25, fontWeight: 600 }}>
-                    {inv.brideName} & {inv.groomName}
-                  </div>
-                  <div style={{ width: "30px", height: "1px", background: c.primary, opacity: 0.4, margin: "0.75rem 0" }} />
-                  <div style={{ fontSize: "0.72rem", color: c.muted, letterSpacing: "0.05em", fontWeight: 600, textTransform: "uppercase" }}>
-                    {formatDate(inv.eventDate || "")}
-                  </div>
-                </motion.div>
-
-                {/* Pocket front cover */}
-                <div style={{
-                  position: "absolute",
-                  bottom: 0,
-                  left: 0,
-                  width: "100%",
-                  height: "65%",
-                  background: theme === 'dark' ? "#282522" : "#f7f4ed",
-                  borderTop: `1px solid ${c.primary}10`,
-                  borderRadius: "0 0 1rem 1rem",
-                  clipPath: "polygon(0 30%, 50% 68%, 100% 30%, 100% 100%, 0 100%)",
-                  boxShadow: "0 -8px 25px rgba(0,0,0,0.06)",
-                  zIndex: 3,
-                }} />
-
-                {/* Envelope Top Flap (Rotating) */}
-                <motion.div
-                  style={{
-                    position: "absolute",
-                    top: 0,
-                    left: 0,
-                    width: "100%",
-                    height: "50%",
-                    background: theme === 'dark' ? "#33302c" : "#f1ede2",
-                    borderRadius: "1rem 1rem 0 0",
-                    clipPath: "polygon(0 0, 100% 0, 50% 100%)",
-                    borderBottom: `1.5px solid ${c.primary}15`,
-                    transformOrigin: "top center",
-                    zIndex: envelopeState === 'closed' || envelopeState === 'opening' ? 4 : 1,
-                  }}
-                  animate={{
-                    rotateX: envelopeState === 'closed' ? 0 : 180,
-                  }}
-                  transition={{
-                    duration: 0.65,
-                    ease: "easeInOut",
-                  }}
-                />
-
-                {/* Pulsing guidance ring */}
-                {envelopeState === 'closed' && (
-                  <motion.div
-                    style={{
-                      position: "absolute",
-                      top: "50%",
-                      left: "50%",
-                      width: "74px",
-                      height: "74px",
-                      borderRadius: "50%",
-                      border: `2px solid ${c.primary}`,
-                      x: "-50%",
-                      y: "-50%",
-                      pointerEvents: "none",
-                      zIndex: 4,
-                    }}
-                    animate={{
-                      scale: [1, 1.35],
-                      opacity: [0.6, 0],
-                    }}
-                    transition={{
-                      duration: 2,
-                      repeat: Infinity,
-                      ease: "easeOut",
-                    }}
-                  />
-                )}
-
-                {/* Golden Wax Seal Button */}
-                <motion.button
-                  onClick={handleOpenInvite}
-                  style={{
-                    position: "absolute",
-                    top: "50%",
-                    left: "50%",
-                    width: "68px",
-                    height: "68px",
-                    borderRadius: "50%",
-                    background: "radial-gradient(circle at 35% 35%, #ffeaa7 0%, #d4af37 40%, #aa7c11 75%, #8b6508 100%)",
-                    border: "none",
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    boxShadow: "0 10px 25px rgba(0,0,0,0.35), inset 0 2px 4px rgba(255,255,255,0.4), inset 0 -3px 6px rgba(0,0,0,0.4)",
-                    zIndex: 5,
-                    transform: "translate(-50%, -50%)",
-                    outline: "none",
-                  }}
-                  whileHover={{ scale: 1.06 }}
-                  whileTap={{ scale: 0.95 }}
-                  animate={
-                    envelopeState === 'closed'
-                      ? { scale: 1, opacity: 1, x: "-50%", y: "-50%" }
-                      : { scale: 0, opacity: 0, x: "-50%", y: "-50%", pointerEvents: "none" }
-                  }
-                  transition={{
-                    duration: 0.35,
-                    ease: "easeOut",
-                  }}
-                >
-                  <Heart fill="#d4af37" color="#8b6508" size={24} style={{ filter: "drop-shadow(1.5px 1.5px 1px rgba(255,255,255,0.35))" }} />
-                </motion.button>
-
-              </div>
-
-              {/* Instruction tooltip */}
-              {envelopeState === 'closed' && (
-                <motion.div
-                  style={{
-                    marginTop: "2.5rem",
-                    color: inv.splashImage ? "white" : c.text,
-                    fontFamily: `'${f.body}', sans-serif`,
-                    fontSize: "0.72rem",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.15em",
-                    opacity: 0.85,
-                    whiteSpace: "nowrap",
-                    pointerEvents: "none",
-                    fontWeight: 700,
-                    textShadow: inv.splashImage ? "0 2px 8px rgba(0,0,0,0.5)" : "none"
-                  }}
-                  animate={{
-                    y: [0, 5, 0],
-                  }}
-                  transition={{
-                    duration: 2,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  }}
-                >
-                  {sanitizeText(inv.splashButton, "Clique no lacre de cera para abrir")}
-                </motion.div>
-              )}
-
-            </div>
-          )}
-        </div>
-      )}
+      <Splash
+        isOpened={isOpened}
+        isClosing={isClosing}
+        envelopeState={envelopeState}
+        inv={inv}
+        theme={theme}
+        c={c}
+        f={f}
+        handleOpenInvite={handleOpenInvite}
+        sanitizeText={sanitizeText}
+        formatDate={formatDate}
+      />
 
       {/* Main Content */}
       <div className="anim-up" style={{ display: isOpened ? "block" : "none", opacity: isOpened ? 1 : 0, transition: "opacity 0.5s" }}>
@@ -1609,79 +998,15 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
           </button>
         </div>
 
-        {/* Hero Section */}
-        <div id="hero" className="invite-hero" style={{ 
-          minHeight: "100vh", 
-          display: "flex", 
-          flexDirection: "column", 
-          justifyContent: "center", 
-          alignItems: "center", 
-          padding: "4rem 1.5rem 6rem", 
-          boxSizing: "border-box",
-          position: "relative",
-          width: "100%",
-          margin: 0
-        }}>
-          {/* Couple Photos */}
-          <div className="couple-row" style={{ gap: s.photoShape === 'diamond' ? '3rem' : '1.5rem' }}>
-            <div className="couple-photo-item">
-              <div 
-                className={getPhotoStyleClass()} 
-                style={{ ...getPhotoStyle(), border: getBorder(), boxShadow: s.photoShape === 'polaroid' ? 'none' : undefined }}
-              >
-                <img src={inv.brideImage || undefined} style={getImgStyle() as any} alt="" />
-              </div>
-              <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>{inv.brideName}</div>
-            </div>
-            
-            <div className="couple-heart" style={{ background: c.bg, border: `1px solid ${c.primary}40` }}>
-              <Heart fill={c.primary} color={c.primary} size={24} className="anim-float" />
-            </div>
-
-            <div className="couple-photo-item">
-              <div 
-                className={getPhotoStyleClass()} 
-                style={{ ...getPhotoStyle(), border: getBorder(), boxShadow: s.photoShape === 'polaroid' ? 'none' : undefined }}
-              >
-                <img src={inv.groomImage || undefined} style={getImgStyle() as any} alt="" />
-              </div>
-              <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>{inv.groomName}</div>
-            </div>
-          </div>
-
-          {/* Intro Text */}
-          <div style={{ maxWidth: 450, textAlign: "center" }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: "1rem", color: c.muted, fontSize: "1.1rem" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", justifyContent: "center" }}>
-                <Calendar size={20} color={c.primary} /> <span>{formatDate(inv.eventDate || "")}</span>
-              </div>
-              {inv.location && (
-                <div 
-                  onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(inv.location!)}`, '_blank')}
-                  style={{ display: "flex", alignItems: "center", gap: "0.5rem", justifyContent: "center", color: c.muted, cursor: "pointer", transition: "color 0.2s" }}
-                  onMouseEnter={e => e.currentTarget.style.color = c.primary}
-                  onMouseLeave={e => e.currentTarget.style.color = c.muted}
-                >
-                  <MapPin size={18} color={c.primary} /> <span style={{ textDecoration: "underline", textDecorationStyle: "dotted", textUnderlineOffset: "4px" }}>{inv.location}</span>
-                </div>
-              )}
-              <p style={{ lineHeight: 1.8, fontStyle: "italic" }}>&ldquo;{inv.message || "A nossa jornada juntos está prestes a começar um novo capítulo, e a vossa presença tornará este momento inesquecível."}&rdquo;</p>
-            </div>
-          </div>
-
-          <button 
-            onClick={scrollToNext}
-            style={{ 
-              position: "absolute", bottom: "2.5rem", left: "50%", transform: "translateX(-50%)", 
-              display: "flex", flexDirection: "column", alignItems: "center", gap: "0.25rem", opacity: 0.6,
-              background: "none", border: "none", cursor: "pointer", color: c.muted,
-              fontFamily: "inherit", padding: 0
-            }}
-          >
-            <span style={{ fontSize: "0.65rem", textTransform: "uppercase", letterSpacing: "0.15em", color: c.muted, fontWeight: 700 }}>Ver mais detalhes</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginTop: "0.25rem", color: c.primary, animation: "float 2s infinite" }}><polyline points="6 9 12 15 18 9"></polyline></svg>
-          </button>
-        </div>
+        <InviteHero
+          inv={inv}
+          tmpl={tmpl}
+          s={s}
+          c={c}
+          f={f}
+          formatDate={formatDate}
+          scrollToNext={scrollToNext}
+        />
 
         {/* Scrollytelling Couple Transition */}
         {!shouldBlock && (
@@ -2245,65 +1570,11 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
       {inv.musicUrl && inv.musicUrl !== "none" && <MusicPlayer url={inv.musicUrl} color={c.primary} forcePlay={isOpened} />}
 
       {/* Lightbox Modal */}
-      {selectedImg !== null && (
-        <div style={{ 
-          position: "fixed", inset: 0, zIndex: 10000, background: "rgba(0,0,0,0.95)", backdropFilter: "blur(10px)",
-          display: "flex", alignItems: "center", justifyContent: "center", padding: "2rem",
-          animation: "fade-in 0.3s ease-out"
-        }} onClick={() => setSelectedImg(null)}>
-          
-          {/* Close button */}
-          <button 
-            onClick={() => setSelectedImg(null)}
-            style={{ 
-              position: "absolute", top: "1rem", right: "1rem", 
-              background: "rgba(255,255,255,0.1)", border: "none", color: "white", 
-              cursor: "pointer", padding: 0, width: "3.5rem", height: "3.5rem",
-              borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
-              zIndex: 10001, touchAction: "manipulation", WebkitTapHighlightColor: "transparent"
-            }}
-          >
-            <X size={28} />
-          </button>
-
-          {/* Navigation */}
-          <div style={{ position: "absolute", inset: 0, pointerEvents: "none", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 1rem" }}>
-            <button 
-              onClick={(e) => { e.stopPropagation(); setSelectedImg(prev => prev! > 0 ? prev! - 1 : inv.galleryImages.length - 1); }}
-              style={{ 
-                pointerEvents: "auto", background: "rgba(255,255,255,0.15)", border: "none", color: "white", 
-                width: "4rem", height: "4rem", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", 
-                cursor: "pointer", touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
-                backdropFilter: "blur(4px)"
-              }}
-            >
-              <ArrowLeft size={24} />
-            </button>
-            <button 
-              onClick={(e) => { e.stopPropagation(); setSelectedImg(prev => prev! < inv.galleryImages.length - 1 ? prev! + 1 : 0); }}
-              style={{ 
-                pointerEvents: "auto", background: "rgba(255,255,255,0.15)", border: "none", color: "white", 
-                width: "4rem", height: "4rem", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", 
-                cursor: "pointer", touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
-                backdropFilter: "blur(4px)"
-              }}
-            >
-              <ChevronRight size={24} />
-            </button>
-          </div>
-
-          <div style={{ maxWidth: "90vw", maxHeight: "90vh", position: "relative" }} onClick={e => e.stopPropagation()}>
-            <img 
-              src={inv.galleryImages[selectedImg]} 
-              style={{ width: "100%", height: "100%", objectFit: "contain", borderRadius: "1rem", boxShadow: "0 30px 60px rgba(0,0,0,0.5)" }} 
-              alt="" 
-            />
-            <div style={{ position: "absolute", bottom: "-3rem", left: 0, right: 0, textAlign: "center", color: "white", fontSize: "0.9rem", opacity: 0.7 }}>
-              {selectedImg + 1} / {inv.galleryImages.length}
-            </div>
-          </div>
-        </div>
-      )}
+      <GalleryLightbox
+        selectedImg={selectedImg}
+        setSelectedImg={setSelectedImg}
+        galleryImages={inv.galleryImages}
+      />
 
       {/* SVG ClipPath for Heart Shape */}
       <svg width="0" height="0" style={{ position: "absolute", pointerEvents: "none" }}>
@@ -2314,40 +1585,6 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
         </defs>
       </svg>
 
-    </div>
-  );
-}
-
-function Countdown({ date, colors, fonts }: { date: string, colors: any, fonts: any }) {
-  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, mins: 0, secs: 0 });
-  useEffect(() => {
-    const target = new Date(date).getTime();
-    const interval = setInterval(() => {
-      const now = new Date().getTime();
-      const diff = target - now;
-      if (diff <= 0) { clearInterval(interval); return; }
-      setTimeLeft({
-        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
-        mins: Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)),
-        secs: Math.floor((diff % (1000 * 60)) / 1000)
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [date]);
-  return (
-    <div className="countdown-grid">
-      {[
-        { label: "Dias", val: timeLeft.days },
-        { label: "Horas", val: timeLeft.hours },
-        { label: "Minutos", val: timeLeft.mins },
-        { label: "Segundos", val: timeLeft.secs },
-      ].map((item, i) => (
-        <div key={i} className="countdown-item">
-          <div className="countdown-val" style={{ color: colors.primary, fontFamily: `'${fonts.heading}', serif` }}>{item.val}</div>
-          <div style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", color: colors.muted, letterSpacing: "0.1em" }}>{item.label}</div>
-        </div>
-      ))}
     </div>
   );
 }
