@@ -65,13 +65,28 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
   const [selectedImg, setSelectedImg] = useState<number | null>(null);
   const [envelopeState, setEnvelopeState] = useState<'closed' | 'opening' | 'open' | 'slid-out'>('closed');
 
+  const playEntranceSound = () => {
+    const sound = inv?.splashSound || 'default';
+    if (sound === 'none') return;
+    if (sound === 'chime') {
+      playChimeSound();
+      return;
+    }
+    if (sound === 'open') {
+      playOpenSound();
+      return;
+    }
+    // Default style-based fallback
+    if (inv?.splashStyle === 'clean' || inv?.splashStyle === 'hero') {
+      playChimeSound();
+    } else {
+      playOpenSound();
+    }
+  };
+
   const handleOpenInvite = () => {
     if (inv?.splashStyle === 'clean' || inv?.splashStyle === 'hero' || inv?.splashStyle === 'gatefold') {
-      if (inv?.splashStyle === 'gatefold') {
-        playOpenSound();
-      } else {
-        playChimeSound();
-      }
+      playEntranceSound();
       setIsClosing(true);
       setTimeout(() => {
         setIsOpened(true);
@@ -80,7 +95,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
     }
 
     if (envelopeState !== 'closed') return;
-    playOpenSound();
+    playEntranceSound();
     setEnvelopeState('opening');
     setTimeout(() => {
       setEnvelopeState('open');

@@ -61,6 +61,7 @@ export interface Invitation {
   specialEffect?: 'petals' | 'confetti' | 'hearts' | 'stars' | 'bubbles' | 'none';
   showSplash?: boolean;
   splashStyle?: 'envelope' | 'clean' | 'hero' | 'gatefold';
+  splashSound?: 'default' | 'chime' | 'open' | 'none';
   showParents?: boolean;
 
   // Parents and Customizable Texts
@@ -184,6 +185,7 @@ export const DEMO_INVITATION: Invitation = {
   specialEffect: 'petals',
   showSplash: true,
   splashStyle: 'envelope',
+  splashSound: 'default',
   coupleTitle: 'Dois Caminhos, Um Destino',
   coupleSubtitle: 'Onde o amor se une para sempre'
 };
@@ -267,6 +269,7 @@ export async function createInvitation(data: Partial<Invitation>): Promise<Invit
     splashImage: 'https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=2070',
     showSplash: true,
     splashStyle: 'envelope',
+    splashSound: 'default',
     showSeating: false,
     coupleTitle: 'Dois Caminhos, Um Destino',
     coupleSubtitle: 'Onde o amor se une para sempre',
