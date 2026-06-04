@@ -672,7 +672,8 @@ export default function SettingsPage() {
                         { id: 'circle', label: 'Circular' },
                         { id: 'square', label: 'Quadrado' },
                         { id: 'squircle', label: 'Squircle' },
-                        { id: 'polaroid', label: 'Polaroid' }
+                        { id: 'polaroid', label: 'Polaroid' },
+                        { id: 'heart', label: 'Coração' }
                       ].map(s => (
                         <button 
                           key={s.id} 
@@ -1581,7 +1582,8 @@ export default function SettingsPage() {
                         { id: 'circle', label: 'Circular' },
                         { id: 'square', label: 'Quadrado' },
                         { id: 'squircle', label: 'Squircle' },
-                        { id: 'polaroid', label: 'Polaroid' }
+                        { id: 'polaroid', label: 'Polaroid' },
+                        { id: 'heart', label: 'Coração' }
                       ].map(s => (
                         <button 
                           key={s.id} 

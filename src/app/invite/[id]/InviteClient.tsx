@@ -569,6 +569,11 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
           height: 280px;
           border-radius: 6rem;
         }
+        .couple-photo-img.shape-heart {
+          width: 280px;
+          height: 280px;
+          clip-path: url(#heart-clip-path);
+        }
 
         @media (max-width: 480px) {
           .couple-photo-img {
@@ -601,6 +606,11 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
             width: 110px;
             height: 110px;
             border-radius: 2.5rem;
+          }
+          .couple-photo-img.shape-heart {
+            width: 110px;
+            height: 110px;
+            clip-path: url(#heart-clip-path);
           }
         }
 
@@ -2235,6 +2245,14 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
         </div>
       )}
 
+      {/* SVG ClipPath for Heart Shape */}
+      <svg width="0" height="0" style={{ position: "absolute", pointerEvents: "none" }}>
+        <defs>
+          <clipPath id="heart-clip-path" clipPathUnits="objectBoundingBox">
+            <path d="M 0.5, 0.25 C 0.5, 0.25 0.35, 0.03 0.18, 0.03 C 0.08, 0.03 0, 0.11 0, 0.23 C 0, 0.4 0.18, 0.58 0.5, 0.88 C 0.82, 0.58 1, 0.4 1, 0.23 C 1, 0.11 0.92, 0.03 0.82, 0.03 C 0.65, 0.03 0.5, 0.25 0.5, 0.25 Z" />
+          </clipPath>
+        </defs>
+      </svg>
 
     </div>
   );

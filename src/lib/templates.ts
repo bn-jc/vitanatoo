@@ -21,7 +21,7 @@ export interface Template {
     body: string;
   };
   styles: {
-    photoShape: 'arch' | 'diamond' | 'circle' | 'square' | 'polaroid';
+    photoShape: 'arch' | 'diamond' | 'circle' | 'square' | 'polaroid' | 'squircle' | 'heart';
     layout: 'centered' | 'magazine';
     borderStyle: 'none' | 'thin' | 'ornate';
     specialEffect?: 'petals' | 'confetti' | 'none';
