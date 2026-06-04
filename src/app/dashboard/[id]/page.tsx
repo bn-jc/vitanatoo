@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import {
   getInvitation, saveInvitation, getGuests, saveGuest, deleteGuest,
-  type Invitation, type Guest
+  type Invitation, type Guest, calculateInvitationScore, getInvitationLevel
 } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
 import { getCurrentUser } from "@/lib/users";
@@ -102,29 +102,7 @@ export default function InvitationDetail() {
     if (!inv) return;
     
     // Calculate the invite setup score locally
-    const hasMusic = !!inv.musicUrl && inv.musicUrl !== "none";
-    const prefersNoMusic = inv.musicUrl === "none";
-    const isMusicSet = hasMusic || prefersNoMusic;
-    const hasGallery = inv.galleryImages && inv.galleryImages.length > 0;
-    const isGalleryEnabled = !!inv.showGallery;
-    const hasStory = !!inv.showStory && !!inv.storyContent && inv.storyContent.trim().length > 0;
-    const isStorySet = !inv.showStory || hasStory;
-    const hasRegistry = !!inv.showRegistry && ((inv.registryItems && inv.registryItems.length > 0) || (inv.registryAccounts && inv.registryAccounts.length > 0));
-    const isRegistrySet = !inv.showRegistry || hasRegistry;
-    const hasCouplePhotos = !!inv.brideImage && !!inv.groomImage;
-    const hasSplash = !!inv.splashImage;
-    const hasProgram = inv.programItems && inv.programItems.length > 0;
-
-    let s = 10; // base
-    if (isMusicSet) s += 10;
-    if (hasGallery) s += 10;
-    if (isGalleryEnabled) s += 5;
-    if (isStorySet) s += 10;
-    if (isRegistrySet) s += 10;
-    if (hasCouplePhotos) s += 15;
-    if (hasSplash) s += 10;
-    if (hasProgram) s += 10;  // bumped from 5
-    if (guests.length > 0) s += 10; // bumped from 5
+    const s = calculateInvitationScore(inv, guests.length);
 
     if (s === 100 && prevScoreRef.current < 100) {
       setShowConfetti(true);
@@ -175,16 +153,7 @@ export default function InvitationDetail() {
   const hasGuestsAdded = guests.length > 0;
 
   // Setup score — 9 categories, 100 points total
-  let score = 10; // base (account created + invite created)
-  if (isMusicSet) score += 10;          // 10pts – Music
-  if (hasCouplePhotos) score += 15;     // 15pts – Couple photos
-  if (hasSplash) score += 10;           // 10pts – Cover/splash image
-  if (hasGallery) score += 10;          // 10pts – Gallery photos
-  if (isGalleryEnabled) score += 5;     // 5pts  – Gallery enabled
-  if (isStorySet) score += 10;          // 10pts – Story written/hidden
-  if (isRegistrySet) score += 10;       // 10pts – Registry or accounts
-  if (hasProgram) score += 10;          // 10pts – Program items
-  if (hasGuestsAdded) score += 10;      // 10pts – At least 1 guest
+  const score = calculateInvitationScore(inv, guests.length);
 
   // ── Guest Engagement Score ──────────────────────────────────────────
   const engagementScore = totalGuests > 0
@@ -194,32 +163,11 @@ export default function InvitationDetail() {
   const tmplName = inv.templateId ? (inv.templateId.charAt(0).toUpperCase() + inv.templateId.slice(1)) : "Onyx";
 
   // Dynamic Level/Title of the Couple
-  let levelTitle = "Noivos Iniciantes 💍";
-  let levelDesc = "A dar os primeiros passos no grande sonho.";
-  let levelColor = "hsl(var(--p))";
-  let levelBg = "hsl(var(--p)/0.08)";
-
-  if (score >= 100) {
-    levelTitle = "👑 Noivos do Ano!";
-    levelDesc = "Prontos para o SIM mais bonito do mundo!";
-    levelColor = "hsl(145 60% 45%)";
-    levelBg = "hsl(145 60% 50%/0.08)";
-  } else if (score >= 90) {
-    levelTitle = "Mestres dos Detalhes ✨";
-    levelDesc = "Quase, quase no altar com tudo perfeito!";
-    levelColor = "hsl(280 80% 50%)";
-    levelBg = "hsl(280 80% 50%/0.08)";
-  } else if (score >= 70) {
-    levelTitle = "Casal em Sintonia 💖";
-    levelDesc = "O convite brilha como a vossa união!";
-    levelColor = "hsl(340 80% 50%)";
-    levelBg = "hsl(340 80% 50%/0.08)";
-  } else if (score >= 40) {
-    levelTitle = "Planeadores Dedicados 📋";
-    levelDesc = "A dar vida aos detalhes mais importantes.";
-    levelColor = "hsl(35 80% 50%)";
-    levelBg = "hsl(35 80% 50%/0.08)";
-  }
+  const level = getInvitationLevel(score);
+  const levelTitle = level.title;
+  const levelDesc = level.desc;
+  const levelColor = level.color;
+  const levelBg = level.bgColor;
 
   // Dynamic Cupid Tip
   let cupidTip = {

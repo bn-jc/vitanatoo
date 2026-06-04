@@ -428,3 +428,94 @@ export async function unclaimRegistryItem(invitationId: string, itemId: string):
     return res.ok;
   } catch { return false; }
 }
+
+export interface InvitationLevel {
+  title: string;
+  shortTitle: string;
+  desc: string;
+  color: string;
+  bgColor: string;
+}
+
+export function calculateInvitationScore(inv: Invitation, guestsCount: number): number {
+  const hasMusic = !!inv.musicUrl && inv.musicUrl !== "none";
+  const prefersNoMusic = inv.musicUrl === "none";
+  const isMusicSet = hasMusic || prefersNoMusic;
+  
+  const hasGallery = inv.galleryImages && inv.galleryImages.length > 0;
+  const isGalleryEnabled = !!inv.showGallery;
+  
+  const hasStory = !!inv.showStory && !!inv.storyContent && inv.storyContent.trim().length > 0;
+  const isStorySet = !inv.showStory || hasStory;
+  
+  const hasRegistry = !!inv.showRegistry && (
+    (inv.registryItems && inv.registryItems.length > 0) || 
+    (inv.registryAccounts && inv.registryAccounts.length > 0)
+  );
+  const isRegistrySet = !inv.showRegistry || hasRegistry;
+  
+  const hasCouplePhotos = !!inv.brideImage && !!inv.groomImage;
+  const hasSplash = !!inv.splashImage;
+  const hasProgram = inv.programItems && inv.programItems.length > 0;
+  const hasGuestsAdded = guestsCount > 0;
+
+  let score = 10; // base score (account created + invite created)
+  if (isMusicSet) score += 10;
+  if (hasGallery) score += 10;
+  if (isGalleryEnabled) score += 5;
+  if (isStorySet) score += 10;
+  if (isRegistrySet) score += 10;
+  if (hasCouplePhotos) score += 15;
+  if (hasSplash) score += 10;
+  if (hasProgram) score += 10;
+  if (hasGuestsAdded) score += 10;
+
+  return score;
+}
+
+export function getInvitationLevel(score: number): InvitationLevel {
+  if (score >= 100) {
+    return {
+      title: "👑 Noivos do Ano!",
+      shortTitle: "Noivos do Ano! 👑",
+      desc: "Prontos para o SIM mais bonito do mundo!",
+      color: "hsl(145 60% 45%)",
+      bgColor: "hsl(145 60% 50%/0.08)"
+    };
+  }
+  if (score >= 90) {
+    return {
+      title: "Mestres dos Detalhes ✨",
+      shortTitle: "Mestres ✨",
+      desc: "Quase, quase no altar com tudo perfeito!",
+      color: "hsl(280 80% 50%)",
+      bgColor: "hsl(280 80% 50%/0.08)"
+    };
+  }
+  if (score >= 70) {
+    return {
+      title: "Casal em Sintonia 💖",
+      shortTitle: "Sintonia 💖",
+      desc: "O convite brilha como a vossa união!",
+      color: "hsl(340 80% 50%)",
+      bgColor: "hsl(340 80% 50%/0.08)"
+    };
+  }
+  if (score >= 40) {
+    return {
+      title: "Planeadores Dedicados 📋",
+      shortTitle: "Planeadores 📋",
+      desc: "A dar vida aos detalhes mais importantes.",
+      color: "hsl(35 80% 50%)",
+      bgColor: "hsl(35 80% 50%/0.08)"
+    };
+  }
+  return {
+    title: "Noivos Iniciantes 💍",
+    shortTitle: "Iniciantes 💍",
+    desc: "A dar os primeiros passos no grande sonho.",
+    color: "hsl(var(--p))",
+    bgColor: "hsl(var(--p)/0.08)"
+  };
+}
+
