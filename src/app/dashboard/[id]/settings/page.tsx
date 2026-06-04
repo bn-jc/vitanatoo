@@ -4,7 +4,7 @@ import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   Heart, ArrowLeft, Save, Check, Loader2, Image as ImgIcon, Plus, Trash2, Camera, Smartphone,
-  Settings, Clock, Video, BookOpen, Map as MapIcon, History, Layout, Eye, Music, Gift, CreditCard, DollarSign, ExternalLink as ExtLink, Palette, Type, Shield, Sparkles, AlertTriangle
+  Settings, Clock, Video, BookOpen, Map as MapIcon, History, Layout, Eye, Music, Gift, CreditCard, DollarSign, ExternalLink as ExtLink, Palette, Type, Shield, Sparkles, AlertTriangle, X
 } from "lucide-react";
 import { getInvitation, saveInvitation, getMessages, updateMessage, deleteMessage, type Invitation, type RegistryItem, type RegistryAccount, type Message as GuestMessage } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
@@ -66,6 +66,147 @@ export default function SettingsPage() {
     description: string;
     onConfirm: () => void;
   } | null>(null);
+
+  // States for Image Cropping & Compression Preview
+  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
+  const [cropOriginalFile, setCropOriginalFile] = useState<File | null>(null);
+  const [cropField, setCropField] = useState<string | null>(null);
+  const [cropScale, setCropScale] = useState<number>(1);
+  const [cropOffset, setCropOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [dragStart, setDragStart] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, field: string) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    const file = files[0];
+
+    if (field === "gallery") {
+      const currentCount = (inv?.galleryImages || []).length;
+      if (currentCount >= 4) {
+        error("Limite máximo de 4 fotos na galeria atingido.");
+        return;
+      }
+    }
+
+    setCropOriginalFile(file);
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      if (event.target?.result) {
+        setCropImageSrc(event.target.result as string);
+        setCropField(field);
+        setCropScale(1);
+        setCropOffset({ x: 0, y: 0 });
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleStart = (clientX: number, clientY: number) => {
+    setIsDragging(true);
+    setDragStart({ x: clientX - cropOffset.x, y: clientY - cropOffset.y });
+  };
+
+  const handleMove = (clientX: number, clientY: number) => {
+    if (!isDragging) return;
+    setCropOffset({
+      x: clientX - dragStart.x,
+      y: clientY - dragStart.y
+    });
+  };
+
+  const handleEnd = () => {
+    setIsDragging(false);
+  };
+
+  const handleCropAndUpload = async () => {
+    if (!cropImageSrc || !cropField || !cropOriginalFile) return;
+
+    setUploading(cropField);
+    setUploadProgress(0);
+    setUploadFileIndex(1);
+    setUploadTotalFiles(1);
+
+    const img = new Image();
+    img.src = cropImageSrc;
+    img.onload = async () => {
+      try {
+        const canvas = document.createElement("canvas");
+        const targetWidth = cropField === "splashImage" ? 1200 : 600;
+        const targetHeight = cropField === "splashImage" ? 600 : 600;
+
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Could not get 2d canvas context");
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, targetWidth, targetHeight);
+
+        const imgWidth = img.width;
+        const imgHeight = img.height;
+        const imgAspect = imgWidth / imgHeight;
+        const targetAspect = targetWidth / targetHeight;
+
+        let renderWidth = targetWidth;
+        let renderHeight = targetHeight;
+
+        if (imgAspect > targetAspect) {
+          renderWidth = targetHeight * imgAspect;
+        } else {
+          renderHeight = targetWidth / imgAspect;
+        }
+
+        renderWidth *= cropScale;
+        renderHeight *= cropScale;
+
+        const x = (targetWidth - renderWidth) / 2 + cropOffset.x;
+        const y = (targetHeight - renderHeight) / 2 + cropOffset.y;
+
+        ctx.drawImage(img, x, y, renderWidth, renderHeight);
+
+        canvas.toBlob(async (blob) => {
+          if (!blob) {
+            error("Erro ao gerar o recorte.");
+            setUploading(null);
+            return;
+          }
+
+          const croppedFile = new File([blob], cropOriginalFile.name, {
+            type: "image/jpeg",
+            lastModified: Date.now()
+          });
+
+          try {
+            const data = await uploadWithProgress(croppedFile);
+            if (data.url) {
+              if (cropField === "gallery") {
+                updateInv({ galleryImages: [...(inv?.galleryImages || []), data.url] });
+              } else {
+                updateInv({ [cropField]: data.url });
+              }
+              success("Foto recortada e carregada com sucesso!");
+            }
+          } catch (err: any) {
+            error(err.message || "Erro no upload do recorte.");
+          } finally {
+            setUploading(null);
+            setUploadProgress(null);
+            setUploadFileIndex(0);
+            setUploadTotalFiles(0);
+            setCropImageSrc(null);
+            setCropOriginalFile(null);
+            setCropField(null);
+          }
+        }, "image/jpeg", 0.85);
+
+      } catch (err: any) {
+        error(err.message || "Erro ao processar imagem.");
+        setUploading(null);
+      }
+    };
+  };
 
   useEffect(() => {
     async function load() {
@@ -666,7 +807,7 @@ export default function SettingsPage() {
                             </div>
                           </div>
                         )}
-                        <input id={f} type="file" style={{ display: "none" }} onChange={e => handleFileUpload(e, f)} />
+                        <input id={f} type="file" accept="image/*" style={{ display: "none" }} onChange={e => handleFileSelect(e, f)} />
                       </div>
                     </div>
                   ))}
@@ -748,7 +889,7 @@ export default function SettingsPage() {
                           </div>
                         </div>
                       ) : <Plus />}
-                      <input id="splashImage" type="file" style={{ display: "none" }} onChange={e => handleFileUpload(e, "splashImage")} />
+                       <input id="splashImage" type="file" accept="image/*" style={{ display: "none" }} onChange={e => handleFileSelect(e, "splashImage")} />
                     </div>
                   </div>
                 </div>
@@ -852,7 +993,7 @@ export default function SettingsPage() {
                   <button className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.8rem", color: "white" }} onClick={() => (document.getElementById("gal-up") as HTMLInputElement).click()}>
                     {uploading === "gallery" ? <><Loader2 size={14} className="spin" /> <span style={{ marginLeft: 6 }}>{getUploadLabel("gallery")}</span></> : <><Plus size={14} /> Adicionar Foto</>}
                   </button>
-                  <input id="gal-up" type="file" multiple accept="image/*" style={{ display: "none" }} onChange={e => handleFileUpload(e, "gallery")} />
+                  <input id="gal-up" type="file" accept="image/*" style={{ display: "none" }} onChange={e => handleFileSelect(e, "gallery")} />
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "1rem" }}>
                   {inv.galleryImages?.map((url, i) => (
@@ -1030,7 +1171,7 @@ export default function SettingsPage() {
                             </div>
                           </div>
                         ) : <Plus />}
-                        <input id="story-up" type="file" style={{ display: "none" }} onChange={e => handleFileUpload(e, "storyImage")} />
+                        <input id="story-up" type="file" accept="image/*" style={{ display: "none" }} onChange={e => handleFileSelect(e, "storyImage")} />
                       </div>
                     </div>
                   </div>
@@ -1928,6 +2069,176 @@ export default function SettingsPage() {
                 Confirmar
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Client-Side Image Crop Modal */}
+      {cropImageSrc && cropField && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 450, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.8)", backdropFilter: "blur(10px)" }}>
+          <div className="modal-container anim-up" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 480, width: "100%" }}>
+            
+            {/* Header */}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
+              <div>
+                <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.35rem", fontWeight: 700 }}>Ajustar Imagem</h3>
+                <p style={{ color: "hsl(var(--fg2))", fontSize: "0.78rem", margin: 0 }}>Arraste para mover e use o slider para ampliar</p>
+              </div>
+              <button 
+                type="button" 
+                onClick={() => {
+                  setCropImageSrc(null);
+                  setCropOriginalFile(null);
+                  setCropField(null);
+                }} 
+                className="btn btn-ghost" 
+                style={{ padding: "0.5rem" }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Viewport crop box */}
+            <div style={{ display: "flex", justifyContent: "center", alignItems: "center", marginBottom: "1.5rem" }}>
+              <div 
+                onMouseDown={(e) => handleStart(e.clientX, e.clientY)}
+                onMouseMove={(e) => handleMove(e.clientX, e.clientY)}
+                onMouseUp={handleEnd}
+                onMouseLeave={handleEnd}
+                onTouchStart={(e) => {
+                  const touch = e.touches[0];
+                  if (touch) handleStart(touch.clientX, touch.clientY);
+                }}
+                onTouchMove={(e) => {
+                  const touch = e.touches[0];
+                  if (touch) handleMove(touch.clientX, touch.clientY);
+                }}
+                onTouchEnd={handleEnd}
+                style={{
+                  width: "320px",
+                  height: cropField === "splashImage" ? "160px" : "320px",
+                  background: "#000",
+                  borderRadius: "1rem",
+                  overflow: "hidden",
+                  position: "relative",
+                  cursor: isDragging ? "grabbing" : "grab",
+                  userSelect: "none",
+                  border: "1px solid hsl(var(--border))"
+                }}
+              >
+                {/* Image */}
+                <img 
+                  src={cropImageSrc} 
+                  draggable={false}
+                  style={{
+                    position: "absolute",
+                    left: "50%",
+                    top: "50%",
+                    transform: `translate(-50%, -50%) translate(${cropOffset.x}px, ${cropOffset.y}px) scale(${cropScale})`,
+                    transformOrigin: "center center",
+                    maxHeight: "100%",
+                    maxWidth: "100%",
+                    objectFit: "contain",
+                    pointerEvents: "none"
+                  }} 
+                />
+
+                {/* Crop shape mask guide overlay */}
+                <div style={{
+                  position: "absolute",
+                  inset: 0,
+                  pointerEvents: "none",
+                  ...(() => {
+                    if (cropField === "splashImage") {
+                      return { border: "2px dashed hsl(var(--p))" };
+                    }
+                    switch (inv?.photoShape) {
+                      case "circle":
+                        return { borderRadius: "50%", border: "2px dashed hsl(var(--p))" };
+                      case "arch":
+                        return { borderTopLeftRadius: "5rem", borderTopRightRadius: "5rem", border: "2px dashed hsl(var(--p))" };
+                      case "squircle":
+                        return { borderRadius: "2rem", border: "2px dashed hsl(var(--p))" };
+                      case "polaroid":
+                        return { border: "2px dashed hsl(var(--p))", borderBottomWidth: "24px" };
+                      case "diamond":
+                        return { border: "2px dashed hsl(var(--p))", transform: "scale(0.707) rotate(45deg)" };
+                      default:
+                        return { border: "2px dashed hsl(var(--p))" };
+                    }
+                  })()
+                }} />
+              </div>
+            </div>
+
+            {/* Slider zoom */}
+            <div className="field" style={{ marginBottom: "1.5rem" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span className="label">Zoom / Ampliação</span>
+                <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "hsl(var(--p))" }}>{cropScale.toFixed(1)}x</span>
+              </div>
+              <input 
+                type="range" 
+                min="1" 
+                max="3" 
+                step="0.05" 
+                value={cropScale} 
+                onChange={(e) => setCropScale(parseFloat(e.target.value))} 
+                style={{ width: "100%", accentColor: "hsl(var(--p))", cursor: "pointer" }}
+              />
+            </div>
+
+            {/* Compression preview info */}
+            {(() => {
+              const originalSizeMB = cropOriginalFile ? (cropOriginalFile.size / (1024 * 1024)).toFixed(2) : "0";
+              const targetSizeKB = cropField === "splashImage" ? 220 : 120;
+              const originalSizeKB = cropOriginalFile ? (cropOriginalFile.size / 1024).toFixed(0) : "0";
+              const compressionRatio = cropOriginalFile ? Math.max(10, Math.round((1 - (targetSizeKB / parseFloat(originalSizeKB))) * 100)) : 95;
+
+              return (
+                <div style={{ background: "hsl(var(--bg2))", padding: "1rem 1.25rem", borderRadius: "1rem", border: "1px solid hsl(var(--border))", marginBottom: "2rem" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", marginBottom: "0.4rem", color: "hsl(var(--fg2))" }}>
+                    <span>Tamanho original da foto:</span>
+                    <strong>{originalSizeMB} MB</strong>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", marginBottom: "0.4rem", color: "hsl(145 60% 50%)" }}>
+                    <span>Tamanho recortado &amp; otimizado:</span>
+                    <strong>~{targetSizeKB} KB</strong>
+                  </div>
+                  <div style={{ height: 4, background: "hsl(var(--border))", borderRadius: 2, overflow: "hidden", margin: "0.5rem 0" }}>
+                    <div style={{ height: "100%", width: `${compressionRatio}%`, background: "hsl(145 60% 50%)" }} />
+                  </div>
+                  <div style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", textAlign: "right" }}>
+                    Poupança estimada de <strong>{compressionRatio}%</strong> no carregamento!
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Action buttons */}
+            <div style={{ display: "flex", gap: "1rem" }}>
+              <button 
+                type="button"
+                className="btn btn-ghost" 
+                style={{ flex: 1 }} 
+                onClick={() => {
+                  setCropImageSrc(null);
+                  setCropOriginalFile(null);
+                  setCropField(null);
+                }}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ flex: 1, color: "white" }}
+                onClick={handleCropAndUpload}
+              >
+                Cortar &amp; Carregar
+              </button>
+            </div>
+
           </div>
         </div>
       )}
