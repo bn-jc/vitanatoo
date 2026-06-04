@@ -132,7 +132,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
             opacity: isPaid ? 1 : 0.6
           }}
         >
-          {isPaid ? "Enviar Mensagem" : "Mural Indisponível (Pagamento Pendente)"}
+          Enviar Mensagem
         </button>
       </form>
       <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>

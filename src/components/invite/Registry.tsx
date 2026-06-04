@@ -24,7 +24,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
   const c = colors;
   const { success, error } = useToast();
 
-  const isPaid = inv.isPaid || isOwner;
+  const isPaid = inv.isPaid;
 
   const [localItems, setLocalItems] = useState<RegistryItem[]>(inv.registryItems || []);
   const [claimingItem, setClaimingItem] = useState<RegistryItem | null>(null);
@@ -212,7 +212,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
                           opacity: isPaid ? 1 : 0.6 
                         }}
                       >
-                        {isPaid ? "Oferecer" : "Indisponível"}
+                        Oferecer
                       </button>
                     )}
                   </div>

@@ -2047,7 +2047,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
 
           {inv.showGuestbook && (
             <div id="messages" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
-               <Guestbook invitationId={id} colors={c} fonts={f} predefinedAuthor={guest?.name} title={inv.messagesTitle || "Felicitações"} isPaid={inv.isPaid || isOwner} />
+               <Guestbook invitationId={id} colors={c} fonts={f} predefinedAuthor={guest?.name} title={inv.messagesTitle || "Felicitações"} isPaid={inv.isPaid} />
               {renderScrollButton('messages', inv.showSeating ? 'Mapa de Mesas' : 'Lista de Presentes')}
             </div>
           )}
