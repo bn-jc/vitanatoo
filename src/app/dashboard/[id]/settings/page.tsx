@@ -392,14 +392,31 @@ export default function SettingsPage() {
     });
   };
 
-  const handleUnclaimItem = (i: number) => {
-    const next = [...inv.registryItems];
-    const updated = { ...next[i] };
-    delete updated.claimed;
-    delete updated.claimedBy;
-    next[i] = updated;
-    updateInv({ registryItems: next });
-    success("Reserva removida! Guarde as alterações para persistir.");
+  const handleUnclaimItem = async (i: number) => {
+    const item = inv.registryItems[i];
+    if (!item) return;
+    try {
+      const res = await fetch(`/api/invitations/${inv.id}/registry/claim`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ itemId: item.id, action: "unclaim" })
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        error(data.error || "Erro ao anular reserva.");
+        return;
+      }
+      // Update local state to reflect the unclaim
+      const next = inv.registryItems.map((it, idx) => {
+        if (idx !== i) return it;
+        const { claimed, claimedBy, ...rest } = it as any;
+        return rest;
+      });
+      updateInv({ registryItems: next });
+      success("Reserva anulada com sucesso!");
+    } catch {
+      error("Erro ao anular reserva.");
+    }
   };
 
   return (

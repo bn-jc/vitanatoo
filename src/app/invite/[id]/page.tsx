@@ -5,7 +5,7 @@ import InviteClient from "./InviteClient";
 import { DEMO_ID, DEMO_INVITATION, type Invitation } from "@/lib/invitations";
 import { Suspense, cache } from "react";
 import { Loader2 } from "lucide-react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 
 interface Props {
@@ -93,6 +93,12 @@ export default async function InvitePage({ params, searchParams }: Props) {
   }
 
   const isOwner = session ? invitation.userId === session.user.id : false;
+
+  // Authenticated users who are NOT the owner cannot preview this invite —
+  // they should only view their own invitations or use a guest link.
+  if (session && !isOwner && id !== DEMO_ID) {
+    redirect("/dashboard");
+  }
 
   const clientInv = (id === DEMO_ID ? invitation : toClientInvitation(invitation)) as Invitation;
 
