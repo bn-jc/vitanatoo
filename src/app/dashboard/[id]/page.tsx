@@ -1427,6 +1427,145 @@ export default function InvitationDetail() {
           );
         })()}
 
+        {/* Registry Claim Thermometer Widget */}
+        {inv.showRegistry && (() => {
+          const registryItems = inv.registryItems || [];
+          const totalItems = registryItems.length;
+          const claimedCount = registryItems.filter(item => item.claimed).length;
+          const claimRate = totalItems > 0 ? Math.round((claimedCount / totalItems) * 100) : 0;
+
+          const getRegistryLabel = (pct: number) => {
+            if (totalItems === 0) {
+              return {
+                emoji: "🎁",
+                title: "Sem Presentes na Lista",
+                desc: "Ainda não adicionou presentes à sua lista. Aceda às Definições para adicionar presentes ou uma conta bancária (IBAN) para os convidados!"
+              };
+            }
+            if (pct === 0) {
+              return {
+                emoji: "📦",
+                title: "Lista Pronta a Receber!",
+                desc: `A sua lista tem ${totalItems} presentes configurados. Os convidados já podem começar a escolher as ofertas!`
+              };
+            }
+            if (pct < 100) {
+              return {
+                emoji: "🏡",
+                title: "O Vosso Lar a Ganhar Forma!",
+                desc: `Já foram oferecidos ${claimedCount} de ${totalItems} presentes (${pct}%). A vossa nova jornada está a ser preenchida de carinho!`
+              };
+            }
+            return {
+              emoji: "👑",
+              title: "Lista de Presentes Completa!",
+              desc: "Incrível! Todos os presentes da vossa lista de casamento foram oferecidos pelos convidados. Que dia abençoado!"
+            };
+          };
+
+          const { emoji, title, desc } = getRegistryLabel(claimRate);
+          const registryColor = claimRate === 100 ? "hsl(145 60% 45%)" : claimRate > 0 ? "hsl(340 80% 50%)" : "hsl(var(--p))";
+          
+          return (
+            <div style={{
+              background: "linear-gradient(135deg, hsl(var(--card)/0.85), hsl(var(--bg2)/0.85))",
+              backdropFilter: "blur(24px)",
+              WebkitBackdropFilter: "blur(24px)",
+              border: "1px solid hsl(var(--border))",
+              borderRadius: "1.75rem",
+              padding: "1.75rem 2rem",
+              marginBottom: "2.5rem",
+              display: "flex",
+              alignItems: "center",
+              gap: "2rem",
+              flexWrap: "wrap"
+            }}>
+              {/* Thermometer SVG */}
+              <div style={{ position: "relative", width: 60, height: 90, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <svg viewBox="0 0 60 90" style={{ width: "100%", height: "100%" }}>
+                  {/* Outer Thermometer Tube */}
+                  <rect x="25" y="10" width="10" height="55" rx="5" fill="none" stroke="hsl(var(--border))" strokeWidth="4" />
+                  <circle cx="30" cy="70" r="12" fill="none" stroke="hsl(var(--border))" strokeWidth="4" />
+                  
+                  {/* Fill Background */}
+                  <rect x="27" y="12" width="6" height="51" rx="3" fill="hsl(var(--border)/0.2)" />
+                  <circle cx="30" cy="70" r="10" fill="hsl(var(--border)/0.2)" />
+
+                  {/* Active Fill Level */}
+                  {(() => {
+                    const fillHeight = (claimRate / 100) * 51;
+                    const fillY = 63 - fillHeight;
+                    return (
+                      <>
+                        <circle cx="30" cy="70" r="10" fill={registryColor} style={{ transition: "fill 0.5s ease" }} />
+                        {claimRate > 0 && (
+                          <rect x="27" y={fillY} width="6" height={fillHeight} rx="3" fill={registryColor} style={{ transition: "all 0.5s ease" }} />
+                        )}
+                      </>
+                    );
+                  })()}
+                  
+                  {/* Heart Topper / Pulse */}
+                  <g transform="translate(30, 70)">
+                    <path 
+                      d="M-3,-1 C-5,-3 -5,-6 -3,-8 C-1,-9 0,-6 0,-6 C0,-6 1,-9 3,-8 C5,-6 5,-3 3,-1 L0,2 Z" 
+                      fill="white" 
+                      style={{ transform: "scale(0.8)" }}
+                    />
+                  </g>
+                </svg>
+                {/* Glow rate overlay */}
+                <div style={{ position: "absolute", bottom: -5, fontSize: "0.72rem", fontWeight: 800, color: registryColor }}>
+                  {claimRate}%
+                </div>
+              </div>
+
+              {/* Text info */}
+              <div style={{ flex: 1, minWidth: 200 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.35rem" }}>
+                  <span style={{ fontSize: "0.7rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: registryColor }}>
+                    Termómetro do Lar (Presentes)
+                  </span>
+                  {totalItems > 0 && (
+                    <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "white", background: registryColor, padding: "0.1rem 0.45rem", borderRadius: "999px" }}>
+                      {claimedCount}/{totalItems} garantidos
+                    </span>
+                  )}
+                </div>
+                <h4 style={{ fontFamily: "var(--serif)", fontSize: "1.1rem", fontWeight: 700, marginBottom: "0.25rem" }}>
+                  {emoji} {title}
+                </h4>
+                <p style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem", lineHeight: 1.5 }}>{desc}</p>
+              </div>
+
+              {/* Action button */}
+              <div style={{ flexShrink: 0 }}>
+                <Link
+                  href={`/dashboard/${id}/settings?tab=Presentes`}
+                  className="btn hover-scale"
+                  style={{
+                    padding: "0.5rem 1.25rem",
+                    fontSize: "0.8rem",
+                    fontWeight: 700,
+                    color: "white",
+                    background: `linear-gradient(135deg, ${registryColor}, hsl(var(--p2)))`,
+                    border: "none",
+                    borderRadius: "999px",
+                    boxShadow: `0 4px 12px ${registryColor}20`,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.25rem",
+                    textDecoration: "none"
+                  }}
+                >
+                  Ver Presentes →
+                </Link>
+              </div>
+            </div>
+          );
+        })()}
+
         {showCreatedModal && (
           <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(8px)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: "1.5rem" }}>
             <div className="glass modal-container anim-scale" style={{ maxWidth: 500, width: "100%", padding: "2.5rem", textAlign: "center", border: "1px solid hsl(var(--p)/0.2)", position: "relative" }}>
