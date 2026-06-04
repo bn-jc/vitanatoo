@@ -312,7 +312,15 @@ export default function InvitationDetail() {
       alert("Não é permitido alterar a publicação do convite quando faltam menos de 60 dias para o evento.");
       return;
     }
-    const updated: Invitation = { ...inv, status: inv.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED" };
+    const isPublished = inv.status === "PUBLISHED";
+    if (!isPublished && !inv.isPaid) {
+      const confirmed = window.confirm("Ativação Necessária 💳\n\nPara publicar o seu convite de casamento e torná-lo acessível a todos os seus convidados, é necessário efetuar a ativação (pagamento) do convite.\n\nDeseja efetuar o pagamento agora?");
+      if (confirmed) {
+        router.push(`/dashboard/${id}/upgrade`);
+      }
+      return;
+    }
+    const updated: Invitation = { ...inv, status: isPublished ? "DRAFT" : "PUBLISHED" };
     await saveInvitation(updated);
     setInv(updated);
   };
