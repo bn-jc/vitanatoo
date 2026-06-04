@@ -342,6 +342,18 @@ export default function GuestManagement() {
   };
 
   const handleToggleStatus = async (gId: string) => {
+    if (!inv?.isPaid) {
+      setConfirmModal({
+        show: true,
+        title: "Ativação Necessária 💳",
+        description: "Este convite encontra-se com o pagamento pendente. Por favor, ative o seu convite para poder alterar o status de presença (RSVP) dos convidados.",
+        confirmText: "Efetuar Pagamento",
+        onConfirm: () => {
+          router.push(`/dashboard/${id}/upgrade`);
+        }
+      });
+      return;
+    }
     const g = guests.find(x => x.id === gId);
     if (!g) return;
     let newStatus: 'PENDING' | 'CONFIRMED' | 'DECLINED' = 'PENDING';
@@ -418,6 +430,18 @@ export default function GuestManagement() {
   };
 
   const handleBulkStatus = async (status: 'CONFIRMED' | 'PENDING') => {
+    if (!inv?.isPaid) {
+      setConfirmModal({
+        show: true,
+        title: "Ativação Necessária 💳",
+        description: "Este convite encontra-se com o pagamento pendente. Por favor, ative o seu convite para poder alterar o status de presença (RSVP) dos convidados.",
+        confirmText: "Efetuar Pagamento",
+        onConfirm: () => {
+          router.push(`/dashboard/${id}/upgrade`);
+        }
+      });
+      return;
+    }
     if (selectedIds.length === 0) return;
     const updatedGuests: any[] = [];
     for (const gid of selectedIds) {

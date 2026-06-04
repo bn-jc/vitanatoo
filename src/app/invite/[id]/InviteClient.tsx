@@ -228,6 +228,10 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
   };
 
   const handleRSVP = async (status: 'CONFIRMED' | 'DECLINED') => {
+    if (!inv?.isPaid) {
+      alert("O convite encontra-se com o pagamento pendente.");
+      return;
+    }
     if (isRsvpDeadlinePassed()) {
       alert("O período de confirmação de presença (RSVP) já terminou.");
       return;
@@ -1902,7 +1906,14 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                {inv.rsvpTitle && inv.rsvpTitle.trim() !== "" && (
                  <SectionTitle title={inv.rsvpTitle} colors={c} fonts={f} compact />
                )}
-               {isRsvpDeadlinePassed() && !rsvpDone ? (
+                {!inv.isPaid ? (
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1rem", padding: "2rem" }}>
+                    <div style={{ fontSize: "1.25rem", fontWeight: 700, color: c.muted, fontFamily: `'${f.heading}', serif` }}>Confirmação Indisponível</div>
+                    <p style={{ color: c.muted, lineHeight: 1.6, textAlign: "center", fontSize: "0.95rem" }}>
+                      Este convite encontra-se com o pagamento pendente. Por favor, contacte os noivos.
+                    </p>
+                  </div>
+                ) : isRsvpDeadlinePassed() && !rsvpDone ? (
                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1rem", padding: "2rem" }}>
                    <Clock size={40} style={{ color: c.muted, opacity: 0.8, marginBottom: "0.5rem" }} />
                    <div style={{ fontSize: "1.25rem", fontWeight: 700, color: c.muted, fontFamily: `'${f.heading}', serif` }}>Confirmações Encerradas</div>
