@@ -65,6 +65,12 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
   const [selectedImg, setSelectedImg] = useState<number | null>(null);
   const [envelopeState, setEnvelopeState] = useState<'closed' | 'opening' | 'open' | 'slid-out'>('closed');
 
+  const sanitizeText = (text: string | null | undefined, fallback: string = ""): string => {
+    if (!text) return fallback;
+    const cleaned = text.replace(/by\s+jinadirudwan/gi, "").replace(/jinadirudwan/gi, "").trim();
+    return cleaned || fallback;
+  };
+
   const playEntranceSound = () => {
     const sound = inv?.splashSound || 'default';
     if (sound === 'none') return;
@@ -931,7 +937,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                   textShadow: inv.splashImage ? "0 2px 8px rgba(0,0,0,0.4)" : "none"
                 }}
               >
-                {inv.splashIntro || "Convite de Casamento"}
+                {sanitizeText(inv.splashIntro, "Convite de Casamento")}
               </motion.div>
               
               <motion.div 
@@ -1017,7 +1023,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                 whileHover={{ scale: 1.05, boxShadow: `0 15px 30px ${c.primary}60` }}
                 whileTap={{ scale: 0.97 }}
               >
-                {inv.splashButton || "Entrar"}
+                {sanitizeText(inv.splashButton, "Entrar")}
               </motion.button>
             </motion.div>
           ) : inv.splashStyle === 'hero' ? (
@@ -1060,7 +1066,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                 }}
               >
                 <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.3em", color: "#f3e1c9", marginBottom: "1.5rem", fontWeight: 700 }}>
-                  {inv.splashIntro || "Convite de Casamento"}
+                  {sanitizeText(inv.splashIntro, "Convite de Casamento")}
                 </div>
 
                 <h1 style={{ fontFamily: `'${f.heading}', serif`, fontSize: "clamp(2rem, 6vw, 3rem)", color: "#ffffff", margin: "1rem 0", lineHeight: 1.2, fontWeight: 500, textShadow: "0 2px 10px rgba(0,0,0,0.5)" }}>
@@ -1093,7 +1099,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                   whileHover={{ scale: 1.05, background: "#ffffff", boxShadow: "0 15px 25px rgba(255,255,255,0.2)" }}
                   whileTap={{ scale: 0.98 }}
                 >
-                  {inv.splashButton || "Abrir Convite"}
+                  {sanitizeText(inv.splashButton, "Abrir Convite")}
                 </motion.button>
               </motion.div>
             </div>
@@ -1176,7 +1182,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                   width: "100%"
                 }}>
                   <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "0.65rem", textTransform: "uppercase", letterSpacing: "0.2em", color: c.primary, marginBottom: "1rem", fontWeight: 700 }}>
-                    {inv.splashIntro || "Convite de Casamento"}
+                    {sanitizeText(inv.splashIntro, "Convite de Casamento")}
                   </div>
                   <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "clamp(1.5rem, 5vw, 2.2rem)", color: theme === 'dark' ? '#ffffff' : '#111111', margin: "0.5rem 0", lineHeight: 1.2, fontWeight: 600 }}>
                     {inv.brideName} & {inv.groomName}
@@ -1208,7 +1214,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                     <Heart fill="#d4af37" color="#8b6508" size={22} style={{ filter: "drop-shadow(1.5px 1.5px 1px rgba(255,255,255,0.35))" }} />
                   </motion.button>
                   <div style={{ fontSize: "0.65rem", color: c.primary, letterSpacing: "0.1em", textTransform: "uppercase", marginTop: "1rem", fontWeight: 700 }}>
-                    {inv.splashButton || "Abrir Convite"}
+                    {sanitizeText(inv.splashButton, "Abrir Convite")}
                   </div>
                 </div>
               </motion.div>
@@ -1277,7 +1283,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                   }}
                 >
                   <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "0.65rem", textTransform: "uppercase", letterSpacing: "0.2em", color: c.primary, marginBottom: "0.5rem", fontWeight: 700 }}>
-                    {inv.splashIntro || "Convite de Casamento"}
+                    {sanitizeText(inv.splashIntro, "Convite de Casamento")}
                   </div>
                   <div style={{ width: 32, height: 32, borderRadius: "50%", background: `${c.primary}12`, margin: "0.5rem auto 1rem", display: "flex", alignItems: "center", justifyContent: "center" }}>
                     <Heart fill={c.primary} color={c.primary} size={14} className="anim-float" />
@@ -1421,7 +1427,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                     ease: "easeInOut",
                   }}
                 >
-                  {inv.splashButton || "Clique no lacre de cera para abrir"}
+                  {sanitizeText(inv.splashButton, "Clique no lacre de cera para abrir")}
                 </motion.div>
               )}
 
@@ -1511,7 +1517,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
             )}
 
             {inv.welcomeText && inv.welcomeText.trim() !== "" && (
-              <p style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.4em", color: c.muted, marginBottom: "2rem" }}>{inv.welcomeText}</p>
+              <p style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.4em", color: c.muted, marginBottom: "2rem" }}>{sanitizeText(inv.welcomeText)}</p>
             )}
             {inv.eventTitle && inv.eventTitle.trim() !== "" && (
               <>
