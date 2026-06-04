@@ -487,7 +487,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
           alignItems: "center",
           gap: "0.6rem",
           whiteSpace: "nowrap",
-          animation: "fade-in 0.5s ease-out"
+          animation: "fadeIn 0.5s ease-out forwards"
         }}>
           <span style={{ display: "inline-flex", width: 6, height: 6, borderRadius: "50%", background: c.primary, boxShadow: `0 0 10px ${c.primary}` }} />
           <span>Modo de Teste: A simular como <strong style={{ color: c.primary }}>{guest?.name}</strong></span>
@@ -538,6 +538,14 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
       </div>
 
       <style>{`
+        @keyframes fadeIn {
+          from { opacity: 0; transform: translate(-50%, -10px); }
+          to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        @keyframes fade-in {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
         @keyframes fade-out {
           from { opacity: 1; transform: scale(1); }
           to { opacity: 0; transform: scale(1.1); pointer-events: none; }
