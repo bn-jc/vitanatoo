@@ -21,11 +21,14 @@ import { compressImage } from "@/lib/image";
 
 type Tab = "Geral" | "Media" | "Seções" | "Presentes" | "Textos" | "Avançado";
 
+const MOZ_BANKS = ['BIM', 'Standard Bank', 'BCI', 'Socremo', 'FNB', 'Moza Banco', 'Absa', 'Nedbank', 'Access Bank'];
+
 export default function SettingsPage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const { success, error } = useToast();
   const [inv, setInv] = useState<Invitation | null>(null);
+  const [customBanks, setCustomBanks] = useState<Record<string, boolean>>({});
 
   const isReadOnly = false;
   const [activeTab, setActiveTab] = useState<Tab>("Geral");
@@ -1202,7 +1205,7 @@ export default function SettingsPage() {
                   {/* Accounts */}
                   <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
-                      <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem" }}>Contas para Contribuição (M-Pesa, e-Mola, IBAN)</h3>
+                      <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem" }}>Contas para Contribuição (M-Pesa, e-Mola, Banco)</h3>
                       <button className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.8rem", color: "white" }} onClick={() => {
                         const newAcc: RegistryAccount = { id: Math.random().toString(), type: 'MPESA', accountHolder: '', accountNumber: '' };
                         updateInv({ registryAccounts: [...inv.registryAccounts, newAcc] });
@@ -1211,40 +1214,86 @@ export default function SettingsPage() {
                       </button>
                     </div>
                     <div style={{ display: "grid", gap: "1rem" }}>
-                      {inv.registryAccounts.map((acc, i) => (
-                        <div key={acc.id} className="registry-account-grid">
-                          <div className="field">
-                            <label className="label">Tipo</label>
-                            <select className="input input-plain" value={acc.type} onChange={e => {
-                              const next = [...inv.registryAccounts];
-                              next[i].type = e.target.value as any;
-                              updateInv({ registryAccounts: next });
-                            }}>
-                              <option value="MPESA">M-Pesa</option>
-                              <option value="EMOLA">e-Mola</option>
-                              <option value="IBAN">IBAN / Banco</option>
-                              <option value="OTHER">Outro</option>
-                            </select>
+                      {inv.registryAccounts.map((acc, i) => {
+                        const isCustom = customBanks[acc.id] || (acc.bankName && !MOZ_BANKS.includes(acc.bankName));
+                        const selectValue = isCustom ? 'OUTRO' : (acc.bankName || '');
+                        return (
+                          <div key={acc.id} className={`registry-account-grid ${acc.type === 'IBAN' ? 'has-bank' : ''}`}>
+                            <div className="field">
+                              <label className="label">Tipo</label>
+                              <select className="input input-plain" value={acc.type} onChange={e => {
+                                const next = [...inv.registryAccounts];
+                                next[i].type = e.target.value as any;
+                                updateInv({ registryAccounts: next });
+                              }}>
+                                <option value="MPESA">M-Pesa</option>
+                                <option value="EMOLA">e-Mola</option>
+                                <option value="IBAN">Banco (Transferência)</option>
+                                <option value="OTHER">Outro</option>
+                              </select>
+                            </div>
+                            {acc.type === 'IBAN' && (
+                              <div className="field">
+                                <label className="label">Banco</label>
+                                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                                  <select 
+                                    className="input input-plain" 
+                                    value={selectValue} 
+                                    onChange={e => {
+                                      const val = e.target.value;
+                                      const next = [...inv.registryAccounts];
+                                      if (val === 'OUTRO') {
+                                        setCustomBanks(prev => ({ ...prev, [acc.id]: true }));
+                                        next[i].bankName = '';
+                                      } else {
+                                        setCustomBanks(prev => ({ ...prev, [acc.id]: false }));
+                                        next[i].bankName = val;
+                                      }
+                                      updateInv({ registryAccounts: next });
+                                    }}
+                                  >
+                                    <option value="">Selecionar Banco...</option>
+                                    {MOZ_BANKS.map(b => (
+                                      <option key={b} value={b}>{b}</option>
+                                    ))}
+                                    <option value="OUTRO">Outro (especificar)</option>
+                                  </select>
+                                  {isCustom && (
+                                    <input 
+                                      type="text" 
+                                      className="input input-plain" 
+                                      placeholder="Nome do Banco" 
+                                      value={acc.bankName || ''} 
+                                      onChange={e => {
+                                        const next = [...inv.registryAccounts];
+                                        next[i].bankName = e.target.value;
+                                        updateInv({ registryAccounts: next });
+                                      }} 
+                                    />
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                            <div className="field">
+                              <label className="label">Titular</label>
+                              <input type="text" className="input input-plain" placeholder="Nome na conta" value={acc.accountHolder} onChange={e => {
+                                const next = [...inv.registryAccounts];
+                                next[i].accountHolder = e.target.value;
+                                updateInv({ registryAccounts: next });
+                              }} />
+                            </div>
+                            <div className="field">
+                              <label className="label">Conta / NIB / IBAN</label>
+                              <input type="text" className="input input-plain" placeholder="Número de conta, NIB ou IBAN" value={acc.accountNumber} onChange={e => {
+                                const next = [...inv.registryAccounts];
+                                next[i].accountNumber = e.target.value;
+                                updateInv({ registryAccounts: next });
+                              }} />
+                            </div>
+                            <button className="registry-account-delete-btn" onClick={() => removeRegistryAccount(i)} style={{ padding: "0.75rem", color: "hsl(var(--error))", background: "none", border: "none", cursor: "pointer" }}><Trash2 size={18} /></button>
                           </div>
-                          <div className="field">
-                            <label className="label">Titular</label>
-                            <input type="text" className="input input-plain" placeholder="Nome na conta" value={acc.accountHolder} onChange={e => {
-                              const next = [...inv.registryAccounts];
-                              next[i].accountHolder = e.target.value;
-                              updateInv({ registryAccounts: next });
-                            }} />
-                          </div>
-                          <div className="field">
-                            <label className="label">Número / IBAN</label>
-                            <input type="text" className="input input-plain" placeholder="Número ou IBAN" value={acc.accountNumber} onChange={e => {
-                              const next = [...inv.registryAccounts];
-                              next[i].accountNumber = e.target.value;
-                              updateInv({ registryAccounts: next });
-                            }} />
-                          </div>
-                          <button className="registry-account-delete-btn" onClick={() => removeRegistryAccount(i)} style={{ padding: "0.75rem", color: "hsl(var(--error))", background: "none", border: "none", cursor: "pointer" }}><Trash2 size={18} /></button>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
 

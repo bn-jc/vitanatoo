@@ -137,7 +137,9 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "1.5rem" }}>
               {inv.registryAccounts.map(acc => (
                 <div key={acc.id} style={{ background: c.card, padding: "2rem", borderRadius: "2rem", border: `1px solid ${c.primary}15`, position: "relative" }}>
-                  <div style={{ color: c.primary, fontWeight: 800, fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: "1rem" }}>{acc.type}</div>
+                  <div style={{ color: c.primary, fontWeight: 800, fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: "1rem" }}>
+                    {acc.type === 'IBAN' ? (acc.bankName || "Transferência Bancária") : acc.type}
+                  </div>
                   <div style={{ fontSize: "1.2rem", fontWeight: 700, marginBottom: "0.5rem" }}>{acc.accountNumber}</div>
                   <div style={{ color: c.muted, fontSize: "0.9rem" }}>{acc.accountHolder}</div>
                   <button 

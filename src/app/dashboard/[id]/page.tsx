@@ -239,7 +239,7 @@ export default function InvitationDetail() {
     };
   } else if (!isRegistrySet) {
     cupidTip = {
-      title: "Lista de Presentes ou IBAN 🎁",
+      title: "Lista de Presentes ou Banco 🎁",
       text: "Facilitar a forma de presentear é um ato de atenção para com os convidados. Adicione os vossos dados bancários ou lista de presentes!",
       actionText: "Configurar Presentes",
       actionUrl: `/dashboard/${id}/settings?tab=Presentes`,
@@ -694,7 +694,7 @@ export default function InvitationDetail() {
             },
             {
               id: "registry",
-              label: "Lista de Presentes ou IBAN 🎁",
+              label: "Lista de Presentes ou Banco 🎁",
               done: isRegistrySet,
               isOptional: true,
               desc: "Configure a lista de presentes ou conta bancária para receber as vossas ofertas, ou oculte esta seção.",
@@ -1443,7 +1443,7 @@ export default function InvitationDetail() {
               return {
                 emoji: "🎁",
                 title: "Sem Presentes na Lista",
-                desc: "Ainda não adicionou presentes à sua lista. Aceda às Definições para adicionar presentes ou uma conta bancária (IBAN) para os convidados!"
+                desc: "Ainda não adicionou presentes à sua lista. Aceda às Definições para adicionar presentes ou uma conta bancária para os convidados!"
               };
             }
             if (pct === 0) {

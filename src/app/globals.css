@@ -789,6 +789,9 @@ body {
     grid-template-columns: 120px 1fr 1fr auto;
     padding: 1rem;
   }
+  .registry-account-grid.has-bank {
+    grid-template-columns: 120px 180px 1fr 1fr auto;
+  }
 }
 
 /* ── ADMIN MOBILE RESPONSIVE OPTIMIZATIONS ── */
