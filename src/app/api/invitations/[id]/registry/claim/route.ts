@@ -27,6 +27,9 @@ export async function POST(
       return NextResponse.json({ error: "Invitation not found" }, { status: 404 });
     }
 
+    const session = await getSession();
+    const isOwner = session && invitation.userId === session.user.id;
+
     let registryItems: any[] = invitation.registryItems 
       ? JSON.parse(invitation.registryItems) 
       : [];
@@ -39,6 +42,9 @@ export async function POST(
     const item = registryItems[itemIndex];
 
     if (action === "claim") {
+      if (!invitation.isPaid && !isOwner) {
+        return NextResponse.json({ error: "Este convite ainda não foi ativado." }, { status: 403 });
+      }
       if (item.claimed) {
         return NextResponse.json({ error: "Este item já está reservado." }, { status: 400 });
       }
@@ -49,9 +55,6 @@ export async function POST(
       item.claimedBy = claimedBy.trim();
     } else if (action === "unclaim") {
       // Unclaiming is restricted to the invitation owner
-      const session = await getSession();
-      const isOwner = session && invitation.userId === session.user.id;
-      
       if (!isOwner) {
         return NextResponse.json({ error: "Apenas o organizador pode anular uma reserva." }, { status: 403 });
       }
@@ -71,11 +74,9 @@ export async function POST(
     });
 
     // Sanitize output if returned to a non-owner (though this is a post request, we can just return the client invitation)
-    const session = await getSession();
-    const isOwnerAfterUpdate = session && updated.userId === session.user.id;
     const clientInv = toClientInvitation(updated);
 
-    if (!isOwnerAfterUpdate && clientInv.registryItems && Array.isArray(clientInv.registryItems)) {
+    if (!isOwner && clientInv.registryItems && Array.isArray(clientInv.registryItems)) {
       clientInv.registryItems = clientInv.registryItems.map((item: any) => {
         const { claimedBy, ...publicData } = item;
         return publicData;

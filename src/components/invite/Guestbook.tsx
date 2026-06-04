@@ -9,9 +9,10 @@ interface GuestbookProps {
   fonts: any;
   predefinedAuthor?: string;
   title?: string;
+  isPaid?: boolean;
 }
 
-export default function Guestbook({ invitationId, colors, fonts, predefinedAuthor, title = "Felicitações" }: GuestbookProps) {
+export default function Guestbook({ invitationId, colors, fonts, predefinedAuthor, title = "Felicitações", isPaid = true }: GuestbookProps) {
   const [msgs, setMsgs] = useState<Message[]>([]);
   const [author, setAuthor] = useState("");
   const [content, setContent] = useState("");
@@ -34,6 +35,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isPaid) return;
     if (!author || !content) return;
     setSending(true);
     setStatus(null);
@@ -96,17 +98,42 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
           placeholder="O vosso nome" 
           value={author} 
           onChange={e => setAuthor(e.target.value)} 
-          readOnly={!!predefinedAuthor}
+          readOnly={!!predefinedAuthor || !isPaid}
           style={{ 
             width: "100%", padding: "1rem", borderRadius: "1rem", 
-            border: `1px solid ${colors.primary}20`, background: predefinedAuthor ? `${colors.primary}05` : "transparent", 
+            border: `1px solid ${colors.primary}20`, background: (predefinedAuthor || !isPaid) ? `${colors.primary}05` : "transparent", 
             color: colors.text, marginBottom: "1rem", outline: "none",
-            opacity: predefinedAuthor ? 0.8 : 1,
-            cursor: predefinedAuthor ? "not-allowed" : "text"
+            opacity: (predefinedAuthor || !isPaid) ? 0.8 : 1,
+            cursor: (predefinedAuthor || !isPaid) ? "not-allowed" : "text"
           }} 
         />
-        <textarea placeholder="A vossa mensagem de carinho..." rows={3} value={content} onChange={e => setContent(e.target.value)} style={{ width: "100%", padding: "1rem", borderRadius: "1rem", border: `1px solid ${colors.primary}20`, background: "transparent", color: colors.text, marginBottom: "1.5rem", outline: "none", resize: "none" }} />
-        <button type="submit" disabled={sending} style={{ width: "100%", padding: "1rem", borderRadius: "999px", background: colors.primary, color: "white", border: "none", fontWeight: 700, cursor: "pointer" }}>Enviar Mensagem</button>
+        <textarea 
+          placeholder="A vossa mensagem de carinho..." 
+          rows={3} 
+          value={content} 
+          onChange={e => setContent(e.target.value)} 
+          readOnly={!isPaid}
+          style={{ 
+            width: "100%", padding: "1rem", borderRadius: "1rem", 
+            border: `1px solid ${colors.primary}20`, background: !isPaid ? `${colors.primary}05` : "transparent", 
+            color: colors.text, marginBottom: "1.5rem", outline: "none", resize: "none",
+            opacity: !isPaid ? 0.8 : 1,
+            cursor: !isPaid ? "not-allowed" : "text"
+          }} 
+        />
+        <button 
+          type="submit" 
+          disabled={sending || !isPaid} 
+          style={{ 
+            width: "100%", padding: "1rem", borderRadius: "999px", 
+            background: isPaid ? colors.primary : `${colors.primary}40`, 
+            color: "white", border: "none", fontWeight: 700, 
+            cursor: (sending || !isPaid) ? "not-allowed" : "pointer",
+            opacity: isPaid ? 1 : 0.6
+          }}
+        >
+          {isPaid ? "Enviar Mensagem" : "Mural Indisponível (Pagamento Pendente)"}
+        </button>
       </form>
       <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
         {msgs.filter(m => m.approved).map(m => (

@@ -11,6 +11,7 @@ interface RegistryProps {
   fonts: any;
   title?: string;
   predefinedGuestName?: string;
+  isOwner?: boolean;
 }
 
 const typeLabels: Record<string, string> = {
@@ -19,9 +20,11 @@ const typeLabels: Record<string, string> = {
   MKESH: 'M-Kesh'
 };
 
-export default function Registry({ inv, colors, fonts, title = "Lista de Presentes", predefinedGuestName }: RegistryProps) {
+export default function Registry({ inv, colors, fonts, title = "Lista de Presentes", predefinedGuestName, isOwner = false }: RegistryProps) {
   const c = colors;
   const { success, error } = useToast();
+
+  const isPaid = inv.isPaid || isOwner;
 
   const [localItems, setLocalItems] = useState<RegistryItem[]>(inv.registryItems || []);
   const [claimingItem, setClaimingItem] = useState<RegistryItem | null>(null);
@@ -34,6 +37,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
   }, [inv.registryItems]);
 
   const handleConfirmClaim = async () => {
+    if (!isPaid) return;
     if (!claimingItem || !guestName.trim()) return;
     setIsSubmitting(true);
     const ok = await claimRegistryItem(inv.id, claimingItem.id, guestName);
@@ -57,6 +61,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
   };
 
   const handleClaimClick = async (item: RegistryItem) => {
+    if (!isPaid) return;
     if (predefinedGuestName && predefinedGuestName.trim() !== "") {
       setIsSubmitting(true);
       const ok = await claimRegistryItem(inv.id, item.id, predefinedGuestName);
@@ -189,10 +194,25 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
                       </span>
                     ) : (
                       <button 
+                        disabled={!isPaid}
                         onClick={() => handleClaimClick(item)}
-                        style={{ padding: "0.5rem 1.25rem", borderRadius: "999px", background: c.primary, color: "#ffffff", border: "none", fontSize: "0.82rem", fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", boxShadow: `0 4px 10px ${c.primary}20` }}
+                        style={{ 
+                          padding: "0.5rem 1.25rem", 
+                          borderRadius: "999px", 
+                          background: isPaid ? c.primary : `${c.primary}40`, 
+                          color: "#ffffff", 
+                          border: "none", 
+                          fontSize: "0.82rem", 
+                          fontWeight: 700, 
+                          cursor: isPaid ? "pointer" : "not-allowed", 
+                          display: "inline-flex", 
+                          alignItems: "center", 
+                          justifyContent: "center", 
+                          boxShadow: isPaid ? `0 4px 10px ${c.primary}20` : 'none',
+                          opacity: isPaid ? 1 : 0.6 
+                        }}
                       >
-                        Oferecer
+                        {isPaid ? "Oferecer" : "Indisponível"}
                       </button>
                     )}
                   </div>
@@ -296,15 +316,16 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
                     flex: 1,
                     padding: "0.85rem",
                     borderRadius: "999px",
-                    background: c.primary,
+                    background: isPaid ? c.primary : `${c.primary}40`,
                     border: "none",
                     color: "#ffffff",
                     fontSize: "0.85rem",
                     fontWeight: 700,
-                    cursor: "pointer",
-                    boxShadow: `0 8px 20px ${c.primary}30`
+                    cursor: isPaid ? "pointer" : "not-allowed",
+                    boxShadow: isPaid ? `0 8px 20px ${c.primary}30` : 'none',
+                    opacity: isPaid ? 1 : 0.6
                   }}
-                  disabled={isSubmitting || !guestName.trim()}
+                  disabled={isSubmitting || !guestName.trim() || !isPaid}
                 >
                   {isSubmitting ? "A guardar..." : "Confirmar"}
                 </button>
