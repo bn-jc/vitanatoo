@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import {
-  Heart, ArrowLeft, Check, Loader2, BookOpen, Trash2, Shield, Eye, Clock
+  Heart, ArrowLeft, Check, Loader2, BookOpen, Trash2, Shield, Eye, Clock, Search
 } from "lucide-react";
 import { getInvitation, getMessages, updateMessage, deleteMessage, type Invitation, type Message as GuestMessage } from "@/lib/invitations";
 import ThemeToggle from "@/components/ui/ThemeToggle";
@@ -16,12 +16,18 @@ export default function MessageManagementPage() {
   const [inv, setInv] = useState<Invitation | null>(null);
   const [messages, setMessages] = useState<GuestMessage[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
   const [confirmModal, setConfirmModal] = useState<{
     show: boolean;
     title: string;
     description: string;
     onConfirm: () => void;
   } | null>(null);
+
+  const filteredMessages = messages.filter(m => 
+    m.author.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    m.content.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   useEffect(() => {
     async function load() {
@@ -122,8 +128,33 @@ export default function MessageManagementPage() {
             </div>
           </div>
 
+          {/* Search Input Bar */}
+          {messages.length > 0 && (
+            <div style={{ position: "relative", marginBottom: "1.5rem", width: "100%" }}>
+              <Search size={18} style={{ position: "absolute", left: "1.25rem", top: "50%", transform: "translateY(-50%)", color: "hsl(var(--fg2))" }} />
+              <input
+                type="text"
+                placeholder="Pesquisar por autor ou conteúdo..."
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "0.85rem 1rem 0.85rem 3rem",
+                  background: "hsl(var(--card2))",
+                  border: "1px solid hsl(var(--border))",
+                  borderRadius: "999px",
+                  color: "hsl(var(--fg))",
+                  fontFamily: "var(--font)",
+                  fontSize: "0.95rem",
+                  outline: "none",
+                  boxSizing: "border-box"
+                }}
+              />
+            </div>
+          )}
+
           <div style={{ display: "grid", gap: "1.25rem" }}>
-            {messages.map(m => (
+            {filteredMessages.map(m => (
               <div key={m.id} className="message-moderation-card" style={{ 
                 padding: "1.5rem", borderRadius: "1.5rem", background: "hsl(var(--card2))", 
                 border: `1px solid ${m.approved ? 'hsl(var(--p)/30)' : 'hsl(var(--border))'}`, 
@@ -160,6 +191,14 @@ export default function MessageManagementPage() {
                 </div>
               </div>
             ))}
+            
+            {messages.length > 0 && filteredMessages.length === 0 && (
+              <div style={{ padding: "4rem 2rem", textAlign: "center", color: "hsl(var(--fg2))", background: "hsl(var(--bg2))", border: "2px dashed hsl(var(--border))", borderRadius: "2rem" }}>
+                <Search size={36} style={{ opacity: 0.4, marginBottom: "1rem", color: "hsl(var(--p))" }} />
+                <h3 style={{ fontWeight: 700, fontSize: "1.25rem", color: "hsl(var(--fg))", marginBottom: "0.5rem" }}>Sem resultados</h3>
+                <p>Nenhuma mensagem corresponde à sua pesquisa "{searchTerm}".</p>
+              </div>
+            )}
             
             {messages.length === 0 && (
               <div style={{ padding: "6rem 2rem", textAlign: "center", color: "hsl(var(--fg2))", background: "hsl(var(--bg2))", border: "2px dashed hsl(var(--border))", borderRadius: "2rem" }}>
