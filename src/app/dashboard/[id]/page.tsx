@@ -101,7 +101,7 @@ export default function InvitationDetail() {
   useEffect(() => {
     if (!inv) return;
     
-    // Calculate the score locally
+    // Calculate the invite setup score locally
     const hasMusic = !!inv.musicUrl && inv.musicUrl !== "none";
     const prefersNoMusic = inv.musicUrl === "none";
     const isMusicSet = hasMusic || prefersNoMusic;
@@ -109,28 +109,24 @@ export default function InvitationDetail() {
     const isGalleryEnabled = !!inv.showGallery;
     const hasStory = !!inv.showStory && !!inv.storyContent && inv.storyContent.trim().length > 0;
     const isStorySet = !inv.showStory || hasStory;
-    const welcome = inv.welcomeText ? inv.welcomeText.trim() : "";
-    const welcomeScore = welcome === "" ? 0 : (welcome === "Convidam vos ao" ? 4 : 10);
-    const parents = inv.parentsText ? inv.parentsText.trim() : "";
-    const parentsScore = parents === "" ? 0 : (parents === "Com a bênção de Deus" ? 4 : 10);
     const hasRegistry = !!inv.showRegistry && ((inv.registryItems && inv.registryItems.length > 0) || (inv.registryAccounts && inv.registryAccounts.length > 0));
     const isRegistrySet = !inv.showRegistry || hasRegistry;
+    const hasCouplePhotos = !!inv.brideImage && !!inv.groomImage;
+    const hasSplash = !!inv.splashImage;
+    const hasLocation = !!inv.location && inv.location.trim().length > 0;
+    const hasProgram = inv.programItems && inv.programItems.length > 0;
 
-    let s = 5;
+    let s = 10; // base
     if (isMusicSet) s += 10;
     if (hasGallery) s += 10;
-    if (isGalleryEnabled) s += 10;
+    if (isGalleryEnabled) s += 5;
     if (isStorySet) s += 10;
-    s += 5;
     if (isRegistrySet) s += 10;
-    s += welcomeScore;
-    s += 10;
+    if (hasCouplePhotos) s += 15;
+    if (hasSplash) s += 10;
+    if (hasLocation) s += 10;
+    if (hasProgram) s += 10;
     if (guests.length > 0) s += 10;
-    if (inv.showParents === false) {
-      s += 10;
-    } else {
-      s += parentsScore;
-    }
 
     if (s === 100 && prevScoreRef.current < 100) {
       setShowConfetti(true);
@@ -151,7 +147,7 @@ export default function InvitationDetail() {
   const confirmed = guests.filter(g => g.status === "CONFIRMED").reduce((a, g) => a + g.count, 0);
   const pending = guests.filter(g => g.status === "PENDING").reduce((a, g) => a + g.count, 0);
 
-  // Outer score & level calculation
+  // ── Invite Setup Score ──────────────────────────────────────────────
   const hasMusic = !!inv.musicUrl && inv.musicUrl !== "none";
   const prefersNoMusic = inv.musicUrl === "none";
   const isMusicSet = hasMusic || prefersNoMusic;
@@ -174,39 +170,30 @@ export default function InvitationDetail() {
                       inv.specialEffect === "stars" ? "Estrelas ✨" :
                       inv.specialEffect === "bubbles" ? "Bolhas 🫧" : "Nenhum 🚫";
 
-  // Welcome text check
-  const welcome = inv.welcomeText ? inv.welcomeText.trim() : "";
-  const isWelcomeEmpty = welcome === "";
-  const isWelcomeDefault = welcome === "Convidam vos ao";
-  const welcomeScore = isWelcomeEmpty ? 0 : (isWelcomeDefault ? 4 : 10);
-
-  // Parents text check
-  const parents = inv.parentsText ? inv.parentsText.trim() : "";
-  const isParentsEmpty = parents === "";
-  const isParentsDefault = parents === "Com a bênção de Deus";
-  const parentsScore = isParentsEmpty ? 0 : (isParentsDefault ? 4 : 10);
-  
-  const isParentsSet = inv.showParents === false || (!isParentsEmpty && !isParentsDefault);
-
-  // Adjusted scoring to make Adding Guests part of the game (10%)
+  // Feature-based gamification (no text fields)
+  const hasCouplePhotos = !!inv.brideImage && !!inv.groomImage;
+  const hasSplash = !!inv.splashImage;
+  const hasLocation = !!inv.location && inv.location.trim().length > 0;
+  const hasProgram = inv.programItems && inv.programItems.length > 0;
   const hasGuestsAdded = guests.length > 0;
 
-  let score = 5; // base score for creation (5%)
-  if (isMusicSet) score += 10;
-  if (hasGallery) score += 10; // adjusted from 15% to 10%
-  if (isGalleryEnabled) score += 10;
-  if (isStorySet) score += 10;
-  score += 5; // Estilo & Cores (5%)
-  if (isRegistrySet) score += 10;
-  score += welcomeScore;
-  score += 10; // Efeitos Especiais (10% - always completed since Sem Efeitos is a valid choice)
-  if (hasGuestsAdded) score += 10; // Adicionar Convidados (10%)
-  
-  if (inv.showParents === false) {
-    score += 10;
-  } else {
-    score += parentsScore;
-  }
+  // Setup score — 10 categories, 100 points total
+  let score = 10; // base (account created + invite created)
+  if (isMusicSet) score += 10;          // 10pts – Music
+  if (hasCouplePhotos) score += 15;     // 15pts – Couple photos
+  if (hasSplash) score += 10;           // 10pts – Cover/splash image
+  if (hasGallery) score += 10;          // 10pts – Gallery photos
+  if (isGalleryEnabled) score += 5;     // 5pts  – Gallery enabled
+  if (isStorySet) score += 10;          // 10pts – Story written/hidden
+  if (isRegistrySet) score += 10;       // 10pts – Registry or accounts
+  if (hasLocation) score += 10;         // 10pts – Location set
+  if (hasProgram) score += 5;           // 5pts  – Program items
+  if (hasGuestsAdded) score += 5;       // 5pts  – At least 1 guest
+
+  // ── Guest Engagement Score ──────────────────────────────────────────
+  const engagementScore = totalGuests > 0
+    ? Math.round((confirmed / totalGuests) * 100)
+    : 0;
 
   const tmplName = inv.templateId ? (inv.templateId.charAt(0).toUpperCase() + inv.templateId.slice(1)) : "Onyx";
 
@@ -246,12 +233,33 @@ export default function InvitationDetail() {
     actionUrl: null as string | null,
   };
 
-  if (!hasGuestsAdded) {
+  if (!hasCouplePhotos) {
+    cupidTip = {
+      title: "Fotos dos Noivos 💑",
+      text: "Coloque as vossas fotos pessoais no convite! As fotos do noivo e da noiva são o coração visual do convite e deixam os convidados ansiosos.",
+      actionText: "Carregar Fotos",
+      actionUrl: `/dashboard/${id}/settings?tab=Media`,
+    };
+  } else if (!hasSplash) {
+    cupidTip = {
+      title: "Foto de Capa 🖼️",
+      text: "A foto de abertura é a primeira coisa que os convidados veem! Escolha um momento especial do casal para criar uma primeira impressão inesquecível.",
+      actionText: "Definir Capa",
+      actionUrl: `/dashboard/${id}/settings?tab=Media`,
+    };
+  } else if (!hasGuestsAdded) {
     cupidTip = {
       title: "Lista de Convidados 👥",
       text: "Os vossos convidados são a alma da festa! Adicione pelo menos uma pessoa à lista para começar a receber as confirmações de presença.",
       actionText: "Adicionar Convidado",
       actionUrl: `/dashboard/${id}/guests`,
+    };
+  } else if (!hasLocation) {
+    cupidTip = {
+      title: "Local do Evento 📍",
+      text: "Onde o amor vai ser celebrado? Adicione a morada do local do casamento para que os convidados possam planear a viagem com facilidade.",
+      actionText: "Definir Local",
+      actionUrl: `/dashboard/${id}/settings?tab=Geral`,
     };
   } else if (!isMusicSet) {
     cupidTip = {
@@ -267,6 +275,13 @@ export default function InvitationDetail() {
       actionText: "Carregar Fotos",
       actionUrl: `/dashboard/${id}/settings?tab=Media`,
     };
+  } else if (!hasProgram) {
+    cupidTip = {
+      title: "Programa do Dia 📋",
+      text: "Partilhe o programa do vosso dia especial! Os convidados adoram saber o que os espera: cerimónia, cocktail, jantar, dança...",
+      actionText: "Adicionar Programa",
+      actionUrl: `/dashboard/${id}/settings?tab=Seções`,
+    };
   } else if (!isGalleryEnabled) {
     cupidTip = {
       title: "Galeria Invisível? ✨",
@@ -280,20 +295,6 @@ export default function InvitationDetail() {
       text: "Os vossos convidados adoram saber os detalhes! Conte como se conheceram ou o momento do pedido para emocionar a todos.",
       actionText: "Escrever História",
       actionUrl: `/dashboard/${id}/settings?tab=Seções`,
-    };
-  } else if (isWelcomeDefault) {
-    cupidTip = {
-      title: "Boas-vindas Personalizadas ✍️",
-      text: "A vossa frase de introdução ainda é a padrão. Que tal escrever algo único e com o vosso estilo para dar as boas-vindas aos vossos entes queridos?",
-      actionText: "Personalizar Frase",
-      actionUrl: `/dashboard/${id}/settings?tab=Textos`,
-    };
-  } else if (isParentsDefault) {
-    cupidTip = {
-      title: "Homenagem aos Pais 🙏",
-      text: "Uma bênção ou agradecimento aos pais no convite demonstra carinho e união familiar. Personalize esta mensagem!",
-      actionText: "Personalizar Homenagem",
-      actionUrl: `/dashboard/${id}/settings?tab=Textos`,
     };
   } else if (!isRegistrySet) {
     cupidTip = {
@@ -637,6 +638,28 @@ export default function InvitationDetail() {
         {(() => {
           const tasks = [
             {
+              id: "couplePhotos",
+              label: "Fotos dos Noivos 💑",
+              done: hasCouplePhotos,
+              desc: "Carregue as fotos da noiva e do noivo. São o coração visual do convite e deixam os convidados ansiosos!",
+              tab: "Media",
+              actionText: "Carregar Fotos",
+              statusText: hasCouplePhotos ? "✓ Pronto" : "Pendente",
+              statusColor: hasCouplePhotos ? "hsl(145 60% 50%)" : "hsl(var(--p))",
+              statusBg: hasCouplePhotos ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
+            },
+            {
+              id: "splash",
+              label: "Foto de Capa 🖼️",
+              done: hasSplash,
+              desc: "A imagem de abertura é a primeira coisa que os convidados veem. Escolha um momento especial do casal!",
+              tab: "Media",
+              actionText: "Definir Capa",
+              statusText: hasSplash ? "✓ Pronto" : "Pendente",
+              statusColor: hasSplash ? "hsl(145 60% 50%)" : "hsl(var(--p))",
+              statusBg: hasSplash ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
+            },
+            {
               id: "music",
               label: "Música de Fundo 🎵",
               done: isMusicSet,
@@ -649,10 +672,22 @@ export default function InvitationDetail() {
               statusBg: isMusicSet ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
             },
             {
+              id: "location",
+              label: "Local do Evento 📍",
+              done: hasLocation,
+              desc: "Onde o amor vai ser celebrado? Adicione a morada do local para que os convidados possam planear a viagem.",
+              tab: "Geral",
+              actionText: "Definir Local",
+              statusText: hasLocation ? "✓ Pronto" : "Pendente",
+              statusColor: hasLocation ? "hsl(145 60% 50%)" : "hsl(var(--p))",
+              statusBg: hasLocation ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
+            },
+            {
               id: "gallery",
               label: "Álbum de Fotos 📸",
               done: hasGallery,
-              desc: "Carregue fotos especiais do casal no álbum para compartilhar os vossos momentos.",
+              isOptional: true,
+              desc: "Carregue fotos especiais do casal no álbum para compartilhar os vossos momentos juntos.",
               tab: "Media",
               actionText: "Carregar Fotos",
               statusText: hasGallery ? "✓ Pronto" : "Pendente",
@@ -663,6 +698,7 @@ export default function InvitationDetail() {
               id: "showGallery",
               label: "Mostrar Galeria ✨",
               done: isGalleryEnabled,
+              isOptional: true,
               desc: "Ative a exibição da galeria de fotos nas seções públicas do seu convite.",
               tab: "Seções",
               actionText: "Ativar Galeria",
@@ -683,27 +719,16 @@ export default function InvitationDetail() {
               statusBg: isStorySet ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
             },
             {
-              id: "welcomeText",
-              label: "Frase de Boas-vindas ✍️",
-              done: !isWelcomeEmpty && !isWelcomeDefault,
-              desc: "Personalize a frase de introdução do vosso convite de casamento.",
-              tab: "Textos",
-              actionText: "Personalizar Texto",
-              statusText: isWelcomeEmpty ? "Pendente" : (isWelcomeDefault ? "Padrão" : "✓ Personalizado"),
-              statusColor: isWelcomeEmpty ? "hsl(var(--p))" : (isWelcomeDefault ? "hsl(35 80% 50%)" : "hsl(145 60% 50%)"),
-              statusBg: isWelcomeEmpty ? "hsl(var(--p)/0.08)" : (isWelcomeDefault ? "hsl(35 80% 50%/0.08)" : "hsl(145 60% 50%/0.08)")
-            },
-            {
-              id: "parentsText",
-              label: "Homenagem aos Pais 🙏",
-              done: isParentsSet,
+              id: "program",
+              label: "Programa do Dia 📋",
+              done: !!hasProgram,
               isOptional: true,
-              desc: "Edite a frase de bênção ou menção aos pais, ou oculte esta seção se preferir.",
-              tab: "Textos",
-              actionText: "Personalizar Texto",
-              statusText: inv.showParents === false ? "✓ Oculto" : isParentsEmpty ? "Pendente" : (isParentsDefault ? "Padrão" : "✓ Personalizado"),
-              statusColor: isParentsSet ? "hsl(145 60% 50%)" : (isParentsDefault ? "hsl(35 80% 50%)" : "hsl(var(--p))"),
-              statusBg: isParentsSet ? "hsl(145 60% 50%/0.08)" : (isParentsDefault ? "hsl(35 80% 50%/0.08)" : "hsl(var(--p)/0.08)")
+              desc: "Partilhe o programa detalhado do vosso dia: cerimónia, cocktail, jantar e dança. Os convidados adoram!",
+              tab: "Seções",
+              actionText: "Criar Programa",
+              statusText: hasProgram ? "✓ Pronto" : "Pendente",
+              statusColor: hasProgram ? "hsl(145 60% 50%)" : "hsl(var(--p))",
+              statusBg: hasProgram ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
             },
             {
               id: "design",
@@ -1191,6 +1216,108 @@ export default function InvitationDetail() {
             </div>
           ))}
         </div>
+
+        {/* Guest Engagement Score */}
+        {(() => {
+          const getEngagementLabel = (pct: number) => {
+            if (totalGuests === 0) return { emoji: "💌", title: "Aguarda os Primeiros RSVPs", desc: "Adicione convidados e partilhe o link do convite para começar a receber confirmações de presença." };
+            if (pct === 0) return { emoji: "📬", title: "Convites Enviados, RSVPs a Chegar!", desc: "Os convidados receberam o link. É normal demorar alguns dias — continue a acompanhar!" };
+            if (pct < 25) return { emoji: "🌱", title: "A Crescer!", desc: `${confirmed} de ${totalGuests} confirmados. Partilhe o link novamente para acelerar as respostas.` };
+            if (pct < 50) return { emoji: "🔥", title: "Engajamento a Aumentar!", desc: `Já confirmaram ${pct}% dos convidados. Estão a ir muito bem! Continue a acompanhar.` };
+            if (pct < 75) return { emoji: "💪", title: "Mais de Metade Confirmada!", desc: `${confirmed} confirmados de ${totalGuests}! O salão começa a ganhar vida.` };
+            if (pct < 100) return { emoji: "🎉", title: "Quase Completo!", desc: `Incrível! ${pct}% já confirmaram. Faltam ${totalGuests - confirmed} respostas.` };
+            return { emoji: "👑", title: "100% Confirmados!", desc: "Todos os convidados confirmaram presença! O vosso dia vai ser perfeito." };
+          };
+
+          const { emoji, title, desc } = getEngagementLabel(engagementScore);
+          const engagementColor = engagementScore === 100 ? "hsl(145 60% 45%)" : engagementScore >= 50 ? "hsl(280 80% 50%)" : "hsl(var(--p))";
+          const engagementBg = engagementScore === 100 ? "hsl(145 60% 50%/0.08)" : engagementScore >= 50 ? "hsl(280 80% 50%/0.08)" : "hsl(var(--p)/0.08)";
+
+          // SVG ring progress
+          const radius = 36;
+          const circumference = 2 * Math.PI * radius;
+          const dashOffset = circumference * (1 - engagementScore / 100);
+
+          return (
+            <div style={{
+              background: "linear-gradient(135deg, hsl(var(--card)/0.85), hsl(var(--bg2)/0.85))",
+              backdropFilter: "blur(24px)",
+              WebkitBackdropFilter: "blur(24px)",
+              border: "1px solid hsl(var(--border))",
+              borderRadius: "1.75rem",
+              padding: "1.75rem 2rem",
+              marginBottom: "2.5rem",
+              display: "flex",
+              alignItems: "center",
+              gap: "2rem",
+              flexWrap: "wrap"
+            }}>
+              {/* Ring */}
+              <div style={{ position: "relative", width: 90, height: 90, flexShrink: 0 }}>
+                <svg viewBox="0 0 90 90" style={{ width: "100%", height: "100%", transform: "rotate(-90deg)" }}>
+                  <circle cx="45" cy="45" r={radius} fill="none" stroke="hsl(var(--border))" strokeWidth="8" />
+                  <circle
+                    cx="45" cy="45" r={radius}
+                    fill="none"
+                    stroke={engagementColor}
+                    strokeWidth="8"
+                    strokeLinecap="round"
+                    strokeDasharray={circumference}
+                    strokeDashoffset={dashOffset}
+                    style={{ transition: "stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1)", filter: `drop-shadow(0 0 6px ${engagementColor}40)` }}
+                  />
+                </svg>
+                <div style={{
+                  position: "absolute", inset: 0,
+                  display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center"
+                }}>
+                  <span style={{ fontSize: "1.1rem", fontWeight: 800, color: engagementColor, lineHeight: 1 }}>{engagementScore}%</span>
+                  <span style={{ fontSize: "0.55rem", fontWeight: 700, color: "hsl(var(--fg2))", textTransform: "uppercase", letterSpacing: "0.05em" }}>RSVP</span>
+                </div>
+              </div>
+
+              {/* Text */}
+              <div style={{ flex: 1, minWidth: 200 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.35rem" }}>
+                  <span style={{ fontSize: "0.7rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: engagementColor }}>
+                    Engagement dos Convidados
+                  </span>
+                  <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "white", background: engagementColor, padding: "0.1rem 0.45rem", borderRadius: "999px" }}>
+                    {confirmed}/{totalGuests}
+                  </span>
+                </div>
+                <h4 style={{ fontFamily: "var(--serif)", fontSize: "1.1rem", fontWeight: 700, marginBottom: "0.25rem" }}>
+                  {emoji} {title}
+                </h4>
+                <p style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem", lineHeight: 1.5 }}>{desc}</p>
+              </div>
+
+              {/* Mini milestones */}
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", flexShrink: 0 }}>
+                {[
+                  { label: "25%", reached: engagementScore >= 25, color: "hsl(35 80% 50%)" },
+                  { label: "50%", reached: engagementScore >= 50, color: "hsl(280 80% 50%)" },
+                  { label: "75%", reached: engagementScore >= 75, color: "hsl(340 80% 50%)" },
+                  { label: "100%", reached: engagementScore >= 100, color: "hsl(145 60% 45%)" },
+                ].map(m => (
+                  <div key={m.label} style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                    <div style={{
+                      width: 18, height: 18, borderRadius: "50%",
+                      background: m.reached ? m.color : "hsl(var(--border))",
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      transition: "background 0.3s ease"
+                    }}>
+                      {m.reached && <Check size={10} color="white" strokeWidth={3} />}
+                    </div>
+                    <span style={{ fontSize: "0.72rem", fontWeight: 700, color: m.reached ? "hsl(var(--fg))" : "hsl(var(--fg2)/0.5)" }}>
+                      {m.label} confirmados
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Guest management summary */}
         <div className="glass editor-glass-container" style={{ padding: "2.5rem", borderRadius: "2.5rem", border: `1px solid hsl(var(--p)/0.2)`, background: "linear-gradient(135deg, hsl(var(--card)), hsl(var(--bg2)))" }}>

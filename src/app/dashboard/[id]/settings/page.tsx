@@ -112,49 +112,6 @@ export default function SettingsPage() {
 
   const tmpl = getTemplate(inv.templateId || "onyx");
 
-  const getInviteScore = () => {
-    if (!inv) return 0;
-    const hasMusic = !!inv.musicUrl && inv.musicUrl !== "none";
-    const prefersNoMusic = inv.musicUrl === "none";
-    const isMusicSet = hasMusic || prefersNoMusic;
-
-    const hasGallery = inv.galleryImages && inv.galleryImages.length > 0;
-    const isGalleryEnabled = !!inv.showGallery;
-    
-    const hasStory = !!inv.showStory && !!inv.storyContent && inv.storyContent.trim().length > 0;
-    const isStorySet = !inv.showStory || hasStory;
-
-    const hasRegistry = !!inv.showRegistry && ((inv.registryItems && inv.registryItems.length > 0) || (inv.registryAccounts && inv.registryAccounts.length > 0));
-    const isRegistrySet = !inv.showRegistry || hasRegistry;
-
-    // Welcome text check
-    const welcome = inv.welcomeText ? inv.welcomeText.trim() : "";
-    const isWelcomeEmpty = welcome === "";
-    const isWelcomeDefault = welcome === "Convidam vos ao";
-    const welcomeScore = isWelcomeEmpty ? 0 : (isWelcomeDefault ? 4 : 10);
-
-    // Parents text check
-    const parents = inv.parentsText ? inv.parentsText.trim() : "";
-    const isParentsEmpty = parents === "";
-    const isParentsDefault = parents === "Com a bênção de Deus";
-    const parentsScore = isParentsEmpty ? 0 : (isParentsDefault ? 4 : 10);
-
-    let score = 10; // base score for creation
-    if (isMusicSet) score += 15;
-    if (hasGallery) score += 15;
-    if (isGalleryEnabled) score += 10;
-    if (isStorySet) score += 15;
-    score += 5; // Estilo & Cores has 5 points because every invite has a gorgeous premium template style!
-    if (isRegistrySet) score += 10;
-    score += welcomeScore;
-    
-    if (inv.showParents === false) {
-      score += 10;
-    } else {
-      score += parentsScore;
-    }
-    return score;
-  };
 
   const validateName = (name: string, isRequired = false) => {
     if (isRequired && !name.trim()) return "Este campo é obrigatório.";
