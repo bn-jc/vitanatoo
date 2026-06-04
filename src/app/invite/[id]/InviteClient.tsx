@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { getGuests, saveGuest, DEMO_ID, type Invitation, type Guest } from "@/lib/invitations";
 import { getTemplate, type Template } from "@/lib/templates";
+import { playChimeSound, playOpenSound } from "@/lib/audio-synth";
 
 // Extracted Components
 import SectionTitle from "@/components/invite/SectionTitle";
@@ -66,6 +67,11 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
 
   const handleOpenInvite = () => {
     if (inv?.splashStyle === 'clean' || inv?.splashStyle === 'hero' || inv?.splashStyle === 'gatefold') {
+      if (inv?.splashStyle === 'gatefold') {
+        playOpenSound();
+      } else {
+        playChimeSound();
+      }
       setIsClosing(true);
       setTimeout(() => {
         setIsOpened(true);
@@ -74,6 +80,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
     }
 
     if (envelopeState !== 'closed') return;
+    playOpenSound();
     setEnvelopeState('opening');
     setTimeout(() => {
       setEnvelopeState('open');
