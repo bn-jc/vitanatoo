@@ -333,10 +333,25 @@ export default function GuestManagement() {
     if (g.status === 'PENDING') newStatus = 'CONFIRMED';
     else if (g.status === 'CONFIRMED') newStatus = 'DECLINED';
     else if (g.status === 'DECLINED') newStatus = 'PENDING';
-    const updated = await saveGuest({ ...g, status: newStatus });
-    if (updated) {
-      setGuests(prev => prev.map(x => x.id === gId ? updated : x));
-    }
+
+    const statusLabels: Record<string, string> = {
+      PENDING: 'Pendente',
+      CONFIRMED: 'Confirmado',
+      DECLINED: 'Recusado'
+    };
+
+    setConfirmModal({
+      show: true,
+      title: "Alterar Status do Convidado?",
+      description: `Deseja alterar o status de "${g.name}" de "${statusLabels[g.status] || g.status}" para "${statusLabels[newStatus]}"?`,
+      onConfirm: async () => {
+        const updated = await saveGuest({ ...g, status: newStatus });
+        if (updated) {
+          setGuests(prev => prev.map(x => x.id === gId ? updated : x));
+          success("Status do convidado atualizado!");
+        }
+      }
+    });
   };
 
   const handleDeleteGuest = (gId: string) => {
