@@ -60,43 +60,7 @@ export async function PUT(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    if (invitation.eventDate) {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const eventDate = new Date(invitation.eventDate);
-      eventDate.setHours(0, 0, 0, 0);
-      
-      const diffTime = eventDate.getTime() - today.getTime();
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      
-      if (diffDays < 0) {
-        return NextResponse.json({ 
-          error: "Não é permitido editar o convite de um evento que já passou." 
-        }, { status: 400 });
-      }
-    }
-
     const dbData = toDbInvitation(data);
-
-    if (invitation.isPaid) {
-      const brideNameChanged = dbData.brideName !== undefined && dbData.brideName !== invitation.brideName;
-      const groomNameChanged = dbData.groomName !== undefined && dbData.groomName !== invitation.groomName;
-      
-      let eventDateChanged = false;
-      if (dbData.eventDate !== undefined) {
-        const currentDateStr = invitation.eventDate ? new Date(invitation.eventDate).toISOString().split('T')[0] : "";
-        const newDateStr = dbData.eventDate ? new Date(dbData.eventDate).toISOString().split('T')[0] : "";
-        if (currentDateStr !== newDateStr) {
-          eventDateChanged = true;
-        }
-      }
-
-      if (brideNameChanged || groomNameChanged || eventDateChanged) {
-        return NextResponse.json({ 
-          error: "Não é permitido alterar os noivos ou a data do casamento após o convite ser ativado/pago." 
-        }, { status: 400 });
-      }
-    }
 
     if (data.galleryImages && Array.isArray(data.galleryImages)) {
       if (data.galleryImages.length > 4) {

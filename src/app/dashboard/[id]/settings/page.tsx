@@ -27,16 +27,7 @@ export default function SettingsPage() {
   const { success, error } = useToast();
   const [inv, setInv] = useState<Invitation | null>(null);
 
-  const isReadOnly = (() => {
-    if (!inv || !inv.eventDate) return false;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const eventDate = new Date(inv.eventDate);
-    eventDate.setHours(0, 0, 0, 0);
-    const diffTime = eventDate.getTime() - today.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays < 0;
-  })();
+  const isReadOnly = false;
   const [activeTab, setActiveTab] = useState<Tab>("Geral");
   const searchParams = useSearchParams();
 
@@ -537,14 +528,12 @@ export default function SettingsPage() {
                 </div>
                 <div className="field">
                   <label className="label">Nome da Noiva</label>
-                  <input type="text" className="input" placeholder="Ex: Maria" value={inv.brideName || ""} onChange={e => updateInv({ brideName: e.target.value })} disabled={inv.isPaid} />
-                  {inv.isPaid && <p style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", marginTop: "0.25rem" }}>Bloqueado após ativação do convite.</p>}
+                  <input type="text" className="input" placeholder="Ex: Maria" value={inv.brideName || ""} onChange={e => updateInv({ brideName: e.target.value })} />
                   {brideNameError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideNameError}</div>}
                 </div>
                 <div className="field">
                   <label className="label">Nome do Noivo</label>
-                  <input type="text" className="input" placeholder="Ex: João" value={inv.groomName || ""} onChange={e => updateInv({ groomName: e.target.value })} disabled={inv.isPaid} />
-                  {inv.isPaid && <p style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", marginTop: "0.25rem" }}>Bloqueado após ativação do convite.</p>}
+                  <input type="text" className="input" placeholder="Ex: João" value={inv.groomName || ""} onChange={e => updateInv({ groomName: e.target.value })} />
                   {groomNameError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomNameError}</div>}
                 </div>
                 <div className="field" style={{ gridColumn: "1/-1" }}>
@@ -564,8 +553,7 @@ export default function SettingsPage() {
                 </div>
                  <div className="field">
                   <label className="label">Data do Casamento</label>
-                  <input type="date" className="input" value={inv.eventDate?.split('T')[0] || ""} onChange={e => updateInv({ eventDate: e.target.value })} disabled={inv.isPaid} />
-                  {inv.isPaid && <p style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", marginTop: "0.25rem" }}>Bloqueado após ativação do convite.</p>}
+                  <input type="date" className="input" value={inv.eventDate?.split('T')[0] || ""} onChange={e => updateInv({ eventDate: e.target.value })} />
                   {dateError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {dateError}</div>}
                 </div>
                 <div className="field">
