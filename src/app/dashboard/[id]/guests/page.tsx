@@ -1197,17 +1197,35 @@ export default function GuestManagement() {
                     padding: "1.25rem",
                     marginBottom: "1.5rem",
                     display: "flex",
-                    alignItems: "flex-start",
-                    gap: "0.85rem",
-                    boxShadow: "0 10px 30px rgba(0, 0, 0, 0.02)"
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "1.25rem",
+                    boxShadow: "0 10px 30px rgba(0, 0, 0, 0.02)",
+                    flexWrap: "wrap"
                   }}>
-                    <span style={{ fontSize: "1.3rem", display: "inline-block", marginTop: "1px" }}>⚠️</span>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
-                      <h5 style={{ margin: 0, fontWeight: 700, fontSize: "0.9rem", color: "hsl(var(--fg))" }}>Ativação & Publicação Necessárias</h5>
-                      <p style={{ margin: 0, fontSize: "0.82rem", color: "hsl(var(--fg2))", lineHeight: 1.4 }}>
-                        Apenas poderá enviar os convites individuais aos convidados após realizar o pagamento (ativar o convite) e alterar o estado para <strong>Publicado</strong>.
-                      </p>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.85rem", flex: 1, minWidth: "280px" }}>
+                      <span style={{ fontSize: "1.3rem" }}>⚠️</span>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem" }}>
+                        <h5 style={{ margin: 0, fontWeight: 700, fontSize: "0.9rem", color: "hsl(var(--fg))" }}>
+                          {!inv.isPaid ? "Ativação Necessária" : "Publicação Necessária"}
+                        </h5>
+                        <p style={{ margin: 0, fontSize: "0.82rem", color: "hsl(var(--fg2))", lineHeight: 1.4 }}>
+                          {!inv.isPaid 
+                            ? "Faça o pagamento para poder enviar os convites individuais aos convidados."
+                            : "Altere o estado do convite para Publicado para poder enviar os convites individuais aos convidados."
+                          }
+                        </p>
+                      </div>
                     </div>
+                    {!inv.isPaid && (
+                      <Link 
+                        href={`/dashboard/${id}/upgrade`}
+                        className="btn btn-primary"
+                        style={{ color: "white", padding: "0.55rem 1rem", fontSize: "0.82rem", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "0.5rem", flexShrink: 0 }}
+                      >
+                        💳 Efetuar Pagamento
+                      </Link>
+                    )}
                   </div>
                 )}
 
