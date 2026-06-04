@@ -229,6 +229,10 @@ export default function GuestManagement() {
     if (filterParam) {
       handleFilterChange(filterParam);
     }
+    const tabParam = searchParams.get("tab");
+    if (tabParam === "tables" || tabParam === "guests") {
+      setActiveTab(tabParam);
+    }
   }, [searchParams]);
 
   const handleOpenCreate = () => {

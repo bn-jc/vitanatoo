@@ -240,6 +240,14 @@ export default function InvitationDetail() {
       actionText: "Configurar Presentes",
       actionUrl: `/dashboard/${id}/settings?tab=Presentes`,
     };
+  } else if (inv.showSeating && guests.filter(g => g.status === "CONFIRMED" && !g.tableId).length > 0) {
+    const unseatedCount = guests.filter(g => g.status === "CONFIRMED" && !g.tableId).reduce((acc, g) => acc + g.count, 0);
+    cupidTip = {
+      title: "Organizar as Mesas 🪑",
+      text: `Tem ${unseatedCount} ${unseatedCount === 1 ? "lugar confirmado que ainda não está" : "lugares confirmados que ainda não estão"} atribuídos a nenhuma mesa. Organize os seus convidados!`,
+      actionText: "Organizar Mesas",
+      actionUrl: `/dashboard/${id}/guests?tab=tables`,
+    };
   }
 
 
@@ -1291,6 +1299,134 @@ export default function InvitationDetail() {
             </div>
           </div>
         </div>
+
+        {/* Seating Progress Tracker Widget */}
+        {inv.showSeating && (() => {
+          const confirmedGuests = guests.filter(g => g.status === "CONFIRMED");
+          const totalConfirmedSeats = confirmedGuests.reduce((acc, g) => acc + g.count, 0);
+          const seatedConfirmedSeats = confirmedGuests.filter(g => !!g.tableId).reduce((acc, g) => acc + g.count, 0);
+          const seatingPercentage = totalConfirmedSeats > 0 ? Math.round((seatedConfirmedSeats / totalConfirmedSeats) * 100) : 0;
+
+          const getSeatingLabel = (pct: number) => {
+            if (totalConfirmedSeats === 0) {
+              return {
+                emoji: "🍽️",
+                title: "Sem Convidados Confirmados",
+                desc: "Quando os convidados começarem a confirmar presença, poderá sentá-los nas mesas do copo de água."
+              };
+            }
+            if (pct === 0) {
+              return {
+                emoji: "🪑",
+                title: "Mapa de Mesas Vazio",
+                desc: "Nenhum convidado confirmado foi colocado numa mesa ainda. Abra a Gestão de Convidados para começar a organizá-los!"
+              };
+            }
+            if (pct < 100) {
+              return {
+                emoji: "📋",
+                title: "Organização em Curso!",
+                desc: `Já sentou ${seatedConfirmedSeats} de ${totalConfirmedSeats} convidados confirmados (${pct}%). Falta organizar lugar para os restantes.`
+              };
+            }
+            return {
+              emoji: "👑",
+              title: "Todos os Convidados Sentados!",
+              desc: "Incrível! Todos os convidados confirmados têm um lugar atribuído na mesa. Tudo pronto para o copo de água."
+            };
+          };
+
+          const { emoji, title, desc } = getSeatingLabel(seatingPercentage);
+          const seatingColor = seatingPercentage === 100 ? "hsl(145 60% 45%)" : seatingPercentage > 0 ? "hsl(280 80% 50%)" : "hsl(var(--p))";
+          const radius = 36;
+          const circumference = 2 * Math.PI * radius;
+          const dashOffset = circumference * (1 - seatingPercentage / 100);
+
+          return (
+            <div style={{
+              background: "linear-gradient(135deg, hsl(var(--card)/0.85), hsl(var(--bg2)/0.85))",
+              backdropFilter: "blur(24px)",
+              WebkitBackdropFilter: "blur(24px)",
+              border: "1px solid hsl(var(--border))",
+              borderRadius: "1.75rem",
+              padding: "1.75rem 2rem",
+              marginTop: "2rem",
+              marginBottom: "2.5rem",
+              display: "flex",
+              alignItems: "center",
+              gap: "2rem",
+              flexWrap: "wrap"
+            }}>
+              {/* Ring */}
+              <div style={{ position: "relative", width: 90, height: 90, flexShrink: 0 }}>
+                <svg viewBox="0 0 90 90" style={{ width: "100%", height: "100%", transform: "rotate(-90deg)" }}>
+                  <circle cx="45" cy="45" r={radius} fill="none" stroke="hsl(var(--border))" strokeWidth="8" />
+                  <circle
+                    cx="45" cy="45" r={radius}
+                    fill="none"
+                    stroke={seatingColor}
+                    strokeWidth="8"
+                    strokeLinecap="round"
+                    strokeDasharray={circumference}
+                    strokeDashoffset={dashOffset}
+                    style={{ transition: "stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1)", filter: `drop-shadow(0 0 6px ${seatingColor}40)` }}
+                  />
+                </svg>
+                <div style={{
+                  position: "absolute", inset: 0,
+                  display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center"
+                }}>
+                  <span style={{ fontSize: "1.1rem", fontWeight: 800, color: seatingColor, lineHeight: 1 }}>{seatingPercentage}%</span>
+                  <span style={{ fontSize: "0.55rem", fontWeight: 700, color: "hsl(var(--fg2))", textTransform: "uppercase", letterSpacing: "0.05em" }}>Mesas</span>
+                </div>
+              </div>
+
+              {/* Text */}
+              <div style={{ flex: 1, minWidth: 200 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.35rem" }}>
+                  <span style={{ fontSize: "0.7rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: seatingColor }}>
+                    Organização das Mesas
+                  </span>
+                  {totalConfirmedSeats > 0 && (
+                    <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "white", background: seatingColor, padding: "0.1rem 0.45rem", borderRadius: "999px" }}>
+                      {seatedConfirmedSeats}/{totalConfirmedSeats} sentados
+                    </span>
+                  )}
+                </div>
+                <h4 style={{ fontFamily: "var(--serif)", fontSize: "1.1rem", fontWeight: 700, marginBottom: "0.25rem" }}>
+                  {emoji} {title}
+                </h4>
+                <p style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem", lineHeight: 1.5 }}>{desc}</p>
+              </div>
+
+              {/* Action button */}
+              <div style={{ flexShrink: 0 }}>
+                <Link
+                  href={`/dashboard/${id}/guests?tab=tables`}
+                  className="btn hover-scale"
+                  style={{
+                    padding: "0.5rem 1.25rem",
+                    fontSize: "0.8rem",
+                    fontWeight: 700,
+                    color: "white",
+                    background: `linear-gradient(135deg, ${seatingColor}, hsl(var(--p2)))`,
+                    border: "none",
+                    borderRadius: "999px",
+                    boxShadow: `0 4px 12px ${seatingColor}20`,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.25rem",
+                    textDecoration: "none"
+                  }}
+                >
+                  Organizar Mesas →
+                </Link>
+              </div>
+            </div>
+          );
+        })()}
+
         {showCreatedModal && (
           <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", backdropFilter: "blur(8px)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: "1.5rem" }}>
             <div className="glass modal-container anim-scale" style={{ maxWidth: 500, width: "100%", padding: "2.5rem", textAlign: "center", border: "1px solid hsl(var(--p)/0.2)", position: "relative" }}>
