@@ -113,7 +113,6 @@ export default function InvitationDetail() {
     const isRegistrySet = !inv.showRegistry || hasRegistry;
     const hasCouplePhotos = !!inv.brideImage && !!inv.groomImage;
     const hasSplash = !!inv.splashImage;
-    const hasLocation = !!inv.location && inv.location.trim().length > 0;
     const hasProgram = inv.programItems && inv.programItems.length > 0;
 
     let s = 10; // base
@@ -124,9 +123,8 @@ export default function InvitationDetail() {
     if (isRegistrySet) s += 10;
     if (hasCouplePhotos) s += 15;
     if (hasSplash) s += 10;
-    if (hasLocation) s += 10;
-    if (hasProgram) s += 10;
-    if (guests.length > 0) s += 10;
+    if (hasProgram) s += 10;  // bumped from 5
+    if (guests.length > 0) s += 10; // bumped from 5
 
     if (s === 100 && prevScoreRef.current < 100) {
       setShowConfetti(true);
@@ -173,11 +171,10 @@ export default function InvitationDetail() {
   // Feature-based gamification (no text fields)
   const hasCouplePhotos = !!inv.brideImage && !!inv.groomImage;
   const hasSplash = !!inv.splashImage;
-  const hasLocation = !!inv.location && inv.location.trim().length > 0;
   const hasProgram = inv.programItems && inv.programItems.length > 0;
   const hasGuestsAdded = guests.length > 0;
 
-  // Setup score — 10 categories, 100 points total
+  // Setup score — 9 categories, 100 points total
   let score = 10; // base (account created + invite created)
   if (isMusicSet) score += 10;          // 10pts – Music
   if (hasCouplePhotos) score += 15;     // 15pts – Couple photos
@@ -186,9 +183,8 @@ export default function InvitationDetail() {
   if (isGalleryEnabled) score += 5;     // 5pts  – Gallery enabled
   if (isStorySet) score += 10;          // 10pts – Story written/hidden
   if (isRegistrySet) score += 10;       // 10pts – Registry or accounts
-  if (hasLocation) score += 10;         // 10pts – Location set
-  if (hasProgram) score += 5;           // 5pts  – Program items
-  if (hasGuestsAdded) score += 5;       // 5pts  – At least 1 guest
+  if (hasProgram) score += 10;          // 10pts – Program items
+  if (hasGuestsAdded) score += 10;      // 10pts – At least 1 guest
 
   // ── Guest Engagement Score ──────────────────────────────────────────
   const engagementScore = totalGuests > 0
@@ -253,13 +249,6 @@ export default function InvitationDetail() {
       text: "Os vossos convidados são a alma da festa! Adicione pelo menos uma pessoa à lista para começar a receber as confirmações de presença.",
       actionText: "Adicionar Convidado",
       actionUrl: `/dashboard/${id}/guests`,
-    };
-  } else if (!hasLocation) {
-    cupidTip = {
-      title: "Local do Evento 📍",
-      text: "Onde o amor vai ser celebrado? Adicione a morada do local do casamento para que os convidados possam planear a viagem com facilidade.",
-      actionText: "Definir Local",
-      actionUrl: `/dashboard/${id}/settings?tab=Geral`,
     };
   } else if (!isMusicSet) {
     cupidTip = {
@@ -672,18 +661,8 @@ export default function InvitationDetail() {
               statusBg: isMusicSet ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
             },
             {
-              id: "location",
-              label: "Local do Evento 📍",
-              done: hasLocation,
-              desc: "Onde o amor vai ser celebrado? Adicione a morada do local para que os convidados possam planear a viagem.",
-              tab: "Geral",
-              actionText: "Definir Local",
-              statusText: hasLocation ? "✓ Pronto" : "Pendente",
-              statusColor: hasLocation ? "hsl(145 60% 50%)" : "hsl(var(--p))",
-              statusBg: hasLocation ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
-            },
-            {
               id: "gallery",
+
               label: "Álbum de Fotos 📸",
               done: hasGallery,
               isOptional: true,

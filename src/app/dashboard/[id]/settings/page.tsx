@@ -541,13 +541,6 @@ export default function SettingsPage() {
                   {dateError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {dateError}</div>}
                 </div>
                 <div className="field">
-                  <label className="label">Local do Evento</label>
-                  <input type="text" className="input" placeholder="Ex: Salão Nobre do Hotel Polana" value={inv.location || ""} onChange={e => updateInv({ location: e.target.value })} />
-                  <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.25rem" }}>
-                    Aparece no convite junto à data. Pode incluir o nome do espaço e a cidade.
-                  </p>
-                </div>
-                <div className="field">
                   <label className="label">Prazo Limite de RSVP (Opcional)</label>
                   <input type="date" className="input" value={inv.rsvpDeadlineDate?.split('T')[0] || ""} onChange={e => updateInv({ rsvpDeadlineDate: e.target.value })} />
                   <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.25rem" }}>
