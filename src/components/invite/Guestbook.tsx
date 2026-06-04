@@ -10,9 +10,10 @@ interface GuestbookProps {
   predefinedAuthor?: string;
   title?: string;
   isPaid?: boolean;
+  guestId?: string;
 }
 
-export default function Guestbook({ invitationId, colors, fonts, predefinedAuthor, title = "Felicitações", isPaid = true }: GuestbookProps) {
+export default function Guestbook({ invitationId, colors, fonts, predefinedAuthor, title = "Felicitações", isPaid = true, guestId }: GuestbookProps) {
   const [msgs, setMsgs] = useState<Message[]>([]);
   const [author, setAuthor] = useState("");
   const [content, setContent] = useState("");
@@ -40,7 +41,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
     setSending(true);
     setStatus(null);
     try {
-      const m = await addMessage({ invitationId, author, content });
+      const m = await addMessage({ invitationId, author, content, guestId });
       if (m) {
         if (m.approved) {
           setMsgs(prev => [m, ...prev]);

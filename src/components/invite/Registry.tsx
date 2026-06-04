@@ -12,6 +12,8 @@ interface RegistryProps {
   title?: string;
   predefinedGuestName?: string;
   isOwner?: boolean;
+  isPaid?: boolean;
+  guestId?: string;
 }
 
 const typeLabels: Record<string, string> = {
@@ -20,11 +22,11 @@ const typeLabels: Record<string, string> = {
   MKESH: 'M-Kesh'
 };
 
-export default function Registry({ inv, colors, fonts, title = "Lista de Presentes", predefinedGuestName, isOwner = false }: RegistryProps) {
+export default function Registry({ inv, colors, fonts, title = "Lista de Presentes", predefinedGuestName, isOwner = false, isPaid: isPaidProp, guestId }: RegistryProps) {
   const c = colors;
   const { success, error } = useToast();
 
-  const isPaid = inv.isPaid;
+  const isPaid = isPaidProp !== undefined ? isPaidProp : inv.isPaid;
 
   const [localItems, setLocalItems] = useState<RegistryItem[]>(inv.registryItems || []);
   const [claimingItem, setClaimingItem] = useState<RegistryItem | null>(null);
@@ -40,7 +42,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
     if (!isPaid) return;
     if (!claimingItem || !guestName.trim()) return;
     setIsSubmitting(true);
-    const ok = await claimRegistryItem(inv.id, claimingItem.id, guestName);
+    const ok = await claimRegistryItem(inv.id, claimingItem.id, guestName, guestId);
     setIsSubmitting(false);
 
     if (ok) {
@@ -64,7 +66,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
     if (!isPaid) return;
     if (predefinedGuestName && predefinedGuestName.trim() !== "") {
       setIsSubmitting(true);
-      const ok = await claimRegistryItem(inv.id, item.id, predefinedGuestName);
+      const ok = await claimRegistryItem(inv.id, item.id, predefinedGuestName, guestId);
       setIsSubmitting(false);
 
       if (ok) {

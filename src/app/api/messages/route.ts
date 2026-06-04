@@ -33,7 +33,7 @@ export async function POST(req: Request) {
   try {
     const rawData = await req.json();
     const data = sanitizeObject(rawData);
-    const { invitationId, author, content } = data;
+    const { invitationId, author, content, guestId } = data;
     
     if (!invitationId) {
       return NextResponse.json({ error: "Missing invitationId" }, { status: 400 });
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
 
     const invitation = await prisma.invitation.findUnique({
       where: { id: invitationId },
-      select: { requireMessageModeration: true, status: true, isPaid: true, userId: true }
+      select: { id: true, requireMessageModeration: true, status: true, isPaid: true, userId: true }
     });
 
     if (!invitation || invitation.status !== "PUBLISHED") {
@@ -60,7 +60,18 @@ export async function POST(req: Request) {
     const isOwner = session && invitation.userId === session.user.id;
 
     if (!invitation.isPaid && !isOwner) {
-      return NextResponse.json({ error: "Este convite ainda não foi ativado." }, { status: 403 });
+      let isTestGuest = false;
+      if (guestId) {
+        const oldestGuest = await prisma.guest.findFirst({
+          where: { invitationId: invitation.id },
+          orderBy: { createdAt: "asc" }
+        });
+        isTestGuest = oldestGuest?.id === guestId;
+      }
+
+      if (!isTestGuest) {
+        return NextResponse.json({ error: "Este convite ainda não foi ativado." }, { status: 403 });
+      }
     }
 
     const approved = !invitation.requireMessageModeration;

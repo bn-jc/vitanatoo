@@ -34,7 +34,15 @@ export async function PUT(
       }
 
       if (!guest.invitation.isPaid) {
-        return NextResponse.json({ error: "Este convite ainda não foi ativado." }, { status: 403 });
+        const oldestGuest = await prisma.guest.findFirst({
+          where: { invitationId: guest.invitationId },
+          orderBy: { createdAt: "asc" }
+        });
+        const isTestGuest = oldestGuest?.id === guest.id;
+
+        if (!isTestGuest) {
+          return NextResponse.json({ error: "Este convite ainda não foi ativado." }, { status: 403 });
+        }
       }
 
       // Check RSVP Deadline

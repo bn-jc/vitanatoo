@@ -578,6 +578,13 @@ export default function GuestManagement() {
       g.phone?.includes(searchTerm)
     );
 
+  const testGuest = guests.length > 0 ? [...guests].sort((a, b) => {
+    const t1 = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+    const t2 = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+    return t1 - t2;
+  })[0] : null;
+  const testGuestId = testGuest?.id;
+
   if (loading || !inv) return (
     <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <Loader2 className="spin" size={32} style={{ color: "hsl(var(--p))" }} />
@@ -1331,7 +1338,14 @@ export default function GuestManagement() {
                               />
                             </div>
                           </td>
-                          <td style={{ padding: "1.25rem 1.5rem", fontWeight: 600 }} data-label="Nome">{g.name}</td>
+                          <td style={{ padding: "1.25rem 1.5rem", fontWeight: 600 }} data-label="Nome">
+                            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                              <span>{g.name}</span>
+                              {!inv.isPaid && g.id === testGuestId && (
+                                <span style={{ background: "hsl(145 60% 50% / 0.15)", color: "hsl(145 60% 45%)", fontSize: "0.68rem", padding: "0.15rem 0.5rem", borderRadius: "999px", fontWeight: 700 }} title="Este convite pessoal está ativo para testar as funcionalidades do convite.">Teste de Fluxo</span>
+                              )}
+                            </div>
+                          </td>
                           <td style={{ padding: "1.25rem 1.5rem", color: "hsl(var(--fg2))", fontSize: "0.9rem" }} data-label="Contacto">{g.phone || "—"}</td>
                           <td style={{ padding: "1.25rem 1.5rem" }} data-label="Pessoas">
                             <span style={{ padding: "0.25rem 0.75rem", borderRadius: "999px", background: "hsl(var(--card2))", fontSize: "0.85rem", fontWeight: 600 }}>{g.count}</span>
@@ -1395,7 +1409,7 @@ export default function GuestManagement() {
                             <div style={{ display: "flex", gap: "0.5rem" }}>
                               <button
                                 className="btn btn-ghost"
-                                disabled={!inv.isPaid}
+                                disabled={!inv.isPaid && g.id !== testGuestId}
                                 style={{
                                   padding: "0.5rem",
                                   fontSize: "0.75rem",
@@ -1404,8 +1418,8 @@ export default function GuestManagement() {
                                   border: "1px solid hsl(var(--border))",
                                   borderRadius: "0.75rem",
                                   transition: "all 0.2s ease",
-                                  opacity: !inv.isPaid ? 0.5 : 1,
-                                  cursor: !inv.isPaid ? "not-allowed" : "pointer"
+                                  opacity: (!inv.isPaid && g.id !== testGuestId) ? 0.5 : 1,
+                                  cursor: (!inv.isPaid && g.id !== testGuestId) ? "not-allowed" : "pointer"
                                 }}
                                 onClick={() => {
                                   const url = `${window.location.origin}/invite/${id}?g=${g.id}`;
@@ -1414,13 +1428,13 @@ export default function GuestManagement() {
                                   setTimeout(() => setCopiedId(null), 2000);
                                   success("Link copiado!");
                                 }}
-                                title={!inv.isPaid ? "Ativação necessária" : "Copiar Link"}
+                                title={(!inv.isPaid && g.id !== testGuestId) ? "Ativação necessária" : "Copiar Link"}
                               >
                                 {copiedId === g.id ? <Check size={14} /> : <Copy size={14} />}
                               </button>
                               <button
                                 className="btn btn-ghost"
-                                disabled={!inv.isPaid}
+                                disabled={!inv.isPaid && g.id !== testGuestId}
                                 style={{
                                   padding: "0.5rem",
                                   fontSize: "0.75rem",
@@ -1432,15 +1446,15 @@ export default function GuestManagement() {
                                   display: "inline-flex",
                                   alignItems: "center",
                                   justifyContent: "center",
-                                  opacity: !inv.isPaid ? 0.5 : 1,
-                                  cursor: !inv.isPaid ? "not-allowed" : "pointer"
+                                  opacity: (!inv.isPaid && g.id !== testGuestId) ? 0.5 : 1,
+                                  cursor: (!inv.isPaid && g.id !== testGuestId) ? "not-allowed" : "pointer"
                                 }}
                                 onClick={() => handleWhatsAppShare(g)}
-                                title={!inv.isPaid ? "Ativação necessária" : "Enviar por WhatsApp"}
+                                title={(!inv.isPaid && g.id !== testGuestId) ? "Ativação necessária" : "Enviar por WhatsApp"}
                               >
                                 <WhatsAppIcon size={14} />
                               </button>
-                              {!inv.isPaid ? (
+                              {!inv.isPaid && g.id !== testGuestId ? (
                                 <button
                                   className="btn btn-ghost"
                                   disabled
@@ -1536,7 +1550,12 @@ export default function GuestManagement() {
                             style={{ cursor: "pointer", touchAction: "manipulation", flexShrink: 0 }}
                           />
                           <div style={{ display: "flex", flexDirection: "column" }}>
-                            <span style={{ fontWeight: 700, fontSize: "1rem", color: "hsl(var(--fg))" }}>{g.name}</span>
+                            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+                              <span style={{ fontWeight: 700, fontSize: "1rem", color: "hsl(var(--fg))" }}>{g.name}</span>
+                              {!inv.isPaid && g.id === testGuestId && (
+                                <span style={{ background: "hsl(145 60% 50% / 0.15)", color: "hsl(145 60% 45%)", fontSize: "0.68rem", padding: "0.15rem 0.5rem", borderRadius: "999px", fontWeight: 700 }}>Teste de Fluxo</span>
+                              )}
+                            </div>
                             {g.phone && (
                               <span style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", marginTop: "0.15rem" }}>{g.phone}</span>
                             )}
@@ -1613,7 +1632,7 @@ export default function GuestManagement() {
                         <div style={{ display: "flex", gap: "0.4rem" }}>
                           <button
                             className="btn btn-ghost"
-                            disabled={!inv.isPaid}
+                            disabled={!inv.isPaid && g.id !== testGuestId}
                             style={{
                               padding: "0.4rem",
                               background: copiedId === g.id ? "hsl(145 60% 50% / 0.1)" : "hsl(var(--bg2))",
@@ -1622,8 +1641,8 @@ export default function GuestManagement() {
                               borderRadius: "0.5rem",
                               display: "flex",
                               alignItems: "center",
-                              opacity: !inv.isPaid ? 0.5 : 1,
-                              cursor: !inv.isPaid ? "not-allowed" : "pointer"
+                              opacity: (!inv.isPaid && g.id !== testGuestId) ? 0.5 : 1,
+                              cursor: (!inv.isPaid && g.id !== testGuestId) ? "not-allowed" : "pointer"
                             }}
                             onClick={() => {
                               const url = `${window.location.origin}/invite/${id}?g=${g.id}`;
@@ -1632,13 +1651,13 @@ export default function GuestManagement() {
                               setTimeout(() => setCopiedId(null), 2000);
                               success("Link copiado!");
                             }}
-                            title={!inv.isPaid ? "Ativação necessária" : "Copiar Link"}
+                            title={(!inv.isPaid && g.id !== testGuestId) ? "Ativação necessária" : "Copiar Link"}
                           >
                             {copiedId === g.id ? <Check size={13} /> : <Copy size={13} />}
                           </button>
                           <button
                             className="btn btn-ghost"
-                            disabled={!inv.isPaid}
+                            disabled={!inv.isPaid && g.id !== testGuestId}
                             style={{
                               padding: "0.4rem",
                               background: "hsl(145 60% 50% / 0.08)",
@@ -1648,16 +1667,16 @@ export default function GuestManagement() {
                               display: "flex",
                               alignItems: "center",
                               justifyContent: "center",
-                              opacity: !inv.isPaid ? 0.5 : 1,
-                              cursor: !inv.isPaid ? "not-allowed" : "pointer"
+                              opacity: (!inv.isPaid && g.id !== testGuestId) ? 0.5 : 1,
+                              cursor: (!inv.isPaid && g.id !== testGuestId) ? "not-allowed" : "pointer"
                             }}
                             onClick={() => handleWhatsAppShare(g)}
-                            title={!inv.isPaid ? "Ativação necessária" : "WhatsApp"}
+                            title={(!inv.isPaid && g.id !== testGuestId) ? "Ativação necessária" : "WhatsApp"}
                           >
                             <WhatsAppIcon size={13} />
                           </button>
 
-                          {!inv.isPaid ? (
+                          {!inv.isPaid && g.id !== testGuestId ? (
                             <button
                               className="btn btn-ghost"
                               disabled

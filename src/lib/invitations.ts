@@ -130,6 +130,7 @@ export interface Guest {
   count: number;
   status: 'PENDING' | 'CONFIRMED' | 'DECLINED';
   tableId?: string;
+  createdAt?: string;
 }
 
 export interface Table {
@@ -342,7 +343,7 @@ export async function getMessages(invitationId: string): Promise<Message[]> {
   } catch { return []; }
 }
 
-export async function addMessage(data: Omit<Message, 'id' | 'createdAt' | 'approved'>): Promise<Message | null> {
+export async function addMessage(data: Omit<Message, 'id' | 'createdAt' | 'approved'> & { guestId?: string }): Promise<Message | null> {
   try {
     const res = await fetch("/api/messages", {
       method: "POST",
@@ -407,12 +408,12 @@ export async function deleteTable(id: string): Promise<boolean> {
   } catch { return false; }
 }
 
-export async function claimRegistryItem(invitationId: string, itemId: string, claimedBy: string): Promise<boolean> {
+export async function claimRegistryItem(invitationId: string, itemId: string, claimedBy: string, guestId?: string): Promise<boolean> {
   try {
     const res = await fetch(`/api/invitations/${invitationId}/registry/claim`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ itemId, claimedBy, action: "claim" })
+      body: JSON.stringify({ itemId, claimedBy, action: "claim", guestId })
     });
     return res.ok;
   } catch { return false; }

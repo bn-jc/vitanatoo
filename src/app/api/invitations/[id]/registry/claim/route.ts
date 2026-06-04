@@ -13,7 +13,7 @@ export async function POST(
   try {
     const rawBody = await req.json();
     const body = sanitizeObject(rawBody);
-    const { itemId, claimedBy, action } = body;
+    const { itemId, claimedBy, action, guestId } = body;
 
     if (!itemId) {
       return NextResponse.json({ error: "itemId is required" }, { status: 400 });
@@ -43,7 +43,18 @@ export async function POST(
 
     if (action === "claim") {
       if (!invitation.isPaid && !isOwner) {
-        return NextResponse.json({ error: "Este convite ainda não foi ativado." }, { status: 403 });
+        let isTestGuest = false;
+        if (guestId) {
+          const oldestGuest = await prisma.guest.findFirst({
+            where: { invitationId: invitation.id },
+            orderBy: { createdAt: "asc" }
+          });
+          isTestGuest = oldestGuest?.id === guestId;
+        }
+
+        if (!isTestGuest) {
+          return NextResponse.json({ error: "Este convite ainda não foi ativado." }, { status: 403 });
+        }
       }
       if (item.claimed) {
         return NextResponse.json({ error: "Este item já está reservado." }, { status: 400 });

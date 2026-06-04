@@ -64,6 +64,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
   const [isClosing, setIsClosing] = useState(false);
   const [selectedImg, setSelectedImg] = useState<number | null>(null);
   const [envelopeState, setEnvelopeState] = useState<'closed' | 'opening' | 'open' | 'slid-out'>('closed');
+  const [isTestGuest, setIsTestGuest] = useState(false);
 
   const sanitizeText = (text: string | null | undefined, fallback: string = ""): string => {
     if (!text) return fallback;
@@ -151,6 +152,17 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
             setRsvpDone(true);
             setRsvpStatus(g.status as 'CONFIRMED' | 'DECLINED');
           }
+
+          // Identify test guest
+          const oldestGuest = guests.length > 0 ? [...guests].sort((a, b) => {
+            const t1 = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const t2 = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            return t1 - t2;
+          })[0] : null;
+
+          if (oldestGuest && oldestGuest.id === g.id) {
+            setIsTestGuest(true);
+          }
         }
       }
     }
@@ -191,7 +203,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
     borderStyle: inv.borderStyle || tmpl.styles.borderStyle
   };
 
-  const shouldBlock = !inv.isPaid && !isOwner;
+  const shouldBlock = !inv.isPaid && !isOwner && !isTestGuest;
 
   const hasBrideParents = !!(inv.brideMother || inv.brideFather || inv.brideParents);
   const hasGroomParents = !!(inv.groomMother || inv.groomFather || inv.groomParents);
@@ -228,7 +240,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
   };
 
   const handleRSVP = async (status: 'CONFIRMED' | 'DECLINED') => {
-    if (!inv?.isPaid) {
+    if (!inv?.isPaid && !isTestGuest) {
       alert("O convite encontra-se com o pagamento pendente.");
       return;
     }
@@ -1906,7 +1918,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                {inv.rsvpTitle && inv.rsvpTitle.trim() !== "" && (
                  <SectionTitle title={inv.rsvpTitle} colors={c} fonts={f} compact />
                )}
-                {!inv.isPaid ? (
+                {!inv.isPaid && !isTestGuest ? (
                   <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1rem", padding: "2rem" }}>
                     <div style={{ fontSize: "1.25rem", fontWeight: 700, color: c.muted, fontFamily: `'${f.heading}', serif` }}>Confirmação Indisponível</div>
                     <p style={{ color: c.muted, lineHeight: 1.6, textAlign: "center", fontSize: "0.95rem" }}>
@@ -2047,7 +2059,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
 
           {inv.showGuestbook && (
             <div id="messages" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
-               <Guestbook invitationId={id} colors={c} fonts={f} predefinedAuthor={guest?.name} title={inv.messagesTitle || "Felicitações"} isPaid={inv.isPaid} />
+                <Guestbook invitationId={id} colors={c} fonts={f} predefinedAuthor={guest?.name} title={inv.messagesTitle || "Felicitações"} isPaid={inv.isPaid || isTestGuest} guestId={guestId} />
               {renderScrollButton('messages', inv.showSeating ? 'Mapa de Mesas' : 'Lista de Presentes')}
             </div>
           )}
@@ -2061,7 +2073,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
 
           {inv.showRegistry && (
             <div id="registry" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
-               <Registry inv={inv} colors={c} fonts={f} title={inv.registryTitle || "Lista de Presentes"} predefinedGuestName={guest?.name} isOwner={isOwner} />
+               <Registry inv={inv} colors={c} fonts={f} title={inv.registryTitle || "Lista de Presentes"} predefinedGuestName={guest?.name} isOwner={isOwner} isPaid={inv.isPaid || isTestGuest} guestId={guestId} />
             </div>
           )}
 
