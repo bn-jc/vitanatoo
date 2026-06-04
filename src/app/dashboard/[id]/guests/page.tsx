@@ -1210,7 +1210,7 @@ export default function GuestManagement() {
                   </div>
                 </div>
 
-                <div className="glass glass-table-container desktop-table-only" style={{ overflow: "hidden", borderRadius: "1.5rem" }}>
+                <div className="glass glass-table-container desktop-table-only" style={{ overflowX: "auto", borderRadius: "1.5rem" }}>
                   <table className="data-table" style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
                     <thead>
                       <tr style={{ background: "hsl(var(--card2))", borderBottom: "1px solid hsl(var(--border))" }}>
