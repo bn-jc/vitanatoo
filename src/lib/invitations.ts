@@ -93,6 +93,8 @@ export interface RegistryItem {
   price?: string;
   link?: string;
   image?: string;
+  claimed?: boolean;
+  claimedBy?: string;
 }
 
 export interface RegistryAccount {
@@ -401,6 +403,28 @@ export async function saveTable(table: Table): Promise<Table | null> {
 export async function deleteTable(id: string): Promise<boolean> {
   try {
     const res = await fetch(`/api/tables/${id}`, { method: "DELETE" });
+    return res.ok;
+  } catch { return false; }
+}
+
+export async function claimRegistryItem(invitationId: string, itemId: string, claimedBy: string): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/invitations/${invitationId}/registry/claim`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ itemId, claimedBy, action: "claim" })
+    });
+    return res.ok;
+  } catch { return false; }
+}
+
+export async function unclaimRegistryItem(invitationId: string, itemId: string): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/invitations/${invitationId}/registry/claim`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ itemId, action: "unclaim" })
+    });
     return res.ok;
   } catch { return false; }
 }

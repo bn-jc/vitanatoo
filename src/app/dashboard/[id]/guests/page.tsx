@@ -46,6 +46,13 @@ const getStatusConfig = (status: string) => {
   }
 };
 
+const WhatsAppIcon = ({ size = 16 }: { size?: number }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" style={{ display: "inline-block", verticalAlign: "middle" }}>
+    <path d="M12.031 6c-2.756 0-4.996 2.24-4.996 4.996 0 .88.228 1.708.629 2.428L7 17l3.696-.968a4.954 4.954 0 0 0 2.335.586c2.756 0 4.996-2.24 4.996-4.996C17.027 8.24 14.787 6 12.031 6zm3.328 6.964c-.136.384-.664.712-1.072.8-.28.056-.64.088-1.032-.04a4.673 4.673 0 0 1-2.248-1.488 4.746 4.746 0 0 1-1.032-2.184c-.096-.48.168-.736.376-.944l.264-.264c.08-.08.152-.104.208-.04.056.056.496 1.208.536 1.296.04.08.024.168-.024.264l-.176.216c-.056.072-.112.152-.048.264.296.504.656.92 1.072 1.296.544.488 1.024.712 1.168.784.144.072.224.056.312-.04l.296-.344c.08-.096.168-.08.264-.048.096.032 1.632.768 1.688.824.056.056.096.128.064.264z"/>
+    <path d="M12 2C6.477 2 2 6.477 2 12c0 2.012.597 3.887 1.625 5.46L2 22l4.73-1.573A9.954 9.954 0 0 0 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18a7.95 7.95 0 0 1-4.223-1.207l-.3-.178-2.816.937.954-2.756-.195-.31A7.952 7.952 0 0 1 4 12c0-4.41 3.59-8 8-8s8 3.59 8 8-3.59 8-8 8z" />
+  </svg>
+);
+
 export default function GuestManagement() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
@@ -87,6 +94,45 @@ export default function GuestManagement() {
   const [expandedTables, setExpandedTables] = useState<string[]>([]);
   const toggleTableExpand = (tId: string) => {
     setExpandedTables(prev => prev.includes(tId) ? prev.filter(id => id !== tId) : [...prev, tId]);
+  };
+
+  // WhatsApp states & handlers
+  const [waTemplate, setWaTemplate] = useState("Olá *{{nome}}*! Temos o prazer de vos convidar para o nosso casamento. Por favor confirmem a vossa presença através do link personalizado: {{link}}");
+  const [showWATemplateEditor, setShowWATemplateEditor] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("vitanatoo_wa_template");
+      if (saved) setWaTemplate(saved);
+    }
+  }, []);
+
+  const handleSaveTemplate = (text: string) => {
+    setWaTemplate(text);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("vitanatoo_wa_template", text);
+    }
+  };
+
+  const handleWhatsAppShare = (g: Guest) => {
+    const url = `${window.location.origin}/invite/${id}?g=${g.id}`;
+    let message = waTemplate;
+    message = message.replace(/\{\{nome\}\}/g, g.name);
+    message = message.replace(/\{\{link\}\}/g, url);
+
+    const encodedText = encodeURIComponent(message);
+    let cleanPhone = g.phone ? g.phone.replace(/\D/g, "") : "";
+    
+    // Auto-prepend country code in Mozambique (starts with 8x, 9 digits)
+    if (cleanPhone.length === 9 && cleanPhone.startsWith("8")) {
+      cleanPhone = "258" + cleanPhone;
+    }
+    
+    const waUrl = cleanPhone 
+      ? `https://wa.me/${cleanPhone}?text=${encodedText}`
+      : `https://wa.me/?text=${encodedText}`;
+
+    window.open(waUrl, "_blank");
   };
 
   const togglePublish = async () => {
@@ -751,8 +797,62 @@ export default function GuestManagement() {
               </div>
             ) : (
               <>
+                {/* WhatsApp template editor */}
+                <div style={{
+                  background: "hsl(var(--card))",
+                  border: "1px solid hsl(var(--border))",
+                  borderRadius: "1.5rem",
+                  padding: "1.5rem",
+                  marginBottom: "2rem",
+                  boxShadow: "0 10px 30px rgba(0, 0, 0, 0.02)"
+                }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }} onClick={() => setShowWATemplateEditor(!showWATemplateEditor)}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#25D366" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ display: "inline-block" }}><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                      <h4 style={{ margin: 0, fontWeight: 700, fontSize: "0.95rem", color: "hsl(var(--fg))" }}>Modelo de Mensagem de Convite (WhatsApp)</h4>
+                    </div>
+                    <span style={{ fontSize: "0.75rem", color: "hsl(var(--p))", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                      {showWATemplateEditor ? "Ocultar" : "Editar Modelo"}
+                    </span>
+                  </div>
+                  
+                  {showWATemplateEditor && (
+                    <div style={{ marginTop: "1.25rem", borderTop: "1px solid hsl(var(--border))", paddingTop: "1.25rem" }}>
+                      <div className="field" style={{ margin: 0 }}>
+                        <textarea 
+                          className="input" 
+                          rows={3} 
+                          style={{ borderRadius: "1rem", fontFamily: "inherit", fontSize: "0.9rem", padding: "1rem", width: "100%", boxSizing: "border-box" }}
+                          value={waTemplate} 
+                          onChange={e => handleSaveTemplate(e.target.value)} 
+                          placeholder="Olá {{nome}}! ..."
+                        />
+                        <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.75rem", flexWrap: "wrap", alignItems: "center" }}>
+                          <span style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", fontWeight: 500 }}>Inserir no text:</span>
+                          <button 
+                            type="button" 
+                            onClick={() => handleSaveTemplate(waTemplate + " {{nome}}")} 
+                            style={{ background: "hsl(var(--bg2))", border: "1px solid hsl(var(--border))", borderRadius: "0.5rem", padding: "0.25rem 0.5rem", fontSize: "0.72rem", cursor: "pointer", fontWeight: 600, color: "hsl(var(--fg))" }}
+                          >
+                            + Nome do Convidado
+                          </button>
+                          <button 
+                            type="button" 
+                            onClick={() => handleSaveTemplate(waTemplate + " {{link}}")} 
+                            style={{ background: "hsl(var(--bg2))", border: "1px solid hsl(var(--border))", borderRadius: "0.5rem", padding: "0.25rem 0.5rem", fontSize: "0.72rem", cursor: "pointer", fontWeight: 600, color: "hsl(var(--fg))" }}
+                          >
+                            + Link Personalizado
+                          </button>
+                        </div>
+                        <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.75rem", lineHeight: 1.4, marginBottom: 0 }}>
+                          O sistema irá substituir automaticamente <code>{"{{nome}}"}</code> pelo nome do convidado e <code>{"{{link}}"}</code> pelo link do convite. Use asteriscos (ex: *negrito*) para formatar o texto no WhatsApp.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
 
-            <div className="guests-actions-row" style={{ display: "flex", justifyContent: "space-between", gap: "1rem", marginBottom: "2rem", flexWrap: "wrap" }}>
+                <div className="guests-actions-row" style={{ display: "flex", justifyContent: "space-between", gap: "1rem", marginBottom: "2rem", flexWrap: "wrap" }}>
               <div className="input-wrap guests-search-container" style={{ maxWidth: 400, flex: 1 }}>
                 <Search className="input-icon" size={17} />
                 <input type="text" placeholder="Procurar convidados..." className="input" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
@@ -913,6 +1013,25 @@ export default function GuestManagement() {
                             title="Copiar Link"
                           >
                             {copiedId === g.id ? <Check size={14} /> : <Copy size={14} />}
+                          </button>
+                          <button 
+                            className="btn btn-ghost" 
+                            style={{ 
+                              padding: "0.5rem", 
+                              fontSize: "0.75rem", 
+                              background: "hsl(145 60% 50% / 0.08)",
+                              color: "hsl(145 60% 45%)",
+                              border: "1px solid hsl(145 60% 50% / 0.2)",
+                              borderRadius: "0.75rem",
+                              transition: "all 0.2s ease",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              justifyContent: "center"
+                            }} 
+                            onClick={() => handleWhatsAppShare(g)}
+                            title="Enviar por WhatsApp"
+                          >
+                            <WhatsAppIcon size={14} />
                           </button>
                           <a 
                             href={`/invite/${id}?g=${g.id}`} 
@@ -1081,6 +1200,23 @@ export default function GuestManagement() {
                         }}
                       >
                         {copiedId === g.id ? <Check size={13} /> : <Copy size={13} />}
+                      </button>
+                      <button 
+                        className="btn btn-ghost" 
+                        style={{ 
+                          padding: "0.4rem", 
+                          background: "hsl(145 60% 50% / 0.08)",
+                          color: "hsl(145 60% 45%)",
+                          border: "1px solid hsl(145 60% 50% / 0.2)",
+                          borderRadius: "0.5rem",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center"
+                        }} 
+                        onClick={() => handleWhatsAppShare(g)}
+                        title="WhatsApp"
+                      >
+                        <WhatsAppIcon size={13} />
                       </button>
                       
                       <a 

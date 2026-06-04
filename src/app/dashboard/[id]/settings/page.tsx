@@ -392,6 +392,16 @@ export default function SettingsPage() {
     });
   };
 
+  const handleUnclaimItem = (i: number) => {
+    const next = [...inv.registryItems];
+    const updated = { ...next[i] };
+    delete updated.claimed;
+    delete updated.claimedBy;
+    next[i] = updated;
+    updateInv({ registryItems: next });
+    success("Reserva removida! Guarde as alterações para persistir.");
+  };
+
   return (
     <div style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
       <style dangerouslySetInnerHTML={{ __html: `
@@ -1176,22 +1186,60 @@ export default function SettingsPage() {
                     </div>
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "1.5rem" }}>
                       {inv.registryItems.map((item, i) => (
-                        <div key={item.id} style={{ background: "hsl(var(--card2))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", flexDirection: "column", gap: "1rem" }}>
-                          <div className="field">
-                            <label className="label">Nome do Item</label>
-                            <input type="text" className="input input-plain" placeholder="Ex: Jogo de Jantar" value={item.name} onChange={e => {
-                              const next = [...inv.registryItems];
-                              next[i].name = e.target.value;
-                              updateInv({ registryItems: next });
-                            }} />
-                          </div>
-                          <div className="field">
-                            <label className="label">Link (Opcional)</label>
-                            <input type="text" className="input input-plain" placeholder="https://..." value={item.link || ""} onChange={e => {
-                              const next = [...inv.registryItems];
-                              next[i].link = e.target.value;
-                              updateInv({ registryItems: next });
-                            }} />
+                        <div key={item.id} style={{ background: "hsl(var(--card2))", padding: "1.5rem", borderRadius: "1.5rem", display: "flex", flexDirection: "column", gap: "1rem", justifyContent: "space-between" }}>
+                          <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                            <div className="field">
+                              <label className="label">Nome do Item</label>
+                              <input type="text" className="input input-plain" placeholder="Ex: Jogo de Jantar" value={item.name} onChange={e => {
+                                const next = [...inv.registryItems];
+                                next[i].name = e.target.value;
+                                updateInv({ registryItems: next });
+                              }} />
+                            </div>
+                            <div className="field">
+                              <label className="label">Link (Opcional)</label>
+                              <input type="text" className="input input-plain" placeholder="https://..." value={item.link || ""} onChange={e => {
+                                const next = [...inv.registryItems];
+                                next[i].link = e.target.value;
+                                updateInv({ registryItems: next });
+                              }} />
+                            </div>
+                            {item.claimed && (
+                              <div style={{ 
+                                background: "hsl(145 60% 50% / 0.08)", 
+                                border: "1px solid hsl(145 60% 50% / 0.15)", 
+                                borderRadius: "1rem", 
+                                padding: "1rem", 
+                                display: "flex", 
+                                flexDirection: "column", 
+                                gap: "0.5rem" 
+                              }}>
+                                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "hsl(145 60% 40%)", fontWeight: 700, fontSize: "0.85rem" }}>
+                                  <Check size={16} /> Reservado
+                                </div>
+                                <div style={{ fontSize: "0.8rem", color: "hsl(var(--fg))" }}>
+                                  Por: <strong>{item.claimedBy || "Convidado Anónimo"}</strong>
+                                </div>
+                                <button 
+                                  type="button" 
+                                  onClick={() => handleUnclaimItem(i)} 
+                                  style={{ 
+                                    marginTop: "0.25rem", 
+                                    padding: "0.4rem 0.8rem", 
+                                    borderRadius: "0.5rem", 
+                                    background: "hsl(var(--bg))", 
+                                    border: "1px solid hsl(var(--border))", 
+                                    color: "hsl(var(--fg2))", 
+                                    fontSize: "0.75rem", 
+                                    fontWeight: 600, 
+                                    cursor: "pointer",
+                                    alignSelf: "flex-start" 
+                                  }}
+                                >
+                                  Anular Reserva
+                                </button>
+                              </div>
+                            )}
                           </div>
                           <button onClick={() => removeRegistryItem(i)} className="btn btn-ghost" style={{ color: "hsl(var(--error))", alignSelf: "flex-end" }}><Trash2 size={16} /> Remover</button>
                         </div>

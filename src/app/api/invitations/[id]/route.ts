@@ -23,15 +23,27 @@ export async function GET(
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
+    const session = await getSession();
+
     // Non-published invitations are only accessible to their owner
     if (invitation.status !== "PUBLISHED") {
-      const session = await getSession();
       if (!session || invitation.userId !== session.user.id) {
         return NextResponse.json({ error: "Not found" }, { status: 404 });
       }
     }
 
-    return NextResponse.json(toClientInvitation(invitation));
+    const isOwner = session && invitation.userId === session.user.id;
+    const clientInv = toClientInvitation(invitation);
+
+    // Only the owner should see who claimed the items
+    if (!isOwner && clientInv.registryItems && Array.isArray(clientInv.registryItems)) {
+      clientInv.registryItems = clientInv.registryItems.map((item: any) => {
+        const { claimedBy, ...publicData } = item;
+        return publicData;
+      });
+    }
+
+    return NextResponse.json(clientInv);
   } catch (error) {
     return NextResponse.json({ error: "Error" }, { status: 500 });
   }
