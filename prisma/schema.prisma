@@ -64,7 +64,7 @@ model Invitation {
   // Styling
   customColors    String? // Store as JSON string
   customFonts     String? // Store as JSON string
-  photoShape      String  @default("polaroid")
+  photoShape      String  @default("square")
   layout          String  @default("centered")
   borderStyle     String  @default("thin")
   programAlignment String @default("center")
