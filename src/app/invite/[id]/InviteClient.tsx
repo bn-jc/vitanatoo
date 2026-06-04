@@ -895,7 +895,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
           {inv.splashStyle !== 'hero' && inv.splashStyle !== 'gatefold' && (
             inv.splashImage ? (
               <>
-                <img src={inv.splashImage || undefined} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: 0.35, filter: "blur(4px)" }} />
+                <img src={inv.splashImage || undefined} alt="" style={{ position: "absolute", top: "-5%", left: "-5%", width: "110%", height: "110%", objectFit: "cover", opacity: 0.35, filter: "blur(4px)" }} />
                 <div style={{ position: "absolute", inset: 0, background: theme === 'dark' ? "rgba(0,0,0,0.6)" : "rgba(255,255,255,0.4)" }} />
               </>
             ) : (
@@ -1035,7 +1035,10 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                 transition={{ duration: 15, ease: "linear", repeat: Infinity, repeatType: "reverse" }}
                 style={{
                   position: "absolute",
-                  inset: 0,
+                  top: "-5%",
+                  left: "-5%",
+                  width: "110%",
+                  height: "110%",
                   backgroundImage: `url(${inv.splashImage || 'https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=2070'})`,
                   backgroundSize: "cover",
                   backgroundPosition: "center",
