@@ -44,7 +44,7 @@ export default function TermsPage() {
               Termos e Condições de Serviço
             </h1>
             <p style={{ color: "hsl(var(--fg2))", fontSize: "0.88rem", marginTop: "0.5rem" }}>
-              Última actualização: 25 de Maio de 2026
+              Última actualização: 4 de Junho de 2026
             </p>
           </div>
 
@@ -94,6 +94,7 @@ export default function TermsPage() {
               </p>
               <ul style={{ color: "hsl(var(--fg2))", margin: 0, paddingLeft: "1.25rem", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
                 <li><strong>Período de Graça:</strong> Cada novo convite beneficia de um período de teste gratuito de 24 horas. Findo este período, o convite entra em modo de Demonstração (com marcas de água e limitações de acesso) até que o pagamento seja submetido e validado.</li>
+                <li><strong>Modo de Teste de Fluxo:</strong> Para permitir que os noivos testem todas as funcionalidades antes do pagamento, o primeiro convidado adicionado à lista (o mais antigo por data de criação) é designado como Convidado de Teste. O link exclusivo deste convidado ignora o bloqueio de pagamento, permitindo simular e testar por completo o fluxo de RSVP, mensagens no Mural e reserva de presentes no modo de Demonstração.</li>
                 <li><strong>Métodos de Pagamento:</strong> Aceitamos pagamentos locais através de carteiras móveis moçambicanas (M-Pesa, e-Mola e mKesh).</li>
                 <li><strong>Validação Manual:</strong> Após o envio do pagamento, o utilizador deve submeter a referência da transação no seu painel. A validação é efetuada manualmente pela nossa equipa de contabilidade num prazo máximo de 12 horas.</li>
               </ul>
@@ -149,7 +150,7 @@ export default function TermsPage() {
                 8. Política de Reembolso
               </h2>
               <p style={{ color: "hsl(var(--fg2))", margin: 0 }}>
-                Devido à natureza imediata do serviço digital e ao fornecimento do período de teste gratuito de 24 horas (que permite avaliar na totalidade todas as funcionalidades da Plataforma antes da compra), <strong>não são efetuados reembolsos</strong> após a ativação oficial do convite pela contabilidade.
+                Devido à natureza imediata do serviço digital e ao fornecimento do período de teste gratuito de 24 horas, bem como do Modo de Teste de Fluxo (que permite simular e avaliar na totalidade todas as funcionalidades da Plataforma antes da compra através do link do convidado de teste), <strong>não são efetuados reembolsos</strong> após a ativação oficial do convite pela contabilidade.
               </p>
             </section>
 
