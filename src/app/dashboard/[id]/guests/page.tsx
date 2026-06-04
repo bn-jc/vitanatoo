@@ -1189,6 +1189,28 @@ export default function GuestManagement() {
                   )}
                 </div>
 
+                {(!inv.isPaid || inv.status !== "PUBLISHED") && (
+                  <div className="glass" style={{
+                    background: "linear-gradient(135deg, hsl(var(--p)/0.03), hsl(var(--p)/0.07))",
+                    border: "1px solid hsl(var(--p)/0.2)",
+                    borderRadius: "1.25rem",
+                    padding: "1.25rem",
+                    marginBottom: "1.5rem",
+                    display: "flex",
+                    alignItems: "flex-start",
+                    gap: "0.85rem",
+                    boxShadow: "0 10px 30px rgba(0, 0, 0, 0.02)"
+                  }}>
+                    <span style={{ fontSize: "1.3rem", display: "inline-block", marginTop: "1px" }}>⚠️</span>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+                      <h5 style={{ margin: 0, fontWeight: 700, fontSize: "0.9rem", color: "hsl(var(--fg))" }}>Ativação & Publicação Necessárias</h5>
+                      <p style={{ margin: 0, fontSize: "0.82rem", color: "hsl(var(--fg2))", lineHeight: 1.4 }}>
+                        Apenas poderá enviar os convites individuais aos convidados após realizar o pagamento (ativar o convite) e alterar o estado para <strong>Publicado</strong>.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 <div className="guests-actions-row" style={{ display: "flex", justifyContent: "space-between", gap: "1rem", marginBottom: "2rem", flexWrap: "wrap" }}>
                   <div className="input-wrap guests-search-container" style={{ maxWidth: 400, flex: 1 }}>
                     <Search className="input-icon" size={17} />
