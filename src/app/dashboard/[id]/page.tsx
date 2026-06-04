@@ -67,6 +67,13 @@ export default function InvitationDetail() {
   const [copiedText, setCopiedText] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
+  const [confirmModal, setConfirmModal] = useState<{
+    show: boolean;
+    title: string;
+    description: string;
+    confirmText?: string;
+    onConfirm: () => void;
+  } | null>(null);
   const prevScoreRef = React.useRef(0);
 
   useEffect(() => {
@@ -314,15 +321,29 @@ export default function InvitationDetail() {
     }
     const isPublished = inv.status === "PUBLISHED";
     if (!isPublished && !inv.isPaid) {
-      const confirmed = window.confirm("Ativação Necessária 💳\n\nPara publicar o seu convite de casamento e torná-lo acessível a todos os seus convidados, é necessário efetuar a ativação (pagamento) do convite.\n\nDeseja efetuar o pagamento agora?");
-      if (confirmed) {
-        router.push(`/dashboard/${id}/upgrade`);
-      }
+      setConfirmModal({
+        show: true,
+        title: "Ativação Necessária 💳",
+        description: "Para publicar o seu convite de casamento e torná-lo acessível a todos os seus convidados, é necessário efetuar a ativação (pagamento) do convite.",
+        confirmText: "Ativar Convite",
+        onConfirm: () => {
+          router.push(`/dashboard/${id}/upgrade`);
+        }
+      });
       return;
     }
-    const updated: Invitation = { ...inv, status: isPublished ? "DRAFT" : "PUBLISHED" };
-    await saveInvitation(updated);
-    setInv(updated);
+    setConfirmModal({
+      show: true,
+      title: isPublished ? "Alterar Status do Convite?" : "Publicar Convite?",
+      description: isPublished
+        ? "Tem a certeza que deseja alterar o status do convite para Rascunho (ocultar do público)?"
+        : "Tem a certeza que deseja publicar o convite e torná-lo visível para todos os convidados?",
+      onConfirm: async () => {
+        const updated: Invitation = { ...inv, status: isPublished ? "DRAFT" : "PUBLISHED" };
+        await saveInvitation(updated);
+        setInv(updated);
+      }
+    });
   };
 
   const handleAddGuest = async (e: React.FormEvent) => {
@@ -1839,6 +1860,36 @@ export default function InvitationDetail() {
                   style={{ padding: "0.8rem", fontSize: "0.9rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", border: "1px solid hsl(var(--border))" }}
                 >
                   <ExternalLink size={16} /> {copiedLink ? "Link Copiado! ✓" : "Copiar Link do Convite"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Dynamic confirmation modal */}
+        {confirmModal && confirmModal.show && (
+          <div style={{ position: "fixed", inset: 0, zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}>
+            <div className="modal-container anim-up" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 420, width: "100%", textAlign: "center" }}>
+              <div style={{ width: "4rem", height: "4rem", borderRadius: "50%", background: "hsl(0 80% 60%/0.15)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.5rem" }}>
+                <AlertTriangle size={24} color="hsl(0 80% 60%)" />
+              </div>
+              <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.4rem", fontWeight: 700, marginBottom: "0.75rem" }}>
+                {confirmModal.title}
+              </h3>
+              <p style={{ color: "hsl(var(--fg2))", marginBottom: "2rem", lineHeight: 1.6 }}>
+                {confirmModal.description}
+              </p>
+              <div style={{ display: "flex", gap: "1rem" }}>
+                <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setConfirmModal(null)}>
+                  Cancelar
+                </button>
+                <button
+                  style={{ flex: 1, padding: "0.9rem", borderRadius: "999px", border: "none", cursor: "pointer", fontFamily: "var(--font)", fontWeight: 700, background: "hsl(0 80% 55%)", color: "white", transition: "opacity 0.2s" }}
+                  onClick={() => {
+                    confirmModal.onConfirm();
+                    setConfirmModal(null);
+                  }}>
+                  {confirmModal.confirmText || "Confirmar"}
                 </button>
               </div>
             </div>
