@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -120,6 +120,9 @@ export default function GuestManagement() {
   const { id } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const { success, error } = useToast();
+
+  const touchStartX = useRef<number | null>(null);
+  const touchStartY = useRef<number | null>(null);
 
   const [inv, setInv] = useState<Invitation | null>(null);
   const [guests, setGuests] = useState<Guest[]>([]);
@@ -251,6 +254,36 @@ export default function GuestManagement() {
     setTimeout(() => {
       success(`Mensagem aberta para ${g.name}!`);
     }, 100);
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+    touchStartY.current = e.touches[0].clientY;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current === null || touchStartY.current === null) return;
+
+    const diffX = e.changedTouches[0].clientX - touchStartX.current;
+    const diffY = e.changedTouches[0].clientY - touchStartY.current;
+
+    // Trigger swipe if horizontal displacement passes threshold
+    if (Math.abs(diffX) > 50 && Math.abs(diffX) > Math.abs(diffY)) {
+      if (diffX > 0) {
+        // Swipe Right -> Previous
+        if (queueIndex > 0) {
+          setQueueIndex(prev => prev - 1);
+        }
+      } else {
+        // Swipe Left -> Next
+        if (queueIndex < activeQueue.length - 1) {
+          setQueueIndex(prev => prev + 1);
+        }
+      }
+    }
+
+    touchStartX.current = null;
+    touchStartY.current = null;
   };
 
   const handleBroadcastFilterChange = (filter: typeof broadcastFilter) => {
@@ -2113,7 +2146,12 @@ export default function GuestManagement() {
 
                 return (
                   <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "1.5rem" }}>
-                    <div className="glass queue-card" style={{ padding: "2rem", display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+                    <div 
+                      className="glass queue-card" 
+                      style={{ padding: "2rem", display: "flex", flexDirection: "column", gap: "1.5rem" }}
+                      onTouchStart={handleTouchStart}
+                      onTouchEnd={handleTouchEnd}
+                    >
                       
                       {/* Progress header */}
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
@@ -2211,6 +2249,9 @@ export default function GuestManagement() {
                         >
                           Anterior
                         </button>
+                        <span style={{ fontSize: "0.72rem", color: "hsl(var(--fg2)/0.6)", fontWeight: 600, display: "none" }} className="mobile-list-only">
+                          ← Deslize para navegar →
+                        </span>
                         <button
                           type="button"
                           disabled={queueIndex >= activeQueue.length - 1}
