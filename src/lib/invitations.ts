@@ -131,6 +131,7 @@ export interface Guest {
   status: 'PENDING' | 'CONFIRMED' | 'DECLINED';
   tableId?: string;
   createdAt?: string;
+  openedCount?: number;
 }
 
 export interface Table {

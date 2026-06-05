@@ -77,6 +77,17 @@ export default async function InvitePage({ params, searchParams }: Props) {
   const sParams = await searchParams;
   const guestId = typeof sParams.g === "string" ? sParams.g : undefined;
 
+  if (guestId && id !== DEMO_ID) {
+    try {
+      await prisma.guest.update({
+        where: { id: guestId },
+        data: { openedCount: { increment: 1 } }
+      });
+    } catch (e) {
+      console.error("Error updating guest openedCount:", e);
+    }
+  }
+
   const invitation = await getInvitationCached(id);
 
   if (!invitation) {
