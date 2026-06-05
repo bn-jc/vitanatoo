@@ -2170,7 +2170,34 @@ export default function GuestManagement() {
 
                       {/* Guest Details */}
                       <div style={{ background: "hsl(var(--card2))", padding: "1.25rem", borderRadius: "1rem", border: "1px solid hsl(var(--border))" }}>
-                        <h3 style={{ fontSize: "1.2rem", fontWeight: 700, marginBottom: "0.25rem" }}>{current.name}</h3>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.25rem" }}>
+                          <h3 style={{ fontSize: "1.2rem", fontWeight: 700, margin: 0 }}>{current.name}</h3>
+                          {(() => {
+                            const isSent = sharedGuestIds.includes(current.id);
+                            return (
+                              <span style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "0.35rem",
+                                padding: "0.25rem 0.65rem",
+                                borderRadius: "999px",
+                                fontSize: "0.72rem",
+                                fontWeight: 700,
+                                background: isSent ? "hsl(145 60% 50% / 0.12)" : "hsl(var(--fg2)/0.06)",
+                                color: isSent ? "hsl(145 60% 45%)" : "hsl(var(--fg2))",
+                                border: isSent ? "1px solid hsl(145 60% 50% / 0.2)" : "1px solid hsl(var(--border))"
+                              }}>
+                                <span style={{
+                                  width: 6,
+                                  height: 6,
+                                  borderRadius: "50%",
+                                  background: isSent ? "hsl(145 60% 50%)" : "hsl(var(--fg2)/0.6)"
+                                }} />
+                                {isSent ? "Enviado" : "Não Enviado"}
+                              </span>
+                            );
+                          })()}
+                        </div>
                         <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", fontSize: "0.85rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
                           {current.phone ? (
                             <span style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}><Phone size={13} /> {current.phone}</span>
