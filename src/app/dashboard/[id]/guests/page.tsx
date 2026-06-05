@@ -2347,8 +2347,25 @@ export default function GuestManagement() {
 
         {/* FORMS */}
         {(showGuestForm || showTableForm) && (
-          <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 300, padding: "1rem" }}>
-            <div className="auth-card modal-container anim-up" style={{ width: "100%", maxWidth: 480 }}>
+          <div style={{ 
+            position: "fixed", 
+            inset: 0, 
+            background: "rgba(0,0,0,0.5)", 
+            backdropFilter: "blur(4px)", 
+            display: "flex", 
+            alignItems: "center", 
+            justifyContent: "center", 
+            zIndex: 300, 
+            padding: "2rem 1rem",
+            overflowY: "auto"
+          }}>
+            <div className="auth-card modal-container anim-up" style={{ 
+              width: "100%", 
+              maxWidth: 480, 
+              maxHeight: "calc(100vh - 4rem)", 
+              overflowY: "auto",
+              boxSizing: "border-box"
+            }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "2rem" }}>
                 <h2 style={{ fontSize: "1.5rem", fontWeight: 700 }}>
                   {showGuestForm ? (editingGuestId ? "Editar Convidado" : "Novo Convidado") : "Nova Mesa"}
