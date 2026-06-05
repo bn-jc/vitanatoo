@@ -286,6 +286,53 @@ export default function GuestManagement() {
     touchStartY.current = null;
   };
 
+  const handleShareCustomTemplate = (g: Guest, type: 'invite' | 'nudge' | 'info') => {
+    const template = type === 'invite' ? waTemplate : type === 'nudge' ? nudgeTemplate : infoTemplate;
+    const url = `${window.location.origin}/invite/${id}?g=${g.id}`;
+    let message = template.replace(/\{\{nome\}\}/g, g.name).replace(/\{\{link\}\}/g, url);
+
+    const encodedText = encodeURIComponent(message);
+    let cleanPhone = g.phone ? g.phone.replace(/\D/g, "") : "";
+
+    if (cleanPhone.length === 9 && cleanPhone.startsWith("8")) {
+      cleanPhone = "258" + cleanPhone;
+    }
+
+    const waUrl = cleanPhone
+      ? `https://wa.me/${cleanPhone}?text=${encodedText}`
+      : `https://wa.me/?text=${encodedText}`;
+
+    window.open(waUrl, "_blank");
+    markAsShared(g.id);
+
+    setTimeout(() => {
+      success(`Mensagem enviada para ${g.name}!`);
+    }, 100);
+  };
+
+  const handleCopyGuestLink = (g: Guest) => {
+    const url = `${window.location.origin}/invite/${id}?g=${g.id}`;
+    navigator.clipboard.writeText(url);
+    success("Link do convite copiado!");
+  };
+
+  const handleToggleSentState = (gId: string) => {
+    const isSent = sharedGuestIds.includes(gId);
+    if (isSent) {
+      setSharedGuestIds(prev => {
+        const next = prev.filter(x => x !== gId);
+        if (typeof window !== "undefined") {
+          localStorage.setItem(`vitanatoo_shared_guests_${id}`, JSON.stringify(next));
+        }
+        return next;
+      });
+      success("Marcado como Não Enviado.");
+    } else {
+      markAsShared(gId);
+      success("Marcado como Enviado.");
+    }
+  };
+
   const handleBroadcastFilterChange = (filter: typeof broadcastFilter) => {
     setBroadcastFilter(filter);
     setQueueIndex(0);
@@ -2332,6 +2379,102 @@ export default function GuestManagement() {
                       </select>
                     </div>
                   </div>
+                  {editingGuestId && (() => {
+                    const guest = guests.find(g => g.id === editingGuestId);
+                    if (!guest) return null;
+                    const isSent = sharedGuestIds.includes(guest.id);
+
+                    return (
+                      <>
+                        <hr style={{ border: "none", borderTop: "1px solid hsl(var(--border))", margin: "1rem 0" }} />
+                        <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+                          <h4 style={{ fontSize: "0.85rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.3rem", color: "hsl(var(--fg))" }}>
+                            <span>💬</span> Acompanhamento & Envio
+                          </h4>
+                          
+                          {/* Info status row */}
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "hsl(var(--card2))", padding: "0.75rem 1rem", borderRadius: "0.75rem", border: "1px solid hsl(var(--border))" }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                              <span style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "0.3rem",
+                                padding: "0.2rem 0.5rem",
+                                borderRadius: "999px",
+                                fontSize: "0.7rem",
+                                fontWeight: 700,
+                                background: isSent ? "hsl(145 60% 50% / 0.12)" : "hsl(var(--fg2)/0.06)",
+                                color: isSent ? "hsl(145 60% 45%)" : "hsl(var(--fg2))",
+                                border: isSent ? "1px solid hsl(145 60% 50% / 0.2)" : "1px solid hsl(var(--border))"
+                              }}>
+                                <span style={{ width: 5, height: 5, borderRadius: "50%", background: isSent ? "hsl(145 60% 50%)" : "hsl(var(--fg2)/0.6)" }} />
+                                {isSent ? "Enviado" : "Não Enviado"}
+                              </span>
+                            </div>
+
+                            <span style={{ fontSize: "0.78rem", color: "hsl(var(--p))", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                              <Eye size={13} /> {guest.openedCount ?? 0} {guest.openedCount === 1 ? "visualização" : "visualizações"}
+                            </span>
+                          </div>
+
+                          {/* Options grid */}
+                          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
+                            <button
+                              type="button"
+                              onClick={() => handleShareCustomTemplate(guest, 'invite')}
+                              className="btn btn-ghost"
+                              style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.3rem", fontSize: "0.75rem", padding: "0.6rem", border: "1px solid hsl(var(--border))", borderRadius: "0.5rem", background: "hsl(var(--bg2))", color: "hsl(var(--fg))", cursor: "pointer", fontWeight: 600 }}
+                            >
+                              📩 Enviar Convite
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleShareCustomTemplate(guest, 'nudge')}
+                              className="btn btn-ghost"
+                              style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.3rem", fontSize: "0.75rem", padding: "0.6rem", border: "1px solid hsl(var(--border))", borderRadius: "0.5rem", background: "hsl(var(--bg2))", color: "hsl(var(--fg))", cursor: "pointer", fontWeight: 600 }}
+                            >
+                              ⏰ Cobrar Resposta
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleShareCustomTemplate(guest, 'info')}
+                              className="btn btn-ghost"
+                              style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.3rem", fontSize: "0.75rem", padding: "0.6rem", border: "1px solid hsl(var(--border))", borderRadius: "0.5rem", background: "hsl(var(--bg2))", color: "hsl(var(--fg))", cursor: "pointer", fontWeight: 600 }}
+                            >
+                              🎉 Info (Confirmados)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyGuestLink(guest)}
+                              className="btn btn-ghost"
+                              style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.3rem", fontSize: "0.75rem", padding: "0.6rem", border: "1px solid hsl(var(--border))", borderRadius: "0.5rem", background: "hsl(var(--bg2))", color: "hsl(var(--fg))", cursor: "pointer", fontWeight: 600 }}
+                            >
+                              🔗 Copiar Link
+                            </button>
+                          </div>
+
+                          {/* Toggle sent button */}
+                          <button
+                            type="button"
+                            onClick={() => handleToggleSentState(guest.id)}
+                            className="btn btn-ghost"
+                            style={{ 
+                              fontSize: "0.72rem", 
+                              padding: "0.5rem", 
+                              borderRadius: "0.5rem", 
+                              color: isSent ? "hsl(var(--error))" : "hsl(var(--p))",
+                              background: isSent ? "hsl(var(--error)/0.05)" : "hsl(var(--p)/0.05)",
+                              border: "1px solid " + (isSent ? "hsl(var(--error)/0.15)" : "hsl(var(--p)/0.15)"),
+                              fontWeight: 700,
+                              cursor: "pointer"
+                            }}
+                          >
+                            {isSent ? "Marcar como Não Enviado 🚫" : "Marcar como Enviado ✓"}
+                          </button>
+                        </div>
+                      </>
+                    );
+                  })()}
                   <button type="submit" className="btn btn-primary" style={{ color: "white", marginTop: "1rem" }}>
                     {editingGuestId ? "Salvar Alterações" : "Adicionar Convidado"}
                   </button>
