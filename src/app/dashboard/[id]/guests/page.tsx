@@ -772,6 +772,15 @@ export default function GuestManagement() {
             min-width: 0 !important;
             width: 100% !important;
           }
+          .queue-pagination-row {
+            gap: 0.5rem !important;
+          }
+          .queue-page-btn {
+            padding: 0.5rem 0.75rem !important;
+            font-size: 0.8rem !important;
+            flex: 1 !important;
+            justify-content: center !important;
+          }
         }
 
         /* Modern & Premium Desktop & Common enhancements */
@@ -2103,7 +2112,7 @@ export default function GuestManagement() {
                   </div>
                 </div>
               ) : (
-                <div style={{ marginTop: "1rem", padding: "1rem", background: "hsl(var(--bg2))", borderRadius: "1rem", border: "1px solid hsl(var(--border)/0.5)", fontSize: "0.85rem", color: "hsl(var(--fg2))", fontStyle: "italic", whiteSpace: "pre-wrap" }}>
+                <div style={{ marginTop: "1rem", padding: "1rem", background: "hsl(var(--bg2))", borderRadius: "1rem", border: "1px solid hsl(var(--border)/0.5)", fontSize: "0.85rem", color: "hsl(var(--fg2))", fontStyle: "italic", whiteSpace: "pre-wrap", wordBreak: "break-word", overflowWrap: "break-word" }}>
                   {broadcastFilter === "NOT_SENT" ? waTemplate : broadcastFilter === "NUDGE" ? nudgeTemplate : infoTemplate}
                 </div>
               )}
@@ -2176,7 +2185,7 @@ export default function GuestManagement() {
                           color: "#e9edef",
                           position: "relative"
                         }}>
-                          <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.5 }}>
+                          <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.5, wordBreak: "break-word", overflowWrap: "break-word" }}>
                             {finalMsg}
                           </div>
                         </div>
@@ -2218,12 +2227,12 @@ export default function GuestManagement() {
                       </div>
 
                       {/* Pagination buttons */}
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "0.5rem" }}>
+                      <div className="queue-pagination-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "0.5rem" }}>
                         <button
                           type="button"
                           disabled={queueIndex === 0}
                           onClick={() => setQueueIndex(prev => prev - 1)}
-                          className="btn btn-ghost"
+                          className="btn btn-ghost queue-page-btn"
                           style={{ padding: "0.5rem 1rem", fontSize: "0.85rem", borderRadius: "999px", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
                         >
                           Anterior
@@ -2232,7 +2241,7 @@ export default function GuestManagement() {
                           type="button"
                           disabled={queueIndex >= activeQueue.length - 1}
                           onClick={() => setQueueIndex(prev => prev + 1)}
-                          className="btn btn-ghost"
+                          className="btn btn-ghost queue-page-btn"
                           style={{ padding: "0.5rem 1rem", fontSize: "0.85rem", borderRadius: "999px", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
                         >
                           Seguinte
