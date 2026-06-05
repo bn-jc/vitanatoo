@@ -140,6 +140,20 @@ export interface Table {
   capacity: number;
 }
 
+export interface InviteColors {
+  primary: string;
+  secondary: string;
+  bg: string;
+  card: string;
+  text: string;
+  muted: string;
+}
+
+export interface InviteFonts {
+  heading: string;
+  body: string;
+}
+
 export const DEMO_ID = 'demo-vitana-premium';
 
 export const DEMO_INVITATION: Invitation = {

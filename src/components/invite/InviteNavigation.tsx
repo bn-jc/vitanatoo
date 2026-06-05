@@ -1,23 +1,90 @@
 "use client";
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Heart, History, Calendar, Image as ImgIcon, Check, Sun, Moon } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+
+interface NavItem {
+  id: string;
+  icon: React.ReactNode;
+  label: string;
+  sectionId: string;
+}
+
+import { type InviteColors } from "@/lib/invitations";
 
 interface InviteNavigationProps {
   shouldBlock: boolean;
   isOpened: boolean;
-  c: any;
+  c: InviteColors;
   theme: "light" | "dark";
   setTheme: (theme: "light" | "dark") => void;
+  /** Optional list of rendered section IDs, used to filter nav items */
+  activeSections?: string[];
 }
+
+const ALL_NAV_ITEMS: NavItem[] = [
+  { id: "home", icon: <Heart size={18} />, label: "Início", sectionId: "hero" },
+  { id: "story-nav", icon: <History size={18} />, label: "Casal", sectionId: "story" },
+  { id: "event-nav", icon: <Calendar size={18} />, label: "Evento", sectionId: "program" },
+  { id: "gal-nav", icon: <ImgIcon size={18} />, label: "Galeria", sectionId: "gallery" },
+  { id: "rsvp-nav", icon: <Check size={18} />, label: "RSVP", sectionId: "rsvp" },
+];
 
 export default function InviteNavigation({
   shouldBlock,
   isOpened,
   c,
   theme,
-  setTheme
+  setTheme,
+  activeSections,
 }: InviteNavigationProps) {
+  const [activeSection, setActiveSection] = useState<string>("hero");
+  const observerRef = useRef<IntersectionObserver | null>(null);
+
+  // Filter nav items to those whose section is actually rendered
+  const visibleItems = ALL_NAV_ITEMS.filter(item => {
+    if (item.sectionId === "hero") return true; // always show home
+    if (!activeSections) return true;           // show all if no filter provided
+    return activeSections.includes(item.sectionId);
+  });
+
+  useEffect(() => {
+    if (!isOpened) return;
+
+    observerRef.current?.disconnect();
+
+    const sectionIds = ["hero", "story", "program", "gallery", "rsvp", "messages", "seating", "registry"];
+
+    observerRef.current = new IntersectionObserver(
+      (entries) => {
+        // Find the topmost intersecting section
+        const intersecting = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (intersecting.length > 0) {
+          setActiveSection(intersecting[0].target.id);
+        }
+      },
+      { threshold: 0.35 }
+    );
+
+    sectionIds.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observerRef.current?.observe(el);
+    });
+
+    return () => observerRef.current?.disconnect();
+  }, [isOpened]);
+
   if (shouldBlock || !isOpened) return null;
+
+  const scrollTo = (sectionId: string) => {
+    if (sectionId === "hero") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
+    }
+  };
 
   return (
     <>
@@ -26,35 +93,78 @@ export default function InviteNavigation({
           className="invite-nav-inner"
           style={{
             border: `1.5px solid ${c.primary}30`,
-            background: theme === "dark" ? "rgba(18, 18, 18, 0.85)" : "rgba(255, 255, 255, 0.85)",
-            backdropFilter: "blur(16px)"
+            background: theme === "dark" ? "rgba(18, 18, 18, 0.88)" : "rgba(255, 255, 255, 0.88)",
+            backdropFilter: "blur(20px)",
+            WebkitBackdropFilter: "blur(20px)",
           }}
         >
-          {[
-            { id: "home", icon: <Heart size={18} />, label: "Início", target: () => window.scrollTo({ top: 0, behavior: "smooth" }) },
-            { id: "story-nav", icon: <History size={18} />, label: "Casal", target: () => document.getElementById("story")?.scrollIntoView({ behavior: "smooth" }) },
-            { id: "event-nav", icon: <Calendar size={18} />, label: "Evento", target: () => document.getElementById("program")?.scrollIntoView({ behavior: "smooth" }) },
-            { id: "gal-nav", icon: <ImgIcon size={18} />, label: "Galeria", target: () => document.getElementById("gallery")?.scrollIntoView({ behavior: "smooth" }) },
-            { id: "rsvp-nav", icon: <Check size={18} />, label: "RSVP", target: () => document.getElementById("rsvp")?.scrollIntoView({ behavior: "smooth" }) }
-          ].map(item => (
-            <button
-              key={item.id}
-              onClick={item.target}
-              className="invite-nav-btn"
-              style={{ color: c.text }}
-              onMouseEnter={e => e.currentTarget.style.background = theme === "dark" ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.05)"}
-              onMouseLeave={e => e.currentTarget.style.background = "none"}
-            >
-              <span style={{ color: c.primary, display: "inline-flex" }}>{item.icon}</span>
-              <span className="invite-nav-label" style={{ color: c.text, opacity: 0.9 }}>{item.label}</span>
-            </button>
-          ))}
+          {visibleItems.map((item) => {
+            const isActive = activeSection === item.sectionId ||
+              (item.sectionId === "hero" && activeSection === "hero");
+            return (
+              <button
+                key={item.id}
+                id={item.id}
+                onClick={() => scrollTo(item.sectionId)}
+                className="invite-nav-btn"
+                style={{
+                  color: isActive ? c.primary : c.text,
+                  position: "relative",
+                }}
+              >
+                {/* Active indicator pill */}
+                <AnimatePresence>
+                  {isActive && (
+                    <motion.span
+                      layoutId="nav-active"
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.8 }}
+                      transition={{ type: "spring", stiffness: 300, damping: 28 }}
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        borderRadius: "0.75rem",
+                        background: `${c.primary}15`,
+                        border: `1px solid ${c.primary}25`,
+                        zIndex: 0,
+                      }}
+                    />
+                  )}
+                </AnimatePresence>
+                <span
+                  style={{
+                    color: isActive ? c.primary : c.text,
+                    display: "inline-flex",
+                    position: "relative",
+                    zIndex: 1,
+                    transition: "color 0.2s",
+                  }}
+                >
+                  {item.icon}
+                </span>
+                <span
+                  className="invite-nav-label"
+                  style={{
+                    color: isActive ? c.primary : c.text,
+                    opacity: isActive ? 1 : 0.75,
+                    position: "relative",
+                    zIndex: 1,
+                    transition: "color 0.2s, opacity 0.2s",
+                  }}
+                >
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </nav>
 
       <div className="invite-theme-toggle" style={{ display: isOpened ? "flex" : "none" }}>
         <button
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          className="invite-theme-btn"
           style={{
             width: "3rem",
             height: "3rem",
@@ -66,12 +176,25 @@ export default function InviteNavigation({
             justifyContent: "center",
             border: `1px solid ${c.primary}40`,
             cursor: "pointer",
-            boxShadow: `0 10px 30px rgba(0,0,0,0.1)`
+            boxShadow: `0 10px 30px rgba(0,0,0,0.1)`,
+            transition: "transform 0.2s, box-shadow 0.2s",
           }}
         >
-          {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
+          <AnimatePresence mode="wait">
+            <motion.span
+              key={theme}
+              initial={{ rotate: -30, opacity: 0 }}
+              animate={{ rotate: 0, opacity: 1 }}
+              exit={{ rotate: 30, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              style={{ display: "inline-flex" }}
+            >
+              {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
+            </motion.span>
+          </AnimatePresence>
         </button>
       </div>
     </>
   );
 }
+

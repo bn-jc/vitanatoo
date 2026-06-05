@@ -71,6 +71,9 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
   };
 
   const handleOpenInvite = () => {
+    // Mark as opened for this session so returning visitors skip the splash
+    try { sessionStorage.setItem(`inv_opened_${id}`, "1"); } catch {}
+
     if (inv?.splashStyle === 'clean' || inv?.splashStyle === 'hero' || inv?.splashStyle === 'gatefold') {
       playEntranceSound();
       setIsClosing(true);
@@ -98,8 +101,15 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
   useEffect(() => {
     if (inv?.showSplash === false) {
       setIsOpened(true);
+      return;
     }
-  }, [inv?.showSplash]);
+    // Session skip for returning guests
+    try {
+      if (sessionStorage.getItem(`inv_opened_${id}`)) {
+        setIsOpened(true);
+      }
+    } catch (e) {}
+  }, [inv?.showSplash, id]);
 
   // Lock scroll while splash is visible
   useEffect(() => {
@@ -290,6 +300,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
     return (
       <button
         onClick={() => scrollToNextFrom(currentId)}
+        className="scroll-btn"
         style={{
           display: "flex",
           flexDirection: "column",
@@ -305,10 +316,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
           marginTop: "3.5rem",
           marginBottom: "1rem",
           alignSelf: "center",
-          transition: "opacity 0.2s"
         }}
-        onMouseEnter={e => e.currentTarget.style.opacity = "1"}
-        onMouseLeave={e => e.currentTarget.style.opacity = "0.6"}
       >
         <span style={{ fontSize: "0.65rem", textTransform: "uppercase", letterSpacing: "0.15em", color: c.muted, fontWeight: 700 }}>{label}</span>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginTop: "0.25rem", color: c.primary, animation: "float 2s infinite" }}><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -367,6 +375,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
         c={c}
         theme={theme}
         setTheme={setTheme}
+        activeSections={getOrderedSections()}
       />
 
       <Splash
@@ -535,9 +544,8 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                         <div
                           key={i}
                           onClick={() => setSelectedImg(i)}
-                          style={{ aspectRatio: "1", borderRadius: "1.5rem", overflow: "hidden", border: `1px solid ${c.primary}10`, cursor: "zoom-in", transition: "transform 0.3s" }}
-                          onMouseEnter={e => e.currentTarget.style.transform = "scale(1.02)"}
-                          onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}
+                          className="gallery-grid-item"
+                          style={{ aspectRatio: "1", borderRadius: "1.5rem", overflow: "hidden", border: `1px solid ${c.primary}10`, cursor: "zoom-in" }}
                         >
                           <img src={img} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt="" />
                         </div>
@@ -592,15 +600,6 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                           key={i}
                           onClick={() => setSelectedImg(i)}
                           className="polaroid-card"
-                          style={{ transform: `rotate(${i % 2 === 0 ? -3 : 3}deg)` }}
-                          onMouseEnter={e => {
-                            e.currentTarget.style.transform = "scale(1.08) rotate(0deg)";
-                            e.currentTarget.style.zIndex = "10";
-                          }}
-                          onMouseLeave={e => {
-                            e.currentTarget.style.transform = `rotate(${i % 2 === 0 ? -3 : 3}deg)`;
-                            e.currentTarget.style.zIndex = "1";
-                          }}
                         >
                           <div style={{ width: "100%", height: "85%", overflow: "hidden", marginBottom: "0.5rem" }}>
                             <img src={img} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt="" />

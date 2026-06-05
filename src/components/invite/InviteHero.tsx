@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 import { Heart, Calendar, MapPin } from "lucide-react";
-import { type Invitation } from "@/lib/invitations";
+import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import { type Template } from "@/lib/templates";
 
 interface InviteHeroProps {
@@ -12,8 +12,8 @@ interface InviteHeroProps {
     layout: string;
     borderStyle: string;
   };
-  c: any;
-  f: any;
+  c: InviteColors;
+  f: InviteFonts;
   formatDate: (dateStr: string) => string;
   scrollToNext: () => void;
 }
@@ -110,30 +110,21 @@ export default function InviteHero({
             <Calendar size={20} color={c.primary} /> <span>{formatDate(inv.eventDate || "")}</span>
           </div>
           {inv.location && (
-            <div
-              onClick={() =>
-                window.open(
-                  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(inv.location!)}`,
-                  "_blank"
-                )
-              }
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(inv.location!)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="invite-hero-loc-btn"
               style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "0.5rem",
-                justifyContent: "center",
-                color: c.muted,
-                cursor: "pointer",
-                transition: "color 0.2s"
-              }}
-              onMouseEnter={e => (e.currentTarget.style.color = c.primary)}
-              onMouseLeave={e => (e.currentTarget.style.color = c.muted)}
+                "--inv-primary": c.primary,
+                "--inv-text-muted": c.muted,
+              } as React.CSSProperties}
             >
               <MapPin size={18} color={c.primary} />{" "}
               <span style={{ textDecoration: "underline", textDecorationStyle: "dotted", textUnderlineOffset: "4px" }}>
                 {inv.location}
               </span>
-            </div>
+            </a>
           )}
           <p style={{ lineHeight: 1.8, fontStyle: "italic" }}>
             &ldquo;

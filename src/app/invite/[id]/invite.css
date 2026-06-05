@@ -139,15 +139,33 @@ body::-webkit-scrollbar {
 }
 
 /* ── Countdown ── */
+@keyframes countdown-flip-in {
+  0%   { transform: translateY(-40%) rotateX(90deg); opacity: 0; }
+  100% { transform: translateY(0)     rotateX(0deg);  opacity: 1; }
+}
+@keyframes countdown-glow-pulse {
+  0%, 100% { text-shadow: none; }
+  50%       { text-shadow: 0 0 20px var(--countdown-primary, currentColor); }
+}
 .countdown-grid {
   display: flex;
   gap: 1.5rem;
   text-align: center;
   flex-wrap: wrap;
   justify-content: center;
+  perspective: 400px;
 }
-.countdown-item { min-width: 70px; }
-.countdown-val  { font-size: 2.5rem; font-weight: 800; }
+.countdown-item {
+  min-width: 70px;
+}
+.countdown-val {
+  font-size: 2.5rem;
+  font-weight: 800;
+  animation: countdown-flip-in 0.35s cubic-bezier(0.4, 0, 0.2, 1) both,
+             countdown-glow-pulse 2s ease-in-out infinite;
+  display: inline-block;
+  transform-origin: top center;
+}
 
 /* ── Story ── */
 .story-grid {
@@ -189,15 +207,7 @@ body::-webkit-scrollbar {
   gap: 2rem;
   padding: 2rem 0;
 }
-.polaroid-card {
-  width: 240px;
-  height: 300px;
-  padding: 1rem;
-  background: white;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-  cursor: zoom-in;
-  transition: transform 0.3s;
-}
+
 
 /* ── RSVP ── */
 .rsvp-card {
@@ -209,6 +219,142 @@ body::-webkit-scrollbar {
   width: 100%;
   box-sizing: border-box;
 }
+
+/* Calendar "Add to" buttons — CSS hover, no JS needed */
+.rsvp-cal-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.8rem 1.2rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--cal-primary, #c09060) 25%, transparent);
+  background: color-mix(in srgb, var(--cal-primary, #c09060) 10%, transparent);
+  color: var(--cal-text, inherit);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition: background 0.2s, color 0.2s;
+}
+.rsvp-cal-btn:hover {
+  background: var(--cal-primary, #c09060);
+  color: #ffffff;
+}
+
+/* "Change RSVP" ghost button */
+.rsvp-change-btn {
+  transition: border-color 0.2s, color 0.2s;
+}
+.rsvp-change-btn:hover {
+  border-color: var(--btn-primary, currentColor) !important;
+  color: var(--btn-primary, currentColor) !important;
+}
+
+/* ── Theme toggle ── */
+.invite-theme-btn {
+  transition: transform 0.2s, box-shadow 0.2s !important;
+}
+.invite-theme-btn:hover {
+  transform: scale(1.08);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18) !important;
+}/* Location Chip Button (CSS hover, no JS) */
+.invite-hero-loc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-content: center;
+  padding: 0.6rem 1.2rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--inv-primary, #c09060) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--inv-primary, #c09060) 30%, transparent);
+  color: var(--inv-text-muted, #888888);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s ease-in-out;
+  cursor: pointer;
+}
+.invite-hero-loc-btn:hover {
+  background: var(--inv-primary, #c09060);
+  border-color: var(--inv-primary, #c09060);
+  color: #ffffff !important;
+  transform: translateY(-1px);
+}
+.invite-hero-loc-btn:active {
+  transform: scale(0.97);
+}
+.invite-hero-loc-btn:focus-visible {
+  outline: 2px solid var(--inv-primary, #c09060);
+  outline-offset: 3px;
+}
+
+/* Page scroll helper buttons */
+.scroll-btn {
+  transition: opacity 0.2s ease-in-out;
+}
+.scroll-btn:hover {
+  opacity: 1 !important;
+}
+
+/* Couple Scrollytelling scroll button */
+.couple-scroll-btn {
+  transition: opacity 0.2s ease-in-out;
+}
+.couple-scroll-btn:hover {
+  opacity: 1 !important;
+}
+
+/* Gallery grid item hover scale */
+.gallery-grid-item {
+  transition: transform 0.3s ease-in-out;
+}
+.gallery-grid-item:hover {
+  transform: scale(1.02);
+}
+
+/* Polaroid Stacked card styling */
+.polaroid-card {
+  width: 240px;
+  height: 300px;
+  padding: 1rem;
+  background: white;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+  cursor: zoom-in;
+  transition: transform 0.3s, z-index 0s;
+  z-index: 1;
+}
+.polaroid-card:nth-child(even) {
+  transform: rotate(3deg);
+}
+.polaroid-card:nth-child(odd) {
+  transform: rotate(-3deg);
+}
+.polaroid-card:hover {
+  transform: scale(1.08) rotate(0deg) !important;
+  z-index: 10 !important;
+}
+
+/* Map Button in Program items */
+.invite-map-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--map-btn-primary);
+  text-decoration: none;
+  font-weight: 700;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--map-btn-primary) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--map-btn-primary) 20%, transparent);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.invite-map-btn:hover {
+  background: color-mix(in srgb, var(--map-btn-primary) 20%, transparent);
+  border-color: var(--map-btn-primary);
+}
+
 
 /* ── Floating Nav ── */
 .invite-nav {

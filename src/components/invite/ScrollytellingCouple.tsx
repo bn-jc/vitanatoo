@@ -2,19 +2,11 @@
 import React, { useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 
+import { type InviteColors, type InviteFonts } from "@/lib/invitations";
+
 interface ScrollytellingCoupleProps {
-  colors: {
-    primary: string;
-    secondary: string;
-    bg: string;
-    card: string;
-    text: string;
-    muted: string;
-  };
-  fonts: {
-    heading: string;
-    body: string;
-  };
+  colors: InviteColors;
+  fonts: InviteFonts;
   title?: string;
   subtitle?: string;
   onScrollNext?: () => void;
@@ -206,29 +198,11 @@ export default function ScrollytellingCouple({ colors, fonts, title, subtitle, o
         >
           <button
             onClick={onScrollNext}
+            className="couple-scroll-btn"
             style={{
-              background: "none",
-              border: "none",
               cursor: onScrollNext ? "pointer" : "default",
               color: colors.muted,
               fontFamily: `'${fonts.body}', sans-serif`,
-              fontSize: "0.75rem",
-              textTransform: "uppercase",
-              letterSpacing: "0.15em",
-              fontWeight: 600,
-              margin: 0,
-              padding: "0.5rem 1rem",
-              display: "inline-flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: "0.25rem",
-              transition: "opacity 0.2s"
-            }}
-            onMouseEnter={e => {
-              if (onScrollNext) e.currentTarget.style.opacity = "1";
-            }}
-            onMouseLeave={e => {
-              if (onScrollNext) e.currentTarget.style.opacity = "0.8";
             }}
           >
             <span>Continue a rolar</span>

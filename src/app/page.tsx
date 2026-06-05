@@ -70,8 +70,8 @@ export default function Home() {
             <Link href="/login?mode=signup" className="btn btn-primary" style={{ fontSize: "1.05rem", padding: "1rem 2rem", color: "white" }}>
               Criar o Meu Convite <ArrowRight size={18} />
             </Link>
-            <Link href="/login" className="btn btn-ghost" style={{ fontSize: "1rem" }}>
-              Entrar na minha conta
+            <Link href="/invite/demo" className="btn btn-ghost" style={{ fontSize: "1rem", display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
+              Ver convite de exemplo <ArrowRight size={16} />
             </Link>
           </div>
           <div className="hero-social-proof" style={{ display: "flex", alignItems: "center", gap: "1rem", color: "hsl(var(--fg2))", fontSize: "0.9rem" }}>
@@ -84,7 +84,7 @@ export default function Home() {
 
         {/* Right — floating invite card */}
         <div className="anim-up anim-up-d2 hero-right" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
-          <div className="inv-preview anim-float glow">
+          <Link href="/invite/demo" className="inv-preview anim-float glow" style={{ display: "block", textDecoration: "none", color: "inherit", cursor: "pointer" }}>
             <div className="inv-photos">
               <div className="inv-photo inv-photo-1">
                 <img src="https://images.unsplash.com/photo-1596450514735-a11fa8c52a95?auto=format&fit=crop&q=80&w=400" alt="Noiva" />
@@ -102,7 +102,7 @@ export default function Home() {
               <div className="inv-date">28 de Junho, 2025 · Maputo</div>
               <button className="inv-btn">Confirmar Presença</button>
             </div>
-          </div>
+          </Link>
           <div className="inv-chip chip-guests"><Users size={13} /><span>128 convidados</span></div>
           <div className="inv-chip chip-ok"><Check size={13} /><span>94 confirmados</span></div>
         </div>

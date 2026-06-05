@@ -1,19 +1,30 @@
 "use client";
-import React, { useState, useEffect } from 'react';
-import { Gift, Copy, X } from "lucide-react";
+import React, { useState, useEffect, useCallback } from 'react';
+import { Gift, Copy, X, Check as CheckIcon } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import SectionTitle from "./SectionTitle";
-import { type Invitation, type RegistryItem, claimRegistryItem } from "@/lib/invitations";
+import { type Invitation, type RegistryItem, claimRegistryItem, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import { useToast } from "../ui/Toast";
 
 interface RegistryProps {
   inv: Invitation;
-  colors: any;
-  fonts: any;
+  colors: InviteColors;
+  fonts: InviteFonts;
   title?: string;
   predefinedGuestName?: string;
   isOwner?: boolean;
   isPaid?: boolean;
   guestId?: string;
+}
+
+/** Small helper that calls onEscape when user presses Escape */
+function EscapeHandler({ onEscape }: { onEscape: () => void }) {
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onEscape(); };
+    document.addEventListener("keydown", handler);
+    return () => document.removeEventListener("keydown", handler);
+  }, [onEscape]);
+  return null;
 }
 
 const typeLabels: Record<string, string> = {
@@ -23,6 +34,7 @@ const typeLabels: Record<string, string> = {
 };
 
 export default function Registry({ inv, colors, fonts, title = "Lista de Presentes", predefinedGuestName, isOwner = false, isPaid: isPaidProp, guestId }: RegistryProps) {
+
   const c = colors;
   const { success, error } = useToast();
 
@@ -191,10 +203,17 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
               {localItems.map(item => (
                 <div key={item.id} style={{ background: c.card, padding: "1.5rem", borderRadius: "1.5rem", border: `1px solid ${c.primary}10`, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", justifyContent: "space-between", minHeight: "170px" }}>
                   <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%" }}>
-                    <div style={{ width: 60, height: 60, borderRadius: "50%", background: item.claimed ? "hsl(145 60% 50% / 0.1)" : `${c.primary}10`, color: item.claimed ? "hsl(145 60% 45%)" : c.primary, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: "1rem", transition: "all 0.3s ease" }}>
-                      <Gift size={24} />
+                    <div style={{ position: "relative", width: 60, height: 60, marginBottom: "1rem" }}>
+                      <div style={{ width: 60, height: 60, borderRadius: "50%", background: item.claimed ? "hsl(145 60% 50% / 0.1)" : `${c.primary}10`, color: item.claimed ? "hsl(145 60% 45%)" : c.primary, display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.3s ease" }}>
+                        <Gift size={24} />
+                      </div>
+                      {item.claimed && (
+                        <div style={{ position: "absolute", bottom: -4, right: -4, width: 22, height: 22, borderRadius: "50%", background: "hsl(145 60% 45%)", display: "flex", alignItems: "center", justifyContent: "center", border: `2px solid ${c.card}` }}>
+                          <CheckIcon size={12} color="white" strokeWidth={3} />
+                        </div>
+                      )}
                     </div>
-                    <div style={{ fontWeight: 700, marginBottom: "1rem", color: item.claimed ? c.muted : c.text, textDecoration: item.claimed ? "line-through" : "none" }}>{item.name}</div>
+                    <div style={{ fontWeight: 700, marginBottom: "1rem", color: item.claimed ? c.muted : c.text, opacity: item.claimed ? 0.7 : 1 }}>{item.name}</div>
                   </div>
                   
                   <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", justifyContent: "center", width: "100%" }}>
@@ -238,31 +257,51 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
         )}
       </div>
 
-      {/* Claim Modal */}
+      {/* Escape key handler */}
       {claimingItem && (
-        <div style={{
-          position: "fixed",
-          inset: 0,
-          background: "rgba(0,0,0,0.4)",
-          backdropFilter: "blur(4px)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          zIndex: 9999,
-          padding: "1.5rem"
-        }}>
-          <div style={{
-            background: c.card,
-            color: c.text,
-            fontFamily: fonts.body ? `'${fonts.body}', sans-serif` : "inherit",
-            border: `1.5px solid ${c.primary}30`,
-            borderRadius: "2rem",
-            padding: "2.5rem 2rem",
-            maxWidth: "420px",
-            width: "100%",
-            boxShadow: "0 25px 50px rgba(0,0,0,0.25)",
-            position: "relative"
+        <EscapeHandler onEscape={() => { setClaimingItem(null); setGuestName(""); }} />
+      )}
+
+      {/* Claim Modal */}
+      <AnimatePresence>
+      {claimingItem && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="claim-modal-title"
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.45)",
+            backdropFilter: "blur(6px)",
+            WebkitBackdropFilter: "blur(6px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: "1.5rem"
           }}>
+          <motion.div
+            initial={{ scale: 0.94, y: 16, opacity: 0 }}
+            animate={{ scale: 1, y: 0, opacity: 1 }}
+            exit={{ scale: 0.94, y: 16, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 280, damping: 24 }}
+            style={{
+              background: c.card,
+              color: c.text,
+              fontFamily: fonts.body ? `'${fonts.body}', sans-serif` : "inherit",
+              border: `1.5px solid ${c.primary}30`,
+              borderRadius: "2rem",
+              padding: "2.5rem 2rem",
+              maxWidth: "420px",
+              width: "100%",
+              boxShadow: "0 25px 50px rgba(0,0,0,0.25)",
+              position: "relative"
+            }}>
             <button 
               onClick={() => { setClaimingItem(null); setGuestName(""); }}
               style={{
@@ -279,7 +318,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
               <X size={20} />
             </button>
 
-            <h3 style={{ margin: "0 0 1rem", fontSize: "1.25rem", fontWeight: 700, fontFamily: fonts.heading ? `'${fonts.heading}', serif` : "inherit", color: c.primary }}>
+            <h3 id="claim-modal-title" style={{ margin: "0 0 1rem", fontSize: "1.25rem", fontWeight: 700, fontFamily: fonts.heading ? `'${fonts.heading}', serif` : "inherit", color: c.primary }}>
               Reservar Presente
             </h3>
             
@@ -363,9 +402,10 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Claim Celebration Effect (Confetti) */}
       {showClaimCelebration && (

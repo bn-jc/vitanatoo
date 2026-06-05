@@ -2,12 +2,12 @@
 import React from "react";
 import { Clock } from "lucide-react";
 import SectionTitle from "./SectionTitle";
-import { type Invitation } from "@/lib/invitations";
+import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invitations";
 
 interface ProgramSectionProps {
   inv: Invitation;
-  c: any;
-  f: any;
+  c: InviteColors;
+  f: InviteFonts;
   renderScrollButton: (id: string, label?: string) => React.ReactNode;
 }
 
@@ -58,14 +58,10 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
                 href={item.map || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location)}`}
                 target="_blank"
                 rel="noopener noreferrer"
+                className="invite-map-btn"
                 style={{
-                  display: "inline-flex", alignItems: "center", gap: "0.4rem", fontSize: "0.8rem",
-                  color: c.primary, textDecoration: "none", fontWeight: 700, padding: "0.35rem 0.9rem",
-                  borderRadius: "999px", background: `${c.primary}10`, border: `1px solid ${c.primary}20`,
-                  cursor: "pointer", transition: "all 0.2s",
-                }}
-                onMouseEnter={e => { e.currentTarget.style.background = `${c.primary}20`; e.currentTarget.style.borderColor = c.primary; }}
-                onMouseLeave={e => { e.currentTarget.style.background = `${c.primary}10`; e.currentTarget.style.borderColor = `${c.primary}20`; }}
+                  "--map-btn-primary": c.primary,
+                } as React.CSSProperties}
               >
                 <span>Ver no Mapa</span>
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
