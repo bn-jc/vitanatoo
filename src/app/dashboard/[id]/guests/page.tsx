@@ -749,6 +749,29 @@ export default function GuestManagement() {
             gap: 0.85rem !important;
             margin-bottom: 2.5rem !important;
           }
+          .broadcast-cats-grid {
+            grid-template-columns: 1fr !important;
+            gap: 0.75rem !important;
+          }
+          .broadcast-cat-card {
+            padding: 1.15rem !important;
+          }
+          .broadcast-editor-header {
+            flex-wrap: wrap !important;
+            gap: 0.5rem !important;
+          }
+          .queue-card {
+            padding: 1.25rem !important;
+            gap: 1.25rem !important;
+          }
+          .queue-actions-row {
+            flex-direction: column !important;
+            gap: 0.75rem !important;
+          }
+          .queue-action-btn {
+            min-width: 0 !important;
+            width: 100% !important;
+          }
         }
 
         /* Modern & Premium Desktop & Common enhancements */
@@ -1982,7 +2005,7 @@ export default function GuestManagement() {
               const confirmedCount = guests.filter(g => g.status === "CONFIRMED").length;
 
               return (
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "1rem" }}>
+                <div className="broadcast-cats-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "1rem" }}>
                   {[
                     { id: "NOT_SENT", title: "Não Enviados 📩", desc: "Convites iniciais para quem ainda não recebeu o link", count: notSentCount, color: "hsl(var(--p))" },
                     { id: "NUDGE", title: "Lembretes / Cobranças ⏰", desc: "Cobrar respostas de quem já foi convidado", count: nudgeCount, color: "hsl(45 90% 55%)" },
@@ -1991,6 +2014,7 @@ export default function GuestManagement() {
                     <div 
                       key={cat.id}
                       onClick={() => handleBroadcastFilterChange(cat.id as any)}
+                      className="broadcast-cat-card"
                       style={{
                         padding: "1.5rem",
                         background: "hsl(var(--card))",
@@ -2022,7 +2046,7 @@ export default function GuestManagement() {
 
             {/* Template Editor Customization */}
             <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.5rem" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }} onClick={() => setShowNudgeEditor(!showNudgeEditor)}>
+              <div className="broadcast-editor-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }} onClick={() => setShowNudgeEditor(!showNudgeEditor)}>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                   <MessageSquare size={18} style={{ color: "hsl(var(--p))" }} />
                   <h4 style={{ margin: 0, fontWeight: 700, fontSize: "0.95rem" }}>Modelo de Mensagem Ativo</h4>
@@ -2109,7 +2133,7 @@ export default function GuestManagement() {
 
                 return (
                   <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "1.5rem" }}>
-                    <div className="glass" style={{ padding: "2rem", display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+                    <div className="glass queue-card" style={{ padding: "2rem", display: "flex", flexDirection: "column", gap: "1.5rem" }}>
                       
                       {/* Progress header */}
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
@@ -2159,11 +2183,11 @@ export default function GuestManagement() {
                       </div>
 
                       {/* Action buttons */}
-                      <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", borderTop: "1px solid hsl(var(--border))", paddingTop: "1.5rem", marginTop: "0.5rem" }}>
+                      <div className="queue-actions-row" style={{ display: "flex", gap: "1rem", flexWrap: "wrap", borderTop: "1px solid hsl(var(--border))", paddingTop: "1.5rem", marginTop: "0.5rem" }}>
                         <button
                           type="button"
                           onClick={() => handleBroadcastWhatsAppShare(current)}
-                          className="btn"
+                          className="btn queue-action-btn"
                           style={{
                             background: "#25D366",
                             color: "white",
@@ -2186,7 +2210,7 @@ export default function GuestManagement() {
                             markAsShared(current.id);
                             success(`${current.name} marcado como enviado!`);
                           }}
-                          className="btn btn-ghost"
+                          className="btn btn-ghost queue-action-btn"
                           style={{ flex: 1, minWidth: "180px", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}
                         >
                           <Check size={16} /> Marcar como Enviado
