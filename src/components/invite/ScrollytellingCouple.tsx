@@ -22,11 +22,11 @@ export default function ScrollytellingCouple({ colors, fonts, title, subtitle, o
   });
 
   // Slide & opacity transformations for BRIDE (Left side)
-  const brideX = useTransform(scrollYProgress, [0.08, 0.45, 0.58, 0.68], ["-120%", "0%", "0%", "-120%"]);
+  const brideX = useTransform(scrollYProgress, [0.08, 0.45, 0.58, 0.68], ["-300%", "18%", "18%", "-300%"]);
   const brideOpacity = useTransform(scrollYProgress, [0.08, 0.22, 0.58, 0.68], [0, 1, 1, 0]);
 
   // Slide & opacity transformations for GROOM (Right side)
-  const groomX = useTransform(scrollYProgress, [0.08, 0.45, 0.58, 0.68], ["120%", "0%", "0%", "120%"]);
+  const groomX = useTransform(scrollYProgress, [0.08, 0.45, 0.58, 0.68], ["300%", "-22%", "-22%", "300%"]);
   const groomOpacity = useTransform(scrollYProgress, [0.08, 0.22, 0.58, 0.68], [0, 1, 1, 0]);
 
   // Heart scaling and opacity (pulsing & scaling up when they meet)
@@ -129,7 +129,7 @@ export default function ScrollytellingCouple({ colors, fonts, title, subtitle, o
           <motion.div
             style={{
               position: "absolute",
-              left: "5%",
+              right: "50%",
               x: brideX,
               opacity: brideOpacity,
             }}
@@ -164,7 +164,7 @@ export default function ScrollytellingCouple({ colors, fonts, title, subtitle, o
           <motion.div
             style={{
               position: "absolute",
-              right: "5%",
+              left: "50%",
               x: groomX,
               opacity: groomOpacity,
             }}
