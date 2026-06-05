@@ -2412,8 +2412,13 @@ export default function GuestManagement() {
                               </span>
                             </div>
 
-                            <span style={{ fontSize: "0.78rem", color: "hsl(var(--p))", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.25rem" }}>
-                              <Eye size={13} /> {guest.openedCount ?? 0} {guest.openedCount === 1 ? "visualização" : "visualizações"}
+                            <span style={{ fontSize: "0.78rem", color: "hsl(var(--p))", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.3rem" }} title={`${guest.openedCount ?? 0} visualizações`}>
+                              <Eye size={14} /> 
+                              {guest.openedCount && guest.openedCount > 0 ? (
+                                `Visto ${guest.openedCount} ${guest.openedCount === 1 ? "vez" : "vezes"}`
+                              ) : (
+                                "Nunca visto"
+                              )}
                             </span>
                           </div>
 
