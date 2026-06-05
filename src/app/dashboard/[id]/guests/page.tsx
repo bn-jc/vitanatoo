@@ -168,10 +168,10 @@ export default function GuestManagement() {
     setExpandedTables(prev => prev.includes(tId) ? prev.filter(id => id !== tId) : [...prev, tId]);
   };
 
-  // WhatsApp states & handlers
   const [waTemplate, setWaTemplate] = useState("Olá *{{nome}}*! Temos o prazer de vos convidar para o nosso casamento. Por favor confirmem a vossa presença através do link personalizado: {{link}}");
   const [wizardCategory, setWizardCategory] = useState("formal");
   const [wizardTemplateIndex, setWizardTemplateIndex] = useState(0);
+  const [showModalMessaging, setShowModalMessaging] = useState(false);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -2388,94 +2388,118 @@ export default function GuestManagement() {
                       <>
                         <hr style={{ border: "none", borderTop: "1px solid hsl(var(--border))", margin: "1rem 0" }} />
                         <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-                          <h4 style={{ fontSize: "0.85rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.3rem", color: "hsl(var(--fg))" }}>
-                            <span>💬</span> Acompanhamento & Envio
-                          </h4>
                           
-                          {/* Info status row */}
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "hsl(var(--card2))", padding: "0.75rem 1rem", borderRadius: "0.75rem", border: "1px solid hsl(var(--border))" }}>
+                          {/* Accordion Header */}
+                          <div 
+                            onClick={() => setShowModalMessaging(!showModalMessaging)}
+                            style={{ 
+                              display: "flex", 
+                              justifyContent: "space-between", 
+                              alignItems: "center", 
+                              cursor: "pointer",
+                              padding: "0.5rem 0",
+                              userSelect: "none"
+                            }}
+                          >
+                            <h4 style={{ fontSize: "0.85rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.3rem", color: "hsl(var(--fg))", margin: 0 }}>
+                              <span>💬</span> Acompanhamento & Envio
+                            </h4>
+                            
+                            {/* Summary showing sent state + views at a glance next to expand arrow */}
                             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                               <span style={{
                                 display: "inline-flex",
                                 alignItems: "center",
-                                gap: "0.3rem",
-                                padding: "0.2rem 0.5rem",
+                                gap: "0.2rem",
+                                padding: "0.15rem 0.45rem",
                                 borderRadius: "999px",
-                                fontSize: "0.7rem",
+                                fontSize: "0.65rem",
                                 fontWeight: 700,
-                                background: isSent ? "hsl(145 60% 50% / 0.12)" : "hsl(var(--fg2)/0.06)",
-                                color: isSent ? "hsl(145 60% 45%)" : "hsl(var(--fg2))",
-                                border: isSent ? "1px solid hsl(145 60% 50% / 0.2)" : "1px solid hsl(var(--border))"
+                                background: isSent ? "hsl(145 60% 50% / 0.1)" : "hsl(var(--fg2)/0.06)",
+                                color: isSent ? "hsl(145 60% 45%)" : "hsl(var(--fg2))"
                               }}>
-                                <span style={{ width: 5, height: 5, borderRadius: "50%", background: isSent ? "hsl(145 60% 50%)" : "hsl(var(--fg2)/0.6)" }} />
                                 {isSent ? "Enviado" : "Não Enviado"}
                               </span>
+                              <span style={{ fontSize: "0.75rem", color: "hsl(var(--p))", fontWeight: 700 }}>
+                                {showModalMessaging ? "▼" : "▶"}
+                              </span>
                             </div>
-
-                            <span style={{ fontSize: "0.78rem", color: "hsl(var(--p))", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.3rem" }} title={`${guest.openedCount ?? 0} visualizações`}>
-                              <Eye size={14} /> 
-                              {guest.openedCount && guest.openedCount > 0 ? (
-                                `Visto ${guest.openedCount} ${guest.openedCount === 1 ? "vez" : "vezes"}`
-                              ) : (
-                                "Nunca visto"
-                              )}
-                            </span>
                           </div>
 
-                          {/* Options grid */}
-                          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
-                            <button
-                              type="button"
-                              onClick={() => handleShareCustomTemplate(guest, 'invite')}
-                              className="btn btn-ghost"
-                              style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.3rem", fontSize: "0.75rem", padding: "0.6rem", border: "1px solid hsl(var(--border))", borderRadius: "0.5rem", background: "hsl(var(--bg2))", color: "hsl(var(--fg))", cursor: "pointer", fontWeight: 600 }}
-                            >
-                              📩 Enviar Convite
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleShareCustomTemplate(guest, 'nudge')}
-                              className="btn btn-ghost"
-                              style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.3rem", fontSize: "0.75rem", padding: "0.6rem", border: "1px solid hsl(var(--border))", borderRadius: "0.5rem", background: "hsl(var(--bg2))", color: "hsl(var(--fg))", cursor: "pointer", fontWeight: 600 }}
-                            >
-                              ⏰ Cobrar Resposta
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleShareCustomTemplate(guest, 'info')}
-                              className="btn btn-ghost"
-                              style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.3rem", fontSize: "0.75rem", padding: "0.6rem", border: "1px solid hsl(var(--border))", borderRadius: "0.5rem", background: "hsl(var(--bg2))", color: "hsl(var(--fg))", cursor: "pointer", fontWeight: 600 }}
-                            >
-                              🎉 Info (Confirmados)
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleCopyGuestLink(guest)}
-                              className="btn btn-ghost"
-                              style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.3rem", fontSize: "0.75rem", padding: "0.6rem", border: "1px solid hsl(var(--border))", borderRadius: "0.5rem", background: "hsl(var(--bg2))", color: "hsl(var(--fg))", cursor: "pointer", fontWeight: 600 }}
-                            >
-                              🔗 Copiar Link
-                            </button>
-                          </div>
+                          {/* Accordion Content */}
+                          {showModalMessaging && (
+                            <div className="anim-up" style={{ display: "flex", flexDirection: "column", gap: "0.75rem", marginTop: "0.25rem" }}>
+                              {/* Info status row */}
+                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "hsl(var(--card2))", padding: "0.75rem 1rem", borderRadius: "0.75rem", border: "1px solid hsl(var(--border))" }}>
+                                <span style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", fontWeight: 500 }}>
+                                  Estado do Convite
+                                </span>
+                                <span style={{ fontSize: "0.78rem", color: "hsl(var(--p))", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.3rem" }}>
+                                  <Eye size={14} /> 
+                                  {guest.openedCount && guest.openedCount > 0 ? (
+                                    `Visto ${guest.openedCount} ${guest.openedCount === 1 ? "vez" : "vezes"}`
+                                  ) : (
+                                    "Nunca visto"
+                                  )}
+                                </span>
+                              </div>
 
-                          {/* Toggle sent button */}
-                          <button
-                            type="button"
-                            onClick={() => handleToggleSentState(guest.id)}
-                            className="btn btn-ghost"
-                            style={{ 
-                              fontSize: "0.72rem", 
-                              padding: "0.5rem", 
-                              borderRadius: "0.5rem", 
-                              color: isSent ? "hsl(var(--error))" : "hsl(var(--p))",
-                              background: isSent ? "hsl(var(--error)/0.05)" : "hsl(var(--p)/0.05)",
-                              border: "1px solid " + (isSent ? "hsl(var(--error)/0.15)" : "hsl(var(--p)/0.15)"),
-                              fontWeight: 700,
-                              cursor: "pointer"
-                            }}
-                          >
-                            {isSent ? "Marcar como Não Enviado 🚫" : "Marcar como Enviado ✓"}
-                          </button>
+                              {/* Options grid */}
+                              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
+                                <button
+                                  type="button"
+                                  onClick={() => handleShareCustomTemplate(guest, 'invite')}
+                                  className="btn btn-ghost"
+                                  style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.3rem", fontSize: "0.75rem", padding: "0.6rem", border: "1px solid hsl(var(--border))", borderRadius: "0.5rem", background: "hsl(var(--bg2))", color: "hsl(var(--fg))", cursor: "pointer", fontWeight: 600 }}
+                                >
+                                  📩 Enviar Convite
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleShareCustomTemplate(guest, 'nudge')}
+                                  className="btn btn-ghost"
+                                  style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.3rem", fontSize: "0.75rem", padding: "0.6rem", border: "1px solid hsl(var(--border))", borderRadius: "0.5rem", background: "hsl(var(--bg2))", color: "hsl(var(--fg))", cursor: "pointer", fontWeight: 600 }}
+                                >
+                                  ⏰ Cobrar Resposta
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleShareCustomTemplate(guest, 'info')}
+                                  className="btn btn-ghost"
+                                  style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.3rem", fontSize: "0.75rem", padding: "0.6rem", border: "1px solid hsl(var(--border))", borderRadius: "0.5rem", background: "hsl(var(--bg2))", color: "hsl(var(--fg))", cursor: "pointer", fontWeight: 600 }}
+                                >
+                                  🎉 Info (Confirmados)
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyGuestLink(guest)}
+                                  className="btn btn-ghost"
+                                  style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.3rem", fontSize: "0.75rem", padding: "0.6rem", border: "1px solid hsl(var(--border))", borderRadius: "0.5rem", background: "hsl(var(--bg2))", color: "hsl(var(--fg))", cursor: "pointer", fontWeight: 600 }}
+                                >
+                                  🔗 Copiar Link
+                                </button>
+                              </div>
+
+                              {/* Toggle sent button */}
+                              <button
+                                type="button"
+                                onClick={() => handleToggleSentState(guest.id)}
+                                className="btn btn-ghost"
+                                style={{ 
+                                  fontSize: "0.72rem", 
+                                  padding: "0.5rem", 
+                                  borderRadius: "0.5rem", 
+                                  color: isSent ? "hsl(var(--error))" : "hsl(var(--p))",
+                                  background: isSent ? "hsl(var(--error)/0.05)" : "hsl(var(--p)/0.05)",
+                                  border: "1px solid " + (isSent ? "hsl(var(--error)/0.15)" : "hsl(var(--p)/0.15)"),
+                                  fontWeight: 700,
+                                  cursor: "pointer"
+                                }}
+                              >
+                                {isSent ? "Marcar como Não Enviado 🚫" : "Marcar como Enviado ✓"}
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </>
                     );
