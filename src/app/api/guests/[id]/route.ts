@@ -87,15 +87,55 @@ export async function PUT(
       return NextResponse.json(updated);
     }
 
-    // Authenticated owner flow: verify ownership, then whitelist allowed fields
+    // Authenticated owner flow: verify ownership, then validate & whitelist allowed fields
     if (guest.invitation.userId !== session.user.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { name, phone, count, status, tableId } = data;
+    const ownerData: any = {};
+
+    if (data.name !== undefined) {
+      if (typeof data.name !== "string" || data.name.trim().length < 2 || data.name.trim().length > 100) {
+        return NextResponse.json({ error: "O nome deve ter entre 2 e 100 caracteres." }, { status: 400 });
+      }
+      ownerData.name = data.name.trim();
+    }
+
+    if (data.phone !== undefined && data.phone !== null && data.phone !== "") {
+      const cleanPhone = String(data.phone).replace(/\D/g, "");
+      const validPrefixes = ["82", "83", "84", "85", "86", "87"];
+      const hasValidPrefix = validPrefixes.some(p => cleanPhone.startsWith(p));
+      if (cleanPhone.length !== 9 || !hasValidPrefix) {
+        return NextResponse.json({ error: "Número de telefone inválido." }, { status: 400 });
+      }
+      ownerData.phone = cleanPhone;
+    } else if (data.phone === null || data.phone === "") {
+      ownerData.phone = null;
+    }
+
+    if (data.count !== undefined) {
+      const countNum = Number(data.count);
+      if (!Number.isInteger(countNum) || countNum < 0 || countNum > 30) {
+        return NextResponse.json({ error: "Quantidade de convidados inválida (0–30)." }, { status: 400 });
+      }
+      ownerData.count = countNum;
+    }
+
+    if (data.status !== undefined) {
+      const allowedStatuses = ["CONFIRMED", "DECLINED", "PENDING"];
+      if (!allowedStatuses.includes(data.status)) {
+        return NextResponse.json({ error: "Estado de confirmação inválido." }, { status: 400 });
+      }
+      ownerData.status = data.status;
+    }
+
+    if (data.tableId !== undefined) {
+      ownerData.tableId = data.tableId || null;
+    }
+
     const updated = await prisma.guest.update({
       where: { id },
-      data: { name, phone, count, status, tableId }
+      data: ownerData
     });
     return NextResponse.json(updated);
   } catch (error) {

@@ -24,9 +24,17 @@ export async function PATCH(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    // Whitelist: only the `approved` field is allowed to be patched via this endpoint
+    if (data.approved === undefined) {
+      return NextResponse.json({ error: "No valid fields to update." }, { status: 400 });
+    }
+    if (typeof data.approved !== "boolean") {
+      return NextResponse.json({ error: "Campo 'approved' deve ser um valor booleano." }, { status: 400 });
+    }
+
     const updated = await prisma.message.update({
       where: { id },
-      data
+      data: { approved: data.approved }
     });
     return NextResponse.json(updated);
   } catch (error) {

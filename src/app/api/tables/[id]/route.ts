@@ -24,9 +24,26 @@ export async function PUT(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const tableData: any = {};
+
+    if (data.name !== undefined) {
+      if (typeof data.name !== "string" || data.name.trim().length < 1 || data.name.trim().length > 100) {
+        return NextResponse.json({ error: "O nome da mesa deve ter entre 1 e 100 caracteres." }, { status: 400 });
+      }
+      tableData.name = data.name.trim();
+    }
+
+    if (data.capacity !== undefined) {
+      const cap = Number(data.capacity);
+      if (!Number.isInteger(cap) || cap < 1 || cap > 500) {
+        return NextResponse.json({ error: "A capacidade da mesa deve ser um número entre 1 e 500." }, { status: 400 });
+      }
+      tableData.capacity = cap;
+    }
+
     const updated = await prisma.table.update({
       where: { id },
-      data
+      data: tableData
     });
     return NextResponse.json(updated);
   } catch (error) {

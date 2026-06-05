@@ -15,8 +15,17 @@ export async function PATCH(request: Request) {
     const { name, password } = body;
 
     const updateData: any = {};
-    if (name) updateData.name = sanitizeString(name);
-    if (password) {
+    if (name !== undefined) {
+      const cleanName = sanitizeString(String(name));
+      if (cleanName.length > 100) {
+        return NextResponse.json({ error: 'O nome não pode ter mais de 100 caracteres.' }, { status: 400 });
+      }
+      updateData.name = cleanName;
+    }
+    if (password !== undefined && password !== '') {
+      if (typeof password !== 'string' || password.length < 6) {
+        return NextResponse.json({ error: 'A palavra-passe deve ter pelo menos 6 caracteres.' }, { status: 400 });
+      }
       updateData.password = await bcrypt.hash(password, 10);
     }
 

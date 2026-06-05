@@ -62,6 +62,9 @@ export async function POST(
       if (!claimedBy || !claimedBy.trim()) {
         return NextResponse.json({ error: "O nome de quem reserva é obrigatório." }, { status: 400 });
       }
+      if (claimedBy.trim().length > 100) {
+        return NextResponse.json({ error: "O nome não pode ter mais de 100 caracteres." }, { status: 400 });
+      }
       item.claimed = true;
       item.claimedBy = claimedBy.trim();
     } else if (action === "unclaim") {

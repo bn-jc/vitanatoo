@@ -1,0 +1,74 @@
+"use client";
+import React from "react";
+import SectionTitle from "./SectionTitle";
+import { type Invitation } from "@/lib/invitations";
+
+interface StorySectionProps {
+  inv: Invitation;
+  c: any;
+  f: any;
+  renderScrollButton: (id: string, label?: string) => React.ReactNode;
+}
+
+export default function StorySection({ inv, c, f, renderScrollButton }: StorySectionProps) {
+  if (!inv.showStory) return null;
+
+  return (
+    <section
+      id="story"
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        alignItems: "center",
+        width: "100%",
+        maxWidth: 800,
+        textAlign: "center",
+        padding: "4rem 1.5rem",
+        boxSizing: "border-box",
+      }}
+    >
+      {inv.storyTitle && inv.storyTitle.trim() !== "" && (
+        <SectionTitle title={inv.storyTitle} colors={c} fonts={f} />
+      )}
+      <div className={`story-grid${inv.storyImage ? "" : " story-grid-single"}`}>
+        {inv.storyImage && (
+          <div
+            className="story-img"
+            style={{ height: 400, borderRadius: "2rem", overflow: "hidden", boxShadow: "0 30px 60px rgba(0,0,0,0.15)" }}
+          >
+            <img src={inv.storyImage || undefined} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt="" />
+          </div>
+        )}
+        <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem", textAlign: "left" }}>
+          {inv.storyContent
+            ?.split("\n")
+            .filter(Boolean)
+            .map((para, i, arr) => {
+              const isFirst = i === 0;
+              const isLast = i === arr.length - 1;
+              return (
+                <p
+                  key={i}
+                  style={{
+                    fontFamily: `'${f.heading}', Georgia, serif`,
+                    fontSize: "clamp(1.05rem, 2.8vw, 1.25rem)",
+                    lineHeight: 1.85,
+                    color: c.text,
+                    opacity: 0.88,
+                    margin: 0,
+                    fontStyle: "italic",
+                    letterSpacing: "0.02em",
+                  }}
+                >
+                  {isFirst && `"`}{para}{isLast && `"`}
+                </p>
+              );
+            })}
+        </div>
+      </div>
+      {renderScrollButton("story", "Ver Cronograma")}
+    </section>
+  );
+}

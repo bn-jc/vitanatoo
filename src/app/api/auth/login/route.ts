@@ -33,14 +33,20 @@ export async function POST(req: NextRequest) {
       where: { phone: cleanPhone }
     });
 
+    // Use a generic error for both "user not found" and "wrong password" to prevent
+    // user enumeration attacks via timing or error message differences.
+    const INVALID_CREDENTIALS_ERROR = { error: "Credenciais inválidas. Verifique o número e a senha." };
+
     if (!user) {
-      return NextResponse.json({ error: "Utilizador não encontrado" }, { status: 401 });
+      // Still run bcrypt to avoid timing attacks that reveal user existence
+      await bcrypt.compare(password, "$2a$10$dummyhashtopreventtimingattacks0000000000000");
+      return NextResponse.json(INVALID_CREDENTIALS_ERROR, { status: 401 });
     }
 
     const isValid = await bcrypt.compare(password, user.password);
 
     if (!isValid) {
-      return NextResponse.json({ error: "Senha inválida" }, { status: 401 });
+      return NextResponse.json(INVALID_CREDENTIALS_ERROR, { status: 401 });
     }
 
     await login({ id: user.id, phone: user.phone, name: user.name, role: user.role });

@@ -2,7 +2,7 @@
  * Sanitizes a string value to prevent stored and reflected XSS.
  * This function recursively strips nested HTML tags, removes event listeners
  * (e.g., onload, onerror), strips scripting protocols (e.g., javascript:),
- * and escapes leftover brackets into safe HTML entities.
+ * and escapes leftover brackets and special HTML characters into safe entities.
  */
 export function sanitizeString(val: string): string {
   if (typeof val !== 'string') return val;
@@ -22,8 +22,14 @@ export function sanitizeString(val: string): string {
   // 3. Strip dangerous javascript, vbscript, and data protocols
   cleaned = cleaned.replace(/(javascript|vbscript|data):/gi, '');
 
-  // 4. Escape raw angle brackets to prevent any browser parsing breakout
+  // 4. Escape ampersands first (must be before other escapes to avoid double-encoding)
+  cleaned = cleaned.replace(/&/g, '&amp;');
+
+  // 5. Escape raw angle brackets to prevent any browser parsing breakout
   cleaned = cleaned.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  // 6. Escape double quotes (for attribute context safety)
+  cleaned = cleaned.replace(/"/g, '&quot;');
 
   return cleaned.trim();
 }

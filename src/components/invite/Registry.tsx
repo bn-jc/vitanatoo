@@ -31,6 +31,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
   const [localItems, setLocalItems] = useState<RegistryItem[]>(inv.registryItems || []);
   const [claimingItem, setClaimingItem] = useState<RegistryItem | null>(null);
   const [guestName, setGuestName] = useState("");
+  const [guestNameError, setGuestNameError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showClaimCelebration, setShowClaimCelebration] = useState(false);
 
@@ -40,9 +41,20 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
 
   const handleConfirmClaim = async () => {
     if (!isPaid) return;
-    if (!claimingItem || !guestName.trim()) return;
+    if (!claimingItem) return;
+
+    const trimmedName = guestName.trim();
+    if (!trimmedName) {
+      setGuestNameError("Por favor, introduza o seu nome.");
+      return;
+    }
+    if (trimmedName.length > 100) {
+      setGuestNameError("O nome não pode ter mais de 100 caracteres.");
+      return;
+    }
+    setGuestNameError(null);
     setIsSubmitting(true);
-    const ok = await claimRegistryItem(inv.id, claimingItem.id, guestName, guestId);
+    const ok = await claimRegistryItem(inv.id, claimingItem.id, trimmedName, guestId);
     setIsSubmitting(false);
 
     if (ok) {
@@ -55,6 +67,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
       success("Presente reservado com sucesso! Obrigado!");
       setClaimingItem(null);
       setGuestName("");
+      setGuestNameError(null);
       setShowClaimCelebration(true);
       setTimeout(() => setShowClaimCelebration(false), 5000);
     } else {
@@ -279,11 +292,15 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
                 type="text" 
                 placeholder="O seu nome completo"
                 value={guestName}
-                onChange={e => setGuestName(e.target.value)}
+                maxLength={100}
+                onChange={e => {
+                  setGuestName(e.target.value);
+                  if (guestNameError) setGuestNameError(null);
+                }}
                 style={{
                   width: "100%",
                   padding: "0.85rem 1.25rem",
-                  border: `1.5px solid ${c.primary}30`,
+                  border: `1.5px solid ${guestNameError ? 'rgba(239,68,68,0.6)' : c.primary + '30'}`,
                   borderRadius: "1rem",
                   background: "transparent",
                   color: c.text,
@@ -293,6 +310,19 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
                 }}
                 autoFocus
               />
+              {/* Character counter */}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "0.35rem" }}>
+                {guestNameError ? (
+                  <span style={{ fontSize: "0.78rem", color: "rgba(239,68,68,0.9)", fontWeight: 500 }}>⚠️ {guestNameError}</span>
+                ) : <span />}
+                <span style={{
+                  fontSize: "0.75rem",
+                  fontWeight: 600,
+                  color: guestName.length >= 90 ? "rgba(239,68,68,0.8)" : c.muted
+                }}>
+                  {guestName.length}/100
+                </span>
+              </div>
 
               <div style={{ display: "flex", gap: "0.75rem", marginTop: "0.5rem" }}>
                 <button
@@ -327,7 +357,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
                     boxShadow: isPaid ? `0 8px 20px ${c.primary}30` : 'none',
                     opacity: isPaid ? 1 : 0.6
                   }}
-                  disabled={isSubmitting || !guestName.trim() || !isPaid}
+                  disabled={isSubmitting || !guestName.trim() || guestName.trim().length > 100 || !isPaid}
                 >
                   {isSubmitting ? "A guardar..." : "Confirmar"}
                 </button>
