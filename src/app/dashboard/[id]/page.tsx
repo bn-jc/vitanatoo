@@ -75,6 +75,7 @@ export default function InvitationDetail() {
     onConfirm: () => void;
   } | null>(null);
   const prevScoreRef = React.useRef(0);
+  const isFirstScoreCalc = React.useRef(true);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -114,6 +115,12 @@ export default function InvitationDetail() {
     
     // Calculate the invite setup score locally
     const s = calculateInvitationScore(inv, guests.length);
+
+    if (isFirstScoreCalc.current) {
+      prevScoreRef.current = s;
+      isFirstScoreCalc.current = false;
+      return;
+    }
 
     if (s === 100 && prevScoreRef.current < 100) {
       setShowConfetti(true);
