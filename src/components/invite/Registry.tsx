@@ -121,7 +121,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
       {/* Progress Tracker (Gamification) */}
       {localItems.length > 0 && (
         <div style={{
-          background: "linear-gradient(135deg, hsl(var(--card)/0.85), hsl(var(--bg2)/0.85))",
+          background: `linear-gradient(135deg, color-mix(in srgb, ${c.card} 85%, transparent), color-mix(in srgb, ${c.bg} 85%, transparent))`,
           backdropFilter: "blur(24px)",
           WebkitBackdropFilter: "blur(24px)",
           border: `1.5px solid ${c.primary}15`,
@@ -147,7 +147,8 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
             const getCelebrationMessage = (rate: number) => {
               if (rate === 0) return "Ajude-nos a equipar o nosso novo ninho! Escolha um item abaixo. 🏠";
               if (rate < 30) return "Os primeiros presentes estão reservados! A nossa casinha agradece. 🍳";
-              if (rate < 60) return "Quase metade dos itens reservados! Que generosidade maravilhosa! 🛋️";
+              if (rate < 50) return "Quase metade dos itens reservados! Que generosidade maravilhosa! 🛋️";
+              if (rate < 70) return "Mais de metade dos itens reservados! Que generosidade maravilhosa! 🛋️";
               if (rate < 90) return "Mais de 70% dos presentes garantidos! O nosso novo lar está a ganhar vida! 📺";
               return "Tudo pronto para o nosso novo começo! Muito obrigado pelo vosso amor e carinho! 🏡✨";
             };

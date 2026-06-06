@@ -1112,7 +1112,8 @@ export default function GuestManagement() {
           const getFestiveMessage = (rate: number) => {
             if (rate === 0) return "A aguardar as primeiras confirmações! A festa começa aqui. 🥂";
             if (rate < 30) return "Os primeiros convidados confirmaram! A contagem decrescente começou. 🍾";
-            if (rate < 60) return "Quase metade dos convidados confirmou! A vossa pista de dança vai ter movimento! 💃";
+            if (rate < 50) return "Quase metade dos convidados confirmou! A vossa pista de dança vai ter movimento! 💃";
+            if (rate < 70) return "Mais de metade dos convidados confirmou! A vossa pista de dança vai ter movimento! 💃";
             if (rate < 90) return "Mais de 70% confirmados! O vosso grande dia vai ser absolutamente memorável! 🌟";
             return "Garrafa cheia! Rolha ao ar! Todos a bordo para celebrar o vosso amor! 👑🎉";
           };
