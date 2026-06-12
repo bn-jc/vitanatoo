@@ -5,7 +5,7 @@ import { POST as verifyOtpRoute } from "../src/app/api/auth/otp/verify/route";
 import { POST as notifyGuestRoute } from "../src/app/api/guests/[id]/notify/route";
 import { GET as getSentMessagesRoute } from "../src/app/api/invitations/[id]/sent-messages/route";
 import { prisma } from "../src/lib/db";
-import { generateGuestInviteSlug, extractGuestIdFromSlug } from "../src/lib/slug";
+import { generateSlugPath, extractGuestIdFromSlug } from "../src/lib/slug";
 import { hashOtpCode, validateMozambicanPhone } from "../src/lib/sms";
 import { sendOtp, notifyGuest, SMS_TEMPLATES } from "../src/lib/otp";
 
@@ -341,13 +341,13 @@ async function testSentMessagesAndLogsRoute() {
 // ---------------------------------------------------------------------------
 async function testSlugHelpers() {
   console.log("\n=== Testing Slug Helpers ===");
-  const slug = generateGuestInviteSlug("Ana Costa", "João Silva", "Carlos Alberto", "test-id-123");
-  console.log("Generated slug:", slug);
-  console.assert(slug === "ana-e-joao-convidam-carlos-alberto-test-id-123", "FAIL: generateGuestInviteSlug mismatch");
+  const path = generateSlugPath("Ana Costa", "João Silva", "Carlos Alberto", "test-id-123");
+  console.log("Generated path:", path);
+  console.assert(path === "/convite/joao_e_ana_test-id-/convidam/carlos_test-id-", "FAIL: generateSlugPath mismatch");
 
-  const guestId = extractGuestIdFromSlug(slug);
+  const guestId = extractGuestIdFromSlug("carlos_test-id-");
   console.log("Extracted guest ID:", guestId);
-  console.assert(guestId === "test-id-123", "FAIL: extractGuestIdFromSlug mismatch");
+  console.assert(guestId === "test-id-", "FAIL: extractGuestIdFromSlug mismatch");
   console.log("✅  Slug Helpers OK");
 }
 

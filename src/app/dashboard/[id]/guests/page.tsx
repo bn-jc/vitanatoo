@@ -18,7 +18,7 @@ import * as XLSX from "xlsx";
 
 import { getCurrentUser } from "@/lib/users";
 import ThemeToggle from "@/components/ui/ThemeToggle";
-import { generateGuestInviteSlug } from "@/lib/slug";
+import { generateSlugPath } from "@/lib/slug";
 
 const getStatusConfig = (status: string) => {
   switch (status) {
@@ -324,8 +324,8 @@ export default function GuestManagement() {
   const handleBroadcastWhatsAppShare = (g: Guest) => {
     const bride = inv?.brideName || "";
     const groom = inv?.groomName || "";
-    const slug = generateGuestInviteSlug(bride, groom, g.name, g.id);
-    const url = `${window.location.origin}/i/${slug}`;
+    const path = generateSlugPath(bride, groom, g.name, g.id);
+    const url = `${window.location.origin}${path}`;
     let message = waTemplate;
     if (broadcastFilter === "NUDGE") {
       message = nudgeTemplate;
@@ -394,8 +394,8 @@ export default function GuestManagement() {
     const template = type === 'invite' ? waTemplate : type === 'nudge' ? nudgeTemplate : infoTemplate;
     const bride = inv?.brideName || "";
     const groom = inv?.groomName || "";
-    const slug = generateGuestInviteSlug(bride, groom, g.name, g.id);
-    const url = `${window.location.origin}/i/${slug}`;
+    const path = generateSlugPath(bride, groom, g.name, g.id);
+    const url = `${window.location.origin}${path}`;
     let message = template.replace(/\{\{nome\}\}/g, g.name).replace(/\{\{link\}\}/g, url);
 
     const encodedText = encodeURIComponent(message);
@@ -426,8 +426,8 @@ export default function GuestManagement() {
   const handleCopyGuestLink = (g: Guest) => {
     const bride = inv?.brideName || "";
     const groom = inv?.groomName || "";
-    const slug = generateGuestInviteSlug(bride, groom, g.name, g.id);
-    const url = `${window.location.origin}/i/${slug}`;
+    const path = generateSlugPath(bride, groom, g.name, g.id);
+    const url = `${window.location.origin}${path}`;
     navigator.clipboard.writeText(url);
     success("Link do convite copiado!");
   };
@@ -474,8 +474,8 @@ export default function GuestManagement() {
   const handleWhatsAppShare = (g: Guest) => {
     const bride = inv?.brideName || "";
     const groom = inv?.groomName || "";
-    const slug = generateGuestInviteSlug(bride, groom, g.name, g.id);
-    const url = `${window.location.origin}/i/${slug}`;
+    const path = generateSlugPath(bride, groom, g.name, g.id);
+    const url = `${window.location.origin}${path}`;
     let message = waTemplate;
     message = message.replace(/\{\{nome\}\}/g, g.name);
     message = message.replace(/\{\{link\}\}/g, url);
@@ -1587,8 +1587,8 @@ export default function GuestManagement() {
                                 onClick={() => {
                                   const bride = inv?.brideName || "";
                                   const groom = inv?.groomName || "";
-                                  const slug = generateGuestInviteSlug(bride, groom, g.name, g.id);
-                                  const url = `${window.location.origin}/i/${slug}`;
+                                  const path = generateSlugPath(bride, groom, g.name, g.id);
+                                  const url = `${window.location.origin}${path}`;
                                   navigator.clipboard.writeText(url);
                                   setCopiedId(g.id);
                                   setTimeout(() => setCopiedId(null), 2000);
@@ -1670,7 +1670,7 @@ export default function GuestManagement() {
                                 </button>
                               ) : (
                                 <a
-                                  href={`/i/${generateGuestInviteSlug(inv?.brideName || "", inv?.groomName || "", g.name, g.id)}`}
+                                  href={`${generateSlugPath(inv?.brideName || "", inv?.groomName || "", g.name, g.id)}`}
                                   target="_blank"
                                   className="btn btn-ghost"
                                   style={{
@@ -1853,8 +1853,8 @@ export default function GuestManagement() {
                             onClick={() => {
                               const bride = inv?.brideName || "";
                               const groom = inv?.groomName || "";
-                              const slug = generateGuestInviteSlug(bride, groom, g.name, g.id);
-                              const url = `${window.location.origin}/i/${slug}`;
+                              const path = generateSlugPath(bride, groom, g.name, g.id);
+                              const url = `${window.location.origin}${path}`;
                               navigator.clipboard.writeText(url);
                               setCopiedId(g.id);
                               setTimeout(() => setCopiedId(null), 2000);
@@ -1930,7 +1930,7 @@ export default function GuestManagement() {
                             </button>
                           ) : (
                             <a
-                              href={`/i/${generateGuestInviteSlug(inv?.brideName || "", inv?.groomName || "", g.name, g.id)}`}
+                              href={`${generateSlugPath(inv?.brideName || "", inv?.groomName || "", g.name, g.id)}`}
                               target="_blank"
                               className="btn btn-ghost"
                               style={{
@@ -2431,8 +2431,8 @@ export default function GuestManagement() {
 
                 const bride = inv?.brideName || "";
                 const groom = inv?.groomName || "";
-                const slug = generateGuestInviteSlug(bride, groom, current.name, current.id);
-                const url = `${window.location.origin}/i/${slug}`;
+                const path = generateSlugPath(bride, groom, current.name, current.id);
+                const url = `${window.location.origin}${path}`;
                 let finalMsg = broadcastFilter === "NOT_SENT" ? waTemplate : broadcastFilter === "NUDGE" ? nudgeTemplate : infoTemplate;
                 finalMsg = finalMsg.replace(/\{\{nome\}\}/g, current.name).replace(/\{\{link\}\}/g, url);
 

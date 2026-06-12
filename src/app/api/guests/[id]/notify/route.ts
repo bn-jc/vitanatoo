@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { notifyGuest, SMS_TEMPLATES } from "@/lib/otp";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { generateGuestInviteSlug } from "@/lib/slug";
+import { generateSlugPath } from "@/lib/slug";
 
 export async function POST(
   req: NextRequest,
@@ -94,8 +94,8 @@ export async function POST(
 
     // Invite URL construction
     const origin = req.headers.get("origin") || new URL(req.url).origin;
-    const slug = generateGuestInviteSlug(guest.invitation.brideName, guest.invitation.groomName, guest.name, guest.id);
-    const inviteUrl = `${origin}/i/${slug}`;
+    const path = generateSlugPath(guest.invitation.brideName, guest.invitation.groomName, guest.name, guest.id);
+    const inviteUrl = `${origin}${path}`;
 
     // Reconstruct SMS message content for database logging
     const messageText = template === "rsvpReminder"

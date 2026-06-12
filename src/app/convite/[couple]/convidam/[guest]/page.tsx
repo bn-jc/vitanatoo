@@ -1,24 +1,24 @@
 import { Metadata } from "next";
 import { prisma } from "@/lib/db";
 import { toClientInvitation } from "@/lib/db-utils";
-import InviteClient from "../../invite/[id]/InviteClient";
+import InviteClient from "../../../../invite/[id]/InviteClient";
 import { type Invitation } from "@/lib/invitations";
 import { Suspense, cache } from "react";
 import { Loader2 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { extractGuestIdFromSlug } from "@/lib/slug";
 
 interface Props {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ couple: string; guest: string }>;
 }
 
-const getGuestAndInvitationCached = cache(async (slug: string) => {
-  const guestId = extractGuestIdFromSlug(slug);
-  if (!guestId) return null;
+const getGuestAndInvitationCached = cache(async (guestParam: string) => {
+  const parts = guestParam.split("_");
+  const uuid8 = parts[parts.length - 1];
+  if (!uuid8) return null;
   try {
-    const guest = await prisma.guest.findUnique({
-      where: { id: guestId },
+    const guest = await prisma.guest.findFirst({
+      where: { id: { startsWith: uuid8 } },
       include: {
         invitation: {
           include: {
@@ -34,17 +34,17 @@ const getGuestAndInvitationCached = cache(async (slug: string) => {
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
-  const guest = await getGuestAndInvitationCached(slug);
+  const { guest } = await params;
+  const guestRecord = await getGuestAndInvitationCached(guest);
   
-  if (!guest || !guest.invitation) {
+  if (!guestRecord || !guestRecord.invitation) {
     return {
       title: "Convite Não Encontrado | Vitana.rsvp",
       description: "Este convite de casamento não existe ou foi removido."
     };
   }
 
-  const clientInv = toClientInvitation(guest.invitation) as Invitation;
+  const clientInv = toClientInvitation(guestRecord.invitation) as Invitation;
   const coupleNames = `${clientInv.brideName} & ${clientInv.groomName}`;
   const title = `Casamento de ${coupleNames} | Vitana.rsvp`;
   const description = clientInv.message || `Convidamo-lo a celebrar connosco este dia tão especial. Veja a data, local, mapa de mesas e confirme a sua presença.`;
@@ -76,15 +76,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function GuestShortInvitePage({ params }: Props) {
-  const { slug } = await params;
+  const { guest } = await params;
 
-  const guest = await getGuestAndInvitationCached(slug);
+  const guestRecord = await getGuestAndInvitationCached(guest);
 
-  if (!guest || !guest.invitation) {
+  if (!guestRecord || !guestRecord.invitation) {
     return notFound();
   }
 
-  const guestId = guest.id;
+  const guestId = guestRecord.id;
 
   try {
     await prisma.guest.update({
@@ -95,7 +95,7 @@ export default async function GuestShortInvitePage({ params }: Props) {
     console.error("Error updating guest openedCount:", e);
   }
 
-  const invitation = guest.invitation;
+  const invitation = guestRecord.invitation;
   const session = await getSession();
   
   // Non-published invitations are only accessible to their owner
