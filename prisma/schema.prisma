@@ -9,7 +9,7 @@ datasource db {
 model User {
   id        String   @id @default(cuid())
   phone     String   @unique
-  password  String
+  password  String?  // deprecated — kept for backward compat, never read/written
   name      String?
   role      String   @default("USER")
   createdAt DateTime @default(now())
@@ -217,3 +217,12 @@ model DeletedItem {
   @@index([deletedBy])
 }
 
+model OtpVerification {
+  id          String    @id @default(cuid())
+  phone       String    @unique
+  code        String    // stored as bcrypt hash
+  expiresAt   DateTime
+  attempts    Int       @default(0)  // failed verification attempts; reset on new code
+  lockedUntil DateTime?              // set when attempts exceed threshold
+  createdAt   DateTime  @default(now())
+}

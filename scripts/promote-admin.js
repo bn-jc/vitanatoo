@@ -29,14 +29,10 @@ async function main() {
     });
 
     if (!user) {
-      console.log(`User ${adminPhone} not found. Creating a new ADMIN user with default password 'admin'...`);
-      const bcrypt = require("bcryptjs");
-      const hashedPassword = await bcrypt.hash("admin", 10);
-      
+      console.log(`User ${adminPhone} not found. Creating a new ADMIN user...`);
       const newUser = await prisma.user.create({
         data: {
           phone: adminPhone,
-          password: hashedPassword,
           name: "Administrador Vitana",
           role: "ADMIN"
         }

@@ -240,6 +240,7 @@ export default function GuestManagement() {
   const [tableForm, setTableForm] = useState({ name: "", capacity: 10 });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [sendingSmsGuestId, setSendingSmsGuestId] = useState<string | null>(null);
   const [editingGuestId, setEditingGuestId] = useState<string | null>(null);
   const [confirmModal, setConfirmModal] = useState<{
     show: boolean;
@@ -460,6 +461,31 @@ export default function GuestManagement() {
       : `https://wa.me/?text=${encodedText}`;
 
     window.open(waUrl, "_blank");
+  };
+
+  const handleSendSMSInvite = async (g: Guest, templateType: 'invite' | 'rsvpReminder') => {
+    if (!g.phone) {
+      error("O convidado não tem um número de telefone associado.");
+      return;
+    }
+    setSendingSmsGuestId(g.id);
+    try {
+      const res = await fetch(`/api/guests/${g.id}/notify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ template: templateType })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Erro ao enviar SMS");
+      }
+      success("SMS enviado com sucesso!");
+      markAsShared(g.id);
+    } catch (err: any) {
+      error(err.message || "Erro ao enviar o SMS de convite.");
+    } finally {
+      setSendingSmsGuestId(null);
+    }
   };
 
   const togglePublish = async () => {
@@ -1527,6 +1553,32 @@ export default function GuestManagement() {
                               >
                                 <WhatsAppIcon size={14} />
                               </button>
+                              <button
+                                className="btn btn-ghost"
+                                disabled={(!inv.isPaid && g.id !== testGuestId) || sendingSmsGuestId === g.id}
+                                style={{
+                                  padding: "0.5rem",
+                                  fontSize: "0.75rem",
+                                  background: "hsl(var(--p) / 0.08)",
+                                  color: "hsl(var(--p))",
+                                  border: "1px solid hsl(var(--p) / 0.2)",
+                                  borderRadius: "0.75rem",
+                                  transition: "all 0.2s ease",
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  opacity: ((!inv.isPaid && g.id !== testGuestId) || sendingSmsGuestId === g.id) ? 0.5 : 1,
+                                  cursor: ((!inv.isPaid && g.id !== testGuestId) || sendingSmsGuestId === g.id) ? "not-allowed" : "pointer"
+                                }}
+                                onClick={() => handleSendSMSInvite(g, 'invite')}
+                                title={(!inv.isPaid && g.id !== testGuestId) ? "Ativação necessária" : "Enviar por SMS"}
+                              >
+                                {sendingSmsGuestId === g.id ? (
+                                  <Loader2 className="spin" size={14} />
+                                ) : (
+                                  <Send size={14} />
+                                )}
+                              </button>
                               {!inv.isPaid && g.id !== testGuestId ? (
                                 <button
                                   className="btn btn-ghost"
@@ -1761,6 +1813,30 @@ export default function GuestManagement() {
                             title={(!inv.isPaid && g.id !== testGuestId) ? "Ativação necessária" : "WhatsApp"}
                           >
                             <WhatsAppIcon size={13} />
+                          </button>
+                          <button
+                            className="btn btn-ghost"
+                            disabled={(!inv.isPaid && g.id !== testGuestId) || sendingSmsGuestId === g.id}
+                            style={{
+                              padding: "0.4rem",
+                              background: "hsl(var(--p) / 0.08)",
+                              color: "hsl(var(--p))",
+                              border: "1px solid hsl(var(--p) / 0.2)",
+                              borderRadius: "0.5rem",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              opacity: ((!inv.isPaid && g.id !== testGuestId) || sendingSmsGuestId === g.id) ? 0.5 : 1,
+                              cursor: ((!inv.isPaid && g.id !== testGuestId) || sendingSmsGuestId === g.id) ? "not-allowed" : "pointer"
+                            }}
+                            onClick={() => handleSendSMSInvite(g, 'invite')}
+                            title={(!inv.isPaid && g.id !== testGuestId) ? "Ativação necessária" : "SMS"}
+                          >
+                            {sendingSmsGuestId === g.id ? (
+                              <Loader2 className="spin" size={13} />
+                            ) : (
+                              <Send size={13} />
+                            )}
                           </button>
 
                           {!inv.isPaid && g.id !== testGuestId ? (
@@ -2393,6 +2469,32 @@ export default function GuestManagement() {
                         >
                           <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12.031 6c-2.756 0-4.996 2.24-4.996 4.996 0 .88.228 1.708.629 2.428L7 17l3.696-.968a4.954 4.954 0 0 0 2.335.586c2.756 0 4.996-2.24 4.996-4.996C17.027 8.24 14.787 6 12.031 6zm3.328 6.964c-.136.384-.664.712-1.072.8-.28.056-.64.088-1.032-.04a4.673 4.673 0 0 1-2.248-1.488 4.746 4.746 0 0 1-1.032-2.184c-.096-.48.168-.736.376-.944l.264-.264c.08-.08.152-.104.208-.04.056.056.496 1.208.536 1.296.04.08.024.168-.024.264l-.176.216c-.056.072-.112.152-.048.264.296.504.656.92 1.072 1.296.544.488 1.024.712 1.168.784.144.072.224.056.312-.04l.296-.344c.08-.096.168-.08.264-.048.096.032 1.632.768 1.688.824.056.056.096.128.064.264z" /><path d="M12 2C6.477 2 2 6.477 2 12c0 2.012.597 3.887 1.625 5.46L2 22l4.73-1.573A9.954 9.954 0 0 0 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18a7.95 7.95 0 0 1-4.223-1.207l-.3-.178-2.816.937.954-2.756-.195-.31A7.952 7.952 0 0 1 4 12c0-4.41 3.59-8 8-8s8 3.59 8 8-3.59 8-8 8z" /></svg>
                           Enviar pelo WhatsApp
+                        </button>
+                        <button
+                          type="button"
+                          disabled={(!inv.isPaid && current.id !== testGuestId) || sendingSmsGuestId === current.id}
+                          onClick={() => handleSendSMSInvite(current, broadcastFilter === "NUDGE" ? "rsvpReminder" : "invite")}
+                          className="btn queue-action-btn"
+                          style={{
+                            background: "linear-gradient(135deg, hsl(var(--p)), hsl(var(--p2)))",
+                            color: "white",
+                            flex: 1,
+                            minWidth: "200px",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: "0.5rem",
+                            boxShadow: "0 4px 14px hsl(var(--p) / 0.3)",
+                            opacity: ((!inv.isPaid && current.id !== testGuestId) || sendingSmsGuestId === current.id) ? 0.5 : 1,
+                            cursor: ((!inv.isPaid && current.id !== testGuestId) || sendingSmsGuestId === current.id) ? "not-allowed" : "pointer"
+                          }}
+                        >
+                          {sendingSmsGuestId === current.id ? (
+                            <Loader2 className="spin" size={20} />
+                          ) : (
+                            <Send size={20} />
+                          )}
+                          Enviar por SMS
                         </button>
                         
                         <button

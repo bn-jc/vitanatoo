@@ -1,71 +1,70 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import bcrypt from "bcryptjs";
-import { login } from "@/lib/auth";
 import { sanitizeString } from "@/lib/sanitize";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { notifyAdmins } from "@/lib/email";
+import { validateMozambicanPhone } from "@/lib/sms";
+import { sendOtp } from "@/lib/otp";
+import { logError } from "@/lib/logger";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { r2, R2_BUCKET } from "@/lib/r2";
 
 export async function POST(req: NextRequest) {
   try {
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
+    const ip =
+      req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+      req.headers.get("x-real-ip") ||
+      "unknown";
+
     if (!checkRateLimit(ip, "signup", 3)) {
-      return NextResponse.json({ error: "Demasiadas tentativas de registo. Aguarde um momento antes de tentar novamente." }, { status: 429 });
+      return NextResponse.json(
+        { error: "Demasiadas tentativas de registo. Aguarde um momento antes de tentar novamente." },
+        { status: 429 }
+      );
     }
 
-    const { phone, password, name } = await req.json();
+    const { phone, name } = await req.json();
 
-    if (!phone || !password) {
-      return NextResponse.json({ error: "Número e senha são obrigatórios" }, { status: 400 });
+    if (!phone) {
+      return NextResponse.json({ error: "Número de telemóvel é obrigatório." }, { status: 400 });
     }
 
-    let cleanPhone = phone.replace(/\D/g, "");
-    if (cleanPhone.startsWith("258") && cleanPhone.length === 12) {
-      cleanPhone = cleanPhone.slice(3);
+    const phoneValidation = validateMozambicanPhone(phone);
+    if (!phoneValidation.valid) {
+      return NextResponse.json({ error: phoneValidation.error }, { status: 400 });
     }
+    const { cleanPhone } = phoneValidation;
 
-    const validPrefixes = ["82", "83", "84", "85", "86", "87"];
-    const hasValidPrefix = validPrefixes.some(p => cleanPhone.startsWith(p));
-
-    if (cleanPhone.length !== 9 || !hasValidPrefix) {
-      return NextResponse.json({ error: "Telemóvel inválido. Apenas são permitidos números moçambicanos válidos das redes Vodacom (84/85), TMCel (82/83) ou Movitel (86/87)." }, { status: 400 });
-    }
-
-    const existing = await prisma.user.findUnique({
-      where: { phone: cleanPhone }
-    });
-
+    const existing = await prisma.user.findUnique({ where: { phone: cleanPhone } });
     if (existing) {
-      return NextResponse.json({ error: "Este número já está registado" }, { status: 400 });
+      return NextResponse.json({ error: "Este número já está registado." }, { status: 400 });
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
     const cleanName = name ? sanitizeString(name) : undefined;
 
+    // Create user without a password — fully passwordless
     const user = await prisma.user.create({
       data: {
         phone: cleanPhone,
-        password: hashedPassword,
-        name: cleanName
-      }
+        name: cleanName,
+      },
     });
 
-    // Create user folder on R2 for media organization
+    // Create user folder on R2 for media organisation
     try {
-      const folderCommand = new PutObjectCommand({
-        Bucket: R2_BUCKET,
-        Key: `users/${user.id}/`,
-        Body: "",
-        ContentType: "application/x-directory"
-      });
-      await r2.send(folderCommand);
+      await r2.send(
+        new PutObjectCommand({
+          Bucket: R2_BUCKET,
+          Key: `users/${user.id}/`,
+          Body: "",
+          ContentType: "application/x-directory",
+        })
+      );
     } catch (e) {
-      console.error("Failed to create user directory on R2:", e);
+      logError("Signup R2 folder", e);
     }
 
-    // Notify administrators asynchronously
+    // Notify admins asynchronously (fire and forget)
     notifyAdmins(
       "Novo Registo de Utilizador 🆕",
       `
@@ -86,15 +85,22 @@ export async function POST(req: NextRequest) {
         </table>
         <a href="https://vitana.rsvp/dashboard/admin" class="btn">Ir para o Painel</a>
       `
-    ).catch(e => console.error("Failed to dispatch signup email notification:", e));
+    ).catch(e => logError("Signup admin notification", e));
 
-    await login({ id: user.id, phone: user.phone, name: user.name, role: user.role });
+    // Send OTP — session is created only after OTP verification
+    const otpResult = await sendOtp(cleanPhone);
+    if (!otpResult.success) {
+      // Roll back the user creation so the phone is freed for retry
+      await prisma.user.delete({ where: { phone: cleanPhone } }).catch(e => logError("Signup user rollback", e));
+      return NextResponse.json(
+        { error: "Falha ao enviar o SMS de verificação. Por favor, tente novamente." },
+        { status: 500 }
+      );
+    }
 
-    return NextResponse.json({ 
-      user: { id: user.id, phone: user.phone, name: user.name, role: user.role } 
-    });
+    return NextResponse.json({ pendingVerification: true });
   } catch (error) {
-    console.error("Signup error:", error);
-    return NextResponse.json({ error: "Erro ao criar conta" }, { status: 500 });
+    logError("Signup route", error);
+    return NextResponse.json({ error: "Erro ao criar conta." }, { status: 500 });
   }
 }

@@ -1,61 +1,60 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import bcrypt from "bcryptjs";
-import { login } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { validateMozambicanPhone } from "@/lib/sms";
+import { sendOtp } from "@/lib/otp";
+import { logError } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
-    if (!checkRateLimit(ip)) {
-      return NextResponse.json({ error: "Demasiadas tentativas. Aguarde um momento antes de tentar novamente." }, { status: 429 });
+    const ip =
+      req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+      req.headers.get("x-real-ip") ||
+      "unknown";
+
+    if (!checkRateLimit(ip, "login", 5, 60 * 1000)) {
+      return NextResponse.json(
+        { error: "Demasiadas tentativas. Aguarde um momento antes de tentar novamente." },
+        { status: 429 }
+      );
     }
 
-    const { phone, password } = await req.json();
+    const { phone } = await req.json();
 
-    if (!phone || !password) {
-      return NextResponse.json({ error: "Número e senha são obrigatórios" }, { status: 400 });
+    if (!phone) {
+      return NextResponse.json({ error: "Número de telemóvel é obrigatório." }, { status: 400 });
     }
 
-    let cleanPhone = phone.replace(/\D/g, "");
-    if (cleanPhone.startsWith("258") && cleanPhone.length === 12) {
-      cleanPhone = cleanPhone.slice(3);
+    const phoneValidation = validateMozambicanPhone(phone);
+    if (!phoneValidation.valid) {
+      return NextResponse.json({ error: phoneValidation.error }, { status: 400 });
     }
+    const { cleanPhone } = phoneValidation;
 
-    const validPrefixes = ["82", "83", "84", "85", "86", "87"];
-    const hasValidPrefix = validPrefixes.some(p => cleanPhone.startsWith(p));
-
-    if (cleanPhone.length !== 9 || !hasValidPrefix) {
-      return NextResponse.json({ error: "Telemóvel inválido. Apenas são permitidos números moçambicanos válidos das redes Vodacom (84/85), TMCel (82/83) ou Movitel (86/87)." }, { status: 400 });
-    }
-
-    const user = await prisma.user.findUnique({
-      where: { phone: cleanPhone }
-    });
-
-    // Use a generic error for both "user not found" and "wrong password" to prevent
-    // user enumeration attacks via timing or error message differences.
-    const INVALID_CREDENTIALS_ERROR = { error: "Credenciais inválidas. Verifique o número e a senha." };
-
+    // Check user exists — if not, signal the client to offer the signup path
+    const user = await prisma.user.findUnique({ where: { phone: cleanPhone } });
     if (!user) {
-      // Still run bcrypt to avoid timing attacks that reveal user existence
-      await bcrypt.compare(password, "$2a$10$dummyhashtopreventtimingattacks0000000000000");
-      return NextResponse.json(INVALID_CREDENTIALS_ERROR, { status: 401 });
+      return NextResponse.json(
+        {
+          notFound: true,
+          error: "Este número não está registado. Deseja criar uma conta?",
+        },
+        { status: 404 }
+      );
     }
 
-    const isValid = await bcrypt.compare(password, user.password);
-
-    if (!isValid) {
-      return NextResponse.json(INVALID_CREDENTIALS_ERROR, { status: 401 });
+    // Send OTP via our convenience helper (handles cooldown, hash, DB, dispatch)
+    const otpResult = await sendOtp(cleanPhone);
+    if (!otpResult.success) {
+      return NextResponse.json(
+        { error: otpResult.error, waitSeconds: (otpResult as any).waitSeconds },
+        { status: 429 }
+      );
     }
 
-    await login({ id: user.id, phone: user.phone, name: user.name, role: user.role });
-
-    return NextResponse.json({ 
-      user: { id: user.id, phone: user.phone, name: user.name, role: user.role } 
-    });
+    return NextResponse.json({ pendingVerification: true });
   } catch (error) {
-    console.error("Login error:", error);
-    return NextResponse.json({ error: "Erro ao autenticar" }, { status: 500 });
+    logError("Login route", error);
+    return NextResponse.json({ error: "Erro ao iniciar sessão." }, { status: 500 });
   }
 }

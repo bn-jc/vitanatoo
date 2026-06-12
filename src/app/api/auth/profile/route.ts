@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getSession } from '@/lib/auth';
-import bcrypt from 'bcryptjs';
 import { sanitizeString } from '@/lib/sanitize';
+import { logError } from '@/lib/logger';
 
 export async function PATCH(request: Request) {
   try {
@@ -12,7 +12,7 @@ export async function PATCH(request: Request) {
     }
 
     const body = await request.json();
-    const { name, password } = body;
+    const { name } = body;
 
     const updateData: any = {};
     if (name !== undefined) {
@@ -21,12 +21,6 @@ export async function PATCH(request: Request) {
         return NextResponse.json({ error: 'O nome não pode ter mais de 100 caracteres.' }, { status: 400 });
       }
       updateData.name = cleanName;
-    }
-    if (password !== undefined && password !== '') {
-      if (typeof password !== 'string' || password.length < 6) {
-        return NextResponse.json({ error: 'A palavra-passe deve ter pelo menos 6 caracteres.' }, { status: 400 });
-      }
-      updateData.password = await bcrypt.hash(password, 10);
     }
 
     const updatedUser = await prisma.user.update({
@@ -37,7 +31,7 @@ export async function PATCH(request: Request) {
     const { password: _, ...userWithoutPassword } = updatedUser;
     return NextResponse.json({ user: userWithoutPassword });
   } catch (error) {
-    console.error('Update profile error:', error);
+    logError('Profile update', error);
     return NextResponse.json({ error: 'Erro ao atualizar perfil' }, { status: 500 });
   }
 }

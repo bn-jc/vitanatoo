@@ -10,8 +10,7 @@ export default function ProfilePage() {
   const [user, setUser] = useState<UserType | null>(null);
   const [loading, setLoading] = useState(false);
   const [saveMsg, setSaveMsg] = useState(false);
-  const [form, setForm] = useState({ name: "", password: "" });
-  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [form, setForm] = useState({ name: "" });
 
   useEffect(() => {
     async function load() {
@@ -21,7 +20,7 @@ export default function ProfilePage() {
         return;
       }
       setUser(data);
-      setForm({ name: data.name || "", password: "" });
+      setForm({ name: data.name || "" });
     }
     load();
   }, [router]);
@@ -30,15 +29,8 @@ export default function ProfilePage() {
     e.preventDefault();
     if (!user) return;
 
-    // Client-side password validation
-    if (form.password && form.password.length < 6) {
-      setPasswordError("A palavra-passe deve ter pelo menos 6 caracteres.");
-      return;
-    }
-    setPasswordError(null);
     setLoading(true);
-    
-    const updated = await saveUser({ ...user, name: form.name, password: form.password });
+    const updated = await saveUser({ ...user, name: form.name });
     if (updated) {
       setUser(updated);
       setSaveMsg(true);
@@ -92,22 +84,6 @@ export default function ProfilePage() {
                 <User className="input-icon" size={17} />
                 <input type="text" className="input" maxLength={100} value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} />
               </div>
-            </div>
-
-            <div className="field">
-              <label className="label">Nova Palavra-passe</label>
-              <div className="input-wrap">
-                <Phone className="input-icon" size={17} style={{ opacity: 0 }} />
-                <input type="password" placeholder="••••••••" className="input input-plain" value={form.password} onChange={e => {
-                  setForm(p => ({ ...p, password: e.target.value }));
-                  if (passwordError) setPasswordError(null);
-                }} />
-              </div>
-              {passwordError && (
-                <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>
-                  ⚠️ {passwordError}
-                </div>
-              )}
             </div>
 
             <div style={{ marginTop: "1rem", display: "flex", flexDirection: "column", gap: "1rem" }}>
