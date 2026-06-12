@@ -114,14 +114,14 @@ export async function sendSMS({ recipient, message }: SendSMSParams): Promise<SM
   }
 
   try {
-    const response = await fetch("https://sms.bitlab.co.mz/api/v3/sms/send", {
+    const response = await fetch("https://sms.bitlab.co.mz/api/http/sms/send", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "Accept": "application/json",
-        "Authorization": `Bearer ${apiToken}`,
       },
       body: JSON.stringify({
+        api_token: apiToken,
         recipient: formattedRecipient,
         sender_id: senderId,
         type: "plain",
