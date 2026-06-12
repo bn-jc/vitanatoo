@@ -102,6 +102,7 @@ export interface SMSResult {
 export async function sendSMS({ recipient, message }: SendSMSParams): Promise<SMSResult> {
   const apiToken = process.env.BITLAB_API_TOKEN;
   const senderId = process.env.BITLAB_SENDER_ID || "Vitana";
+  const apiUrl = process.env.BITLAB_API_URL || "https://sms.bitlab.co.mz/api/http/sms/send";
   const formattedRecipient = formatPhoneNumber(recipient);
 
   // Bypass mode — no token configured (local dev / CI)
@@ -114,7 +115,7 @@ export async function sendSMS({ recipient, message }: SendSMSParams): Promise<SM
   }
 
   try {
-    const response = await fetch("https://sms.bitlab.co.mz/api/http/sms/send", {
+    const response = await fetch(apiUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
