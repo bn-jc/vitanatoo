@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import { prisma } from "@/lib/db";
 import { toClientInvitation } from "@/lib/db-utils";
-import InviteClient from "../../../../invite/[id]/InviteClient";
+import InviteClient from "../../../invite/[id]/InviteClient";
 import { type Invitation } from "@/lib/invitations";
 import { Suspense, cache } from "react";
 import { Loader2 } from "lucide-react";

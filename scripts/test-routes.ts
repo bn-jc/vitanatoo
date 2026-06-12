@@ -343,7 +343,7 @@ async function testSlugHelpers() {
   console.log("\n=== Testing Slug Helpers ===");
   const path = generateSlugPath("Ana Costa", "João Silva", "Carlos Alberto", "test-id-123");
   console.log("Generated path:", path);
-  console.assert(path === "/convite/joao_e_ana_test-id-/convidam/carlos_test-id-", "FAIL: generateSlugPath mismatch");
+  console.assert(path === "/joao_e_ana_test-id-/convidam/carlos_test-id-", "FAIL: generateSlugPath mismatch");
 
   const guestId = extractGuestIdFromSlug("carlos_test-id-");
   console.log("Extracted guest ID:", guestId);

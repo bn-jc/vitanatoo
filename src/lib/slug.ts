@@ -19,7 +19,7 @@ export function generateSlugPath(brideName: string, groomName: string, guestName
   const groom = slugify(getFirstWord(groomName));
   const guest = slugify(getFirstWord(guestName));
   const uuid8 = guestId.substring(0, 8);
-  return `/convite/${groom}_e_${bride}_${uuid8}/convidam/${guest}_${uuid8}`;
+  return `/${groom}_e_${bride}_${uuid8}/convidam/${guest}_${uuid8}`;
 }
 
 export function extractGuestIdFromSlug(guestParam: string): string {
