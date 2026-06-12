@@ -110,6 +110,7 @@ model Invitation {
   guests        Guest[]
   messages      Message[]
   tables        Table[]
+  sentMessages  SentMessage[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -132,6 +133,8 @@ model Guest {
   
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
+
+  sentMessages  SentMessage[]
 
   @@index([invitationId])
   @@index([tableId])
@@ -225,4 +228,23 @@ model OtpVerification {
   attempts    Int       @default(0)  // failed verification attempts; reset on new code
   lockedUntil DateTime?              // set when attempts exceed threshold
   createdAt   DateTime  @default(now())
+}
+
+model SentMessage {
+  id            String      @id @default(cuid())
+  guestId       String
+  guest         Guest       @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  
+  invitationId  String
+  invitation    Invitation  @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  
+  channel       String      // "SMS" | "WHATSAPP"
+  recipient     String      // Phone number
+  message       String      // Message content
+  status        String      @default("SENT") // SENT | FAILED
+  messageId     String?     // Bitlab message ID
+  createdAt     DateTime    @default(now())
+
+  @@index([guestId])
+  @@index([invitationId])
 }

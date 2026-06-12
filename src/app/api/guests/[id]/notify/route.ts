@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
-import { notifyGuest } from "@/lib/otp";
+import { notifyGuest, SMS_TEMPLATES } from "@/lib/otp";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { generateGuestInviteSlug } from "@/lib/slug";
 
 export async function POST(
   req: NextRequest,
@@ -15,14 +16,6 @@ export async function POST(
     const session = await getSession();
     if (!session) {
       return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
-    }
-
-    // Rate limit by authenticated user ID (max 20 per minute)
-    if (!checkRateLimit(session.user.id, "guest_sms", 20, 60 * 1000)) {
-      return NextResponse.json(
-        { error: "Excedeu o limite de envio de SMS. Aguarde um momento antes de tentar novamente." },
-        { status: 429 }
-      );
     }
 
     // 2. Fetch Guest and associated Invitation
@@ -40,7 +33,39 @@ export async function POST(
       return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
     }
 
-    // 4. Trial/Payment Verification
+    // Parse payload to determine channel and options
+    const body = await req.json().catch(() => ({}));
+    const channel = body.channel === "WHATSAPP" ? "WHATSAPP" : "SMS";
+
+    if (channel === "WHATSAPP") {
+      // Log client-initiated WhatsApp share
+      const messageText = body.message || "";
+      
+      await prisma.sentMessage.create({
+        data: {
+          guestId: guest.id,
+          invitationId: guest.invitationId,
+          channel: "WHATSAPP",
+          recipient: guest.phone || "n/a",
+          message: messageText,
+          status: "SENT",
+        }
+      });
+
+      return NextResponse.json({ success: true });
+    }
+
+    // --- SMS Dispatch Flow ---
+
+    // Rate limit by authenticated user ID (max 20 per minute)
+    if (!checkRateLimit(session.user.id, "guest_sms", 20, 60 * 1000)) {
+      return NextResponse.json(
+        { error: "Excedeu o limite de envio de SMS. Aguarde um momento antes de tentar novamente." },
+        { status: 429 }
+      );
+    }
+
+    // Trial/Payment Verification
     if (!guest.invitation.isPaid) {
       // Unpaid invitations can only send SMS to the oldest (first created) guest
       const oldestGuest = await prisma.guest.findFirst({
@@ -56,7 +81,7 @@ export async function POST(
       }
     }
 
-    // 5. Phone presence check
+    // Phone presence check
     if (!guest.phone) {
       return NextResponse.json(
         { error: "O convidado não tem um número de telefone associado." },
@@ -64,15 +89,20 @@ export async function POST(
       );
     }
 
-    // 6. Template parsing
-    const body = await req.json().catch(() => ({}));
+    // Template parsing
     const template = body.template === "rsvpReminder" ? "rsvpReminder" : "invite";
 
-    // 7. Invite URL construction
+    // Invite URL construction
     const origin = req.headers.get("origin") || new URL(req.url).origin;
-    const inviteUrl = `${origin}/invite/${guest.invitationId}?g=${guest.id}`;
+    const slug = generateGuestInviteSlug(guest.invitation.brideName, guest.invitation.groomName, guest.name, guest.id);
+    const inviteUrl = `${origin}/i/${slug}`;
 
-    // 8. SMS Dispatch
+    // Reconstruct SMS message content for database logging
+    const messageText = template === "rsvpReminder"
+      ? SMS_TEMPLATES.rsvpReminder(inviteUrl, guest.name)
+      : SMS_TEMPLATES.guestInvite(inviteUrl, guest.name);
+
+    // SMS Dispatch
     const smsResult = await notifyGuest({
       phone: guest.phone,
       guestName: guest.name,
@@ -81,11 +111,36 @@ export async function POST(
     });
 
     if (!smsResult.success) {
+      // Log failed dispatch
+      await prisma.sentMessage.create({
+        data: {
+          guestId: guest.id,
+          invitationId: guest.invitationId,
+          channel: "SMS",
+          recipient: guest.phone,
+          message: messageText,
+          status: "FAILED",
+        }
+      });
+
       return NextResponse.json(
         { error: "Falha ao enviar o SMS de convite. Verifique o número de telefone e tente novamente." },
         { status: 502 }
       );
     }
+
+    // Log successful dispatch
+    await prisma.sentMessage.create({
+      data: {
+        guestId: guest.id,
+        invitationId: guest.invitationId,
+        channel: "SMS",
+        recipient: guest.phone,
+        message: messageText,
+        status: "SENT",
+        messageId: smsResult.messageId,
+      }
+    });
 
     return NextResponse.json({
       success: true,

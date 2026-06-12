@@ -3,7 +3,9 @@ import { NextRequest } from "next/server";
 import { POST as sendOtpRoute } from "../src/app/api/auth/otp/send/route";
 import { POST as verifyOtpRoute } from "../src/app/api/auth/otp/verify/route";
 import { POST as notifyGuestRoute } from "../src/app/api/guests/[id]/notify/route";
+import { GET as getSentMessagesRoute } from "../src/app/api/invitations/[id]/sent-messages/route";
 import { prisma } from "../src/lib/db";
+import { generateGuestInviteSlug, extractGuestIdFromSlug } from "../src/lib/slug";
 import { hashOtpCode, validateMozambicanPhone } from "../src/lib/sms";
 import { sendOtp, notifyGuest, SMS_TEMPLATES } from "../src/lib/otp";
 
@@ -222,12 +224,142 @@ async function testGuestNotifyRoute() {
 }
 
 // ---------------------------------------------------------------------------
+async function testSentMessagesAndLogsRoute() {
+  console.log("\n=== Testing Sent Messages and Logs Route ===");
+
+  // Create temporary test records
+  const user = await prisma.user.create({
+    data: {
+      phone: "847777777",
+      name: "Noivo Logs Teste",
+      role: "USER"
+    }
+  });
+
+  const invitation = await prisma.invitation.create({
+    data: {
+      id: "test-logs-invite-id",
+      title: "Casamento Logs Teste",
+      brideName: "Bride Logs",
+      groomName: "Groom Logs",
+      isPaid: false,
+      userId: user.id
+    }
+  });
+
+  const guest = await prisma.guest.create({
+    data: {
+      id: "test-logs-guest-id",
+      name: "Carlos Teste",
+      phone: "842217064",
+      invitationId: invitation.id
+    }
+  });
+
+  const makeNotifyReq = (body: object = {}) => {
+    return new NextRequest("http://localhost/api/guests/notify", {
+      method: "POST",
+      body: JSON.stringify(body)
+    });
+  };
+
+  const makeGetLogsReq = () => {
+    return new NextRequest(`http://localhost/api/invitations/${invitation.id}/sent-messages`, {
+      method: "GET"
+    });
+  };
+
+  try {
+    // 1. WhatsApp Notification and Database Logging
+    process.env.VITANA_TEST_SESSION = JSON.stringify({
+      user: { id: user.id, phone: user.phone, name: user.name, role: user.role }
+    });
+
+    const resNotify = await notifyGuestRoute(
+      makeNotifyReq({ channel: "WHATSAPP", message: "Olá Carlos! Vê o teu convite em: http://link" }),
+      { params: Promise.resolve({ id: guest.id }) }
+    );
+    console.log("WhatsApp logging status:", resNotify.status);
+    console.assert(resNotify.status === 200, "FAIL: WhatsApp logging should succeed");
+
+    // Verify database entry
+    const dbLogs = await prisma.sentMessage.findMany({
+      where: { invitationId: invitation.id }
+    });
+    console.log("DB logs count:", dbLogs.length);
+    console.assert(dbLogs.length === 1, "FAIL: Log entry should be created in the database");
+    console.assert(dbLogs[0].channel === "WHATSAPP", "FAIL: Log channel should be WHATSAPP");
+    console.assert(dbLogs[0].message.includes("Olá Carlos"), "FAIL: Log message mismatch");
+    console.assert(dbLogs[0].status === "SENT", "FAIL: Log status should be SENT");
+
+    // 2. Fetch Sent Messages Logs (GET endpoint)
+    const resLogs = await getSentMessagesRoute(makeGetLogsReq(), { params: Promise.resolve({ id: invitation.id }) });
+    console.log("GET logs status:", resLogs.status);
+    console.assert(resLogs.status === 200, "FAIL: GET logs should return 200");
+    const logsData = await resLogs.json();
+    console.assert(Array.isArray(logsData), "FAIL: GET logs response should be an array");
+    console.assert(logsData.length === 1, "FAIL: GET logs should return 1 record");
+    console.assert(logsData[0].guest.name === "Carlos Teste", "FAIL: Included guest name should be 'Carlos Teste'");
+
+    // 3. Unauthenticated GET Request
+    delete process.env.VITANA_TEST_SESSION;
+    const resUnauth = await getSentMessagesRoute(makeGetLogsReq(), { params: Promise.resolve({ id: invitation.id }) });
+    console.log("Unauthenticated GET status:", resUnauth.status);
+    console.assert(resUnauth.status === 401, "FAIL: Unauthenticated GET logs should be 401");
+
+    // 4. Unauthorized User GET Request
+    process.env.VITANA_TEST_SESSION = JSON.stringify({
+      user: { id: "wrong-user-id-logs", phone: "848888888", name: "Outro Logs", role: "USER" }
+    });
+    const resUnauthorized = await getSentMessagesRoute(makeGetLogsReq(), { params: Promise.resolve({ id: invitation.id }) });
+    console.log("Unauthorized GET status:", resUnauthorized.status);
+    console.assert(resUnauthorized.status === 401, "FAIL: Unauthorized GET logs should be 401");
+
+    // 5. GET logs for a non-existent invitation
+    process.env.VITANA_TEST_SESSION = JSON.stringify({
+      user: { id: user.id, phone: user.phone, name: user.name, role: user.role }
+    });
+    const resNotFound = await getSentMessagesRoute(
+      new NextRequest("http://localhost/api/invitations/non-existent-id/sent-messages"),
+      { params: Promise.resolve({ id: "non-existent-id" }) }
+    );
+    console.log("Non-existent invitation GET status:", resNotFound.status);
+    console.assert(resNotFound.status === 404, "FAIL: Non-existent invitation GET logs should be 404");
+
+  } finally {
+    // Cleanup test records
+    await prisma.sentMessage.deleteMany({ where: { invitationId: invitation.id } }).catch(() => {});
+    await prisma.guest.delete({ where: { id: guest.id } }).catch(() => {});
+    await prisma.invitation.delete({ where: { id: invitation.id } }).catch(() => {});
+    await prisma.user.delete({ where: { id: user.id } }).catch(() => {});
+    delete process.env.VITANA_TEST_SESSION;
+  }
+
+  console.log("✅  Sent Messages and Logs Route tests passed!");
+}
+
+// ---------------------------------------------------------------------------
+async function testSlugHelpers() {
+  console.log("\n=== Testing Slug Helpers ===");
+  const slug = generateGuestInviteSlug("Ana Costa", "João Silva", "Carlos Alberto", "test-id-123");
+  console.log("Generated slug:", slug);
+  console.assert(slug === "ana-e-joao-convidam-carlos-alberto-test-id-123", "FAIL: generateGuestInviteSlug mismatch");
+
+  const guestId = extractGuestIdFromSlug(slug);
+  console.log("Extracted guest ID:", guestId);
+  console.assert(guestId === "test-id-123", "FAIL: extractGuestIdFromSlug mismatch");
+  console.log("✅  Slug Helpers OK");
+}
+
+// ---------------------------------------------------------------------------
 async function run() {
+  await testSlugHelpers();
   await testTemplates();
   await testSendOtpHelper();
   await testNotifyGuest();
   await testRouteEndToEnd();
   await testGuestNotifyRoute();
+  await testSentMessagesAndLogsRoute();
   await cleanup();
   console.log("\n✅  All DX + Reliability tests passed!\n");
 }

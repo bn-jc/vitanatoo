@@ -6,17 +6,19 @@ import {
   Heart, ArrowLeft, Users, Plus, Trash2, Check, X,
   Search, Layout, UserPlus, Phone, Loader2, Save, MoreVertical,
   ChevronRight, Calendar, Table as TableIcon, Filter, Upload, Download, FileText, ExternalLink, Copy,
-  Send, MessageSquare, Eye
+  Send, MessageSquare, Eye, Clock
 } from "lucide-react";
 import {
   getInvitation, saveInvitation, getGuests, saveGuest, deleteGuest,
-  getTables, saveTable, deleteTable, type Invitation, type Guest, type Table
+  getTables, saveTable, deleteTable, getSentMessages, logWhatsAppShare,
+  type Invitation, type Guest, type Table, type SentMessage
 } from "@/lib/invitations";
 import { useToast } from "@/components/ui/Toast";
 import * as XLSX from "xlsx";
 
 import { getCurrentUser } from "@/lib/users";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import { generateGuestInviteSlug } from "@/lib/slug";
 
 const getStatusConfig = (status: string) => {
   switch (status) {
@@ -214,7 +216,7 @@ export default function GuestManagement() {
   const [guests, setGuests] = useState<Guest[]>([]);
   const [tables, setTables] = useState<Table[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"guests" | "tables" | "broadcast">("guests");
+  const [activeTab, setActiveTab] = useState<"guests" | "tables" | "broadcast" | "logs">("guests");
   const [sharedGuestIds, setSharedGuestIds] = useState<string[]>([]);
   const [broadcastFilter, setBroadcastFilter] = useState<"NOT_SENT" | "NUDGE" | "CONFIRMED">("NOT_SENT");
   const [queueIndex, setQueueIndex] = useState(0);
@@ -223,6 +225,12 @@ export default function GuestManagement() {
   const [showNudgeEditor, setShowNudgeEditor] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [filterLoading, setFilterLoading] = useState(false);
+
+  // Sent messages logging states
+  const [sentMessages, setSentMessages] = useState<SentMessage[]>([]);
+  const [loadingLogs, setLoadingLogs] = useState(false);
+  const [logsSearchTerm, setLogsSearchTerm] = useState("");
+  const [logsChannelFilter, setLogsChannelFilter] = useState<"ALL" | "SMS" | "WHATSAPP">("ALL");
 
   const handleFilterChange = (newFilter: string) => {
     setFilterLoading(true);
@@ -314,7 +322,10 @@ export default function GuestManagement() {
   };
 
   const handleBroadcastWhatsAppShare = (g: Guest) => {
-    const url = `${window.location.origin}/invite/${id}?g=${g.id}`;
+    const bride = inv?.brideName || "";
+    const groom = inv?.groomName || "";
+    const slug = generateGuestInviteSlug(bride, groom, g.name, g.id);
+    const url = `${window.location.origin}/i/${slug}`;
     let message = waTemplate;
     if (broadcastFilter === "NUDGE") {
       message = nudgeTemplate;
@@ -337,6 +348,12 @@ export default function GuestManagement() {
 
     window.open(waUrl, "_blank");
     markAsShared(g.id);
+
+    logWhatsAppShare(g.id, message)
+      .then(() => {
+        if (activeTab === "logs") loadLogs();
+      })
+      .catch(err => console.error("Error logging whatsapp share", err));
 
     setTimeout(() => {
       success(`Mensagem aberta para ${g.name}!`);
@@ -375,7 +392,10 @@ export default function GuestManagement() {
 
   const handleShareCustomTemplate = (g: Guest, type: 'invite' | 'nudge' | 'info') => {
     const template = type === 'invite' ? waTemplate : type === 'nudge' ? nudgeTemplate : infoTemplate;
-    const url = `${window.location.origin}/invite/${id}?g=${g.id}`;
+    const bride = inv?.brideName || "";
+    const groom = inv?.groomName || "";
+    const slug = generateGuestInviteSlug(bride, groom, g.name, g.id);
+    const url = `${window.location.origin}/i/${slug}`;
     let message = template.replace(/\{\{nome\}\}/g, g.name).replace(/\{\{link\}\}/g, url);
 
     const encodedText = encodeURIComponent(message);
@@ -392,13 +412,22 @@ export default function GuestManagement() {
     window.open(waUrl, "_blank");
     markAsShared(g.id);
 
+    logWhatsAppShare(g.id, message)
+      .then(() => {
+        if (activeTab === "logs") loadLogs();
+      })
+      .catch(err => console.error("Error logging whatsapp share", err));
+
     setTimeout(() => {
       success(`Mensagem enviada para ${g.name}!`);
     }, 100);
   };
 
   const handleCopyGuestLink = (g: Guest) => {
-    const url = `${window.location.origin}/invite/${id}?g=${g.id}`;
+    const bride = inv?.brideName || "";
+    const groom = inv?.groomName || "";
+    const slug = generateGuestInviteSlug(bride, groom, g.name, g.id);
+    const url = `${window.location.origin}/i/${slug}`;
     navigator.clipboard.writeText(url);
     success("Link do convite copiado!");
   };
@@ -443,7 +472,10 @@ export default function GuestManagement() {
   const currentGuest = activeQueue[queueIndex] || null;
 
   const handleWhatsAppShare = (g: Guest) => {
-    const url = `${window.location.origin}/invite/${id}?g=${g.id}`;
+    const bride = inv?.brideName || "";
+    const groom = inv?.groomName || "";
+    const slug = generateGuestInviteSlug(bride, groom, g.name, g.id);
+    const url = `${window.location.origin}/i/${slug}`;
     let message = waTemplate;
     message = message.replace(/\{\{nome\}\}/g, g.name);
     message = message.replace(/\{\{link\}\}/g, url);
@@ -461,6 +493,12 @@ export default function GuestManagement() {
       : `https://wa.me/?text=${encodedText}`;
 
     window.open(waUrl, "_blank");
+
+    logWhatsAppShare(g.id, message)
+      .then(() => {
+        if (activeTab === "logs") loadLogs();
+      })
+      .catch(err => console.error("Error logging whatsapp share", err));
   };
 
   const handleSendSMSInvite = async (g: Guest, templateType: 'invite' | 'rsvpReminder') => {
@@ -481,6 +519,7 @@ export default function GuestManagement() {
       }
       success("SMS enviado com sucesso!");
       markAsShared(g.id);
+      loadLogs();
     } catch (err: any) {
       error(err.message || "Erro ao enviar o SMS de convite.");
     } finally {
@@ -539,13 +578,32 @@ export default function GuestManagement() {
     load();
   }, [id, router]);
 
+  const loadLogs = async () => {
+    if (!id) return;
+    setLoadingLogs(true);
+    try {
+      const messages = await getSentMessages(id as string);
+      setSentMessages(messages);
+    } catch (e) {
+      console.error("Error fetching logs", e);
+    } finally {
+      setLoadingLogs(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === "logs") {
+      loadLogs();
+    }
+  }, [activeTab, id]);
+
   useEffect(() => {
     const filterParam = searchParams.get("filter");
     if (filterParam) {
       handleFilterChange(filterParam);
     }
     const tabParam = searchParams.get("tab");
-    if (tabParam === "tables" || tabParam === "guests" || tabParam === "broadcast") {
+    if (tabParam === "tables" || tabParam === "guests" || tabParam === "broadcast" || tabParam === "logs") {
       setActiveTab(tabParam as any);
     }
   }, [searchParams]);
@@ -1253,6 +1311,12 @@ export default function GuestManagement() {
           >
             <Send size={18} /> Assistente de Envio
           </button>
+          <button
+            onClick={() => setActiveTab("logs")}
+            style={{ padding: "1rem 0.5rem", background: "none", border: "none", color: activeTab === "logs" ? "hsl(var(--p))" : "hsl(var(--fg2))", fontWeight: 700, borderBottom: activeTab === "logs" ? "2px solid hsl(var(--p))" : "none", cursor: "pointer", display: "flex", alignItems: "center", gap: "0.5rem", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
+          >
+            <Clock size={18} /> Histórico de Envios
+          </button>
         </div>
 
         {/* GUESTS TAB */}
@@ -1521,7 +1585,10 @@ export default function GuestManagement() {
                                   cursor: (!inv.isPaid && g.id !== testGuestId) ? "not-allowed" : "pointer"
                                 }}
                                 onClick={() => {
-                                  const url = `${window.location.origin}/invite/${id}?g=${g.id}`;
+                                  const bride = inv?.brideName || "";
+                                  const groom = inv?.groomName || "";
+                                  const slug = generateGuestInviteSlug(bride, groom, g.name, g.id);
+                                  const url = `${window.location.origin}/i/${slug}`;
                                   navigator.clipboard.writeText(url);
                                   setCopiedId(g.id);
                                   setTimeout(() => setCopiedId(null), 2000);
@@ -1603,7 +1670,7 @@ export default function GuestManagement() {
                                 </button>
                               ) : (
                                 <a
-                                  href={`/invite/${id}?g=${g.id}`}
+                                  href={`/i/${generateGuestInviteSlug(inv?.brideName || "", inv?.groomName || "", g.name, g.id)}`}
                                   target="_blank"
                                   className="btn btn-ghost"
                                   style={{
@@ -1784,7 +1851,10 @@ export default function GuestManagement() {
                               cursor: (!inv.isPaid && g.id !== testGuestId) ? "not-allowed" : "pointer"
                             }}
                             onClick={() => {
-                              const url = `${window.location.origin}/invite/${id}?g=${g.id}`;
+                              const bride = inv?.brideName || "";
+                              const groom = inv?.groomName || "";
+                              const slug = generateGuestInviteSlug(bride, groom, g.name, g.id);
+                              const url = `${window.location.origin}/i/${slug}`;
                               navigator.clipboard.writeText(url);
                               setCopiedId(g.id);
                               setTimeout(() => setCopiedId(null), 2000);
@@ -1860,7 +1930,7 @@ export default function GuestManagement() {
                             </button>
                           ) : (
                             <a
-                              href={`/invite/${id}?g=${g.id}`}
+                              href={`/i/${generateGuestInviteSlug(inv?.brideName || "", inv?.groomName || "", g.name, g.id)}`}
                               target="_blank"
                               className="btn btn-ghost"
                               style={{
@@ -2359,7 +2429,10 @@ export default function GuestManagement() {
                 const current = currentGuest;
                 if (!current) return null;
 
-                const url = `${window.location.origin}/invite/${id}?g=${current.id}`;
+                const bride = inv?.brideName || "";
+                const groom = inv?.groomName || "";
+                const slug = generateGuestInviteSlug(bride, groom, current.name, current.id);
+                const url = `${window.location.origin}/i/${slug}`;
                 let finalMsg = broadcastFilter === "NOT_SENT" ? waTemplate : broadcastFilter === "NUDGE" ? nudgeTemplate : infoTemplate;
                 finalMsg = finalMsg.replace(/\{\{nome\}\}/g, current.name).replace(/\{\{link\}\}/g, url);
 
@@ -2540,6 +2613,223 @@ export default function GuestManagement() {
                 );
               })()
             )}
+          </div>
+        )}
+
+        {/* LOGS TAB */}
+        {activeTab === "logs" && (
+          <div className="anim-up">
+            {/* Logs search & filters */}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", marginBottom: "1.5rem", alignItems: "center", justifyContent: "space-between" }}>
+              <div style={{ position: "relative", flex: 1, minWidth: "260px" }}>
+                <Search size={18} style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", color: "hsl(var(--fg2)/0.5)" }} />
+                <input
+                  type="text"
+                  placeholder="Pesquisar por convidado ou mensagem..."
+                  value={logsSearchTerm}
+                  onChange={(e) => setLogsSearchTerm(e.target.value)}
+                  style={{ width: "100%", padding: "0.85rem 1rem 0.85rem 2.8rem", border: "1px solid hsl(var(--border))", borderRadius: "14px", background: "hsl(var(--card))", color: "hsl(var(--fg))", fontSize: "0.9rem", boxSizing: "border-box" }}
+                />
+              </div>
+              <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                <button
+                  onClick={() => setLogsChannelFilter("ALL")}
+                  style={{
+                    padding: "0.6rem 1.2rem",
+                    borderRadius: "10px",
+                    border: logsChannelFilter === "ALL" ? "none" : "1px solid hsl(var(--border))",
+                    background: logsChannelFilter === "ALL" ? "hsl(var(--p))" : "transparent",
+                    color: logsChannelFilter === "ALL" ? "white" : "hsl(var(--fg))",
+                    fontSize: "0.85rem",
+                    fontWeight: 600,
+                    cursor: "pointer"
+                  }}
+                >
+                  Todos
+                </button>
+                <button
+                  onClick={() => setLogsChannelFilter("SMS")}
+                  style={{
+                    padding: "0.6rem 1.2rem",
+                    borderRadius: "10px",
+                    border: logsChannelFilter === "SMS" ? "none" : "1px solid hsl(var(--border))",
+                    background: logsChannelFilter === "SMS" ? "linear-gradient(135deg, hsl(var(--p)), hsl(var(--p2, var(--s))))" : "transparent",
+                    color: logsChannelFilter === "SMS" ? "white" : "hsl(var(--fg))",
+                    fontSize: "0.85rem",
+                    fontWeight: 600,
+                    cursor: "pointer"
+                  }}
+                >
+                  SMS
+                </button>
+                <button
+                  onClick={() => setLogsChannelFilter("WHATSAPP")}
+                  style={{
+                    padding: "0.6rem 1.2rem",
+                    borderRadius: "10px",
+                    border: logsChannelFilter === "WHATSAPP" ? "none" : "1px solid hsl(var(--border))",
+                    background: logsChannelFilter === "WHATSAPP" ? "#25D366" : "transparent",
+                    color: logsChannelFilter === "WHATSAPP" ? "white" : "hsl(var(--fg))",
+                    fontSize: "0.85rem",
+                    fontWeight: 600,
+                    cursor: "pointer"
+                  }}
+                >
+                  WhatsApp
+                </button>
+              </div>
+            </div>
+
+            {loadingLogs ? (
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "30vh", gap: "1rem" }}>
+                <Loader2 className="spin" style={{ color: "hsl(var(--p))" }} size={36} />
+                <p style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem", fontWeight: 500 }}>A carregar histórico...</p>
+              </div>
+            ) : (() => {
+              const filteredLogs = sentMessages.filter(log => {
+                const matchesChannel = logsChannelFilter === "ALL" || log.channel === logsChannelFilter;
+                const searchLower = logsSearchTerm.toLowerCase();
+                const guestName = log.guest?.name || "";
+                const matchesSearch = guestName.toLowerCase().includes(searchLower) ||
+                  log.recipient.includes(searchLower) ||
+                  log.message.toLowerCase().includes(searchLower);
+                return matchesChannel && matchesSearch;
+              });
+
+              if (filteredLogs.length === 0) {
+                return (
+                  <div style={{ textAlign: "center", padding: "3rem 1.5rem", background: "hsl(var(--card))", border: "1px dashed hsl(var(--border))", borderRadius: "16px" }}>
+                    <p style={{ color: "hsl(var(--fg2))", fontSize: "0.95rem" }}>
+                      Nenhuma mensagem enviada encontrada.
+                    </p>
+                  </div>
+                );
+              }
+
+              return (
+                <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                  {filteredLogs.map(log => {
+                    const date = new Date(log.createdAt);
+                    const formattedDate = date.toLocaleDateString("pt-MZ", {
+                      day: "2-digit",
+                      month: "2-digit",
+                      year: "numeric"
+                    });
+                    const formattedTime = date.toLocaleTimeString("pt-MZ", {
+                      hour: "2-digit",
+                      minute: "2-digit"
+                    });
+
+                    return (
+                      <div
+                        key={log.id}
+                        style={{
+                          background: "hsl(var(--card))",
+                          border: "1px solid hsl(var(--border))",
+                          borderRadius: "16px",
+                          padding: "1.25rem",
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "0.75rem",
+                          boxShadow: "0 4px 12px hsl(var(--fg) / 0.01)"
+                        }}
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "0.5rem" }}>
+                          <div>
+                            <h4 style={{ fontWeight: 600, fontSize: "1rem", color: "hsl(var(--fg))", margin: 0 }}>
+                              {log.guest?.name || "Convidado Desconhecido"}
+                            </h4>
+                            <span style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", display: "block", marginTop: "0.15rem" }}>
+                              Destinatário: {log.recipient}
+                            </span>
+                          </div>
+                          <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                            {log.channel === "WHATSAPP" ? (
+                              <span style={{
+                                fontSize: "0.72rem",
+                                fontWeight: 700,
+                                background: "rgba(37, 211, 102, 0.1)",
+                                color: "#25D366",
+                                padding: "0.25rem 0.6rem",
+                                borderRadius: "999px",
+                                textTransform: "uppercase",
+                                border: "1px solid rgba(37, 211, 102, 0.2)"
+                              }}>
+                                WhatsApp
+                              </span>
+                            ) : (
+                              <span style={{
+                                fontSize: "0.72rem",
+                                fontWeight: 700,
+                                background: "linear-gradient(135deg, hsl(var(--p)), hsl(var(--p2, var(--s))))",
+                                color: "white",
+                                padding: "0.25rem 0.6rem",
+                                borderRadius: "999px",
+                                textTransform: "uppercase"
+                              }}>
+                                SMS
+                              </span>
+                            )}
+
+                            {log.status === "SENT" ? (
+                              <span style={{
+                                fontSize: "0.72rem",
+                                fontWeight: 700,
+                                background: "hsl(145 60% 50% / 0.1)",
+                                color: "hsl(145 60% 50%)",
+                                padding: "0.25rem 0.6rem",
+                                borderRadius: "999px",
+                                textTransform: "uppercase",
+                                border: "1px solid hsl(145 60% 50% / 0.2)"
+                              }}>
+                                Enviado
+                              </span>
+                            ) : (
+                              <span style={{
+                                fontSize: "0.72rem",
+                                fontWeight: 700,
+                                background: "hsl(350 70% 50% / 0.1)",
+                                color: "hsl(350 70% 50%)",
+                                padding: "0.25rem 0.6rem",
+                                borderRadius: "999px",
+                                textTransform: "uppercase",
+                                border: "1px solid hsl(350 70% 50% / 0.2)"
+                              }}>
+                                Falhou
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <p style={{
+                          margin: 0,
+                          fontSize: "0.9rem",
+                          color: "hsl(var(--fg))",
+                          background: "hsl(var(--fg) / 0.02)",
+                          padding: "0.75rem 1rem",
+                          borderRadius: "10px",
+                          border: "1px solid hsl(var(--border)/0.5)",
+                          whiteSpace: "pre-wrap"
+                        }}>
+                          {log.message}
+                        </p>
+
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.78rem", color: "hsl(var(--fg2)/0.6)" }}>
+                          <span>
+                            {formattedDate} às {formattedTime}
+                          </span>
+                          {log.messageId && (
+                            <span>
+                              ID: {log.messageId}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </div>
         )}
 

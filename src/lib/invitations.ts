@@ -134,6 +134,22 @@ export interface Guest {
   openedCount?: number;
 }
 
+export interface SentMessage {
+  id: string;
+  guestId: string;
+  guest?: {
+    name: string;
+    phone: string | null;
+  };
+  invitationId: string;
+  channel: 'SMS' | 'WHATSAPP';
+  recipient: string;
+  message: string;
+  status: 'SENT' | 'FAILED';
+  messageId?: string;
+  createdAt: string;
+}
+
 export interface Table {
   id: string;
   invitationId: string;
@@ -533,5 +549,30 @@ export function getInvitationLevel(score: number): InvitationLevel {
     color: "hsl(var(--p))",
     bgColor: "hsl(var(--p)/0.08)"
   };
+}
+
+// ── Outbound logs ─────────────────────────────────────────────────────────────
+
+export async function getSentMessages(invitationId: string): Promise<SentMessage[]> {
+  try {
+    const res = await fetch(`/api/invitations/${invitationId}/sent-messages`);
+    if (!res.ok) return [];
+    return await res.json();
+  } catch {
+    return [];
+  }
+}
+
+export async function logWhatsAppShare(guestId: string, message: string): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/guests/${guestId}/notify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ channel: "WHATSAPP", message })
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
