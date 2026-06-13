@@ -4,10 +4,11 @@ import { sanitizeString } from "@/lib/sanitize";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { notifyAdmins } from "@/lib/email";
 import { validateMozambicanPhone } from "@/lib/sms";
-import { sendOtp } from "@/lib/otp";
 import { logError } from "@/lib/logger";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { r2, R2_BUCKET } from "@/lib/r2";
+import bcrypt from "bcryptjs";
+import { login } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
@@ -23,10 +24,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { phone, name } = await req.json();
+    const { phone, name, password } = await req.json();
 
     if (!phone) {
       return NextResponse.json({ error: "Número de telemóvel é obrigatório." }, { status: 400 });
+    }
+
+    if (!password || password.trim().length < 6) {
+      return NextResponse.json({ error: "A palavra-passe deve ter pelo menos 6 caracteres." }, { status: 400 });
     }
 
     const phoneValidation = validateMozambicanPhone(phone);
@@ -41,12 +46,14 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanName = name ? sanitizeString(name) : undefined;
+    const hashedPassword = await bcrypt.hash(password.trim(), 10);
 
-    // Create user without a password — fully passwordless
+    // Create user with hashed password
     const user = await prisma.user.create({
       data: {
         phone: cleanPhone,
         name: cleanName,
+        password: hashedPassword,
       },
     });
 
@@ -87,18 +94,12 @@ export async function POST(req: NextRequest) {
       `
     ).catch(e => logError("Signup admin notification", e));
 
-    // Send OTP — session is created only after OTP verification
-    const otpResult = await sendOtp(cleanPhone);
-    if (!otpResult.success) {
-      // Roll back the user creation so the phone is freed for retry
-      await prisma.user.delete({ where: { phone: cleanPhone } }).catch(e => logError("Signup user rollback", e));
-      return NextResponse.json(
-        { error: "Falha ao enviar o SMS de verificação. Por favor, tente novamente." },
-        { status: 500 }
-      );
-    }
+    // Establish session cookie directly for the user
+    await login({ id: user.id, phone: user.phone, name: user.name, role: user.role });
 
-    return NextResponse.json({ pendingVerification: true });
+    return NextResponse.json({
+      user: { id: user.id, phone: user.phone, name: user.name, role: user.role }
+    });
   } catch (error) {
     logError("Signup route", error);
     return NextResponse.json({ error: "Erro ao criar conta." }, { status: 500 });

@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { validateMozambicanPhone } from "@/lib/sms";
-import { sendOtp } from "@/lib/otp";
 import { logError } from "@/lib/logger";
+import bcrypt from "bcryptjs";
+import { login } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
@@ -19,10 +20,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { phone } = await req.json();
+    const { phone, password } = await req.json();
 
     if (!phone) {
       return NextResponse.json({ error: "Número de telemóvel é obrigatório." }, { status: 400 });
+    }
+
+    if (!password) {
+      return NextResponse.json({ error: "A palavra-passe é obrigatória." }, { status: 400 });
     }
 
     const phoneValidation = validateMozambicanPhone(phone);
@@ -43,16 +48,31 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Send OTP via our convenience helper (handles cooldown, hash, DB, dispatch)
-    const otpResult = await sendOtp(cleanPhone);
-    if (!otpResult.success) {
+    // Check if the user has a password set (legacy passwordless users)
+    if (!user.password) {
       return NextResponse.json(
-        { error: otpResult.error, waitSeconds: (otpResult as any).waitSeconds },
-        { status: 429 }
+        {
+          error: "Esta conta ainda não tem uma palavra-passe definida. Por favor, utilize o link 'Esqueceu-se da palavra-passe?' abaixo para definir a sua senha de acesso.",
+        },
+        { status: 400 }
       );
     }
 
-    return NextResponse.json({ pendingVerification: true });
+    // Verify password
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+      return NextResponse.json(
+        { error: "Palavra-passe incorreta." },
+        { status: 400 }
+      );
+    }
+
+    // Log the user in and establish cookie session
+    await login({ id: user.id, phone: user.phone, name: user.name, role: user.role });
+
+    return NextResponse.json({
+      user: { id: user.id, phone: user.phone, name: user.name, role: user.role }
+    });
   } catch (error) {
     logError("Login route", error);
     return NextResponse.json({ error: "Erro ao iniciar sessão." }, { status: 500 });

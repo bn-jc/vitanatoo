@@ -17,36 +17,36 @@ export async function getCurrentUser(): Promise<User | null> {
 }
 
 /**
- * Step 1 of login: sends an OTP to the given phone number.
- * Returns { pendingVerification: true } on success.
- * Returns { notFound: true } if the phone is not registered — so the UI
- * can offer to create an account instead.
+ * Logs in a user with their phone number and password.
+ * Returns the user object on success.
  */
 export async function authenticate(
-  phone: string
-): Promise<{ pendingVerification?: boolean; notFound?: boolean; waitSeconds?: number; error?: string }> {
+  phone: string,
+  password?: string
+): Promise<{ user?: User; notFound?: boolean; error?: string }> {
   try {
     const res = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone }),
+      body: JSON.stringify({ phone, password }),
     });
     const data = await res.json();
-    if (!res.ok) return { error: data.error, notFound: data.notFound, waitSeconds: data.waitSeconds };
-    return { pendingVerification: true };
+    if (!res.ok) return { error: data.error, notFound: data.notFound };
+    return { user: data.user };
   } catch {
     return { error: "Erro de conexão" };
   }
 }
 
 /**
- * Step 1 of signup: creates a new user and sends an OTP.
- * Returns { pendingVerification: true } on success.
+ * Creates a new user with their name, phone, and password.
+ * Returns the user object on success.
  */
 export async function signup(user: {
   phone: string;
   name?: string;
-}): Promise<{ pendingVerification?: boolean; error?: string }> {
+  password?: string;
+}): Promise<{ user?: User; error?: string }> {
   try {
     const res = await fetch("/api/auth/signup", {
       method: "POST",
@@ -55,15 +55,68 @@ export async function signup(user: {
     });
     const data = await res.json();
     if (!res.ok) return { error: data.error };
-    return { pendingVerification: true };
+    return { user: data.user };
   } catch {
     return { error: "Erro de conexão" };
   }
 }
 
 /**
- * Step 2 of both flows: verifies the OTP code.
- * On success, the server sets the session cookie and returns the user.
+ * Sends a password reset OTP code to the given phone number.
+ */
+export async function sendResetOtp(
+  phone: string
+): Promise<{ success?: boolean; waitSeconds?: number; error?: string }> {
+  try {
+    const res = await fetch("/api/auth/reset-password/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone }),
+    });
+    const data = await res.json();
+    if (!res.ok) return { error: data.error, waitSeconds: data.waitSeconds };
+    return { success: true };
+  } catch {
+    return { error: "Erro de conexão" };
+  }
+}
+
+/**
+ * Verifies the password reset OTP code and sets the new password.
+ * On success, logs the user in and returns the user object.
+ */
+export async function resetPassword(
+  phone: string,
+  code: string,
+  newPassword?: string
+): Promise<{
+  user?: User;
+  error?: string;
+  attemptsRemaining?: number;
+  lockedMinutes?: number;
+}> {
+  try {
+    const res = await fetch("/api/auth/reset-password/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone, code, newPassword }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      return {
+        error: data.error,
+        attemptsRemaining: data.attemptsRemaining,
+        lockedMinutes: data.lockedMinutes,
+      };
+    }
+    return { user: data.user };
+  } catch {
+    return { error: "Erro de conexão" };
+  }
+}
+
+/**
+ * Legacy: verifies general OTP codes.
  */
 export async function verifyOtp(
   phone: string,
