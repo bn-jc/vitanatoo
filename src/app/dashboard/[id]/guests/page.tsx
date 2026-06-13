@@ -3446,7 +3446,27 @@ export default function GuestManagement() {
                             gap: "0.5rem"
                           }}>
                             <Phone size={16} />
-                            <span>Adicione um telemóvel na aba "Detalhes" para poder enviar mensagens directas.</span>
+                            <span>
+                              Adicione um telemóvel na aba{" "}
+                              <button
+                                type="button"
+                                onClick={() => setGuestModalTab('details')}
+                                style={{
+                                  background: "none",
+                                  border: "none",
+                                  padding: 0,
+                                  color: "inherit",
+                                  textDecoration: "underline",
+                                  cursor: "pointer",
+                                  fontWeight: 600,
+                                  fontFamily: "inherit",
+                                  fontSize: "inherit"
+                                }}
+                              >
+                                "Detalhes"
+                              </button>{" "}
+                              para poder enviar mensagens directas.
+                            </span>
                           </div>
                         ) : (
                           <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
