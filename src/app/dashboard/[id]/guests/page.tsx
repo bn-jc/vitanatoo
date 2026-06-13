@@ -225,6 +225,9 @@ export default function GuestManagement() {
   const [nudgeTemplate, setNudgeTemplate] = useState("Olá *{{nome}}*! Só para lembrar que o prazo para confirmar a presença no nosso casamento está a terminar. Confirma o RSVP no link: {{link}}");
   const [infoTemplate, setInfoTemplate] = useState("Olá *{{nome}}*! Obrigado por confirmares a tua presença no nosso casamento. Acede ao link para ver o mapa de mesas e outras novidades: {{link}}");
   const [showNudgeEditor, setShowNudgeEditor] = useState(false);
+  const [showTemplateDrawer, setShowTemplateDrawer] = useState(false);
+  const [sentOverlayGuestId, setSentOverlayGuestId] = useState<string | null>(null);
+  const [swipeHintShown, setSwipeHintShown] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [filterLoading, setFilterLoading] = useState(false);
 
@@ -321,6 +324,9 @@ export default function GuestManagement() {
           console.error("Error parsing shared guest list", e);
         }
       }
+
+      const hintShown = localStorage.getItem("vitanatoo_swipe_hint_shown");
+      if (hintShown) setSwipeHintShown(true);
     }
   }, [id]);
 
@@ -402,8 +408,15 @@ export default function GuestManagement() {
     window.open(waUrl, "_blank");
     markAsShared(g.id);
     setConfettiGuestId(g.id);
-    setTimeout(() => setConfettiGuestId(null), 900);
+    setSentOverlayGuestId(g.id);
+    setTimeout(() => { setConfettiGuestId(null); setSentOverlayGuestId(null); }, 1800);
     startAutoAdvance();
+
+    // Mark swipe hint as shown
+    if (!swipeHintShown && typeof window !== "undefined") {
+      setSwipeHintShown(true);
+      localStorage.setItem("vitanatoo_swipe_hint_shown", "1");
+    }
 
     logWhatsAppShare(g.id, message)
       .then(() => {
@@ -2161,94 +2174,79 @@ export default function GuestManagement() {
         {/* BROADCAST TAB */}
         {activeTab === "broadcast" && (
           <div className="anim-up" style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
-            {/* Category Cards summary */}
+            {/* Category Filter — Horizontal scrollable pill row */}
             {(() => {
               const notSentCount = guests.filter(g => g.status === "PENDING" && !sharedGuestIds.includes(g.id)).length;
               const nudgeCount = guests.filter(g => g.status === "PENDING" && sharedGuestIds.includes(g.id)).length;
               const confirmedCount = guests.filter(g => g.status === "CONFIRMED").length;
               const allCount = guests.length;
-
               const totalPending = guests.filter(g => g.status === "PENDING").length;
               const sentPendingCount = totalPending - notSentCount;
-              const sentAllCount = sharedGuestIds.filter(id => guests.some(g => g.id === id)).length;
+              const sentAllCount = sharedGuestIds.filter(sid => guests.some(g => g.id === sid)).length;
 
               const cats = [
-                {
-                  id: "NOT_SENT", title: "Não Enviados 📩",
-                  desc: "Convites iniciais para quem ainda não recebeu o link",
-                  count: notSentCount, color: "hsl(var(--p))",
-                  progress: totalPending > 0 ? Math.round((sentPendingCount / totalPending) * 100) : (allCount > 0 ? 100 : 0),
-                  progressLabel: `${sentPendingCount} de ${totalPending} pendentes contactados`
-                },
-                {
-                  id: "NUDGE", title: "Lembretes ⏰",
-                  desc: "Cobrar respostas de quem já recebeu o convite mas não confirmou",
-                  count: nudgeCount, color: "hsl(45 90% 55%)",
-                  progress: totalPending > 0 ? Math.round((nudgeCount / totalPending) * 100) : 0,
-                  progressLabel: `${nudgeCount} de ${totalPending} pendentes aguardam resposta`
-                },
-                {
-                  id: "CONFIRMED", title: "Confirmados 🎉",
-                  desc: "Agradecimentos ou informações para confirmados",
-                  count: confirmedCount, color: "hsl(145 60% 50%)",
-                  progress: allCount > 0 ? Math.round((confirmedCount / allCount) * 100) : 0,
-                  progressLabel: `${confirmedCount} de ${allCount} total confirmados`
-                },
-                {
-                  id: "ALL", title: "Todos 📋",
-                  desc: "Ver e enviar para qualquer convidado na lista",
-                  count: allCount, color: "hsl(200 85% 50%)",
-                  progress: allCount > 0 ? Math.round((sentAllCount / allCount) * 100) : 0,
-                  progressLabel: `${sentAllCount} de ${allCount} já contactados`
-                },
+                { id: "NOT_SENT", label: "Não Enviados", icon: "📩", count: notSentCount, color: "hsl(var(--p))", colorRaw: "hsl(346 87% 62%)" },
+                { id: "NUDGE",    label: "Lembretes",   icon: "⏰", count: nudgeCount,    color: "hsl(45 90% 50%)",  colorRaw: "hsl(45 90% 50%)" },
+                { id: "CONFIRMED",label: "Confirmados", icon: "🎉", count: confirmedCount,color: "hsl(145 60% 50%)",colorRaw: "hsl(145 60% 50%)" },
+                { id: "ALL",      label: "Todos",       icon: "📋", count: allCount,       color: "hsl(200 85% 50%)",colorRaw: "hsl(200 85% 50%)" },
               ];
 
+              const progressMap: Record<string, { pct: number; label: string }> = {
+                NOT_SENT:  { pct: totalPending > 0 ? Math.round((sentPendingCount / totalPending) * 100) : (allCount > 0 ? 100 : 0), label: `${sentPendingCount}/${totalPending} contactados` },
+                NUDGE:     { pct: totalPending > 0 ? Math.round((nudgeCount / totalPending) * 100) : 0,                              label: `${nudgeCount}/${totalPending} aguardam` },
+                CONFIRMED: { pct: allCount > 0 ? Math.round((confirmedCount / allCount) * 100) : 0,                                  label: `${confirmedCount}/${allCount} confirmados` },
+                ALL:       { pct: allCount > 0 ? Math.round((sentAllCount / allCount) * 100) : 0,                                    label: `${sentAllCount}/${allCount} contactados` },
+              };
+
               return (
-                <div className="broadcast-cats-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "1rem" }}>
+                <div style={{ display: "flex", gap: "0.65rem", overflowX: "auto", paddingBottom: "0.25rem" }} className="no-scrollbar">
                   {cats.map(cat => {
                     const isActive = broadcastFilter === cat.id;
+                    const prog = progressMap[cat.id];
                     const isDone = cat.count === 0 && allCount > 0;
                     return (
-                      <div
+                      <button
                         key={cat.id}
+                        type="button"
                         onClick={() => handleBroadcastFilterChange(cat.id as any)}
-                        className="broadcast-cat-card"
                         style={{
-                          padding: "1.25rem 1.5rem 1rem",
-                          background: "hsl(var(--card))",
-                          border: `2px solid ${isActive ? cat.color : isDone ? cat.color + "55" : "hsl(var(--border))"}`,
-                          borderRadius: "1.25rem",
+                          flexShrink: 0,
+                          display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "0.35rem",
+                          padding: "0.85rem 1.1rem",
+                          minWidth: 148,
+                          background: isActive ? cat.color : "hsl(var(--card))",
+                          border: `1.5px solid ${isActive ? "transparent" : "hsl(var(--border))"}`,
+                          borderRadius: "1.1rem",
                           cursor: "pointer",
-                          transition: "all 0.25s ease",
-                          boxShadow: isActive ? `0 8px 24px ${cat.color}18` : "none",
-                          position: "relative",
-                          overflow: "hidden"
+                          transition: "all 0.22s cubic-bezier(0.4,0,0.2,1)",
+                          boxShadow: isActive ? `0 8px 24px ${cat.colorRaw}30` : "none",
+                          color: isActive ? "white" : "hsl(var(--fg))",
+                          textAlign: "left",
                         }}
                       >
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.35rem" }}>
-                          <h4 style={{ fontWeight: 700, fontSize: "0.9rem", color: "hsl(var(--fg))", lineHeight: 1.2, margin: 0 }}>{cat.title}</h4>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
+                          <span style={{ fontSize: "0.82rem", fontWeight: 700 }}>
+                            {cat.icon} {cat.label}
+                          </span>
                           <span style={{
-                            fontSize: "1.6rem", fontWeight: 900, lineHeight: 1,
-                            color: isActive ? cat.color : isDone ? cat.color : "hsl(var(--fg2)/0.3)",
-                            transition: "color 0.25s"
-                          }}>{isDone ? "✅" : cat.count}</span>
-                        </div>
-                        <p style={{ color: "hsl(var(--fg2))", fontSize: "0.72rem", lineHeight: 1.4, margin: "0 0 0.75rem 0" }}>{cat.desc}</p>
-                        <div>
-                          <div style={{ height: 4, background: "hsl(var(--border)/0.6)", borderRadius: 999, overflow: "hidden" }}>
-                            <div style={{
-                              height: "100%",
-                              width: `${cat.progress}%`,
-                              background: cat.progress >= 100 ? cat.color : `linear-gradient(90deg, ${cat.color}70, ${cat.color})`,
-                              borderRadius: 999,
-                              transition: "width 0.6s ease"
-                            }} />
-                          </div>
-                          <span style={{ fontSize: "0.6rem", color: "hsl(var(--fg2)/0.65)", display: "block", marginTop: "0.3rem", lineHeight: 1.3 }}>
-                            {cat.progressLabel}
+                            fontSize: "1.2rem", fontWeight: 900, lineHeight: 1,
+                            opacity: isActive ? 1 : isDone ? 0.5 : 1,
+                          }}>
+                            {isDone ? "✅" : cat.count}
                           </span>
                         </div>
-                      </div>
+                        {/* Mini progress bar */}
+                        <div style={{ width: "100%", height: 3, background: isActive ? "rgba(255,255,255,0.3)" : "hsl(var(--border))", borderRadius: 999, overflow: "hidden" }}>
+                          <div style={{
+                            height: "100%", width: `${prog.pct}%`,
+                            background: isActive ? "white" : cat.color,
+                            borderRadius: 999, transition: "width 0.5s ease"
+                          }} />
+                        </div>
+                        <span style={{ fontSize: "0.6rem", opacity: isActive ? 0.85 : 0.55, fontWeight: 500 }}>
+                          {prog.label}
+                        </span>
+                      </button>
                     );
                   })}
                 </div>
@@ -2297,8 +2295,206 @@ export default function GuestManagement() {
               </button>
             </div>
 
-            {/* Template Editor Customization */}
-            <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.5rem" }}>
+            {/* Template Editor — Trigger Button */}
+            <div style={{ display: "flex", justifyContent: "flex-end" }}>
+              <button
+                type="button"
+                onClick={() => setShowTemplateDrawer(true)}
+                style={{
+                  display: "inline-flex", alignItems: "center", gap: "0.5rem",
+                  padding: "0.65rem 1.25rem",
+                  background: "hsl(var(--card))",
+                  border: "1px solid hsl(var(--border))",
+                  borderRadius: "999px",
+                  fontSize: "0.85rem", fontWeight: 700,
+                  color: "hsl(var(--p))",
+                  cursor: "pointer",
+                  transition: "all 0.2s",
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.04)",
+                }}
+              >
+                <MessageSquare size={15} /> Editar Modelo de Mensagem
+              </button>
+            </div>
+
+            {/* Template Drawer Overlay */}
+            {showTemplateDrawer && (
+              <div
+                style={{
+                  position: "fixed", inset: 0, zIndex: 300,
+                  background: "rgba(0,0,0,0.55)",
+                  backdropFilter: "blur(6px)",
+                  WebkitBackdropFilter: "blur(6px)",
+                  display: "flex", alignItems: "flex-end", justifyContent: "center",
+                }}
+                onClick={e => { if (e.target === e.currentTarget) setShowTemplateDrawer(false); }}
+              >
+                <div
+                  style={{
+                    width: "100%", maxWidth: 720,
+                    background: "hsl(var(--card))",
+                    border: "1px solid hsl(var(--border))",
+                    borderRadius: "2rem 2rem 0 0",
+                    padding: "2rem",
+                    maxHeight: "90vh",
+                    overflowY: "auto",
+                    display: "flex", flexDirection: "column", gap: "1.5rem",
+                    boxShadow: "0 -20px 60px rgba(0,0,0,0.3)",
+                    animation: "drawerSlideUp 0.3s cubic-bezier(0.4,0,0.2,1) both",
+                  }}
+                >
+                  {/* Drawer Handle */}
+                  <div style={{ width: 40, height: 4, background: "hsl(var(--border))", borderRadius: 999, alignSelf: "center", marginTop: "-0.5rem" }} />
+
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                      <MessageSquare size={18} style={{ color: "hsl(var(--p))" }} />
+                      <h4 style={{ margin: 0, fontWeight: 700, fontSize: "1rem" }}>Modelo de Mensagem Ativo</h4>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowTemplateDrawer(false)}
+                      style={{
+                        background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))",
+                        borderRadius: "50%", width: "2.25rem", height: "2.25rem",
+                        cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+                        color: "hsl(var(--fg2))",
+                      }}
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  {/* AI Recommender */}
+                  {(() => {
+                    const activeRecs = RECOMMENDATIONS_BY_TYPE[broadcastFilter] || RECOMMENDATIONS_BY_TYPE.NOT_SENT;
+                    const catObj = activeRecs.find(c => c.id === wizardCategory) || activeRecs[0];
+                    const currentTemplate = catObj.templates[wizardTemplateIndex] || catObj.templates[0];
+                    const previewGuestName = currentGuest?.name || "Maria Silva";
+                    const previewGuestPath = currentGuest
+                      ? generateSlugPath(inv?.brideName || "", inv?.groomName || "", currentGuest.name, currentGuest.id)
+                      : null;
+                    const previewGuestLink = previewGuestPath
+                      ? `${typeof window !== "undefined" ? window.location.origin : "vitanatoo.rsvp"}${previewGuestPath}`
+                      : "vitanatoo.rsvp/convite/exemplo";
+                    const previewText = currentTemplate
+                      .replace(/\{\{nome\}\}/g, previewGuestName)
+                      .replace(/\{\{link\}\}/g, previewGuestLink);
+
+                    return (
+                      <div style={{
+                        background: "hsl(var(--bg2))",
+                        border: "1px solid hsl(var(--border))",
+                        borderRadius: "1.25rem",
+                        padding: "1.25rem",
+                      }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem", flexWrap: "wrap", gap: "0.5rem" }}>
+                          <span style={{ fontSize: "0.85rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.4rem", color: "hsl(var(--p))" }}>
+                            <span>🪄</span> Assistente Inteligente
+                          </span>
+                          <span style={{ background: "linear-gradient(135deg, hsl(145 60% 50% / 0.15) 0%, hsl(145 60% 50% / 0.05) 100%)", color: "hsl(145 60% 50%)", fontSize: "0.68rem", fontWeight: 700, padding: "0.15rem 0.5rem", borderRadius: "2rem", border: "1px solid hsl(145 60% 50% / 0.2)" }}>
+                            Recomendado
+                          </span>
+                        </div>
+                        {/* Tone Pills */}
+                        <div style={{ display: "flex", gap: "0.5rem", overflowX: "auto", paddingBottom: "0.5rem", marginBottom: "1rem" }} className="no-scrollbar">
+                          {activeRecs.map(cat => {
+                            const isSel = catObj.id === cat.id;
+                            return (
+                              <button key={cat.id} type="button" onClick={() => { setWizardCategory(cat.id); setWizardTemplateIndex(0); }}
+                                style={{ background: isSel ? "hsl(var(--fg))" : "hsl(var(--card))", color: isSel ? "hsl(var(--bg))" : "hsl(var(--fg))", border: "1px solid " + (isSel ? "hsl(var(--fg))" : "hsl(var(--border))"), borderRadius: "2rem", padding: "0.4rem 0.8rem", fontSize: "0.75rem", fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: "0.3rem", whiteSpace: "nowrap", transition: "all 0.2s" }}>
+                                <span>{cat.icon}</span><span>{cat.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {/* WA Bubble preview */}
+                        <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1rem", padding: "1rem", marginBottom: "0.75rem" }}>
+                          <div style={{ fontSize: "0.65rem", fontWeight: 700, color: "hsl(var(--fg2))", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "0.5rem" }}>Pré-visualização WhatsApp</div>
+                          <div style={{ background: "hsl(var(--border)/0.2)", alignSelf: "flex-start", maxWidth: "90%", padding: "0.75rem 1rem", borderRadius: "0.75rem 0.75rem 0.75rem 0", fontSize: "0.8rem", lineHeight: 1.4, color: "hsl(var(--fg))", border: "1px solid hsl(var(--border)/0.5)" }}>
+                            {previewText.split("\n").map((line, idx) => {
+                              const parts = line.split(/\*(.*?)\*/g);
+                              return <div key={idx}>{parts.map((part, pIdx) => pIdx % 2 === 1 ? <strong key={pIdx}>{part}</strong> : part)}</div>;
+                            })}
+                          </div>
+                        </div>
+                        {/* Controls */}
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
+                          <div style={{ display: "flex", gap: "0.3rem" }}>
+                            {catObj.templates.map((_, idx) => (
+                              <button key={idx} type="button" onClick={() => setWizardTemplateIndex(idx)}
+                                style={{ border: "none", background: wizardTemplateIndex === idx ? "hsl(var(--p))" : "hsl(var(--border))", width: "2rem", height: "0.4rem", borderRadius: "1rem", cursor: "pointer", padding: 0, transition: "all 0.2s" }} />
+                            ))}
+                          </div>
+                          <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+                            {catObj.templates.length > 1 && (
+                              <button type="button" onClick={() => setWizardTemplateIndex(prev => (prev + 1) % catObj.templates.length)}
+                                style={{ background: "transparent", border: "none", color: "hsl(var(--fg))", fontSize: "0.72rem", fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                                🔄 Outra
+                              </button>
+                            )}
+                            <button type="button"
+                              onClick={() => {
+                                if (broadcastFilter === "NOT_SENT" || broadcastFilter === "ALL") handleSaveTemplate(currentTemplate);
+                                else if (broadcastFilter === "NUDGE") handleSaveNudgeTemplate(currentTemplate);
+                                else handleSaveInfoTemplate(currentTemplate);
+                                success("Modelo aplicado!");
+                              }}
+                              style={{ background: "#25D366", color: "#fff", border: "none", borderRadius: "0.5rem", padding: "0.4rem 0.8rem", fontSize: "0.72rem", fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: "0.3rem", boxShadow: "0 2px 8px rgba(37,211,102,0.2)", transition: "all 0.2s" }}>
+                              🪄 Usar Este
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Manual editor */}
+                  <div className="field" style={{ margin: 0 }}>
+                    <label className="label">
+                      {broadcastFilter === "NOT_SENT" ? "Texto do Convite Inicial" :
+                       broadcastFilter === "NUDGE" ? "Texto do Lembrete de Presença" :
+                       broadcastFilter === "CONFIRMED" ? "Texto da Mensagem de Informação" :
+                       "Texto do Convite Inicial"}
+                    </label>
+                    <textarea
+                      className="input"
+                      rows={4}
+                      style={{ borderRadius: "1rem", width: "100%", fontFamily: "var(--font)", resize: "vertical", boxSizing: "border-box" }}
+                      value={broadcastFilter === "NOT_SENT" ? waTemplate : broadcastFilter === "NUDGE" ? nudgeTemplate : broadcastFilter === "CONFIRMED" ? infoTemplate : waTemplate}
+                      onChange={e => {
+                        const val = e.target.value;
+                        if (broadcastFilter === "NOT_SENT" || broadcastFilter === "ALL") handleSaveTemplate(val);
+                        else if (broadcastFilter === "NUDGE") handleSaveNudgeTemplate(val);
+                        else handleSaveInfoTemplate(val);
+                      }}
+                    />
+                  </div>
+                  <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
+                    <span style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", fontWeight: 500 }}>Inserir:</span>
+                    {[{ label: "+ Nome", suffix: " {{nome}}" }, { label: "+ Link", suffix: " {{link}}" }].map(({ label, suffix }) => (
+                      <button key={suffix} type="button" className="btn btn-ghost" style={{ padding: "0.4rem 0.8rem", fontSize: "0.75rem", borderRadius: "999px" }}
+                        onClick={() => {
+                          const val = (broadcastFilter === "NOT_SENT" || broadcastFilter === "ALL") ? waTemplate : broadcastFilter === "NUDGE" ? nudgeTemplate : infoTemplate;
+                          if (broadcastFilter === "NOT_SENT" || broadcastFilter === "ALL") handleSaveTemplate(val + suffix);
+                          else if (broadcastFilter === "NUDGE") handleSaveNudgeTemplate(val + suffix);
+                          else handleSaveInfoTemplate(val + suffix);
+                        }}>{label}</button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowTemplateDrawer(false)}
+                    className="btn btn-primary"
+                    style={{ color: "white", width: "100%", marginTop: "0.5rem" }}
+                  >
+                    ✓ Confirmar e Fechar
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Old template section placeholder removed — drawer handles it */}
               <div className="broadcast-editor-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }} onClick={() => setShowNudgeEditor(!showNudgeEditor)}>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                   <MessageSquare size={18} style={{ color: "hsl(var(--p))" }} />
@@ -2622,26 +2818,32 @@ export default function GuestManagement() {
               <div className="glass" style={{ padding: "3rem 2rem", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: "1rem" }}>
                 {broadcastSearchTerm ? (
                   <>
-                    <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "50%", background: "hsl(var(--fg2)/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(var(--fg2))" }}>
+                    <div style={{ width: "4rem", height: "4rem", borderRadius: "50%", background: "hsl(var(--fg2)/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(var(--fg2))" }}>
                       <Search size={28} />
                     </div>
                     <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.5rem", fontWeight: 700 }}>Sem resultados</h3>
                     <p style={{ color: "hsl(var(--fg2))", maxWidth: "420px", fontSize: "0.88rem", lineHeight: 1.6, margin: "0 auto" }}>
-                      Nenhum convidado encontrado na fila com "{broadcastSearchTerm}". Tente ajustar a sua pesquisa.
+                      Nenhum convidado encontrado na fila com "{broadcastSearchTerm}".
                     </p>
                   </>
                 ) : (
                   <>
-                    <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "50%", background: "hsl(145 60% 50%/0.15)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(145 60% 50%)" }}>
-                      <Check size={28} />
-                    </div>
-                    <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.5rem", fontWeight: 700 }}>Fila Concluída! 🎉</h3>
-                    <p style={{ color: "hsl(var(--fg2))", maxWidth: "420px", fontSize: "0.88rem", lineHeight: 1.6, margin: "0 auto" }}>
+                    <div style={{ fontSize: "3.5rem", lineHeight: 1 }}>🎊</div>
+                    <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.6rem", fontWeight: 700 }}>Fila Concluída! 🎉</h3>
+                    <p style={{ color: "hsl(var(--fg2))", maxWidth: "420px", fontSize: "0.9rem", lineHeight: 1.65, margin: "0 auto" }}>
                       {broadcastFilter === "NOT_SENT" && "Todos os convidados pendentes receberam o convite inicial. Excelente trabalho!"}
-                      {broadcastFilter === "NUDGE" && "Todos os convidados notificados foram cobrados. Aguarde agora pelas confirmações de presença!"}
-                      {broadcastFilter === "CONFIRMED" && "Não existem convidados confirmados registados ou já enviou mensagens para todos na fila."}
-                      {broadcastFilter === "ALL" && "Não existem convidados registados ou já enviou mensagens para todos na fila."}
+                      {broadcastFilter === "NUDGE" && "Todos os convidados foram cobrados. Aguarde pelas confirmações! 🕊️"}
+                      {broadcastFilter === "CONFIRMED" && "Sem convidados confirmados para contactar, ou já enviou para todos."}
+                      {broadcastFilter === "ALL" && "Sem convidados na lista, ou já contactou todos."}
                     </p>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("logs")}
+                      className="btn btn-ghost"
+                      style={{ marginTop: "0.5rem", fontSize: "0.85rem", padding: "0.65rem 1.5rem" }}
+                    >
+                      <Clock size={15} /> Ver Histórico de Envios
+                    </button>
                   </>
                 )}
               </div>
@@ -2675,36 +2877,77 @@ export default function GuestManagement() {
                   <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "1.5rem" }}>
                     <div 
                       className="glass queue-card" 
-                      style={{ padding: "2rem", display: "flex", flexDirection: "column", gap: "1.5rem", position: "relative" }}
+                      style={{ padding: "2rem", display: "flex", flexDirection: "column", gap: "1.5rem", position: "relative", overflow: "hidden" }}
                       onTouchStart={handleTouchStart}
                       onTouchEnd={handleTouchEnd}
                     >
+                      {/* Sent overlay */}
+                      {sentOverlayGuestId === current.id && (
+                        <div style={{
+                          position: "absolute", inset: 0, zIndex: 10,
+                          background: "rgba(37,211,102,0.92)",
+                          display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+                          gap: "0.75rem", borderRadius: "inherit",
+                          animation: "sentOverlayIn 0.25s ease both",
+                          backdropFilter: "blur(4px)",
+                        }}>
+                          <div style={{ fontSize: "3rem" }}>✅</div>
+                          <span style={{ color: "white", fontWeight: 800, fontSize: "1.2rem", letterSpacing: "0.01em" }}>Enviado!</span>
+                          <span style={{ color: "rgba(255,255,255,0.85)", fontSize: "0.85rem" }}>WhatsApp aberto para {current.name}</span>
+                        </div>
+                      )}
 
-                      
-                      {/* Progress header */}
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
-                        <span style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: "hsl(var(--p))" }}>
-                          Fila de Trabalho: {
-                            broadcastFilter === "NOT_SENT" ? "Novos Envios" : 
-                            broadcastFilter === "NUDGE" ? "Lembretes" : 
-                            broadcastFilter === "CONFIRMED" ? "Confirmados" : 
-                            "Todos os Convites"
-                          }
+                      {/* Header: label + dot-step progress */}
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem" }}>
+                        <span style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: "hsl(var(--p))" }}>
+                          {broadcastFilter === "NOT_SENT" ? "📩 Novos Envios" :
+                           broadcastFilter === "NUDGE" ? "⏰ Lembretes" :
+                           broadcastFilter === "CONFIRMED" ? "🎉 Confirmados" : "📋 Todos"}
                         </span>
-                        <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "hsl(var(--fg2))" }}>
-                          Convidado {queueIndex + 1} de {activeQueue.length}
-                        </span>
+                        {/* Dot-step indicator */}
+                        <div style={{ display: "flex", gap: "0.3rem", alignItems: "center" }}>
+                          {Array.from({ length: Math.min(activeQueue.length, 10) }).map((_, dotIdx) => {
+                            const step = activeQueue.length <= 10 ? dotIdx : Math.floor(dotIdx * activeQueue.length / 10);
+                            const isPast = activeQueue.length <= 10 ? dotIdx < queueIndex : step < queueIndex;
+                            const isCurrent = activeQueue.length <= 10 ? dotIdx === queueIndex : (dotIdx === 9 ? queueIndex >= step : step === queueIndex);
+                            return (
+                              <div key={dotIdx} style={{
+                                width: isCurrent ? 20 : 6, height: 6, borderRadius: 999,
+                                background: isCurrent ? "hsl(var(--p))" : isPast ? "hsl(var(--p)/0.4)" : "hsl(var(--border))",
+                                transition: "all 0.3s ease",
+                              }} />
+                            );
+                          })}
+                          <span style={{ fontSize: "0.68rem", color: "hsl(var(--fg2))", fontWeight: 600, marginLeft: "0.25rem" }}>
+                            {queueIndex + 1}/{activeQueue.length}
+                          </span>
+                        </div>
                       </div>
 
-                      {/* Progress bar */}
-                      <div style={{ height: 6, width: "100%", background: "hsl(var(--card2))", borderRadius: 3, overflow: "hidden" }}>
-                        <div style={{ height: "100%", width: `${((queueIndex + 1) / activeQueue.length) * 100}%`, background: "linear-gradient(90deg, hsl(var(--p)), hsl(var(--p2)))", transition: "width 0.3s ease" }} />
+                      {/* Thin progress bar */}
+                      <div style={{ height: 4, width: "100%", background: "hsl(var(--card2))", borderRadius: 999, overflow: "hidden", marginTop: "-0.75rem" }}>
+                        <div style={{ height: "100%", width: `${((queueIndex + 1) / activeQueue.length) * 100}%`, background: "linear-gradient(90deg, hsl(var(--p)), hsl(var(--p2)))", transition: "width 0.35s ease" }} />
                       </div>
 
-                      {/* Guest Details */}
+                      {/* Guest Details with Avatar */}
                       <div style={{ background: "hsl(var(--card2))", padding: "1.25rem", borderRadius: "1rem", border: "1px solid hsl(var(--border))" }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.5rem" }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", flexWrap: "wrap" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
+                            {/* Guest avatar */}
+                            {(() => {
+                              const initials = current.name.split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase();
+                              const hue = current.name.split("").reduce((h: number, c: string) => (h * 31 + c.charCodeAt(0)) % 360, 0);
+                              return (
+                                <div style={{
+                                  width: 44, height: 44, borderRadius: "50%",
+                                  background: `linear-gradient(135deg, hsl(${hue} 65% 55%), hsl(${(hue + 40) % 360} 70% 60%))`,
+                                  display: "flex", alignItems: "center", justifyContent: "center",
+                                  color: "white", fontWeight: 800, fontSize: "1rem",
+                                  flexShrink: 0,
+                                  boxShadow: `0 4px 14px hsl(${hue} 65% 55% / 0.35)`,
+                                }}>{initials}</div>
+                              );
+                            })()}
                             <h3 style={{ fontSize: "1.2rem", fontWeight: 700, margin: 0 }}>{current.name}</h3>
                             {/* RSVP Status Pill */}
                             {(() => {
@@ -2798,20 +3041,15 @@ export default function GuestManagement() {
                         </div>
                       </div>
 
-                      {/* SMS Mockup Preview */}
+                      {/* WhatsApp phone mockup */}
                       <div className="field">
-                        <label className="label">Antevisão da Mensagem (Formato WhatsApp)</label>
+                        <label className="label">Antevisão da Mensagem</label>
                         <div style={{
-                          background: "#0b141a",
-                          borderRadius: "1rem",
-                          padding: "1rem 1.25rem",
-                          border: "1px solid #202c33",
+                          background: "#111b21",
+                          borderRadius: "1.25rem",
+                          overflow: "hidden",
+                          border: "1px solid #2a3942",
                           fontFamily: "var(--font)",
-                          fontSize: "0.9rem",
-                          color: "#e9edef",
-                          position: "relative"
-                        }}>
-                          <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.5, wordBreak: "break-word", overflowWrap: "break-word" }}>
                             {finalMsg}
                           </div>
                         </div>

@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from "framer-motion";
 import { getMessages, addMessage, type Message, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import SectionTitle from "./SectionTitle";
@@ -28,6 +28,62 @@ function relativeTime(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString("pt-PT", { day: "numeric", month: "short" });
 }
 
+/** Derive a deterministic hue from a string */
+function nameToHue(name: string): number {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;
+  return h;
+}
+
+/** Avatar initials bubble */
+function Avatar({ name, size = 40, colors }: { name: string; size?: number; colors: InviteColors }) {
+  const initials = name
+    .split(" ")
+    .map(w => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+  const hue = nameToHue(name);
+  return (
+    <div
+      style={{
+        width: size, height: size, borderRadius: "50%",
+        background: `linear-gradient(135deg, hsl(${hue} 65% 55%), hsl(${(hue + 40) % 360} 70% 60%))`,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        color: "white", fontWeight: 800, fontSize: size * 0.38,
+        flexShrink: 0, letterSpacing: "0.05em",
+        boxShadow: `0 4px 14px hsl(${hue} 65% 55% / 0.35)`,
+        fontFamily: "system-ui, sans-serif",
+      }}
+    >
+      {initials || "?"}
+    </div>
+  );
+}
+
+/** Circular progress ring */
+function CircularProgress({ value, max, size = 36, primary }: { value: number; max: number; size?: number; primary: string }) {
+  const pct = Math.min(value / max, 1);
+  const radius = (size - 4) / 2;
+  const circ = 2 * Math.PI * radius;
+  const isNearLimit = value >= max * 0.85;
+  const strokeColor = isNearLimit ? (value >= max ? "#EF4444" : "#F59E0B") : primary;
+  return (
+    <svg width={size} height={size} style={{ transform: "rotate(-90deg)", flexShrink: 0 }}>
+      <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="rgba(0,0,0,0.08)" strokeWidth={3.5} />
+      <circle
+        cx={size / 2} cy={size / 2} r={radius} fill="none"
+        stroke={strokeColor} strokeWidth={3.5}
+        strokeLinecap="round"
+        strokeDasharray={circ}
+        strokeDashoffset={circ * (1 - pct)}
+        style={{ transition: "stroke-dashoffset 0.25s ease, stroke 0.2s" }}
+      />
+    </svg>
+  );
+}
+
+const WEDDING_EMOJIS = ["💍", "💖", "🥂", "🌸", "✨", "💐", "🎊", "🕊️", "🥰", "💑"];
 const MAX_CONTENT = 500;
 
 export default function Guestbook({ invitationId, colors, fonts, predefinedAuthor, title = "Felicitações", isPaid = true, guestId }: GuestbookProps) {
@@ -37,8 +93,12 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
   const [content, setContent] = useState("");
   const [sending, setSending] = useState(false);
   const [status, setStatus] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
+  const [authorFocused, setAuthorFocused] = useState(false);
+  const [contentFocused, setContentFocused] = useState(false);
+  const [submitSuccess, setSubmitSuccess] = useState(false);
   const newMsgRef = useRef<string | null>(null);
   const listTopRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (predefinedAuthor) setAuthor(predefinedAuthor);
@@ -52,6 +112,26 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
     load();
   }, [invitationId]);
 
+  // Auto-grow textarea
+  const autoGrow = useCallback(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = Math.min(el.scrollHeight, 200) + "px";
+  }, []);
+
+  useEffect(() => { autoGrow(); }, [content, autoGrow]);
+
+  const handleEmojiInsert = (emoji: string) => {
+    if (!isPaid) return;
+    const next = (content + emoji).slice(0, MAX_CONTENT);
+    setContent(next);
+    setTimeout(() => {
+      const el = textareaRef.current;
+      if (el) { el.focus(); el.setSelectionRange(next.length, next.length); }
+    }, 0);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isPaid) return;
@@ -61,17 +141,18 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
     try {
       const m = await addMessage({ invitationId, author, content, guestId });
       if (m) {
+        setSubmitSuccess(true);
+        setTimeout(() => setSubmitSuccess(false), 2200);
         if (m.approved) {
           setMsgs(prev => [m, ...prev]);
           newMsgRef.current = m.id;
-          // Auto-scroll to message list
           setTimeout(() => {
             listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-          }, 200);
-          setStatus({ message: "Mensagem publicada com sucesso no mural!", type: 'success' });
+          }, 400);
+          setStatus({ message: "Mensagem publicada com sucesso no mural! 💌", type: 'success' });
         } else {
           setStatus({
-            message: "Mensagem enviada! Aguarda aprovação dos noivos para ser exibida.",
+            message: "Mensagem enviada! Aguarda aprovação dos noivos para ser exibida. 🕊️",
             type: 'info'
           });
         }
@@ -86,11 +167,32 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
     setSending(false);
   };
 
-  const inputBase: React.CSSProperties = {
+  const floatingLabelStyle = (focused: boolean, hasValue: boolean): React.CSSProperties => ({
+    position: "absolute",
+    left: "1.1rem",
+    top: focused || hasValue ? "-0.5rem" : "50%",
+    transform: focused || hasValue ? "translateY(0) scale(0.78)" : "translateY(-50%) scale(1)",
+    transformOrigin: "left center",
+    color: focused ? c.primary : `${c.muted}99`,
+    fontFamily: `'${fonts.body}', sans-serif`,
+    fontSize: "0.95rem",
+    fontWeight: focused || hasValue ? 700 : 400,
+    pointerEvents: "none",
+    transition: "all 0.22s cubic-bezier(0.4,0,0.2,1)",
+    background: focused || hasValue ? c.card : "transparent",
+    padding: focused || hasValue ? "0 0.3rem" : "0",
+    borderRadius: 4,
+    zIndex: 1,
+    lineHeight: 1,
+    letterSpacing: focused || hasValue ? "0.06em" : 0,
+    textTransform: focused || hasValue ? "uppercase" : "none",
+  });
+
+  const inputStyle: React.CSSProperties = {
     width: "100%",
-    padding: "1rem",
+    padding: "1.1rem 1rem 0.9rem 1rem",
     borderRadius: "1rem",
-    border: `1px solid ${c.primary}20`,
+    border: `1.5px solid ${authorFocused || author ? c.primary + "80" : c.primary + "20"}`,
     background: "transparent",
     color: c.text,
     outline: "none",
@@ -98,6 +200,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
     fontSize: "0.95rem",
     transition: "border-color 0.2s, box-shadow 0.2s",
     boxSizing: "border-box",
+    boxShadow: authorFocused ? `0 0 0 3px ${c.primary}15` : "none",
   };
 
   return (
@@ -114,6 +217,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
           borderRadius: "2rem",
           border: `1px solid ${c.primary}15`,
           marginBottom: "3rem",
+          position: "relative",
         }}
       >
         {/* Inline status banner */}
@@ -125,10 +229,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
               animate={{ opacity: 1, y: 0, height: "auto" }}
               exit={{ opacity: 0, y: -8, height: 0 }}
               transition={{ duration: 0.3 }}
-              style={{
-                overflow: "hidden",
-                marginBottom: "1.25rem",
-              }}
+              style={{ overflow: "hidden", marginBottom: "1.25rem" }}
             >
               <div
                 style={{
@@ -140,6 +241,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
                   background: status.type === 'success' ? 'rgba(34, 197, 94, 0.1)' : status.type === 'error' ? 'rgba(239, 68, 68, 0.1)' : `${c.primary}10`,
                   border: `1px solid ${status.type === 'success' ? 'rgba(34, 197, 94, 0.3)' : status.type === 'error' ? 'rgba(239, 68, 68, 0.3)' : `${c.primary}30`}`,
                   color: status.type === 'success' ? '#22C55E' : status.type === 'error' ? '#EF4444' : c.primary,
+                  display: "flex", alignItems: "center", gap: "0.5rem",
                 }}
               >
                 {status.message}
@@ -148,110 +250,241 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
           )}
         </AnimatePresence>
 
-        <input
-          type="text"
-          placeholder="O vosso nome"
-          value={author}
-          onChange={e => setAuthor(e.target.value)}
-          readOnly={!!predefinedAuthor || !isPaid}
-          style={{
-            ...inputBase,
-            marginBottom: "1rem",
-            opacity: (predefinedAuthor || !isPaid) ? 0.75 : 1,
-            cursor: (predefinedAuthor || !isPaid) ? "not-allowed" : "text",
-          }}
-        />
-
-        <div style={{ position: "relative" }}>
-          <textarea
-            placeholder="A vossa mensagem de carinho..."
-            rows={3}
-            value={content}
-            onChange={e => setContent(e.target.value.slice(0, MAX_CONTENT))}
-            readOnly={!isPaid}
-            style={{
-              ...inputBase,
-              resize: "none",
-              marginBottom: "0.4rem",
-              paddingBottom: "2rem",
-              opacity: !isPaid ? 0.75 : 1,
-              cursor: !isPaid ? "not-allowed" : "text",
-            }}
-          />
-          {/* Character counter */}
-          <span
-            style={{
-              position: "absolute",
-              bottom: "0.75rem",
-              right: "1rem",
-              fontSize: "0.72rem",
-              fontWeight: 600,
-              color: content.length >= MAX_CONTENT * 0.9 ? "rgba(239,68,68,0.8)" : c.muted,
-              pointerEvents: "none",
-              transition: "color 0.2s",
-            }}
-          >
-            {content.length}/{MAX_CONTENT}
-          </span>
+        {/* Author field */}
+        <div style={{ position: "relative", marginBottom: "1.25rem" }}>
+          {/* Author row: avatar + input */}
+          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+            <AnimatePresence>
+              {author.trim().length >= 2 && (
+                <motion.div
+                  initial={{ scale: 0, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0, opacity: 0 }}
+                  transition={{ type: "spring", stiffness: 400, damping: 20 }}
+                >
+                  <Avatar name={author} size={42} colors={c} />
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <div style={{ position: "relative", flex: 1 }}>
+              <label style={floatingLabelStyle(authorFocused, !!author)}>O vosso nome</label>
+              <input
+                type="text"
+                value={author}
+                onChange={e => setAuthor(e.target.value)}
+                onFocus={() => setAuthorFocused(true)}
+                onBlur={() => setAuthorFocused(false)}
+                readOnly={!!predefinedAuthor || !isPaid}
+                style={{
+                  ...inputStyle,
+                  borderColor: authorFocused ? `${c.primary}80` : `${c.primary}20`,
+                  boxShadow: authorFocused ? `0 0 0 3px ${c.primary}15` : "none",
+                  opacity: (predefinedAuthor || !isPaid) ? 0.75 : 1,
+                  cursor: (predefinedAuthor || !isPaid) ? "not-allowed" : "text",
+                }}
+              />
+            </div>
+          </div>
         </div>
 
-        <button
-          type="submit"
-          disabled={sending || !isPaid || !content.trim() || !author.trim()}
-          style={{
-            width: "100%",
-            padding: "1rem",
-            marginTop: "0.75rem",
-            borderRadius: "999px",
-            background: isPaid && content.trim() && author.trim() ? c.primary : `${c.primary}40`,
-            color: "white",
-            border: "none",
-            fontWeight: 700,
-            cursor: (sending || !isPaid || !content.trim() || !author.trim()) ? "not-allowed" : "pointer",
-            opacity: isPaid ? 1 : 0.6,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "0.5rem",
-            transition: "background 0.2s, opacity 0.2s",
-          }}
-        >
-          {sending ? "A enviar..." : "Enviar Mensagem"}
-        </button>
+        {/* Emoji quick-pick */}
+        <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap", marginBottom: "0.75rem" }}>
+          {WEDDING_EMOJIS.map(emoji => (
+            <button
+              key={emoji}
+              type="button"
+              onClick={() => handleEmojiInsert(emoji)}
+              disabled={!isPaid}
+              style={{
+                background: `${c.primary}08`,
+                border: `1px solid ${c.primary}15`,
+                borderRadius: "0.6rem",
+                width: "2.1rem", height: "2.1rem",
+                fontSize: "1.1rem",
+                cursor: isPaid ? "pointer" : "not-allowed",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                transition: "all 0.15s ease",
+                flexShrink: 0,
+                opacity: isPaid ? 1 : 0.5,
+              }}
+              onMouseEnter={e => { if (isPaid) (e.currentTarget as HTMLButtonElement).style.transform = "scale(1.25)"; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.transform = "scale(1)"; }}
+              title={`Inserir ${emoji}`}
+            >
+              {emoji}
+            </button>
+          ))}
+        </div>
+
+        {/* Textarea */}
+        <div style={{ position: "relative", marginBottom: "0.75rem" }}>
+          <div style={{ position: "relative" }}>
+            <label
+              style={{
+                ...floatingLabelStyle(contentFocused, !!content),
+                top: contentFocused || content ? "-0.5rem" : "1.1rem",
+                transform: contentFocused || content ? "translateY(0) scale(0.78)" : "translateY(0) scale(1)",
+              }}
+            >
+              A vossa mensagem de carinho...
+            </label>
+            <textarea
+              ref={textareaRef}
+              value={content}
+              onChange={e => { setContent(e.target.value.slice(0, MAX_CONTENT)); autoGrow(); }}
+              onFocus={() => setContentFocused(true)}
+              onBlur={() => setContentFocused(false)}
+              readOnly={!isPaid}
+              rows={3}
+              style={{
+                width: "100%",
+                padding: "1.1rem 1rem 2.5rem 1rem",
+                borderRadius: "1rem",
+                border: `1.5px solid ${contentFocused ? `${c.primary}80` : `${c.primary}20`}`,
+                background: "transparent",
+                color: c.text,
+                outline: "none",
+                fontFamily: `'${fonts.body}', sans-serif`,
+                fontSize: "0.95rem",
+                transition: "border-color 0.2s, box-shadow 0.2s",
+                boxSizing: "border-box",
+                resize: "none",
+                minHeight: 90,
+                boxShadow: contentFocused ? `0 0 0 3px ${c.primary}15` : "none",
+                opacity: !isPaid ? 0.75 : 1,
+                cursor: !isPaid ? "not-allowed" : "text",
+                lineHeight: 1.6,
+              }}
+            />
+            {/* Circular counter + count */}
+            <div style={{
+              position: "absolute", bottom: "0.65rem", right: "0.75rem",
+              display: "flex", alignItems: "center", gap: "0.35rem",
+              pointerEvents: "none",
+            }}>
+              <span style={{
+                fontSize: "0.68rem", fontWeight: 600,
+                color: content.length >= MAX_CONTENT * 0.9 ? "#EF4444" : c.muted,
+                transition: "color 0.2s",
+                opacity: content.length > 0 ? 1 : 0,
+              }}>
+                {content.length}/{MAX_CONTENT}
+              </span>
+              <CircularProgress value={content.length} max={MAX_CONTENT} size={30} primary={c.primary} />
+            </div>
+          </div>
+        </div>
+
+        {/* Submit button */}
+        <AnimatePresence mode="wait">
+          <motion.button
+            key={submitSuccess ? "success" : "idle"}
+            type={submitSuccess ? "button" : "submit"}
+            disabled={sending || !isPaid || !content.trim() || !author.trim()}
+            initial={{ scale: 0.97, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.97, opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            style={{
+              width: "100%",
+              padding: "1rem",
+              marginTop: "0.25rem",
+              borderRadius: "999px",
+              background: submitSuccess
+                ? "linear-gradient(135deg, #22C55E, #16A34A)"
+                : isPaid && content.trim() && author.trim()
+                  ? `linear-gradient(135deg, ${c.primary}, ${c.secondary})`
+                  : `${c.primary}40`,
+              color: "white",
+              border: "none",
+              fontWeight: 800,
+              fontSize: "1rem",
+              cursor: (sending || !isPaid || !content.trim() || !author.trim()) ? "not-allowed" : "pointer",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "0.5rem",
+              transition: "background 0.25s, box-shadow 0.25s",
+              boxShadow: submitSuccess
+                ? "0 8px 24px rgba(34,197,94,0.4)"
+                : isPaid && content.trim() && author.trim()
+                  ? `0 8px 24px ${c.primary}35`
+                  : "none",
+              fontFamily: `'${fonts.body}', sans-serif`,
+              letterSpacing: "0.01em",
+            }}
+          >
+            {submitSuccess ? (
+              <>
+                <motion.span
+                  initial={{ scale: 0, rotate: -20 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={{ type: "spring", stiffness: 400, damping: 15 }}
+                  style={{ fontSize: "1.2rem" }}
+                >
+                  💌
+                </motion.span>
+                Mensagem Enviada!
+              </>
+            ) : sending ? (
+              <>
+                <span style={{ display: "inline-block", animation: "spin 0.8s linear infinite", fontSize: "1rem" }}>⏳</span>
+                A enviar...
+              </>
+            ) : (
+              "Enviar Mensagem"
+            )}
+          </motion.button>
+        </AnimatePresence>
       </form>
 
       {/* Message list */}
-      <div ref={listTopRef} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+      <div ref={listTopRef} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
         <AnimatePresence initial={false}>
           {msgs.filter(m => m.approved).map(m => (
             <motion.div
               key={m.id}
-              initial={{ opacity: 0, y: 16, scale: 0.97 }}
+              initial={{ opacity: 0, y: 20, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.97 }}
-              transition={{ duration: 0.35, ease: "easeOut" }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.4, ease: "easeOut" }}
               style={{
-                background: `${c.card}80`,
-                padding: "1.5rem",
+                background: m.id === newMsgRef.current ? `${c.primary}08` : `${c.card}CC`,
+                padding: "1.4rem 1.5rem",
                 borderRadius: "1.5rem",
-                border: `1px solid ${c.primary}10`,
-                borderLeft: m.id === newMsgRef.current ? `3px solid ${c.primary}` : `1px solid ${c.primary}10`,
+                border: m.id === newMsgRef.current ? `1.5px solid ${c.primary}40` : `1px solid ${c.primary}10`,
+                boxShadow: m.id === newMsgRef.current ? `0 8px 32px ${c.primary}10` : "none",
+                transition: "box-shadow 0.3s, border-color 0.3s",
+                cursor: "default",
               }}
+              whileHover={{ y: -3, boxShadow: `0 12px 32px ${c.primary}12` }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem", gap: "1rem" }}>
-                <div style={{ fontWeight: 800, color: c.primary }}>{m.author}</div>
-                {m.createdAt && (
-                  <div style={{ fontSize: "0.72rem", color: c.muted, whiteSpace: "nowrap", flexShrink: 0 }}>
-                    {relativeTime(m.createdAt)}
+              <div style={{ display: "flex", gap: "0.85rem", alignItems: "flex-start" }}>
+                <Avatar name={m.author} size={38} colors={c} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.35rem", gap: "0.75rem" }}>
+                    <div style={{ fontWeight: 800, color: c.primary, fontSize: "0.95rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      {m.author}
+                    </div>
+                    {m.createdAt && (
+                      <div style={{ fontSize: "0.68rem", color: c.muted, whiteSpace: "nowrap", flexShrink: 0, opacity: 0.8 }}>
+                        {relativeTime(m.createdAt)}
+                      </div>
+                    )}
                   </div>
-                )}
+                  <div style={{ lineHeight: 1.65, color: c.text, fontSize: "0.9rem", wordBreak: "break-word" }}>
+                    {m.content}
+                  </div>
+                </div>
               </div>
-              <div style={{ lineHeight: 1.65, color: c.text }}>{m.content}</div>
             </motion.div>
           ))}
         </AnimatePresence>
       </div>
+
+      <style>{`
+        @keyframes spin { to { transform: rotate(360deg); } }
+      `}</style>
     </section>
   );
 }
-
