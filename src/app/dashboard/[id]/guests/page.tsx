@@ -1020,6 +1020,7 @@ export default function GuestManagement() {
           const phone = row[1] ? String(row[1]).trim() : "";
           const countStr = row[2] ? String(row[2]).trim() : "";
           const tableName = row[3] ? String(row[3]).trim() : "";
+          const message = row[4] ? String(row[4]).trim() : "";
 
           if (!name) continue;
 
@@ -1049,7 +1050,8 @@ export default function GuestManagement() {
             phone: phone || "",
             count,
             status: "PENDING",
-            tableId
+            tableId,
+            message: message || undefined
           };
           const saved = await saveGuest(g);
           if (saved) addedGuests.push(saved);
@@ -1069,7 +1071,7 @@ export default function GuestManagement() {
   };
 
   const downloadCSVTemplate = () => {
-    const csv = "Nome,Telefone,Pessoas,Mesa\nJoão Silva,841234567,2,Mesa 1\nMaria Oliveira,,1,Mesa 2";
+    const csv = "Nome,Telefone,Pessoas,Mesa,Mensagem\nJoão Silva,841234567,2,Mesa 1,Estamos muito felizes por partilhar este momento convosco!\nMaria Oliveira,,1,Mesa 2,";
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
