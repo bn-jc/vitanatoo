@@ -535,7 +535,7 @@ export default function EditGuestPage() {
                             {new Date(log.createdAt).toLocaleDateString()} {new Date(log.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </span>
                         </div>
-                        <p style={{ margin: 0, color: "hsl(var(--fg2))", whiteSpace: "pre-wrap", lineHeight: 1.45 }}>
+                        <p style={{ margin: 0, color: "hsl(var(--fg2))", whiteSpace: "pre-wrap", lineHeight: 1.45, wordBreak: "break-word", overflowWrap: "break-word" }}>
                           {log.message}
                         </p>
                       </div>
@@ -665,6 +665,8 @@ export default function EditGuestPage() {
                       fontSize: "0.85rem",
                       color: "hsl(var(--fg2))",
                       whiteSpace: "pre-wrap",
+                      wordBreak: "break-word",
+                      overflowWrap: "break-word",
                       lineHeight: 1.45,
                       fontFamily: "var(--font)"
                     }}>

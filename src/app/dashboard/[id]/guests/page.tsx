@@ -3185,7 +3185,9 @@ export default function GuestManagement() {
                                 padding: "0.75rem 1rem",
                                 borderRadius: "10px",
                                 border: "1px solid hsl(var(--border)/0.5)",
-                                whiteSpace: "pre-wrap"
+                                whiteSpace: "pre-wrap",
+                                wordBreak: "break-word",
+                                overflowWrap: "break-word"
                               }}>
                                 {displayMsg}
                               </p>
