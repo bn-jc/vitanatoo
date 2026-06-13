@@ -364,6 +364,14 @@ export async function deleteGuest(id: string): Promise<boolean> {
   } catch { return false; }
 }
 
+export async function getGuest(id: string): Promise<Guest | null> {
+  try {
+    const res = await fetch(`/api/guests/${id}`);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch { return null; }
+}
+
 // ── Messages ─────────────────────────────────────────────────────────────────
 
 export async function getMessages(invitationId: string): Promise<Message[]> {

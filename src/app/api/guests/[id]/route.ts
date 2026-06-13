@@ -4,6 +4,36 @@ import { getSession } from "@/lib/auth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { softDeleteGuest } from "@/lib/recycle-bin";
 
+export async function GET(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { id } = await params;
+
+  try {
+    const guest = await prisma.guest.findUnique({
+      where: { id },
+      include: { invitation: true }
+    });
+
+    if (!guest) {
+      return NextResponse.json({ error: "Guest not found" }, { status: 404 });
+    }
+
+    if (guest.invitation.userId !== session.user.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Return the guest (excluding the full invitation object or keeping it is fine, but let's return it directly)
+    return NextResponse.json(guest);
+  } catch (error) {
+    return NextResponse.json({ error: "Error loading guest" }, { status: 500 });
+  }
+}
+
 export async function PUT(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
