@@ -263,11 +263,9 @@ export default function GuestManagement() {
   const [tableForm, setTableForm] = useState({ name: "", capacity: 10 });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [sendingSmsGuestId, setSendingSmsGuestId] = useState<string | null>(null);
   const [editingGuestId, setEditingGuestId] = useState<string | null>(null);
   const [guestModalTab, setGuestModalTab] = useState<'details' | 'messages'>('details');
   const [modalTemplateType, setModalTemplateType] = useState<'invite' | 'nudge' | 'info'>('invite');
-  const [modalChannel, setModalChannel] = useState<'whatsapp' | 'sms'>('whatsapp');
 
   const getModalMessagePreview = (type: 'invite' | 'nudge' | 'info') => {
     const template = type === 'invite' ? waTemplate : type === 'nudge' ? nudgeTemplate : infoTemplate;
@@ -285,12 +283,7 @@ export default function GuestManagement() {
     handleShareCustomTemplate(guest, modalTemplateType);
   };
 
-  const handleModalSendSMS = async () => {
-    const guest = guests.find(g => g.id === editingGuestId);
-    if (!guest) return;
-    await handleSendSMSInvite(guest, modalTemplateType === 'invite' ? 'invite' : 'rsvpReminder');
-    loadLogs();
-  };
+
 
   const [confirmModal, setConfirmModal] = useState<{
     show: boolean;
@@ -567,31 +560,7 @@ export default function GuestManagement() {
       .catch(err => console.error("Error logging whatsapp share", err));
   };
 
-  const handleSendSMSInvite = async (g: Guest, templateType: 'invite' | 'rsvpReminder') => {
-    if (!g.phone) {
-      error("O convidado não tem um número de telefone associado.");
-      return;
-    }
-    setSendingSmsGuestId(g.id);
-    try {
-      const res = await fetch(`/api/guests/${g.id}/notify`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ template: templateType })
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Erro ao enviar SMS");
-      }
-      success("SMS enviado com sucesso!");
-      markAsShared(g.id);
-      loadLogs();
-    } catch (err: any) {
-      error(err.message || "Erro ao enviar o SMS de convite.");
-    } finally {
-      setSendingSmsGuestId(null);
-    }
-  };
+
 
   const togglePublish = async () => {
     if (!inv) return;
@@ -1716,32 +1685,7 @@ export default function GuestManagement() {
                               >
                                 <WhatsAppIcon size={14} />
                               </button>
-                              <button
-                                className="btn btn-ghost"
-                                disabled={(!inv.isPaid && g.id !== testGuestId) || sendingSmsGuestId === g.id}
-                                style={{
-                                  padding: "0.5rem",
-                                  fontSize: "0.75rem",
-                                  background: "hsl(var(--p) / 0.08)",
-                                  color: "hsl(var(--p))",
-                                  border: "1px solid hsl(var(--p) / 0.2)",
-                                  borderRadius: "0.75rem",
-                                  transition: "all 0.2s ease",
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                  opacity: ((!inv.isPaid && g.id !== testGuestId) || sendingSmsGuestId === g.id) ? 0.5 : 1,
-                                  cursor: ((!inv.isPaid && g.id !== testGuestId) || sendingSmsGuestId === g.id) ? "not-allowed" : "pointer"
-                                }}
-                                onClick={() => handleSendSMSInvite(g, 'invite')}
-                                title={(!inv.isPaid && g.id !== testGuestId) ? "Ativação necessária" : "Enviar por SMS"}
-                              >
-                                {sendingSmsGuestId === g.id ? (
-                                  <Loader2 className="spin" size={14} />
-                                ) : (
-                                  <Send size={14} />
-                                )}
-                              </button>
+
                               {!inv.isPaid && g.id !== testGuestId ? (
                                 <button
                                   className="btn btn-ghost"
@@ -1980,30 +1924,7 @@ export default function GuestManagement() {
                           >
                             <WhatsAppIcon size={13} />
                           </button>
-                          <button
-                            className="btn btn-ghost"
-                            disabled={(!inv.isPaid && g.id !== testGuestId) || sendingSmsGuestId === g.id}
-                            style={{
-                              padding: "0.4rem",
-                              background: "hsl(var(--p) / 0.08)",
-                              color: "hsl(var(--p))",
-                              border: "1px solid hsl(var(--p) / 0.2)",
-                              borderRadius: "0.5rem",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              opacity: ((!inv.isPaid && g.id !== testGuestId) || sendingSmsGuestId === g.id) ? 0.5 : 1,
-                              cursor: ((!inv.isPaid && g.id !== testGuestId) || sendingSmsGuestId === g.id) ? "not-allowed" : "pointer"
-                            }}
-                            onClick={() => handleSendSMSInvite(g, 'invite')}
-                            title={(!inv.isPaid && g.id !== testGuestId) ? "Ativação necessária" : "SMS"}
-                          >
-                            {sendingSmsGuestId === g.id ? (
-                              <Loader2 className="spin" size={13} />
-                            ) : (
-                              <Send size={13} />
-                            )}
-                          </button>
+
 
                           {!inv.isPaid && g.id !== testGuestId ? (
                             <button
@@ -2549,20 +2470,13 @@ export default function GuestManagement() {
                       }}
                     />
                   </div>
-                  {/* Character count + SMS warning */}
+                  {/* Character count */}
                   {(() => {
                     const activeText = broadcastFilter === "NOT_SENT" ? waTemplate : broadcastFilter === "NUDGE" ? nudgeTemplate : broadcastFilter === "CONFIRMED" ? infoTemplate : waTemplate;
-                    const charCount = activeText.length;
-                    const isMultipart = charCount > 160;
                     return (
-                      <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "0.5rem", marginTop: "-0.5rem" }}>
-                        {isMultipart && (
-                          <span style={{ fontSize: "0.68rem", color: "hsl(45 90% 40%)", fontWeight: 700, background: "hsl(45 90% 55%/0.1)", border: "1px solid hsl(45 90% 55%/0.25)", borderRadius: "999px", padding: "0.15rem 0.5rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-                            ⚠️ SMS de {Math.ceil(charCount / 153)} partes
-                          </span>
-                        )}
-                        <span style={{ fontSize: "0.7rem", color: isMultipart ? "hsl(45 90% 40%)" : "hsl(var(--fg2)/0.7)", fontWeight: isMultipart ? 700 : 400 }}>
-                          {charCount} caracteres
+                      <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", marginTop: "-0.5rem" }}>
+                        <span style={{ fontSize: "0.7rem", color: "hsl(var(--fg2)/0.7)" }}>
+                          {activeText.length} caracteres
                         </span>
                       </div>
                     );
@@ -2658,22 +2572,7 @@ export default function GuestManagement() {
                       onTouchStart={handleTouchStart}
                       onTouchEnd={handleTouchEnd}
                     >
-                      {/* SMS Sending Full-card Overlay */}
-                      {sendingSmsGuestId === current.id && (
-                        <div style={{
-                          position: "absolute", inset: 0,
-                          background: "hsl(var(--card)/0.92)",
-                          backdropFilter: "blur(6px)",
-                          borderRadius: "inherit",
-                          display: "flex", flexDirection: "column",
-                          alignItems: "center", justifyContent: "center",
-                          gap: "1rem", zIndex: 10
-                        }}>
-                          <Loader2 className="spin" size={36} style={{ color: "hsl(var(--p))" }} />
-                          <p style={{ fontWeight: 700, fontSize: "1rem", color: "hsl(var(--fg))", margin: 0 }}>A enviar SMS...</p>
-                          <p style={{ fontSize: "0.82rem", color: "hsl(var(--fg2))", margin: 0 }}>Por favor aguarde</p>
-                        </div>
-                      )}
+
                       
                       {/* Progress header */}
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
@@ -2862,33 +2761,7 @@ export default function GuestManagement() {
                             />
                           ))}
                         </div>
-                        <button
-                          type="button"
-                          disabled={(!inv.isPaid && current.id !== testGuestId) || sendingSmsGuestId === current.id}
-                          onClick={() => {
-                            const isSent = sharedGuestIds.includes(current.id);
-                            const templateType = (broadcastFilter === "NUDGE" || (broadcastFilter === "ALL" && isSent)) ? "rsvpReminder" : "invite";
-                            handleSendSMSInvite(current, templateType);
-                          }}
-                          className="btn queue-action-btn"
-                          style={{
-                            background: "linear-gradient(135deg, hsl(var(--p)), hsl(var(--p2)))",
-                            color: "white",
-                            flex: 1,
-                            minWidth: "200px",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            gap: "0.5rem",
-                            boxShadow: "0 4px 14px hsl(var(--p) / 0.3)",
-                            opacity: ((!inv.isPaid && current.id !== testGuestId) || sendingSmsGuestId === current.id) ? 0.5 : 1,
-                            cursor: ((!inv.isPaid && current.id !== testGuestId) || sendingSmsGuestId === current.id) ? "not-allowed" : "pointer"
-                          }}
-                        >
-                          <Send size={20} />
-                          Enviar por SMS
-                        </button>
-                        
+
                         <button
                           type="button"
                           onClick={() => {
@@ -3476,7 +3349,6 @@ export default function GuestManagement() {
                                       type="button"
                                       onClick={() => {
                                         setModalTemplateType(t as any);
-                                        if (t === 'info') setModalChannel('whatsapp');
                                       }}
                                       style={{
                                         flex: 1,
@@ -3501,49 +3373,6 @@ export default function GuestManagement() {
                               </div>
                             </div>
 
-                            {/* Channel selectors */}
-                            <div className="field">
-                              <label className="label" style={{ fontSize: "0.78rem" }}>Canal de Envio</label>
-                              <div style={{ display: "flex", gap: "0.5rem" }}>
-                                <button
-                                  type="button"
-                                  onClick={() => setModalChannel('whatsapp')}
-                                  style={{
-                                    flex: 1,
-                                    padding: "0.45rem",
-                                    borderRadius: "8px",
-                                    border: modalChannel === 'whatsapp' ? "1px solid hsl(145 60% 50%)" : "1px solid hsl(var(--border))",
-                                    background: modalChannel === 'whatsapp' ? "hsl(145 60% 50%/0.08)" : "none",
-                                    color: modalChannel === 'whatsapp' ? "hsl(145 60% 38%)" : "hsl(var(--fg2))",
-                                    fontSize: "0.76rem",
-                                    fontWeight: 600,
-                                    cursor: "pointer"
-                                  }}
-                                >
-                                  🟢 WhatsApp
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={modalTemplateType === 'info'}
-                                  onClick={() => setModalChannel('sms')}
-                                  style={{
-                                    flex: 1,
-                                    padding: "0.45rem",
-                                    borderRadius: "8px",
-                                    border: modalChannel === 'sms' ? "1px solid hsl(200 80% 50%)" : "1px solid hsl(var(--border))",
-                                    background: modalChannel === 'sms' ? "hsl(200 80% 50%/0.08)" : "none",
-                                    color: modalChannel === 'sms' ? "hsl(200 80% 38%)" : "hsl(var(--fg2))",
-                                    fontSize: "0.76rem",
-                                    fontWeight: 600,
-                                    cursor: modalTemplateType === 'info' ? "not-allowed" : "pointer",
-                                    opacity: modalTemplateType === 'info' ? 0.4 : 1
-                                  }}
-                                >
-                                  🔵 SMS
-                                </button>
-                              </div>
-                            </div>
-
                             {/* Message Preview */}
                             <div className="field">
                               <label className="label" style={{ fontSize: "0.78rem" }}>Pré-visualização</label>
@@ -3565,22 +3394,12 @@ export default function GuestManagement() {
                             {/* Send Button */}
                             <button
                               type="button"
-                              onClick={modalChannel === 'whatsapp' ? handleModalSendWhatsApp : handleModalSendSMS}
-                              disabled={sendingSmsGuestId === editingGuestId}
+                              onClick={handleModalSendWhatsApp}
                               className="btn btn-primary"
                               style={{ color: "white", width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}
                             >
-                              {sendingSmsGuestId === editingGuestId ? (
-                                <>
-                                  <Loader2 size={15} className="spin" />
-                                  <span>A enviar SMS...</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Send size={14} />
-                                  <span>Enviar Mensagem</span>
-                                </>
-                              )}
+                              <Send size={14} />
+                              <span>Enviar Mensagem</span>
                             </button>
                           </div>
                         )}

@@ -63,8 +63,6 @@ export default function EditGuestPage() {
   
   // MessageComposer states
   const [modalTemplateType, setModalTemplateType] = useState<'invite' | 'nudge' | 'info'>('invite');
-  const [modalChannel, setModalChannel] = useState<'whatsapp' | 'sms'>('whatsapp');
-  const [sendingSms, setSendingSms] = useState(false);
 
   // Template states
   const [waTemplate, setWaTemplate] = useState("Olá *{{nome}}*! Temos o prazer de vos convidar para o nosso casamento. Por favor confirmem a vossa presença através do link personalizado: {{link}}");
@@ -212,32 +210,7 @@ export default function EditGuestPage() {
     }, 100);
   };
 
-  const handleModalSendSMS = async () => {
-    if (!guestForm.phone) {
-      error("O convidado não tem um número de telefone associado.");
-      return;
-    }
-    setSendingSms(true);
-    try {
-      const templateType = modalTemplateType === 'invite' ? 'invite' : 'rsvpReminder';
-      const res = await fetch(`/api/guests/${guestId}/notify`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ template: templateType, customMessage })
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Erro ao enviar SMS");
-      }
-      success("SMS enviado com sucesso!");
-      markAsShared(guestId);
-      await loadLogs();
-    } catch (err: any) {
-      error(err.message || "Erro ao enviar o SMS.");
-    } finally {
-      setSendingSms(false);
-    }
-  };
+
 
   const handleSaveDetails = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -741,7 +714,6 @@ export default function EditGuestPage() {
                             type="button"
                             onClick={() => {
                               setModalTemplateType(t as any);
-                              if (t === 'info') setModalChannel('whatsapp');
                             }}
                             style={{
                               flex: 1,
@@ -767,47 +739,7 @@ export default function EditGuestPage() {
                   </div>
 
                   {/* Channel selectors */}
-                  <div className="field">
-                    <label className="label" style={{ fontSize: "0.8rem" }}>Canal de Envio</label>
-                    <div className="channel-pills-row" style={{ display: "flex", gap: "0.5rem" }}>
-                      <button
-                        type="button"
-                        onClick={() => setModalChannel('whatsapp')}
-                        style={{
-                          flex: 1,
-                          padding: "0.6rem 0.5rem",
-                          borderRadius: "10px",
-                          border: modalChannel === 'whatsapp' ? "1px solid hsl(145 60% 50%)" : "1px solid hsl(var(--border))",
-                          background: modalChannel === 'whatsapp' ? "hsl(145 60% 50%/0.08)" : "none",
-                          color: modalChannel === 'whatsapp' ? "hsl(145 60% 38%)" : "hsl(var(--fg2))",
-                          fontSize: "0.82rem",
-                          fontWeight: 600,
-                          cursor: "pointer"
-                        }}
-                      >
-                        🟢 WhatsApp
-                      </button>
-                      <button
-                        type="button"
-                        disabled={modalTemplateType === 'info'}
-                        onClick={() => setModalChannel('sms')}
-                        style={{
-                          flex: 1,
-                          padding: "0.6rem 0.5rem",
-                          borderRadius: "10px",
-                          border: modalChannel === 'sms' ? "1px solid hsl(200 80% 50%)" : "1px solid hsl(var(--border))",
-                          background: modalChannel === 'sms' ? "hsl(200 80% 50%/0.08)" : "none",
-                          color: modalChannel === 'sms' ? "hsl(200 80% 38%)" : "hsl(var(--fg2))",
-                          fontSize: "0.82rem",
-                          fontWeight: 600,
-                          cursor: modalTemplateType === 'info' ? "not-allowed" : "pointer",
-                          opacity: modalTemplateType === 'info' ? 0.4 : 1
-                        }}
-                      >
-                        🔵 SMS
-                      </button>
-                    </div>
-                  </div>
+
 
                   {/* Message Preview */}
                   <div className="field">
@@ -836,22 +768,12 @@ export default function EditGuestPage() {
                   {/* Send Button */}
                   <button
                     type="button"
-                    onClick={modalChannel === 'whatsapp' ? handleModalSendWhatsApp : handleModalSendSMS}
-                    disabled={sendingSms}
+                    onClick={handleModalSendWhatsApp}
                     className="btn btn-primary"
                     style={{ color: "white", width: "100%", padding: "0.8rem", borderRadius: "10px", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}
                   >
-                    {sendingSms ? (
-                      <>
-                        <Loader2 size={16} className="spin" />
-                        <span>A enviar SMS...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Send size={15} />
-                        <span>Enviar Mensagem</span>
-                      </>
-                    )}
+                    <Send size={15} />
+                    <span>Enviar Mensagem</span>
                   </button>
                 </div>
               )}
