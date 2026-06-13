@@ -355,6 +355,16 @@ export default function GuestManagement() {
     });
   };
 
+  const unmarkAsShared = (gId: string) => {
+    setSharedGuestIds(prev => {
+      const next = prev.filter(id => id !== gId);
+      if (typeof window !== "undefined") {
+        localStorage.setItem(`vitanatoo_shared_guests_${id}`, JSON.stringify(next));
+      }
+      return next;
+    });
+  };
+
   const handleBroadcastWhatsAppShare = (g: Guest) => {
     const bride = inv?.brideName || "";
     const groom = inv?.groomName || "";
@@ -2852,18 +2862,40 @@ export default function GuestManagement() {
                           ))}
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            markAsShared(current.id);
-                            success(`${current.name} marcado como enviado!`);
-                            startAutoAdvance();
-                          }}
-                          className="btn btn-ghost queue-action-btn"
-                          style={{ flex: 1, minWidth: "160px", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}
-                        >
-                          <Check size={16} /> Marcar como Enviado
-                        </button>
+                        {sharedGuestIds.includes(current.id) ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              unmarkAsShared(current.id);
+                              success(`${current.name} desmarcado como enviado!`);
+                            }}
+                            className="btn btn-ghost queue-action-btn"
+                            style={{ 
+                              flex: 1, 
+                              minWidth: "160px", 
+                              display: "inline-flex", 
+                              alignItems: "center", 
+                              justifyContent: "center", 
+                              gap: "0.5rem",
+                              color: "hsl(var(--fg2)/0.65)"
+                            }}
+                          >
+                            <X size={16} /> Marcar como Não Enviado
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              markAsShared(current.id);
+                              success(`${current.name} marcado como enviado!`);
+                              startAutoAdvance();
+                            }}
+                            className="btn btn-ghost queue-action-btn"
+                            style={{ flex: 1, minWidth: "160px", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}
+                          >
+                            <Check size={16} /> Marcar como Enviado
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
