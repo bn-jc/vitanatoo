@@ -2185,12 +2185,17 @@ export default function GuestManagement() {
 
                     <div style={{ marginBottom: "1.5rem" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", marginBottom: "0.5rem" }}>
-                        <span style={{ fontWeight: 600 }}>Ocupação</span>
-                        <span>{seated} / {t.capacity}</span>
+                        <span style={{ fontWeight: 600, color: seated > t.capacity ? "hsl(var(--error))" : undefined }}>Ocupação</span>
+                        <span style={{ color: seated > t.capacity ? "hsl(var(--error))" : undefined, fontWeight: seated > t.capacity ? 700 : undefined }}>{seated} / {t.capacity}</span>
                       </div>
                       <div style={{ height: 6, borderRadius: 3, background: "hsl(var(--card2))", overflow: "hidden" }}>
                         <div style={{ height: "100%", width: `${Math.min(100, (seated / t.capacity) * 100)}%`, background: seated > t.capacity ? "hsl(var(--error))" : "hsl(var(--p))" }} />
                       </div>
+                      {seated > t.capacity && (
+                        <div style={{ color: "hsl(var(--error))", fontSize: "0.75rem", marginTop: "0.5rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                          ⚠️ Capacidade excedida em {seated - t.capacity} lugar(es)!
+                        </div>
+                      )}
                     </div>
 
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.85rem", color: "hsl(var(--p))", fontWeight: 600, borderTop: "1px dashed hsl(var(--border))", paddingTop: "0.75rem", marginBottom: isExpanded ? "1rem" : 0 }}>
