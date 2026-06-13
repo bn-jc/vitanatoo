@@ -320,7 +320,12 @@ export default function EditGuestPage() {
             <div style={{ width: 1, height: 20, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
             <button
               className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}
-              onClick={() => window.open(`/invite/${inv.id}`, "_blank")}>
+              onClick={() => {
+                const bride = inv.brideName || "";
+                const groom = inv.groomName || "";
+                const path = generateSlugPath(bride, groom, guest.name, guest.id);
+                window.open(path, "_blank");
+              }}>
               <ExternalLink size={15} /> <span className="hide-mobile">Ver Convite</span>
             </button>
           </div>
