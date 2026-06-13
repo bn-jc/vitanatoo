@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -44,6 +44,33 @@ const getStatusConfig = (status: string) => {
   }
 };
 
+const parseWhatsAppFormat = (text: string) => {
+  if (!text) return "";
+  return text.split("\n").map((line, lineIdx) => {
+    let parts: React.ReactNode[] = [line];
+    
+    parts = parts.flatMap((part) => {
+      if (typeof part !== 'string') return part;
+      const subParts = part.split(/\*(.*?)\*/g);
+      return subParts.map((sub, idx) => idx % 2 === 1 ? <strong key={`b-${idx}`} style={{ fontWeight: 700, color: "#fff" }}>{sub}</strong> : sub);
+    });
+
+    parts = parts.flatMap((part) => {
+      if (typeof part !== 'string') return part;
+      const subParts = part.split(/_(.*?)_/g);
+      return subParts.map((sub, idx) => idx % 2 === 1 ? <em key={`i-${idx}`} style={{ fontStyle: "italic", opacity: 0.9 }}>{sub}</em> : sub);
+    });
+
+    parts = parts.flatMap((part) => {
+      if (typeof part !== 'string') return part;
+      const subParts = part.split(/~(.*?)~/g);
+      return subParts.map((sub, idx) => idx % 2 === 1 ? <span key={`s-${idx}`} style={{ textDecoration: "line-through", opacity: 0.6 }}>{sub}</span> : sub);
+    });
+
+    return <div key={lineIdx}>{parts}</div>;
+  });
+};
+
 export default function EditGuestPage() {
   const router = useRouter();
   const { id, guestId } = useParams<{ id: string; guestId: string }>();
@@ -71,6 +98,26 @@ export default function EditGuestPage() {
 
   // Confirmation Modal state
   const [customMessage, setCustomMessage] = useState("");
+
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const insertAtCursor = (text: string) => {
+    const el = textareaRef.current;
+    if (!el) {
+      setCustomMessage(prev => prev + text);
+      return;
+    }
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const currentVal = el.value;
+    const nextVal = currentVal.substring(0, start) + text + currentVal.substring(end);
+    setCustomMessage(nextVal);
+    
+    setTimeout(() => {
+      el.focus();
+      el.setSelectionRange(start + text.length, start + text.length);
+    }, 10);
+  };
 
   // Sync customMessage with rendered template whenever template type or guest fields update
   useEffect(() => {
@@ -308,6 +355,13 @@ export default function EditGuestPage() {
           }
           .dash-header-inner {
             padding: 0 0.75rem !important;
+          }
+          .composer-grid {
+            grid-template-columns: 1fr !important;
+            gap: 1.5rem !important;
+          }
+          .desktop-preview-only {
+            display: none !important;
           }
         }
       `}} />
@@ -603,7 +657,7 @@ export default function EditGuestPage() {
             </h2>
 
             {/* Histórico feed */}
-            <div style={{ marginBottom: "2rem" }}>
+            <div style={{ marginBottom: "2.5rem" }}>
               {loadingLogs ? (
                 <div style={{ display: "flex", justifyContent: "center", padding: "2rem" }}>
                   <Loader2 size={24} className="spin" style={{ color: "hsl(var(--p))" }} />
@@ -612,9 +666,9 @@ export default function EditGuestPage() {
                 if (guestLogs.length === 0) {
                   return (
                     <div style={{
-                      padding: "2rem 1rem",
+                      padding: "2.5rem 1rem",
                       textAlign: "center",
-                      borderRadius: "12px",
+                      borderRadius: "14px",
                       background: "hsl(var(--fg)/0.01)",
                       border: "1px dashed hsl(var(--border))",
                       color: "hsl(var(--fg2)/0.5)",
@@ -628,46 +682,60 @@ export default function EditGuestPage() {
                   <div style={{
                     display: "flex",
                     flexDirection: "column",
-                    gap: "0.85rem",
-                    maxHeight: "280px",
+                    gap: "1rem",
+                    maxHeight: "300px",
                     overflowY: "auto",
                     paddingRight: "0.25rem"
                   }}>
-                    {guestLogs.map(log => (
-                      <div key={log.id} style={{
-                        padding: "1rem",
-                        borderRadius: "12px",
-                        background: "hsl(var(--fg)/0.02)",
-                        border: "1px solid hsl(var(--border)/0.5)",
-                        fontSize: "0.82rem",
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "0.5rem"
-                      }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                          <span style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: "0.4rem", color: "hsl(var(--fg))" }}>
-                            {log.channel === "WHATSAPP" ? "🟢 WhatsApp" : "🔵 SMS"}
-                            <span style={{
-                              fontSize: "0.7rem",
-                              padding: "0.1rem 0.5rem",
-                              borderRadius: "999px",
-                              background: log.status === "SENT" ? "hsl(145 60% 50%/0.1)" : "hsl(0 80% 60%/0.1)",
-                              color: log.status === "SENT" ? "hsl(145 60% 38%)" : "hsl(0 80% 60%)",
-                              fontWeight: 700
-                            }}>
-                              {log.status === "SENT" ? "Sucesso" : "Falhou"}
-                            </span>
-                          </span>
-                          <span style={{ color: "hsl(var(--fg2)/0.5)", fontSize: "0.75rem", display: "flex", alignItems: "center", gap: "0.25rem" }}>
-                            <Clock size={12} />
-                            {new Date(log.createdAt).toLocaleDateString()} {new Date(log.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                          </span>
+                    {guestLogs.map(log => {
+                      const date = new Date(log.createdAt);
+                      const isWA = log.channel === "WHATSAPP";
+                      return (
+                        <div key={log.id} style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: isWA ? "flex-end" : "flex-start",
+                          width: "100%"
+                        }}>
+                          {/* Metadata row */}
+                          <div style={{ 
+                            display: "flex", 
+                            alignItems: "center", 
+                            gap: "0.4rem", 
+                            fontSize: "0.72rem", 
+                            color: "hsl(var(--fg2)/0.65)",
+                            marginBottom: "0.25rem",
+                            padding: "0 0.25rem"
+                          }}>
+                            <span>{isWA ? "🟢 WhatsApp" : "🔵 SMS"}</span>
+                            <span>•</span>
+                            <span>{date.toLocaleDateString()} {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                            {log.status === "SENT" ? (
+                              <span style={{ color: "hsl(145 60% 45%)", fontWeight: 700 }}>✓ Enviada</span>
+                            ) : (
+                              <span style={{ color: "hsl(0 80% 60%)", fontWeight: 700 }}>❌ Falhou</span>
+                            )}
+                          </div>
+                          {/* Message Bubble */}
+                          <div style={{
+                            background: isWA ? "hsl(145 60% 45% / 0.07)" : "hsl(var(--p)/0.06)",
+                            border: isWA ? "1px solid hsl(145 60% 45% / 0.15)" : "1px solid hsl(var(--p)/0.15)",
+                            borderRadius: isWA ? "12px 12px 0 12px" : "12px 12px 12px 0",
+                            padding: "0.85rem 1rem",
+                            fontSize: "0.84rem",
+                            color: "hsl(var(--fg))",
+                            maxWidth: "85%",
+                            lineHeight: 1.45,
+                            whiteSpace: "pre-wrap",
+                            wordBreak: "break-word",
+                            boxShadow: "0 2px 8px rgba(0,0,0,0.01)",
+                            position: "relative"
+                          }}>
+                            {parseWhatsAppFormat(log.message)}
+                          </div>
                         </div>
-                        <p style={{ margin: 0, color: "hsl(var(--fg2))", whiteSpace: "pre-wrap", lineHeight: 1.45, wordBreak: "break-word", overflowWrap: "break-word" }}>
-                          {log.message}
-                        </p>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 );
               })()}
@@ -699,82 +767,284 @@ export default function EditGuestPage() {
                   </span>
                 </div>
               ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-                  {/* Template selector pills */}
-                  <div className="field">
-                    <label className="label" style={{ fontSize: "0.8rem" }}>Selecione o Modelo</label>
-                    <div className="template-pills-row" style={{ display: "flex", gap: "0.5rem" }}>
-                      {['invite', 'nudge', 'info'].map((t) => {
-                        const label = t === 'invite' ? 'Convite' : t === 'nudge' ? 'Lembrete' : 'Mesa';
-                        const emoji = t === 'invite' ? '📩' : t === 'nudge' ? '⏰' : '🎉';
-                        const isSelected = modalTemplateType === t;
-                        return (
-                          <button
-                            key={t}
-                            type="button"
-                            onClick={() => {
-                              setModalTemplateType(t as any);
-                            }}
-                            style={{
-                              flex: 1,
-                              padding: "0.6rem 0.5rem",
-                              borderRadius: "10px",
-                              border: isSelected ? "1px solid hsl(var(--p))" : "1px solid hsl(var(--border))",
-                              background: isSelected ? "hsl(var(--p)/0.08)" : "none",
-                              color: isSelected ? "hsl(var(--p))" : "hsl(var(--fg2))",
-                              fontSize: "0.82rem",
-                              fontWeight: 600,
-                              cursor: "pointer",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              gap: "0.3rem"
-                            }}
-                          >
-                            <span>{emoji} {label}</span>
-                          </button>
-                        );
-                      })}
+                <div className="composer-grid" style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: "2rem" }}>
+                  {/* Left Column: Editor */}
+                  <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                    {/* Template Selector */}
+                    <div className="field">
+                      <label className="label" style={{ fontSize: "0.8rem" }}>Selecione o Modelo</label>
+                      <div className="template-pills-row" style={{ display: "flex", gap: "0.5rem" }}>
+                        {['invite', 'nudge', 'info'].map((t) => {
+                          const label = t === 'invite' ? 'Convite' : t === 'nudge' ? 'Lembrete' : 'Mesa';
+                          const emoji = t === 'invite' ? '📩' : t === 'nudge' ? '⏰' : '🎉';
+                          const isSelected = modalTemplateType === t;
+                          return (
+                            <button
+                              key={t}
+                              type="button"
+                              onClick={() => {
+                                setModalTemplateType(t as any);
+                              }}
+                              style={{
+                                flex: 1,
+                                padding: "0.6rem 0.5rem",
+                                borderRadius: "10px",
+                                border: isSelected ? "1px solid hsl(var(--p))" : "1px solid hsl(var(--border))",
+                                background: isSelected ? "hsl(var(--p)/0.08)" : "none",
+                                color: isSelected ? "hsl(var(--p))" : "hsl(var(--fg2))",
+                                fontSize: "0.82rem",
+                                fontWeight: 600,
+                                cursor: "pointer",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: "0.3rem",
+                                transition: "all 0.2s"
+                              }}
+                            >
+                              <span>{emoji} {label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Message Input Box */}
+                    <div className="field" style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <label className="label" style={{ fontSize: "0.8rem", margin: 0 }}>Texto da Mensagem</label>
+                        <span style={{ fontSize: "0.72rem", color: "hsl(var(--fg2)/0.5)" }}>{customMessage.length} caracteres</span>
+                      </div>
+                      <textarea
+                        ref={textareaRef}
+                        value={customMessage}
+                        onChange={e => setCustomMessage(e.target.value)}
+                        rows={6}
+                        className="input"
+                        style={{
+                          background: "hsl(var(--card2))",
+                          border: "1px solid hsl(var(--border))",
+                          borderRadius: "12px",
+                          padding: "1rem",
+                          fontSize: "0.86rem",
+                          color: "hsl(var(--fg))",
+                          lineHeight: 1.45,
+                          fontFamily: "var(--font)",
+                          resize: "vertical",
+                          width: "100%",
+                          boxSizing: "border-box"
+                        }}
+                      />
+                    </div>
+
+                    {/* Variables chip row */}
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", alignItems: "center" }}>
+                      <span style={{ fontSize: "0.74rem", color: "hsl(var(--fg2)/0.65)", marginRight: "0.2rem" }}>Tags:</span>
+                      {[
+                        { label: "Nome do Convidado", code: "{{nome}}" },
+                        { label: "Link do Convite", code: "{{link}}" },
+                      ].map(v => (
+                        <button
+                          key={v.code}
+                          type="button"
+                          onClick={() => insertAtCursor(v.code)}
+                          style={{
+                            padding: "0.3rem 0.6rem",
+                            borderRadius: "20px",
+                            border: "1px solid hsl(var(--p)/0.2)",
+                            background: "hsl(var(--p)/0.05)",
+                            color: "hsl(var(--p))",
+                            fontSize: "0.74rem",
+                            fontWeight: 600,
+                            cursor: "pointer",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "0.2rem",
+                            transition: "all 0.15s"
+                          }}
+                          onMouseEnter={e => {
+                            e.currentTarget.style.background = "hsl(var(--p)/0.1)";
+                            e.currentTarget.style.borderColor = "hsl(var(--p)/0.3)";
+                          }}
+                          onMouseLeave={e => {
+                            e.currentTarget.style.background = "hsl(var(--p)/0.05)";
+                            e.currentTarget.style.borderColor = "hsl(var(--p)/0.2)";
+                          }}
+                        >
+                          <span>➕</span>
+                          <span>{v.label}</span>
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Emojis row */}
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", alignItems: "center" }}>
+                      <span style={{ fontSize: "0.74rem", color: "hsl(var(--fg2)/0.65)", marginRight: "0.2rem" }}>Emojis:</span>
+                      {["💍", "💖", "🥂", "🌸", "✨", "💐", "🕊️", "🥰", "🤵", "🎉"].map(emoji => (
+                        <button
+                          key={emoji}
+                          type="button"
+                          onClick={() => insertAtCursor(emoji)}
+                          style={{
+                            padding: "0.3rem 0.5rem",
+                            borderRadius: "6px",
+                            border: "1px solid hsl(var(--border))",
+                            background: "hsl(var(--card))",
+                            fontSize: "0.85rem",
+                            cursor: "pointer",
+                            transition: "all 0.15s"
+                          }}
+                          onMouseEnter={e => e.currentTarget.style.background = "hsl(var(--fg)/0.04)"}
+                          onMouseLeave={e => e.currentTarget.style.background = "hsl(var(--card))"}
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Send Button */}
+                    <button
+                      type="button"
+                      onClick={handleModalSendWhatsApp}
+                      className="btn btn-primary"
+                      style={{ color: "white", width: "100%", padding: "0.8rem", borderRadius: "10px", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", fontSize: "0.9rem", fontWeight: 700, background: "#25D366", borderColor: "#25D366" }}
+                    >
+                      <Send size={15} />
+                      <span>Enviar pelo WhatsApp</span>
+                    </button>
+                  </div>
+
+                  {/* Right Column: WhatsApp Mockup Preview */}
+                  <div className="desktop-preview-only" style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                    <label className="label" style={{ fontSize: "0.8rem" }}>Antevisão da Mensagem</label>
+                    <div style={{
+                      background: "#0b141a",
+                      borderRadius: "1.25rem",
+                      overflow: "hidden",
+                      border: "1px solid #2a3942",
+                      fontFamily: "var(--font)",
+                      boxShadow: "0 8px 30px rgba(0,0,0,0.12)",
+                      textAlign: "left"
+                    }}>
+                      {/* WA Header Bar */}
+                      <div style={{
+                        background: "#202c33",
+                        padding: "0.65rem 1rem",
+                        display: "flex", alignItems: "center", gap: "0.75rem",
+                        borderBottom: "1px solid #121b22"
+                      }}>
+                        {(() => {
+                          const initials = guestForm.name.split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase();
+                          const hue = guestForm.name.split("").reduce((h: number, c: string) => (h * 31 + c.charCodeAt(0)) % 360, 0);
+                          return (
+                            <div style={{ width: 34, height: 34, borderRadius: "50%", background: `linear-gradient(135deg, hsl(${hue} 65% 55%), hsl(${(hue+40)%360} 70% 60%))`, display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontWeight: 800, fontSize: "0.85rem", flexShrink: 0 }}>{initials}</div>
+                          );
+                        })()}
+                        <div>
+                          <div style={{ color: "#e9edef", fontWeight: 700, fontSize: "0.9rem", lineHeight: 1.2 }}>{guestForm.name}</div>
+                          <div style={{ color: "#8696a0", fontSize: "0.7rem", display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                            <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#25D366" }} />
+                            online
+                          </div>
+                        </div>
+                        <div style={{ marginLeft: "auto", display: "flex", gap: "1.2rem", color: "#aebac1", fontSize: "1rem" }}>
+                          <span>📹</span>
+                          <span>📞</span>
+                          <span>⋮</span>
+                        </div>
+                      </div>
+                      {/* Chat area with wallpaper pattern */}
+                      <div style={{ 
+                        padding: "1.25rem 0.85rem", 
+                        minHeight: 130,
+                        display: "flex",
+                        flexDirection: "column",
+                        justifyContent: "flex-end",
+                        alignItems: "flex-end",
+                        background: "#0b141a",
+                        backgroundImage: "radial-gradient(#1f2c34 0.8px, transparent 0.8px), radial-gradient(#1f2c34 0.8px, #0b141a 0.8px)",
+                        backgroundSize: "16px 16px",
+                        backgroundPosition: "0 0, 8px 8px",
+                      }}>
+                        <div style={{
+                          background: "#005c4b", // WA dark mode outgoing message
+                          borderRadius: "0.6rem 0.6rem 0 0.6rem",
+                          padding: "0.65rem 0.85rem",
+                          maxWidth: "88%",
+                          display: "inline-flex",
+                          flexDirection: "column",
+                          gap: "0.25rem",
+                          position: "relative",
+                          boxShadow: "0 1px 2px rgba(0,0,0,0.15)",
+                        }}>
+                          {/* Message bubble pointer tail */}
+                          <div style={{
+                            position: "absolute",
+                            right: "-6px",
+                            top: 0,
+                            width: 0,
+                            height: 0,
+                            borderStyle: "solid",
+                            borderWidth: "0 0 10px 8px",
+                            borderColor: "transparent transparent transparent #005c4b"
+                          }} />
+                          
+                          <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.5, wordBreak: "break-word", overflowWrap: "break-word", color: "#e9edef", fontSize: "0.86rem" }}>
+                            {parseWhatsAppFormat(customMessage)}
+                          </div>
+                          <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "0.15rem", marginTop: "0.1rem" }}>
+                            <span style={{ fontSize: "0.6rem", color: "#8696a0", opacity: 0.8 }}>
+                              {new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}
+                            </span>
+                            <svg viewBox="0 0 16 15" width="13" height="12" fill="none">
+                              <path d="M15 3L8.5 9.5L5.5 6.5M11.5 3L8.5 6M2 7.5L5 10.5" stroke="#53bdeb" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Bottom Input Mockup */}
+                      <div style={{
+                        background: "#1f2c34",
+                        padding: "0.5rem 0.75rem",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "0.5rem",
+                        borderTop: "1px solid #2a3942"
+                      }}>
+                        <div style={{
+                          background: "#2a3942",
+                          borderRadius: "999px",
+                          padding: "0.4rem 0.75rem",
+                          display: "flex",
+                          alignItems: "center",
+                          flex: 1,
+                          gap: "0.65rem",
+                          color: "#8696a0",
+                          fontSize: "0.85rem"
+                        }}>
+                          <span style={{ fontSize: "1.1rem", cursor: "default" }}>😊</span>
+                          <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "#8696a0", opacity: 0.85 }}>Mensagem</span>
+                          <span style={{ transform: "rotate(45deg)", fontSize: "1.05rem", cursor: "default" }}>📎</span>
+                          <span style={{ fontSize: "1.1rem", cursor: "default" }}>📷</span>
+                        </div>
+                        <div style={{
+                          width: 32,
+                          height: 32,
+                          borderRadius: "50%",
+                          background: "#00a884",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          color: "white",
+                          fontSize: "0.9rem",
+                          flexShrink: 0
+                        }}>
+                          🎤
+                        </div>
+                      </div>
                     </div>
                   </div>
-
-                  {/* Channel selectors */}
-
-
-                  {/* Message Preview */}
-                  <div className="field">
-                    <label className="label" style={{ fontSize: "0.8rem" }}>Pré-visualização da Mensagem</label>
-                    <textarea
-                      value={customMessage}
-                      onChange={e => setCustomMessage(e.target.value)}
-                      rows={5}
-                      className="input"
-                      style={{
-                        background: "hsl(var(--card2))",
-                        border: "1px solid hsl(var(--border))",
-                        borderRadius: "12px",
-                        padding: "1rem",
-                        fontSize: "0.85rem",
-                        color: "hsl(var(--fg))",
-                        lineHeight: 1.45,
-                        fontFamily: "var(--font)",
-                        resize: "vertical",
-                        width: "100%",
-                        boxSizing: "border-box"
-                      }}
-                    />
-                  </div>
-
-                  {/* Send Button */}
-                  <button
-                    type="button"
-                    onClick={handleModalSendWhatsApp}
-                    className="btn btn-primary"
-                    style={{ color: "white", width: "100%", padding: "0.8rem", borderRadius: "10px", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}
-                  >
-                    <Send size={15} />
-                    <span>Enviar Mensagem</span>
-                  </button>
                 </div>
               )}
             </div>

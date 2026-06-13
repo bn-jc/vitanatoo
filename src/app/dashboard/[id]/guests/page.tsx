@@ -203,6 +203,33 @@ const RECOMMENDATIONS_BY_TYPE: Record<string, RecommendationCategory[]> = {
   ]
 };
 
+const parseWhatsAppFormat = (text: string) => {
+  if (!text) return "";
+  return text.split("\n").map((line, lineIdx) => {
+    let parts: React.ReactNode[] = [line];
+    
+    parts = parts.flatMap((part) => {
+      if (typeof part !== 'string') return part;
+      const subParts = part.split(/\*(.*?)\*/g);
+      return subParts.map((sub, idx) => idx % 2 === 1 ? <strong key={`b-${idx}`} style={{ fontWeight: 700, color: "#fff" }}>{sub}</strong> : sub);
+    });
+
+    parts = parts.flatMap((part) => {
+      if (typeof part !== 'string') return part;
+      const subParts = part.split(/_(.*?)_/g);
+      return subParts.map((sub, idx) => idx % 2 === 1 ? <em key={`i-${idx}`} style={{ fontStyle: "italic", opacity: 0.9 }}>{sub}</em> : sub);
+    });
+
+    parts = parts.flatMap((part) => {
+      if (typeof part !== 'string') return part;
+      const subParts = part.split(/~(.*?)_/g);
+      return subParts.map((sub, idx) => idx % 2 === 1 ? <span key={`s-${idx}`} style={{ textDecoration: "line-through", opacity: 0.6 }}>{sub}</span> : sub);
+    });
+
+    return <div key={lineIdx}>{parts}</div>;
+  });
+};
+
 export default function GuestManagement() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
@@ -1269,6 +1296,20 @@ export default function GuestManagement() {
         @keyframes sendPulseRing {
           0% { transform: scale(0.85); opacity: 0.8; }
           100% { transform: scale(2.2); opacity: 0; }
+        }
+        @keyframes swipeHand {
+          0% { transform: translate(25px, 0px) rotate(-10deg); opacity: 0.15; }
+          40% { transform: translate(-25px, 0px) rotate(10deg); opacity: 1; }
+          80% { transform: translate(-25px, 0px) rotate(10deg); opacity: 0; }
+          100% { transform: translate(25px, 0px) rotate(-10deg); opacity: 0; }
+        }
+        .swipe-hand-icon {
+          animation: swipeHand 2.2s infinite cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        @media (max-width: 768px) {
+          .show-mobile-flex {
+            display: flex !important;
+          }
         }
       `}} />
       <div className="mesh-bg" />
@@ -2497,7 +2538,7 @@ export default function GuestManagement() {
             {/* Active Queue Card Engine */}
 
             {activeQueue.length === 0 ? (
-              <div className="glass" style={{ padding: "3rem 2rem", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: "1rem" }}>
+              <div className="glass" style={{ padding: "3.5rem 2rem", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: "1rem", overflow: "hidden", position: "relative" }}>
                 {broadcastSearchTerm ? (
                   <>
                     <div style={{ width: "4rem", height: "4rem", borderRadius: "50%", background: "hsl(var(--fg2)/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(var(--fg2))" }}>
@@ -2509,24 +2550,51 @@ export default function GuestManagement() {
                     </p>
                   </>
                 ) : (
-                  <>
-                    <div style={{ fontSize: "3.5rem", lineHeight: 1 }}>🎊</div>
-                    <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.6rem", fontWeight: 700 }}>Fila Concluída! 🎉</h3>
-                    <p style={{ color: "hsl(var(--fg2))", maxWidth: "420px", fontSize: "0.9rem", lineHeight: 1.65, margin: "0 auto" }}>
-                      {broadcastFilter === "NOT_SENT" && "Todos os convidados pendentes receberam o convite inicial. Excelente trabalho!"}
-                      {broadcastFilter === "NUDGE" && "Todos os convidados foram cobrados. Aguarde pelas confirmações! 🕊️"}
-                      {broadcastFilter === "CONFIRMED" && "Sem convidados confirmados para contactar, ou já enviou para todos."}
-                      {broadcastFilter === "ALL" && "Sem convidados na lista, ou já contactou todos."}
+                  <div style={{ position: "relative", width: "100%", overflow: "hidden", display: "flex", flexDirection: "column", alignItems: "center" }}>
+                    {/* Floating confetti particles */}
+                    {Array.from({ length: 16 }).map((_, i) => {
+                      const delay = (i * 0.15).toFixed(2);
+                      const left = (5 + i * 6.2).toFixed(1);
+                      const size = (6 + (i % 3) * 4);
+                      const colors = ["#FFD700", "#FF6B6B", "#25D366", "#4FC3F7", "#A78BFA", "#F472B6"];
+                      const color = colors[i % colors.length];
+                      return (
+                        <span
+                          key={i}
+                          style={{
+                            position: "absolute",
+                            bottom: -20,
+                            left: `${left}%`,
+                            width: size,
+                            height: size,
+                            borderRadius: i % 2 === 0 ? "50%" : "2px",
+                            background: color,
+                            animation: `bubbleUp 3.2s infinite ease-out`,
+                            animationDelay: `${delay}s`,
+                            opacity: 0,
+                            pointerEvents: "none",
+                          }}
+                        />
+                      );
+                    })}
+                    
+                    <div style={{ fontSize: "4rem", lineHeight: 1, animation: "pulse 2.5s infinite ease-in-out", marginBottom: "0.75rem" }}>🎉</div>
+                    <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.7rem", fontWeight: 800 }}>Fila Concluída!</h3>
+                    <p style={{ color: "hsl(var(--fg2)/0.85)", maxWidth: "440px", fontSize: "0.92rem", lineHeight: 1.65, margin: "0.5rem auto 1.5rem" }}>
+                      {broadcastFilter === "NOT_SENT" && "Todos os convidados pendentes receberam o convite inicial. Excelente trabalho! 💌"}
+                      {broadcastFilter === "NUDGE" && "Todos os convidados pendentes foram lembrados. Aguarde pelas confirmações! 🕊️"}
+                      {broadcastFilter === "CONFIRMED" && "Sem convidados confirmados adicionais para contactar neste momento! 🥂"}
+                      {broadcastFilter === "ALL" && "Todos os convidados da lista foram processados com sucesso!"}
                     </p>
                     <button
                       type="button"
                       onClick={() => setActiveTab("logs")}
                       className="btn btn-ghost"
-                      style={{ marginTop: "0.5rem", fontSize: "0.85rem", padding: "0.65rem 1.5rem" }}
+                      style={{ marginTop: "0.5rem", fontSize: "0.85rem", padding: "0.65rem 1.5rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))" }}
                     >
                       <Clock size={15} /> Ver Histórico de Envios
                     </button>
-                  </>
+                  </div>
                 )}
               </div>
             ) : (
@@ -2576,6 +2644,45 @@ export default function GuestManagement() {
                           <div style={{ fontSize: "3rem" }}>✅</div>
                           <span style={{ color: "white", fontWeight: 800, fontSize: "1.2rem", letterSpacing: "0.01em" }}>Enviado!</span>
                           <span style={{ color: "rgba(255,255,255,0.85)", fontSize: "0.85rem" }}>WhatsApp aberto para {current.name}</span>
+                        </div>
+                      )}
+
+                      {/* Mobile swipe hint overlay */}
+                      {!swipeHintShown && activeQueue.length > 1 && (
+                        <div 
+                          className="show-mobile-flex"
+                          style={{
+                            position: "absolute", inset: 0, zIndex: 9,
+                            background: "rgba(0,0,0,0.68)",
+                            backdropFilter: "blur(4px)",
+                            WebkitBackdropFilter: "blur(4px)",
+                            display: "none",
+                            flexDirection: "column",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            color: "white",
+                            gap: "0.75rem",
+                            borderRadius: "inherit",
+                            padding: "1rem",
+                            textAlign: "center",
+                          }}
+                          onClick={() => {
+                            setSwipeHintShown(true);
+                            localStorage.setItem("vitanatoo_swipe_hint_shown", "1");
+                          }}
+                        >
+                          <div className="swipe-hand-icon" style={{ fontSize: "3rem" }}>👆</div>
+                          <span style={{ fontWeight: 800, fontSize: "1.1rem" }}>Deslize para navegar</span>
+                          <span style={{ color: "rgba(255,255,255,0.8)", fontSize: "0.82rem", maxWidth: "240px", lineHeight: 1.4 }}>
+                            Arraste para o lado para avançar ou recuar na fila de convidados.
+                          </span>
+                          <button 
+                            type="button"
+                            className="btn"
+                            style={{ background: "white", color: "black", padding: "0.45rem 1.25rem", borderRadius: "999px", fontSize: "0.75rem", fontWeight: 700, border: "none", marginTop: "0.5rem" }}
+                          >
+                            Entendi!
+                          </button>
                         </div>
                       )}
 
@@ -2696,14 +2803,14 @@ export default function GuestManagement() {
                           );
                         })()}
                         <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", fontSize: "0.85rem", color: "hsl(var(--fg2))", alignItems: "center" }}>
-                          {current.phone ? (
+                  {current.phone ? (
                             <span style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}><Phone size={13} /> {current.phone}</span>
                           ) : (
                             <span style={{ color: "hsl(0 80% 60%)" }}>⚠️ Sem telemóvel configurado</span>
                           )}
                           <span>👥 {current.count} {current.count === 1 ? "pessoa" : "pessoas"}</span>
-                          <span style={{ display: "flex", alignItems: "center", gap: "0.25rem", color: "hsl(var(--p))", fontWeight: 600 }} title={`${current.openedCount ?? 0} visualiza\u00e7\u00f5es`}>
-                            <Eye size={13} /> {current.openedCount ?? 0} {current.openedCount === 1 ? "visualiza\u00e7\u00e3o" : "visualiza\u00e7\u00f5es"}
+                          <span style={{ display: "flex", alignItems: "center", gap: "0.25rem", color: "hsl(var(--p))", fontWeight: 600 }} title={`${current.openedCount ?? 0} visualizações`}>
+                            <Eye size={13} /> {current.openedCount ?? 0} {current.openedCount === 1 ? "visualização" : "visualizações"}
                           </span>
                           {/* Preview Link Badge */}
                           <a
@@ -2727,17 +2834,19 @@ export default function GuestManagement() {
                       <div className="field">
                         <label className="label">Antevisão da Mensagem</label>
                         <div style={{
-                          background: "#111b21",
+                          background: "#0b141a",
                           borderRadius: "1.25rem",
                           overflow: "hidden",
                           border: "1px solid #2a3942",
                           fontFamily: "var(--font)",
+                          boxShadow: "0 8px 30px rgba(0,0,0,0.12)",
                         }}>
                           {/* WA Header Bar */}
                           <div style={{
                             background: "#202c33",
                             padding: "0.65rem 1rem",
                             display: "flex", alignItems: "center", gap: "0.75rem",
+                            borderBottom: "1px solid #121b22"
                           }}>
                             {(() => {
                               const initials = current.name.split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase();
@@ -2747,34 +2856,106 @@ export default function GuestManagement() {
                               );
                             })()}
                             <div>
-                              <div style={{ color: "#e9edef", fontWeight: 700, fontSize: "0.9rem" }}>{current.name}</div>
-                              <div style={{ color: "#8696a0", fontSize: "0.7rem" }}>{current.phone || "Sem número"}</div>
+                              <div style={{ color: "#e9edef", fontWeight: 700, fontSize: "0.9rem", lineHeight: 1.2 }}>{current.name}</div>
+                              <div style={{ color: "#8696a0", fontSize: "0.7rem", display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                                <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#25D366" }} />
+                                online
+                              </div>
                             </div>
-                            <div style={{ marginLeft: "auto", display: "flex", gap: "1rem", color: "#8696a0", fontSize: "1.1rem" }}>📹 📞</div>
+                            <div style={{ marginLeft: "auto", display: "flex", gap: "1.2rem", color: "#aebac1", fontSize: "1rem" }}>
+                              <span>📹</span>
+                              <span>📞</span>
+                              <span>⋮</span>
+                            </div>
                           </div>
-                          {/* Chat area */}
-                          <div style={{ padding: "1rem 0.85rem 1rem", minHeight: 80 }}>
+                          {/* Chat area with wallpaper pattern */}
+                          <div style={{ 
+                            padding: "1.25rem 0.85rem", 
+                            minHeight: 130,
+                            display: "flex",
+                            flexDirection: "column",
+                            justifyContent: "flex-end",
+                            alignItems: "flex-end",
+                            background: "#0b141a",
+                            backgroundImage: "radial-gradient(#1f2c34 0.8px, transparent 0.8px), radial-gradient(#1f2c34 0.8px, #0b141a 0.8px)",
+                            backgroundSize: "16px 16px",
+                            backgroundPosition: "0 0, 8px 8px",
+                          }}>
                             <div style={{
-                              background: "#202c33",
-                              borderRadius: "0.75rem 0.75rem 0.75rem 0",
+                              background: "#005c4b", // WA dark mode outgoing message
+                              borderRadius: "0.6rem 0.6rem 0 0.6rem",
                               padding: "0.65rem 0.85rem",
                               maxWidth: "88%",
                               display: "inline-flex",
                               flexDirection: "column",
                               gap: "0.25rem",
+                              position: "relative",
+                              boxShadow: "0 1px 2px rgba(0,0,0,0.15)",
                             }}>
-                              <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.5, wordBreak: "break-word", overflowWrap: "break-word", color: "#e9edef", fontSize: "0.88rem" }}>
-                                {finalMsg.split("\n").map((line: string, idx: number) => {
-                                  const parts = line.split(/\*(.*?)\*/g);
-                                  return <div key={idx}>{parts.map((part: string, pIdx: number) => pIdx % 2 === 1 ? <strong key={pIdx} style={{ color: "#e9edef" }}>{part}</strong> : part)}</div>;
-                                })}
+                              {/* Message bubble pointer tail */}
+                              <div style={{
+                                position: "absolute",
+                                right: "-6px",
+                                top: 0,
+                                width: 0,
+                                height: 0,
+                                borderStyle: "solid",
+                                borderWidth: "0 0 10px 8px",
+                                borderColor: "transparent transparent transparent #005c4b"
+                              }} />
+                              
+                              <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.5, wordBreak: "break-word", overflowWrap: "break-word", color: "#e9edef", fontSize: "0.86rem" }}>
+                                {parseWhatsAppFormat(finalMsg)}
                               </div>
-                              <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "0.2rem", marginTop: "0.1rem" }}>
-                                <span style={{ fontSize: "0.62rem", color: "#8696a0" }}>{new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}</span>
-                                <svg viewBox="0 0 16 15" width="14" height="13" fill="none">
+                              <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "0.15rem", marginTop: "0.1rem" }}>
+                                <span style={{ fontSize: "0.6rem", color: "#8696a0", opacity: 0.8 }}>
+                                  {new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}
+                                </span>
+                                <svg viewBox="0 0 16 15" width="13" height="12" fill="none">
                                   <path d="M15 3L8.5 9.5L5.5 6.5M11.5 3L8.5 6M2 7.5L5 10.5" stroke="#53bdeb" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                                 </svg>
                               </div>
+                            </div>
+                          </div>
+
+                          {/* Bottom Input Mockup */}
+                          <div style={{
+                            background: "#1f2c34",
+                            padding: "0.5rem 0.75rem",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "0.5rem",
+                            borderTop: "1px solid #2a3942"
+                          }}>
+                            <div style={{
+                              background: "#2a3942",
+                              borderRadius: "999px",
+                              padding: "0.4rem 0.75rem",
+                              display: "flex",
+                              alignItems: "center",
+                              flex: 1,
+                              gap: "0.65rem",
+                              color: "#8696a0",
+                              fontSize: "0.85rem"
+                            }}>
+                              <span style={{ fontSize: "1.1rem", cursor: "default" }}>😊</span>
+                              <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "#8696a0", opacity: 0.85 }}>Mensagem</span>
+                              <span style={{ transform: "rotate(45deg)", fontSize: "1.05rem", cursor: "default" }}>📎</span>
+                              <span style={{ fontSize: "1.1rem", cursor: "default" }}>📷</span>
+                            </div>
+                            <div style={{
+                              width: 32,
+                              height: 32,
+                              borderRadius: "50%",
+                              background: "#00a884",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              color: "white",
+                              fontSize: "0.9rem",
+                              flexShrink: 0
+                            }}>
+                              🎤
                             </div>
                           </div>
                         </div>

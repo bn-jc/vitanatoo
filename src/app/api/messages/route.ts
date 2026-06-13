@@ -78,7 +78,9 @@ export async function POST(req: Request) {
 
     const msg = await prisma.message.create({
       data: {
-        ...data,
+        invitationId,
+        author,
+        content,
         approved
       }
     });
