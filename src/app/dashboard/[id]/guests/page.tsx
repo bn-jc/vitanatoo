@@ -6,7 +6,7 @@ import {
   Heart, ArrowLeft, Users, Plus, Trash2, Check, X,
   Search, Layout, UserPlus, Phone, Loader2, Save, MoreVertical,
   ChevronRight, Calendar, Table as TableIcon, Filter, Upload, Download, FileText, ExternalLink, Copy,
-  Send, MessageSquare, Eye, Clock
+  Send, MessageSquare, Eye, Clock, User
 } from "lucide-react";
 import {
   getInvitation, saveInvitation, getGuests, saveGuest, deleteGuest,
@@ -265,6 +265,33 @@ export default function GuestManagement() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [sendingSmsGuestId, setSendingSmsGuestId] = useState<string | null>(null);
   const [editingGuestId, setEditingGuestId] = useState<string | null>(null);
+  const [guestModalTab, setGuestModalTab] = useState<'details' | 'messages'>('details');
+  const [modalTemplateType, setModalTemplateType] = useState<'invite' | 'nudge' | 'info'>('invite');
+  const [modalChannel, setModalChannel] = useState<'whatsapp' | 'sms'>('whatsapp');
+
+  const getModalMessagePreview = (type: 'invite' | 'nudge' | 'info') => {
+    const template = type === 'invite' ? waTemplate : type === 'nudge' ? nudgeTemplate : infoTemplate;
+    const bride = inv?.brideName || "";
+    const groom = inv?.groomName || "";
+    const guestName = guestForm.name || "";
+    const path = generateSlugPath(bride, groom, guestName, editingGuestId || "");
+    const url = typeof window !== "undefined" ? `${window.location.origin}${path}` : path;
+    return template.replace(/\{\{nome\}\}/g, guestName).replace(/\{\{link\}\}/g, url);
+  };
+
+  const handleModalSendWhatsApp = () => {
+    const guest = guests.find(g => g.id === editingGuestId);
+    if (!guest) return;
+    handleShareCustomTemplate(guest, modalTemplateType);
+  };
+
+  const handleModalSendSMS = async () => {
+    const guest = guests.find(g => g.id === editingGuestId);
+    if (!guest) return;
+    await handleSendSMSInvite(guest, modalTemplateType === 'invite' ? 'invite' : 'rsvpReminder');
+    loadLogs();
+  };
+
   const [confirmModal, setConfirmModal] = useState<{
     show: boolean;
     title: string;
@@ -667,6 +694,7 @@ export default function GuestManagement() {
   const handleOpenCreate = () => {
     setGuestForm({ name: "", phone: "", count: 1, tableId: "" });
     setEditingGuestId(null);
+    setGuestModalTab('details');
     setShowGuestForm(true);
   };
 
@@ -678,7 +706,9 @@ export default function GuestManagement() {
       tableId: guest.tableId || ""
     });
     setEditingGuestId(guest.id);
+    setGuestModalTab('details');
     setShowGuestForm(true);
+    loadLogs();
   };
 
   const handleAddGuest = async (e: React.FormEvent) => {
@@ -3247,32 +3277,305 @@ export default function GuestManagement() {
               </div>
 
               {showGuestForm ? (
-                <form onSubmit={handleAddGuest} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-                  <div className="field">
-                    <label className="label">Nome do Convidado / Família</label>
-                    <input type="text" required className="input" placeholder="Ex: Família Silva" value={guestForm.name} onChange={e => setGuestForm(p => ({ ...p, name: e.target.value }))} />
-                  </div>
-                  <div className="field">
-                    <label className="label">Telemóvel (Opcional)</label>
-                    <input type="tel" className="input" placeholder="84 000 0000" value={guestForm.phone} onChange={e => setGuestForm(p => ({ ...p, phone: e.target.value }))} />
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
-                    <div className="field">
-                      <label className="label">Nº de Pessoas</label>
-                      <input type="number" min="1" className="input" value={guestForm.count} onChange={e => setGuestForm(p => ({ ...p, count: parseInt(e.target.value) || 1 }))} />
+                <div>
+                  {/* Tabs (only shown when editing a guest) */}
+                  {editingGuestId && (
+                    <div style={{
+                      display: "flex",
+                      borderBottom: "1px solid hsl(var(--border))",
+                      marginBottom: "1.25rem",
+                      gap: "0.75rem"
+                    }}>
+                      <button
+                        type="button"
+                        onClick={() => setGuestModalTab('details')}
+                        style={{
+                          padding: "0.6rem 0.5rem",
+                          background: "none",
+                          border: "none",
+                          borderBottom: guestModalTab === 'details' ? "2px solid hsl(var(--p))" : "2px solid transparent",
+                          color: guestModalTab === 'details' ? "hsl(var(--fg))" : "hsl(var(--fg2)/0.6)",
+                          fontWeight: 600,
+                          fontSize: "0.85rem",
+                          cursor: "pointer",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "0.4rem"
+                        }}
+                      >
+                        <User size={15} />
+                        <span>Detalhes</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setGuestModalTab('messages')}
+                        style={{
+                          padding: "0.6rem 0.5rem",
+                          background: "none",
+                          border: "none",
+                          borderBottom: guestModalTab === 'messages' ? "2px solid hsl(var(--p))" : "2px solid transparent",
+                          color: guestModalTab === 'messages' ? "hsl(var(--fg))" : "hsl(var(--fg2)/0.6)",
+                          fontWeight: 600,
+                          fontSize: "0.85rem",
+                          cursor: "pointer",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "0.4rem"
+                        }}
+                      >
+                        <MessageSquare size={15} />
+                        <span>Mensagens</span>
+                      </button>
                     </div>
-                    <div className="field">
-                      <label className="label">Mesa (Opcional)</label>
-                      <select className="input" value={guestForm.tableId} onChange={e => setGuestForm(p => ({ ...p, tableId: e.target.value }))}>
-                        <option value="">Sem Mesa</option>
-                        {tables.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-                      </select>
+                  )}
+
+                  {guestModalTab === 'details' || !editingGuestId ? (
+                    <form onSubmit={handleAddGuest} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                      <div className="field">
+                        <label className="label">Nome do Convidado / Família</label>
+                        <input type="text" required className="input" placeholder="Ex: Família Silva" value={guestForm.name} onChange={e => setGuestForm(p => ({ ...p, name: e.target.value }))} />
+                      </div>
+                      <div className="field">
+                        <label className="label">Telemóvel (Opcional)</label>
+                        <input type="tel" className="input" placeholder="84 000 0000" value={guestForm.phone} onChange={e => setGuestForm(p => ({ ...p, phone: e.target.value }))} />
+                      </div>
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+                        <div className="field">
+                          <label className="label">Nº de Pessoas</label>
+                          <input type="number" min="1" className="input" value={guestForm.count} onChange={e => setGuestForm(p => ({ ...p, count: parseInt(e.target.value) || 1 }))} />
+                        </div>
+                        <div className="field">
+                          <label className="label">Mesa (Opcional)</label>
+                          <select className="input" value={guestForm.tableId} onChange={e => setGuestForm(p => ({ ...p, tableId: e.target.value }))}>
+                            <option value="">Sem Mesa</option>
+                            {tables.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                          </select>
+                        </div>
+                      </div>
+                      <button type="submit" className="btn btn-primary" style={{ color: "white", marginTop: "1rem" }}>
+                        {editingGuestId ? "Salvar Alterações" : "Adicionar Convidado"}
+                      </button>
+                    </form>
+                  ) : (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                      {/* Message History Header */}
+                      <div>
+                        <h3 style={{ fontSize: "0.95rem", fontWeight: 700, marginBottom: "0.5rem" }}>Histórico de Mensagens</h3>
+                        {loadingLogs ? (
+                          <div style={{ display: "flex", justifyContent: "center", padding: "1.5rem" }}>
+                            <Loader2 size={24} className="spin" style={{ color: "hsl(var(--p))" }} />
+                          </div>
+                        ) : (() => {
+                          const guestLogs = sentMessages.filter(log => log.guestId === editingGuestId);
+                          if (guestLogs.length === 0) {
+                            return (
+                              <div style={{
+                                padding: "1.5rem 1rem",
+                                textAlign: "center",
+                                borderRadius: "12px",
+                                background: "hsl(var(--fg)/0.01)",
+                                border: "1px dashed hsl(var(--border))",
+                                color: "hsl(var(--fg2)/0.5)",
+                                fontSize: "0.82rem"
+                              }}>
+                                Nenhuma mensagem enviada para este convidado.
+                              </div>
+                            );
+                          }
+                          return (
+                            <div style={{
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: "0.75rem",
+                              maxHeight: "180px",
+                              overflowY: "auto",
+                              paddingRight: "0.25rem"
+                            }}>
+                              {guestLogs.map(log => (
+                                <div key={log.id} style={{
+                                  padding: "0.75rem",
+                                  borderRadius: "10px",
+                                  background: "hsl(var(--fg)/0.02)",
+                                  border: "1px solid hsl(var(--border)/0.5)",
+                                  fontSize: "0.8rem",
+                                  display: "flex",
+                                  flexDirection: "column",
+                                  gap: "0.35rem"
+                                }}>
+                                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                    <span style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: "0.4rem", color: "hsl(var(--fg))" }}>
+                                      {log.channel === "WHATSAPP" ? "🟢 WhatsApp" : "🔵 SMS"}
+                                      <span style={{
+                                        fontSize: "0.7rem",
+                                        padding: "0.1rem 0.45rem",
+                                        borderRadius: "999px",
+                                        background: log.status === "SENT" ? "hsl(145 60% 50%/0.1)" : "hsl(0 80% 60%/0.1)",
+                                        color: log.status === "SENT" ? "hsl(145 60% 38%)" : "hsl(0 80% 60%)",
+                                        fontWeight: 700
+                                      }}>
+                                        {log.status === "SENT" ? "Sucesso" : "Falhou"}
+                                      </span>
+                                    </span>
+                                    <span style={{ color: "hsl(var(--fg2)/0.5)", fontSize: "0.72rem" }}>
+                                      {new Date(log.createdAt).toLocaleDateString()} {new Date(log.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                    </span>
+                                  </div>
+                                  <p style={{ margin: 0, color: "hsl(var(--fg2))", whiteSpace: "pre-wrap", lineHeight: 1.4 }}>
+                                    {log.message}
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                          );
+                        })()}
+                      </div>
+
+                      {/* Send Message Section */}
+                      <div style={{ borderTop: "1px solid hsl(var(--border))", paddingTop: "1.25rem" }}>
+                        <h3 style={{ fontSize: "0.95rem", fontWeight: 700, marginBottom: "0.75rem" }}>Enviar Nova Mensagem</h3>
+                        {!(guestForm.phone && guestForm.phone.trim().length > 0) ? (
+                          <div style={{
+                            padding: "1rem",
+                            borderRadius: "12px",
+                            background: "hsl(35 80% 50%/0.08)",
+                            border: "1px solid hsl(35 80% 50%/0.2)",
+                            color: "hsl(35 80% 38%)",
+                            fontSize: "0.82rem",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "0.5rem"
+                          }}>
+                            <Phone size={16} />
+                            <span>Adicione um telemóvel na aba "Detalhes" para poder enviar mensagens directas.</span>
+                          </div>
+                        ) : (
+                          <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                            {/* Template selector pills */}
+                            <div className="field">
+                              <label className="label" style={{ fontSize: "0.78rem" }}>Selecione o Modelo</label>
+                              <div style={{ display: "flex", gap: "0.5rem" }}>
+                                {['invite', 'nudge', 'info'].map((t) => {
+                                  const label = t === 'invite' ? 'Convite' : t === 'nudge' ? 'Lembrete' : 'Mesa';
+                                  const emoji = t === 'invite' ? '📩' : t === 'nudge' ? '⏰' : '🎉';
+                                  const isSelected = modalTemplateType === t;
+                                  return (
+                                    <button
+                                      key={t}
+                                      type="button"
+                                      onClick={() => {
+                                        setModalTemplateType(t as any);
+                                        if (t === 'info') setModalChannel('whatsapp');
+                                      }}
+                                      style={{
+                                        flex: 1,
+                                        padding: "0.45rem",
+                                        borderRadius: "8px",
+                                        border: isSelected ? "1px solid hsl(var(--p))" : "1px solid hsl(var(--border))",
+                                        background: isSelected ? "hsl(var(--p)/0.08)" : "none",
+                                        color: isSelected ? "hsl(var(--p))" : "hsl(var(--fg2))",
+                                        fontSize: "0.76rem",
+                                        fontWeight: 600,
+                                        cursor: "pointer",
+                                        display: "flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        gap: "0.3rem"
+                                      }}
+                                    >
+                                      <span>{emoji} {label}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            {/* Channel selectors */}
+                            <div className="field">
+                              <label className="label" style={{ fontSize: "0.78rem" }}>Canal de Envio</label>
+                              <div style={{ display: "flex", gap: "0.5rem" }}>
+                                <button
+                                  type="button"
+                                  onClick={() => setModalChannel('whatsapp')}
+                                  style={{
+                                    flex: 1,
+                                    padding: "0.45rem",
+                                    borderRadius: "8px",
+                                    border: modalChannel === 'whatsapp' ? "1px solid hsl(145 60% 50%)" : "1px solid hsl(var(--border))",
+                                    background: modalChannel === 'whatsapp' ? "hsl(145 60% 50%/0.08)" : "none",
+                                    color: modalChannel === 'whatsapp' ? "hsl(145 60% 38%)" : "hsl(var(--fg2))",
+                                    fontSize: "0.76rem",
+                                    fontWeight: 600,
+                                    cursor: "pointer"
+                                  }}
+                                >
+                                  🟢 WhatsApp
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={modalTemplateType === 'info'}
+                                  onClick={() => setModalChannel('sms')}
+                                  style={{
+                                    flex: 1,
+                                    padding: "0.45rem",
+                                    borderRadius: "8px",
+                                    border: modalChannel === 'sms' ? "1px solid hsl(200 80% 50%)" : "1px solid hsl(var(--border))",
+                                    background: modalChannel === 'sms' ? "hsl(200 80% 50%/0.08)" : "none",
+                                    color: modalChannel === 'sms' ? "hsl(200 80% 38%)" : "hsl(var(--fg2))",
+                                    fontSize: "0.76rem",
+                                    fontWeight: 600,
+                                    cursor: modalTemplateType === 'info' ? "not-allowed" : "pointer",
+                                    opacity: modalTemplateType === 'info' ? 0.4 : 1
+                                  }}
+                                >
+                                  🔵 SMS
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Message Preview */}
+                            <div className="field">
+                              <label className="label" style={{ fontSize: "0.78rem" }}>Pré-visualização</label>
+                              <div style={{
+                                background: "hsl(var(--fg)/0.02)",
+                                border: "1px solid hsl(var(--border)/0.5)",
+                                borderRadius: "12px",
+                                padding: "0.75rem 1rem",
+                                fontSize: "0.8rem",
+                                color: "hsl(var(--fg2))",
+                                whiteSpace: "pre-wrap",
+                                lineHeight: 1.4,
+                                fontFamily: "var(--font)"
+                              }}>
+                                {getModalMessagePreview(modalTemplateType)}
+                              </div>
+                            </div>
+
+                            {/* Send Button */}
+                            <button
+                              type="button"
+                              onClick={modalChannel === 'whatsapp' ? handleModalSendWhatsApp : handleModalSendSMS}
+                              disabled={sendingSmsGuestId === editingGuestId}
+                              className="btn btn-primary"
+                              style={{ color: "white", width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}
+                            >
+                              {sendingSmsGuestId === editingGuestId ? (
+                                <>
+                                  <Loader2 size={15} className="spin" />
+                                  <span>A enviar SMS...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Send size={14} />
+                                  <span>Enviar Mensagem</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <button type="submit" className="btn btn-primary" style={{ color: "white", marginTop: "1rem" }}>
-                    {editingGuestId ? "Salvar Alterações" : "Adicionar Convidado"}
-                  </button>
-                </form>
+                  )}
+                </div>
               ) : (
                 <form onSubmit={handleAddTable} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
                   <div className="field">
