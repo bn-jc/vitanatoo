@@ -519,11 +519,11 @@ export default function GuestManagement() {
   const activeQueue = React.useMemo(() => {
     let queue: Guest[] = [];
     if (broadcastFilter === "NOT_SENT") {
-      queue = guests.filter(g => g.status === "PENDING" && !sharedGuestIds.includes(g.id));
+      queue = guests.filter(g => g.status?.toUpperCase() === "PENDING" && !sharedGuestIds.includes(g.id));
     } else if (broadcastFilter === "NUDGE") {
-      queue = guests.filter(g => g.status === "PENDING" && sharedGuestIds.includes(g.id));
+      queue = guests.filter(g => g.status?.toUpperCase() === "PENDING" && sharedGuestIds.includes(g.id));
     } else if (broadcastFilter === "CONFIRMED") {
-      queue = guests.filter(g => g.status === "CONFIRMED");
+      queue = guests.filter(g => g.status?.toUpperCase() === "CONFIRMED");
     } else if (broadcastFilter === "ALL") {
       queue = guests;
     }
@@ -537,6 +537,12 @@ export default function GuestManagement() {
     }
     return queue;
   }, [guests, sharedGuestIds, broadcastFilter, broadcastSearchTerm]);
+
+  useEffect(() => {
+    if (activeQueue.length > 0 && queueIndex >= activeQueue.length) {
+      setQueueIndex(activeQueue.length - 1);
+    }
+  }, [activeQueue.length, queueIndex]);
 
   const currentGuest = activeQueue[queueIndex] || null;
 
@@ -562,6 +568,7 @@ export default function GuestManagement() {
       : `https://wa.me/?text=${encodedText}`;
 
     window.open(waUrl, "_blank");
+    markAsShared(g.id);
 
     logWhatsAppShare(g.id, message)
       .then(() => {
