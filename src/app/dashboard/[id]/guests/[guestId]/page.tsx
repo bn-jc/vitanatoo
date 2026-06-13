@@ -4,7 +4,7 @@ import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import {
   Heart, ArrowLeft, Trash2, Phone, Loader2, Save,
-  Send, MessageSquare, Clock, User, ExternalLink, ShieldAlert
+  Send, MessageSquare, Clock, User, ExternalLink, ShieldAlert, Eye
 } from "lucide-react";
 import {
   getInvitation, saveGuest, deleteGuest, getTables,
@@ -14,6 +14,35 @@ import {
 import { useToast } from "@/components/ui/Toast";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { generateSlugPath } from "@/lib/slug";
+
+const getStatusConfig = (status: string) => {
+  switch (status) {
+    case "CONFIRMED":
+      return {
+        label: "Confirmado",
+        color: "hsl(145 60% 50%)",
+        border: "1px solid hsl(145 60% 50% / 0.2)",
+        bg: "hsl(145 60% 50% / 0.06)",
+        shadow: "rgba(34, 197, 94, 0.05)",
+      };
+    case "DECLINED":
+      return {
+        label: "Recusado",
+        color: "hsl(350 70% 50%)",
+        border: "1px solid hsl(350 70% 50% / 0.2)",
+        bg: "hsl(350 70% 50% / 0.06)",
+        shadow: "rgba(239, 68, 68, 0.05)",
+      };
+    default:
+      return {
+        label: "Pendente",
+        color: "hsl(var(--p))",
+        border: "1px solid hsl(var(--p) / 0.2)",
+        bg: "hsl(var(--p) / 0.06)",
+        shadow: "rgba(139, 92, 246, 0.05)",
+      };
+  }
+};
 
 export default function EditGuestPage() {
   const router = useRouter();
@@ -280,6 +309,11 @@ export default function EditGuestPage() {
           .edit-guest-title-block h1 {
             font-size: 1.5rem !important;
           }
+          .edit-guest-stats {
+            grid-template-columns: 1fr !important;
+            gap: 0.75rem !important;
+            margin-bottom: 1.25rem !important;
+          }
           .edit-guest-grid {
             grid-template-columns: 1fr !important;
             gap: 1.25rem !important;
@@ -348,6 +382,118 @@ export default function EditGuestPage() {
             Gerencie os detalhes e visualize o histórico de convites enviados a <strong>{guest.name}</strong>.
           </p>
         </div>
+
+        {/* Stats Row */}
+        {(() => {
+          const rsvpConfig = getStatusConfig(guest.status);
+          return (
+            <div className="edit-guest-stats" style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: "1.25rem",
+              marginBottom: "2rem"
+            }}>
+              {/* Card 1: RSVP Status */}
+              <div className="glass" style={{
+                background: "hsl(var(--card))",
+                border: "1px solid hsl(var(--border))",
+                borderRadius: "1.25rem",
+                padding: "1.25rem",
+                display: "flex",
+                alignItems: "center",
+                gap: "1rem"
+              }}>
+                <div style={{
+                  width: "3rem",
+                  height: "3rem",
+                  borderRadius: "1rem",
+                  background: rsvpConfig.bg,
+                  border: rsvpConfig.border,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0
+                }}>
+                  <User size={20} style={{ color: rsvpConfig.color }} />
+                </div>
+                <div>
+                  <div style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2)/0.7)", marginBottom: "0.25rem" }}>
+                    Status do RSVP
+                  </div>
+                  <div style={{ fontSize: "1.1rem", fontWeight: 800, color: rsvpConfig.color }}>
+                    {rsvpConfig.label}
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 2: Views Counter */}
+              <div className="glass" style={{
+                background: "hsl(var(--card))",
+                border: "1px solid hsl(var(--border))",
+                borderRadius: "1.25rem",
+                padding: "1.25rem",
+                display: "flex",
+                alignItems: "center",
+                gap: "1rem"
+              }}>
+                <div style={{
+                  width: "3rem",
+                  height: "3rem",
+                  borderRadius: "1rem",
+                  background: guest.openedCount ? "hsl(var(--p)/0.1)" : "hsl(var(--fg2)/0.05)",
+                  border: guest.openedCount ? "1px solid hsl(var(--p)/0.2)" : "1px solid hsl(var(--border))",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0
+                }}>
+                  <Eye size={20} style={{ color: guest.openedCount ? "hsl(var(--p))" : "hsl(var(--fg2)/0.6)" }} />
+                </div>
+                <div>
+                  <div style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2)/0.7)", marginBottom: "0.25rem" }}>
+                    Visualizações
+                  </div>
+                  <div style={{ fontSize: "1.1rem", fontWeight: 800, color: guest.openedCount ? "hsl(var(--fg))" : "hsl(var(--fg2)/0.6)" }}>
+                    {guest.openedCount ? `${guest.openedCount} ${guest.openedCount === 1 ? 'vez' : 'vezes'}` : "Não visualizou"}
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 3: Messages Sent Counter */}
+              <div className="glass" style={{
+                background: "hsl(var(--card))",
+                border: "1px solid hsl(var(--border))",
+                borderRadius: "1.25rem",
+                padding: "1.25rem",
+                display: "flex",
+                alignItems: "center",
+                gap: "1rem"
+              }}>
+                <div style={{
+                  width: "3rem",
+                  height: "3rem",
+                  borderRadius: "1rem",
+                  background: guestLogs.length ? "hsl(200 80% 50%/0.1)" : "hsl(var(--fg2)/0.05)",
+                  border: guestLogs.length ? "1px solid hsl(200 80% 50%/0.2)" : "1px solid hsl(var(--border))",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0
+                }}>
+                  <MessageSquare size={20} style={{ color: guestLogs.length ? "hsl(200 80% 45%)" : "hsl(var(--fg2)/0.6)" }} />
+                </div>
+                <div>
+                  <div style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2)/0.7)", marginBottom: "0.25rem" }}>
+                    Mensagens Enviadas
+                  </div>
+                  <div style={{ fontSize: "1.1rem", fontWeight: 800, color: guestLogs.length ? "hsl(var(--fg))" : "hsl(var(--fg2)/0.6)" }}>
+                    {guestLogs.length ? `${guestLogs.length} ${guestLogs.length === 1 ? 'mensagem' : 'mensagens'}` : "Nenhuma enviada"}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Responsive Grid layout */}
         <div className="edit-guest-grid" style={{
