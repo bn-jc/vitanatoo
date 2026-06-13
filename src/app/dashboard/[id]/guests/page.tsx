@@ -487,7 +487,7 @@ export default function GuestManagement() {
   };
 
   const activeQueue = React.useMemo(() => {
-    let queue = [];
+    let queue: Guest[] = [];
     if (broadcastFilter === "NOT_SENT") {
       queue = guests.filter(g => g.status === "PENDING" && !sharedGuestIds.includes(g.id));
     } else if (broadcastFilter === "NUDGE") {
