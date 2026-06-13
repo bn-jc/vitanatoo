@@ -43,6 +43,15 @@ export default function EditGuestPage() {
   const [infoTemplate, setInfoTemplate] = useState("Olá *{{nome}}*! Obrigado por confirmares a tua presença no nosso casamento. Acede ao link para ver o mapa de mesas e outras novidades: {{link}}");
 
   // Confirmation Modal state
+  const [customMessage, setCustomMessage] = useState("");
+
+  // Sync customMessage with rendered template whenever template type or guest fields update
+  useEffect(() => {
+    if (inv && guest) {
+      setCustomMessage(getModalMessagePreview(modalTemplateType));
+    }
+  }, [modalTemplateType, guestForm.name, guestForm.phone, inv]);
+
   const [confirmModal, setConfirmModal] = useState<{
     show: boolean;
     title: string;
@@ -147,12 +156,7 @@ export default function EditGuestPage() {
 
   const handleModalSendWhatsApp = () => {
     if (!guest) return;
-    const template = modalTemplateType === 'invite' ? waTemplate : modalTemplateType === 'nudge' ? nudgeTemplate : infoTemplate;
-    const bride = inv?.brideName || "";
-    const groom = inv?.groomName || "";
-    const path = generateSlugPath(bride, groom, guestForm.name, guestId);
-    const url = `${window.location.origin}${path}`;
-    const message = template.replace(/\{\{nome\}\}/g, guestForm.name).replace(/\{\{link\}\}/g, url);
+    const message = customMessage;
 
     const encodedText = encodeURIComponent(message);
     let cleanPhone = guestForm.phone ? guestForm.phone.replace(/\D/g, "") : "";
@@ -190,7 +194,7 @@ export default function EditGuestPage() {
       const res = await fetch(`/api/guests/${guestId}/notify`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ template: templateType })
+        body: JSON.stringify({ template: templateType, customMessage })
       });
       const data = await res.json();
       if (!res.ok) {
@@ -662,21 +666,25 @@ export default function EditGuestPage() {
                   {/* Message Preview */}
                   <div className="field">
                     <label className="label" style={{ fontSize: "0.8rem" }}>Pré-visualização da Mensagem</label>
-                    <div style={{
-                      background: "hsl(var(--fg)/0.02)",
-                      border: "1px solid hsl(var(--border)/0.5)",
-                      borderRadius: "12px",
-                      padding: "1rem",
-                      fontSize: "0.85rem",
-                      color: "hsl(var(--fg2))",
-                      whiteSpace: "pre-wrap",
-                      wordBreak: "break-word",
-                      overflowWrap: "break-word",
-                      lineHeight: 1.45,
-                      fontFamily: "var(--font)"
-                    }}>
-                      {getModalMessagePreview(modalTemplateType)}
-                    </div>
+                    <textarea
+                      value={customMessage}
+                      onChange={e => setCustomMessage(e.target.value)}
+                      rows={5}
+                      className="input"
+                      style={{
+                        background: "hsl(var(--card2))",
+                        border: "1px solid hsl(var(--border))",
+                        borderRadius: "12px",
+                        padding: "1rem",
+                        fontSize: "0.85rem",
+                        color: "hsl(var(--fg))",
+                        lineHeight: 1.45,
+                        fontFamily: "var(--font)",
+                        resize: "vertical",
+                        width: "100%",
+                        boxSizing: "border-box"
+                      }}
+                    />
                   </div>
 
                   {/* Send Button */}

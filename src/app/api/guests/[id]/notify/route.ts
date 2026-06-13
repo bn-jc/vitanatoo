@@ -98,9 +98,9 @@ export async function POST(
     const inviteUrl = `${origin}${path}`;
 
     // Reconstruct SMS message content for database logging
-    const messageText = template === "rsvpReminder"
+    const messageText = body.customMessage || (template === "rsvpReminder"
       ? SMS_TEMPLATES.rsvpReminder(inviteUrl, guest.name)
-      : SMS_TEMPLATES.guestInvite(inviteUrl, guest.name);
+      : SMS_TEMPLATES.guestInvite(inviteUrl, guest.name));
 
     // SMS Dispatch
     const smsResult = await notifyGuest({
@@ -108,6 +108,7 @@ export async function POST(
       guestName: guest.name,
       inviteUrl,
       template,
+      customMessage: body.customMessage,
     });
 
     if (!smsResult.success) {

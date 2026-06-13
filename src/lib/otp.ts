@@ -144,6 +144,8 @@ export interface NotifyGuestParams {
   inviteUrl: string;
   /** Which template to use. Defaults to "invite". */
   template?: "invite" | "rsvpReminder";
+  /** Optional custom message body to override standard templates. */
+  customMessage?: string;
 }
 
 /**
@@ -163,6 +165,7 @@ export async function notifyGuest({
   guestName,
   inviteUrl,
   template = "invite",
+  customMessage,
 }: NotifyGuestParams): Promise<SMSResult> {
   if (!phone) {
     logError("notifyGuest", `Called with empty phone for guest "${guestName ?? "unknown"}"`);
@@ -178,10 +181,11 @@ export async function notifyGuest({
     return { success: false };
   }
 
-  const message =
+  const message = customMessage || (
     template === "rsvpReminder"
       ? SMS_TEMPLATES.rsvpReminder(inviteUrl, guestName)
-      : SMS_TEMPLATES.guestInvite(inviteUrl, guestName);
+      : SMS_TEMPLATES.guestInvite(inviteUrl, guestName)
+  );
 
   const result = await sendSMS({ recipient: phoneValidation.cleanPhone, message });
 
