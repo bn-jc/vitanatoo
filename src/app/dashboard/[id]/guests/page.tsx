@@ -697,18 +697,8 @@ export default function GuestManagement() {
     setGuestModalTab('details');
     setShowGuestForm(true);
   };
-
   const handleOpenEdit = (guest: Guest) => {
-    setGuestForm({
-      name: guest.name,
-      phone: guest.phone || "",
-      count: guest.count,
-      tableId: guest.tableId || ""
-    });
-    setEditingGuestId(guest.id);
-    setGuestModalTab('details');
-    setShowGuestForm(true);
-    loadLogs();
+    router.push(`/dashboard/${id}/guests/${guest.id}`);
   };
 
   const handleAddGuest = async (e: React.FormEvent) => {
