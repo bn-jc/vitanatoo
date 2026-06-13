@@ -289,7 +289,7 @@ export default function GuestManagement() {
   const [showGuestForm, setShowGuestForm] = useState(false);
   const [showTableForm, setShowTableForm] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [guestForm, setGuestForm] = useState({ name: "", phone: "", count: 1, tableId: "" });
+  const [guestForm, setGuestForm] = useState({ name: "", phone: "", count: 1, tableId: "", message: "" });
   const [tableForm, setTableForm] = useState({ name: "", capacity: 10 });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -782,7 +782,7 @@ export default function GuestManagement() {
   }, [autoAdvanceCountdown]);
 
   const handleOpenCreate = () => {
-    setGuestForm({ name: "", phone: "", count: 1, tableId: "" });
+    setGuestForm({ name: "", phone: "", count: 1, tableId: "", message: "" });
     setEditingGuestId(null);
     setGuestModalTab('details');
     setShowGuestForm(true);
@@ -804,13 +804,14 @@ export default function GuestManagement() {
         name: guestForm.name,
         phone: guestForm.phone,
         count: guestForm.count,
-        tableId: guestForm.tableId || undefined
+        tableId: guestForm.tableId || undefined,
+        message: guestForm.message || undefined
       };
 
       const saved = await saveGuest(updatedGuest);
       if (saved) {
         setGuests(prev => prev.map(g => g.id === editingGuestId ? saved : g));
-        setGuestForm({ name: "", phone: "", count: 1, tableId: "" });
+        setGuestForm({ name: "", phone: "", count: 1, tableId: "", message: "" });
         setEditingGuestId(null);
         setShowGuestForm(false);
         success("Convidado atualizado!");
@@ -822,13 +823,14 @@ export default function GuestManagement() {
         phone: guestForm.phone,
         count: guestForm.count,
         status: "PENDING",
-        tableId: guestForm.tableId || undefined
+        tableId: guestForm.tableId || undefined,
+        message: guestForm.message || undefined
       };
 
       const saved = await saveGuest(newGuest);
       if (saved) {
         setGuests(prev => [...prev, saved]);
-        setGuestForm({ name: "", phone: "", count: 1, tableId: "" });
+        setGuestForm({ name: "", phone: "", count: 1, tableId: "", message: "" });
         setShowGuestForm(false);
         success("Convidado adicionado!");
       }
@@ -3491,6 +3493,19 @@ export default function GuestManagement() {
                           </select>
                         </div>
                       </div>
+                      
+                      <div className="field">
+                        <label className="label">Mensagem Personalizada do Convite (Opcional)</label>
+                        <textarea
+                          className="input"
+                          rows={3}
+                          style={{ borderRadius: "1rem" }}
+                          placeholder="Mensagem específica para este convidado. Deixe em branco para usar a mensagem padrão do convite."
+                          value={guestForm.message}
+                          onChange={e => setGuestForm(p => ({ ...p, message: e.target.value }))}
+                        />
+                      </div>
+
                       <button type="submit" className="btn btn-primary" style={{ color: "white", marginTop: "1rem" }}>
                         {editingGuestId ? "Salvar Alterações" : "Adicionar Convidado"}
                       </button>

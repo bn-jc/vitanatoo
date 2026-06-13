@@ -132,6 +132,7 @@ export interface Guest {
   tableId?: string;
   createdAt?: string;
   openedCount?: number;
+  message?: string;
 }
 
 export interface SentMessage {

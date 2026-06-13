@@ -520,6 +520,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                 s={s}
                 formatDate={formatDate}
                 scrollToNext={scrollToNext}
+                guest={guest}
               />
 
               {/* Couple Intro / Scrollytelling */}

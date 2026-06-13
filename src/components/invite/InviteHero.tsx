@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 import { Heart, Calendar, MapPin } from "lucide-react";
-import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invitations";
+import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
 import { type Template } from "@/lib/templates";
 
 interface InviteHeroProps {
@@ -16,6 +16,7 @@ interface InviteHeroProps {
   f: InviteFonts;
   formatDate: (dateStr: string) => string;
   scrollToNext: () => void;
+  guest?: Guest | null;
 }
 
 export default function InviteHero({
@@ -25,7 +26,8 @@ export default function InviteHero({
   c,
   f,
   formatDate,
-  scrollToNext
+  scrollToNext,
+  guest
 }: InviteHeroProps) {
   const getPhotoStyleClass = () => {
     const shape = inv.photoShape || tmpl.styles.photoShape;
@@ -128,8 +130,8 @@ export default function InviteHero({
           )}
           <p style={{ lineHeight: 1.8, fontStyle: "italic" }}>
             &ldquo;
-            {inv.message ||
-              "A nossa jornada juntos está prestes a começar um novo capítulo, e a vossa presença tornará este momento inesquecível."}
+            {(guest?.message && guest.message.trim() !== "") ? guest.message : (inv.message ||
+              "A nossa jornada juntos está prestes a começar um novo capítulo, e a vossa presença tornará este momento inesquecível.")}
             &rdquo;
           </p>
         </div>

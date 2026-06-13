@@ -163,6 +163,10 @@ export async function PUT(
       ownerData.tableId = data.tableId || null;
     }
 
+    if (data.message !== undefined) {
+      ownerData.message = data.message ? String(data.message).trim() : null;
+    }
+
     const updated = await prisma.guest.update({
       where: { id },
       data: ownerData

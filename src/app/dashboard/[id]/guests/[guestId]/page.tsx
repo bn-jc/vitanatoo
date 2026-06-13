@@ -85,7 +85,7 @@ export default function EditGuestPage() {
   const [sharedGuestIds, setSharedGuestIds] = useState<string[]>([]);
   
   // Form states
-  const [guestForm, setGuestForm] = useState({ name: "", phone: "", count: 1, tableId: "" });
+  const [guestForm, setGuestForm] = useState({ name: "", phone: "", count: 1, tableId: "", message: "" });
   const [savingDetails, setSavingDetails] = useState(false);
   
   // MessageComposer states
@@ -194,7 +194,8 @@ export default function EditGuestPage() {
           name: guestData.name,
           phone: guestData.phone || "",
           count: guestData.count,
-          tableId: guestData.tableId || ""
+          tableId: guestData.tableId || "",
+          message: guestData.message || ""
         });
         
         await loadLogs();
@@ -270,7 +271,8 @@ export default function EditGuestPage() {
         name: guestForm.name,
         phone: guestForm.phone,
         count: guestForm.count,
-        tableId: guestForm.tableId || null
+        tableId: guestForm.tableId || null,
+        message: guestForm.message || null
       };
 
       const saved = await saveGuest(updatedGuest);
@@ -588,6 +590,18 @@ export default function EditGuestPage() {
                     {tables.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
                   </select>
                 </div>
+              </div>
+
+              <div className="field">
+                <label className="label">Mensagem Personalizada do Convite (Opcional)</label>
+                <textarea
+                  className="input"
+                  rows={3}
+                  style={{ borderRadius: "1rem" }}
+                  placeholder="Mensagem específica para este convidado. Deixe em branco para usar a mensagem padrão do convite."
+                  value={guestForm.message}
+                  onChange={e => setGuestForm(p => ({ ...p, message: e.target.value }))}
+                />
               </div>
 
               <button

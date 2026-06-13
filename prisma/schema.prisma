@@ -124,6 +124,7 @@ model Guest {
   count         Int         @default(1)
   status        String      @default("PENDING") // PENDING, CONFIRMED, DECLINED
   openedCount   Int         @default(0)
+  message       String?
   
   invitationId  String
   invitation    Invitation  @relation(fields: [invitationId], references: [id], onDelete: Cascade)
