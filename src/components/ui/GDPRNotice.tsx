@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { ShieldCheck, X } from "lucide-react";
+import { usePathname } from "next/navigation";
 
 export function GDPRNotice() {
   const [visible, setVisible] = useState(false);
+  const pathname = usePathname();
 
   useEffect(() => {
     // Check local storage for existing consent
@@ -17,6 +19,11 @@ export function GDPRNotice() {
       return () => clearTimeout(timer);
     }
   }, []);
+
+  // Do not show GDPR notice on guest invitation pages
+  if (pathname?.startsWith("/invite") || pathname?.startsWith("/convite")) {
+    return null;
+  }
 
   const handleAccept = () => {
     localStorage.setItem("vitana-gdpr-consent", "accepted");
