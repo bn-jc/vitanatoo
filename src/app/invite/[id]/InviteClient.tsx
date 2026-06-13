@@ -521,7 +521,6 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                 formatDate={formatDate}
                 scrollToNext={scrollToNext}
               />
-              {renderScrollButton('hero', 'Ver os nossos momentos')}
 
               {/* Couple Intro / Scrollytelling */}
               <div id="couple-intro" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
