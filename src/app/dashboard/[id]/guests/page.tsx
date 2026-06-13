@@ -560,6 +560,70 @@ export default function GuestManagement() {
       .catch(err => console.error("Error logging whatsapp share", err));
   };
 
+  const handleExportMassSendingCSV = () => {
+    if (activeQueue.length === 0) {
+      error("A fila de trabalho está vazia.");
+      return;
+    }
+
+    const bride = inv?.brideName || "";
+    const groom = inv?.groomName || "";
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://vitana.rsvp";
+
+    // Header row with UTF-8 BOM
+    let csvContent = "\uFEFF";
+    csvContent += "Nome,Telefone,Link do Convite,Mensagem\n";
+
+    activeQueue.forEach(g => {
+      const path = generateSlugPath(bride, groom, g.name, g.id);
+      const url = `${origin}${path}`;
+      
+      let finalMsg = waTemplate;
+      if (broadcastFilter === "NUDGE") {
+        finalMsg = nudgeTemplate;
+      } else if (broadcastFilter === "CONFIRMED") {
+        finalMsg = infoTemplate;
+      } else if (broadcastFilter === "ALL") {
+        const isSent = sharedGuestIds.includes(g.id);
+        if (g.status === "CONFIRMED") {
+          finalMsg = infoTemplate;
+        } else if (isSent) {
+          finalMsg = nudgeTemplate;
+        } else {
+          finalMsg = waTemplate;
+        }
+      }
+
+      finalMsg = finalMsg.replace(/\{\{nome\}\}/g, g.name).replace(/\{\{link\}\}/g, url);
+
+      // Escape fields for CSV
+      const escapedName = `"${g.name.replace(/"/g, '""')}"`;
+      const escapedPhone = `"${(g.phone || '').replace(/"/g, '""')}"`;
+      const escapedUrl = `"${url.replace(/"/g, '""')}"`;
+      const escapedMsg = `"${finalMsg.replace(/"/g, '""')}"`;
+
+      csvContent += `${escapedName},${escapedPhone},${escapedUrl},${escapedMsg}\n`;
+    });
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const downloadUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = downloadUrl;
+    
+    const filterLabel = 
+      broadcastFilter === "NOT_SENT" ? "novos_envios" : 
+      broadcastFilter === "NUDGE" ? "lembretes" : 
+      broadcastFilter === "CONFIRMED" ? "confirmados" : 
+      "todos";
+    
+    a.setAttribute("download", `vitana_envio_massa_${filterLabel}.csv`);
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(downloadUrl);
+    success("Fila de envio exportada com sucesso!");
+  };
+
 
 
   const togglePublish = async () => {
@@ -2174,20 +2238,46 @@ export default function GuestManagement() {
               );
             })()}
 
-            {/* Search Input for Broadcast Queue */}
-            <div className="input-wrap guests-search-container" style={{ maxWidth: "100%", width: "100%", position: "relative" }}>
-              <Search className="input-icon" size={17} style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", color: "hsl(var(--fg2)/0.5)", pointerEvents: "none" }} />
-              <input 
-                type="text" 
-                placeholder="Procurar convidados na fila de trabalho..." 
-                className="input" 
-                value={broadcastSearchTerm} 
-                onChange={e => {
-                  setBroadcastSearchTerm(e.target.value);
-                  setQueueIndex(0);
-                }} 
-                style={{ width: "100%", boxSizing: "border-box", paddingLeft: "2.75rem" }}
-              />
+            {/* Search Input and Export for Broadcast Queue */}
+            <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", alignItems: "stretch", width: "100%" }}>
+              <div className="input-wrap guests-search-container" style={{ flex: 1, minWidth: "260px", position: "relative" }}>
+                <Search className="input-icon" size={17} style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", color: "hsl(var(--fg2)/0.5)", pointerEvents: "none" }} />
+                <input 
+                  type="text" 
+                  placeholder="Procurar convidados na fila de trabalho..." 
+                  className="input" 
+                  value={broadcastSearchTerm} 
+                  onChange={e => {
+                    setBroadcastSearchTerm(e.target.value);
+                    setQueueIndex(0);
+                  }} 
+                  style={{ width: "100%", boxSizing: "border-box", paddingLeft: "2.75rem" }}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={handleExportMassSendingCSV}
+                disabled={activeQueue.length === 0}
+                className="btn btn-ghost"
+                style={{
+                  padding: "0.85rem 1.25rem",
+                  borderRadius: "14px",
+                  border: "1px solid hsl(var(--border))",
+                  fontSize: "0.88rem",
+                  fontWeight: 600,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "0.5rem",
+                  background: "hsl(var(--card))",
+                  color: "hsl(var(--fg))",
+                  cursor: activeQueue.length === 0 ? "not-allowed" : "pointer",
+                  opacity: activeQueue.length === 0 ? 0.5 : 1,
+                  height: "100%"
+                }}
+                title="Descarregar lista em formato CSV para envio em massa"
+              >
+                <Download size={16} /> Exportar Fila (CSV)
+              </button>
             </div>
 
             {/* Template Editor Customization */}
