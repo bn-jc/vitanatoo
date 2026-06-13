@@ -126,7 +126,7 @@ export async function POST(
 
       return NextResponse.json(
         { error: "Falha ao enviar o SMS de convite. Verifique o número de telefone e tente novamente." },
-        { status: 502 }
+        { status: 400 }
       );
     }
 
