@@ -264,6 +264,42 @@ export default function EditGuestPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
+      <style dangerouslySetInnerHTML={{
+        __html: `
+        @media (max-width: 768px) {
+          .edit-guest-main {
+            padding: 1rem 0.75rem !important;
+          }
+          .edit-guest-title-block {
+            margin-bottom: 1.25rem !important;
+          }
+          .edit-guest-title-block h1 {
+            font-size: 1.5rem !important;
+          }
+          .edit-guest-grid {
+            grid-template-columns: 1fr !important;
+            gap: 1.25rem !important;
+          }
+          .edit-guest-card {
+            padding: 1.25rem !important;
+            border-radius: 1rem !important;
+          }
+          .template-pills-row {
+            flex-wrap: wrap !important;
+          }
+          .template-pills-row button {
+            padding: 0.5rem 0.25rem !important;
+            font-size: 0.75rem !important;
+          }
+          .channel-pills-row button {
+            padding: 0.5rem 0.25rem !important;
+            font-size: 0.75rem !important;
+          }
+          .dash-header-inner {
+            padding: 0 0.75rem !important;
+          }
+        }
+      `}} />
       <div className="mesh-bg" />
 
       {/* Header */}
@@ -271,7 +307,7 @@ export default function EditGuestPage() {
         <div className="dash-header-inner">
           <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
             <Link href={`/dashboard/${id}/guests`} className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem" }}>
-              <ArrowLeft size={15} /> <span>Voltar para a Lista</span>
+              <ArrowLeft size={15} /> <span className="hide-mobile">Voltar para a Lista</span><span className="show-mobile-inline-block" style={{ display: "none" }}>Voltar</span>
             </Link>
             <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
             <div className="brand hide-mobile">
@@ -292,9 +328,9 @@ export default function EditGuestPage() {
       </header>
 
       {/* Main Container */}
-      <main className="dash-main" style={{ maxWidth: 1100, padding: "2rem 1.5rem", boxSizing: "border-box" }}>
+      <main className="dash-main edit-guest-main" style={{ maxWidth: 1100, padding: "2rem 1.5rem", boxSizing: "border-box" }}>
         {/* Title block */}
-        <div style={{ marginBottom: "2rem" }}>
+        <div className="edit-guest-title-block" style={{ marginBottom: "2rem" }}>
           <h1 style={{ fontSize: "2rem", fontWeight: 800, fontFamily: "var(--serif)", color: "hsl(var(--fg))", display: "flex", alignItems: "center", gap: "0.75rem", margin: "0 0 0.5rem" }}>
             <User size={28} style={{ color: "hsl(var(--p))" }} />
             Editar Convidado
@@ -305,14 +341,14 @@ export default function EditGuestPage() {
         </div>
 
         {/* Responsive Grid layout */}
-        <div style={{
+        <div className="edit-guest-grid" style={{
           display: "grid",
           gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
           gap: "2rem",
           alignItems: "start"
         }}>
           {/* LEFT PANEL - GUEST DETAILS CARD */}
-          <div className="glass" style={{
+          <div className="glass edit-guest-card" style={{
             background: "hsl(var(--card))",
             border: "1px solid hsl(var(--border))",
             borderRadius: "1.5rem",
@@ -426,7 +462,7 @@ export default function EditGuestPage() {
           </div>
 
           {/* RIGHT PANEL - MESSAGES CARD */}
-          <div className="glass" style={{
+          <div className="glass edit-guest-card" style={{
             background: "hsl(var(--card))",
             border: "1px solid hsl(var(--border))",
             borderRadius: "1.5rem",
@@ -539,7 +575,7 @@ export default function EditGuestPage() {
                   {/* Template selector pills */}
                   <div className="field">
                     <label className="label" style={{ fontSize: "0.8rem" }}>Selecione o Modelo</label>
-                    <div style={{ display: "flex", gap: "0.5rem" }}>
+                    <div className="template-pills-row" style={{ display: "flex", gap: "0.5rem" }}>
                       {['invite', 'nudge', 'info'].map((t) => {
                         const label = t === 'invite' ? 'Convite' : t === 'nudge' ? 'Lembrete' : 'Mesa';
                         const emoji = t === 'invite' ? '📩' : t === 'nudge' ? '⏰' : '🎉';
@@ -578,7 +614,7 @@ export default function EditGuestPage() {
                   {/* Channel selectors */}
                   <div className="field">
                     <label className="label" style={{ fontSize: "0.8rem" }}>Canal de Envio</label>
-                    <div style={{ display: "flex", gap: "0.5rem" }}>
+                    <div className="channel-pills-row" style={{ display: "flex", gap: "0.5rem" }}>
                       <button
                         type="button"
                         onClick={() => setModalChannel('whatsapp')}
