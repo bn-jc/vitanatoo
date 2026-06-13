@@ -193,19 +193,28 @@ export default function ScrollytellingCouple({ colors, fonts, title, subtitle, o
         <motion.div
           style={{
             opacity: useTransform(scrollYProgress, [0.45, 0.55, 0.65], [0.8, 0.8, 0]),
-            textAlign: "center",
+            display: "flex",
+            justifyContent: "center",
+            width: "100%",
           }}
         >
           <button
             onClick={onScrollNext}
             className="couple-scroll-btn"
             style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: "0.25rem",
+              background: "none",
+              border: "none",
+              padding: 0,
               cursor: onScrollNext ? "pointer" : "default",
               color: colors.muted,
               fontFamily: `'${fonts.body}', sans-serif`,
             }}
           >
-            <span>Continue a rolar</span>
+            <span style={{ fontSize: "0.65rem", textTransform: "uppercase", letterSpacing: "0.15em", color: colors.muted, fontWeight: 700 }}>Continue a rolar</span>
             <svg 
               width="14" 
               height="14" 
