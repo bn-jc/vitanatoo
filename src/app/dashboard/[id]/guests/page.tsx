@@ -2768,9 +2768,9 @@ export default function GuestManagement() {
                           {current.phone ? (
                             <span style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}><Phone size={13} /> {current.phone}</span>
                           ) : (
-                            <span style={{ color: "hsl(0 80% 60%)" }}>⚠️ Sem telem\u00f3vel configurado</span>
+                            <span style={{ color: "hsl(0 80% 60%)" }}>⚠️ Sem telemóvel configurado</span>
                           )}
-                          <span>\ud83d\udc65 {current.count} {current.count === 1 ? "pessoa" : "pessoas"}</span>
+                          <span>👥 {current.count} {current.count === 1 ? "pessoa" : "pessoas"}</span>
                           <span style={{ display: "flex", alignItems: "center", gap: "0.25rem", color: "hsl(var(--p))", fontWeight: 600 }} title={`${current.openedCount ?? 0} visualiza\u00e7\u00f5es`}>
                             <Eye size={13} /> {current.openedCount ?? 0} {current.openedCount === 1 ? "visualiza\u00e7\u00e3o" : "visualiza\u00e7\u00f5es"}
                           </span>
@@ -2787,7 +2787,7 @@ export default function GuestManagement() {
                               padding: "0.15rem 0.5rem", borderRadius: "0.5rem", fontSize: "0.78rem"
                             }}
                           >
-                            \ud83d\udc41\ufe0f Ver como Convidado
+                            👁️ Ver como Convidado
                           </a>
                         </div>
                       </div>
@@ -2928,7 +2928,7 @@ export default function GuestManagement() {
                             fontSize: "0.82rem", fontWeight: 600, color: "hsl(145 60% 38%)"
                           }}>
                             <Check size={14} />
-                            <span>Enviado! A avan\u00e7ar em {autoAdvanceCountdown}s...</span>
+                            <span>Enviado! A avançar em {autoAdvanceCountdown}s...</span>
                             <button
                               type="button"
                               onClick={cancelAutoAdvance}
@@ -2959,11 +2959,11 @@ export default function GuestManagement() {
                           </button>
                           {activeQueue[queueIndex + 1] ? (
                             <span style={{ fontSize: "0.72rem", color: "hsl(var(--fg2)/0.7)", fontWeight: 500, textAlign: "center", padding: "0 0.5rem" }}>
-                              Pr\u00f3ximo: <strong style={{ color: "hsl(var(--fg))" }}>{activeQueue[queueIndex + 1].name}</strong>
+                              Próximo: <strong style={{ color: "hsl(var(--fg))" }}>{activeQueue[queueIndex + 1].name}</strong>
                             </span>
                           ) : (
                             <span style={{ fontSize: "0.72rem", color: "hsl(var(--fg2)/0.5)", fontWeight: 500 }}>
-                              \u00daltimo da fila
+                              Último da fila
                             </span>
                           )}
                           <button
@@ -3208,8 +3208,8 @@ export default function GuestManagement() {
 
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.78rem", color: "hsl(var(--fg2)/0.6)", flexWrap: "wrap", gap: "0.5rem" }}>
                           <span>
-                            {formattedDate} \u00e0s {formattedTime}
-                            {log.messageId && <span style={{ marginLeft: "0.5rem" }}>\u00b7 ID: {log.messageId}</span>}
+                            {formattedDate} às {formattedTime}
+                            {log.messageId && <span style={{ marginLeft: "0.5rem" }}>· ID: {log.messageId}</span>}
                           </span>
                           <button
                             type="button"
