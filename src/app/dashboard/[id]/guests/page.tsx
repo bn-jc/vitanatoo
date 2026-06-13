@@ -211,6 +211,7 @@ export default function GuestManagement() {
 
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
+  const activeQueueLengthRef = useRef(0);
 
   const [inv, setInv] = useState<Invitation | null>(null);
   const [guests, setGuests] = useState<Guest[]>([]);
@@ -218,7 +219,8 @@ export default function GuestManagement() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"guests" | "tables" | "broadcast" | "logs">("guests");
   const [sharedGuestIds, setSharedGuestIds] = useState<string[]>([]);
-  const [broadcastFilter, setBroadcastFilter] = useState<"NOT_SENT" | "NUDGE" | "CONFIRMED">("NOT_SENT");
+  const [broadcastFilter, setBroadcastFilter] = useState<"NOT_SENT" | "NUDGE" | "CONFIRMED" | "ALL">("NOT_SENT");
+  const [broadcastSearchTerm, setBroadcastSearchTerm] = useState("");
   const [queueIndex, setQueueIndex] = useState(0);
   const [nudgeTemplate, setNudgeTemplate] = useState("Olá *{{nome}}*! Só para lembrar que o prazo para confirmar a presença no nosso casamento está a terminar. Confirma o RSVP no link: {{link}}");
   const [infoTemplate, setInfoTemplate] = useState("Olá *{{nome}}*! Obrigado por confirmares a tua presença no nosso casamento. Acede ao link para ver o mapa de mesas e outras novidades: {{link}}");
@@ -231,6 +233,9 @@ export default function GuestManagement() {
   const [loadingLogs, setLoadingLogs] = useState(false);
   const [logsSearchTerm, setLogsSearchTerm] = useState("");
   const [logsChannelFilter, setLogsChannelFilter] = useState<"ALL" | "SMS" | "WHATSAPP">("ALL");
+  const [autoAdvanceCountdown, setAutoAdvanceCountdown] = useState<number | null>(null);
+  const [confettiGuestId, setConfettiGuestId] = useState<string | null>(null);
+  const [expandedLogIds, setExpandedLogIds] = useState<string[]>([]);
 
   const handleFilterChange = (newFilter: string) => {
     setFilterLoading(true);
@@ -238,6 +243,16 @@ export default function GuestManagement() {
     setTimeout(() => {
       setFilterLoading(false);
     }, 300);
+  };
+
+  const startAutoAdvance = () => setAutoAdvanceCountdown(3);
+  const cancelAutoAdvance = () => setAutoAdvanceCountdown(null);
+
+  const handleResendFromLog = (log: any) => {
+    setBroadcastFilter("ALL");
+    setBroadcastSearchTerm(log.guest?.name || "");
+    setQueueIndex(0);
+    setActiveTab("broadcast");
   };
 
   // Form states
@@ -330,6 +345,15 @@ export default function GuestManagement() {
       message = nudgeTemplate;
     } else if (broadcastFilter === "CONFIRMED") {
       message = infoTemplate;
+    } else if (broadcastFilter === "ALL") {
+      const isSent = sharedGuestIds.includes(g.id);
+      if (g.status === "CONFIRMED") {
+        message = infoTemplate;
+      } else if (isSent) {
+        message = nudgeTemplate;
+      } else {
+        message = waTemplate;
+      }
     }
 
     message = message.replace(/\{\{nome\}\}/g, g.name).replace(/\{\{link\}\}/g, url);
@@ -347,6 +371,9 @@ export default function GuestManagement() {
 
     window.open(waUrl, "_blank");
     markAsShared(g.id);
+    setConfettiGuestId(g.id);
+    setTimeout(() => setConfettiGuestId(null), 900);
+    startAutoAdvance();
 
     logWhatsAppShare(g.id, message)
       .then(() => {
@@ -355,7 +382,7 @@ export default function GuestManagement() {
       .catch(err => console.error("Error logging whatsapp share", err));
 
     setTimeout(() => {
-      success(`Mensagem aberta para ${g.name}!`);
+      success(`✅ Mensagem aberta para ${g.name}!`);
     }, 100);
   };
 
@@ -451,6 +478,7 @@ export default function GuestManagement() {
   const handleBroadcastFilterChange = (filter: typeof broadcastFilter) => {
     setBroadcastFilter(filter);
     setQueueIndex(0);
+    setAutoAdvanceCountdown(null);
     const activeRecs = RECOMMENDATIONS_BY_TYPE[filter] || RECOMMENDATIONS_BY_TYPE.NOT_SENT;
     if (!activeRecs.some(c => c.id === wizardCategory)) {
       setWizardCategory(activeRecs[0]?.id || "formal");
@@ -459,14 +487,26 @@ export default function GuestManagement() {
   };
 
   const activeQueue = React.useMemo(() => {
+    let queue = [];
     if (broadcastFilter === "NOT_SENT") {
-      return guests.filter(g => g.status === "PENDING" && !sharedGuestIds.includes(g.id));
+      queue = guests.filter(g => g.status === "PENDING" && !sharedGuestIds.includes(g.id));
     } else if (broadcastFilter === "NUDGE") {
-      return guests.filter(g => g.status === "PENDING" && sharedGuestIds.includes(g.id));
-    } else {
-      return guests.filter(g => g.status === "CONFIRMED");
+      queue = guests.filter(g => g.status === "PENDING" && sharedGuestIds.includes(g.id));
+    } else if (broadcastFilter === "CONFIRMED") {
+      queue = guests.filter(g => g.status === "CONFIRMED");
+    } else if (broadcastFilter === "ALL") {
+      queue = guests;
     }
-  }, [guests, sharedGuestIds, broadcastFilter]);
+
+    if (broadcastSearchTerm.trim()) {
+      const term = broadcastSearchTerm.toLowerCase();
+      queue = queue.filter(g => 
+        g.name.toLowerCase().includes(term) || 
+        (g.phone && g.phone.includes(term))
+      );
+    }
+    return queue;
+  }, [guests, sharedGuestIds, broadcastFilter, broadcastSearchTerm]);
 
   const currentGuest = activeQueue[queueIndex] || null;
 
@@ -606,6 +646,23 @@ export default function GuestManagement() {
       setActiveTab(tabParam as any);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    activeQueueLengthRef.current = activeQueue.length;
+  }, [activeQueue]);
+
+  useEffect(() => {
+    if (autoAdvanceCountdown === null) return;
+    if (autoAdvanceCountdown === 0) {
+      setQueueIndex(prev => Math.min(prev + 1, Math.max(0, activeQueueLengthRef.current - 1)));
+      setAutoAdvanceCountdown(null);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setAutoAdvanceCountdown(prev => prev !== null ? prev - 1 : null);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [autoAdvanceCountdown]);
 
   const handleOpenCreate = () => {
     setGuestForm({ name: "", phone: "", count: 1, tableId: "" });
@@ -1122,6 +1179,14 @@ export default function GuestManagement() {
           animation: bubbleUp 3s infinite linear;
           transform-origin: center;
         }
+        @keyframes confettiBurst {
+          0% { transform: translate(0, 0) scale(1.2); opacity: 1; }
+          100% { transform: translate(var(--tx, 30px), var(--ty, -40px)) scale(0.2); opacity: 0; }
+        }
+        @keyframes sendPulseRing {
+          0% { transform: scale(0.85); opacity: 0.8; }
+          100% { transform: scale(2.2); opacity: 0; }
+        }
       `}} />
       <div className="mesh-bg" />
 
@@ -1568,7 +1633,19 @@ export default function GuestManagement() {
                             </span>
                           </td>
                           <td style={{ padding: "1.25rem 1.5rem" }} data-label="Convite">
-                            <div style={{ display: "flex", gap: "0.5rem" }}>
+                            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
+                              {sharedGuestIds.includes(g.id) && (
+                                <span style={{
+                                  fontSize: "0.65rem", fontWeight: 700,
+                                  color: "hsl(145 60% 42%)",
+                                  background: "hsl(145 60% 50%/0.1)",
+                                  border: "1px solid hsl(145 60% 50%/0.2)",
+                                  borderRadius: "999px",
+                                  padding: "0.2rem 0.5rem",
+                                  display: "inline-flex", alignItems: "center", gap: "0.2rem",
+                                  flexShrink: 0, whiteSpace: "nowrap"
+                                }}>✓ Enviado</span>
+                              )}
                               <button
                                 className="btn btn-ghost"
                                 disabled={!inv.isPaid && g.id !== testGuestId}
@@ -2067,46 +2144,110 @@ export default function GuestManagement() {
               const notSentCount = guests.filter(g => g.status === "PENDING" && !sharedGuestIds.includes(g.id)).length;
               const nudgeCount = guests.filter(g => g.status === "PENDING" && sharedGuestIds.includes(g.id)).length;
               const confirmedCount = guests.filter(g => g.status === "CONFIRMED").length;
+              const allCount = guests.length;
+
+              const totalPending = guests.filter(g => g.status === "PENDING").length;
+              const sentPendingCount = totalPending - notSentCount;
+              const sentAllCount = sharedGuestIds.filter(id => guests.some(g => g.id === id)).length;
+
+              const cats = [
+                {
+                  id: "NOT_SENT", title: "Não Enviados 📩",
+                  desc: "Convites iniciais para quem ainda não recebeu o link",
+                  count: notSentCount, color: "hsl(var(--p))",
+                  progress: totalPending > 0 ? Math.round((sentPendingCount / totalPending) * 100) : (allCount > 0 ? 100 : 0),
+                  progressLabel: `${sentPendingCount} de ${totalPending} pendentes contactados`
+                },
+                {
+                  id: "NUDGE", title: "Lembretes ⏰",
+                  desc: "Cobrar respostas de quem já recebeu o convite mas não confirmou",
+                  count: nudgeCount, color: "hsl(45 90% 55%)",
+                  progress: totalPending > 0 ? Math.round((nudgeCount / totalPending) * 100) : 0,
+                  progressLabel: `${nudgeCount} de ${totalPending} pendentes aguardam resposta`
+                },
+                {
+                  id: "CONFIRMED", title: "Confirmados 🎉",
+                  desc: "Agradecimentos ou informações para confirmados",
+                  count: confirmedCount, color: "hsl(145 60% 50%)",
+                  progress: allCount > 0 ? Math.round((confirmedCount / allCount) * 100) : 0,
+                  progressLabel: `${confirmedCount} de ${allCount} total confirmados`
+                },
+                {
+                  id: "ALL", title: "Todos 📋",
+                  desc: "Ver e enviar para qualquer convidado na lista",
+                  count: allCount, color: "hsl(200 85% 50%)",
+                  progress: allCount > 0 ? Math.round((sentAllCount / allCount) * 100) : 0,
+                  progressLabel: `${sentAllCount} de ${allCount} já contactados`
+                },
+              ];
 
               return (
-                <div className="broadcast-cats-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "1rem" }}>
-                  {[
-                    { id: "NOT_SENT", title: "Não Enviados 📩", desc: "Convites iniciais para quem ainda não recebeu o link", count: notSentCount, color: "hsl(var(--p))" },
-                    { id: "NUDGE", title: "Lembretes / Cobranças ⏰", desc: "Cobrar respostas de quem já foi convidado", count: nudgeCount, color: "hsl(45 90% 55%)" },
-                    { id: "CONFIRMED", title: "Mensagens de Grupo 🎉", desc: "Agradecimentos ou informações para confirmados", count: confirmedCount, color: "hsl(145 60% 50%)" },
-                  ].map(cat => (
-                    <div 
-                      key={cat.id}
-                      onClick={() => handleBroadcastFilterChange(cat.id as any)}
-                      className="broadcast-cat-card"
-                      style={{
-                        padding: "1.5rem",
-                        background: "hsl(var(--card))",
-                        border: `2px solid ${broadcastFilter === cat.id ? cat.color : "hsl(var(--border))"}`,
-                        borderRadius: "1.25rem",
-                        cursor: "pointer",
-                        transition: "all 0.25s ease",
-                        boxShadow: broadcastFilter === cat.id ? `0 8px 24px ${cat.color}15` : "none",
-                        position: "relative"
-                      }}
-                    >
-                      <h4 style={{ fontWeight: 700, fontSize: "1rem", marginBottom: "0.25rem", color: "hsl(var(--fg))" }}>{cat.title}</h4>
-                      <p style={{ color: "hsl(var(--fg2))", fontSize: "0.78rem", lineHeight: 1.4, paddingRight: "3.5rem" }}>{cat.desc}</p>
-                      <span style={{ 
-                        position: "absolute", 
-                        right: "1.25rem", 
-                        top: "50%", 
-                        transform: "translateY(-50%)", 
-                        fontSize: "1.75rem", 
-                        fontWeight: 900, 
-                        color: broadcastFilter === cat.id ? cat.color : "hsl(var(--fg2)/0.3)",
-                        transition: "color 0.25s"
-                      }}>{cat.count}</span>
-                    </div>
-                  ))}
+                <div className="broadcast-cats-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "1rem" }}>
+                  {cats.map(cat => {
+                    const isActive = broadcastFilter === cat.id;
+                    const isDone = cat.count === 0 && allCount > 0;
+                    return (
+                      <div
+                        key={cat.id}
+                        onClick={() => handleBroadcastFilterChange(cat.id as any)}
+                        className="broadcast-cat-card"
+                        style={{
+                          padding: "1.25rem 1.5rem 1rem",
+                          background: "hsl(var(--card))",
+                          border: `2px solid ${isActive ? cat.color : isDone ? cat.color + "55" : "hsl(var(--border))"}`,
+                          borderRadius: "1.25rem",
+                          cursor: "pointer",
+                          transition: "all 0.25s ease",
+                          boxShadow: isActive ? `0 8px 24px ${cat.color}18` : "none",
+                          position: "relative",
+                          overflow: "hidden"
+                        }}
+                      >
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.35rem" }}>
+                          <h4 style={{ fontWeight: 700, fontSize: "0.9rem", color: "hsl(var(--fg))", lineHeight: 1.2, margin: 0 }}>{cat.title}</h4>
+                          <span style={{
+                            fontSize: "1.6rem", fontWeight: 900, lineHeight: 1,
+                            color: isActive ? cat.color : isDone ? cat.color : "hsl(var(--fg2)/0.3)",
+                            transition: "color 0.25s"
+                          }}>{isDone ? "✅" : cat.count}</span>
+                        </div>
+                        <p style={{ color: "hsl(var(--fg2))", fontSize: "0.72rem", lineHeight: 1.4, margin: "0 0 0.75rem 0" }}>{cat.desc}</p>
+                        <div>
+                          <div style={{ height: 4, background: "hsl(var(--border)/0.6)", borderRadius: 999, overflow: "hidden" }}>
+                            <div style={{
+                              height: "100%",
+                              width: `${cat.progress}%`,
+                              background: cat.progress >= 100 ? cat.color : `linear-gradient(90deg, ${cat.color}70, ${cat.color})`,
+                              borderRadius: 999,
+                              transition: "width 0.6s ease"
+                            }} />
+                          </div>
+                          <span style={{ fontSize: "0.6rem", color: "hsl(var(--fg2)/0.65)", display: "block", marginTop: "0.3rem", lineHeight: 1.3 }}>
+                            {cat.progressLabel}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               );
             })()}
+
+            {/* Search Input for Broadcast Queue */}
+            <div className="input-wrap guests-search-container" style={{ maxWidth: "100%", width: "100%", position: "relative" }}>
+              <Search className="input-icon" size={17} style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", color: "hsl(var(--fg2)/0.5)", pointerEvents: "none" }} />
+              <input 
+                type="text" 
+                placeholder="Procurar convidados na fila de trabalho..." 
+                className="input" 
+                value={broadcastSearchTerm} 
+                onChange={e => {
+                  setBroadcastSearchTerm(e.target.value);
+                  setQueueIndex(0);
+                }} 
+                style={{ width: "100%", boxSizing: "border-box", paddingLeft: "2.75rem" }}
+              />
+            </div>
 
             {/* Template Editor Customization */}
             <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.5rem" }}>
@@ -2128,12 +2269,17 @@ export default function GuestManagement() {
                     const catObj = activeRecs.find(c => c.id === wizardCategory) || activeRecs[0];
                     const currentTemplate = catObj.templates[wizardTemplateIndex] || catObj.templates[0];
                     
-                    // Mock substitution for preview
-                    const mockName = "Maria Silva";
-                    const mockLink = "vitanatoo.com/invite/convite-exemplo";
+                    // Use real current guest data for live preview; fall back to mock values
+                    const previewGuestName = currentGuest?.name || "Maria Silva";
+                    const previewGuestPath = currentGuest
+                      ? generateSlugPath(inv?.brideName || "", inv?.groomName || "", currentGuest.name, currentGuest.id)
+                      : null;
+                    const previewGuestLink = previewGuestPath
+                      ? `${typeof window !== "undefined" ? window.location.origin : "vitanatoo.rsvp"}${previewGuestPath}`
+                      : "vitanatoo.rsvp/convite/exemplo";
                     const previewText = currentTemplate
-                      .replace(/\{\{nome\}\}/g, mockName)
-                      .replace(/\{\{link\}\}/g, mockLink);
+                      .replace(/\{\{nome\}\}/g, previewGuestName)
+                      .replace(/\{\{link\}\}/g, previewGuestLink);
 
                     return (
                       <div style={{
@@ -2319,7 +2465,7 @@ export default function GuestManagement() {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  if (broadcastFilter === "NOT_SENT") {
+                                  if (broadcastFilter === "NOT_SENT" || broadcastFilter === "ALL") {
                                     handleSaveTemplate(currentTemplate);
                                   } else if (broadcastFilter === "NUDGE") {
                                     handleSaveNudgeTemplate(currentTemplate);
@@ -2358,7 +2504,8 @@ export default function GuestManagement() {
                     <label className="label" style={{ fontWeight: 600, fontSize: "0.85rem", marginBottom: "0.4rem", display: "block" }}>
                       {broadcastFilter === "NOT_SENT" ? "Texto do Convite Inicial" : 
                        broadcastFilter === "NUDGE" ? "Texto do Lembrete de Presença" : 
-                       "Texto da Mensagem de Informação"}
+                       broadcastFilter === "CONFIRMED" ? "Texto da Mensagem de Informação" :
+                       "Texto do Convite Inicial (Modelo Principal)"}
                     </label>
                     <textarea 
                       className="input" 
@@ -2367,11 +2514,12 @@ export default function GuestManagement() {
                       value={
                         broadcastFilter === "NOT_SENT" ? waTemplate : 
                         broadcastFilter === "NUDGE" ? nudgeTemplate : 
-                        infoTemplate
+                        broadcastFilter === "CONFIRMED" ? infoTemplate :
+                        waTemplate
                       }
                       onChange={(e) => {
                         const val = e.target.value;
-                        if (broadcastFilter === "NOT_SENT") {
+                        if (broadcastFilter === "NOT_SENT" || broadcastFilter === "ALL") {
                           handleSaveTemplate(val);
                         } else if (broadcastFilter === "NUDGE") {
                           handleSaveNudgeTemplate(val);
@@ -2381,22 +2529,40 @@ export default function GuestManagement() {
                       }}
                     />
                   </div>
+                  {/* Character count + SMS warning */}
+                  {(() => {
+                    const activeText = broadcastFilter === "NOT_SENT" ? waTemplate : broadcastFilter === "NUDGE" ? nudgeTemplate : broadcastFilter === "CONFIRMED" ? infoTemplate : waTemplate;
+                    const charCount = activeText.length;
+                    const isMultipart = charCount > 160;
+                    return (
+                      <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "0.5rem", marginTop: "-0.5rem" }}>
+                        {isMultipart && (
+                          <span style={{ fontSize: "0.68rem", color: "hsl(45 90% 40%)", fontWeight: 700, background: "hsl(45 90% 55%/0.1)", border: "1px solid hsl(45 90% 55%/0.25)", borderRadius: "999px", padding: "0.15rem 0.5rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+                            ⚠️ SMS de {Math.ceil(charCount / 153)} partes
+                          </span>
+                        )}
+                        <span style={{ fontSize: "0.7rem", color: isMultipart ? "hsl(45 90% 40%)" : "hsl(var(--fg2)/0.7)", fontWeight: isMultipart ? 700 : 400 }}>
+                          {charCount} caracteres
+                        </span>
+                      </div>
+                    );
+                  })()}
                   <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
                     <span style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", fontWeight: 500 }}>Inserir no texto:</span>
                     <button type="button" className="btn btn-ghost" style={{ padding: "0.4rem 0.8rem", fontSize: "0.75rem", borderRadius: "999px" }} 
                       onClick={() => {
-                        const val = broadcastFilter === "NOT_SENT" ? waTemplate : broadcastFilter === "NUDGE" ? nudgeTemplate : infoTemplate;
+                        const val = (broadcastFilter === "NOT_SENT" || broadcastFilter === "ALL") ? waTemplate : broadcastFilter === "NUDGE" ? nudgeTemplate : infoTemplate;
                         const suffix = " {{nome}}";
-                        if (broadcastFilter === "NOT_SENT") handleSaveTemplate(val + suffix);
+                        if (broadcastFilter === "NOT_SENT" || broadcastFilter === "ALL") handleSaveTemplate(val + suffix);
                         else if (broadcastFilter === "NUDGE") handleSaveNudgeTemplate(val + suffix);
                         else handleSaveInfoTemplate(val + suffix);
                       }}
                     >+ Nome do Convidado</button>
                     <button type="button" className="btn btn-ghost" style={{ padding: "0.4rem 0.8rem", fontSize: "0.75rem", borderRadius: "999px" }}
                       onClick={() => {
-                        const val = broadcastFilter === "NOT_SENT" ? waTemplate : broadcastFilter === "NUDGE" ? nudgeTemplate : infoTemplate;
+                        const val = (broadcastFilter === "NOT_SENT" || broadcastFilter === "ALL") ? waTemplate : broadcastFilter === "NUDGE" ? nudgeTemplate : infoTemplate;
                         const suffix = " {{link}}";
-                        if (broadcastFilter === "NOT_SENT") handleSaveTemplate(val + suffix);
+                        if (broadcastFilter === "NOT_SENT" || broadcastFilter === "ALL") handleSaveTemplate(val + suffix);
                         else if (broadcastFilter === "NUDGE") handleSaveNudgeTemplate(val + suffix);
                         else handleSaveInfoTemplate(val + suffix);
                       }}
@@ -2405,7 +2571,7 @@ export default function GuestManagement() {
                 </div>
               ) : (
                 <div style={{ marginTop: "1rem", padding: "1rem", background: "hsl(var(--bg2))", borderRadius: "1rem", border: "1px solid hsl(var(--border)/0.5)", fontSize: "0.85rem", color: "hsl(var(--fg2))", fontStyle: "italic", whiteSpace: "pre-wrap", wordBreak: "break-word", overflowWrap: "break-word" }}>
-                  {broadcastFilter === "NOT_SENT" ? waTemplate : broadcastFilter === "NUDGE" ? nudgeTemplate : infoTemplate}
+                  {broadcastFilter === "NOT_SENT" ? waTemplate : broadcastFilter === "NUDGE" ? nudgeTemplate : broadcastFilter === "CONFIRMED" ? infoTemplate : waTemplate}
                 </div>
               )}
             </div>
@@ -2413,15 +2579,30 @@ export default function GuestManagement() {
             {/* Active Queue Card Engine */}
             {activeQueue.length === 0 ? (
               <div className="glass" style={{ padding: "3rem 2rem", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: "1rem" }}>
-                <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "50%", background: "hsl(145 60% 50%/0.15)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(145 60% 50%)" }}>
-                  <Check size={28} />
-                </div>
-                <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.5rem", fontWeight: 700 }}>Fila Concluída! 🎉</h3>
-                <p style={{ color: "hsl(var(--fg2))", maxWidth: "420px", fontSize: "0.88rem", lineHeight: 1.6, margin: "0 auto" }}>
-                  {broadcastFilter === "NOT_SENT" && "Todos os convidados pendentes receberam o convite inicial. Excelente trabalho!"}
-                  {broadcastFilter === "NUDGE" && "Todos os convidados notificados foram cobrados. Aguarde agora pelas confirmações de presença!"}
-                  {broadcastFilter === "CONFIRMED" && "Não existem convidados confirmados registados ou já enviou mensagens para todos na fila."}
-                </p>
+                {broadcastSearchTerm ? (
+                  <>
+                    <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "50%", background: "hsl(var(--fg2)/0.1)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(var(--fg2))" }}>
+                      <Search size={28} />
+                    </div>
+                    <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.5rem", fontWeight: 700 }}>Sem resultados</h3>
+                    <p style={{ color: "hsl(var(--fg2))", maxWidth: "420px", fontSize: "0.88rem", lineHeight: 1.6, margin: "0 auto" }}>
+                      Nenhum convidado encontrado na fila com "{broadcastSearchTerm}". Tente ajustar a sua pesquisa.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <div style={{ width: "3.5rem", height: "3.5rem", borderRadius: "50%", background: "hsl(145 60% 50%/0.15)", display: "flex", alignItems: "center", justifyContent: "center", color: "hsl(145 60% 50%)" }}>
+                      <Check size={28} />
+                    </div>
+                    <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.5rem", fontWeight: 700 }}>Fila Concluída! 🎉</h3>
+                    <p style={{ color: "hsl(var(--fg2))", maxWidth: "420px", fontSize: "0.88rem", lineHeight: 1.6, margin: "0 auto" }}>
+                      {broadcastFilter === "NOT_SENT" && "Todos os convidados pendentes receberam o convite inicial. Excelente trabalho!"}
+                      {broadcastFilter === "NUDGE" && "Todos os convidados notificados foram cobrados. Aguarde agora pelas confirmações de presença!"}
+                      {broadcastFilter === "CONFIRMED" && "Não existem convidados confirmados registados ou já enviou mensagens para todos na fila."}
+                      {broadcastFilter === "ALL" && "Não existem convidados registados ou já enviou mensagens para todos na fila."}
+                    </p>
+                  </>
+                )}
               </div>
             ) : (
               (() => {
@@ -2432,22 +2613,57 @@ export default function GuestManagement() {
                 const groom = inv?.groomName || "";
                 const path = generateSlugPath(bride, groom, current.name, current.id);
                 const url = `${window.location.origin}${path}`;
-                let finalMsg = broadcastFilter === "NOT_SENT" ? waTemplate : broadcastFilter === "NUDGE" ? nudgeTemplate : infoTemplate;
+                let finalMsg = waTemplate;
+                if (broadcastFilter === "NUDGE") {
+                  finalMsg = nudgeTemplate;
+                } else if (broadcastFilter === "CONFIRMED") {
+                  finalMsg = infoTemplate;
+                } else if (broadcastFilter === "ALL") {
+                  const isSent = sharedGuestIds.includes(current.id);
+                  if (current.status === "CONFIRMED") {
+                    finalMsg = infoTemplate;
+                  } else if (isSent) {
+                    finalMsg = nudgeTemplate;
+                  } else {
+                    finalMsg = waTemplate;
+                  }
+                }
                 finalMsg = finalMsg.replace(/\{\{nome\}\}/g, current.name).replace(/\{\{link\}\}/g, url);
 
                 return (
                   <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "1.5rem" }}>
                     <div 
                       className="glass queue-card" 
-                      style={{ padding: "2rem", display: "flex", flexDirection: "column", gap: "1.5rem" }}
+                      style={{ padding: "2rem", display: "flex", flexDirection: "column", gap: "1.5rem", position: "relative" }}
                       onTouchStart={handleTouchStart}
                       onTouchEnd={handleTouchEnd}
                     >
+                      {/* SMS Sending Full-card Overlay */}
+                      {sendingSmsGuestId === current.id && (
+                        <div style={{
+                          position: "absolute", inset: 0,
+                          background: "hsl(var(--card)/0.92)",
+                          backdropFilter: "blur(6px)",
+                          borderRadius: "inherit",
+                          display: "flex", flexDirection: "column",
+                          alignItems: "center", justifyContent: "center",
+                          gap: "1rem", zIndex: 10
+                        }}>
+                          <Loader2 className="spin" size={36} style={{ color: "hsl(var(--p))" }} />
+                          <p style={{ fontWeight: 700, fontSize: "1rem", color: "hsl(var(--fg))", margin: 0 }}>A enviar SMS...</p>
+                          <p style={{ fontSize: "0.82rem", color: "hsl(var(--fg2))", margin: 0 }}>Por favor aguarde</p>
+                        </div>
+                      )}
                       
                       {/* Progress header */}
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
                         <span style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: "hsl(var(--p))" }}>
-                          Fila de Trabalho: {broadcastFilter === "NOT_SENT" ? "Novos Envios" : broadcastFilter === "NUDGE" ? "Lembretes" : "Confirmados"}
+                          Fila de Trabalho: {
+                            broadcastFilter === "NOT_SENT" ? "Novos Envios" : 
+                            broadcastFilter === "NUDGE" ? "Lembretes" : 
+                            broadcastFilter === "CONFIRMED" ? "Confirmados" : 
+                            "Todos os Convites"
+                          }
                         </span>
                         <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "hsl(var(--fg2))" }}>
                           Convidado {queueIndex + 1} de {activeQueue.length}
@@ -2461,44 +2677,98 @@ export default function GuestManagement() {
 
                       {/* Guest Details */}
                       <div style={{ background: "hsl(var(--card2))", padding: "1.25rem", borderRadius: "1rem", border: "1px solid hsl(var(--border))" }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.25rem" }}>
-                          <h3 style={{ fontSize: "1.2rem", fontWeight: 700, margin: 0 }}>{current.name}</h3>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.5rem" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", flexWrap: "wrap" }}>
+                            <h3 style={{ fontSize: "1.2rem", fontWeight: 700, margin: 0 }}>{current.name}</h3>
+                            {/* RSVP Status Pill */}
+                            {(() => {
+                              const sc = getStatusConfig(current.status);
+                              return (
+                                <span style={{
+                                  display: "inline-flex", alignItems: "center", gap: "0.3rem",
+                                  padding: "0.2rem 0.6rem", borderRadius: "999px",
+                                  fontSize: "0.68rem", fontWeight: 700,
+                                  background: sc.bg, color: sc.color, border: sc.border,
+                                  flexShrink: 0
+                                }}>
+                                  <span style={{ width: 5, height: 5, borderRadius: "50%", background: sc.color }} />
+                                  {sc.label}
+                                </span>
+                              );
+                            })()}
+                          </div>
+                          {/* Sent/Not Sent Badge */}
                           {(() => {
                             const isSent = sharedGuestIds.includes(current.id);
                             return (
                               <span style={{
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: "0.35rem",
-                                padding: "0.25rem 0.65rem",
-                                borderRadius: "999px",
-                                fontSize: "0.72rem",
-                                fontWeight: 700,
+                                display: "inline-flex", alignItems: "center", gap: "0.35rem",
+                                padding: "0.25rem 0.65rem", borderRadius: "999px",
+                                fontSize: "0.72rem", fontWeight: 700,
                                 background: isSent ? "hsl(145 60% 50% / 0.12)" : "hsl(var(--fg2)/0.06)",
                                 color: isSent ? "hsl(145 60% 45%)" : "hsl(var(--fg2))",
                                 border: isSent ? "1px solid hsl(145 60% 50% / 0.2)" : "1px solid hsl(var(--border))"
                               }}>
-                                <span style={{
-                                  width: 6,
-                                  height: 6,
-                                  borderRadius: "50%",
-                                  background: isSent ? "hsl(145 60% 50%)" : "hsl(var(--fg2)/0.6)"
-                                }} />
-                                {isSent ? "Enviado" : "Não Enviado"}
+                                <span style={{ width: 6, height: 6, borderRadius: "50%", background: isSent ? "hsl(145 60% 50%)" : "hsl(var(--fg2)/0.6)" }} />
+                                {isSent ? "Enviado" : "N\u00e3o Enviado"}
                               </span>
                             );
                           })()}
                         </div>
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", fontSize: "0.85rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
+                        {/* Template in Use Chip */}
+                        {(() => {
+                          const isSent = sharedGuestIds.includes(current.id);
+                          let templateLabel = "\ud83d\udce9 Convite Inicial";
+                          let templateColor = "hsl(var(--p))";
+                          let templateBg = "hsl(var(--p)/0.08)";
+                          if (broadcastFilter === "NUDGE" || (broadcastFilter === "ALL" && isSent && current.status !== "CONFIRMED")) {
+                            templateLabel = "\u23f0 Lembrete de Presen\u00e7a";
+                            templateColor = "hsl(45 90% 38%)";
+                            templateBg = "hsl(45 90% 55%/0.1)";
+                          } else if (broadcastFilter === "CONFIRMED" || (broadcastFilter === "ALL" && current.status === "CONFIRMED")) {
+                            templateLabel = "\ud83c\udf89 Mensagem de Confirmados";
+                            templateColor = "hsl(145 60% 38%)";
+                            templateBg = "hsl(145 60% 50%/0.1)";
+                          }
+                          return (
+                            <div style={{
+                              display: "inline-flex", alignItems: "center", gap: "0.35rem",
+                              padding: "0.25rem 0.75rem",
+                              background: templateBg,
+                              border: `1px solid ${templateColor}40`,
+                              borderRadius: "0.5rem",
+                              fontSize: "0.7rem", fontWeight: 600, color: templateColor,
+                              marginBottom: "0.5rem"
+                            }}>
+                              <span style={{ fontWeight: 700, opacity: 0.75 }}>Modelo:</span> {templateLabel}
+                            </div>
+                          );
+                        })()}
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", fontSize: "0.85rem", color: "hsl(var(--fg2))", alignItems: "center" }}>
                           {current.phone ? (
                             <span style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}><Phone size={13} /> {current.phone}</span>
                           ) : (
-                            <span style={{ color: "hsl(0 80% 60%)" }}>⚠️ Sem telemóvel configurado</span>
+                            <span style={{ color: "hsl(0 80% 60%)" }}>⚠️ Sem telem\u00f3vel configurado</span>
                           )}
-                          <span>👥 {current.count} {current.count === 1 ? "pessoa" : "pessoas"}</span>
-                          <span style={{ display: "flex", alignItems: "center", gap: "0.25rem", color: "hsl(var(--p))", fontWeight: 600 }} title={`${current.openedCount ?? 0} visualizações`}>
-                            <Eye size={13} /> {current.openedCount ?? 0} {current.openedCount === 1 ? "visualização" : "visualizações"}
+                          <span>\ud83d\udc65 {current.count} {current.count === 1 ? "pessoa" : "pessoas"}</span>
+                          <span style={{ display: "flex", alignItems: "center", gap: "0.25rem", color: "hsl(var(--p))", fontWeight: 600 }} title={`${current.openedCount ?? 0} visualiza\u00e7\u00f5es`}>
+                            <Eye size={13} /> {current.openedCount ?? 0} {current.openedCount === 1 ? "visualiza\u00e7\u00e3o" : "visualiza\u00e7\u00f5es"}
                           </span>
+                          {/* Preview Link Badge */}
+                          <a
+                            href={path}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                              display: "inline-flex", alignItems: "center", gap: "0.25rem",
+                              color: "hsl(var(--p))", fontWeight: 700, textDecoration: "none",
+                              border: "1px solid hsl(var(--p)/0.2)",
+                              background: "hsl(var(--p)/0.05)",
+                              padding: "0.15rem 0.5rem", borderRadius: "0.5rem", fontSize: "0.78rem"
+                            }}
+                          >
+                            \ud83d\udc41\ufe0f Ver como Convidado
+                          </a>
                         </div>
                       </div>
 
@@ -2523,29 +2793,63 @@ export default function GuestManagement() {
 
                       {/* Action buttons */}
                       <div className="queue-actions-row" style={{ display: "flex", gap: "1rem", flexWrap: "wrap", borderTop: "1px solid hsl(var(--border))", paddingTop: "1.5rem", marginTop: "0.5rem" }}>
-                        <button
-                          type="button"
-                          onClick={() => handleBroadcastWhatsAppShare(current)}
-                          className="btn queue-action-btn"
-                          style={{
-                            background: "#25D366",
-                            color: "white",
-                            flex: 1,
-                            minWidth: "200px",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            gap: "0.5rem",
-                            boxShadow: "0 4px 14px rgba(37, 211, 102, 0.3)"
-                          }}
-                        >
-                          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12.031 6c-2.756 0-4.996 2.24-4.996 4.996 0 .88.228 1.708.629 2.428L7 17l3.696-.968a4.954 4.954 0 0 0 2.335.586c2.756 0 4.996-2.24 4.996-4.996C17.027 8.24 14.787 6 12.031 6zm3.328 6.964c-.136.384-.664.712-1.072.8-.28.056-.64.088-1.032-.04a4.673 4.673 0 0 1-2.248-1.488 4.746 4.746 0 0 1-1.032-2.184c-.096-.48.168-.736.376-.944l.264-.264c.08-.08.152-.104.208-.04.056.056.496 1.208.536 1.296.04.08.024.168-.024.264l-.176.216c-.056.072-.112.152-.048.264.296.504.656.92 1.072 1.296.544.488 1.024.712 1.168.784.144.072.224.056.312-.04l.296-.344c.08-.096.168-.08.264-.048.096.032 1.632.768 1.688.824.056.056.096.128.064.264z" /><path d="M12 2C6.477 2 2 6.477 2 12c0 2.012.597 3.887 1.625 5.46L2 22l4.73-1.573A9.954 9.954 0 0 0 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18a7.95 7.95 0 0 1-4.223-1.207l-.3-.178-2.816.937.954-2.756-.195-.31A7.952 7.952 0 0 1 4 12c0-4.41 3.59-8 8-8s8 3.59 8 8-3.59 8-8 8z" /></svg>
-                          Enviar pelo WhatsApp
-                        </button>
+                        {/* WhatsApp button with confetti burst */}
+                        <div style={{ position: "relative", flex: 1, minWidth: "200px", display: "flex", alignItems: "stretch" }}>
+                          <button
+                            type="button"
+                            onClick={() => handleBroadcastWhatsAppShare(current)}
+                            className="btn queue-action-btn"
+                            style={{
+                              background: "#25D366",
+                              color: "white",
+                              width: "100%",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              gap: "0.5rem",
+                              boxShadow: confettiGuestId === current.id
+                                ? "0 4px 28px rgba(37, 211, 102, 0.65)"
+                                : "0 4px 14px rgba(37, 211, 102, 0.3)",
+                              transition: "box-shadow 0.3s ease"
+                            }}
+                          >
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12.031 6c-2.756 0-4.996 2.24-4.996 4.996 0 .88.228 1.708.629 2.428L7 17l3.696-.968a4.954 4.954 0 0 0 2.335.586c2.756 0 4.996-2.24 4.996-4.996C17.027 8.24 14.787 6 12.031 6zm3.328 6.964c-.136.384-.664.712-1.072.8-.28.056-.64.088-1.032-.04a4.673 4.673 0 0 1-2.248-1.488 4.746 4.746 0 0 1-1.032-2.184c-.096-.48.168-.736.376-.944l.264-.264c.08-.08.152-.104.208-.04.056.056.496 1.208.536 1.296.04.08.024.168-.024.264l-.176.216c-.056.072-.112.152-.048.264.296.504.656.92 1.072 1.296.544.488 1.024.712 1.168.784.144.072.224.056.312-.04l.296-.344c.08-.096.168-.08.264-.048.096.032 1.632.768 1.688.824.056.056.096.128.064.264z" /><path d="M12 2C6.477 2 2 6.477 2 12c0 2.012.597 3.887 1.625 5.46L2 22l4.73-1.573A9.954 9.954 0 0 0 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18a7.95 7.95 0 0 1-4.223-1.207l-.3-.178-2.816.937.954-2.756-.195-.31A7.952 7.952 0 0 1 4 12c0-4.41 3.59-8 8-8s8 3.59 8 8-3.59 8-8 8z" /></svg>
+                            Enviar pelo WhatsApp
+                          </button>
+                          {confettiGuestId === current.id && [
+                            { tx: "-45px", ty: "-55px", c: "#FFD700", d: "0s" },
+                            { tx: "45px", ty: "-55px", c: "#FF6B6B", d: "0.04s" },
+                            { tx: "-60px", ty: "0px", c: "#25D366", d: "0.02s" },
+                            { tx: "60px", ty: "0px", c: "#4FC3F7", d: "0.05s" },
+                            { tx: "-35px", ty: "48px", c: "#A78BFA", d: "0.01s" },
+                            { tx: "35px", ty: "48px", c: "#F472B6", d: "0.03s" },
+                            { tx: "0px", ty: "-65px", c: "#34D399", d: "0.02s" },
+                            { tx: "0px", ty: "58px", c: "#FB923C", d: "0.04s" },
+                          ].map((p, i) => (
+                            <span
+                              key={i}
+                              style={{
+                                position: "absolute",
+                                left: "50%", top: "50%",
+                                width: 9, height: 9,
+                                borderRadius: "50%",
+                                background: p.c,
+                                animation: `confettiBurst 0.75s ease-out ${p.d} forwards`,
+                                pointerEvents: "none",
+                                ["--tx" as string]: p.tx,
+                                ["--ty" as string]: p.ty,
+                              }}
+                            />
+                          ))}
+                        </div>
                         <button
                           type="button"
                           disabled={(!inv.isPaid && current.id !== testGuestId) || sendingSmsGuestId === current.id}
-                          onClick={() => handleSendSMSInvite(current, broadcastFilter === "NUDGE" ? "rsvpReminder" : "invite")}
+                          onClick={() => {
+                            const isSent = sharedGuestIds.includes(current.id);
+                            const templateType = (broadcastFilter === "NUDGE" || (broadcastFilter === "ALL" && isSent)) ? "rsvpReminder" : "invite";
+                            handleSendSMSInvite(current, templateType);
+                          }}
                           className="btn queue-action-btn"
                           style={{
                             background: "linear-gradient(135deg, hsl(var(--p)), hsl(var(--p2)))",
@@ -2561,11 +2865,7 @@ export default function GuestManagement() {
                             cursor: ((!inv.isPaid && current.id !== testGuestId) || sendingSmsGuestId === current.id) ? "not-allowed" : "pointer"
                           }}
                         >
-                          {sendingSmsGuestId === current.id ? (
-                            <Loader2 className="spin" size={20} />
-                          ) : (
-                            <Send size={20} />
-                          )}
+                          <Send size={20} />
                           Enviar por SMS
                         </button>
                         
@@ -2574,37 +2874,88 @@ export default function GuestManagement() {
                           onClick={() => {
                             markAsShared(current.id);
                             success(`${current.name} marcado como enviado!`);
+                            startAutoAdvance();
                           }}
                           className="btn btn-ghost queue-action-btn"
-                          style={{ flex: 1, minWidth: "180px", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}
+                          style={{ flex: 1, minWidth: "160px", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}
                         >
                           <Check size={16} /> Marcar como Enviado
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            cancelAutoAdvance();
+                            setQueueIndex(prev => Math.min(prev + 1, activeQueue.length - 1));
+                          }}
+                          disabled={queueIndex >= activeQueue.length - 1}
+                          className="btn btn-ghost queue-action-btn"
+                          style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "0.4rem", flexShrink: 0, padding: "0.75rem 1.1rem", color: "hsl(var(--fg2))" }}
+                          title="Saltar este convidado"
+                        >
+                          <ChevronRight size={16} /> Saltar
+                        </button>
                       </div>
 
-                      {/* Pagination buttons */}
-                      <div className="queue-pagination-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "0.5rem" }}>
-                        <button
-                          type="button"
-                          disabled={queueIndex === 0}
-                          onClick={() => setQueueIndex(prev => prev - 1)}
-                          className="btn btn-ghost queue-page-btn"
-                          style={{ padding: "0.5rem 1rem", fontSize: "0.85rem", borderRadius: "999px", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
-                        >
-                          Anterior
-                        </button>
-                        <span style={{ fontSize: "0.72rem", color: "hsl(var(--fg2)/0.6)", fontWeight: 600, display: "none" }} className="mobile-list-only">
-                          ← Deslize para navegar →
-                        </span>
-                        <button
-                          type="button"
-                          disabled={queueIndex >= activeQueue.length - 1}
-                          onClick={() => setQueueIndex(prev => prev + 1)}
-                          className="btn btn-ghost queue-page-btn"
-                          style={{ padding: "0.5rem 1rem", fontSize: "0.85rem", borderRadius: "999px", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
-                        >
-                          Seguinte
-                        </button>
+                      {/* Pagination + countdown */}
+                      <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem", marginTop: "0.5rem" }}>
+                        {autoAdvanceCountdown !== null && (
+                          <div style={{
+                            display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem",
+                            padding: "0.45rem 1.25rem",
+                            background: "hsl(145 60% 50% / 0.08)",
+                            border: "1px solid hsl(145 60% 50% / 0.25)",
+                            borderRadius: "999px",
+                            fontSize: "0.82rem", fontWeight: 600, color: "hsl(145 60% 38%)"
+                          }}>
+                            <Check size={14} />
+                            <span>Enviado! A avan\u00e7ar em {autoAdvanceCountdown}s...</span>
+                            <button
+                              type="button"
+                              onClick={cancelAutoAdvance}
+                              style={{
+                                background: "hsl(var(--fg2)/0.1)",
+                                border: "1px solid hsl(var(--fg2)/0.2)",
+                                borderRadius: "999px",
+                                padding: "0.15rem 0.65rem",
+                                cursor: "pointer",
+                                fontSize: "0.7rem", fontWeight: 700,
+                                color: "hsl(var(--fg2))",
+                                marginLeft: "0.15rem"
+                              }}
+                            >
+                              Cancelar
+                            </button>
+                          </div>
+                        )}
+                        <div className="queue-pagination-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                          <button
+                            type="button"
+                            disabled={queueIndex === 0}
+                            onClick={() => { cancelAutoAdvance(); setQueueIndex(prev => prev - 1); }}
+                            className="btn btn-ghost queue-page-btn"
+                            style={{ padding: "0.5rem 1rem", fontSize: "0.85rem", borderRadius: "999px", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
+                          >
+                            Anterior
+                          </button>
+                          {activeQueue[queueIndex + 1] ? (
+                            <span style={{ fontSize: "0.72rem", color: "hsl(var(--fg2)/0.7)", fontWeight: 500, textAlign: "center", padding: "0 0.5rem" }}>
+                              Pr\u00f3ximo: <strong style={{ color: "hsl(var(--fg))" }}>{activeQueue[queueIndex + 1].name}</strong>
+                            </span>
+                          ) : (
+                            <span style={{ fontSize: "0.72rem", color: "hsl(var(--fg2)/0.5)", fontWeight: 500 }}>
+                              \u00daltimo da fila
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            disabled={queueIndex >= activeQueue.length - 1}
+                            onClick={() => { cancelAutoAdvance(); setQueueIndex(prev => prev + 1); }}
+                            className="btn btn-ghost queue-page-btn"
+                            style={{ padding: "0.5rem 1rem", fontSize: "0.85rem", borderRadius: "999px", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
+                          >
+                            Seguinte
+                          </button>
+                        </div>
                       </div>
 
                     </div>
@@ -2800,28 +3151,63 @@ export default function GuestManagement() {
                           </div>
                         </div>
 
-                        <p style={{
-                          margin: 0,
-                          fontSize: "0.9rem",
-                          color: "hsl(var(--fg))",
-                          background: "hsl(var(--fg) / 0.02)",
-                          padding: "0.75rem 1rem",
-                          borderRadius: "10px",
-                          border: "1px solid hsl(var(--border)/0.5)",
-                          whiteSpace: "pre-wrap"
-                        }}>
-                          {log.message}
-                        </p>
+                        {(() => {
+                          const isExpanded = expandedLogIds.includes(log.id);
+                          const isLong = log.message.length > 150;
+                          const displayMsg = isLong && !isExpanded ? log.message.slice(0, 150) + "\u2026" : log.message;
+                          return (
+                            <div>
+                              <p style={{
+                                margin: 0,
+                                fontSize: "0.9rem",
+                                color: "hsl(var(--fg))",
+                                background: "hsl(var(--fg) / 0.02)",
+                                padding: "0.75rem 1rem",
+                                borderRadius: "10px",
+                                border: "1px solid hsl(var(--border)/0.5)",
+                                whiteSpace: "pre-wrap"
+                              }}>
+                                {displayMsg}
+                              </p>
+                              {isLong && (
+                                <button
+                                  type="button"
+                                  onClick={() => setExpandedLogIds(prev =>
+                                    isExpanded ? prev.filter(x => x !== log.id) : [...prev, log.id]
+                                  )}
+                                  style={{ marginTop: "0.35rem", background: "none", border: "none", cursor: "pointer", color: "hsl(var(--p))", fontSize: "0.78rem", fontWeight: 600, padding: 0 }}
+                                >
+                                  {isExpanded ? "Ver menos \u25b2" : "Ver mais \u25bc"}
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })()}
 
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.78rem", color: "hsl(var(--fg2)/0.6)" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.78rem", color: "hsl(var(--fg2)/0.6)", flexWrap: "wrap", gap: "0.5rem" }}>
                           <span>
-                            {formattedDate} às {formattedTime}
+                            {formattedDate} \u00e0s {formattedTime}
+                            {log.messageId && <span style={{ marginLeft: "0.5rem" }}>\u00b7 ID: {log.messageId}</span>}
                           </span>
-                          {log.messageId && (
-                            <span>
-                              ID: {log.messageId}
-                            </span>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleResendFromLog(log)}
+                            style={{
+                              background: "hsl(var(--p)/0.08)",
+                              border: "1px solid hsl(var(--p)/0.2)",
+                              borderRadius: "999px",
+                              padding: "0.25rem 0.75rem",
+                              cursor: "pointer",
+                              fontSize: "0.72rem",
+                              fontWeight: 700,
+                              color: "hsl(var(--p))",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "0.3rem"
+                            }}
+                          >
+                            <Send size={11} /> Reenviar na Fila
+                          </button>
                         </div>
                       </div>
                     );
