@@ -138,10 +138,6 @@ export default function InviteHero({
       <button
         onClick={scrollToNext}
         style={{
-          position: "absolute",
-          bottom: "2.5rem",
-          left: "50%",
-          transform: "translateX(-50%)",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -152,7 +148,9 @@ export default function InviteHero({
           cursor: "pointer",
           color: c.muted,
           fontFamily: "inherit",
-          padding: 0
+          padding: 0,
+          marginTop: "auto",
+          paddingTop: "2rem"
         }}
       >
         <span style={{ fontSize: "0.65rem", textTransform: "uppercase", letterSpacing: "0.15em", color: c.muted, fontWeight: 700 }}>
