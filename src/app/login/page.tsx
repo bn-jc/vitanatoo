@@ -7,7 +7,7 @@ import {
   AlertCircle, ArrowLeft, MessageSquare, RotateCcw, CheckCircle2,
   Lock, Key,
 } from "lucide-react";
-import { authenticate, signup, sendResetOtp, resetPassword } from "@/lib/users";
+import { authenticate, signup, sendResetOtp, resetPassword, verifySignupOtp } from "@/lib/users";
 
 // ---------------------------------------------------------------------------
 // OTP digit input — 6 individual boxes with auto-advance and paste support
@@ -184,6 +184,7 @@ function Alert({
 // ---------------------------------------------------------------------------
 type Mode = "login" | "signup" | "reset";
 type ResetStep = "phone" | "otp" | "password";
+type SignupStep = "form" | "otp";
 
 function LoginForm() {
   const router = useRouter();
@@ -193,6 +194,7 @@ function LoginForm() {
     searchParams.get("mode") === "signup" ? "signup" : "login"
   );
   const [resetStep, setResetStep] = useState<ResetStep>("phone");
+  const [signupStep, setSignupStep] = useState<SignupStep>("form");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notFoundPhone, setNotFoundPhone] = useState<string | null>(null);
@@ -249,6 +251,36 @@ function LoginForm() {
       const res = await signup({ phone, name, password });
       if (res.error) {
         setError(res.error);
+        if (res.waitSeconds) setInitialWait(res.waitSeconds);
+        setLoading(false);
+        return;
+      }
+      if (res.pendingVerification) {
+        setSignupStep("otp");
+      }
+    } catch (err: any) {
+      setError(err?.message || "Ocorreu um erro de rede.");
+    }
+    setLoading(false);
+  };
+
+  const handleSignupVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (otp.length !== 6) {
+      setError("Introduza os 6 dígitos do código.");
+      return;
+    }
+    setLoading(true);
+    setError(null);
+
+    try {
+      const res = await verifySignupOtp({ phone, name, password, code: otp });
+      if (res.error) {
+        setError(res.error);
+        if (res.lockedMinutes) {
+          setSignupStep("form");
+          setOtp("");
+        }
         setLoading(false);
         return;
       }
@@ -259,6 +291,14 @@ function LoginForm() {
       setError(err?.message || "Ocorreu um erro de rede.");
     }
     setLoading(false);
+  };
+
+  const handleResendSignupCode = async (): Promise<number | null> => {
+    setError(null);
+    const res = await signup({ phone, name, password });
+    if (res.waitSeconds) return res.waitSeconds;
+    if (res.error) setError(res.error);
+    return null;
   };
 
   const handleResetSend = async (e: React.FormEvent) => {
@@ -337,6 +377,7 @@ function LoginForm() {
   const switchMode = (next: Mode, prefillPhone?: string) => {
     setMode(next);
     setResetStep("phone");
+    setSignupStep("form");
     setError(null);
     setNotFoundPhone(null);
     setOtp("");
@@ -374,7 +415,7 @@ function LoginForm() {
               Criar Conta
             </h1>
             <p style={{ color: "hsl(var(--fg2))", fontSize: "0.95rem" }}>
-              Registe-se para começar a criar o seu convite.
+              {signupStep === "form" ? "Registe-se para começar a criar o seu convite." : `Introduza o código enviado para ${maskedPhone}.`}
             </p>
           </>
         )}
@@ -496,68 +537,96 @@ function LoginForm() {
 
       {/* Signup Form */}
       {mode === "signup" && (
-        <form onSubmit={handleSignup} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-          <div className="field">
-            <label className="label">Nome Completo</label>
-            <div className="input-wrap">
-              <UserIcon className="input-icon" size={17} />
-              <input
-                type="text"
-                required
-                placeholder="Ex: Maria João"
-                className="input"
-                value={name}
-                onChange={e => setName(e.target.value)}
-              />
-            </div>
-          </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+          {signupStep === "form" && (
+            <form onSubmit={handleSignup} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+              <div className="field">
+                <label className="label">Nome Completo</label>
+                <div className="input-wrap">
+                  <UserIcon className="input-icon" size={17} />
+                  <input
+                    type="text"
+                    required
+                    placeholder="Ex: Maria João"
+                    className="input"
+                    value={name}
+                    onChange={e => setName(e.target.value)}
+                  />
+                </div>
+              </div>
 
-          <div className="field">
-            <label className="label">Telemóvel</label>
-            <div className="input-wrap">
-              <Phone className="input-icon" size={17} />
-              <input
-                type="tel"
-                required
-                placeholder="84 000 0000"
-                className="input"
-                value={phone}
-                onChange={e => setPhone(e.target.value)}
-              />
-            </div>
-          </div>
+              <div className="field">
+                <label className="label">Telemóvel</label>
+                <div className="input-wrap">
+                  <Phone className="input-icon" size={17} />
+                  <input
+                    type="tel"
+                    required
+                    placeholder="84 000 0000"
+                    className="input"
+                    value={phone}
+                    onChange={e => setPhone(e.target.value)}
+                  />
+                </div>
+              </div>
 
-          <div className="field">
-            <label className="label">Palavra-passe</label>
-            <div className="input-wrap">
-              <Lock className="input-icon" size={17} />
-              <input
-                type="password"
-                required
-                placeholder="Mínimo 6 caracteres"
-                className="input"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-              />
-            </div>
-          </div>
+              <div className="field">
+                <label className="label">Palavra-passe</label>
+                <div className="input-wrap">
+                  <Lock className="input-icon" size={17} />
+                  <input
+                    type="password"
+                    required
+                    placeholder="Mínimo 6 caracteres"
+                    className="input"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                  />
+                </div>
+              </div>
 
-          <button
-            type="submit"
-            className="btn btn-primary"
-            style={{ marginTop: "0.25rem", fontSize: "1rem", color: "white" }}
-            disabled={loading}
-          >
-            {loading ? <Loader2 size={20} className="spin" /> : <><span>Criar Conta</span><ArrowRight size={17} /></>}
-          </button>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                style={{ marginTop: "0.25rem", fontSize: "1rem", color: "white" }}
+                disabled={loading}
+              >
+                {loading ? <Loader2 size={20} className="spin" /> : <><span>Criar Conta</span><ArrowRight size={17} /></>}
+              </button>
 
-          <p style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", textAlign: "center", lineHeight: 1.4 }}>
-            Ao criar conta, aceita os nossos{" "}
-            <Link href="/terms" style={{ color: "hsl(var(--p))", textDecoration: "underline", fontWeight: 600 }}>
-              Termos e Condições
-            </Link>.
-          </p>
-        </form>
+              <p style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", textAlign: "center", lineHeight: 1.4 }}>
+                Ao criar conta, aceita os nossos{" "}
+                <Link href="/terms" style={{ color: "hsl(var(--p))", textDecoration: "underline", fontWeight: 600 }}>
+                  Termos e Condições
+                </Link>.
+              </p>
+            </form>
+          )}
+
+          {signupStep === "otp" && (
+            <form onSubmit={handleSignupVerify} style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+              <OtpInput value={otp} onChange={setOtp} disabled={loading} />
+              <button
+                type="submit"
+                className="btn btn-primary"
+                style={{ fontSize: "1rem", color: "white" }}
+                disabled={loading || otp.length !== 6}
+              >
+                {loading ? <Loader2 size={20} className="spin" /> : <><span>Confirmar Código</span></>}
+              </button>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <button
+                  type="button"
+                  onClick={() => { setSignupStep("form"); setError(null); setOtp(""); }}
+                  style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", fontSize: "0.875rem", fontWeight: 600, color: "hsl(var(--fg2))", background: "none", border: "none", cursor: "pointer" }}
+                >
+                  <ArrowLeft size={14} /> Alterar número
+                </button>
+                <ResendButton onResend={handleResendSignupCode} initialWait={initialWait} />
+              </div>
+            </form>
+          )}
+        </div>
       )}
 
       {/* Password Reset Flows */}

@@ -39,14 +39,14 @@ export async function authenticate(
 }
 
 /**
- * Creates a new user with their name, phone, and password.
- * Returns the user object on success.
+ * Initiates the signup process by sending an OTP.
+ * Returns { pendingVerification: true } on success.
  */
 export async function signup(user: {
   phone: string;
   name?: string;
   password?: string;
-}): Promise<{ user?: User; error?: string }> {
+}): Promise<{ pendingVerification?: boolean; waitSeconds?: number; error?: string }> {
   try {
     const res = await fetch("/api/auth/signup", {
       method: "POST",
@@ -54,7 +54,42 @@ export async function signup(user: {
       body: JSON.stringify(user),
     });
     const data = await res.json();
-    if (!res.ok) return { error: data.error };
+    if (!res.ok) return { error: data.error, waitSeconds: data.waitSeconds };
+    return { pendingVerification: data.pendingVerification };
+  } catch {
+    return { error: "Erro de conexão" };
+  }
+}
+
+/**
+ * Verifies the signup OTP code and registers the user account.
+ * On success, logs the user in and returns the user object.
+ */
+export async function verifySignupOtp(params: {
+  phone: string;
+  name: string;
+  password?: string;
+  code: string;
+}): Promise<{
+  user?: User;
+  error?: string;
+  attemptsRemaining?: number;
+  lockedMinutes?: number;
+}> {
+  try {
+    const res = await fetch("/api/auth/signup/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(params),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      return {
+        error: data.error,
+        attemptsRemaining: data.attemptsRemaining,
+        lockedMinutes: data.lockedMinutes,
+      };
+    }
     return { user: data.user };
   } catch {
     return { error: "Erro de conexão" };
