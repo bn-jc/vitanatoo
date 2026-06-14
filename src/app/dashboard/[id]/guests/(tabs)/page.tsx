@@ -1254,7 +1254,7 @@ export default function GuestListPage() {
         >
           <div className="auth-card modal-container anim-up" style={{ 
             width: "100%", 
-            maxWidth: editingGuest && activeModalTab === 'composer' ? 960 : 520, 
+            maxWidth: editingGuest && activeModalTab === 'composer' ? 820 : 460, 
             maxHeight: "calc(100vh - 4rem)", 
             overflowY: "auto",
             boxSizing: "border-box",
