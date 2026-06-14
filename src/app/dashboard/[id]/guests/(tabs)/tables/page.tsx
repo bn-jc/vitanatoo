@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { useParams } from "next/navigation";
 import { Plus, Trash2, ChevronRight, X } from "lucide-react";
 import { useGuestContext } from "../layout";
-import { saveTable, deleteTable } from "@/lib/invitations";
+import { saveTable, deleteTable, type Table } from "@/lib/invitations";
 import { useToast } from "@/components/ui/Toast";
 
 export default function SeatingChartPage() {
@@ -34,13 +34,13 @@ export default function SeatingChartPage() {
     e.preventDefault();
     if (!tableForm.name.trim()) return;
 
-    const newTable: any = {
+    const newTable: Omit<Table, "id"> & { id?: string } = {
       invitationId: id as string,
       name: tableForm.name,
       capacity: tableForm.capacity
     };
 
-    const saved = await saveTable(newTable);
+    const saved = await saveTable(newTable as Table);
     if (saved) {
       setTables(prev => [...prev, saved]);
       setTableForm({ name: "", capacity: 10 });
@@ -128,40 +128,76 @@ export default function SeatingChartPage() {
 
       {/* CREATE TABLE MODAL */}
       {showTableForm && (
-        <div style={{ 
-          position: "fixed", 
-          inset: 0, 
-          background: "rgba(0,0,0,0.5)", 
-          backdropFilter: "blur(4px)", 
-          display: "flex", 
-          alignItems: "center", 
-          justifyContent: "center", 
-          zIndex: 300, 
-          padding: "2rem 1rem",
-          overflowY: "auto"
-        }}>
+        <div 
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setShowTableForm(false);
+            }
+          }}
+          style={{ 
+            position: "fixed", 
+            inset: 0, 
+            background: "rgba(0,0,0,0.75)", 
+            backdropFilter: "blur(12px)", 
+            display: "flex", 
+            alignItems: "flex-start", 
+            justifyContent: "center", 
+            zIndex: 300, 
+            padding: "3rem 1rem",
+            overflowY: "auto"
+          }}
+        >
           <div className="auth-card modal-container anim-up" style={{ 
             width: "100%", 
-            maxWidth: 480, 
-            maxHeight: "calc(100vh - 4rem)", 
-            overflowY: "auto",
-            boxSizing: "border-box"
+            maxWidth: 460, 
+            boxSizing: "border-box",
+            background: "linear-gradient(135deg, hsl(var(--card)/0.9), hsl(var(--bg2)/0.9))",
+            border: "1px solid hsl(var(--border))",
+            boxShadow: "0 25px 60px -15px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05)",
+            padding: "2rem",
+            borderRadius: "1.5rem",
+            marginBottom: "2rem"
           }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "2rem" }}>
-              <h2 style={{ fontSize: "1.5rem", fontWeight: 700 }}>Nova Mesa</h2>
-              <button onClick={() => setShowTableForm(false)} className="btn btn-ghost" style={{ padding: "0.5rem" }}><X size={20} /></button>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
+              <h2 style={{ fontSize: "1.4rem", fontWeight: 700, fontFamily: "var(--serif)" }}>Nova Mesa</h2>
+              <button 
+                type="button"
+                onClick={() => setShowTableForm(false)} 
+                className="btn btn-ghost" 
+                style={{ 
+                  padding: "0.4rem",
+                  borderRadius: "50%",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  width: "2.25rem",
+                  height: "2.25rem",
+                  transition: "all 0.2s"
+                }}
+              >
+                <X size={18} />
+              </button>
             </div>
 
             <form onSubmit={handleAddTable} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
               <div className="field">
                 <label className="label">Nome da Mesa</label>
-                <input type="text" required className="input" placeholder="Ex: Mesa dos Noivos, Mesa 1..." value={tableForm.name} onChange={e => setTableForm(p => ({ ...p, name: e.target.value }))} />
+                <div className="input-wrap">
+                  <svg className="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: "hsl(var(--fg2)/0.7)" }}><path d="M4 12h16"/><path d="M4 18h16"/><path d="M4 6h16"/><path d="M12 6v12"/></svg>
+                  <input type="text" required className="input" placeholder="Ex: Mesa dos Noivos, Mesa 1..." value={tableForm.name} onChange={e => setTableForm(p => ({ ...p, name: e.target.value }))} />
+                </div>
               </div>
               <div className="field">
                 <label className="label">Capacidade (Lugares)</label>
-                <input type="number" min="1" className="input" value={tableForm.capacity} onChange={e => setTableForm(p => ({ ...p, capacity: parseInt(e.target.value) || 10 }))} />
+                <div className="input-wrap">
+                  <svg className="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: "hsl(var(--fg2)/0.7)" }}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  <input type="number" min="1" className="input" value={tableForm.capacity} onChange={e => setTableForm(p => ({ ...p, capacity: parseInt(e.target.value) || 10 }))} />
+                </div>
               </div>
-              <button type="submit" className="btn btn-primary" style={{ color: "white", marginTop: "1rem" }}>Criar Mesa</button>
+              <button type="submit" className="btn btn-primary" style={{ color: "white", marginTop: "1.5rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", width: "100%" }}>
+                <Plus size={16} />
+                <span>Criar Mesa</span>
+              </button>
             </form>
           </div>
         </div>
