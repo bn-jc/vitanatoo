@@ -1245,24 +1245,23 @@ export default function GuestListPage() {
             background: "rgba(0,0,0,0.75)", 
             backdropFilter: "blur(12px)", 
             display: "flex", 
-            alignItems: "center", 
+            alignItems: "flex-start", 
             justifyContent: "center", 
             zIndex: 300, 
-            padding: "2rem 1rem",
+            padding: "3rem 1rem",
             overflowY: "auto"
           }}
         >
           <div className="auth-card modal-container anim-up" style={{ 
             width: "100%", 
             maxWidth: editingGuest && activeModalTab === 'composer' ? 820 : 460, 
-            maxHeight: "calc(100vh - 4rem)", 
-            overflowY: "auto",
             boxSizing: "border-box",
             transition: "max-width 0.25s ease, background 0.3s ease, border-color 0.3s ease",
             background: "linear-gradient(135deg, hsl(var(--card)/0.9), hsl(var(--bg2)/0.9))",
             border: "1px solid hsl(var(--border))",
             boxShadow: "0 25px 60px -15px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05)",
-            padding: "2rem"
+            padding: "2rem",
+            marginBottom: "2rem"
           }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
               <h2 style={{ fontSize: "1.4rem", fontWeight: 700, fontFamily: "var(--serif)" }}>
