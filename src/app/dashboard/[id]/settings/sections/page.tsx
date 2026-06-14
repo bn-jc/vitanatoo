@@ -1,0 +1,271 @@
+"use client";
+import React from "react";
+import { Clock, Image as ImgIcon, Layout, History, BookOpen, Trash2, Plus, Loader2, Camera } from "lucide-react";
+import { useSettingsContext } from "../layout";
+import Toggle from "@/components/ui/Toggle";
+import SectionToggle from "@/components/dashboard/SectionToggle";
+
+export default function SettingsSectionsPage() {
+  const {
+    inv,
+    updateInv,
+    uploading,
+    uploadProgress,
+    uploadTotalFiles,
+    uploadFileIndex,
+    handleFileSelect,
+    setConfirmModal,
+  } = useSettingsContext();
+
+  if (!inv) return null;
+
+  const removeProgramItem = (i: number) => {
+    setConfirmModal({
+      show: true,
+      title: "Remover Item do Programa",
+      description: "Tem a certeza que deseja remover este item do programa?",
+      onConfirm: () => {
+        const newItems = inv.programItems.filter((_, idx) => idx !== i);
+        updateInv({ programItems: newItems });
+      }
+    });
+  };
+
+  const getUploadLabel = (field: string) => {
+    if (uploadProgress === null) return "A carregar...";
+    if (field === "gallery" && uploadTotalFiles > 1) {
+      return `Carregando foto ${uploadFileIndex} de ${uploadTotalFiles} (${uploadProgress}%)`;
+    }
+    return `Carregando... ${uploadProgress}%`;
+  };
+
+  return (
+    <div style={{ display: "grid", gap: "1.5rem" }}>
+      {/* Countdown */}
+      <SectionToggle
+        icon={<Clock size={20} />}
+        title="Contagem Decrescente"
+        desc="Mostra quanto tempo falta para o grande dia."
+        enabled={!!inv.showCountdown}
+        onToggle={v => updateInv({ showCountdown: v })}
+      />
+
+      {/* Gallery Section Toggle */}
+      <SectionToggle
+        icon={<ImgIcon size={20} />}
+        title="Galeria de Fotos"
+        desc="Exibe a coleção de fotos do casal."
+        enabled={!!inv.showGallery}
+        onToggle={v => updateInv({ showGallery: v })}
+      >
+        <div className="field">
+          <label className="label">Estilo da Galeria</label>
+          <div style={{ display: "flex", gap: "0.5rem" }}>
+            {[
+              { id: 'grid', label: 'Grelha' },
+              { id: 'carousel', label: 'Carrossel' },
+              { id: 'masonry', label: 'Mosaico' },
+              { id: 'stacked', label: 'Polaroid' }
+            ].map(l => (
+              <button
+                key={l.id}
+                type="button"
+                className={`btn ${(inv.galleryLayout || 'grid') === l.id ? "btn-primary" : "btn-ghost"}`}
+                style={{ flex: 1, padding: "0.5rem", fontSize: "0.8rem", color: (inv.galleryLayout || 'grid') === l.id ? "white" : undefined }}
+                onClick={() => updateInv({ galleryLayout: l.id as any })}
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </SectionToggle>
+
+      {/* Seating Reveal */}
+      <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.5rem" }}>
+          <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+            <div className="stat-card" style={{ padding: "0.75rem", borderRadius: "0.75rem" }}><Layout size={20} className="grad" /></div>
+            <div>
+              <h4 style={{ fontWeight: 700 }}>Mapa de Mesas</h4>
+              <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>Permite que os convidados encontrem o seu lugar.</p>
+            </div>
+          </div>
+          <Toggle enabled={!!inv.showSeating} onToggle={v => updateInv({ showSeating: v })} />
+        </div>
+        {inv.showSeating && (
+          <div style={{ display: "grid", gap: "1.25rem", borderTop: "1px solid hsl(var(--border))", paddingTop: "1.5rem" }}>
+            <div className="field">
+              <label className="label">Data de Revelação (Opcional)</label>
+              <input type="date" className="input" value={inv.seatingRevealDate?.split('T')[0] || ""} onChange={e => updateInv({ seatingRevealDate: e.target.value })} />
+              <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
+                O mapa de mesas só ficará visível para os convidados a partir desta data. Se deixar vazio, ficará visível imediatamente.
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Story */}
+      <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.5rem" }}>
+          <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+            <div className="stat-card" style={{ padding: "0.75rem", borderRadius: "0.75rem" }}><History size={20} className="grad" /></div>
+            <div>
+              <h4 style={{ fontWeight: 700 }}>Nossa História</h4>
+              <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>Conte como tudo começou.</p>
+            </div>
+          </div>
+          <Toggle enabled={!!inv.showStory} onToggle={v => updateInv({ showStory: v })} />
+        </div>
+        {inv.showStory && (
+          <div style={{ display: "grid", gap: "1.25rem", borderTop: "1px solid hsl(var(--border))", paddingTop: "1.5rem" }}>
+            <div className="field">
+              <label className="label">Título da História</label>
+              <input type="text" className="input" placeholder="Ex: Como nos conhecemos" value={inv.storyTitle || ""} onChange={e => updateInv({ storyTitle: e.target.value })} />
+            </div>
+            <div className="field">
+              <label className="label">Conteúdo</label>
+              <textarea className="input" rows={6} style={{ borderRadius: "1rem" }} value={inv.storyContent || ""} onChange={e => updateInv({ storyContent: e.target.value })} />
+            </div>
+            <div className="field">
+              <label className="label">Imagem da História</label>
+              <div className="upload-zone" style={{ height: "140px", maxWidth: "300px" }} onClick={() => {
+                const el = document.getElementById("story-up") as HTMLInputElement | null;
+                if (el) el.click();
+              }}>
+                {uploading === "storyImage" ? (
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.5rem", color: "hsl(var(--p))" }}>
+                    <Loader2 className="spin" size={24} />
+                    <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{getUploadLabel("storyImage")}</span>
+                  </div>
+                ) : inv.storyImage ? (
+                  <div style={{ position: "relative", width: "100%", height: "100%" }}>
+                    <img src={inv.storyImage || undefined} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    <div className="upload-overlay" style={{
+                      position: "absolute",
+                      inset: 0,
+                      background: "rgba(0,0,0,0.45)",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "0.25rem",
+                      color: "white",
+                      opacity: 0,
+                      transition: "opacity 0.2s"
+                    }}>
+                      <Camera size={20} />
+                      <span style={{ fontSize: "0.75rem", fontWeight: 500 }}>Alterar Imagem</span>
+                    </div>
+                    <div style={{
+                      position: "absolute",
+                      bottom: "0.5rem",
+                      left: "50%",
+                      transform: "translateX(-50%)",
+                      background: "rgba(0,0,0,0.6)",
+                      backdropFilter: "blur(4px)",
+                      color: "white",
+                      padding: "0.25rem 0.6rem",
+                      borderRadius: "1rem",
+                      fontSize: "0.7rem",
+                      fontWeight: 500,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "0.25rem",
+                      pointerEvents: "none"
+                    }}>
+                      <Camera size={12} />
+                      <span>Alterar</span>
+                    </div>
+                  </div>
+                ) : <Plus />}
+                <input id="story-up" type="file" accept="image/*" style={{ display: "none" }} onChange={e => handleFileSelect(e, "storyImage")} />
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Guestbook */}
+      <SectionToggle
+        icon={<BookOpen size={20} />}
+        title="Felicitações"
+        desc="Permite que os convidados deixem mensagens de carinho."
+        enabled={!!inv.showGuestbook}
+        onToggle={v => updateInv({ showGuestbook: v })}
+      >
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div>
+            <div style={{ fontWeight: 600, fontSize: "0.9rem" }}>Moderador de Mensagens</div>
+            <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>Novas mensagens precisam da sua aprovação para serem exibidas.</p>
+          </div>
+          <Toggle enabled={inv.requireMessageModeration !== false} onToggle={v => updateInv({ requireMessageModeration: v })} />
+        </div>
+      </SectionToggle>
+
+      {/* Program */}
+      <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.5rem" }}>
+          <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+            <div className="stat-card" style={{ padding: "0.75rem", borderRadius: "0.75rem" }}><Clock size={20} className="grad" /></div>
+            <div>
+              <h4 style={{ fontWeight: 700 }}>Programa do Evento</h4>
+              <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>Defina o cronograma do seu dia especial.</p>
+            </div>
+          </div>
+          <Toggle enabled={!!inv.showProgram} onToggle={v => updateInv({ showProgram: v })} />
+        </div>
+        {inv.showProgram && (
+          <div style={{ borderTop: "1px solid hsl(var(--border))", paddingTop: "1.5rem" }}>
+            <div className="field" style={{ marginBottom: "1.5rem" }}>
+              <label className="label">Alinhamento do Programa</label>
+              <div style={{ display: "flex", gap: "0.5rem" }}>
+                {[
+                  { id: 'left', label: 'Esquerda' },
+                  { id: 'center', label: 'Centro' },
+                  { id: 'right', label: 'Direita' }
+                ].map(a => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    className={`btn ${(inv.programAlignment || 'center') === a.id ? "btn-primary" : "btn-ghost"}`}
+                    style={{ flex: 1, padding: "0.5rem", fontSize: "0.8rem", color: (inv.programAlignment || 'center') === a.id ? "white" : undefined }}
+                    onClick={() => updateInv({ programAlignment: a.id as any })}
+                  >
+                    {a.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div style={{ display: "grid", gap: "1rem", marginBottom: "1.5rem" }}>
+              {inv.programItems?.map((item, i) => (
+                <div key={item.id} className="program-item-grid">
+                  <input type="text" className="input input-plain" placeholder="10:00" value={item.time || ""} onChange={e => {
+                    const newItems = [...inv.programItems]; newItems[i].time = e.target.value; updateInv({ programItems: newItems });
+                  }} />
+                  <input type="text" className="input input-plain" placeholder="Cerimónia" value={item.title || ""} onChange={e => {
+                    const newItems = [...inv.programItems]; newItems[i].title = e.target.value; updateInv({ programItems: newItems });
+                  }} />
+                  <input type="text" className="input input-plain" placeholder="Local" value={item.location || ""} onChange={e => {
+                    const newItems = [...inv.programItems]; newItems[i].location = e.target.value; updateInv({ programItems: newItems });
+                  }} />
+                  <input type="text" className="input input-plain" placeholder="Link do Mapa" value={item.map || ""} onChange={e => {
+                    const newItems = [...inv.programItems]; newItems[i].map = e.target.value; updateInv({ programItems: newItems });
+                  }} />
+                  <button type="button" className="program-item-delete-btn" onClick={() => removeProgramItem(i)} style={{ background: "none", border: "none", color: "hsl(0 80% 60%)", cursor: "pointer" }}><Trash2 size={16} /></button>
+                </div>
+              ))}
+            </div>
+            <button type="button" className="btn btn-ghost" style={{ width: "100%", border: "2px dashed hsl(var(--border))", borderRadius: "1rem", padding: "1rem" }} onClick={() => {
+              const newItem = { id: Math.random().toString(36).slice(2), time: "", title: "", location: "", map: "" };
+              updateInv({ programItems: [...(inv.programItems || []), newItem] });
+            }}>
+              <Plus size={16} /> Adicionar Item ao Programa
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
