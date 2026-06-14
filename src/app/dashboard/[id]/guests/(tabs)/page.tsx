@@ -637,16 +637,16 @@ export default function GuestListPage() {
             </div>
           )}
 
-          <div className="guests-actions-row" style={{ display: "flex", justifyContent: "space-between", gap: "1rem", marginBottom: "2rem", flexWrap: "wrap" }}>
-            <div className="input-wrap guests-search-container" style={{ maxWidth: 400, flex: 1 }}>
+          <div className="guests-actions-row">
+            <div className="input-wrap guests-search-container">
               <Search className="input-icon" size={17} />
               <input type="text" placeholder="Procurar convidados..." className="input" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
             </div>
-            <div className="guests-buttons-row" style={{ display: "flex", gap: "0.75rem" }}>
+            <div className="guests-buttons-row">
               <button type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }} onClick={downloadCSVTemplate}>
                 <Download size={16} /> Template CSV
               </button>
-              <div style={{ position: "relative" }}>
+              <div className="bulk-upload-wrapper" style={{ position: "relative" }}>
                 <button type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }}>
                   <Upload size={16} /> Bulk Upload (Excel/CSV)
                 </button>
