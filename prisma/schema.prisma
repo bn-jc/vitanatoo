@@ -71,7 +71,6 @@ model Invitation {
   specialEffect   String  @default("none")
   showSplash      Boolean @default(true)
   splashStyle     String  @default("envelope")
-  splashSound     String  @default("default")
   showParents     Boolean @default(true)
   requireMessageModeration Boolean @default(false)
 
@@ -209,17 +208,6 @@ model ConfigAuditLog {
   createdAt DateTime @default(now())
 }
 
-model DeletedItem {
-  id           String   @id @default(cuid())
-  type         String   // "USER" | "INVITATION" | "GUEST" | "TABLE" | "MESSAGE"
-  originalId   String   @unique
-  name         String   // Display name/title (e.g. User name, invite title, guest name)
-  payload      String   // Complete JSON representation of the entity and nested relations
-  deletedBy    String   // Phone or ID of the person who deleted it
-  deletedAt    DateTime @default(now())
-
-  @@index([deletedBy])
-}
 
 model OtpVerification {
   id          String    @id @default(cuid())

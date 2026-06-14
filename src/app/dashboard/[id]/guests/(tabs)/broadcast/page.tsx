@@ -2,10 +2,10 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useParams } from "next/navigation";
 import {
-  MessageSquare, Search, Download, Phone, Eye, X, Check, ChevronRight, Clock
+  MessageSquare, Search, Download, Phone, Eye, X, Check, ChevronRight, Clock, Send, Loader2
 } from "lucide-react";
 import { useGuestContext } from "../layout";
-import { logWhatsAppShare, type Guest } from "@/lib/invitations";
+import { logWhatsAppShare, getMessagePreview, openWhatsAppShare, openSMSShare, logSentMessage, type Guest } from "@/lib/invitations";
 import { generateSlugPath } from "@/lib/slug";
 import { useToast } from "@/components/ui/Toast";
 
@@ -238,6 +238,7 @@ export default function BroadcastQueuePage() {
   const [swipeHintShown, setSwipeHintShown] = useState(false);
   const [autoAdvanceCountdown, setAutoAdvanceCountdown] = useState<number | null>(null);
   const [confettiGuestId, setConfettiGuestId] = useState<string | null>(null);
+  const [sendingSMS, setSendingSMS] = useState(false);
 
   const [wizardCategory, setWizardCategory] = useState("formal");
   const [wizardTemplateIndex, setWizardTemplateIndex] = useState(0);
@@ -316,11 +317,7 @@ export default function BroadcastQueuePage() {
   const startAutoAdvance = () => setAutoAdvanceCountdown(3);
   const cancelAutoAdvance = () => setAutoAdvanceCountdown(null);
 
-  const handleBroadcastWhatsAppShare = (g: Guest) => {
-    const bride = inv.brideName || "";
-    const groom = inv.groomName || "";
-    const path = generateSlugPath(bride, groom, g.name, g.id);
-    const url = `${window.location.origin}${path}`;
+  const getBroadcastMessage = (g: Guest) => {
     let message = waTemplate;
     if (broadcastFilter === "NUDGE") {
       message = nudgeTemplate;
@@ -336,21 +333,13 @@ export default function BroadcastQueuePage() {
         message = waTemplate;
       }
     }
+    return getMessagePreview(message, g.name, id, g.id, window.location.origin);
+  };
 
-    message = message.replace(/\{\{nome\}\}/g, g.name).replace(/\{\{link\}\}/g, url);
-
-    const encodedText = encodeURIComponent(message);
-    let cleanPhone = g.phone ? g.phone.replace(/\D/g, "") : "";
-
-    if (cleanPhone.length === 9 && cleanPhone.startsWith("8")) {
-      cleanPhone = "258" + cleanPhone;
-    }
-
-    const waUrl = cleanPhone
-      ? `https://wa.me/${cleanPhone}?text=${encodedText}`
-      : `https://wa.me/?text=${encodedText}`;
-
-    window.open(waUrl, "_blank");
+  const handleBroadcastWhatsAppShare = (g: Guest) => {
+    const message = getBroadcastMessage(g);
+    openWhatsAppShare({ phone: g.phone || "", message });
+    
     markAsShared(g.id);
     setConfettiGuestId(g.id);
     setSentOverlayGuestId(g.id);
@@ -362,7 +351,7 @@ export default function BroadcastQueuePage() {
       localStorage.setItem("vitanatoo_swipe_hint_shown", "1");
     }
 
-    logWhatsAppShare(g.id, message)
+    logSentMessage(g.id, "WHATSAPP", message)
       .then(() => {
         loadLogs();
       })
@@ -371,6 +360,34 @@ export default function BroadcastQueuePage() {
     setTimeout(() => {
       success(`✅ Mensagem aberta para ${g.name}!`);
     }, 100);
+  };
+
+  const handleBroadcastSMSSend = async (g: Guest) => {
+    const message = getBroadcastMessage(g);
+    
+    setSendingSMS(true);
+    openSMSShare({ phone: g.phone || "", message });
+    
+    markAsShared(g.id);
+    setConfettiGuestId(g.id);
+    setSentOverlayGuestId(g.id);
+    setTimeout(() => { setConfettiGuestId(null); setSentOverlayGuestId(null); }, 1800);
+    startAutoAdvance();
+
+    if (!swipeHintShown) {
+      setSwipeHintShown(true);
+      localStorage.setItem("vitanatoo_swipe_hint_shown", "1");
+    }
+
+    const ok = await logSentMessage(g.id, "SMS", message);
+    setSendingSMS(false);
+    
+    if (ok) {
+      await loadLogs();
+      success(`✅ Mensagem de SMS aberta para ${g.name}!`);
+    } else {
+      error("Erro ao registar o envio de SMS.");
+    }
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -406,15 +423,13 @@ export default function BroadcastQueuePage() {
       return;
     }
 
-    const bride = inv.brideName || "";
-    const groom = inv.groomName || "";
     const origin = typeof window !== "undefined" ? window.location.origin : "https://vitana.rsvp";
 
     let csvContent = "\uFEFF";
     csvContent += "Nome,Telefone,Link do Convite,Mensagem\n";
 
     activeQueue.forEach(g => {
-      const path = generateSlugPath(bride, groom, g.name, g.id);
+      const path = generateSlugPath(id, g.id);
       const url = `${origin}${path}`;
       
       let finalMsg = waTemplate;
@@ -661,7 +676,7 @@ export default function BroadcastQueuePage() {
               const currentTemplate = catObj.templates[wizardTemplateIndex] || catObj.templates[0];
               const previewGuestName = currentGuest?.name || "Maria Silva";
               const previewGuestPath = currentGuest
-                ? generateSlugPath(inv.brideName || "", inv.groomName || "", currentGuest.name, currentGuest.id)
+                ? generateSlugPath(id, currentGuest.id)
                 : null;
               const previewGuestLink = previewGuestPath
                 ? `${typeof window !== "undefined" ? window.location.origin : "vitanatoo.rsvp"}${previewGuestPath}`
@@ -841,9 +856,7 @@ export default function BroadcastQueuePage() {
           const current = currentGuest;
           if (!current) return null;
 
-          const bride = inv.brideName || "";
-          const groom = inv.groomName || "";
-          const path = generateSlugPath(bride, groom, current.name, current.id);
+          const path = generateSlugPath(id, current.id);
           const url = `${window.location.origin}${path}`;
           let finalMsg = waTemplate;
           if (broadcastFilter === "NUDGE") {
@@ -1256,6 +1269,34 @@ export default function BroadcastQueuePage() {
                         }}
                       />
                     ))}
+                  </div>
+
+                  {/* SMS button with confetti burst */}
+                  <div style={{ position: "relative", flex: 1, minWidth: "200px", display: "flex", alignItems: "stretch" }}>
+                    <button
+                      type="button"
+                      disabled={sendingSMS}
+                      onClick={() => handleBroadcastSMSSend(current)}
+                      className="btn queue-action-btn btn-primary"
+                      style={{
+                        width: "100%",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: "0.5rem",
+                        boxShadow: confettiGuestId === current.id
+                          ? "0 4px 28px hsl(var(--p)/0.65)"
+                          : "0 4px 14px hsl(var(--p)/0.3)",
+                        transition: "box-shadow 0.3s ease"
+                      }}
+                    >
+                      {sendingSMS ? (
+                        <Loader2 className="spin" size={20} />
+                      ) : (
+                        <Send size={20} />
+                      )}
+                      Enviar por SMS
+                    </button>
                   </div>
 
                   {sharedGuestIds.includes(current.id) ? (

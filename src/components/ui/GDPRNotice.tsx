@@ -21,7 +21,7 @@ export function GDPRNotice() {
   }, []);
 
   // Do not show GDPR notice on guest invitation pages
-  if (pathname?.startsWith("/invite") || pathname?.startsWith("/convite")) {
+  if (pathname?.startsWith("/invite")) {
     return null;
   }
 

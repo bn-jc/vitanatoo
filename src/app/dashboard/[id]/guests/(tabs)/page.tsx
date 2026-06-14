@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -8,7 +8,7 @@ import {
 import { useGuestContext } from "./layout";
 import { useToast } from "@/components/ui/Toast";
 import * as XLSX from "xlsx";
-import { saveGuest, deleteGuest, saveTable, logWhatsAppShare, type Guest } from "@/lib/invitations";
+import { saveGuest, deleteGuest, saveTable, logWhatsAppShare, getMessagePreview, openWhatsAppShare, openSMSShare, logSentMessage, type Guest } from "@/lib/invitations";
 import { generateSlugPath } from "@/lib/slug";
 import Toggle from "@/components/ui/Toggle";
 
@@ -41,8 +41,8 @@ const getStatusConfig = (status: string) => {
   }
 };
 
-const WhatsAppIcon = ({ size = 16 }: { size?: number }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" style={{ display: "inline-block", verticalAlign: "middle" }}>
+const WhatsAppIcon = ({ size = 18 }: { size?: number }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor">
     <path d="M12.031 6c-2.756 0-4.996 2.24-4.996 4.996 0 .88.228 1.708.629 2.428L7 17l3.696-.968a4.954 4.954 0 0 0 2.335.586c2.756 0 4.996-2.24 4.996-4.996C17.027 8.24 14.787 6 12.031 6zm3.328 6.964c-.136.384-.664.712-1.072.8-.28.056-.64.088-1.032-.04a4.673 4.673 0 0 1-2.248-1.488 4.746 4.746 0 0 1-1.032-2.184c-.096-.48.168-.736.376-.944l.264-.264c.08-.08.152-.104.208-.04.056.056.496 1.208.536 1.296.04.08.024.168-.024.264l-.176.216c-.056.072-.112.152-.048.264.296.504.656.92 1.072 1.296.544.488 1.024.712 1.168.784.144.072.224.056.312-.04l.296-.344c.08-.096.168-.08.264-.048.096.032 1.632.768 1.688.824.056.056.096.128.064.264z" />
     <path d="M12 2C6.477 2 2 6.477 2 12c0 2.012.597 3.887 1.625 5.46L2 22l4.73-1.573A9.954 9.954 0 0 0 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18a7.95 7.95 0 0 1-4.223-1.207l-.3-.178-2.816.937.954-2.756-.195-.31A7.952 7.952 0 0 1 4 12c0-4.41 3.59-8 8-8s8 3.59 8 8-3.59 8-8 8z" />
   </svg>
@@ -102,14 +102,46 @@ export default function GuestListPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [showGuestForm, setShowGuestForm] = useState(false);
   const [guestForm, setGuestForm] = useState({ name: "", phone: "", count: 1, tableId: "", message: "" });
-  const [editingGuestId, setEditingGuestId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [guestModalTab, setGuestModalTab] = useState<'details' | 'messages'>('details');
+
+  // Modal Editing & Composer States
+  const [editingGuest, setEditingGuest] = useState<Guest | null>(null);
+  const [activeModalTab, setActiveModalTab] = useState<'details' | 'composer' | 'history'>('details');
+  const [customMessage, setCustomMessage] = useState("");
   const [modalTemplateType, setModalTemplateType] = useState<'invite' | 'nudge' | 'info'>('invite');
+  const [sendingSMS, setSendingSMS] = useState(false);
+
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const insertAtCursor = (text: string) => {
+    const el = textareaRef.current;
+    if (!el) {
+      setCustomMessage(prev => prev + text);
+      return;
+    }
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const currentVal = el.value;
+    const nextVal = currentVal.substring(0, start) + text + currentVal.substring(end);
+    setCustomMessage(nextVal);
+    
+    setTimeout(() => {
+      el.focus();
+      el.setSelectionRange(start + text.length, start + text.length);
+    }, 10);
+  };
 
   // Load from context templates
   const { waTemplate, nudgeTemplate, infoTemplate } = useGuestContext();
+
+  // Sync customMessage with rendered template when template type or guest fields change
+  useEffect(() => {
+    if (editingGuest) {
+      const template = modalTemplateType === 'invite' ? waTemplate : modalTemplateType === 'nudge' ? nudgeTemplate : infoTemplate;
+      setCustomMessage(getMessagePreview(template, guestForm.name || "", id, editingGuest.id, typeof window !== "undefined" ? window.location.origin : ""));
+    }
+  }, [modalTemplateType, guestForm.name, guestForm.phone, editingGuest, waTemplate, nudgeTemplate, infoTemplate, id]);
 
   useEffect(() => {
     const filterParam = searchParams.get("filter");
@@ -126,100 +158,134 @@ export default function GuestListPage() {
     }, 300);
   };
 
-  const getModalMessagePreview = (type: 'invite' | 'nudge' | 'info') => {
-    const template = type === 'invite' ? waTemplate : type === 'nudge' ? nudgeTemplate : infoTemplate;
-    const bride = inv?.brideName || "";
-    const groom = inv?.groomName || "";
-    const guestName = guestForm.name || "";
-    const path = generateSlugPath(bride, groom, guestName, editingGuestId || "");
-    const url = typeof window !== "undefined" ? `${window.location.origin}${path}` : path;
-    return template.replace(/\{\{nome\}\}/g, guestName).replace(/\{\{link\}\}/g, url);
+  const handleOpenCreate = () => {
+    setGuestForm({ name: "", phone: "", count: 1, tableId: "", message: "" });
+    setShowGuestForm(true);
+  };
+
+  const handleOpenEdit = (guest: Guest) => {
+    setEditingGuest(guest);
+    setGuestForm({
+      name: guest.name,
+      phone: guest.phone || "",
+      count: guest.count,
+      tableId: guest.tableId || "",
+      message: guest.message || ""
+    });
+    setActiveModalTab("details");
+    setShowGuestForm(true);
+  };
+
+  const handleCloseModal = () => {
+    setShowGuestForm(false);
+    setEditingGuest(null);
+    setGuestForm({ name: "", phone: "", count: 1, tableId: "", message: "" });
+  };
+
+  const [savingDetails, setSavingDetails] = useState(false);
+  const handleSaveDetails = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!guestForm.name.trim() || !editingGuest) return;
+    setSavingDetails(true);
+
+    try {
+      const updatedGuest: any = {
+        ...editingGuest,
+        name: guestForm.name,
+        phone: guestForm.phone,
+        count: guestForm.count,
+        tableId: guestForm.tableId || null,
+        message: guestForm.message || null
+      };
+
+      const saved = await saveGuest(updatedGuest);
+      if (saved) {
+        setGuests(prev => prev.map(x => x.id === saved.id ? saved : x));
+        setEditingGuest(saved);
+        success("Convidado atualizado!");
+      } else {
+        error("Erro ao salvar alterações.");
+      }
+    } catch (err) {
+      console.error(err);
+      error("Erro ao atualizar convidado.");
+    } finally {
+      setSavingDetails(false);
+    }
+  };
+
+  const handleDeleteGuestFromModal = (gId: string) => {
+    setConfirmModal({
+      show: true,
+      title: "Remover Convidado",
+      description: "Tem a certeza que deseja remover este convidado permanentemente?",
+      onConfirm: async () => {
+        const ok = await deleteGuest(gId);
+        if (ok) {
+          setGuests(prev => prev.filter(g => g.id !== gId));
+          handleCloseModal();
+          success("Convidado removido.");
+        }
+      }
+    });
   };
 
   const handleModalSendWhatsApp = () => {
-    const guest = guests.find(g => g.id === editingGuestId);
-    if (!guest) return;
-    
-    const message = getModalMessagePreview(modalTemplateType);
-    const encodedText = encodeURIComponent(message);
-    let cleanPhone = guestForm.phone ? guestForm.phone.replace(/\D/g, "") : "";
+    if (!editingGuest) return;
+    const message = customMessage;
+    openWhatsAppShare({ phone: guestForm.phone || "", message });
+    markAsShared(editingGuest.id);
 
-    if (cleanPhone.length === 9 && cleanPhone.startsWith("8")) {
-      cleanPhone = "258" + cleanPhone;
-    }
-
-    const waUrl = cleanPhone
-      ? `https://wa.me/${cleanPhone}?text=${encodedText}`
-      : `https://wa.me/?text=${encodedText}`;
-
-    window.open(waUrl, "_blank");
-    markAsShared(guest.id);
-
-    logWhatsAppShare(guest.id, message)
+    logWhatsAppShare(editingGuest.id, message)
       .then(() => {
         loadLogs();
       })
       .catch(err => console.error("Error logging whatsapp share", err));
 
     setTimeout(() => {
-      success(`Mensagem enviada para ${guestForm.name}!`);
+      success(`Mensagem aberta para ${guestForm.name}!`);
     }, 100);
   };
 
-  const handleOpenCreate = () => {
-    setGuestForm({ name: "", phone: "", count: 1, tableId: "", message: "" });
-    setEditingGuestId(null);
-    setGuestModalTab('details');
-    setShowGuestForm(true);
-  };
+  const handleModalSendSMS = async () => {
+    if (!editingGuest) return;
+    const message = customMessage;
 
-  const handleOpenEdit = (guest: Guest) => {
-    router.push(`/dashboard/${id}/guests/${guest.id}`);
+    setSendingSMS(true);
+    openSMSShare({ phone: guestForm.phone || "", message });
+    markAsShared(editingGuest.id);
+
+    const ok = await logSentMessage(editingGuest.id, "SMS", message);
+    setSendingSMS(false);
+
+    if (ok) {
+      await loadLogs();
+      success(`Mensagem de SMS aberta para ${guestForm.name}!`);
+    } else {
+      error("Erro ao registar o envio de SMS.");
+    }
   };
 
   const handleAddGuest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!guestForm.name.trim()) return;
 
-    if (editingGuestId) {
-      const existing = guests.find(g => g.id === editingGuestId);
-      if (!existing) return;
+    const newGuest: any = {
+      invitationId: id as string,
+      name: guestForm.name,
+      phone: guestForm.phone,
+      count: guestForm.count,
+      status: "PENDING",
+      tableId: guestForm.tableId || undefined,
+      message: guestForm.message || undefined
+    };
 
-      const updatedGuest: any = {
-        ...existing,
-        name: guestForm.name,
-        phone: guestForm.phone,
-        count: guestForm.count,
-        tableId: guestForm.tableId || undefined,
-        message: guestForm.message || undefined
-      };
-
-      const saved = await saveGuest(updatedGuest);
-      if (saved) {
-        setGuests(prev => prev.map(g => g.id === editingGuestId ? saved : g));
-        setGuestForm({ name: "", phone: "", count: 1, tableId: "", message: "" });
-        setEditingGuestId(null);
-        setShowGuestForm(false);
-        success("Convidado atualizado!");
-      }
-    } else {
-      const newGuest: any = {
-        invitationId: id as string,
-        name: guestForm.name,
-        phone: guestForm.phone,
-        count: guestForm.count,
-        status: "PENDING",
-        tableId: guestForm.tableId || undefined,
-        message: guestForm.message || undefined
-      };
-
-      const saved = await saveGuest(newGuest);
-      if (saved) {
-        setGuests(prev => [...prev, saved]);
-        setGuestForm({ name: "", phone: "", count: 1, tableId: "", message: "" });
-        setShowGuestForm(false);
-        success("Convidado adicionado!");
-      }
+    const saved = await saveGuest(newGuest);
+    if (saved) {
+      setGuests(prev => [...prev, saved]);
+      setGuestForm({ name: "", phone: "", count: 1, tableId: "", message: "" });
+      setShowGuestForm(false);
+      success("Convidado adicionado!");
     }
   };
 
@@ -243,24 +309,11 @@ export default function GuestListPage() {
     else if (g.status === 'CONFIRMED') newStatus = 'DECLINED';
     else if (g.status === 'DECLINED') newStatus = 'PENDING';
 
-    const statusLabels: Record<string, string> = {
-      PENDING: 'Pendente',
-      CONFIRMED: 'Confirmado',
-      DECLINED: 'Recusado'
-    };
-
-    setConfirmModal({
-      show: true,
-      title: "Alterar Status do Convidado?",
-      description: `Deseja alterar o status de "${g.name}" de "${statusLabels[g.status] || g.status}" para "${statusLabels[newStatus]}"?`,
-      onConfirm: async () => {
-        const updated = await saveGuest({ ...g, status: newStatus });
-        if (updated) {
-          setGuests(prev => prev.map(x => x.id === gId ? updated : x));
-          success("Status do convidado atualizado!");
-        }
-      }
-    });
+    const updated = await saveGuest({ ...g, status: newStatus });
+    if (updated) {
+      setGuests(prev => prev.map(x => x.id === gId ? updated : x));
+      success("Status do convidado atualizado!");
+    }
   };
 
   const handleDeleteGuest = (gId: string) => {
@@ -453,26 +506,8 @@ export default function GuestListPage() {
   const testGuestId = testGuest?.id;
 
   const handleWhatsAppShare = (g: Guest) => {
-    const bride = inv?.brideName || "";
-    const groom = inv?.groomName || "";
-    const path = generateSlugPath(bride, groom, g.name, g.id);
-    const url = `${window.location.origin}${path}`;
-    let message = waTemplate;
-    message = message.replace(/\{\{nome\}\}/g, g.name);
-    message = message.replace(/\{\{link\}\}/g, url);
-
-    const encodedText = encodeURIComponent(message);
-    let cleanPhone = g.phone ? g.phone.replace(/\D/g, "") : "";
-
-    if (cleanPhone.length === 9 && cleanPhone.startsWith("8")) {
-      cleanPhone = "258" + cleanPhone;
-    }
-
-    const waUrl = cleanPhone
-      ? `https://wa.me/${cleanPhone}?text=${encodedText}`
-      : `https://wa.me/?text=${encodedText}`;
-
-    window.open(waUrl, "_blank");
+    const message = getMessagePreview(waTemplate, g.name, id, g.id, window.location.origin);
+    openWhatsAppShare({ phone: g.phone || "", message });
     markAsShared(g.id);
 
     logWhatsAppShare(g.id, message)
@@ -486,6 +521,18 @@ export default function GuestListPage() {
 
   return (
     <div className="anim-up">
+      <style dangerouslySetInnerHTML={{
+        __html: `
+        @media (max-width: 992px) {
+          .modal-composer-grid {
+            grid-template-columns: 1fr !important;
+            gap: 1.5rem !important;
+          }
+          .desktop-preview-only {
+            display: none !important;
+          }
+        }
+      `}} />
       {filterLoading ? (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "35vh", gap: "1rem", marginTop: "2rem" }}>
           <Loader2 className="spin" style={{ color: "hsl(var(--p))" }} size={36} />
@@ -761,9 +808,7 @@ export default function GuestListPage() {
                                 cursor: (!inv.isPaid && g.id !== testGuestId) ? "not-allowed" : "pointer"
                               }}
                               onClick={() => {
-                                const bride = inv?.brideName || "";
-                                const groom = inv?.groomName || "";
-                                const path = generateSlugPath(bride, groom, g.name, g.id);
+                                const path = generateSlugPath(id, g.id);
                                 const url = `${window.location.origin}${path}`;
                                 navigator.clipboard.writeText(url);
                                 setCopiedId(g.id);
@@ -823,7 +868,7 @@ export default function GuestListPage() {
                               </button>
                             ) : (
                               <a
-                                href={`${generateSlugPath(inv?.brideName || "", inv?.groomName || "", g.name, g.id)}`}
+                                href={`${generateSlugPath(id, g.id)}`}
                                 target="_blank"
                                 className="btn btn-ghost"
                                 style={{
@@ -1004,9 +1049,7 @@ export default function GuestListPage() {
                             cursor: (!inv.isPaid && g.id !== testGuestId) ? "not-allowed" : "pointer"
                           }}
                           onClick={() => {
-                            const bride = inv?.brideName || "";
-                            const groom = inv?.groomName || "";
-                            const path = generateSlugPath(bride, groom, g.name, g.id);
+                            const path = generateSlugPath(id, g.id);
                             const url = `${window.location.origin}${path}`;
                             navigator.clipboard.writeText(url);
                             setCopiedId(g.id);
@@ -1061,7 +1104,7 @@ export default function GuestListPage() {
                           </button>
                         ) : (
                           <a
-                            href={`${generateSlugPath(inv?.brideName || "", inv?.groomName || "", g.name, g.id)}`}
+                            href={`${generateSlugPath(id, g.id)}`}
                             target="_blank"
                             className="btn btn-ghost"
                             style={{
@@ -1133,143 +1176,519 @@ export default function GuestListPage() {
 
       {/* Guest Modal Form */}
       {showGuestForm && (
-        <div style={{ 
-          position: "fixed", 
-          inset: 0, 
-          background: "rgba(0,0,0,0.5)", 
-          backdropFilter: "blur(4px)", 
-          display: "flex", 
-          alignItems: "center", 
-          justifyContent: "center", 
-          zIndex: 300, 
-          padding: "2rem 1rem",
-          overflowY: "auto"
-        }}>
+        <div 
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              handleCloseModal();
+            }
+          }}
+          style={{ 
+            position: "fixed", 
+            inset: 0, 
+            background: "rgba(0,0,0,0.5)", 
+            backdropFilter: "blur(4px)", 
+            display: "flex", 
+            alignItems: "center", 
+            justifyContent: "center", 
+            zIndex: 300, 
+            padding: "2rem 1rem",
+            overflowY: "auto"
+          }}
+        >
           <div className="auth-card modal-container anim-up" style={{ 
             width: "100%", 
-            maxWidth: 480, 
+            maxWidth: editingGuest && activeModalTab === 'composer' ? 960 : 520, 
             maxHeight: "calc(100vh - 4rem)", 
             overflowY: "auto",
-            boxSizing: "border-box"
+            boxSizing: "border-box",
+            transition: "max-width 0.2s ease"
           }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "2rem" }}>
-              <h2 style={{ fontSize: "1.5rem", fontWeight: 700 }}>
-                {editingGuestId ? "Editar Convidado" : "Novo Convidado"}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
+              <h2 style={{ fontSize: "1.4rem", fontWeight: 700, fontFamily: "var(--serif)" }}>
+                {editingGuest ? "Editar Convidado" : "Novo Convidado"}
               </h2>
-              <button type="button" onClick={() => setShowGuestForm(false)} className="btn btn-ghost" style={{ padding: "0.5rem" }}><X size={20} /></button>
+              <button type="button" onClick={handleCloseModal} className="btn btn-ghost" style={{ padding: "0.5rem" }}><X size={20} /></button>
             </div>
 
-            <div>
-              {editingGuestId && (
-                <div style={{
-                  display: "flex",
-                  borderBottom: "1px solid hsl(var(--border))",
-                  marginBottom: "1.25rem",
-                  gap: "0.75rem"
-                }}>
-                  <button
-                    type="button"
-                    onClick={() => setGuestModalTab('details')}
-                    style={{
-                      padding: "0.6rem 0.5rem",
-                      background: "none",
-                      border: "none",
-                      borderBottom: guestModalTab === 'details' ? "2px solid hsl(var(--p))" : "2px solid transparent",
-                      color: guestModalTab === 'details' ? "hsl(var(--fg))" : "hsl(var(--fg2)/0.6)",
-                      fontWeight: 600,
-                      fontSize: "0.85rem",
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "0.4rem"
-                    }}
-                  >
-                    <User size={15} />
-                    <span>Detalhes</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setGuestModalTab('messages')}
-                    style={{
-                      padding: "0.6rem 0.5rem",
-                      background: "none",
-                      border: "none",
-                      borderBottom: guestModalTab === 'messages' ? "2px solid hsl(var(--p))" : "2px solid transparent",
-                      color: guestModalTab === 'messages' ? "hsl(var(--fg))" : "hsl(var(--fg2)/0.6)",
-                      fontWeight: 600,
-                      fontSize: "0.85rem",
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "0.4rem"
-                    }}
-                  >
-                    <MessageSquare size={15} />
-                    <span>Mensagens</span>
-                  </button>
+            {editingGuest && (
+              <div style={{ 
+                display: "flex", 
+                borderBottom: "1px solid hsl(var(--border))", 
+                marginBottom: "1.5rem",
+                gap: "1rem"
+              }}>
+                {(['details', 'composer', 'history'] as const).map(tab => {
+                  const label = tab === 'details' ? 'Detalhes' : tab === 'composer' ? 'Enviar Mensagem' : 'Histórico';
+                  const isSelected = activeModalTab === tab;
+                  return (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => setActiveModalTab(tab)}
+                      style={{
+                        padding: "0.75rem 0.25rem",
+                        background: "none",
+                        border: "none",
+                        borderBottom: isSelected ? "2px solid hsl(var(--p))" : "2px solid transparent",
+                        color: isSelected ? "hsl(var(--p))" : "hsl(var(--fg2))",
+                        fontWeight: 600,
+                        fontSize: "0.9rem",
+                        cursor: "pointer",
+                        transition: "all 0.2s"
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {!editingGuest ? (
+              <form onSubmit={handleAddGuest} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                <div className="field">
+                  <label className="label">Nome do Convidado / Família</label>
+                  <input type="text" required className="input" placeholder="Ex: Família Silva" value={guestForm.name} onChange={e => setGuestForm(p => ({ ...p, name: e.target.value }))} />
                 </div>
-              )}
+                <div className="field">
+                  <label className="label">Telemóvel (Opcional)</label>
+                  <input type="tel" className="input" placeholder="84 000 0000" value={guestForm.phone} onChange={e => setGuestForm(p => ({ ...p, phone: e.target.value }))} />
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+                  <div className="field">
+                    <label className="label">Nº de Pessoas</label>
+                    <input type="number" min="1" className="input" value={guestForm.count} onChange={e => setGuestForm(p => ({ ...p, count: parseInt(e.target.value) || 1 }))} />
+                  </div>
+                  <div className="field">
+                    <label className="label">Mesa (Opcional)</label>
+                    <select className="input" value={guestForm.tableId} onChange={e => setGuestForm(p => ({ ...p, tableId: e.target.value }))}>
+                      <option value="">Sem Mesa</option>
+                      {tables.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                    </select>
+                  </div>
+                </div>
+                
+                <div className="field">
+                  <label className="label">Mensagem Personalizada do Convite (Opcional)</label>
+                  <textarea
+                    className="input"
+                    rows={3}
+                    style={{ borderRadius: "1rem" }}
+                    placeholder="Mensagem específica para este convidado. Deixe em branco para usar a mensagem padrão do convite."
+                    value={guestForm.message}
+                    onChange={e => setGuestForm(p => ({ ...p, message: e.target.value }))}
+                  />
+                </div>
 
-              {guestModalTab === 'details' || !editingGuestId ? (
-                <form onSubmit={handleAddGuest} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-                  <div className="field">
-                    <label className="label">Nome do Convidado / Família</label>
-                    <input type="text" required className="input" placeholder="Ex: Família Silva" value={guestForm.name} onChange={e => setGuestForm(p => ({ ...p, name: e.target.value }))} />
-                  </div>
-                  <div className="field">
-                    <label className="label">Telemóvel (Opcional)</label>
-                    <input type="tel" className="input" placeholder="84 000 0000" value={guestForm.phone} onChange={e => setGuestForm(p => ({ ...p, phone: e.target.value }))} />
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+                <button type="submit" className="btn btn-primary" style={{ color: "white", marginTop: "1rem" }}>
+                  Adicionar Convidado
+                </button>
+              </form>
+            ) : (
+              <div>
+                {activeModalTab === 'details' && (
+                  <form onSubmit={handleSaveDetails} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
                     <div className="field">
-                      <label className="label">Nº de Pessoas</label>
-                      <input type="number" min="1" className="input" value={guestForm.count} onChange={e => setGuestForm(p => ({ ...p, count: parseInt(e.target.value) || 1 }))} />
+                      <label className="label">Nome do Convidado / Família</label>
+                      <input type="text" required className="input" placeholder="Ex: Família Silva" value={guestForm.name} onChange={e => setGuestForm(p => ({ ...p, name: e.target.value }))} />
                     </div>
                     <div className="field">
-                      <label className="label">Mesa (Opcional)</label>
-                      <select className="input" value={guestForm.tableId} onChange={e => setGuestForm(p => ({ ...p, tableId: e.target.value }))}>
-                        <option value="">Sem Mesa</option>
-                        {tables.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-                      </select>
+                      <label className="label">Telemóvel (Opcional)</label>
+                      <input type="tel" className="input" placeholder="84 000 0000" value={guestForm.phone} onChange={e => setGuestForm(p => ({ ...p, phone: e.target.value }))} />
                     </div>
-                  </div>
-                  
-                  <div className="field">
-                    <label className="label">Mensagem Personalizada do Convite (Opcional)</label>
-                    <textarea
-                      className="input"
-                      rows={3}
-                      style={{ borderRadius: "1rem" }}
-                      placeholder="Mensagem específica para este convidado. Deixe em branco para usar a mensagem padrão do convite."
-                      value={guestForm.message}
-                      onChange={e => setGuestForm(p => ({ ...p, message: e.target.value }))}
-                    />
-                  </div>
-
-                  <button type="submit" className="btn btn-primary" style={{ color: "white", marginTop: "1rem" }}>
-                    {editingGuestId ? "Salvar Alterações" : "Adicionar Convidado"}
-                  </button>
-                </form>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-                  <div>
-                    <h3 style={{ fontSize: "0.95rem", fontWeight: 700, marginBottom: "0.5rem" }}>Histórico de Mensagens</h3>
-                    {loadingLogs ? (
-                      <div style={{ display: "flex", justifyContent: "center", padding: "1.5rem" }}>
-                        <Loader2 size={24} className="spin" style={{ color: "hsl(var(--p))" }} />
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+                      <div className="field">
+                        <label className="label">Nº de Pessoas</label>
+                        <input type="number" min="1" className="input" value={guestForm.count} onChange={e => setGuestForm(p => ({ ...p, count: parseInt(e.target.value) || 1 }))} />
                       </div>
-                    ) : (() => {
-                      const guestLogs = sentMessages.filter(log => log.guestId === editingGuestId);
+                      <div className="field">
+                        <label className="label">Mesa (Opcional)</label>
+                        <select className="input" value={guestForm.tableId} onChange={e => setGuestForm(p => ({ ...p, tableId: e.target.value }))}>
+                          <option value="">Sem Mesa</option>
+                          {tables.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                        </select>
+                      </div>
+                    </div>
+                    
+                    <div className="field">
+                      <label className="label">Mensagem Personalizada do Convite (Opcional)</label>
+                      <textarea
+                        className="input"
+                        rows={3}
+                        style={{ borderRadius: "1rem" }}
+                        placeholder="Mensagem específica para este convidado. Deixe em branco para usar a mensagem padrão do convite."
+                        value={guestForm.message}
+                        onChange={e => setGuestForm(p => ({ ...p, message: e.target.value }))}
+                      />
+                    </div>
+
+                    <button type="submit" disabled={savingDetails} className="btn btn-primary" style={{ color: "white", marginTop: "1rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", width: "100%" }}>
+                      {savingDetails ? (
+                        <>
+                          <Loader2 size={16} className="spin" />
+                          <span>A salvar...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Check size={16} />
+                          <span>Salvar Alterações</span>
+                        </>
+                      )}
+                    </button>
+
+                    <div style={{
+                      marginTop: "1.5rem",
+                      paddingTop: "1.5rem",
+                      borderTop: "1px solid hsl(var(--border))"
+                    }}>
+                      <h3 style={{ fontSize: "0.9rem", fontWeight: 700, color: "hsl(var(--error))", marginBottom: "0.5rem" }}>
+                        Zona de Perigo
+                      </h3>
+                      <p style={{ fontSize: "0.78rem", color: "hsl(var(--fg2)/0.6)", marginBottom: "1rem" }}>
+                        Ao excluir este convidado, todas as informações associadas e logs serão removidos.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteGuestFromModal(editingGuest.id)}
+                        className="btn"
+                        style={{
+                          background: "hsl(var(--error)/0.1)",
+                          border: "1px solid hsl(var(--error)/0.2)",
+                          color: "hsl(var(--error))",
+                          width: "100%",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: "0.5rem",
+                          fontSize: "0.85rem",
+                          padding: "0.6rem"
+                        }}
+                      >
+                        <Trash2 size={15} />
+                        <span>Excluir Convidado</span>
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {activeModalTab === 'composer' && (
+                  <div>
+                    {!(guestForm.phone && guestForm.phone.trim().length > 0) ? (
+                      <div style={{
+                        padding: "1rem 1.25rem",
+                        borderRadius: "12px",
+                        background: "hsl(35 80% 50%/0.08)",
+                        border: "1px solid hsl(35 80% 50%/0.2)",
+                        color: "hsl(35 80% 38%)",
+                        fontSize: "0.85rem",
+                        display: "flex",
+                        alignItems: "flex-start",
+                        gap: "0.75rem",
+                        lineHeight: 1.4
+                      }}>
+                        <span style={{ fontSize: "1.1rem" }}>⚠️</span>
+                        <span>
+                          Adicione um telemóvel no separador "Detalhes" para poder enviar mensagens diretas via WhatsApp ou SMS.
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="modal-composer-grid" style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: "2rem" }}>
+                        <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                          <div className="field">
+                            <label className="label" style={{ fontSize: "0.8rem" }}>Selecione o Modelo</label>
+                            <div className="template-pills-row" style={{ display: "flex", gap: "0.5rem" }}>
+                              {['invite', 'nudge', 'info'].map((t) => {
+                                const label = t === 'invite' ? 'Convite' : t === 'nudge' ? 'Lembrete' : 'Mesa';
+                                const emoji = t === 'invite' ? '📩' : t === 'nudge' ? '⏰' : '🎉';
+                                const isSelected = modalTemplateType === t;
+                                return (
+                                  <button
+                                    key={t}
+                                    type="button"
+                                    onClick={() => setModalTemplateType(t as any)}
+                                    style={{
+                                      flex: 1,
+                                      padding: "0.6rem 0.5rem",
+                                      borderRadius: "10px",
+                                      border: isSelected ? "1px solid hsl(var(--p))" : "1px solid hsl(var(--border))",
+                                      background: isSelected ? "hsl(var(--p)/0.08)" : "none",
+                                      color: isSelected ? "hsl(var(--p))" : "hsl(var(--fg2))",
+                                      fontSize: "0.82rem",
+                                      fontWeight: 600,
+                                      cursor: "pointer",
+                                      display: "flex",
+                                      alignItems: "center",
+                                      justifyContent: "center",
+                                      gap: "0.3rem",
+                                      transition: "all 0.2s"
+                                    }}
+                                  >
+                                    <span>{emoji} {label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          <div className="field" style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                              <label className="label" style={{ fontSize: "0.8rem", margin: 0 }}>Texto da Mensagem</label>
+                              <span style={{ fontSize: "0.72rem", color: "hsl(var(--fg2)/0.5)" }}>{customMessage.length} caracteres</span>
+                            </div>
+                            <textarea
+                              ref={textareaRef}
+                              value={customMessage}
+                              onChange={e => setCustomMessage(e.target.value)}
+                              rows={6}
+                              className="input"
+                              style={{
+                                background: "hsl(var(--card2))",
+                                border: "1px solid hsl(var(--border))",
+                                borderRadius: "12px",
+                                padding: "1rem",
+                                fontSize: "0.86rem",
+                                color: "hsl(var(--fg))",
+                                lineHeight: 1.45,
+                                fontFamily: "var(--font)",
+                                resize: "vertical",
+                                width: "100%",
+                                boxSizing: "border-box"
+                              }}
+                            />
+                          </div>
+
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", alignItems: "center" }}>
+                            <span style={{ fontSize: "0.74rem", color: "hsl(var(--fg2)/0.65)", marginRight: "0.2rem" }}>Tags:</span>
+                            {[
+                              { label: "Nome do Convidado", code: "{{nome}}" },
+                              { label: "Link do Convite", code: "{{link}}" },
+                            ].map(v => (
+                              <button
+                                key={v.code}
+                                type="button"
+                                onClick={() => insertAtCursor(v.code)}
+                                style={{
+                                  padding: "0.3rem 0.6rem",
+                                  borderRadius: "20px",
+                                  border: "1px solid hsl(var(--p)/0.2)",
+                                  background: "hsl(var(--p)/0.05)",
+                                  color: "hsl(var(--p))",
+                                  fontSize: "0.74rem",
+                                  fontWeight: 600,
+                                  cursor: "pointer",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "0.25rem",
+                                  transition: "all 0.15s"
+                                }}
+                              >
+                                <span>➕</span>
+                                <span>{v.label}</span>
+                              </button>
+                            ))}
+                          </div>
+
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", alignItems: "center" }}>
+                            <span style={{ fontSize: "0.74rem", color: "hsl(var(--fg2)/0.65)", marginRight: "0.2rem" }}>Emojis:</span>
+                            {["💍", "💖", "🥂", "🌸", "✨", "💐", "🕊️", "🥰", "🤵", "🎉"].map(emoji => (
+                              <button
+                                key={emoji}
+                                type="button"
+                                onClick={() => insertAtCursor(emoji)}
+                                style={{
+                                  padding: "0.3rem 0.5rem",
+                                  borderRadius: "6px",
+                                  border: "1px solid hsl(var(--border))",
+                                  background: "hsl(var(--card))",
+                                  fontSize: "0.85rem",
+                                  cursor: "pointer",
+                                  transition: "all 0.15s"
+                                }}
+                              >
+                                {emoji}
+                              </button>
+                            ))}
+                          </div>
+
+                          <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", width: "100%" }}>
+                            <button
+                              type="button"
+                              onClick={handleModalSendWhatsApp}
+                              className="btn"
+                              style={{ color: "white", width: "100%", padding: "0.8rem", borderRadius: "10px", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", fontSize: "0.9rem", fontWeight: 700, background: "#25D366", border: "none", cursor: "pointer" }}
+                            >
+                              <WhatsAppIcon size={16} />
+                              <span>Enviar pelo WhatsApp</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={sendingSMS}
+                              onClick={handleModalSendSMS}
+                              className="btn btn-primary"
+                              style={{ color: "white", width: "100%", padding: "0.8rem", borderRadius: "10px", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", fontSize: "0.9rem", fontWeight: 700 }}
+                            >
+                              {sendingSMS ? (
+                                <Loader2 className="spin" size={15} />
+                              ) : (
+                                <Send size={15} />
+                              )}
+                              <span>Enviar por SMS (Telemóvel)</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="desktop-preview-only" style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                          <label className="label" style={{ fontSize: "0.8rem" }}>Antevisão da Mensagem</label>
+                          <div style={{
+                            background: "#0b141a",
+                            borderRadius: "1.25rem",
+                            overflow: "hidden",
+                            border: "1px solid #2a3942",
+                            fontFamily: "var(--font)",
+                            boxShadow: "0 8px 30px rgba(0,0,0,0.12)",
+                            textAlign: "left"
+                          }}>
+                            <div style={{
+                              background: "#202c33",
+                              padding: "0.65rem 1rem",
+                              display: "flex", alignItems: "center", gap: "0.75rem",
+                              borderBottom: "1px solid #121b22"
+                            }}>
+                              {(() => {
+                                const initials = guestForm.name.split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase();
+                                const hue = guestForm.name.split("").reduce((h: number, c: string) => (h * 31 + c.charCodeAt(0)) % 360, 0);
+                                return (
+                                  <div style={{ width: 34, height: 34, borderRadius: "50%", background: `linear-gradient(135deg, hsl(${hue} 65% 55%), hsl(${(hue+40)%360} 70% 60%))`, display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontWeight: 800, fontSize: "0.85rem", flexShrink: 0 }}>{initials}</div>
+                                );
+                              })()}
+                              <div>
+                                <div style={{ color: "#e9edef", fontWeight: 700, fontSize: "0.9rem", lineHeight: 1.2 }}>{guestForm.name}</div>
+                                <div style={{ color: "#8696a0", fontSize: "0.7rem", display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                                  <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#25D366" }} />
+                                  online
+                                </div>
+                              </div>
+                              <div style={{ marginLeft: "auto", display: "flex", gap: "1.2rem", color: "#aebac1", fontSize: "1rem" }}>
+                                <span>📹</span>
+                                <span>📞</span>
+                                <span>⋮</span>
+                              </div>
+                            </div>
+                            <div style={{ 
+                              padding: "1.25rem 0.85rem", 
+                              minHeight: 180,
+                              display: "flex",
+                              flexDirection: "column",
+                              justifyContent: "flex-end",
+                              alignItems: "flex-end",
+                              background: "#0b141a",
+                              backgroundImage: "radial-gradient(#1f2c34 0.8px, transparent 0.8px), radial-gradient(#1f2c34 0.8px, #0b141a 0.8px)",
+                              backgroundSize: "16px 16px",
+                              backgroundPosition: "0 0, 8px 8px",
+                            }}>
+                              <div style={{
+                                background: "#005c4b",
+                                borderRadius: "0.6rem 0.6rem 0 0.6rem",
+                                padding: "0.65rem 0.85rem",
+                                maxWidth: "88%",
+                                display: "inline-flex",
+                                flexDirection: "column",
+                                gap: "0.25rem",
+                                position: "relative",
+                                boxShadow: "0 1px 2px rgba(0,0,0,0.15)",
+                              }}>
+                                <div style={{
+                                  position: "absolute",
+                                  right: "-6px",
+                                  top: 0,
+                                  width: 0,
+                                  height: 0,
+                                  borderStyle: "solid",
+                                  borderWidth: "0 0 10px 8px",
+                                  borderColor: "transparent transparent transparent #005c4b"
+                                }} />
+                                
+                                <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.5, wordBreak: "break-word", overflowWrap: "break-word", color: "#e9edef", fontSize: "0.86rem" }}>
+                                  {parseWhatsAppFormat(customMessage)}
+                                </div>
+                                <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "0.15rem", marginTop: "0.1rem" }}>
+                                  <span style={{ fontSize: "0.6rem", color: "#8696a0", opacity: 0.8 }}>
+                                    {new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}
+                                  </span>
+                                  <svg viewBox="0 0 16 15" width="13" height="12" fill="none">
+                                    <path d="M15 3L8.5 9.5L5.5 6.5M11.5 3L8.5 6M2 7.5L5 10.5" stroke="#53bdeb" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                  </svg>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div style={{
+                              background: "#1f2c34",
+                              padding: "0.5rem 0.75rem",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "0.5rem",
+                              borderTop: "1px solid #2a3942"
+                            }}>
+                              <div style={{
+                                background: "#2a3942",
+                                borderRadius: "999px",
+                                padding: "0.4rem 0.75rem",
+                                display: "flex",
+                                alignItems: "center",
+                                flex: 1,
+                                gap: "0.65rem",
+                                color: "#8696a0",
+                                fontSize: "0.85rem"
+                              }}>
+                                <span style={{ fontSize: "1.1rem" }}>😊</span>
+                                <span style={{ flex: 1, color: "#8696a0", opacity: 0.85 }}>Mensagem</span>
+                                <span style={{ transform: "rotate(45deg)", fontSize: "1.05rem" }}>📎</span>
+                                <span style={{ fontSize: "1.1rem" }}>📷</span>
+                              </div>
+                              <div style={{
+                                width: 32,
+                                height: 32,
+                                borderRadius: "50%",
+                                background: "#00a884",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                color: "white",
+                                fontSize: "0.9rem",
+                                flexShrink: 0
+                              }}>
+                                🎤
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {activeModalTab === 'history' && (
+                  <div>
+                    {(() => {
+                      const guestLogs = sentMessages.filter(log => log.guestId === editingGuest.id);
+                      if (loadingLogs) {
+                        return (
+                          <div style={{ display: "flex", justifyContent: "center", padding: "2rem" }}>
+                            <Loader2 size={24} className="spin" style={{ color: "hsl(var(--p))" }} />
+                          </div>
+                        );
+                      }
                       if (guestLogs.length === 0) {
                         return (
                           <div style={{
-                            padding: "1.5rem 1rem",
+                            padding: "2.5rem 1rem",
                             textAlign: "center",
-                            borderRadius: "12px",
+                            borderRadius: "14px",
                             background: "hsl(var(--fg)/0.01)",
                             border: "1px dashed hsl(var(--border))",
                             color: "hsl(var(--fg2)/0.5)",
-                            fontSize: "0.82rem"
+                            fontSize: "0.85rem"
                           }}>
                             Nenhuma mensagem enviada para este convidado.
                           </div>
@@ -1279,158 +1698,65 @@ export default function GuestListPage() {
                         <div style={{
                           display: "flex",
                           flexDirection: "column",
-                          gap: "0.75rem",
-                          maxHeight: "180px",
+                          gap: "1rem",
+                          maxHeight: "350px",
                           overflowY: "auto",
                           paddingRight: "0.25rem"
                         }}>
-                          {guestLogs.map(log => (
-                            <div key={log.id} style={{
-                              padding: "0.75rem",
-                              borderRadius: "10px",
-                              background: "hsl(var(--fg)/0.02)",
-                              border: "1px solid hsl(var(--border)/0.5)",
-                              fontSize: "0.8rem",
-                              display: "flex",
-                              flexDirection: "column",
-                              gap: "0.35rem"
-                            }}>
-                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                                <span style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: "0.4rem", color: "hsl(var(--fg))" }}>
-                                  {log.channel === "WHATSAPP" ? "🟢 WhatsApp" : "🔵 SMS"}
-                                  <span style={{
-                                    fontSize: "0.7rem",
-                                    padding: "0.1rem 0.45rem",
-                                    borderRadius: "999px",
-                                    background: log.status === "SENT" ? "hsl(145 60% 50%/0.1)" : "hsl(0 80% 60%/0.1)",
-                                    color: log.status === "SENT" ? "hsl(145 60% 38%)" : "hsl(0 80% 60%)",
-                                    fontWeight: 700
-                                  }}>
-                                    {log.status === "SENT" ? "Sucesso" : "Falhou"}
-                                  </span>
-                                </span>
-                                <span style={{ color: "hsl(var(--fg2)/0.5)", fontSize: "0.72rem" }}>
-                                  {new Date(log.createdAt).toLocaleDateString()} {new Date(log.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                </span>
+                          {guestLogs.map(log => {
+                            const date = new Date(log.createdAt);
+                            const isWA = log.channel === "WHATSAPP";
+                            return (
+                              <div key={log.id} style={{
+                                display: "flex",
+                                flexDirection: "column",
+                                alignItems: isWA ? "flex-end" : "flex-start",
+                                width: "100%"
+                              }}>
+                                <div style={{ 
+                                  display: "flex", 
+                                  alignItems: "center", 
+                                  gap: "0.4rem", 
+                                  fontSize: "0.72rem", 
+                                  color: "hsl(var(--fg2)/0.65)",
+                                  marginBottom: "0.25rem",
+                                  padding: "0 0.25rem"
+                                }}>
+                                  <span>{isWA ? "🟢 WhatsApp" : "🔵 SMS"}</span>
+                                  <span>•</span>
+                                  <span>{date.toLocaleDateString()} {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                  {log.status === "SENT" ? (
+                                    <span style={{ color: "hsl(145 60% 45%)", fontWeight: 700 }}>✓ Enviada</span>
+                                  ) : (
+                                    <span style={{ color: "hsl(0 80% 60%)", fontWeight: 700 }}>❌ Falhou</span>
+                                  )}
+                                </div>
+                                <div style={{
+                                  background: isWA ? "hsl(145 60% 45% / 0.07)" : "hsl(var(--p)/0.06)",
+                                  border: isWA ? "1px solid hsl(145 60% 45% / 0.15)" : "1px solid hsl(var(--p)/0.15)",
+                                  borderRadius: isWA ? "12px 12px 0 12px" : "12px 12px 12px 0",
+                                  padding: "0.85rem 1rem",
+                                  fontSize: "0.84rem",
+                                  color: "hsl(var(--fg))",
+                                  maxWidth: "85%",
+                                  lineHeight: 1.45,
+                                  whiteSpace: "pre-wrap",
+                                  wordBreak: "break-word",
+                                  boxShadow: "0 2px 8px rgba(0,0,0,0.01)",
+                                  position: "relative"
+                                }}>
+                                  {parseWhatsAppFormat(log.message)}
+                                </div>
                               </div>
-                              <p style={{ margin: 0, color: "hsl(var(--fg2))", whiteSpace: "pre-wrap", lineHeight: 1.4 }}>
-                                {log.message}
-                              </p>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       );
                     })()}
                   </div>
-
-                  <div style={{ borderTop: "1px solid hsl(var(--border))", paddingTop: "1.25rem" }}>
-                    <h3 style={{ fontSize: "0.95rem", fontWeight: 700, marginBottom: "0.75rem" }}>Enviar Nova Mensagem</h3>
-                    {!(guestForm.phone && guestForm.phone.trim().length > 0) ? (
-                      <div style={{
-                        padding: "1rem",
-                        borderRadius: "12px",
-                        background: "hsl(35 80% 50%/0.08)",
-                        border: "1px solid hsl(35 80% 50%/0.2)",
-                        color: "hsl(35 80% 38%)",
-                        fontSize: "0.82rem",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "0.5rem"
-                      }}>
-                        <Phone size={16} />
-                        <span>
-                          Adicione um telemóvel na aba{" "}
-                          <button
-                            type="button"
-                            onClick={() => setGuestModalTab('details')}
-                            style={{
-                              background: "none",
-                              border: "none",
-                              padding: 0,
-                              color: "inherit",
-                              textDecoration: "underline",
-                              cursor: "pointer",
-                              fontWeight: 600,
-                              fontFamily: "inherit",
-                              fontSize: "inherit"
-                            }}
-                          >
-                            "Detalhes"
-                          </button>{" "}
-                          para poder enviar mensagens directas.
-                        </span>
-                      </div>
-                    ) : (
-                      <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-                        <div className="field">
-                          <label className="label" style={{ fontSize: "0.78rem" }}>Selecione o Modelo</label>
-                          <div style={{ display: "flex", gap: "0.5rem" }}>
-                            {['invite', 'nudge', 'info'].map((t) => {
-                              const label = t === 'invite' ? 'Convite' : t === 'nudge' ? 'Lembrete' : 'Mesa';
-                              const emoji = t === 'invite' ? '📩' : t === 'nudge' ? '⏰' : '🎉';
-                              const isSelected = modalTemplateType === t;
-                              return (
-                                <button
-                                  key={t}
-                                  type="button"
-                                  onClick={() => {
-                                    setModalTemplateType(t as any);
-                                  }}
-                                  style={{
-                                    flex: 1,
-                                    padding: "0.45rem",
-                                    borderRadius: "8px",
-                                    border: isSelected ? "1px solid hsl(var(--p))" : "1px solid hsl(var(--border))",
-                                    background: isSelected ? "hsl(var(--p)/0.08)" : "none",
-                                    color: isSelected ? "hsl(var(--p))" : "hsl(var(--fg2))",
-                                    fontSize: "0.76rem",
-                                    fontWeight: 600,
-                                    cursor: "pointer",
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    gap: "0.3rem"
-                                  }}
-                                >
-                                  <span>{emoji} {label}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        <div className="field">
-                          <label className="label" style={{ fontSize: "0.78rem" }}>Pré-visualização</label>
-                          <div style={{
-                            background: "hsl(var(--fg)/0.02)",
-                            border: "1px solid hsl(var(--border)/0.5)",
-                            borderRadius: "12px",
-                            padding: "0.75rem 1rem",
-                            fontSize: "0.8rem",
-                            color: "hsl(var(--fg2))",
-                            whiteSpace: "pre-wrap",
-                            lineHeight: 1.4,
-                            fontFamily: "var(--font)"
-                          }}>
-                            {getModalMessagePreview(modalTemplateType)}
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={handleModalSendWhatsApp}
-                          className="btn btn-primary"
-                          style={{ color: "white", width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}
-                        >
-                          <Send size={14} />
-                          <span>Enviar Mensagem</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

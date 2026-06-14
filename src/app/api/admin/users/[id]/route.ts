@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
-import { softDeleteUser } from "@/lib/recycle-bin";
+import { deleteInvitationAssets } from "@/lib/r2";
 import bcrypt from "bcryptjs";
 
 export async function PATCH(
@@ -97,8 +97,19 @@ export async function DELETE(
   }
 
   try {
-    // Soft delete the user (which packs all invitations and cascade deletes them from active DB)
-    await softDeleteUser(id, session.user.phone);
+    // Fetch all invitations of the user to clean up their assets
+    const userInvs = await prisma.invitation.findMany({
+      where: { userId: id }
+    });
+
+    for (const inv of userInvs) {
+      await deleteInvitationAssets(inv);
+    }
+
+    // Hard delete the user (Prisma/DB cascade handles database cleanup)
+    await prisma.user.delete({
+      where: { id }
+    });
 
     return NextResponse.json({ success: true });
   } catch (error: any) {

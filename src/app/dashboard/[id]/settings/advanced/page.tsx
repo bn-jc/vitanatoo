@@ -236,44 +236,6 @@ export default function SettingsAdvancedPage() {
                 Escolha se prefere a animação de envelope de cera ou uma entrada limpa e minimalista com tipografia elegante.
               </p>
             </div>
-
-            <div className="field">
-              <label className="label">Efeito Sonoro da Abertura</label>
-              <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-                {[
-                  { id: 'default', label: 'Padrão do Estilo ⚙️' },
-                  { id: 'chime', label: 'Sinos de Cristal 🔔' },
-                  { id: 'open', label: 'Papel Deslizante ✉️' },
-                  { id: 'none', label: 'Sem Som 🔇' }
-                ].map(s => {
-                  const isSelected = (inv.splashSound || 'default') === s.id;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      className={`btn ${isSelected ? "btn-primary" : "btn-ghost"}`}
-                      style={{
-                        flex: 1,
-                        minWidth: "150px",
-                        padding: "0.8rem",
-                        fontSize: "0.85rem",
-                        color: isSelected ? "white" : undefined,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: "0.35rem"
-                      }}
-                      onClick={() => updateInv({ splashSound: s.id as any })}
-                    >
-                      {s.label}
-                    </button>
-                  );
-                })}
-              </div>
-              <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
-                Defina o efeito sonoro tocado assim que o convidado abre a tela de boas-vindas do convite.
-              </p>
-            </div>
           </div>
         )}
       </div>
@@ -293,10 +255,7 @@ export default function SettingsAdvancedPage() {
               {[
                 { id: 'none', label: 'Nenhum 🚫' },
                 { id: 'petals', label: 'Pétalas 🌸' },
-                { id: 'bubbles', label: 'Bolhas 🫧' },
-                { id: 'confetti', label: 'Confettis 🎉' },
-                { id: 'stars', label: 'Estrelas ✨' },
-                { id: 'hearts', label: 'Corações 💕' }
+                { id: 'confetti', label: 'Confettis 🎉' }
               ].map(e => {
                 const isSelected = (inv.specialEffect || tmpl.styles.specialEffect || 'none') === e.id;
                 return (

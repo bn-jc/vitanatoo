@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Heart, Users, LogOut, ShieldAlert, Palette, CreditCard, Settings, Trash2 } from "lucide-react";
+import { Heart, Users, LogOut, ShieldAlert, Palette, CreditCard, Settings } from "lucide-react";
 
 import { UsersTab } from "@/components/admin/tabs/UsersTab";
 import { R2AuditTab } from "@/components/admin/tabs/R2AuditTab";
@@ -10,7 +10,6 @@ import { TemplatesTab } from "@/components/admin/tabs/TemplatesTab";
 import { PaymentsTab } from "@/components/admin/tabs/PaymentsTab";
 import { ConfigTab } from "@/components/admin/tabs/ConfigTab";
 import { GuestsTab } from "@/components/admin/tabs/GuestsTab";
-import { RecycleBinTab } from "@/components/admin/tabs/RecycleBinTab";
 
 interface ClientUser {
   id: string;
@@ -34,7 +33,7 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [loading, setLoading] = useState(true);
   
-  const [activeTab, setActiveTab] = useState<"users" | "r2" | "templates" | "payments" | "config" | "guests" | "lixeira">("users");
+  const [activeTab, setActiveTab] = useState<"users" | "r2" | "templates" | "payments" | "config" | "guests">("users");
 
   useEffect(() => {
     async function loadData() {
@@ -168,11 +167,6 @@ export default function AdminDashboard() {
                   <Settings size={16} /> Configurações
                 </button>
               )}
-              {currentUser?.role === "ADMIN" && (
-                <button onClick={() => setActiveTab("lixeira")} className={`btn ${activeTab === "lixeira" ? "btn-primary" : "btn-ghost"}`} style={{ color: activeTab === "lixeira" ? "white" : undefined, display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                  <Trash2 size={16} /> Lixeira
-                </button>
-              )}
             </div>
 
             {/* Tab Content Rendering */}
@@ -182,7 +176,6 @@ export default function AdminDashboard() {
             {activeTab === "templates" && currentUser?.role === "ADMIN" && <TemplatesTab />}
             {activeTab === "payments" && <PaymentsTab onPaymentsCountChange={updatePaymentsCount} />}
             {activeTab === "config" && (currentUser?.role === "ADMIN" || currentUser?.role === "ACCOUNTING") && <ConfigTab />}
-            {activeTab === "lixeira" && currentUser?.role === "ADMIN" && <RecycleBinTab />}
 
           </>
         )}

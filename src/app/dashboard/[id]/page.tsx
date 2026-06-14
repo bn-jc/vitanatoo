@@ -9,15 +9,13 @@ import {
 } from "lucide-react";
 import {
   getInvitation, saveInvitation, getGuests, saveGuest, deleteGuest,
-  type Invitation, type Guest, calculateInvitationScore, getInvitationLevel,
+  type Invitation, type Guest,
   getMessages, type Message
 } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
 import { getCurrentUser } from "@/lib/users";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import PaymentStatusBanner from "@/components/dashboard/PaymentStatusBanner";
-import InvitationProgressHub from "@/components/dashboard/InvitationProgressHub";
-import ShareInvitationModal from "@/components/dashboard/ShareInvitationModal";
 
 function formatDateBeautifully(dateStr: string | undefined): string {
   if (!dateStr) return "Data a definir";
@@ -65,11 +63,8 @@ export default function InvitationDetail() {
   const [newName, setNewName] = useState("");
   const [newCount, setNewCount] = useState(1);
   const [showCreatedModal, setShowCreatedModal] = useState(false);
-  const [optHubCollapsed, setOptHubCollapsed] = useState(true);
-  const [showShareModal, setShowShareModal] = useState(false);
   const [copiedText, setCopiedText] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [showConfetti, setShowConfetti] = useState(false);
   const [confirmModal, setConfirmModal] = useState<{
     show: boolean;
     title: string;
@@ -77,8 +72,6 @@ export default function InvitationDetail() {
     confirmText?: string;
     onConfirm: () => void;
   } | null>(null);
-  const prevScoreRef = React.useRef(0);
-  const isFirstScoreCalc = React.useRef(true);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -113,25 +106,7 @@ export default function InvitationDetail() {
     load();
   }, [id, router]);
 
-  useEffect(() => {
-    if (!inv) return;
-    
-    // Calculate the invite setup score locally
-    const s = calculateInvitationScore(inv, guests.length);
 
-    if (isFirstScoreCalc.current) {
-      prevScoreRef.current = s;
-      isFirstScoreCalc.current = false;
-      return;
-    }
-
-    if (s === 100 && prevScoreRef.current < 100) {
-      setShowConfetti(true);
-      const timer = setTimeout(() => setShowConfetti(false), 7000);
-      return () => clearTimeout(timer);
-    }
-    prevScoreRef.current = s;
-  }, [inv, guests]);
 
   useEffect(() => {
     if (!inv || inv.isPaid || !inv.payment || inv.payment.status !== "PENDING") return;
@@ -145,10 +120,6 @@ export default function InvitationDetail() {
             const updatedInv = await getInvitation(id as string);
             if (updatedInv) {
               setInv(updatedInv);
-              if (updatedInv.isPaid) {
-                setShowConfetti(true);
-                setTimeout(() => setShowConfetti(false), 7000);
-              }
             }
           }
         }
@@ -171,265 +142,10 @@ export default function InvitationDetail() {
   const confirmed = guests.filter(g => g.status === "CONFIRMED").reduce((a, g) => a + g.count, 0);
   const pending = guests.filter(g => g.status === "PENDING").reduce((a, g) => a + g.count, 0);
 
-  // ── Invite Setup Score ──────────────────────────────────────────────
-  const hasMusic = !!inv.musicUrl && inv.musicUrl !== "none";
-  const prefersNoMusic = inv.musicUrl === "none";
-  const isMusicSet = hasMusic || prefersNoMusic;
-
-  const hasGallery = inv.galleryImages && inv.galleryImages.length > 0;
-  const isGalleryEnabled = !!inv.showGallery;
-  
-  const hasStory = !!inv.showStory && !!inv.storyContent && inv.storyContent.trim().length > 0;
-  const isStorySet = !inv.showStory || hasStory;
-
-  const hasCustomColors = !!inv.customColors && Object.keys(inv.customColors).length > 0;
-  
-  const hasRegistry = !!inv.showRegistry && ((inv.registryItems && inv.registryItems.length > 0) || (inv.registryAccounts && inv.registryAccounts.length > 0));
-  const isRegistrySet = !inv.showRegistry || hasRegistry;
-
-  const hasEffect = !!inv.specialEffect && inv.specialEffect !== "none";
-  const effectLabel = inv.specialEffect === "petals" ? "Pétalas 🌸" :
-                      inv.specialEffect === "confetti" ? "Confettis 🎉" :
-                      inv.specialEffect === "hearts" ? "Corações 💕" :
-                      inv.specialEffect === "stars" ? "Estrelas ✨" :
-                      inv.specialEffect === "bubbles" ? "Bolhas 🫧" : "Nenhum 🚫";
-
-  // Feature-based gamification (no text fields)
-  const hasCouplePhotos = !!inv.brideImage && !!inv.groomImage;
-  const hasSplash = !!inv.splashImage;
-  const hasProgram = inv.programItems && inv.programItems.length > 0;
-  const hasGuestsAdded = guests.length > 0;
-
-  // Setup score — 9 categories, 100 points total
-  const score = calculateInvitationScore(inv, guests.length);
-
   // ── Guest Engagement Score ──────────────────────────────────────────
   const engagementScore = totalGuests > 0
     ? Math.round((confirmed / totalGuests) * 100)
     : 0;
-
-  const tmplName = inv.templateId ? (inv.templateId.charAt(0).toUpperCase() + inv.templateId.slice(1)) : "Onyx";
-
-  // Dynamic Level/Title of the Couple
-  const level = getInvitationLevel(score);
-  const levelTitle = level.title;
-  const levelDesc = level.desc;
-  const levelColor = level.color;
-  const levelBg = level.bgColor;
-
-  // Dynamic Cupid Tip
-  let cupidTip = {
-    title: "Tudo Perfeito! 🎉",
-    text: "O vosso convite atingiu a excelência máxima. Estão prontos para partilhar o vosso amor com o mundo e receber as confirmações!",
-    actionText: "Partilhar Conquista",
-    actionUrl: null as string | null,
-  };
-
-  if (!hasCouplePhotos) {
-    cupidTip = {
-      title: "Fotos dos Noivos 💑",
-      text: "Coloque as vossas fotos pessoais no convite! As fotos do noivo e da noiva são o coração visual do convite e deixam os convidados ansiosos.",
-      actionText: "Carregar Fotos",
-      actionUrl: `/dashboard/${id}/settings?tab=Media`,
-    };
-  } else if (!hasSplash) {
-    cupidTip = {
-      title: "Foto de Capa 🖼️",
-      text: "A foto de abertura é a primeira coisa que os convidados veem! Escolha um momento especial do casal para criar uma primeira impressão inesquecível.",
-      actionText: "Definir Capa",
-      actionUrl: `/dashboard/${id}/settings?tab=Media`,
-    };
-  } else if (!hasGuestsAdded) {
-    cupidTip = {
-      title: "Lista de Convidados 👥",
-      text: "Os vossos convidados são a alma da festa! Adicione pelo menos uma pessoa à lista para começar a receber as confirmações de presença.",
-      actionText: "Adicionar Convidado",
-      actionUrl: `/dashboard/${id}/guests`,
-    };
-  } else if (!isMusicSet) {
-    cupidTip = {
-      title: "Trilha Sonora do Amor 🎵",
-      text: "Sabia que convites com uma música romântica de fundo aumentam o engajamento e a velocidade de resposta dos convidados em até 40%? Escolha a vossa canção especial!",
-      actionText: "Escolher Música",
-      actionUrl: `/dashboard/${id}/settings?tab=Media`,
-    };
-  } else if (!hasGallery) {
-    cupidTip = {
-      title: "Álbum de Fotos 📸",
-      text: "Uma imagem vale mais que mil palavras! Carregue as vossas fotos favoritas juntos para partilhar a beleza da vossa jornada com os convidados.",
-      actionText: "Carregar Fotos",
-      actionUrl: `/dashboard/${id}/settings?tab=Media`,
-    };
-  } else if (!hasProgram) {
-    cupidTip = {
-      title: "Programa do Dia 📋",
-      text: "Partilhe o programa do vosso dia especial! Os convidados adoram saber o que os espera: cerimónia, cocktail, jantar, dança...",
-      actionText: "Adicionar Programa",
-      actionUrl: `/dashboard/${id}/settings?tab=Seções`,
-    };
-  } else if (!isGalleryEnabled) {
-    cupidTip = {
-      title: "Galeria Invisível? ✨",
-      text: "Carregou fotos maravilhosas, mas a seção da Galeria ainda está oculta! Ative a galeria de fotos para que ela apareça no convite público.",
-      actionText: "Ativar Seção",
-      actionUrl: `/dashboard/${id}/settings?tab=Seções`,
-    };
-  } else if (!isStorySet) {
-    cupidTip = {
-      title: "História do Casal 📖",
-      text: "Os vossos convidados adoram saber os detalhes! Conte como se conheceram ou o momento do pedido para emocionar a todos.",
-      actionText: "Escrever História",
-      actionUrl: `/dashboard/${id}/settings?tab=Seções`,
-    };
-  } else if (!isRegistrySet) {
-    cupidTip = {
-      title: "Lista de Presentes ou Banco 🎁",
-      text: "Facilitar a forma de presentear é um ato de atenção para com os convidados. Adicione os vossos dados bancários ou lista de presentes!",
-      actionText: "Configurar Presentes",
-      actionUrl: `/dashboard/${id}/settings?tab=Presentes`,
-    };
-  } else if (inv.showSeating && guests.filter(g => g.status === "CONFIRMED" && !g.tableId).length > 0) {
-    const unseatedCount = guests.filter(g => g.status === "CONFIRMED" && !g.tableId).reduce((acc, g) => acc + g.count, 0);
-    cupidTip = {
-      title: "Organizar as Mesas 🪑",
-      text: `Tem ${unseatedCount} ${unseatedCount === 1 ? "lugar confirmado que ainda não está" : "lugares confirmados que ainda não estão"} atribuídos a nenhuma mesa. Organize os seus convidados!`,
-      actionText: "Organizar Mesas",
-      actionUrl: `/dashboard/${id}/guests?tab=tables`,
-    };
-  }
-
-  const tasks = [
-    {
-      id: "couplePhotos",
-      label: "Fotos dos Noivos 💑",
-      done: hasCouplePhotos,
-      desc: "Carregue as fotos da noiva e do noivo. São o coração visual do convite e deixam os convidados ansiosos!",
-      tab: "Media",
-      actionText: "Carregar Fotos",
-      statusText: hasCouplePhotos ? "✓ Pronto" : "Pendente",
-      statusColor: hasCouplePhotos ? "hsl(145 60% 50%)" : "hsl(var(--p))",
-      statusBg: hasCouplePhotos ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
-    },
-    {
-      id: "splash",
-      label: "Foto de Capa 🖼️",
-      done: hasSplash,
-      desc: "A imagem de abertura é a primeira coisa que os convidados veem. Escolha um momento especial do casal!",
-      tab: "Media",
-      actionText: "Definir Capa",
-      statusText: hasSplash ? "✓ Pronto" : "Pendente",
-      statusColor: hasSplash ? "hsl(145 60% 50%)" : "hsl(var(--p))",
-      statusBg: hasSplash ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
-    },
-    {
-      id: "music",
-      label: "Música de Fundo 🎵",
-      done: isMusicSet,
-      isOptional: true,
-      desc: "Adicione uma trilha sonora romântica ou confirme a opção de não ter música no convite.",
-      tab: "Media",
-      actionText: "Carregar Música",
-      statusText: prefersNoMusic ? "✓ Sem Música" : hasMusic ? "✓ Pronto" : "Pendente",
-      statusColor: isMusicSet ? "hsl(145 60% 50%)" : "hsl(var(--p))",
-      statusBg: isMusicSet ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
-    },
-    {
-      id: "gallery",
-      label: "Álbum de Fotos 📸",
-      done: hasGallery,
-      isOptional: true,
-      desc: "Carregue fotos especiais do casal no álbum para compartilhar os vossos momentos juntos.",
-      tab: "Media",
-      actionText: "Carregar Fotos",
-      statusText: hasGallery ? "✓ Pronto" : "Pendente",
-      statusColor: hasGallery ? "hsl(145 60% 50%)" : "hsl(var(--p))",
-      statusBg: hasGallery ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
-    },
-    {
-      id: "showGallery",
-      label: "Mostrar Galeria ✨",
-      done: isGalleryEnabled,
-      isOptional: true,
-      desc: "Ative a exibição da galeria de fotos nas seções públicas do seu convite.",
-      tab: "Seções",
-      actionText: "Ativar Galeria",
-      statusText: isGalleryEnabled ? "✓ Pronto" : "Pendente",
-      statusColor: isGalleryEnabled ? "hsl(145 60% 50%)" : "hsl(var(--p))",
-      statusBg: isGalleryEnabled ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
-    },
-    {
-      id: "story",
-      label: "História do Casal 📖",
-      done: isStorySet,
-      isOptional: true,
-      desc: "Escreva como se conheceram ou oculte esta seção nas configurações se preferir não mostrar.",
-      tab: "Seções",
-      actionText: "Definir História",
-      statusText: !inv.showStory ? "✓ Oculto" : hasStory ? "✓ Pronto" : "Pendente",
-      statusColor: isStorySet ? "hsl(145 60% 50%)" : "hsl(var(--p))",
-      statusBg: isStorySet ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
-    },
-    {
-      id: "program",
-      label: "Programa do Dia 📋",
-      done: !!hasProgram,
-      isOptional: true,
-      desc: "Partilhe o programa detalhado do vosso dia: cerimónia, cocktail, jantar e dança. Os convidados adoram!",
-      tab: "Seções",
-      actionText: "Criar Programa",
-      statusText: hasProgram ? "✓ Pronto" : "Pendente",
-      statusColor: hasProgram ? "hsl(145 60% 50%)" : "hsl(var(--p))",
-      statusBg: hasProgram ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
-    },
-    {
-      id: "design",
-      label: "Estilo & Cores Únicas 🎨",
-      done: true,
-      desc: `O vosso convite está a usar o estilo '${tmplName}'. Pode alterar para outro template ou personalizar as cores se desejar.`,
-      tab: "Geral",
-      actionText: "Mudar Cores",
-      statusText: hasCustomColors ? "✓ Personalizado" : `✓ Estilo: ${tmplName}`,
-      statusColor: "hsl(145 60% 50%)",
-      statusBg: "hsl(145 60% 50%/0.08)"
-    },
-    {
-      id: "effects",
-      label: "Efeitos Especiais 🪄",
-      done: true,
-      isOptional: true,
-      desc: "Dê um toque mágico ativando chuva de pétalas, estrelas, bolhas ou corações flutuantes nas Definições.",
-      tab: "Avançado",
-      actionText: "Ativar Efeitos",
-      statusText: hasEffect ? `✓ Ativo: ${effectLabel.split(' ')[0]}` : "✓ Sem Efeitos",
-      statusColor: "hsl(145 60% 50%)",
-      statusBg: "hsl(145 60% 50%/0.08)"
-    },
-    {
-      id: "registry",
-      label: "Lista de Presentes ou Banco 🎁",
-      done: isRegistrySet,
-      isOptional: true,
-      desc: "Configure a lista de presentes ou conta bancária para receber as vossas ofertas, ou oculte esta seção.",
-      tab: "Presentes",
-      actionText: "Criar Lista",
-      statusText: !inv.showRegistry ? "✓ Oculto" : hasRegistry ? "✓ Pronto" : "Pendente",
-      statusColor: isRegistrySet ? "hsl(145 60% 50%)" : "hsl(var(--p))",
-      statusBg: isRegistrySet ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
-    },
-    {
-      id: "guests",
-      label: "Lista de Convidados 👥",
-      done: hasGuestsAdded,
-      desc: "Adicione pelo menos 1 convidado à lista de presença para começar a gerir os RSVPs e presenças do vosso dia.",
-      tab: "Convidados",
-      actionText: "Adicionar Convidado",
-      statusText: hasGuestsAdded ? "✓ Pronto" : "Pendente",
-      statusColor: hasGuestsAdded ? "hsl(145 60% 50%)" : "hsl(var(--p))",
-      statusBg: hasGuestsAdded ? "hsl(145 60% 50%/0.08)" : "hsl(var(--p)/0.08)"
-    }
-  ];
-
-  const pendingCount = tasks.filter(t => !t.done).length;
 
 
 
@@ -499,7 +215,6 @@ export default function InvitationDetail() {
 
   return (
     <>
-      <ConfettiCelebration active={showConfetti} />
       <style dangerouslySetInnerHTML={{ __html: `
         @media (max-width: 768px) {
           .guests-stats-grid {
@@ -687,19 +402,6 @@ export default function InvitationDetail() {
           </div>
         </div>
 
-        {/* Invitation Optimization Hub */}
-        <InvitationProgressHub
-          inv={inv}
-          id={id as string}
-          score={score}
-          pendingCount={pendingCount}
-          optHubCollapsed={optHubCollapsed}
-          setOptHubCollapsed={setOptHubCollapsed}
-          setShowShareModal={setShowShareModal}
-          tasks={tasks}
-          level={level}
-          cupidTip={cupidTip}
-        />
 
         {/* Couple photos */}
         <div className="couple-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", marginBottom: "2.5rem" }}>
@@ -1282,15 +984,7 @@ export default function InvitationDetail() {
               </div>
             </div>
           </div>
-        )}
-        <ShareInvitationModal
-          showShareModal={showShareModal}
-          setShowShareModal={setShowShareModal}
-          id={id as string}
-          brideName={inv.brideName}
-          groomName={inv.groomName}
-          levelTitle={levelTitle}
-        />
+        ) }
 
         {/* Dynamic confirmation modal */}
         {confirmModal && confirmModal.show && (
@@ -1326,157 +1020,4 @@ export default function InvitationDetail() {
   );
 }
 
-interface ConfettiParticle {
-  x: number;
-  y: number;
-  size: number;
-  color: string;
-  speedX: number;
-  speedY: number;
-  rotation: number;
-  rotationSpeed: number;
-  shape: "circle" | "square" | "triangle";
-}
 
-function ConfettiCelebration({ active }: { active: boolean }) {
-  const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
-
-  React.useEffect(() => {
-    if (!active) return;
-
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    let animationId: number;
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = window.innerHeight);
-
-    const handleResize = () => {
-      if (canvas) {
-        width = canvas.width = window.innerWidth;
-        height = canvas.height = window.innerHeight;
-      }
-    };
-    window.addEventListener("resize", handleResize);
-
-    const colors = [
-      "#FF1493", // Deep Pink
-      "#FF69B4", // Hot Pink
-      "#FFB6C1", // Light Pink
-      "#9370DB", // Medium Purple
-      "#8A2BE2", // Blue Violet
-      "#DA70D6", // Orchid
-      "#FFD700", // Gold
-      "#FF4500", // Orange Red
-      "#00FA9A", // Medium Spring Green
-    ];
-
-    const particles: ConfettiParticle[] = [];
-
-    // Create particles
-    const createParticle = (side: "left" | "right" | "center"): ConfettiParticle => {
-      let x = width / 2;
-      let speedX = (Math.random() - 0.5) * 15;
-      
-      if (side === "left") {
-        x = 0;
-        speedX = Math.random() * 15 + 5;
-      } else if (side === "right") {
-        x = width;
-        speedX = -(Math.random() * 15 + 5);
-      }
-
-      return {
-        x,
-        y: side === "center" ? height + 20 : height - Math.random() * 100,
-        size: Math.random() * 8 + 6,
-        color: colors[Math.floor(Math.random() * colors.length)],
-        speedX,
-        speedY: -(Math.random() * 15 + 15),
-        rotation: Math.random() * 360,
-        rotationSpeed: (Math.random() - 0.5) * 5,
-        shape: ["circle", "square", "triangle"][Math.floor(Math.random() * 3)] as any,
-      };
-    };
-
-    // Initialize initial blast
-    for (let i = 0; i < 70; i++) {
-      particles.push(createParticle("left"));
-      particles.push(createParticle("right"));
-    }
-
-    const animate = () => {
-      ctx.clearRect(0, 0, width, height);
-
-      // Randomly spawn more from the bottom center sometimes
-      if (particles.length < 250 && Math.random() < 0.3) {
-        particles.push(createParticle("center"));
-      }
-
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-
-        // Apply gravity and drag
-        p.speedY += 0.25; // gravity
-        p.speedX *= 0.98; // drag
-        p.x += p.speedX;
-        p.y += p.speedY;
-        p.rotation += p.rotationSpeed;
-
-        // Draw particle
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate((p.rotation * Math.PI) / 180);
-        ctx.fillStyle = p.color;
-
-        ctx.beginPath();
-        if (p.shape === "circle") {
-          ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
-        } else if (p.shape === "triangle") {
-          ctx.moveTo(0, -p.size / 2);
-          ctx.lineTo(p.size / 2, p.size / 2);
-          ctx.lineTo(-p.size / 2, p.size / 2);
-        } else {
-          ctx.rect(-p.size / 2, -p.size / 2, p.size, p.size);
-        }
-        ctx.fill();
-        ctx.restore();
-
-        // Remove out-of-bounds particles
-        if (p.y > height + 20 || p.x < -20 || p.x > width + 20) {
-          particles.splice(i, 1);
-        }
-      }
-
-      if (particles.length > 0) {
-        animationId = requestAnimationFrame(animate);
-      }
-    };
-
-    animate();
-
-    return () => {
-      cancelAnimationFrame(animationId);
-      window.removeEventListener("resize", handleResize);
-    };
-  }, [active]);
-
-  if (!active) return null;
-
-  return (
-    <canvas
-      ref={canvasRef}
-      style={{
-        position: "fixed",
-        inset: 0,
-        pointerEvents: "none",
-        zIndex: 9999,
-        width: "100vw",
-        height: "100vh",
-      }}
-    />
-  );
-}

@@ -4,7 +4,6 @@ import { Heart, ArrowLeft, Lock } from "lucide-react";
 import Link from "next/link";
 import { getGuests, saveGuest, DEMO_ID, type Invitation, type Guest } from "@/lib/invitations";
 import { getTemplate, type Template } from "@/lib/templates";
-import { playChimeSound, playOpenSound } from "@/lib/audio-synth";
 import { formatDate } from "@/lib/date-utils";
 
 // Extracted Components
@@ -51,31 +50,11 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
     return cleaned || fallback;
   };
 
-  const playEntranceSound = () => {
-    const sound = inv?.splashSound || 'default';
-    if (sound === 'none') return;
-    if (sound === 'chime') {
-      playChimeSound();
-      return;
-    }
-    if (sound === 'open') {
-      playOpenSound();
-      return;
-    }
-    // Default style-based fallback
-    if (inv?.splashStyle === 'clean' || inv?.splashStyle === 'hero') {
-      playChimeSound();
-    } else {
-      playOpenSound();
-    }
-  };
-
   const handleOpenInvite = () => {
     // Mark as opened for this session so returning visitors skip the splash
     try { sessionStorage.setItem(`inv_opened_${id}`, "1"); } catch {}
 
     if (inv?.splashStyle === 'clean' || inv?.splashStyle === 'hero' || inv?.splashStyle === 'gatefold') {
-      playEntranceSound();
       setIsClosing(true);
       setTimeout(() => {
         setIsOpened(true);
@@ -84,7 +63,6 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
     }
 
     if (envelopeState !== 'closed') return;
-    playEntranceSound();
     setEnvelopeState('opening');
     setTimeout(() => {
       setEnvelopeState('open');

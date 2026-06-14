@@ -128,26 +128,7 @@ export async function POST(req: Request) {
       // Re-create the public URL structure required by deleteR2Asset
       const mockUrl = `${publicUrl.endsWith("/") ? publicUrl.slice(0, -1) : publicUrl}/${key}`;
 
-      const payload = {
-        key,
-        mockUrl
-      };
-
-      const exists = await prisma.deletedItem.findUnique({
-        where: { originalId: key }
-      });
-
-      if (!exists) {
-        await prisma.deletedItem.create({
-          data: {
-            type: "FILE",
-            originalId: key,
-            name: key.split("/").pop() || key,
-            payload: JSON.stringify(payload),
-            deletedBy: session.user.phone
-          }
-        });
-      }
+      await deleteR2Asset(mockUrl);
       deletedCount++;
     }
 
@@ -244,26 +225,7 @@ export async function DELETE() {
       if (!key) continue;
       const mockUrl = `${publicUrl.endsWith("/") ? publicUrl.slice(0, -1) : publicUrl}/${key}`;
 
-      const payload = {
-        key,
-        mockUrl
-      };
-
-      const exists = await prisma.deletedItem.findUnique({
-        where: { originalId: key }
-      });
-
-      if (!exists) {
-        await prisma.deletedItem.create({
-          data: {
-            type: "FILE",
-            originalId: key,
-            name: key.split("/").pop() || key,
-            payload: JSON.stringify(payload),
-            deletedBy: session.user.phone
-          }
-        });
-      }
+      await deleteR2Asset(mockUrl);
       deletedCount++;
     }
 

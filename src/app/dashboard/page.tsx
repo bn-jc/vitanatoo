@@ -14,7 +14,6 @@ import { getCurrentUser, logoutUser } from "@/lib/users";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import InvitationCard from "@/components/dashboard/InvitationCard";
 import EmptyInvitationsState from "@/components/dashboard/EmptyInvitationsState";
-import RecycleBinModal from "@/components/dashboard/RecycleBinModal";
 import QuickCreateModal from "@/components/dashboard/QuickCreateModal";
 
 export default function DashboardHome() {
@@ -29,7 +28,6 @@ export default function DashboardHome() {
   const [statusFilter, setStatusFilter] = useState<"ALL" | "PUBLISHED" | "DRAFT">("ALL");
   const [filterLoading, setFilterLoading] = useState(false);
   const [supportConfig, setSupportConfig] = useState({ support_email: "suporte@vitana.co.mz", support_msisdn: "" });
-  const [showRecycleBin, setShowRecycleBin] = useState(false);
 
   const handleFilterChange = (newFilter: "ALL" | "PUBLISHED" | "DRAFT") => {
     setFilterLoading(true);
@@ -173,9 +171,6 @@ export default function DashboardHome() {
             {/* Page title row */}
             <div className="dashboard-title-row" style={{ display: "flex", alignItems: "flex-start", justifyContent: "flex-end", marginBottom: "2.5rem", gap: "1rem", flexWrap: "wrap" }}>
               <div className="dashboard-actions-row" style={{ display: "flex", gap: "0.75rem" }}>
-                <button onClick={() => setShowRecycleBin(true)} className="btn btn-ghost" style={{ border: "1px solid hsl(var(--border))", color: "hsl(var(--fg))", display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
-                  <Trash2 size={16} /> Lixeira
-                </button>
                 <Link href="/onboarding" className="btn btn-primary" style={{ color: "white", flexShrink: 0, display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
                   Novo Convite <ChevronRight size={18} />
                 </Link>
@@ -299,16 +294,6 @@ export default function DashboardHome() {
           </div>
         </div>
       )}
-
-      {/* Recycle Bin Modal */}
-      <RecycleBinModal
-        show={showRecycleBin}
-        onClose={() => setShowRecycleBin(false)}
-        onRefreshRequired={async () => {
-          const invs = await getInvitations();
-          setInvitations(invs);
-        }}
-      />
 
       {/* Quick Create Modal */}
       <QuickCreateModal

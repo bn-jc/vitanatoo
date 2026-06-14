@@ -2,7 +2,7 @@
 import React from "react";
 import Link from "next/link";
 import { Heart, Calendar, Users, Zap, Clock, ChevronRight, ExternalLink, Trash2 } from "lucide-react";
-import { type Invitation, type Guest, calculateInvitationScore, getInvitationLevel } from "@/lib/invitations";
+import { type Invitation, type Guest } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
 
 interface InvitationCardProps {
@@ -19,13 +19,6 @@ export default function InvitationCard({ inv, guests, onDelete, supportConfig }:
   const tmpl = getTemplate(inv.templateId || "onyx");
   const totalGuests = guests.reduce((a, g) => a + g.count, 0);
   const confirmed = guests.filter(g => g.status === "CONFIRMED").reduce((a, g) => a + g.count, 0);
-
-  // Outer score & level calculation
-  const score = calculateInvitationScore(inv, guests.length);
-  const level = getInvitationLevel(score);
-  const levelTitle = level.shortTitle;
-  const levelColor = level.color;
-  const levelBg = level.bgColor;
 
   return (
     <div 
@@ -109,27 +102,6 @@ export default function InvitationCard({ inv, guests, onDelete, supportConfig }:
           </span>
         </div>
 
-        {/* Centro de Excelência rating indicator */}
-        <div style={{ marginBottom: "1.25rem" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.72rem", color: "hsl(var(--fg2))", marginBottom: "0.4rem" }}>
-            <span style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}>
-              ⭐ Excelência do Convite
-            </span>
-            <span style={{ 
-              fontWeight: 700, 
-              color: levelColor, 
-              background: levelBg, 
-              padding: "0.1rem 0.5rem", 
-              borderRadius: "0.35rem", 
-              fontSize: "0.68rem" 
-            }}>
-              {levelTitle} ({score}%)
-            </span>
-          </div>
-          <div style={{ height: 4, background: "hsl(var(--border))", borderRadius: 999, overflow: "hidden" }}>
-            <div style={{ height: "100%", width: `${score}%`, background: `linear-gradient(90deg, hsl(var(--p)), ${levelColor})`, borderRadius: 999, transition: "width 0.5s" }} />
-          </div>
-        </div>
 
         {/* Guest progress bar */}
         {totalGuests > 0 && (

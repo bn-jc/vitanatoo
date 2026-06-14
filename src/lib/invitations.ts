@@ -58,10 +58,9 @@ export interface Invitation {
   borderStyle?: 'none' | 'thin' | 'ornate';
   programAlignment?: 'left' | 'center' | 'right';
   requireMessageModeration?: boolean;
-  specialEffect?: 'petals' | 'confetti' | 'hearts' | 'stars' | 'bubbles' | 'none';
+  specialEffect?: 'petals' | 'confetti' | 'none';
   showSplash?: boolean;
   splashStyle?: 'envelope' | 'clean' | 'hero' | 'gatefold';
-  splashSound?: 'default' | 'chime' | 'open' | 'none';
   showParents?: boolean;
 
   // Parents and Customizable Texts
@@ -220,7 +219,6 @@ export const DEMO_INVITATION: Invitation = {
   specialEffect: 'petals',
   showSplash: true,
   splashStyle: 'envelope',
-  splashSound: 'default',
   coupleTitle: 'Dois Caminhos, Um Destino',
   coupleSubtitle: 'Onde o amor se une para sempre'
 };
@@ -304,7 +302,6 @@ export async function createInvitation(data: Partial<Invitation>): Promise<Invit
     splashImage: 'https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=2070',
     showSplash: true,
     splashStyle: 'envelope',
-    splashSound: 'default',
     showSeating: false,
     coupleTitle: 'Dois Caminhos, Um Destino',
     coupleSubtitle: 'Onde o amor se une para sempre',
@@ -470,95 +467,6 @@ export async function unclaimRegistryItem(invitationId: string, itemId: string):
   } catch { return false; }
 }
 
-export interface InvitationLevel {
-  title: string;
-  shortTitle: string;
-  desc: string;
-  color: string;
-  bgColor: string;
-}
-
-export function calculateInvitationScore(inv: Invitation, guestsCount: number): number {
-  const hasMusic = !!inv.musicUrl && inv.musicUrl !== "none";
-  const prefersNoMusic = inv.musicUrl === "none";
-  const isMusicSet = hasMusic || prefersNoMusic;
-  
-  const hasGallery = inv.galleryImages && inv.galleryImages.length > 0;
-  const isGalleryEnabled = !!inv.showGallery;
-  
-  const hasStory = !!inv.showStory && !!inv.storyContent && inv.storyContent.trim().length > 0;
-  const isStorySet = !inv.showStory || hasStory;
-  
-  const hasRegistry = !!inv.showRegistry && (
-    (inv.registryItems && inv.registryItems.length > 0) || 
-    (inv.registryAccounts && inv.registryAccounts.length > 0)
-  );
-  const isRegistrySet = !inv.showRegistry || hasRegistry;
-  
-  const hasCouplePhotos = !!inv.brideImage && !!inv.groomImage;
-  const hasSplash = !!inv.splashImage;
-  const hasProgram = inv.programItems && inv.programItems.length > 0;
-  const hasGuestsAdded = guestsCount > 0;
-
-  let score = 10; // base score (account created + invite created)
-  if (isMusicSet) score += 10;
-  if (hasGallery) score += 10;
-  if (isGalleryEnabled) score += 5;
-  if (isStorySet) score += 10;
-  if (isRegistrySet) score += 10;
-  if (hasCouplePhotos) score += 15;
-  if (hasSplash) score += 10;
-  if (hasProgram) score += 10;
-  if (hasGuestsAdded) score += 10;
-
-  return score;
-}
-
-export function getInvitationLevel(score: number): InvitationLevel {
-  if (score >= 100) {
-    return {
-      title: "👑 Noivos do Ano!",
-      shortTitle: "Noivos do Ano! 👑",
-      desc: "Prontos para o SIM mais bonito do mundo!",
-      color: "hsl(145 60% 45%)",
-      bgColor: "hsl(145 60% 50%/0.08)"
-    };
-  }
-  if (score >= 90) {
-    return {
-      title: "Mestres dos Detalhes ✨",
-      shortTitle: "Mestres ✨",
-      desc: "Quase, quase no altar com tudo perfeito!",
-      color: "hsl(280 80% 50%)",
-      bgColor: "hsl(280 80% 50%/0.08)"
-    };
-  }
-  if (score >= 70) {
-    return {
-      title: "Casal em Sintonia 💖",
-      shortTitle: "Sintonia 💖",
-      desc: "O convite brilha como a vossa união!",
-      color: "hsl(340 80% 50%)",
-      bgColor: "hsl(340 80% 50%/0.08)"
-    };
-  }
-  if (score >= 40) {
-    return {
-      title: "Planeadores Dedicados 📋",
-      shortTitle: "Planeadores 📋",
-      desc: "A dar vida aos detalhes mais importantes.",
-      color: "hsl(35 80% 50%)",
-      bgColor: "hsl(35 80% 50%/0.08)"
-    };
-  }
-  return {
-    title: "Noivos Iniciantes 💍",
-    shortTitle: "Iniciantes 💍",
-    desc: "A dar os primeiros passos no grande sonho.",
-    color: "hsl(var(--p))",
-    bgColor: "hsl(var(--p)/0.08)"
-  };
-}
 
 // ── Outbound logs ─────────────────────────────────────────────────────────────
 
@@ -573,15 +481,54 @@ export async function getSentMessages(invitationId: string): Promise<SentMessage
 }
 
 export async function logWhatsAppShare(guestId: string, message: string): Promise<boolean> {
+  return logSentMessage(guestId, "WHATSAPP", message);
+}
+
+export function cleanAndFormatPhone(phone: string): string {
+  let clean = phone.replace(/\D/g, "");
+  if (clean.startsWith("258") && clean.length === 12) {
+    return clean;
+  }
+  if (clean.length === 9 && clean.startsWith("8")) {
+    return `258${clean}`;
+  }
+  return clean;
+}
+
+export function getMessagePreview(template: string, name: string, invitationId: string, guestId: string, origin: string): string {
+  const path = `/invite/${invitationId}?g=${guestId}`;
+  const url = `${origin}${path}`;
+  return template.replace(/\{\{nome\}\}/g, name).replace(/\{\{link\}\}/g, url);
+}
+
+export function openWhatsAppShare({ phone, message }: { phone: string; message: string }) {
+  const cleanPhone = cleanAndFormatPhone(phone);
+  const encodedText = encodeURIComponent(message);
+  const waUrl = cleanPhone
+    ? `https://wa.me/${cleanPhone}?text=${encodedText}`
+    : `https://wa.me/?text=${encodedText}`;
+  window.open(waUrl, "_blank");
+}
+
+export function openSMSShare({ phone, message }: { phone: string; message: string }) {
+  const cleanPhone = cleanAndFormatPhone(phone);
+  const encodedText = encodeURIComponent(message);
+  const isIos = typeof navigator !== "undefined" && /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const smsUrl = `sms:${cleanPhone}${isIos ? '&' : '?'}body=${encodedText}`;
+  window.open(smsUrl, "_blank");
+}
+
+export async function logSentMessage(guestId: string, channel: 'SMS' | 'WHATSAPP', message: string): Promise<boolean> {
   try {
     const res = await fetch(`/api/guests/${guestId}/notify`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ channel: "WHATSAPP", message })
+      body: JSON.stringify({ channel, message })
     });
     return res.ok;
   } catch {
     return false;
   }
 }
+
 
