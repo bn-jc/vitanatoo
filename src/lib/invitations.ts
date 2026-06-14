@@ -350,9 +350,14 @@ export async function saveGuest(guest: Guest): Promise<Guest | null> {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(guest)
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || `Erro ao salvar convidado (status ${res.status})`);
+    }
     return await res.json();
-  } catch { return null; }
+  } catch (err: any) {
+    throw err;
+  }
 }
 
 export async function deleteGuest(id: string): Promise<boolean> {

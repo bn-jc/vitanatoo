@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { sanitizeObject } from "@/lib/sanitize";
+import { validateMozambicanPhone } from "@/lib/sms";
 
 export async function GET(req: Request) {
   const session = await getSession();
@@ -45,6 +46,17 @@ export async function POST(req: Request) {
     });
     if (!invitation || invitation.userId !== session.user.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Phone validation and normalization
+    if (data.phone !== undefined && data.phone !== null && data.phone !== "") {
+      const phoneValidation = validateMozambicanPhone(String(data.phone));
+      if (!phoneValidation.valid) {
+        return NextResponse.json({ error: phoneValidation.error }, { status: 400 });
+      }
+      data.phone = phoneValidation.cleanPhone;
+    } else {
+      data.phone = null;
     }
 
     const guest = await prisma.guest.create({ data });

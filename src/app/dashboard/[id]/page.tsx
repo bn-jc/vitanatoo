@@ -16,6 +16,7 @@ import { getTemplate } from "@/lib/templates";
 import { getCurrentUser } from "@/lib/users";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import PaymentStatusBanner from "@/components/dashboard/PaymentStatusBanner";
+import { useToast } from "@/components/ui/Toast";
 
 function formatDateBeautifully(dateStr: string | undefined): string {
   if (!dateStr) return "Data a definir";
@@ -52,6 +53,7 @@ function formatDateBeautifully(dateStr: string | undefined): string {
 export default function InvitationDetail() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
+  const { success, error } = useToast();
 
   const [inv, setInv] = useState<Invitation | null>(null);
 
@@ -192,10 +194,15 @@ export default function InvitationDetail() {
       count: newCount, 
       status: "PENDING" 
     };
-    const saved = await saveGuest(g);
-    if (saved) {
-      setGuests(prev => [...prev, saved]);
-      setNewName(""); setNewCount(1); setShowForm(false);
+    try {
+      const saved = await saveGuest(g);
+      if (saved) {
+        setGuests(prev => [...prev, saved]);
+        setNewName(""); setNewCount(1); setShowForm(false);
+        success("Convidado adicionado!");
+      }
+    } catch (err: any) {
+      error(err.message || "Erro ao adicionar convidado.");
     }
   };
 

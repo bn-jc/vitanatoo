@@ -106,13 +106,13 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
   // Read templates from localstorage
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("vitanatoo_wa_template");
+      const saved = localStorage.getItem(`vitanatoo_wa_template_${id}`) || localStorage.getItem("vitanatoo_wa_template");
       if (saved) setWaTemplateState(saved);
 
-      const savedNudge = localStorage.getItem("vitanatoo_wa_nudge_template");
+      const savedNudge = localStorage.getItem(`vitanatoo_wa_nudge_template_${id}`) || localStorage.getItem("vitanatoo_wa_nudge_template");
       if (savedNudge) setNudgeTemplateState(savedNudge);
 
-      const savedInfo = localStorage.getItem("vitanatoo_wa_info_template");
+      const savedInfo = localStorage.getItem(`vitanatoo_wa_info_template_${id}`) || localStorage.getItem("vitanatoo_wa_info_template");
       if (savedInfo) setInfoTemplateState(savedInfo);
 
       const savedShared = localStorage.getItem(`vitanatoo_shared_guests_${id}`);
@@ -129,21 +129,21 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
   const setWaTemplate = (text: string) => {
     setWaTemplateState(text);
     if (typeof window !== "undefined") {
-      localStorage.setItem("vitanatoo_wa_template", text);
+      localStorage.setItem(`vitanatoo_wa_template_${id}`, text);
     }
   };
 
   const setNudgeTemplate = (text: string) => {
     setNudgeTemplateState(text);
     if (typeof window !== "undefined") {
-      localStorage.setItem("vitanatoo_wa_nudge_template", text);
+      localStorage.setItem(`vitanatoo_wa_nudge_template_${id}`, text);
     }
   };
 
   const setInfoTemplate = (text: string) => {
     setInfoTemplateState(text);
     if (typeof window !== "undefined") {
-      localStorage.setItem("vitanatoo_wa_info_template", text);
+      localStorage.setItem(`vitanatoo_wa_info_template_${id}`, text);
     }
   };
 

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { sanitizeObject } from "@/lib/sanitize";
+import { validateMozambicanPhone } from "@/lib/sms";
 
 export async function GET(
   req: Request,
@@ -131,13 +132,11 @@ export async function PUT(
     }
 
     if (data.phone !== undefined && data.phone !== null && data.phone !== "") {
-      const cleanPhone = String(data.phone).replace(/\D/g, "");
-      const validPrefixes = ["82", "83", "84", "85", "86", "87"];
-      const hasValidPrefix = validPrefixes.some(p => cleanPhone.startsWith(p));
-      if (cleanPhone.length !== 9 || !hasValidPrefix) {
-        return NextResponse.json({ error: "Número de telefone inválido." }, { status: 400 });
+      const phoneValidation = validateMozambicanPhone(String(data.phone));
+      if (!phoneValidation.valid) {
+        return NextResponse.json({ error: phoneValidation.error }, { status: 400 });
       }
-      ownerData.phone = cleanPhone;
+      ownerData.phone = phoneValidation.cleanPhone;
     } else if (data.phone === null || data.phone === "") {
       ownerData.phone = null;
     }

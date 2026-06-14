@@ -105,6 +105,11 @@ export default function GuestListPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  // Clear selections when filters/search changes
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [searchTerm, statusFilter]);
+
   // Modal Editing & Composer States
   const [editingGuest, setEditingGuest] = useState<Guest | null>(null);
   const [activeModalTab, setActiveModalTab] = useState<'details' | 'composer' | 'history'>('details');
@@ -206,9 +211,9 @@ export default function GuestListPage() {
       } else {
         error("Erro ao salvar alterações.");
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      error("Erro ao atualizar convidado.");
+      error(err.message || "Erro ao atualizar convidado.");
     } finally {
       setSavingDetails(false);
     }
@@ -280,12 +285,16 @@ export default function GuestListPage() {
       message: guestForm.message || undefined
     };
 
-    const saved = await saveGuest(newGuest);
-    if (saved) {
-      setGuests(prev => [...prev, saved]);
-      setGuestForm({ name: "", phone: "", count: 1, tableId: "", message: "" });
-      setShowGuestForm(false);
-      success("Convidado adicionado!");
+    try {
+      const saved = await saveGuest(newGuest);
+      if (saved) {
+        setGuests(prev => [...prev, saved]);
+        setGuestForm({ name: "", phone: "", count: 1, tableId: "", message: "" });
+        setShowGuestForm(false);
+        success("Convidado adicionado!");
+      }
+    } catch (err: any) {
+      error(err.message || "Erro ao adicionar convidado.");
     }
   };
 
@@ -383,10 +392,17 @@ export default function GuestListPage() {
   };
 
   const toggleSelectAll = () => {
-    if (selectedIds.length === filteredGuests.length) {
-      setSelectedIds([]);
+    if (isAllFilteredSelected) {
+      const filteredIds = filteredGuests.map(g => g.id);
+      setSelectedIds(prev => prev.filter(id => !filteredIds.includes(id)));
     } else {
-      setSelectedIds(filteredGuests.map(g => g.id));
+      setSelectedIds(prev => {
+        const next = [...prev];
+        filteredGuests.forEach(g => {
+          if (!next.includes(g.id)) next.push(g.id);
+        });
+        return next;
+      });
     }
   };
 
@@ -498,6 +514,8 @@ export default function GuestListPage() {
       g.phone?.includes(searchTerm)
     );
 
+  const isAllFilteredSelected = filteredGuests.length > 0 && filteredGuests.every(g => selectedIds.includes(g.id));
+
   const testGuest = guests.length > 0 ? [...guests].sort((a, b) => {
     const t1 = a.createdAt ? new Date(a.createdAt).getTime() : 0;
     const t2 = b.createdAt ? new Date(b.createdAt).getTime() : 0;
@@ -523,6 +541,9 @@ export default function GuestListPage() {
     <div className="anim-up">
       <style dangerouslySetInnerHTML={{
         __html: `
+        .mobile-list-only {
+          display: none;
+        }
         @media (max-width: 992px) {
           .modal-composer-grid {
             grid-template-columns: 1fr !important;
@@ -530,6 +551,42 @@ export default function GuestListPage() {
           }
           .desktop-preview-only {
             display: none !important;
+          }
+        }
+        @media (max-width: 768px) {
+          .desktop-table-only {
+            display: none !important;
+          }
+          .mobile-list-only {
+            display: flex !important;
+            flex-direction: column;
+            gap: 1rem;
+          }
+          .bulk-btn-text {
+            display: none !important;
+          }
+          .bulk-bar-container {
+            padding: 0.5rem 1rem !important;
+            gap: 0.75rem !important;
+          }
+          .bulk-bar-actions {
+            gap: 0.45rem !important;
+          }
+          .guests-actions-row {
+            flex-direction: column !important;
+            align-items: stretch !important;
+          }
+          .guests-search-container {
+            max-width: 100% !important;
+          }
+          .guests-buttons-row {
+            flex-wrap: wrap !important;
+          }
+          .guests-buttons-row .btn {
+            flex: 1 !important;
+            justify-content: center !important;
+            font-size: 0.82rem !important;
+            padding: 0.6rem 0.5rem !important;
           }
         }
       `}} />
@@ -656,7 +713,7 @@ export default function GuestListPage() {
                           <input
                             className="custom-checkbox"
                             type="checkbox"
-                            checked={selectedIds.length > 0 && selectedIds.length === filteredGuests.length}
+                            checked={isAllFilteredSelected}
                             onChange={toggleSelectAll}
                             style={{ cursor: "pointer", touchAction: "manipulation" }}
                           />
@@ -900,7 +957,7 @@ export default function GuestListPage() {
               </div>
 
               {/* Mobile Guest List */}
-              <div className="mobile-list-only" style={{ display: "none" }}>
+              <div className="mobile-list-only">
                 {filteredGuests.map(g => (
                   <div
                     key={g.id}
@@ -1185,8 +1242,8 @@ export default function GuestListPage() {
           style={{ 
             position: "fixed", 
             inset: 0, 
-            background: "rgba(0,0,0,0.5)", 
-            backdropFilter: "blur(4px)", 
+            background: "rgba(0,0,0,0.75)", 
+            backdropFilter: "blur(12px)", 
             display: "flex", 
             alignItems: "center", 
             justifyContent: "center", 
@@ -1201,43 +1258,75 @@ export default function GuestListPage() {
             maxHeight: "calc(100vh - 4rem)", 
             overflowY: "auto",
             boxSizing: "border-box",
-            transition: "max-width 0.2s ease"
+            transition: "max-width 0.25s ease, background 0.3s ease, border-color 0.3s ease",
+            background: "linear-gradient(135deg, hsl(var(--card)/0.9), hsl(var(--bg2)/0.9))",
+            border: "1px solid hsl(var(--border))",
+            boxShadow: "0 25px 60px -15px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05)",
+            padding: "2rem"
           }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
               <h2 style={{ fontSize: "1.4rem", fontWeight: 700, fontFamily: "var(--serif)" }}>
                 {editingGuest ? "Editar Convidado" : "Novo Convidado"}
               </h2>
-              <button type="button" onClick={handleCloseModal} className="btn btn-ghost" style={{ padding: "0.5rem" }}><X size={20} /></button>
+              <button 
+                type="button" 
+                onClick={handleCloseModal} 
+                className="btn btn-ghost" 
+                style={{ 
+                  padding: "0.4rem", 
+                  borderRadius: "50%", 
+                  display: "flex", 
+                  alignItems: "center", 
+                  justifyContent: "center", 
+                  width: "2.25rem", 
+                  height: "2.25rem",
+                  transition: "all 0.2s"
+                }}
+              >
+                <X size={18} />
+              </button>
             </div>
 
             {editingGuest && (
               <div style={{ 
                 display: "flex", 
-                borderBottom: "1px solid hsl(var(--border))", 
+                background: "hsl(var(--bg2)/0.6)", 
+                padding: "0.3rem",
+                borderRadius: "0.85rem",
+                border: "1px solid hsl(var(--border))",
                 marginBottom: "1.5rem",
-                gap: "1rem"
+                gap: "0.25rem"
               }}>
                 {(['details', 'composer', 'history'] as const).map(tab => {
-                  const label = tab === 'details' ? 'Detalhes' : tab === 'composer' ? 'Enviar Mensagem' : 'Histórico';
+                  const label = tab === 'details' ? 'Detalhes' : tab === 'composer' ? 'Mensagem' : 'Histórico';
                   const isSelected = activeModalTab === tab;
+                  const Icon = tab === 'details' ? User : tab === 'composer' ? MessageSquare : Calendar;
                   return (
                     <button
                       key={tab}
                       type="button"
                       onClick={() => setActiveModalTab(tab)}
                       style={{
-                        padding: "0.75rem 0.25rem",
-                        background: "none",
+                        flex: 1,
+                        padding: "0.6rem 0.5rem",
+                        background: isSelected ? "linear-gradient(135deg, hsl(var(--p)), hsl(var(--p2)))" : "transparent",
                         border: "none",
-                        borderBottom: isSelected ? "2px solid hsl(var(--p))" : "2px solid transparent",
-                        color: isSelected ? "hsl(var(--p))" : "hsl(var(--fg2))",
+                        borderRadius: "0.65rem",
+                        color: isSelected ? "white" : "hsl(var(--fg2))",
                         fontWeight: 600,
-                        fontSize: "0.9rem",
+                        fontSize: "0.85rem",
                         cursor: "pointer",
-                        transition: "all 0.2s"
+                        transition: "all 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
+                        boxShadow: isSelected ? "0 4px 12px hsl(var(--p)/0.25)" : "none",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: "0.4rem",
+                        whiteSpace: "nowrap"
                       }}
                     >
-                      {label}
+                      <Icon size={14} />
+                      <span style={{ fontSize: "0.82rem" }}>{label}</span>
                     </button>
                   );
                 })}
@@ -1248,23 +1337,35 @@ export default function GuestListPage() {
               <form onSubmit={handleAddGuest} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
                 <div className="field">
                   <label className="label">Nome do Convidado / Família</label>
-                  <input type="text" required className="input" placeholder="Ex: Família Silva" value={guestForm.name} onChange={e => setGuestForm(p => ({ ...p, name: e.target.value }))} />
+                  <div className="input-wrap">
+                    <User className="input-icon" size={17} />
+                    <input type="text" required className="input" placeholder="Ex: Família Silva" value={guestForm.name} onChange={e => setGuestForm(p => ({ ...p, name: e.target.value }))} />
+                  </div>
                 </div>
                 <div className="field">
                   <label className="label">Telemóvel (Opcional)</label>
-                  <input type="tel" className="input" placeholder="84 000 0000" value={guestForm.phone} onChange={e => setGuestForm(p => ({ ...p, phone: e.target.value }))} />
+                  <div className="input-wrap">
+                    <Phone className="input-icon" size={17} />
+                    <input type="tel" className="input" placeholder="84 000 0000" value={guestForm.phone} onChange={e => setGuestForm(p => ({ ...p, phone: e.target.value }))} />
+                  </div>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
                   <div className="field">
                     <label className="label">Nº de Pessoas</label>
-                    <input type="number" min="1" className="input" value={guestForm.count} onChange={e => setGuestForm(p => ({ ...p, count: parseInt(e.target.value) || 1 }))} />
+                    <div className="input-wrap">
+                      <Users className="input-icon" size={17} />
+                      <input type="number" min="1" className="input" value={guestForm.count} onChange={e => setGuestForm(p => ({ ...p, count: parseInt(e.target.value) || 1 }))} />
+                    </div>
                   </div>
                   <div className="field">
                     <label className="label">Mesa (Opcional)</label>
-                    <select className="input" value={guestForm.tableId} onChange={e => setGuestForm(p => ({ ...p, tableId: e.target.value }))}>
-                      <option value="">Sem Mesa</option>
-                      {tables.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-                    </select>
+                    <div className="input-wrap">
+                      <svg className="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12h16"/><path d="M4 18h16"/><path d="M4 6h16"/><path d="M12 6v12"/></svg>
+                      <select className="input" value={guestForm.tableId} onChange={e => setGuestForm(p => ({ ...p, tableId: e.target.value }))}>
+                        <option value="">Sem Mesa</option>
+                        {tables.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                      </select>
+                    </div>
                   </div>
                 </div>
                 
@@ -1273,15 +1374,25 @@ export default function GuestListPage() {
                   <textarea
                     className="input"
                     rows={3}
-                    style={{ borderRadius: "1rem" }}
+                    style={{
+                      borderRadius: "1rem",
+                      background: "hsl(var(--card2))",
+                      border: "1px solid hsl(var(--border))",
+                      color: "hsl(var(--fg))",
+                      padding: "1rem 1.25rem",
+                      fontSize: "0.95rem",
+                      lineHeight: 1.45,
+                      resize: "vertical"
+                    }}
                     placeholder="Mensagem específica para este convidado. Deixe em branco para usar a mensagem padrão do convite."
                     value={guestForm.message}
                     onChange={e => setGuestForm(p => ({ ...p, message: e.target.value }))}
                   />
                 </div>
 
-                <button type="submit" className="btn btn-primary" style={{ color: "white", marginTop: "1rem" }}>
-                  Adicionar Convidado
+                <button type="submit" className="btn btn-primary" style={{ color: "white", marginTop: "1rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", width: "100%" }}>
+                  <UserPlus size={16} />
+                  <span>Adicionar Convidado</span>
                 </button>
               </form>
             ) : (
@@ -1290,23 +1401,35 @@ export default function GuestListPage() {
                   <form onSubmit={handleSaveDetails} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
                     <div className="field">
                       <label className="label">Nome do Convidado / Família</label>
-                      <input type="text" required className="input" placeholder="Ex: Família Silva" value={guestForm.name} onChange={e => setGuestForm(p => ({ ...p, name: e.target.value }))} />
+                      <div className="input-wrap">
+                        <User className="input-icon" size={17} />
+                        <input type="text" required className="input" placeholder="Ex: Família Silva" value={guestForm.name} onChange={e => setGuestForm(p => ({ ...p, name: e.target.value }))} />
+                      </div>
                     </div>
                     <div className="field">
                       <label className="label">Telemóvel (Opcional)</label>
-                      <input type="tel" className="input" placeholder="84 000 0000" value={guestForm.phone} onChange={e => setGuestForm(p => ({ ...p, phone: e.target.value }))} />
+                      <div className="input-wrap">
+                        <Phone className="input-icon" size={17} />
+                        <input type="tel" className="input" placeholder="84 000 0000" value={guestForm.phone} onChange={e => setGuestForm(p => ({ ...p, phone: e.target.value }))} />
+                      </div>
                     </div>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
                       <div className="field">
                         <label className="label">Nº de Pessoas</label>
-                        <input type="number" min="1" className="input" value={guestForm.count} onChange={e => setGuestForm(p => ({ ...p, count: parseInt(e.target.value) || 1 }))} />
+                        <div className="input-wrap">
+                          <Users className="input-icon" size={17} />
+                          <input type="number" min="1" className="input" value={guestForm.count} onChange={e => setGuestForm(p => ({ ...p, count: parseInt(e.target.value) || 1 }))} />
+                        </div>
                       </div>
                       <div className="field">
                         <label className="label">Mesa (Opcional)</label>
-                        <select className="input" value={guestForm.tableId} onChange={e => setGuestForm(p => ({ ...p, tableId: e.target.value }))}>
-                          <option value="">Sem Mesa</option>
-                          {tables.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-                        </select>
+                        <div className="input-wrap">
+                          <svg className="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12h16"/><path d="M4 18h16"/><path d="M4 6h16"/><path d="M12 6v12"/></svg>
+                          <select className="input" value={guestForm.tableId} onChange={e => setGuestForm(p => ({ ...p, tableId: e.target.value }))}>
+                            <option value="">Sem Mesa</option>
+                            {tables.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                          </select>
+                        </div>
                       </div>
                     </div>
                     
@@ -1315,7 +1438,16 @@ export default function GuestListPage() {
                       <textarea
                         className="input"
                         rows={3}
-                        style={{ borderRadius: "1rem" }}
+                        style={{
+                          borderRadius: "1rem",
+                          background: "hsl(var(--card2))",
+                          border: "1px solid hsl(var(--border))",
+                          color: "hsl(var(--fg))",
+                          padding: "1rem 1.25rem",
+                          fontSize: "0.95rem",
+                          lineHeight: 1.45,
+                          resize: "vertical"
+                        }}
                         placeholder="Mensagem específica para este convidado. Deixe em branco para usar a mensagem padrão do convite."
                         value={guestForm.message}
                         onChange={e => setGuestForm(p => ({ ...p, message: e.target.value }))}
@@ -1337,15 +1469,24 @@ export default function GuestListPage() {
                     </button>
 
                     <div style={{
-                      marginTop: "1.5rem",
-                      paddingTop: "1.5rem",
-                      borderTop: "1px solid hsl(var(--border))"
+                      marginTop: "2rem",
+                      padding: "1.25rem",
+                      borderRadius: "1.25rem",
+                      border: "1px dashed hsl(var(--error) / 0.4)",
+                      background: "hsl(var(--error) / 0.03)",
                     }}>
-                      <h3 style={{ fontSize: "0.9rem", fontWeight: 700, color: "hsl(var(--error))", marginBottom: "0.5rem" }}>
-                        Zona de Perigo
-                      </h3>
-                      <p style={{ fontSize: "0.78rem", color: "hsl(var(--fg2)/0.6)", marginBottom: "1rem" }}>
-                        Ao excluir este convidado, todas as informações associadas e logs serão removidos.
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: "hsl(var(--error))" }}>
+                          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+                          <line x1="12" y1="9" x2="12" y2="13"/>
+                          <line x1="12" y1="17" x2="12.01" y2="17"/>
+                        </svg>
+                        <h3 style={{ fontSize: "0.9rem", fontWeight: 700, color: "hsl(var(--error))", margin: 0 }}>
+                          Zona de Perigo
+                        </h3>
+                      </div>
+                      <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2) / 0.8)", marginBottom: "1rem", lineHeight: "1.4" }}>
+                        Ao excluir este convidado, todas as informações associadas e logs serão removidos. Esta ação não pode ser desfeita.
                       </p>
                       <button
                         type="button"
@@ -1353,7 +1494,7 @@ export default function GuestListPage() {
                         className="btn"
                         style={{
                           background: "hsl(var(--error)/0.1)",
-                          border: "1px solid hsl(var(--error)/0.2)",
+                          border: "1px solid hsl(var(--error)/0.3)",
                           color: "hsl(var(--error))",
                           width: "100%",
                           display: "flex",
@@ -1361,7 +1502,18 @@ export default function GuestListPage() {
                           justifyContent: "center",
                           gap: "0.5rem",
                           fontSize: "0.85rem",
-                          padding: "0.6rem"
+                          padding: "0.75rem",
+                          borderRadius: "999px",
+                          fontWeight: 600,
+                          transition: "all 0.2s"
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.background = "hsl(var(--error)/0.2)";
+                          e.currentTarget.style.borderColor = "hsl(var(--error)/0.5)";
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.background = "hsl(var(--error)/0.1)";
+                          e.currentTarget.style.borderColor = "hsl(var(--error)/0.3)";
                         }}
                       >
                         <Trash2 size={15} />
@@ -1388,7 +1540,7 @@ export default function GuestListPage() {
                       }}>
                         <span style={{ fontSize: "1.1rem" }}>⚠️</span>
                         <span>
-                          Adicione um telemóvel no separador "Detalhes" para poder enviar mensagens diretas via WhatsApp ou SMS.
+                          Adicione um telemóvel no separador &quot;Detalhes&quot; para poder enviar mensagens diretas via WhatsApp ou SMS.
                         </span>
                       </div>
                     ) : (
@@ -1396,7 +1548,14 @@ export default function GuestListPage() {
                         <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
                           <div className="field">
                             <label className="label" style={{ fontSize: "0.8rem" }}>Selecione o Modelo</label>
-                            <div className="template-pills-row" style={{ display: "flex", gap: "0.5rem" }}>
+                            <div className="template-pills-row" style={{ 
+                              display: "flex", 
+                              gap: "0.25rem",
+                              background: "hsl(var(--bg2)/0.6)",
+                              padding: "0.25rem",
+                              borderRadius: "0.75rem",
+                              border: "1px solid hsl(var(--border))"
+                            }}>
                               {['invite', 'nudge', 'info'].map((t) => {
                                 const label = t === 'invite' ? 'Convite' : t === 'nudge' ? 'Lembrete' : 'Mesa';
                                 const emoji = t === 'invite' ? '📩' : t === 'nudge' ? '⏰' : '🎉';
@@ -1405,25 +1564,27 @@ export default function GuestListPage() {
                                   <button
                                     key={t}
                                     type="button"
-                                    onClick={() => setModalTemplateType(t as any)}
+                                    onClick={() => setModalTemplateType(t as 'invite' | 'nudge' | 'info')}
                                     style={{
                                       flex: 1,
-                                      padding: "0.6rem 0.5rem",
-                                      borderRadius: "10px",
-                                      border: isSelected ? "1px solid hsl(var(--p))" : "1px solid hsl(var(--border))",
-                                      background: isSelected ? "hsl(var(--p)/0.08)" : "none",
-                                      color: isSelected ? "hsl(var(--p))" : "hsl(var(--fg2))",
+                                      padding: "0.5rem 0.5rem",
+                                      borderRadius: "0.55rem",
+                                      border: "none",
+                                      background: isSelected ? "linear-gradient(135deg, hsl(var(--p)), hsl(var(--p2)))" : "transparent",
+                                      color: isSelected ? "white" : "hsl(var(--fg2))",
                                       fontSize: "0.82rem",
                                       fontWeight: 600,
                                       cursor: "pointer",
                                       display: "flex",
                                       alignItems: "center",
                                       justifyContent: "center",
-                                      gap: "0.3rem",
-                                      transition: "all 0.2s"
+                                      gap: "0.35rem",
+                                      transition: "all 0.25s ease",
+                                      boxShadow: isSelected ? "0 4px 12px hsl(var(--p)/0.2)" : "none"
                                     }}
                                   >
-                                    <span>{emoji} {label}</span>
+                                    <span>{emoji}</span>
+                                    <span>{label}</span>
                                   </button>
                                 );
                               })}
@@ -1479,7 +1640,15 @@ export default function GuestListPage() {
                                   display: "flex",
                                   alignItems: "center",
                                   gap: "0.25rem",
-                                  transition: "all 0.15s"
+                                  transition: "all 0.2s"
+                                }}
+                                onMouseEnter={(e) => {
+                                  e.currentTarget.style.background = "hsl(var(--p)/0.1)";
+                                  e.currentTarget.style.borderColor = "hsl(var(--p)/0.4)";
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.style.background = "hsl(var(--p)/0.05)";
+                                  e.currentTarget.style.borderColor = "hsl(var(--p)/0.2)";
                                 }}
                               >
                                 <span>➕</span>
@@ -1503,6 +1672,14 @@ export default function GuestListPage() {
                                   fontSize: "0.85rem",
                                   cursor: "pointer",
                                   transition: "all 0.15s"
+                                }}
+                                onMouseEnter={(e) => {
+                                  e.currentTarget.style.borderColor = "hsl(var(--p)/0.4)";
+                                  e.currentTarget.style.background = "hsl(var(--card2))";
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.style.borderColor = "hsl(var(--border))";
+                                  e.currentTarget.style.background = "hsl(var(--card))";
                                 }}
                               >
                                 {emoji}
