@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { validateMozambicanPhone } from "@/lib/sms";
+import { checkGuestLimit } from "@/lib/guest-limit";
 
 export async function GET(
   req: Request,
@@ -107,6 +108,13 @@ export async function PUT(
         if (!Number.isInteger(countNum) || countNum < 0 || countNum > 30) {
           return NextResponse.json({ error: "Quantidade de convidados inválida" }, { status: 400 });
         }
+
+        // Validate guest limit constraint
+        const limitCheck = await checkGuestLimit(guest.invitationId, countNum, id);
+        if (!limitCheck.allowed) {
+          return NextResponse.json({ error: limitCheck.error }, { status: 403 });
+        }
+
         restrictedData.count = countNum;
       }
 
@@ -146,6 +154,13 @@ export async function PUT(
       if (!Number.isInteger(countNum) || countNum < 0 || countNum > 30) {
         return NextResponse.json({ error: "Quantidade de convidados inválida (0–30)." }, { status: 400 });
       }
+
+      // Validate guest limit constraint
+      const limitCheck = await checkGuestLimit(guest.invitationId, countNum, id);
+      if (!limitCheck.allowed) {
+        return NextResponse.json({ error: limitCheck.error }, { status: 403 });
+      }
+
       ownerData.count = countNum;
     }
 

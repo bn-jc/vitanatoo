@@ -110,6 +110,25 @@ export default function GuestListPage() {
     e.preventDefault();
     if (!guestForm.name.trim()) return;
 
+    // Client-side limit validation
+    const currentTotal = guests.reduce((sum, g) => sum + g.count, 0);
+    const guestLimit = inv?.tier === "tier1" ? 100 : inv?.tier === "tier2" ? 250 : Infinity;
+    const requestedCount = Number(guestForm.count) || 1;
+
+    if (currentTotal + requestedCount > guestLimit) {
+      const tierName = inv?.tier === "tier1" ? "Básico" : "Standard";
+      setConfirmModal({
+        show: true,
+        title: "Limite de Convidados Atingido 💳",
+        description: `O seu plano ${tierName} tem um limite de ${guestLimit} convidados. Tem atualmente ${currentTotal} adicionados, e tentar adicionar mais ${requestedCount} excede este limite. Gostaria de fazer o upgrade do seu plano para adicionar mais convidados?`,
+        confirmText: "Fazer Upgrade",
+        onConfirm: () => {
+          router.push(`/dashboard/${id}/upgrade`);
+        }
+      });
+      return;
+    }
+
     const newGuest: any = {
       invitationId: id as string,
       name: guestForm.name,
@@ -266,6 +285,35 @@ export default function GuestListPage() {
         const firstCell = rows[0] && rows[0][0] ? String(rows[0][0]).toLowerCase() : "";
         const startIndex = firstCell.includes("nome") ? 1 : 0;
 
+        // Pre-validate guest limit for the entire sheet
+        let importTotalCount = 0;
+        for (let i = startIndex; i < rows.length; i++) {
+          const row = rows[i] || [];
+          const name = row[0] ? String(row[0]).trim() : "";
+          if (!name) continue;
+          const countStr = row[2] ? String(row[2]).trim() : "";
+          const count = parseInt(countStr) || 1;
+          importTotalCount += count;
+        }
+
+        const currentTotal = guests.reduce((sum, g) => sum + g.count, 0);
+        const guestLimit = inv?.tier === "tier1" ? 100 : inv?.tier === "tier2" ? 250 : Infinity;
+
+        if (currentTotal + importTotalCount > guestLimit) {
+          const tierName = inv?.tier === "tier1" ? "Básico" : "Standard";
+          setConfirmModal({
+            show: true,
+            title: "Limite de Convidados Atingido 💳",
+            description: `O seu plano ${tierName} tem um limite de ${guestLimit} convidados. Tem atualmente ${currentTotal} adicionados. Este ficheiro contém mais ${importTotalCount} convidados, o que excederia o limite. Gostaria de fazer o upgrade do seu plano para importar a lista?`,
+            confirmText: "Fazer Upgrade",
+            onConfirm: () => {
+              router.push(`/dashboard/${id}/upgrade`);
+            }
+          });
+          e.target.value = "";
+          return;
+        }
+
         const addedGuests: Guest[] = [];
         let currentTables = [...tables];
 
@@ -307,13 +355,21 @@ export default function GuestListPage() {
             tableId,
             message: message || undefined
           };
-          const saved = await saveGuest(g);
-          if (saved) addedGuests.push(saved);
+
+          try {
+            const saved = await saveGuest(g);
+            if (saved) addedGuests.push(saved);
+          } catch (err: any) {
+            error(err.message || "Erro ao adicionar convidado.");
+            break; // Stop importing further guests if an error occurs
+          }
         }
 
         setTables(currentTables);
         setGuests(prev => [...prev, ...addedGuests]);
-        success(`${addedGuests.length} convidados adicionados!`);
+        if (addedGuests.length > 0) {
+          success(`${addedGuests.length} convidados adicionados!`);
+        }
       } catch (err) {
         console.error("Error parsing bulk upload:", err);
         error("Erro ao processar o ficheiro. Certifique-se de que é um formato válido (.csv, .xls ou .xlsx).");

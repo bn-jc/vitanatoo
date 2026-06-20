@@ -43,7 +43,7 @@ export async function GET() {
         inv.groomImage,
         inv.heroImage,
         inv.splashImage,
-        inv.coupleVideoUrl,
+        inv.videoUrl,
         inv.storyImage,
         inv.musicUrl
       ];
@@ -181,7 +181,7 @@ export async function DELETE() {
         inv.groomImage,
         inv.heroImage,
         inv.splashImage,
-        inv.coupleVideoUrl,
+        inv.videoUrl,
         inv.storyImage,
         inv.musicUrl
       ];

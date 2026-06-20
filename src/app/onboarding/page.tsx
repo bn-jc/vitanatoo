@@ -56,16 +56,13 @@ export default function OnboardingPage() {
   const [form, setForm] = useState({ 
     brideName: "", 
     groomName: "", 
-    brideParents: "",
-    groomParents: "",
     brideFather: "",
     brideMother: "",
     groomFather: "",
     groomMother: "",
     eventDate: "", 
     location: "", 
-    musicUrl: "",
-    coupleVideoUrl: ""
+    musicUrl: ""
   });
   const idx = STEPS.indexOf(step);
 
@@ -211,7 +208,6 @@ export default function OnboardingPage() {
         splashImage: getRolePhoto("splash"),
         galleryImages: [getRolePhoto("gallery")],
         storyImage: getRolePhoto("gallery"),
-        coupleVideoUrl: undefined,
         showVideo: false,
         showGallery: !!getRolePhoto("gallery"),
       });

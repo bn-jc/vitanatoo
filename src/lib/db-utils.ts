@@ -12,7 +12,6 @@ export function toClientInvitation(dbInv: any): Invitation {
     registryItems: dbInv.registryItems ? JSON.parse(dbInv.registryItems) : [],
     registryAccounts: dbInv.registryAccounts ? JSON.parse(dbInv.registryAccounts) : [],
     customColors: dbInv.customColors ? JSON.parse(dbInv.customColors) : undefined,
-    customFonts: dbInv.customFonts ? JSON.parse(dbInv.customFonts) : undefined,
   };
 }
 
@@ -28,7 +27,6 @@ export function toDbInvitation(clientInv: Partial<Invitation>): any {
   if (clientInv.registryItems) dbData.registryItems = JSON.stringify(clientInv.registryItems);
   if (clientInv.registryAccounts) dbData.registryAccounts = JSON.stringify(clientInv.registryAccounts);
   if (clientInv.customColors) dbData.customColors = JSON.stringify(clientInv.customColors);
-  if (clientInv.customFonts) dbData.customFonts = JSON.stringify(clientInv.customFonts);
   
   // Remove id from update data
   delete dbData.id;

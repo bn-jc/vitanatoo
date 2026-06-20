@@ -21,7 +21,6 @@ export interface Invitation {
   showCountdown: boolean;
   showVideo: boolean;
   videoUrl?: string; // Generic video (YouTube/Vimeo)
-  coupleVideoUrl?: string; // Uploaded MP4 video
   showGuestbook: boolean;
   showGallery?: boolean;
   galleryLayout?: 'grid' | 'carousel' | 'masonry' | 'stacked';
@@ -49,12 +48,8 @@ export interface Invitation {
     text?: string;
     muted?: string;
   };
-  customFonts?: {
-    heading?: string;
-    body?: string;
-  };
   photoShape?: 'arch' | 'diamond' | 'circle' | 'square' | 'polaroid' | 'squircle' | 'heart';
-  layout?: 'centered' | 'magazine';
+  layout?: 'centered';
   borderStyle?: 'none' | 'thin' | 'ornate';
   programAlignment?: 'left' | 'center' | 'right';
   requireMessageModeration?: boolean;
@@ -63,9 +58,6 @@ export interface Invitation {
   splashStyle?: 'envelope' | 'clean' | 'hero' | 'gatefold';
   showParents?: boolean;
 
-  // Parents and Customizable Texts
-  brideParents?: string;
-  groomParents?: string;
   brideFather?: string;
   brideMother?: string;
   groomFather?: string;
@@ -266,8 +258,6 @@ export async function createInvitation(data: Partial<Invitation>): Promise<Invit
     title: `Casamento de ${data.brideName || 'Noiva'} & ${data.groomName || 'Noivo'}`,
     brideName: 'Noiva',
     groomName: 'Noivo',
-    brideParents: '',
-    groomParents: '',
     brideFather: '',
     brideMother: '',
     groomFather: '',

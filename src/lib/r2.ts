@@ -64,7 +64,7 @@ export async function deleteInvitationAssets(invitation: {
   groomImage?: string | null;
   heroImage?: string | null;
   splashImage?: string | null;
-  coupleVideoUrl?: string | null;
+  videoUrl?: string | null;
   storyImage?: string | null;
   musicUrl?: string | null;
   galleryImages?: string | string[] | null;
@@ -74,7 +74,7 @@ export async function deleteInvitationAssets(invitation: {
     invitation.groomImage,
     invitation.heroImage,
     invitation.splashImage,
-    invitation.coupleVideoUrl,
+    invitation.videoUrl,
     invitation.storyImage,
     invitation.musicUrl
   ];

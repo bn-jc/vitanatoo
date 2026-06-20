@@ -161,19 +161,18 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
 
   const c = getColors();
   const f = {
-    heading: inv.customFonts?.heading || tmpl.fonts.heading,
-    body: inv.customFonts?.body || tmpl.fonts.body
+    heading: tmpl.fonts.heading,
+    body: tmpl.fonts.body
   };
   const s = {
     photoShape: inv.photoShape || tmpl.styles.photoShape,
-    layout: inv.layout || tmpl.styles.layout,
     borderStyle: inv.borderStyle || tmpl.styles.borderStyle
   };
 
   const shouldBlock = !inv.isPaid && !isOwner && !isTestGuest;
 
-  const hasBrideParents = !!(inv.brideMother || inv.brideFather || inv.brideParents);
-  const hasGroomParents = !!(inv.groomMother || inv.groomFather || inv.groomParents);
+  const hasBrideParents = !!(inv.brideMother || inv.brideFather);
+  const hasGroomParents = !!(inv.groomMother || inv.groomFather);
   const hasParentsDisplay = (inv.showParents !== false) && (hasBrideParents || hasGroomParents);
 
   const isRsvpDeadlinePassed = () => {
@@ -234,7 +233,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
       if (inv.showStory) list.push('story');
       if (inv.showProgram && inv.programItems && inv.programItems.length > 0) list.push('program');
       if (inv.showGallery && inv.galleryImages && inv.galleryImages.length > 0) list.push('gallery');
-      if (inv.showVideo && (inv.videoUrl || inv.coupleVideoUrl)) list.push('video');
+      if (inv.showVideo && inv.videoUrl) list.push('video');
       list.push('rsvp');
       if (inv.showGuestbook) list.push('messages');
       if (inv.showSeating) list.push('seating');
@@ -307,6 +306,12 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
   // ── Main Layout ──────────────────────────────────────────────────────────
 
   return (
+    <>
+      {/* Decorative fonts used only on the invite page — loaded here to avoid polluting global CSS */}
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Great+Vibes&display=swap"
+      />
     <div style={{
       minHeight: "100vh",
       width: "100%",
@@ -386,7 +391,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
         <main className="invite-main" style={{
           position: "relative",
           zIndex: 1,
-          maxWidth: s.layout === 'magazine' ? '1280px' : '1000px',
+          maxWidth: '1000px',
           margin: "0 auto",
         }}>
 
@@ -437,8 +442,8 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                     textAlign: "center",
                   }}>
                     {/* Row 1: mothers */}
-                    <div><ParentName name={inv.brideMother ?? (!inv.brideFather && inv.brideParents ? inv.brideParents : null)} colors={c} /></div>
-                    <div><ParentName name={inv.groomMother ?? (!inv.groomFather && inv.groomParents ? inv.groomParents : null)} colors={c} /></div>
+                    <div><ParentName name={inv.brideMother} colors={c} /></div>
+                    <div><ParentName name={inv.groomMother} colors={c} /></div>
                     {/* Row 2: fathers (only rendered when at least one exists) */}
                     {(inv.brideFather || inv.groomFather) && (
                       <>
@@ -602,21 +607,12 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
               )}
 
               {/* Video */}
-              {inv.showVideo && (inv.videoUrl || inv.coupleVideoUrl) && (
+              {inv.showVideo && inv.videoUrl && (
                 <section id="video" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", maxWidth: 800, padding: "4rem 1.5rem", boxSizing: "border-box" }}>
                   <SectionTitle title="Vídeo do Casal" colors={c} fonts={f} />
                   <div className="glass" style={{ padding: "1rem", borderRadius: "2rem", overflow: "hidden", background: c.card, border: `1px solid ${c.primary}15`, width: "100%" }}>
                     <div style={{ position: "relative", width: "100%", aspectRatio: "16/9", borderRadius: "1.25rem", overflow: "hidden", background: "black" }}>
-                      {inv.coupleVideoUrl ? (
-                        <video
-                          src={inv.coupleVideoUrl}
-                          controls
-                          playsInline
-                          className="anim-scale"
-                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                          poster={inv.splashImage}
-                        />
-                      ) : inv.videoUrl && (inv.videoUrl.includes("youtube.com") || inv.videoUrl.includes("youtu.be")) ? (
+                      {inv.videoUrl.includes("youtube.com") || inv.videoUrl.includes("youtu.be") ? (
                         <iframe
                           src={`https://www.youtube.com/embed/${inv.videoUrl.split('v=')[1]?.split('&')[0] || inv.videoUrl.split('/').pop()}`}
                           title="Wedding Video"
@@ -624,14 +620,23 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                           allowFullScreen
                         />
-                      ) : inv.videoUrl && inv.videoUrl.includes("vimeo.com") ? (
+                      ) : inv.videoUrl.includes("vimeo.com") ? (
                         <iframe
                           src={`https://player.vimeo.com/video/${inv.videoUrl.split('/').pop()}`}
                           style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: "none" }}
                           allow="autoplay; fullscreen; picture-in-picture"
                           allowFullScreen
                         />
-                      ) : null}
+                      ) : (
+                        <video
+                          src={inv.videoUrl}
+                          controls
+                          playsInline
+                          className="anim-scale"
+                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                          poster={inv.splashImage || undefined}
+                        />
+                      )}
                     </div>
                   </div>
                   {renderScrollButton('video', 'Confirmar Presença')}
@@ -822,5 +827,6 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
       </svg>
 
     </div>
+    </>
   );
 }

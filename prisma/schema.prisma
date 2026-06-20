@@ -38,7 +38,6 @@ model Invitation {
   showCountdown   Boolean @default(true)
   showVideo       Boolean @default(false)
   videoUrl        String?
-  coupleVideoUrl  String?
   showGuestbook   Boolean @default(true)
   showGallery     Boolean @default(true)
   galleryLayout   String  @default("grid")
@@ -63,7 +62,6 @@ model Invitation {
   
   // Styling
   customColors    String? // Store as JSON string
-  customFonts     String? // Store as JSON string
   photoShape      String  @default("square")
   layout          String  @default("centered")
   borderStyle     String  @default("thin")
@@ -74,9 +72,6 @@ model Invitation {
   showParents     Boolean @default(true)
   requireMessageModeration Boolean @default(false)
 
-  // Customizable Parents & Texts
-  brideParents      String?
-  groomParents      String?
   brideFather       String?
   brideMother       String?
   groomFather       String?

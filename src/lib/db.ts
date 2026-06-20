@@ -1,6 +1,5 @@
 import { PrismaClient } from "@prisma/client";
 import { initGlobalLogging } from "./logger";
-import bcrypt from "bcryptjs";
 
 // Initialize global logging interceptors to write all console errors/warnings to app.log inside the docker container
 initGlobalLogging();
@@ -42,13 +41,10 @@ async function ensureAdminCreated() {
     });
 
     if (!existing) {
-      // Only hash password when creating the admin user
-      const hashedPassword = await bcrypt.hash("admin", 10);
       try {
         await prismaInstance.user.create({
           data: {
             phone: adminPhone,
-            password: hashedPassword,
             name: "Administrador Vitana",
             role: "ADMIN"
           }

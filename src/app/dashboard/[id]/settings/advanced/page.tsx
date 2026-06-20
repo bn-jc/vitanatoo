@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { Palette, Type, Layout, Heart, Sparkles } from "lucide-react";
+import { Palette, Layout, Heart, Sparkles } from "lucide-react";
 import { useSettingsContext } from "../layout";
 import { getTemplate } from "@/lib/templates";
 import Toggle from "@/components/ui/Toggle";
@@ -75,44 +75,6 @@ export default function SettingsAdvancedPage() {
         )}
       </div>
 
-      {/* Typography */}
-      <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
-        <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <Type size={18} className="grad" /> Tipografia
-        </h3>
-        <div className="settings-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
-          <div className="field">
-            <label className="label">Fonte de Título</label>
-            <select
-              className="input input-plain"
-              value={inv.customFonts?.heading || ""}
-              onChange={e => updateInv({ customFonts: { ...inv.customFonts, heading: e.target.value } })}
-            >
-              <option value="">Padrão do Template ({tmpl.fonts.heading})</option>
-              <option value="Playfair Display">Playfair Display (Serif)</option>
-              <option value="Outfit">Outfit (Sans)</option>
-              <option value="Montserrat">Montserrat</option>
-              <option value="Cormorant Garamond">Cormorant Garamond</option>
-              <option value="Dancing Script">Dancing Script (Script)</option>
-            </select>
-          </div>
-          <div className="field">
-            <label className="label">Fonte de Corpo</label>
-            <select
-              className="input input-plain"
-              value={inv.customFonts?.body || ""}
-              onChange={e => updateInv({ customFonts: { ...inv.customFonts, body: e.target.value } })}
-            >
-              <option value="">Padrão do Template ({tmpl.fonts.body})</option>
-              <option value="Outfit">Outfit</option>
-              <option value="Inter">Inter</option>
-              <option value="Roboto">Roboto</option>
-              <option value="Open Sans">Open Sans</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
       {/* Layout & Style Overrides */}
       <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
         <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
@@ -143,26 +105,7 @@ export default function SettingsAdvancedPage() {
               ))}
             </div>
           </div>
-          <div className="field">
-            <label className="label">Estrutura da Página</label>
-            <div className="button-options-row" style={{ display: "flex", gap: "0.5rem" }}>
-              {[
-                { id: 'centered', label: 'Centrado' },
-                { id: 'magazine', label: 'Revista' }
-              ].map(l => (
-                <button
-                  key={l.id}
-                  type="button"
-                  className={`btn ${(inv.layout || tmpl.styles.layout) === l.id ? "btn-primary" : "btn-ghost"}`}
-                  style={{ flex: 1, padding: "0.6rem", fontSize: "0.85rem", color: (inv.layout || tmpl.styles.layout) === l.id ? "white" : undefined }}
-                  onClick={() => updateInv({ layout: l.id as any })}
-                >
-                  {l.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="field">
+          <div className="field" style={{ gridColumn: "1/-1" }}>
             <label className="label">Estilo de Moldura</label>
             <div className="button-options-row" style={{ display: "flex", gap: "0.5rem" }}>
               {[

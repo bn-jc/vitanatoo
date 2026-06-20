@@ -9,7 +9,6 @@ interface InviteHeroProps {
   tmpl: Template;
   s: {
     photoShape: string;
-    layout: string;
     borderStyle: string;
   };
   c: InviteColors;

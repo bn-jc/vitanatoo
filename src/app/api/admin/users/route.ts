@@ -76,7 +76,7 @@ export async function GET() {
               groomImage: true,
               heroImage: true,
               splashImage: true,
-              coupleVideoUrl: true,
+              videoUrl: true,
               storyImage: true,
               musicUrl: true,
               galleryImages: true
@@ -107,7 +107,7 @@ export async function GET() {
           const sKey = getR2Key(invite.splashImage);
           if (sKey) keysToSum.add(sKey);
 
-          const cvKey = getR2Key(invite.coupleVideoUrl);
+          const cvKey = getR2Key(invite.videoUrl);
           if (cvKey) keysToSum.add(cvKey);
 
           const stKey = getR2Key(invite.storyImage);

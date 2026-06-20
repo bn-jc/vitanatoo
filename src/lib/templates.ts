@@ -22,7 +22,7 @@ export interface Template {
   };
   styles: {
     photoShape: 'arch' | 'diamond' | 'circle' | 'square' | 'polaroid' | 'squircle' | 'heart';
-    layout: 'centered' | 'magazine';
+    layout: 'centered';
     borderStyle: 'none' | 'thin' | 'ornate';
     specialEffect?: 'petals' | 'confetti' | 'none';
   };
@@ -49,7 +49,7 @@ export const TEMPLATES: Template[] = [
     },
     styles: {
       photoShape: 'arch',
-      layout: 'magazine',
+      layout: 'centered',
       borderStyle: 'thin',
       specialEffect: 'petals'
     }
@@ -73,7 +73,7 @@ export const TEMPLATES: Template[] = [
       body: 'Outfit'
     },
     styles: {
-      photoShape: 'arch',
+      photoShape: 'diamond',
       layout: 'centered',
       borderStyle: 'ornate',
       specialEffect: 'none'
@@ -99,34 +99,9 @@ export const TEMPLATES: Template[] = [
     },
     styles: {
       photoShape: 'polaroid',
-      layout: 'magazine',
+      layout: 'centered',
       borderStyle: 'none',
       specialEffect: 'confetti'
-    }
-  },
-  {
-    id: 'limpopo',
-    name: 'Limpopo Sunset',
-    category: 'Moderno',
-    tag: 'Vibrant',
-    colors: {
-      primary: '#A62B2B', // African Earth Red
-      secondary: '#E07A5F', // Sunset Orange
-      bg: '#FDF8F5', // Sahara Sand
-      card: '#FFFFFF',
-      text: '#2B1D0C', // Espresso Black
-      muted: '#7D6B58', // Acacia Stone
-      accent: '#F2CC8F'
-    },
-    fonts: {
-      heading: 'Playfair Display',
-      body: 'Outfit'
-    },
-    styles: {
-      photoShape: 'arch',
-      layout: 'magazine',
-      borderStyle: 'none',
-      specialEffect: 'none'
     }
   },
   {
@@ -147,7 +122,7 @@ export const TEMPLATES: Template[] = [
       body: 'Outfit'
     },
     styles: {
-      photoShape: 'arch',
+      photoShape: 'heart',
       layout: 'centered',
       borderStyle: 'thin',
       specialEffect: 'petals'
@@ -178,31 +153,6 @@ export const TEMPLATES: Template[] = [
     }
   },
   {
-    id: 'maputo',
-    name: 'Maputo Gold',
-    category: 'Moderno',
-    tag: 'Elite',
-    colors: {
-      primary: '#D4AF37', // Rich Pure Gold
-      secondary: '#1A3A34', // Ultra Deep Emerald Slate
-      bg: '#FAF8F2', // Warm Imperial Pearl
-      card: '#FFFFFF',
-      text: '#141F1D', // Rich Forest Obsidian
-      muted: '#63726F', // Muted Sage Gray
-      accent: '#E5D5A1'
-    },
-    fonts: {
-      heading: 'Playfair Display',
-      body: 'Outfit'
-    },
-    styles: {
-      photoShape: 'arch',
-      layout: 'magazine',
-      borderStyle: 'thin',
-      specialEffect: 'none'
-    }
-  },
-  {
     id: 'emerald',
     name: 'Emerald Garden',
     category: 'Vintage',
@@ -220,34 +170,10 @@ export const TEMPLATES: Template[] = [
       body: 'Outfit'
     },
     styles: {
-      photoShape: 'arch',
+      photoShape: 'squircle',
       layout: 'centered',
       borderStyle: 'ornate',
       specialEffect: 'petals'
-    }
-  },
-  {
-    id: 'vintage',
-    name: 'Vintage Grace',
-    category: 'Vintage',
-    colors: {
-      primary: '#705342', // Rich Antique Walnut
-      secondary: '#A88C7D', // Soft Dusty Cocoa
-      bg: '#F5F2EB', // Aged Parchment
-      card: '#FAF8F5',
-      text: '#3B2B20', // Dark Dark Chocolate
-      muted: '#8C776A', // Sepia Dust
-      accent: '#D6C7BC'
-    },
-    fonts: {
-      heading: 'Playfair Display',
-      body: 'Outfit'
-    },
-    styles: {
-      photoShape: 'polaroid',
-      layout: 'centered',
-      borderStyle: 'ornate',
-      specialEffect: 'none'
     }
   },
   {
@@ -270,33 +196,9 @@ export const TEMPLATES: Template[] = [
     },
     styles: {
       photoShape: 'circle',
-      layout: 'magazine',
+      layout: 'centered',
       borderStyle: 'none',
       specialEffect: 'confetti'
-    }
-  },
-  {
-    id: 'monochrome',
-    name: 'Bold Urban',
-    category: 'Minimalista',
-    colors: {
-      primary: '#000000', // Pitch Black
-      secondary: '#2B2B2B', // Rich Dark Graphite
-      bg: '#FAFAFA', // Pure Studio White
-      card: '#FFFFFF',
-      text: '#000000',
-      muted: '#757575', // Medium Studio Gray
-      accent: '#EEEEEE'
-    },
-    fonts: {
-      heading: 'Outfit',
-      body: 'Outfit'
-    },
-    styles: {
-      photoShape: 'square',
-      layout: 'magazine',
-      borderStyle: 'thin',
-      specialEffect: 'none'
     }
   }
 ];
