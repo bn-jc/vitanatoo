@@ -58,7 +58,7 @@ export async function PUT(req: NextRequest) {
 
     // Fetch existing settings to create a precise changelog
     const existingRows = await prisma.platformConfig.findMany();
-    const existingMap = new Map(existingRows.map(row => [row.key, row.value]));
+    const existingMap = new Map(existingRows.map((row: any) => [row.key, row.value]));
 
     const auditLogsToCreate: any[] = [];
     const updatesToPerform: any[] = [];

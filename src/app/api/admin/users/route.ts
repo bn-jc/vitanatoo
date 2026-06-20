@@ -89,7 +89,7 @@ export async function GET() {
       });
 
       // 4. Calculate exactly what user is using what space
-      users = dbUsers.map(user => {
+      users = dbUsers.map((user: any) => {
         let spaceUsed = 0;
 
         for (const invite of user.invitations) {
@@ -148,7 +148,7 @@ export async function GET() {
           role: user.role,
           createdAt: user.createdAt,
           _count: user._count,
-          invitations: user.invitations.map(inv => ({
+          invitations: user.invitations.map((inv: any) => ({
             id: inv.id,
             title: inv.title,
             eventDate: inv.eventDate,

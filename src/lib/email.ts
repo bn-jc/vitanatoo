@@ -65,8 +65,8 @@ export async function notifyAdmins(
     const adminEmailsString = adminConfig?.value || process.env.ADMIN_NOTIFY_EMAILS || "";
     let emailsList = adminEmailsString
       .split(",")
-      .map(e => e.trim())
-      .filter(e => e.length > 0 && e.includes("@"));
+      .map((e: string) => e.trim())
+      .filter((e: string) => e.length > 0 && e.includes("@"));
 
     // 2. If target is ALL (e.g. for payments), load accountant emails too
     if (target === "ALL") {
@@ -76,8 +76,8 @@ export async function notifyAdmins(
       const accountingEmailsString = accountingConfig?.value || process.env.ACCOUNTING_NOTIFY_EMAILS || "";
       const accountingList = accountingEmailsString
         .split(",")
-        .map(e => e.trim())
-        .filter(e => e.length > 0 && e.includes("@"));
+        .map((e: string) => e.trim())
+        .filter((e: string) => e.length > 0 && e.includes("@"));
       
       // Merge and deduplicate
       emailsList = Array.from(new Set([...emailsList, ...accountingList]));
@@ -200,7 +200,7 @@ export async function notifyAdmins(
 
     // 3. Dispatch emails in parallel
     await Promise.all(
-      emailsList.map(email => sendEmail({ to: email, subject, body: fullHtml }))
+      emailsList.map((email: string) => sendEmail({ to: email, subject, body: fullHtml }))
     );
   } catch (error) {
     console.error("[notifyAdmins] Failed to send email alert to administrators:", error);

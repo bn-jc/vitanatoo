@@ -45,7 +45,7 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
   const configs = await prisma.platformConfig.findMany({
     where: { key: { in: ["support_email", "support_msisdn"] } }
   });
-  const configMap = configs.reduce((acc, c) => ({ ...acc, [c.key]: c.value }), {} as Record<string, string>);
+  const configMap = configs.reduce((acc: any, c: any) => ({ ...acc, [c.key]: c.value }), {} as Record<string, string>);
   const supportEmail = configMap.support_email || "suporte@vitana.co.mz";
   const supportMsisdn = configMap.support_msisdn || "";
 
