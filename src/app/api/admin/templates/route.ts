@@ -2,34 +2,39 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { TEMPLATES } from "@/lib/templates";
-import fs from "fs";
-import path from "path";
 
-const METADATA_PATH = path.join(process.cwd(), "src/lib/templates-metadata.json");
+// ── Helpers ──────────────────────────────────────────────────────────────────
 
-function getTemplatesMetadata(): Record<string, { isActive: boolean; isPremium: boolean }> {
-  try {
-    if (fs.existsSync(METADATA_PATH)) {
-      const data = fs.readFileSync(METADATA_PATH, "utf-8");
-      return JSON.parse(data);
-    }
-  } catch (e) {
-    console.error("Failed to read templates metadata:", e);
+async function getTemplatesMetadata(): Promise<Record<string, { isActive: boolean; isPremium: boolean }>> {
+  const rows = await prisma.platformConfig.findMany({
+    where: { key: { startsWith: "template:" } }
+  });
+
+  const metadata: Record<string, { isActive: boolean; isPremium: boolean }> = {};
+
+  for (const row of rows) {
+    // Key format: "template:<id>:isActive" or "template:<id>:isPremium"
+    const parts = row.key.split(":");
+    if (parts.length !== 3) continue;
+    const [, templateId, field] = parts;
+    if (!metadata[templateId]) metadata[templateId] = { isActive: true, isPremium: false };
+    if (field === "isActive") metadata[templateId].isActive = row.value === "true";
+    if (field === "isPremium") metadata[templateId].isPremium = row.value === "true";
   }
-  return {};
+
+  return metadata;
 }
 
-function saveTemplatesMetadata(metadata: Record<string, { isActive: boolean; isPremium: boolean }>) {
-  try {
-    const dir = path.dirname(METADATA_PATH);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    fs.writeFileSync(METADATA_PATH, JSON.stringify(metadata, null, 2), "utf-8");
-  } catch (e) {
-    console.error("Failed to save templates metadata:", e);
-  }
+async function setTemplateField(templateId: string, field: "isActive" | "isPremium", value: boolean) {
+  const key = `template:${templateId}:${field}`;
+  await prisma.platformConfig.upsert({
+    where: { key },
+    update: { value: String(value) },
+    create: { key, value: String(value) },
+  });
 }
+
+// ── GET /api/admin/templates ──────────────────────────────────────────────────
 
 export async function GET() {
   const session = await getSession();
@@ -38,12 +43,10 @@ export async function GET() {
   }
 
   try {
-    // 1. Group invitations by templateId to calculate popularity
+    // Group invitations by templateId to calculate usage popularity
     const popularityGroup = await prisma.invitation.groupBy({
       by: ["templateId"],
-      _count: {
-        id: true
-      }
+      _count: { id: true }
     });
 
     const popularityLookup: Record<string, number> = {};
@@ -51,15 +54,15 @@ export async function GET() {
       popularityLookup[p.templateId] = p._count.id;
     }
 
-    // 2. Read template overrides metadata
-    const metadata = getTemplatesMetadata();
+    // Read metadata from DB (persisted across deploys)
+    const metadata = await getTemplatesMetadata();
 
-    // 3. Ensure all templates have default metadata settings
+    // Ensure all templates have default metadata settings in the response
     const mergedMetadata: Record<string, { isActive: boolean; isPremium: boolean }> = {};
     for (const t of TEMPLATES) {
       mergedMetadata[t.id] = {
         isActive: metadata[t.id] ? metadata[t.id].isActive : true,
-        isPremium: metadata[t.id] ? metadata[t.id].isPremium : false
+        isPremium: metadata[t.id] ? metadata[t.id].isPremium : false,
       };
     }
 
@@ -67,13 +70,15 @@ export async function GET() {
       success: true,
       templates: TEMPLATES,
       metadata: mergedMetadata,
-      popularity: popularityLookup
+      popularity: popularityLookup,
     });
   } catch (error) {
     console.error("Failed to load templates stats:", error);
     return NextResponse.json({ error: "Failed to load templates stats" }, { status: 500 });
   }
 }
+
+// ── POST /api/admin/templates ─────────────────────────────────────────────────
 
 export async function POST(req: Request) {
   const session = await getSession();
@@ -83,23 +88,30 @@ export async function POST(req: Request) {
 
   try {
     const { templateId, isActive, isPremium } = await req.json();
+
     if (!templateId) {
       return NextResponse.json({ error: "Template ID is required" }, { status: 400 });
     }
 
-    const metadata = getTemplatesMetadata();
-    metadata[templateId] = {
-      isActive: isActive !== undefined ? isActive : (metadata[templateId] ? metadata[templateId].isActive : true),
-      isPremium: isPremium !== undefined ? isPremium : (metadata[templateId] ? metadata[templateId].isPremium : false)
-    };
+    // Validate that the template actually exists
+    const templateExists = TEMPLATES.some(t => t.id === templateId);
+    if (!templateExists) {
+      return NextResponse.json({ error: "Template not found" }, { status: 404 });
+    }
 
-    saveTemplatesMetadata(metadata);
+    // Persist each changed field individually so we only write what changed
+    if (isActive !== undefined) {
+      await setTemplateField(templateId, "isActive", Boolean(isActive));
+    }
+    if (isPremium !== undefined) {
+      await setTemplateField(templateId, "isPremium", Boolean(isPremium));
+    }
 
-    return NextResponse.json({
-      success: true,
-      templateId,
-      settings: metadata[templateId]
-    });
+    // Return the final state from DB
+    const updated = await getTemplatesMetadata();
+    const settings = updated[templateId] ?? { isActive: true, isPremium: false };
+
+    return NextResponse.json({ success: true, templateId, settings });
   } catch (error) {
     console.error("Failed to update template configuration:", error);
     return NextResponse.json({ error: "Failed to update template configuration" }, { status: 500 });

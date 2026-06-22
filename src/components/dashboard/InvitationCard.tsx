@@ -61,11 +61,17 @@ export default function InvitationCard({ inv, guests, onDelete, supportConfig }:
         {/* Status badge */}
         <div style={{ position: "absolute", top: "0.75rem", right: "0.75rem", display: "flex", gap: "0.4rem" }}>
           {!inv.isPaid && (
-            <span className="badge badge-pending" style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem", background: "hsl(45 90% 55%/0.15)", color: "hsl(45 90% 40%)", border: "1px solid hsl(45 90% 55%/0.4)", fontWeight: 700 }}>
-              <Clock size={10} /> Pendente
-            </span>
+            inv.gracePeriodInfo?.isActive ? (
+              <span className="badge" style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem", background: "hsl(190 90% 45%/0.12)", color: "hsl(190 90% 45%)", fontSize: "0.68rem", padding: "0.2rem 0.6rem", fontWeight: 700, border: "none" }}>
+                <Clock size={10} /> Trial
+              </span>
+            ) : (
+              <span className="badge" style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem", background: "hsl(40 90% 45%/0.12)", color: "hsl(40 90% 45%)", fontSize: "0.68rem", padding: "0.2rem 0.6rem", fontWeight: 700, border: "none" }}>
+                <Clock size={10} /> Pendente
+              </span>
+            )
           )}
-          <span className={`badge ${inv.status === "PUBLISHED" ? "badge-confirmed" : "badge-pending"}`}>
+          <span className="badge" style={{ display: "inline-flex", alignItems: "center", background: inv.status === "PUBLISHED" ? "hsl(145 60% 45%/0.12)" : "hsl(var(--fg2)/0.12)", color: inv.status === "PUBLISHED" ? "hsl(145 60% 45%)" : "hsl(var(--fg2))", fontSize: "0.68rem", padding: "0.2rem 0.6rem", fontWeight: 700, border: "none" }}>
             {inv.status === "PUBLISHED" ? "Publicado" : "Rascunho"}
           </span>
         </div>
@@ -118,58 +124,70 @@ export default function InvitationCard({ inv, guests, onDelete, supportConfig }:
 
         {/* Payment and Activate banners */}
         {!inv.isPaid && inv.payment?.status === "PENDING" && (
-          <div style={{ background: "hsl(45 90% 55%/0.1)", border: "1px solid hsl(45 90% 55%/0.3)", borderRadius: "1rem", padding: "0.75rem 1rem", marginBottom: "0.75rem" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.25rem" }}>
-              <Clock size={15} color="hsl(45 90% 40%)" />
-              <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "hsl(45 90% 35%)" }}>Pagamento Pendente</span>
+          <div style={{ background: "hsl(40 90% 45%/0.08)", border: "1px solid hsl(40 90% 45%/0.2)", borderRadius: "0.75rem", padding: "0.6rem 0.85rem", marginBottom: "0.75rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              <Clock size={14} color="hsl(40 90% 45%)" style={{ flexShrink: 0 }} />
+              <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "hsl(40 90% 40%)" }}>
+                Pagamento Pendente: em verificação ({(inv.payment.amount / 100).toFixed(2)} MT)
+              </span>
             </div>
-            <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", lineHeight: 1.4 }}>
-              O seu pagamento de {(inv.payment.amount / 100).toFixed(2)} MT está em verificação.
-              Em caso de dúvidas, contacte: <strong>{supportConfig.support_msisdn}</strong> ou <strong>{supportConfig.support_email}</strong>.
-            </p>
           </div>
         )}
 
         {!inv.isPaid && inv.payment?.status === "REJECTED" && (
-          <div style={{ background: "hsl(0 80% 60%/0.1)", border: "1px solid hsl(0 80% 60%/0.3)", borderRadius: "1rem", padding: "0.75rem 1rem", marginBottom: "0.75rem" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.25rem" }}>
-              <Zap size={15} color="hsl(0 80% 40%)" />
-              <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "hsl(0 80% 40%)" }}>Pagamento Rejeitado</span>
+          <div style={{ background: "hsl(0 80% 60%/0.08)", border: "1px solid hsl(0 80% 60%/0.2)", borderRadius: "0.75rem", padding: "0.6rem 0.85rem", marginBottom: "0.75rem" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", flexWrap: "wrap" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <Zap size={14} color="hsl(0 80% 50%)" style={{ flexShrink: 0 }} />
+                <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "hsl(0 80% 45%)" }}>
+                  Pagamento Rejeitado
+                </span>
+              </div>
+              <Link href={`/dashboard/${inv.id}/upgrade`} style={{ fontSize: "0.72rem", fontWeight: 700, color: "hsl(0 80% 50%)", textDecoration: "underline" }}>
+                Tentar Novamente
+              </Link>
             </div>
-            <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", lineHeight: 1.4, marginBottom: "0.5rem" }}>
-              Não foi possível verificar o pagamento de {(inv.payment.amount / 100).toFixed(2)} MT.
-              {inv.payment.adminNote && <span> Motivo: {inv.payment.adminNote}</span>}
-            </p>
-            <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-              <Link href={`/dashboard/${inv.id}/upgrade`} className="btn" style={{ fontSize: "0.7rem", padding: "0.3rem 0.6rem", background: "hsl(0 80% 60%)", color: "white" }}>Tentar Novamente</Link>
-              <span style={{ fontSize: "0.7rem", color: "hsl(var(--fg2))" }}>ou ligue {supportConfig.support_msisdn}</span>
-            </div>
+            {inv.payment.adminNote && (
+              <p style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", margin: "0.25rem 0 0 0", lineHeight: 1.3 }}>
+                Motivo: {inv.payment.adminNote}
+              </p>
+            )}
           </div>
         )}
 
         {/* Activate banner for unpaid invites with NO pending/rejected payments */}
-        {!inv.isPaid && (!inv.payment || (inv.payment.status !== "PENDING" && inv.payment.status !== "REJECTED")) && (
+        {!inv.isPaid && !inv.gracePeriodInfo?.isActive && (!inv.payment || (inv.payment.status !== "PENDING" && inv.payment.status !== "REJECTED")) && (
           <Link
             href={`/dashboard/${inv.id}/upgrade`}
             style={{
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              gap: "0.75rem",
-              background: "linear-gradient(135deg, hsl(45 90% 55%/0.12), hsl(35 95% 60%/0.08))",
-              border: "1px solid hsl(45 90% 55%/0.35)",
-              borderRadius: "1rem",
-              padding: "0.75rem 1rem",
+              gap: "0.5rem",
+              background: "hsl(40 90% 45%/0.08)",
+              border: "1px solid hsl(40 90% 45%/0.2)",
+              borderRadius: "0.75rem",
+              padding: "0.6rem 0.85rem",
               marginBottom: "0.75rem",
               textDecoration: "none",
-              transition: "background 0.2s",
+              transition: "background 0.2s, border-color 0.2s",
+            }}
+            onMouseEnter={e => {
+              e.currentTarget.style.background = "hsl(40 90% 45%/0.12)";
+              e.currentTarget.style.borderColor = "hsl(40 90% 45%/0.3)";
+            }}
+            onMouseLeave={e => {
+              e.currentTarget.style.background = "hsl(40 90% 45%/0.08)";
+              e.currentTarget.style.borderColor = "hsl(40 90% 45%/0.2)";
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-              <Zap size={15} color="hsl(45 90% 40%)" />
-              <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "hsl(45 90% 35%)" }}>Activar Convite</span>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              <Zap size={14} color="hsl(40 90% 45%)" />
+              <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "hsl(40 90% 40%)" }}>
+                Activar Convite
+              </span>
             </div>
-            <ChevronRight size={14} color="hsl(45 90% 40%)" />
+            <ChevronRight size={13} color="hsl(40 90% 45%)" />
           </Link>
         )}
 

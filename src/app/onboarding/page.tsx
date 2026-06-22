@@ -18,9 +18,11 @@ interface PhotoItem {
 
 import { getCurrentUser } from "@/lib/users";
 import { compressImage } from "@/lib/image";
+import { useToast } from "@/components/ui/Toast";
 
 export default function OnboardingPage() {
   const router = useRouter();
+  const { error } = useToast();
   const [step, setStep] = useState<Step>("Template");
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState<"music" | "batch" | null>(null);
@@ -123,14 +125,14 @@ export default function OnboardingPage() {
     if (!files) return;
 
     if (photos.length >= 10) {
-      alert("Limite máximo de 10 fotos atingido.");
+      error("Limite máximo de 10 fotos atingido.");
       return;
     }
 
     let allowedCount = 10 - photos.length;
     let filesToUpload = Array.from(files);
     if (filesToUpload.length > allowedCount) {
-      alert(`Só é possível carregar até 10 fotos no total. Apenas as primeiras ${allowedCount} serão carregadas.`);
+      error(`Só é possível carregar até 10 fotos no total. Apenas as primeiras ${allowedCount} serão carregadas.`);
       filesToUpload = filesToUpload.slice(0, allowedCount);
     }
 
@@ -217,7 +219,7 @@ export default function OnboardingPage() {
         setLoading(false);
       }
     } catch (err: any) {
-      alert(err.message || "Erro ao criar convite");
+      error(err.message || "Erro ao criar convite");
       setLoading(false);
     }
   };
@@ -286,7 +288,7 @@ export default function OnboardingPage() {
       </div>
 
       {/* Card */}
-      <div className="auth-card anim-up anim-up-d2" style={{ maxWidth: step === "Template" || step === "Fotos" ? 900 : 640, width: "100%", marginTop: "1.5rem", position: "relative" }}>
+      <div className="auth-card anim-up anim-up-d2 glow" style={{ maxWidth: step === "Template" || step === "Fotos" ? 900 : 640, width: "100%", marginTop: "1.5rem", position: "relative" }}>
 
         {/* STEP 0: Template */}
         {step === "Template" && (

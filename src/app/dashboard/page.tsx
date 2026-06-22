@@ -169,7 +169,15 @@ export default function DashboardHome() {
         ) : (
           <>
             {/* Page title row */}
-            <div className="dashboard-title-row" style={{ display: "flex", alignItems: "flex-start", justifyContent: "flex-end", marginBottom: "2.5rem", gap: "1rem", flexWrap: "wrap" }}>
+            <div className="dashboard-title-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "2.5rem", gap: "1.25rem", flexWrap: "wrap" }}>
+              <div>
+                <h1 style={{ fontFamily: "var(--serif)", fontSize: "2rem", fontWeight: 700, margin: 0, color: "hsl(var(--fg))" }}>
+                  Os Seus Convites
+                </h1>
+                <p style={{ color: "hsl(var(--fg2))", fontSize: "0.95rem", margin: "0.25rem 0 0 0" }}>
+                  Gerencie e acompanhe os seus convites de casamento.
+                </p>
+              </div>
               <div className="dashboard-actions-row" style={{ display: "flex", gap: "0.75rem" }}>
                 <Link href="/onboarding" className="btn btn-primary" style={{ color: "white", flexShrink: 0, display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
                   Novo Convite <ChevronRight size={18} />
@@ -178,7 +186,7 @@ export default function DashboardHome() {
             </div>
 
             {/* Stats row */}
-            {invitations.length > 0 && (
+            {invitations.length >= 3 && (
               <div className="dashboard-stats-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px,1fr))", gap: "1rem", marginBottom: "2.5rem" }}>
                 {[
                   { label: "Total de Convites", value: invitations.length, color: "hsl(var(--fg))", filter: "ALL" },
@@ -215,7 +223,7 @@ export default function DashboardHome() {
             )}
 
             {/* Search and Active filters row */}
-            {invitations.length > 0 && (
+            {invitations.length >= 3 && (
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "1rem", marginBottom: "2rem" }}>
                 <div className="search-container" style={{ position: "relative", maxWidth: 400, width: "100%" }}>
                   <Search size={16} style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", color: "hsl(var(--fg2))" }} />

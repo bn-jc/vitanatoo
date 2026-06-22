@@ -57,7 +57,13 @@ export default function InvitationDetail() {
 
   const [inv, setInv] = useState<Invitation | null>(null);
 
-  const isReadOnly = false;
+  const isReadOnly = (() => {
+    if (!inv?.eventDate) return false;
+    const eventDate = new Date(inv.eventDate);
+    if (isNaN(eventDate.getTime())) return false;
+    const daysUntilEvent = (eventDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24);
+    return daysUntilEvent < 60;
+  })();
   const [guests, setGuests] = useState<Guest[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
@@ -155,7 +161,7 @@ export default function InvitationDetail() {
   const togglePublish = async () => {
     if (!inv) return;
     if (isReadOnly) {
-      alert("Não é permitido alterar a publicação do convite quando faltam menos de 60 dias para o evento.");
+      error("Não é permitido alterar a publicação do convite quando faltam menos de 60 dias para o evento.");
       return;
     }
     const isPublished = inv.status === "PUBLISHED";

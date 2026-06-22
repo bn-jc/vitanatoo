@@ -81,7 +81,7 @@ export default function SettingsSectionsPage() {
         </div>
       </SectionToggle>
 
-      {/* Seating Reveal */}
+      {/* Seating Map */}
       <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.5rem" }}>
           <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
@@ -91,15 +91,43 @@ export default function SettingsSectionsPage() {
               <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>Permite que os convidados encontrem o seu lugar.</p>
             </div>
           </div>
-          <Toggle enabled={!!inv.showSeating} onToggle={v => updateInv({ showSeating: v })} />
+          <Toggle
+            enabled={!!inv.showSeating}
+            onToggle={v => {
+              // Clearing the reveal date on disable prevents a stale future date
+              // from being silently restored if the feature is re-enabled later.
+              updateInv({ showSeating: v, seatingRevealDate: v ? inv.seatingRevealDate : undefined });
+            }}
+          />
         </div>
         {inv.showSeating && (
           <div style={{ display: "grid", gap: "1.25rem", borderTop: "1px solid hsl(var(--border))", paddingTop: "1.5rem" }}>
             <div className="field">
-              <label className="label">Data de Revelação (Opcional)</label>
-              <input type="date" className="input" value={inv.seatingRevealDate?.split('T')[0] || ""} onChange={e => updateInv({ seatingRevealDate: e.target.value })} />
+              <label className="label">Data de Revelação</label>
+              <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+                <input
+                  type="date"
+                  className="input"
+                  style={{ flex: 1 }}
+                  value={inv.seatingRevealDate?.split('T')[0] || ""}
+                  onChange={e => updateInv({ seatingRevealDate: e.target.value || undefined })}
+                />
+                {inv.seatingRevealDate && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    style={{ padding: "0.6rem 1rem", fontSize: "0.8rem", color: "hsl(var(--error))", flexShrink: 0 }}
+                    onClick={() => updateInv({ seatingRevealDate: undefined })}
+                    title="Remover data — o mapa ficará visível imediatamente"
+                  >
+                    Remover data
+                  </button>
+                )}
+              </div>
               <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
-                O mapa de mesas só ficará visível para os convidados a partir desta data. Se deixar vazio, ficará visível imediatamente.
+                {inv.seatingRevealDate
+                  ? `O mapa só ficará visível a partir de ${new Date(inv.seatingRevealDate).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })}.`
+                  : "Opcional. Sem data definida, o mapa fica visível assim que guardar."}
               </p>
             </div>
           </div>

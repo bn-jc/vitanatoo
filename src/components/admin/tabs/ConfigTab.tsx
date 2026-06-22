@@ -1,23 +1,22 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Loader2, Save, Smartphone, Zap, Clock, History, Trash2 } from "lucide-react";
+import { Loader2, Save, Smartphone, Zap, Clock, Trash2, AlertTriangle } from "lucide-react";
+import { useToast } from "@/components/ui/Toast";
 
 export function ConfigTab() {
+  const { success, error } = useToast();
   const [configForm, setConfigForm] = useState<Record<string, string>>({});
   const [configLoading, setConfigLoading] = useState(true);
   const [configSaving, setConfigSaving] = useState(false);
   const [configSaved, setConfigSaved] = useState(false);
 
-  const [auditLogs, setAuditLogs] = useState<any[]>([]);
-  const [auditLoading, setAuditLoading] = useState(false);
-
   const [expiredCount, setExpiredCount] = useState(0);
   const [cleanupLoading, setCleanupLoading] = useState(true);
   const [cleaningInvites, setCleaningInvites] = useState(false);
+  const [showCleanupConfirmation, setShowCleanupConfirmation] = useState(false);
 
   useEffect(() => {
     loadConfig();
-    loadAuditLogs();
     loadExpiredCount();
   }, []);
 
@@ -38,23 +37,21 @@ export function ConfigTab() {
 
   const handleCleanupInvites = async () => {
     if (expiredCount === 0) return;
-    if (!confirm(`Tem a certeza de que deseja eliminar permanentemente todos os ${expiredCount} convites com eventos realizados há mais de 30 dias? Esta ação é irreversível, removerá todos os convidados, mensagens, mesas, pagamentos e todos os ficheiros de média do Cloudflare R2 storage correspondentes!`)) {
-      return;
-    }
 
     setCleaningInvites(true);
     try {
       const res = await fetch("/api/admin/invitations/cleanup", { method: "POST" });
       if (res.ok) {
         const data = await res.json();
-        alert(`${data.cleanedCount} convites antigos e respetivas mídias foram permanentemente eliminados!`);
+        success(`${data.cleanedCount} convites antigos e respetivas mídias foram permanentemente eliminados!`);
+        setShowCleanupConfirmation(false);
         loadExpiredCount();
       } else {
         const err = await res.json();
-        alert(err.error || "Ocorreu um erro ao limpar convites");
+        error(err.error || "Ocorreu um erro ao limpar convites");
       }
     } catch (e) {
-      alert("Erro de ligação ao servidor");
+      error("Erro de ligação ao servidor");
     } finally {
       setCleaningInvites(false);
     }
@@ -72,20 +69,6 @@ export function ConfigTab() {
     }
   };
 
-  const loadAuditLogs = async () => {
-    setAuditLoading(true);
-    try {
-      const res = await fetch("/api/admin/config/audit");
-      if (res.ok) {
-        const data = await res.json();
-        setAuditLogs(data.logs || []);
-      }
-    } catch (err) {
-      console.error("Failed to load audit logs:", err);
-    } finally {
-      setAuditLoading(false);
-    }
-  };
 
   const handleSaveConfig = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -100,7 +83,6 @@ export function ConfigTab() {
       if (res.ok) {
         setConfigSaved(true);
         setTimeout(() => setConfigSaved(false), 3000);
-        loadAuditLogs(); // Refresh logs after saving!
       }
     } catch (err) {
       console.error("Config save failed:", err);
@@ -242,73 +224,6 @@ export function ConfigTab() {
           )}
         </div>
 
-        {/* Histórico de Alterações */}
-        <div style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.75rem", marginTop: "1rem" }}>
-          <h3 style={{ fontWeight: 700, fontSize: "1rem", marginBottom: "0.35rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <History size={18} color="hsl(var(--p))" /> Histórico de Alterações (Audit Log)
-          </h3>
-          <p style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem", marginBottom: "1.25rem" }}>Registo auditável em tempo real das alterações às configurações da plataforma.</p>
-          
-          {auditLoading ? (
-            <div style={{ display: "flex", justifyContent: "center", padding: "2rem" }}>
-              <Loader2 className="spin" size={24} style={{ color: "hsl(var(--p))" }} />
-            </div>
-          ) : auditLogs.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "2rem", color: "hsl(var(--fg2))", fontSize: "0.85rem", background: "hsl(var(--bg))", borderRadius: "1rem" }}>
-              Nenhuma alteração registada até ao momento.
-            </div>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", maxHeight: 300, overflowY: "auto", paddingRight: "0.5rem" }}>
-              {auditLogs.map((log: any) => {
-                const dateStr = new Date(log.createdAt).toLocaleString("pt-PT");
-                
-                const keyMap: Record<string, string> = {
-                  mpesa_number: "Número M-Pesa",
-                  emola_number: "Número e-Mola",
-                  mkesh_number: "Número mKesh",
-                  mpesa_name: "Titular de Pagamento",
-                  price_tier1: "Preço Plano Básico",
-                  price_tier2: "Preço Plano Standard",
-                  price_tier3: "Preço Plano Premium",
-                  tier1_max_guests: "Máx Convidados Básico",
-                  tier2_max_guests: "Máx Convidados Standard",
-                  grace_period_hours: "Horas Período de Graça",
-                  support_email: "Email de Suporte",
-                  support_msisdn: "Telefone de Suporte",
-                  admin_notify_emails: "Emails para Administração",
-                  accounting_notify_emails: "Emails para Contabilidade"
-                };
-                const friendlyKey = keyMap[log.key] || log.key;
-
-                const formatValue = (k: string, val: string | null) => {
-                  if (val === null) return "Vazio";
-                  if (k.startsWith("price_")) {
-                    return `${(parseInt(val) / 100).toFixed(2)} MT`;
-                  }
-                  return val;
-                };
-
-                const valOld = formatValue(log.key, log.oldValue);
-                const valNew = formatValue(log.key, log.newValue);
-
-                return (
-                  <div key={log.id} style={{ background: "hsl(var(--bg))", border: "1px solid hsl(var(--border))", borderRadius: "1rem", padding: "1rem", fontSize: "0.85rem" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.4rem", flexWrap: "wrap", gap: "0.5rem" }}>
-                      <span style={{ fontWeight: 700, color: "hsl(var(--p))" }}>{friendlyKey}</span>
-                      <span style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>{dateStr}</span>
-                    </div>
-                    <div style={{ color: "hsl(var(--fg))", marginBottom: "0.25rem" }}>
-                      Alterado de <strong style={{ color: "hsl(var(--error))", textDecoration: "line-through", padding: "0 0.2rem" }}>{valOld}</strong> para <strong style={{ color: "hsl(145 60% 40%)", padding: "0 0.2rem" }}>{valNew}</strong>
-                    </div>
-                    <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>
-                      Por: <strong>{log.userName}</strong> ({log.userPhone})
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
       </form>
 
       {/* Maintenance Section */}
@@ -344,7 +259,7 @@ export function ConfigTab() {
                   alignItems: "center",
                   gap: "0.35rem"
                 }}
-                onClick={handleCleanupInvites}
+                onClick={() => setShowCleanupConfirmation(true)}
                 disabled={cleaningInvites}
               >
                 {cleaningInvites ? <Loader2 className="spin" size={14} /> : <Trash2 size={14} />}
@@ -354,6 +269,29 @@ export function ConfigTab() {
           </div>
         )}
       </div>
+
+      {/* Cleanup Confirmation Modal */}
+      {showCleanupConfirmation && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}>
+          <div className="glass modal-container" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 450, width: "100%", textAlign: "center" }}>
+            <div style={{ width: "4rem", height: "4rem", borderRadius: "50%", background: "hsl(0 80% 60%/0.1)", color: "hsl(0 80% 60%)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.5rem auto" }}>
+              <AlertTriangle size={32} />
+            </div>
+            <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.5rem", fontWeight: 700, marginBottom: "0.5rem" }}>Aviso Irreversível</h3>
+            <p style={{ color: "hsl(var(--fg2))", fontSize: "0.95rem", marginBottom: "2.5rem" }}>
+              Tem a certeza de que deseja eliminar permanentemente todos os <strong>{expiredCount} convites expirados</strong>? Esta ação é irreversível e removerá todos os convidados, mensagens, mesas, pagamentos e todos os ficheiros de média correspondentes do R2 storage!
+            </p>
+            <div style={{ display: "flex", gap: "1rem" }}>
+              <button onClick={() => setShowCleanupConfirmation(false)} className="btn btn-ghost" style={{ flex: 1 }} disabled={cleaningInvites}>
+                Cancelar
+              </button>
+              <button onClick={handleCleanupInvites} className="btn" style={{ flex: 1, background: "hsl(0 80% 60%)", color: "white", border: "none" }} disabled={cleaningInvites}>
+                {cleaningInvites ? <Loader2 className="spin" size={16} /> : "Sim, Eliminar Tudo"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

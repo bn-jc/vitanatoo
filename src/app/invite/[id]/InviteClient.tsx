@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Heart, ArrowLeft, Lock } from "lucide-react";
 import Link from "next/link";
-import { getGuests, saveGuest, DEMO_ID, type Invitation, type Guest } from "@/lib/invitations";
+import { saveGuest, DEMO_ID, type Invitation, type Guest } from "@/lib/invitations";
 import { getTemplate, type Template } from "@/lib/templates";
 import { formatDate } from "@/lib/date-utils";
 
@@ -38,6 +38,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
   const [guest, setGuest] = useState<Guest | null>(null);
   const [rsvpDone, setRsvpDone] = useState(false);
   const [rsvpStatus, setRsvpStatus] = useState<'CONFIRMED' | 'DECLINED' | null>(null);
+  const [rsvpError, setRsvpError] = useState<string | null>(null);
   const [isOpened, setIsOpened] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const [selectedImg, setSelectedImg] = useState<number | null>(null);
@@ -46,8 +47,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
 
   const sanitizeText = (text: string | null | undefined, fallback: string = ""): string => {
     if (!text) return fallback;
-    const cleaned = text.replace(/by\s+jinadirudwan/gi, "").replace(/jinadirudwan/gi, "").trim();
-    return cleaned || fallback;
+    return text.trim() || fallback;
   };
 
   const handleOpenInvite = () => {
@@ -111,25 +111,30 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
       setTmpl(t);
 
       if (guestId && initialInvitation.id) {
-        const guests = await getGuests(initialInvitation.id);
-        const g = guests.find(g => g.id === guestId);
-        if (g) {
-          setGuest(g);
-          if (g.status === "CONFIRMED" || g.status === "DECLINED") {
-            setRsvpDone(true);
-            setRsvpStatus(g.status as 'CONFIRMED' | 'DECLINED');
+        // Fetch only this specific guest — avoids loading the full list client-side
+        try {
+          const res = await fetch(`/api/guests/${guestId}`);
+          if (res.ok) {
+            const g: Guest = await res.json();
+            setGuest(g);
+            if (g.status === "CONFIRMED" || g.status === "DECLINED") {
+              setRsvpDone(true);
+              setRsvpStatus(g.status as 'CONFIRMED' | 'DECLINED');
+            }
           }
+        } catch {
+          // Guest fetch failed silently — RSVP will still work via the API
+        }
 
-          // Identify test guest (oldest guest = the first one added for testing)
-          const oldestGuest = guests.length > 0 ? [...guests].sort((a, b) => {
-            const t1 = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-            const t2 = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-            return t1 - t2;
-          })[0] : null;
-
-          if (oldestGuest && oldestGuest.id === g.id) {
-            setIsTestGuest(true);
+        // Identify test guest via dedicated server check (avoids fetching all guests)
+        try {
+          const testRes = await fetch(`/api/guests/${guestId}/is-test`);
+          if (testRes.ok) {
+            const { isTest } = await testRes.json();
+            setIsTestGuest(!!isTest);
           }
+        } catch {
+          // Silently ignore — non-critical path
         }
       }
     }
@@ -206,18 +211,19 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
   };
 
   const handleRSVP = async (status: 'CONFIRMED' | 'DECLINED') => {
+    setRsvpError(null);
     if (!inv?.isPaid && !isTestGuest) {
-      alert("O convite encontra-se com o pagamento pendente.");
+      setRsvpError("O convite encontra-se com o pagamento pendente. Por favor, contacte os noivos.");
       return;
     }
     if (isRsvpDeadlinePassed()) {
-      alert("O período de confirmação de presença (RSVP) já terminou.");
+      setRsvpError("O período de confirmação de presença (RSVP) já terminou.");
       return;
     }
     if (guestId && guest) {
       const updated = await saveGuest({ ...guest, status });
       if (!updated) {
-        alert("Ocorreu um erro ao guardar a confirmação.");
+        setRsvpError("Ocorreu um erro ao guardar a sua confirmação. Por favor, tente novamente.");
         return;
       }
     }
@@ -644,6 +650,21 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
               )}
 
               {/* RSVP */}
+              {rsvpError && (
+                <div style={{
+                  margin: "0 1.5rem 1rem",
+                  padding: "0.85rem 1.25rem",
+                  borderRadius: "1rem",
+                  background: "rgba(239,68,68,0.1)",
+                  border: "1px solid rgba(239,68,68,0.3)",
+                  color: "#EF4444",
+                  fontSize: "0.9rem",
+                  fontWeight: 500,
+                  lineHeight: 1.5,
+                }}>
+                  {rsvpError}
+                </div>
+              )}
               <RsvpSection
                 inv={inv}
                 c={c}

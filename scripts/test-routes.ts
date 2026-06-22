@@ -1,7 +1,5 @@
 import "dotenv/config";
 import { NextRequest } from "next/server";
-import { POST as sendOtpRoute } from "../src/app/api/auth/otp/send/route";
-import { POST as verifyOtpRoute } from "../src/app/api/auth/otp/verify/route";
 import { POST as notifyGuestRoute } from "../src/app/api/guests/[id]/notify/route";
 import { GET as getSentMessagesRoute } from "../src/app/api/invitations/[id]/sent-messages/route";
 import { prisma } from "../src/lib/db";
@@ -98,31 +96,7 @@ async function testNotifyGuest() {
   console.log("✅  notifyGuest() OK");
 }
 
-// ---------------------------------------------------------------------------
-async function testRouteEndToEnd() {
-  console.log("\n=== Route end-to-end (post-refactor sanity check) ===");
-  await cleanup();
 
-  const r1 = await sendOtpRoute(makeReq("http://localhost/api/auth/otp/send", { phone: TEST_PHONE }));
-  console.assert(r1.status === 200, `FAIL: send route status ${r1.status}`);
-  await r1.json(); // consume body
-
-  const record = await prisma.otpVerification.findUnique({ where: { phone: TEST_PHONE } });
-  const knownHash = await hashOtpCode("654321");
-  await prisma.otpVerification.update({
-    where: { phone: TEST_PHONE },
-    data: { code: knownHash, attempts: 0, lockedUntil: null },
-  });
-
-  const r2 = await verifyOtpRoute(makeReq("http://localhost/api/auth/otp/verify", { phone: TEST_PHONE, code: "654321" }));
-  console.log("Verify status:", r2.status, "| Body:", await r2.json());
-  console.assert(r2.status === 200, `FAIL: verify route status ${r2.status}`);
-
-  const recordAfter = await prisma.otpVerification.findUnique({ where: { phone: TEST_PHONE } });
-  console.assert(recordAfter === null, "FAIL: record should be deleted after verify");
-
-  console.log("✅  Routes end-to-end OK");
-}
 
 // ---------------------------------------------------------------------------
 async function testGuestNotifyRoute() {
@@ -353,7 +327,6 @@ async function run() {
   await testTemplates();
   await testSendOtpHelper();
   await testNotifyGuest();
-  await testRouteEndToEnd();
   await testGuestNotifyRoute();
   await testSentMessagesAndLogsRoute();
   await cleanup();

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { sanitizeObject } from "@/lib/sanitize";
+import { isInvitationActive } from "@/lib/grace-period";
 
 export async function GET(req: Request) {
   const session = await getSession();
@@ -49,7 +50,7 @@ export async function POST(req: Request) {
 
     const invitation = await prisma.invitation.findUnique({
       where: { id: invitationId },
-      select: { id: true, requireMessageModeration: true, status: true, isPaid: true, userId: true }
+      select: { id: true, requireMessageModeration: true, status: true, isPaid: true, userId: true, createdAt: true }
     });
 
     if (!invitation || invitation.status !== "PUBLISHED") {
@@ -59,7 +60,8 @@ export async function POST(req: Request) {
     const session = await getSession();
     const isOwner = session && invitation.userId === session.user.id;
 
-    if (!invitation.isPaid && !isOwner) {
+    const isActive = await isInvitationActive(invitation as any);
+    if (!isActive && !isOwner) {
       let isTestGuest = false;
       if (guestId) {
         const oldestGuest = await prisma.guest.findFirst({

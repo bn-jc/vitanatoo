@@ -13,7 +13,7 @@ export default function SettingsMediaPage() {
     uploadTotalFiles,
     uploadFileIndex,
     handleFileSelect,
-    handleFileUpload,
+    handleAudioUpload,
     removeGalleryImage,
   } = useSettingsContext();
 
@@ -221,7 +221,7 @@ export default function SettingsMediaPage() {
               </button>
             )}
             {!inv.musicUrl && !uploading && (
-              <input type="file" accept="audio/*" onChange={e => handleFileUpload(e, "musicUrl")}
+              <input type="file" accept="audio/*" onChange={e => handleAudioUpload(e, "musicUrl")}
                 style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} />
             )}
           </div>

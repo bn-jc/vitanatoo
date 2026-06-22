@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { toClientInvitation } from "@/lib/db-utils";
 import { sanitizeObject } from "@/lib/sanitize";
+import { isInvitationActive } from "@/lib/grace-period";
 
 export async function POST(
   req: Request,
@@ -42,7 +43,8 @@ export async function POST(
     const item = registryItems[itemIndex];
 
     if (action === "claim") {
-      if (!invitation.isPaid && !isOwner) {
+      const isActive = await isInvitationActive(invitation);
+      if (!isActive && !isOwner) {
         let isTestGuest = false;
         if (guestId) {
           const oldestGuest = await prisma.guest.findFirst({

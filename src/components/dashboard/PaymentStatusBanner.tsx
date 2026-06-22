@@ -10,6 +10,43 @@ interface PaymentStatusBannerProps {
 }
 
 export default function PaymentStatusBanner({ inv, id }: PaymentStatusBannerProps) {
+  const [timeLeft, setTimeLeft] = React.useState<number | null>(null);
+
+  React.useEffect(() => {
+    if (inv.gracePeriodInfo?.isActive) {
+      setTimeLeft(inv.gracePeriodInfo.remainingMs);
+
+      const interval = setInterval(() => {
+        setTimeLeft((prev) => {
+          if (prev === null || prev <= 1000) {
+            clearInterval(interval);
+            return 0;
+          }
+          return prev - 1000;
+        });
+      }, 1000);
+
+      return () => clearInterval(interval);
+    } else {
+      setTimeLeft(null);
+    }
+  }, [inv.gracePeriodInfo?.isActive, inv.gracePeriodInfo?.remainingMs]);
+
+  const formatTimeLeft = (ms: number) => {
+    const totalSecs = Math.floor(ms / 1000);
+    const hours = Math.floor(totalSecs / 3600);
+    const minutes = Math.floor((totalSecs % 3600) / 60);
+    const seconds = totalSecs % 60;
+    
+    if (hours > 0) {
+      return `Restam ${hours}h e ${minutes}m`;
+    }
+    if (minutes > 0) {
+      return `Restam ${minutes}m e ${seconds}s`;
+    }
+    return `Restam ${seconds}s`;
+  };
+
   const getPaymentStatus = () => {
     if (inv.isPaid) {
       return {
@@ -35,17 +72,30 @@ export default function PaymentStatusBanner({ inv, id }: PaymentStatusBannerProp
           actionUrl: `/dashboard/${id}/upgrade`,
         };
       }
-      if (inv.payment.status === "REJECTED") {
-        return {
-          label: "Pagamento Rejeitado",
-          color: "hsl(0 80% 55%)",
-          bgColor: "hsl(0 80% 60%/0.08)",
-          borderColor: "hsl(0 80% 60%/0.2)",
-          tierLabel: inv.payment.tier === "tier3" ? "Premium" : inv.payment.tier === "tier2" ? "Standard" : "Básico",
-          actionText: "Submeter Novamente",
-          actionUrl: `/dashboard/${id}/upgrade`,
-        };
-      }
+    }
+
+    if (timeLeft !== null && timeLeft > 0) {
+      return {
+        label: "Período de Experiência (Trial)",
+        color: "hsl(210 100% 55%)",
+        bgColor: "hsl(210 100% 55%/0.08)",
+        borderColor: "hsl(210 100% 55%/0.2)",
+        tierLabel: formatTimeLeft(timeLeft),
+        actionText: "Ativar Convite",
+        actionUrl: `/dashboard/${id}/upgrade`,
+      };
+    }
+
+    if (inv.payment && inv.payment.status === "REJECTED") {
+      return {
+        label: "Pagamento Rejeitado",
+        color: "hsl(0 80% 55%)",
+        bgColor: "hsl(0 80% 60%/0.08)",
+        borderColor: "hsl(0 80% 60%/0.2)",
+        tierLabel: inv.payment.tier === "tier3" ? "Premium" : inv.payment.tier === "tier2" ? "Standard" : "Básico",
+        actionText: "Submeter Novamente",
+        actionUrl: `/dashboard/${id}/upgrade`,
+      };
     }
 
     return {

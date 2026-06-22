@@ -7,6 +7,7 @@ import { Suspense, cache } from "react";
 import { Loader2 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/auth";
+import { getGracePeriodInfo } from "@/lib/grace-period";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -77,15 +78,14 @@ export default async function InvitePage({ params, searchParams }: Props) {
   const sParams = await searchParams;
   const guestId = typeof sParams.g === "string" ? sParams.g : undefined;
 
+  // Fire-and-forget — do NOT await this; it must not block page rendering
   if (guestId && id !== DEMO_ID) {
-    try {
-      await prisma.guest.update({
-        where: { id: guestId },
-        data: { openedCount: { increment: 1 } }
-      });
-    } catch (e) {
+    void prisma.guest.update({
+      where: { id: guestId },
+      data: { openedCount: { increment: 1 } },
+    }).catch((e) => {
       console.error("Error updating guest openedCount:", e);
-    }
+    });
   }
 
   const invitation = await getInvitationCached(id);
@@ -105,9 +105,16 @@ export default async function InvitePage({ params, searchParams }: Props) {
 
   const isOwner = session ? invitation.userId === session.user.id : false;
 
-
-
   const clientInv = (id === DEMO_ID ? invitation : toClientInvitation(invitation)) as Invitation;
+
+  if (id !== DEMO_ID && invitation) {
+    const graceInfo = await getGracePeriodInfo(invitation);
+    if (isOwner) {
+      clientInv.gracePeriodInfo = graceInfo;
+    } else if (graceInfo.isActive) {
+      clientInv.isPaid = true;
+    }
+  }
 
   return (
     <Suspense fallback={

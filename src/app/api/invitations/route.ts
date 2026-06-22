@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { toClientInvitation, toDbInvitation } from "@/lib/db-utils";
 import { sanitizeObject } from "@/lib/sanitize";
+import { getGracePeriodInfo } from "@/lib/grace-period";
 
 export async function GET() {
   const session = await getSession();
@@ -15,7 +16,13 @@ export async function GET() {
       include: { payment: true }
     });
 
-    return NextResponse.json(invitations.map(toClientInvitation));
+    const clientInvitations = await Promise.all(invitations.map(async (inv: any) => {
+      const clientInv = toClientInvitation(inv) as any;
+      clientInv.gracePeriodInfo = await getGracePeriodInfo(inv);
+      return clientInv;
+    }));
+
+    return NextResponse.json(clientInvitations);
   } catch (error) {
     console.error("Fetch invitations error:", error);
     return NextResponse.json({ error: "Erro ao carregar convites" }, { status: 500 });

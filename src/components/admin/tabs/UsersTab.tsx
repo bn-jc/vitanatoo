@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { Search, Plus, Trash2, UserPlus, ChevronDown, ChevronUp, ShieldCheck, Loader2, CreditCard, Key } from "lucide-react";
+import { useToast } from "@/components/ui/Toast";
 
 interface UserWithCount {
   id: string;
@@ -13,6 +14,7 @@ interface UserWithCount {
 }
 
 export function UsersTab({ onTotalUsersChange }: { onTotalUsersChange?: (count: number) => void }) {
+  const { success, error } = useToast();
   const [users, setUsers] = useState<UserWithCount[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -69,11 +71,11 @@ export function UsersTab({ onTotalUsersChange }: { onTotalUsersChange?: (count: 
         } catch {
           // Response is not JSON
         }
-        alert(`Erro ao apagar utilizador: ${errorMessage}`);
+        error(`Erro ao apagar utilizador: ${errorMessage}`);
       }
     } catch (err) {
       console.error(err);
-      alert("Ocorreu um erro ao apagar utilizador.");
+      error("Ocorreu um erro ao apagar utilizador.");
     }
   };
 
@@ -94,7 +96,7 @@ export function UsersTab({ onTotalUsersChange }: { onTotalUsersChange?: (count: 
       if (res.ok) {
         setSelectedUserForPassword(null);
         setNewPassword("");
-        alert("Palavra-passe alterada com sucesso!");
+        success("Palavra-passe alterada com sucesso!");
       } else {
         const data = await res.json();
         setChangePasswordError(data.error || "Erro ao alterar palavra-passe.");

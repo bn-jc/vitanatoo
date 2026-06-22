@@ -29,7 +29,7 @@ export default function SettingsGeralPage() {
       </h3>
       <div className="settings-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
         <div className="field" style={{ gridColumn: "1/-1" }}>
-          <label className="label">Título do Evento</label>
+          <label className="label">Título do Convite (Gestão e Aba do Navegador)</label>
           <input type="text" className="input" value={inv.title || ""} onChange={e => updateInv({ title: e.target.value })} />
         </div>
         <div className="field">
@@ -90,7 +90,7 @@ export default function SettingsGeralPage() {
           {groomFatherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomFatherError}</div>}
         </div>
         <div className="field" style={{ gridColumn: "1/-1" }}>
-          <label className="label">Mensagem Principal</label>
+          <label className="label">Mensagem de Boas-vindas (Citação no Topo/Hero)</label>
           <textarea className="input" rows={4} style={{ borderRadius: "1rem" }} value={inv.message || ""} onChange={e => updateInv({ message: e.target.value })} />
         </div>
       </div>

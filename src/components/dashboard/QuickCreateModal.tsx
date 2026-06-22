@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, ChevronRight } from "lucide-react";
 import { createInvitation } from "@/lib/invitations";
+import { useToast } from "@/components/ui/Toast";
 
 interface QuickCreateModalProps {
   show: boolean;
@@ -11,6 +12,7 @@ interface QuickCreateModalProps {
 
 export default function QuickCreateModal({ show, onClose }: QuickCreateModalProps) {
   const router = useRouter();
+  const { error } = useToast();
   const [quickForm, setQuickForm] = useState({ bride: "", groom: "", date: "" });
 
   const validateName = (name: string, isRequired = false) => {
@@ -48,7 +50,7 @@ export default function QuickCreateModal({ show, onClose }: QuickCreateModalProp
     const dErr = validateDate(quickForm.date);
     
     if (bErr || gErr || dErr) {
-      alert(`Erros no formulário:\n${[bErr, gErr, dErr].filter(Boolean).map(x => `- ${x}`).join("\n")}`);
+      error(`Erros no formulário:\n${[bErr, gErr, dErr].filter(Boolean).map(x => `- ${x}`).join("\n")}`);
       return;
     }
     
@@ -63,7 +65,7 @@ export default function QuickCreateModal({ show, onClose }: QuickCreateModalProp
       });
       if (inv) router.push(`/dashboard/${inv.id}?created=true`);
     } catch (err: any) {
-      alert(err.message || "Erro ao criar convite");
+      error(err.message || "Erro ao criar convite");
     }
   };
 

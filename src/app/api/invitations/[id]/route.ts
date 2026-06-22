@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { toClientInvitation, toDbInvitation } from "@/lib/db-utils";
 import { sanitizeObject } from "@/lib/sanitize";
 import { deleteInvitationAssets } from "@/lib/r2";
+import { getGracePeriodInfo } from "@/lib/grace-period";
 
 export async function GET(
   req: Request,
@@ -34,6 +35,13 @@ export async function GET(
 
     const isOwner = session && invitation.userId === session.user.id;
     const clientInv = toClientInvitation(invitation);
+
+    const gracePeriodInfo = await getGracePeriodInfo(invitation);
+    if (isOwner) {
+      clientInv.gracePeriodInfo = gracePeriodInfo;
+    } else if (gracePeriodInfo.isActive) {
+      clientInv.isPaid = true;
+    }
 
     // Only the owner should see who claimed the items
     if (!isOwner && clientInv.registryItems && Array.isArray(clientInv.registryItems)) {

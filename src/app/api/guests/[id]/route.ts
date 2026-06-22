@@ -4,15 +4,14 @@ import { getSession } from "@/lib/auth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { validateMozambicanPhone } from "@/lib/sms";
 import { checkGuestLimit } from "@/lib/guest-limit";
+import { isInvitationActive } from "@/lib/grace-period";
 
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
   const { id } = await params;
+  const session = await getSession();
 
   try {
     const guest = await prisma.guest.findUnique({
@@ -24,12 +23,21 @@ export async function GET(
       return NextResponse.json({ error: "Guest not found" }, { status: 404 });
     }
 
-    if (guest.invitation.userId !== session.user.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    // Authenticated owner: return full guest record
+    if (session && guest.invitation.userId === session.user.id) {
+      return NextResponse.json(guest);
     }
 
-    // Return the guest (excluding the full invitation object or keeping it is fine, but let's return it directly)
-    return NextResponse.json(guest);
+    // Public (unauthenticated) access: return restricted subset needed by the invite viewer
+    // This allows guests to load their own RSVP status without exposing the full list.
+    return NextResponse.json({
+      id: guest.id,
+      invitationId: guest.invitationId,
+      name: guest.name,
+      status: guest.status,
+      count: guest.count,
+      createdAt: guest.createdAt,
+    });
   } catch (error) {
     return NextResponse.json({ error: "Error loading guest" }, { status: 500 });
   }
@@ -64,7 +72,8 @@ export async function PUT(
         return NextResponse.json({ error: "Unauthorized field update" }, { status: 401 });
       }
 
-      if (!guest.invitation.isPaid) {
+      const isActive = await isInvitationActive(guest.invitation);
+      if (!isActive) {
         const oldestGuest = await prisma.guest.findFirst({
           where: { invitationId: guest.invitationId },
           orderBy: { createdAt: "asc" }

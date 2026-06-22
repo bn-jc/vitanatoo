@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { Loader2, Database, AlertTriangle, Trash2, Image as ImageIcon, File as FileIcon, Video, CheckCircle } from "lucide-react";
+import { useToast } from "@/components/ui/Toast";
 
 const formatSize = (bytes: number) => {
   if (bytes === 0) return "0 Bytes";
@@ -11,6 +12,7 @@ const formatSize = (bytes: number) => {
 };
 
 export function R2AuditTab() {
+  const { error } = useToast();
   const [auditLoading, setAuditLoading] = useState(true);
   const [auditMetrics, setAuditMetrics] = useState<{
     totalFiles: number;
@@ -54,11 +56,11 @@ export function R2AuditTab() {
         await loadAuditData();
         setShowCleanConfirmation(false);
       } else {
-        alert("Falha ao limpar ficheiros.");
+        error("Falha ao limpar ficheiros.");
       }
     } catch (err) {
       console.error(err);
-      alert("Ocorreu um erro ao limpar ficheiros.");
+      error("Ocorreu um erro ao limpar ficheiros.");
     } finally {
       setCleaning(false);
     }

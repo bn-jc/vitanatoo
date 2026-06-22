@@ -9,7 +9,6 @@ import { R2AuditTab } from "@/components/admin/tabs/R2AuditTab";
 import { TemplatesTab } from "@/components/admin/tabs/TemplatesTab";
 import { PaymentsTab } from "@/components/admin/tabs/PaymentsTab";
 import { ConfigTab } from "@/components/admin/tabs/ConfigTab";
-import { GuestsTab } from "@/components/admin/tabs/GuestsTab";
 
 interface ClientUser {
   id: string;
@@ -33,7 +32,7 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [loading, setLoading] = useState(true);
   
-  const [activeTab, setActiveTab] = useState<"users" | "r2" | "templates" | "payments" | "config" | "guests">("users");
+  const [activeTab, setActiveTab] = useState<"users" | "r2" | "templates" | "payments" | "config">("users");
 
   useEffect(() => {
     async function loadData() {
@@ -171,7 +170,6 @@ export default function AdminDashboard() {
 
             {/* Tab Content Rendering */}
             {activeTab === "users" && currentUser?.role === "ADMIN" && <UsersTab onTotalUsersChange={updateTotalUsers} />}
-            {activeTab === "guests" && currentUser?.role === "ADMIN" && <GuestsTab />}
             {activeTab === "r2" && currentUser?.role === "ADMIN" && <R2AuditTab />}
             {activeTab === "templates" && currentUser?.role === "ADMIN" && <TemplatesTab />}
             {activeTab === "payments" && <PaymentsTab onPaymentsCountChange={updatePaymentsCount} />}

@@ -75,6 +75,14 @@ export default function GuestListPage() {
   const [guestForm, setGuestForm] = useState({ name: "", phone: "", count: 1, tableId: "", message: "" });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [importPreview, setImportPreview] = useState<{
+    show: boolean;
+    guests: any[];
+    fileName: string;
+    errors: string[];
+    warnings: string[];
+  } | null>(null);
+  const [importing, setImporting] = useState(false);
 
   // Clear selections when filters/search changes
   useEffect(() => {
@@ -260,6 +268,24 @@ export default function GuestListPage() {
     }
   };
 
+  const validateMZPhoneClient = (phone: string) => {
+    let clean = phone.replace(/\D/g, "");
+    if (clean.length === 0) return null;
+
+    if (clean.startsWith("258") && clean.length === 12) {
+      clean = clean.slice(3);
+    }
+
+    const prefixes = ["82", "83", "84", "85", "86", "87"];
+    const hasValidPrefix = prefixes.some(p => clean.startsWith(p));
+
+    if (clean.length !== 9 || !hasValidPrefix) {
+      return "Telemóvel inválido. Apenas são permitidos números moçambicanos válidos das redes Vodacom (84/85), TMCel (82/83) ou Movitel (86/87).";
+    }
+
+    return null;
+  };
+
   const handleBulkUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -285,91 +311,81 @@ export default function GuestListPage() {
         const firstCell = rows[0] && rows[0][0] ? String(rows[0][0]).toLowerCase() : "";
         const startIndex = firstCell.includes("nome") ? 1 : 0;
 
-        // Pre-validate guest limit for the entire sheet
+        const parsedGuests: any[] = [];
+        const errors: string[] = [];
+        const warnings: string[] = [];
         let importTotalCount = 0;
-        for (let i = startIndex; i < rows.length; i++) {
-          const row = rows[i] || [];
-          const name = row[0] ? String(row[0]).trim() : "";
-          if (!name) continue;
-          const countStr = row[2] ? String(row[2]).trim() : "";
-          const count = parseInt(countStr) || 1;
-          importTotalCount += count;
-        }
-
-        const currentTotal = guests.reduce((sum, g) => sum + g.count, 0);
-        const guestLimit = inv?.tier === "tier1" ? 100 : inv?.tier === "tier2" ? 250 : Infinity;
-
-        if (currentTotal + importTotalCount > guestLimit) {
-          const tierName = inv?.tier === "tier1" ? "Básico" : "Standard";
-          setConfirmModal({
-            show: true,
-            title: "Limite de Convidados Atingido 💳",
-            description: `O seu plano ${tierName} tem um limite de ${guestLimit} convidados. Tem atualmente ${currentTotal} adicionados. Este ficheiro contém mais ${importTotalCount} convidados, o que excederia o limite. Gostaria de fazer o upgrade do seu plano para importar a lista?`,
-            confirmText: "Fazer Upgrade",
-            onConfirm: () => {
-              router.push(`/dashboard/${id}/upgrade`);
-            }
-          });
-          e.target.value = "";
-          return;
-        }
-
-        const addedGuests: Guest[] = [];
-        let currentTables = [...tables];
 
         for (let i = startIndex; i < rows.length; i++) {
           const row = rows[i] || [];
+          if (row.length === 0) continue;
+
           const name = row[0] ? String(row[0]).trim() : "";
           const phone = row[1] ? String(row[1]).trim() : "";
           const countStr = row[2] ? String(row[2]).trim() : "";
           const tableName = row[3] ? String(row[3]).trim() : "";
           const message = row[4] ? String(row[4]).trim() : "";
 
-          if (!name) continue;
+          // Skip completely empty lines
+          if (!name && !phone && !countStr && !tableName && !message) {
+            continue;
+          }
+
+          const lineNum = i + 1;
+
+          if (!name) {
+            errors.push(`Linha ${lineNum}: O nome do convidado é obrigatório.`);
+            continue;
+          }
+
+          if (name.length < 2 || name.length > 100) {
+            errors.push(`Linha ${lineNum} (${name}): O nome deve ter entre 2 e 100 caracteres.`);
+          }
 
           const count = parseInt(countStr) || 1;
-          let tableId = undefined;
+          if (isNaN(count) || count < 1 || count > 30) {
+            errors.push(`Linha ${lineNum} (${name}): A quantidade de pessoas "${countStr}" é inválida (deve ser entre 1 e 30).`);
+          } else {
+            importTotalCount += count;
+          }
 
-          if (tableName) {
-            let table = currentTables.find(t => t.name.toLowerCase() === tableName.toLowerCase());
-            if (!table) {
-              const created = await saveTable({
-                invitationId: id as string,
-                name: tableName,
-                capacity: 10
-              } as any);
-              if (created) {
-                currentTables.push(created);
-                table = created;
-              }
+          if (phone) {
+            const phoneErr = validateMZPhoneClient(phone);
+            if (phoneErr) {
+              errors.push(`Linha ${lineNum} (${name}): ${phoneErr}`);
             }
-            if (table) tableId = table.id;
           }
 
-          const g: any = {
-            invitationId: id as string,
+          parsedGuests.push({
             name,
-            phone: phone || "",
+            phone,
             count,
-            status: "PENDING",
-            tableId,
-            message: message || undefined
-          };
-
-          try {
-            const saved = await saveGuest(g);
-            if (saved) addedGuests.push(saved);
-          } catch (err: any) {
-            error(err.message || "Erro ao adicionar convidado.");
-            break; // Stop importing further guests if an error occurs
-          }
+            tableName,
+            message
+          });
         }
 
-        setTables(currentTables);
-        setGuests(prev => [...prev, ...addedGuests]);
-        if (addedGuests.length > 0) {
-          success(`${addedGuests.length} convidados adicionados!`);
+        if (parsedGuests.length === 0 && errors.length === 0) {
+          error("Nenhum convidado válido encontrado no ficheiro.");
+          return;
         }
+
+        // Limit validation warnings
+        const currentTotal = guests.reduce((sum, g) => sum + g.count, 0);
+        const guestLimit = inv?.tier === "tier1" ? 100 : inv?.tier === "tier2" ? 250 : Infinity;
+        if (currentTotal + importTotalCount > guestLimit) {
+          const tierName = inv?.tier === "tier1" ? "Básico" : "Standard";
+          errors.push(`Limite do Plano Excedido: O seu plano ${tierName} tem um limite de ${guestLimit} convidados. Tem atualmente ${currentTotal} adicionados. Esta lista adiciona mais ${importTotalCount} convidados, o que excederia o limite.`);
+        }
+
+        setImportPreview({
+          show: true,
+          guests: parsedGuests,
+          fileName: file.name,
+          errors,
+          warnings
+        });
+
       } catch (err) {
         console.error("Error parsing bulk upload:", err);
         error("Erro ao processar o ficheiro. Certifique-se de que é um formato válido (.csv, .xls ou .xlsx).");
@@ -378,6 +394,42 @@ export default function GuestListPage() {
       }
     };
     reader.readAsArrayBuffer(file);
+  };
+
+  const handleConfirmImport = async () => {
+    if (!importPreview || importPreview.guests.length === 0) return;
+    setImporting(true);
+
+    try {
+      const res = await fetch(`/api/guests/bulk`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          invitationId: id,
+          guests: importPreview.guests
+        })
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || `Erro de rede (status ${res.status})`);
+      }
+
+      const { finalGuests, updatedTables } = await res.json();
+
+      if (updatedTables) {
+        setTables(updatedTables);
+      }
+      if (finalGuests) {
+        setGuests(prev => [...prev, ...finalGuests]);
+        success(`${finalGuests.length} convidados importados com sucesso!`);
+      }
+      setImportPreview(null);
+    } catch (err: any) {
+      error(err.message || "Erro ao importar convidados.");
+    } finally {
+      setImporting(false);
+    }
   };
 
   const downloadCSVTemplate = () => {
@@ -1237,6 +1289,159 @@ export default function GuestListPage() {
                 <span>Adicionar Convidado</span>
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk Import Preview Modal */}
+      {importPreview && importPreview.show && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !importing) {
+              setImportPreview(null);
+            }
+          }}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.8)",
+            backdropFilter: "blur(16px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 350,
+            padding: "2rem 1rem",
+            overflowY: "auto"
+          }}
+        >
+          <div className="auth-card modal-container anim-up" style={{
+            width: "100%",
+            maxWidth: 650,
+            background: "linear-gradient(135deg, hsl(var(--card)/0.9), hsl(var(--bg2)/0.9))",
+            border: "1px solid hsl(var(--border))",
+            boxShadow: "0 25px 60px -15px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05)",
+            borderRadius: "2rem",
+            padding: "2.5rem",
+            display: "flex",
+            flexDirection: "column",
+            maxHeight: "90vh"
+          }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
+              <div>
+                <h2 style={{ fontSize: "1.4rem", fontWeight: 700, fontFamily: "var(--serif)", margin: 0 }}>
+                  Pré-visualização da Importação
+                </h2>
+                <p style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem", margin: "0.25rem 0 0 0" }}>
+                  Ficheiro: <strong>{importPreview.fileName}</strong> ({importPreview.guests.length} convidados detectados)
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={importing}
+                onClick={() => setImportPreview(null)}
+                className="btn btn-ghost"
+                style={{
+                  padding: "0.4rem",
+                  borderRadius: "50%",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  width: "2.25rem",
+                  height: "2.25rem",
+                  opacity: importing ? 0.5 : 1
+                }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Validation Errors callout */}
+            {importPreview.errors.length > 0 && (
+              <div style={{
+                background: "hsl(0 80% 50% / 0.08)",
+                border: "1px solid hsl(0 80% 50% / 0.2)",
+                borderRadius: "1rem",
+                padding: "1rem 1.25rem",
+                marginBottom: "1.5rem",
+                color: "hsl(0 80% 60%)",
+                fontSize: "0.85rem",
+                maxHeight: "150px",
+                overflowY: "auto"
+              }}>
+                <strong style={{ display: "block", marginBottom: "0.5rem" }}>Não é possível importar a lista devido aos seguintes erros:</strong>
+                <ul style={{ margin: 0, paddingLeft: "1.25rem", display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+                  {importPreview.errors.map((err, idx) => (
+                    <li key={idx}>{err}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Preview table */}
+            <div style={{ flex: 1, overflowY: "auto", minHeight: "150px", border: "1px solid hsl(var(--border))", borderRadius: "1rem", background: "hsl(var(--bg2)/0.5)", marginBottom: "1.5rem" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85rem", textAlign: "left" }}>
+                <thead>
+                  <tr style={{ background: "hsl(var(--card2))", borderBottom: "1px solid hsl(var(--border))", position: "sticky", top: 0 }}>
+                    <th style={{ padding: "0.75rem 1rem", fontWeight: 700, color: "hsl(var(--fg2))" }}>Nome</th>
+                    <th style={{ padding: "0.75rem 1rem", fontWeight: 700, color: "hsl(var(--fg2))" }}>Telemóvel</th>
+                    <th style={{ padding: "0.75rem 1rem", fontWeight: 700, color: "hsl(var(--fg2))", width: "70px" }}>Pax</th>
+                    <th style={{ padding: "0.75rem 1rem", fontWeight: 700, color: "hsl(var(--fg2))" }}>Mesa</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {importPreview.guests.map((g, idx) => (
+                    <tr key={idx} style={{ borderBottom: "1px solid hsl(var(--border)/0.5)" }}>
+                      <td style={{ padding: "0.75rem 1rem", fontWeight: 600 }}>{g.name}</td>
+                      <td style={{ padding: "0.75rem 1rem", color: "hsl(var(--fg2))" }}>{g.phone || "—"}</td>
+                      <td style={{ padding: "0.75rem 1rem" }}>
+                        <span style={{ padding: "0.15rem 0.5rem", borderRadius: "0.5rem", background: "hsl(var(--card2))", fontWeight: 700 }}>{g.count}</span>
+                      </td>
+                      <td style={{ padding: "0.75rem 1rem", color: "hsl(var(--p))", fontWeight: 600 }}>{g.tableName || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div style={{ display: "flex", gap: "1rem", marginTop: "auto" }}>
+              <button
+                type="button"
+                disabled={importing}
+                className="btn btn-ghost"
+                style={{ flex: 1 }}
+                onClick={() => setImportPreview(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={importing || importPreview.errors.length > 0}
+                className="btn btn-primary"
+                style={{
+                  flex: 1,
+                  color: "white",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "0.5rem",
+                  opacity: (importing || importPreview.errors.length > 0) ? 0.5 : 1,
+                  cursor: (importing || importPreview.errors.length > 0) ? "not-allowed" : "pointer"
+                }}
+                onClick={handleConfirmImport}
+              >
+                {importing ? (
+                  <>
+                    <Loader2 className="spin" size={16} />
+                    <span>A importar...</span>
+                  </>
+                ) : (
+                  <>
+                    <Upload size={16} />
+                    <span>Confirmar e Importar</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}

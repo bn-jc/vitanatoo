@@ -391,7 +391,7 @@ function LoginForm() {
     : "";
 
   return (
-    <div className="auth-card anim-up" style={{ maxWidth: 480 }}>
+    <div className="auth-card anim-up glow" style={{ maxWidth: 480 }}>
       {/* Logo */}
       <div style={{ textAlign: "center", marginBottom: "2rem" }}>
         <div style={{ display: "flex", justifyContent: "center", marginBottom: "1.25rem" }}>

@@ -63,7 +63,7 @@ interface SettingsContextType {
 
   // Actions
   handleFileSelect: (e: React.ChangeEvent<HTMLInputElement>, field: string) => void;
-  handleFileUpload: (e: React.ChangeEvent<HTMLInputElement>, field: string) => Promise<void>;
+  handleAudioUpload: (e: React.ChangeEvent<HTMLInputElement>, field: string) => Promise<void>;
   uploadWithProgress: (file: File) => Promise<any>;
   removeGalleryImage: (idx: number) => void;
   handleCropAndUpload: () => Promise<void>;
@@ -125,7 +125,13 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [dragStart, setDragStart] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
-  const isReadOnly = false; // Always editable in dev / according to database settings
+  const isReadOnly = (() => {
+    if (!inv?.eventDate) return false;
+    const eventDate = new Date(inv.eventDate);
+    if (isNaN(eventDate.getTime())) return false;
+    const daysUntilEvent = (eventDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24);
+    return daysUntilEvent < 60;
+  })();
 
   // Load invitation
   useEffect(() => {
@@ -237,51 +243,29 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     });
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, field: string) => {
+  /**
+   * handleAudioUpload — direct upload path for non-image files (audio).
+   * Does NOT open the crop modal and does NOT compress the file.
+   * For images, always use handleFileSelect instead (opens crop).
+   */
+  const handleAudioUpload = async (e: React.ChangeEvent<HTMLInputElement>, field: string) => {
     if (!inv) return;
-    const files = e.target.files; if (!files || files.length === 0) return;
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
 
-    let filesToUpload = Array.from(files);
-
-    if (field === "gallery") {
-      const currentCount = (inv.galleryImages || []).length;
-      if (currentCount >= 4) {
-        error("Limite máximo de 4 fotos na galeria atingido.");
-        return;
-      }
-      let allowedCount = 4 - currentCount;
-      if (filesToUpload.length > allowedCount) {
-        alert(`Só é possível carregar até 4 fotos na galeria. Apenas as primeiras ${allowedCount} serão carregadas.`);
-        filesToUpload = filesToUpload.slice(0, allowedCount);
-      }
-    }
-
+    const file = files[0];
     setUploading(field);
     setUploadProgress(0);
     setUploadFileIndex(1);
-    setUploadTotalFiles(filesToUpload.length);
+    setUploadTotalFiles(1);
     try {
-      if (field === "gallery") {
-        const newUrls: string[] = [];
-        for (let i = 0; i < filesToUpload.length; i++) {
-          setUploadFileIndex(i + 1);
-          setUploadProgress(0);
-          const compressedFile = await compressImage(filesToUpload[i]);
-          const data = await uploadWithProgress(compressedFile);
-          if (data.url) newUrls.push(data.url);
-        }
-        updateInv({ galleryImages: [...(inv.galleryImages || []), ...newUrls] });
-        success(`${filesToUpload.length} fotos carregadas!`);
-      } else {
-        const compressedFile = await compressImage(filesToUpload[0]);
-        const data = await uploadWithProgress(compressedFile);
-        if (data.url) {
-          updateInv({ [field]: data.url });
-          success("Upload concluído!");
-        }
+      const data = await uploadWithProgress(file);
+      if (data.url) {
+        updateInv({ [field]: data.url });
+        success("Upload concluído!");
       }
     } catch (err: any) {
-      error(err.message || "Erro ao carregar mídia");
+      error(err.message || "Erro ao carregar ficheiro de áudio");
     } finally {
       setUploading(null);
       setUploadProgress(null);
@@ -444,20 +428,20 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   const handleSave = async () => {
     if (!inv) return;
     if (isReadOnly) {
-      alert("Não é permitido editar o convite quando faltam menos de 60 dias para o evento.");
+      error("Não é permitido editar o convite quando faltam menos de 60 dias para o evento.");
       return;
     }
 
     const dErr = inv.eventDate ? validateDate(inv.eventDate) : null;
     if (dErr) {
-      alert(`Erro na data do casamento: ${dErr}`);
+      error(`Erro na data do casamento: ${dErr}`);
       return;
     }
 
     const bnErr = validateName(inv.brideName || "", true);
     const gnErr = validateName(inv.groomName || "", true);
     if (bnErr || gnErr) {
-      alert(`Erro nos nomes dos noivos:\n${[bnErr && `- Nome da Noiva: ${bnErr}`, gnErr && `- Nome do Noivo: ${gnErr}`].filter(Boolean).join("\n")}`);
+      error(`Erro nos nomes dos noivos: ${[bnErr && `Nome da Noiva: ${bnErr}`, gnErr && `Nome do Noivo: ${gnErr}`].filter(Boolean).join(" · ")}`);
       return;
     }
 
@@ -467,7 +451,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     const gfErr = inv.groomFather ? validateName(inv.groomFather) : null;
 
     if (bmErr || bfErr || gmErr || gfErr) {
-      alert("Erro nos nomes dos pais dos noivos. Todos os nomes preenchidos devem ter pelo menos 2 caracteres.");
+      error("Erro nos nomes dos pais dos noivos. Todos os nomes preenchidos devem ter pelo menos 2 caracteres.");
       return;
     }
 
@@ -482,7 +466,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
 
       setTimeout(() => setSaveMsg(false), 2000);
     } catch (err: any) {
-      alert(err.message || "Erro ao salvar convite");
+      error(err.message || "Erro ao salvar convite");
     } finally {
       setLoading(false);
     }
@@ -532,7 +516,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
       cropImageSrc, setCropImageSrc, cropOriginalFile, setCropOriginalFile,
       cropField, setCropField, cropScale, setCropScale, cropOffset, setCropOffset,
       isDragging, setIsDragging, dragStart, setDragStart,
-      handleFileSelect, handleFileUpload, uploadWithProgress, removeGalleryImage,
+      handleFileSelect, handleAudioUpload, uploadWithProgress, removeGalleryImage,
       handleCropAndUpload, handleStart, handleMove, handleEnd, validateName, validateDate,
       dateError, brideNameError, groomNameError, brideMotherError, brideFatherError, groomMotherError, groomFatherError
     }}>

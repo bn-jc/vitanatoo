@@ -1,5 +1,15 @@
 import { Invitation } from "@/lib/invitations";
 
+/** Safe JSON parse — returns fallback instead of throwing on malformed data. */
+function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
 export function toClientInvitation(dbInv: any): Invitation {
   return {
     ...dbInv,
@@ -7,27 +17,28 @@ export function toClientInvitation(dbInv: any): Invitation {
     seatingRevealDate: dbInv.seatingRevealDate?.toISOString(),
     rsvpDeadlineDate: dbInv.rsvpDeadlineDate?.toISOString(),
     paidAt: dbInv.paidAt?.toISOString(),
-    galleryImages: dbInv.galleryImages ? JSON.parse(dbInv.galleryImages) : [],
-    programItems: dbInv.programItems ? JSON.parse(dbInv.programItems) : [],
-    registryItems: dbInv.registryItems ? JSON.parse(dbInv.registryItems) : [],
-    registryAccounts: dbInv.registryAccounts ? JSON.parse(dbInv.registryAccounts) : [],
-    customColors: dbInv.customColors ? JSON.parse(dbInv.customColors) : undefined,
+    galleryImages: safeJsonParse<string[]>(dbInv.galleryImages, []),
+    programItems: safeJsonParse(dbInv.programItems, []),
+    registryItems: safeJsonParse(dbInv.registryItems, []),
+    registryAccounts: safeJsonParse(dbInv.registryAccounts, []),
+    customColors: safeJsonParse(dbInv.customColors, undefined),
   };
 }
 
 export function toDbInvitation(clientInv: Partial<Invitation>): any {
   const dbData: any = { ...clientInv };
-  
+
   if (clientInv.eventDate) dbData.eventDate = new Date(clientInv.eventDate);
   if (clientInv.seatingRevealDate !== undefined) dbData.seatingRevealDate = clientInv.seatingRevealDate ? new Date(clientInv.seatingRevealDate) : null;
   if (clientInv.rsvpDeadlineDate !== undefined) dbData.rsvpDeadlineDate = clientInv.rsvpDeadlineDate ? new Date(clientInv.rsvpDeadlineDate) : null;
-  
-  if (clientInv.galleryImages) dbData.galleryImages = JSON.stringify(clientInv.galleryImages);
-  if (clientInv.programItems) dbData.programItems = JSON.stringify(clientInv.programItems);
-  if (clientInv.registryItems) dbData.registryItems = JSON.stringify(clientInv.registryItems);
-  if (clientInv.registryAccounts) dbData.registryAccounts = JSON.stringify(clientInv.registryAccounts);
-  if (clientInv.customColors) dbData.customColors = JSON.stringify(clientInv.customColors);
-  
+
+  // Use !== undefined so that empty arrays ([]) are correctly persisted
+  if (clientInv.galleryImages !== undefined) dbData.galleryImages = JSON.stringify(clientInv.galleryImages);
+  if (clientInv.programItems !== undefined) dbData.programItems = JSON.stringify(clientInv.programItems);
+  if (clientInv.registryItems !== undefined) dbData.registryItems = JSON.stringify(clientInv.registryItems);
+  if (clientInv.registryAccounts !== undefined) dbData.registryAccounts = JSON.stringify(clientInv.registryAccounts);
+  if (clientInv.customColors !== undefined) dbData.customColors = clientInv.customColors ? JSON.stringify(clientInv.customColors) : null;
+
   // Remove id from update data
   delete dbData.id;
   delete dbData.userId;
@@ -38,6 +49,6 @@ export function toDbInvitation(clientInv: Partial<Invitation>): any {
   delete dbData.paidAt;
   delete dbData.tier;
   delete dbData.payment;
-  
+
   return dbData;
 }

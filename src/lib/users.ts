@@ -150,38 +150,7 @@ export async function resetPassword(
   }
 }
 
-/**
- * Legacy: verifies general OTP codes.
- */
-export async function verifyOtp(
-  phone: string,
-  code: string
-): Promise<{
-  user?: User;
-  error?: string;
-  attemptsRemaining?: number;
-  lockedMinutes?: number;
-  waitSeconds?: number;
-}> {
-  try {
-    const res = await fetch("/api/auth/otp/verify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone, code }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      return {
-        error: data.error,
-        attemptsRemaining: data.attemptsRemaining,
-        lockedMinutes: data.lockedMinutes,
-      };
-    }
-    return { user: data.user };
-  } catch {
-    return { error: "Erro de conexão" };
-  }
-}
+
 
 export async function logoutUser(): Promise<void> {
   await fetch("/api/auth/logout", { method: "POST" });

@@ -16,6 +16,11 @@ export interface Invitation {
   tier: 'tier1' | 'tier2' | 'tier3';
   createdAt: string;
   payment?: any;
+  gracePeriodInfo?: {
+    isActive: boolean;
+    remainingMs: number;
+    gracePeriodHours: number;
+  };
 
   // New features
   showCountdown: boolean;
@@ -184,11 +189,11 @@ export const DEMO_INVITATION: Invitation = {
   galleryLayout: 'stacked',
   galleryImages: [
     "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-1.jpg",
-    "https://via.placeholder.com/800x600?text=demo-gallery-2.jpg",
     "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-3.jpg",
-    "https://via.placeholder.com/800x600?text=demo-gallery-4.jpg",
-    "https://via.placeholder.com/800x600?text=demo-gallery-5.jpg",
-    "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-6.jpg"
+    "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-6.jpg",
+    "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-splash.jpg",
+    "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-bride.jpg",
+    "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-groom.jpg"
   ],
   showStory: true,
   storyTitle: 'Nossa Jornada',
@@ -203,7 +208,7 @@ export const DEMO_INVITATION: Invitation = {
   musicUrl: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-music.mp3",
   splashImage: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-splash.jpg",
   brideImage: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-bride.jpg",
-  groomImage: "https://via.placeholder.com/800x600?text=demo-groom.jpg",
+  groomImage: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-groom.jpg",
   showSeating: true,
   showRegistry: false,
   registryItems: [],
@@ -269,8 +274,6 @@ export async function createInvitation(data: Partial<Invitation>): Promise<Invit
     registryItems: [],
     registryAccounts: [],
     showCountdown: true,
-    showVideo: true,
-    videoUrl: 'https://www.youtube.com/watch?v=ScMzIvxBSi4',
     showGuestbook: true,
     showGallery: true,
     galleryImages: [
@@ -288,11 +291,14 @@ export async function createInvitation(data: Partial<Invitation>): Promise<Invit
       { id: '2', time: '16:00', title: 'Copo de Água', location: 'Salão Nobre', map: 'https://maps.app.goo.gl/salaoNobre' }
     ],
     showRegistry: false,
-    musicUrl: 'https://vitanatoo.r2.cloudflarestorage.com/soft-wedding-piano.mp3',
+    // No default music URL — couples should upload their own
     splashImage: 'https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=2070',
     showSplash: true,
     splashStyle: 'envelope',
     showSeating: false,
+    // Video is off by default — couples enable it explicitly
+    showVideo: false,
+    videoUrl: undefined,
     coupleTitle: 'Dois Caminhos, Um Destino',
     coupleSubtitle: 'Onde o amor se une para sempre',
     ...data,

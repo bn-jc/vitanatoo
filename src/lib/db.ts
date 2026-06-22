@@ -32,10 +32,13 @@ export const prisma = prismaInstance;
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
 
 async function ensureAdminCreated() {
+  const adminPhone = process.env.ADMIN_PHONE;
+  if (!adminPhone) {
+    // No admin phone configured — skip seeding (safe for CI / environments that don't need it)
+    return;
+  }
+
   try {
-    const adminPhone = "842217064";
-    
-    // Check if the admin user already exists
     const existing = await prismaInstance.user.findUnique({
       where: { phone: adminPhone }
     });
@@ -55,7 +58,7 @@ async function ensureAdminCreated() {
         }
       }
     } else if (existing.role !== "ADMIN") {
-      // Ensure existing admin user has the correct role
+      // Ensure existing user has the correct role
       await prismaInstance.user.update({
         where: { phone: adminPhone },
         data: { role: "ADMIN" }

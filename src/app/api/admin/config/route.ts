@@ -91,12 +91,7 @@ export async function PUT(req: NextRequest) {
       // 1. Perform database configurations updates
       await Promise.all(updatesToPerform);
 
-      // 2. Create the audit logs
-      await prisma.configAuditLog.createMany({
-        data: auditLogsToCreate
-      });
-
-      // 3. Notify administrators asynchronously about settings changes
+      // 2. Notify administrators asynchronously about settings changes
       const changesHtml = auditLogsToCreate.map(log => {
         const keyMap: Record<string, string> = {
           mpesa_number: "Número M-Pesa",
