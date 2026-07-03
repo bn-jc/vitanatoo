@@ -106,6 +106,13 @@ body::-webkit-scrollbar {
   height: 280px;
   border-radius: 1.5rem;
 }
+.couple-photo-img.shape-original {
+  width: 280px;
+  height: 380px;
+  border-radius: 1rem;
+  background: transparent;
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.12);
+}
 .couple-photo-img.shape-squircle {
   width: 280px;
   height: 280px;
@@ -442,6 +449,7 @@ body::-webkit-scrollbar {
   .couple-photo-img.shape-polaroid  { width: 110px; height: 140px; padding: 6px 6px 25px; }
   .couple-photo-img.shape-diamond   { width: 80px;  height: 80px;  border-radius: 8px; }
   .couple-photo-img.shape-square    { width: 110px; height: 110px; border-radius: 0.75rem; }
+  .couple-photo-img.shape-original  { width: 120px; height: 165px; border-radius: 0.5rem; }
   .couple-photo-img.shape-squircle  { width: 110px; height: 110px; border-radius: 2.5rem; }
   .couple-photo-img.shape-heart     { width: 110px; height: 110px; clip-path: url(#heart-clip-path); }
 

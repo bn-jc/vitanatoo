@@ -47,6 +47,9 @@ export default function InviteHero({
     if (shape === "diamond") {
       return { width: "140%", height: "140%", objectFit: "cover", transform: "rotate(-45deg) scale(1.2)" };
     }
+    if (shape === "original") {
+      return { width: "100%", height: "100%", objectFit: "contain" };
+    }
     return { width: "100%", height: "100%", objectFit: "cover" };
   };
 
@@ -55,6 +58,8 @@ export default function InviteHero({
     if (s.borderStyle === "ornate") return `4px double ${c.primary}60`;
     return "none";
   };
+
+  const isDefaultNames = inv.brideName === "Noiva" && inv.groomName === "Noivo";
 
   return (
     <div
@@ -82,9 +87,11 @@ export default function InviteHero({
           >
             <img src={inv.brideImage || undefined} style={getImgStyle() as any} alt="" />
           </div>
-          <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>
-            {inv.brideName}
-          </div>
+          {!isDefaultNames && (
+            <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>
+              {inv.brideName}
+            </div>
+          )}
         </div>
 
         <div className="couple-heart" style={{ background: c.bg, border: `1px solid ${c.primary}40` }}>
@@ -98,9 +105,11 @@ export default function InviteHero({
           >
             <img src={inv.groomImage || undefined} style={getImgStyle() as any} alt="" />
           </div>
-          <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>
-            {inv.groomName}
-          </div>
+          {!isDefaultNames && (
+            <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>
+              {inv.groomName}
+            </div>
+          )}
         </div>
       </div>
 

@@ -113,7 +113,8 @@ export default function SettingsMediaPage() {
                 { id: 'square', label: 'Quadrado' },
                 { id: 'squircle', label: 'Squircle' },
                 { id: 'polaroid', label: 'Polaroid' },
-                { id: 'heart', label: 'Coração' }
+                { id: 'heart', label: 'Coração' },
+                { id: 'original', label: 'Sem Corte' }
               ].map(s => (
                 <button
                   key={s.id}
