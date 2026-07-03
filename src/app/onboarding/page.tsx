@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Heart, User, Image as Img, ChevronLeft, ChevronRight, Send, Loader2, Plus, Check, Palette, Calendar, Music, Trash2, Eye, Upload, MapPin } from "lucide-react";
 import { createInvitation } from "@/lib/invitations";
@@ -21,6 +21,18 @@ import { compressImage } from "@/lib/image";
 import { useToast } from "@/components/ui/Toast";
 
 export default function OnboardingPage() {
+  return (
+    <Suspense fallback={
+      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <Loader2 className="spin" size={32} style={{ color: "hsl(var(--p))" }} />
+      </div>
+    }>
+      <OnboardingWizard />
+    </Suspense>
+  );
+}
+
+function OnboardingWizard() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { error } = useToast();
