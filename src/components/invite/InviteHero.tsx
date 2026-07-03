@@ -61,6 +61,7 @@ export default function InviteHero({
   };
 
   const isDefaultNames = inv.brideName === "Noiva" && inv.groomName === "Noivo";
+  const isContainFit = s.photoShape === "original" || isDefaultNames;
 
   return (
     <div
@@ -84,7 +85,12 @@ export default function InviteHero({
         <div className="couple-photo-item">
           <div
             className={getPhotoStyleClass()}
-            style={{ ...getPhotoStyle(), border: getBorder(), boxShadow: s.photoShape === "polaroid" ? "none" : undefined }}
+            style={{ 
+              ...getPhotoStyle(), 
+              border: isContainFit ? "none" : getBorder(), 
+              boxShadow: isContainFit || s.photoShape === "polaroid" ? "none" : undefined,
+              background: isContainFit ? "transparent" : undefined
+            }}
           >
             <img src={inv.brideImage || undefined} style={getImgStyle() as any} alt="" />
           </div>
@@ -102,7 +108,12 @@ export default function InviteHero({
         <div className="couple-photo-item">
           <div
             className={getPhotoStyleClass()}
-            style={{ ...getPhotoStyle(), border: getBorder(), boxShadow: s.photoShape === "polaroid" ? "none" : undefined }}
+            style={{ 
+              ...getPhotoStyle(), 
+              border: isContainFit ? "none" : getBorder(), 
+              boxShadow: isContainFit || s.photoShape === "polaroid" ? "none" : undefined,
+              background: isContainFit ? "transparent" : undefined
+            }}
           >
             <img src={inv.groomImage || undefined} style={getImgStyle() as any} alt="" />
           </div>
