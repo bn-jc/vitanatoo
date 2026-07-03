@@ -1,9 +1,9 @@
 "use client";
 import React, { createContext, useContext, useEffect, useState, useRef } from "react";
-import { useRouter, useParams, usePathname, useSearchParams } from "next/navigation";
+import { useRouter, useParams, usePathname } from "next/navigation";
 import Link from "next/link";
 import {
-  Heart, ArrowLeft, Save, Check, Loader2, Smartphone, Trash2, X, Sparkles, AlertTriangle, Palette, ExternalLink as ExtLink
+  Heart, ArrowLeft, Save, Check, Loader2, Smartphone, Trash2, X, Sparkles, AlertTriangle, Palette, ExternalLink as ExtLink, Eye, EyeOff
 } from "lucide-react";
 import { getInvitation, saveInvitation, getMessages, type Invitation, type Message as GuestMessage } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
@@ -12,14 +12,13 @@ import { getCurrentUser } from "@/lib/users";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { compressImage } from "@/lib/image";
 
-type Tab = "Geral" | "Media" | "Seções" | "Presentes" | "Textos" | "Avançado";
+type Tab = "Detalhes" | "Design" | "Funcionalidades";
 
 interface SettingsContextType {
   inv: Invitation | null;
   setInv: React.Dispatch<React.SetStateAction<Invitation | null>>;
   updateInv: (updates: Partial<Invitation>) => void;
   loading: boolean;
-  isReadOnly: boolean;
   saveMsg: boolean;
   setSaveMsg: React.Dispatch<React.SetStateAction<boolean>>;
   uploading: string | null;
@@ -102,6 +101,15 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   const [inv, setInv] = useState<Invitation | null>(null);
   const [loading, setLoading] = useState(false);
   const [saveMsg, setSaveMsg] = useState(false);
+  const initialInvRef = useRef<string | null>(null); // JSON snapshot for dirty detection
+  const [isDirty, setIsDirty] = useState(false);
+  const [autoSaveStatus, setAutoSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [showPreview, setShowPreview] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("settingsShowPreview") !== "false";
+    }
+    return true;
+  });
   
   // Upload and messaging states
   const [uploading, setUploading] = useState<string | null>(null);
@@ -125,13 +133,6 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [dragStart, setDragStart] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
-  const isReadOnly = (() => {
-    if (!inv?.eventDate) return false;
-    const eventDate = new Date(inv.eventDate);
-    if (isNaN(eventDate.getTime())) return false;
-    const daysUntilEvent = (eventDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24);
-    return daysUntilEvent < 60;
-  })();
 
   // Load invitation
   useEffect(() => {
@@ -168,11 +169,48 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
       if (!data.coupleSubtitle) data.coupleSubtitle = "Onde o amor se une para sempre";
 
       setInv(data);
+      initialInvRef.current = JSON.stringify(data);
+      setIsDirty(false);
       const msgs = await getMessages(id as string);
       setMessages(msgs);
     }
     load();
   }, [id, router]);
+
+  // Auto-save logic (1.5s debounce)
+  useEffect(() => {
+    if (!isDirty || !inv) return;
+
+    const dErr = inv.eventDate ? validateDate(inv.eventDate) : null;
+    const bnErr = validateName(inv.brideName || "", true);
+    const gnErr = validateName(inv.groomName || "", true);
+    const bmErr = inv.brideMother ? validateName(inv.brideMother) : null;
+    const bfErr = inv.brideFather ? validateName(inv.brideFather) : null;
+    const gmErr = inv.groomMother ? validateName(inv.groomMother) : null;
+    const gfErr = inv.groomFather ? validateName(inv.groomFather) : null;
+
+    if (dErr || bnErr || gnErr || bmErr || bfErr || gmErr || gfErr) {
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setAutoSaveStatus("saving");
+      try {
+        await saveInvitation(inv);
+        initialInvRef.current = JSON.stringify(inv);
+        setIsDirty(false);
+        setAutoSaveStatus("saved");
+        const iframe = document.getElementById("preview-iframe") as HTMLIFrameElement;
+        if (iframe) iframe.src = iframe.src;
+        setTimeout(() => setAutoSaveStatus("idle"), 2000);
+      } catch (err) {
+        console.error("Auto save failed", err);
+        setAutoSaveStatus("error");
+      }
+    }, 1500);
+
+    return () => clearTimeout(timer);
+  }, [inv, isDirty]);
 
   // Image upload helpers
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, field: string) => {
@@ -182,8 +220,12 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
 
     if (field === "gallery") {
       const currentCount = (inv?.galleryImages || []).length;
-      if (currentCount >= 4) {
-        error("Limite máximo de 4 fotos na galeria atingido.");
+      // Tier-based gallery limit: tier1=4, tier2=8, tier3=unlimited (ceiling 20)
+      const galleryLimit =
+        inv?.tier === "tier1" ? 4 :
+        inv?.tier === "tier2" ? 8 : 20;
+      if (currentCount >= galleryLimit) {
+        error(`O seu plano permite no máximo ${galleryLimit} fotos na galeria.`);
         return;
       }
     }
@@ -405,32 +447,26 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     if (!dateStr) return "A data é obrigatória.";
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const maxAdvance = new Date(today);
-    maxAdvance.setDate(maxAdvance.getDate() + 60);
-    maxAdvance.setHours(23, 59, 59, 999);
-
     const eventDate = new Date(dateStr);
     if (eventDate < today) {
       return "A data do evento não pode ser no passado.";
     }
-    if (eventDate > maxAdvance) {
-      return "A data do evento não pode ser superior a 60 dias de antecedência a partir de hoje.";
-    }
     return null;
   };
 
-  // State update wrapper
+  // State update wrapper — tracks dirty state
   const updateInv = (updates: Partial<Invitation>) => {
-    setInv(prev => prev ? { ...prev, ...updates } : null);
+    setInv(prev => {
+      if (!prev) return null;
+      const next = { ...prev, ...updates };
+      setIsDirty(initialInvRef.current !== JSON.stringify(next));
+      return next;
+    });
   };
 
   // Save mechanism
   const handleSave = async () => {
     if (!inv) return;
-    if (isReadOnly) {
-      error("Não é permitido editar o convite quando faltam menos de 60 dias para o evento.");
-      return;
-    }
 
     const dErr = inv.eventDate ? validateDate(inv.eventDate) : null;
     if (dErr) {
@@ -460,6 +496,8 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
       await saveInvitation(inv);
       success("Alterações guardadas com sucesso!");
       setSaveMsg(true);
+      initialInvRef.current = JSON.stringify(inv);
+      setIsDirty(false);
 
       const iframe = document.getElementById("preview-iframe") as HTMLIFrameElement;
       if (iframe) iframe.src = iframe.src;
@@ -482,21 +520,15 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
 
   // Determine active tab based on router pathname
   const activeTab: Tab = (() => {
-    if (pathname.endsWith("/media")) return "Media";
-    if (pathname.endsWith("/sections")) return "Seções";
-    if (pathname.endsWith("/registry")) return "Presentes";
-    if (pathname.endsWith("/texts")) return "Textos";
-    if (pathname.endsWith("/advanced")) return "Avançado";
-    return "Geral";
+    if (pathname.endsWith("/media")) return "Design";
+    if (pathname.endsWith("/sections")) return "Funcionalidades";
+    return "Detalhes";
   })();
 
   const tabRoutes: { name: Tab; path: string }[] = [
-    { name: "Geral", path: `/dashboard/${id}/settings` },
-    { name: "Media", path: `/dashboard/${id}/settings/media` },
-    { name: "Seções", path: `/dashboard/${id}/settings/sections` },
-    { name: "Presentes", path: `/dashboard/${id}/settings/registry` },
-    { name: "Textos", path: `/dashboard/${id}/settings/texts` },
-    { name: "Avançado", path: `/dashboard/${id}/settings/advanced` }
+    { name: "Detalhes", path: `/dashboard/${id}/settings` },
+    { name: "Design", path: `/dashboard/${id}/settings/media` },
+    { name: "Funcionalidades", path: `/dashboard/${id}/settings/sections` }
   ];
 
   const dateError = inv.eventDate ? validateDate(inv.eventDate) : null;
@@ -509,7 +541,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
 
   return (
     <SettingsContext.Provider value={{
-      inv, setInv, updateInv, loading, isReadOnly, saveMsg, setSaveMsg,
+      inv, setInv, updateInv, loading, saveMsg, setSaveMsg,
       uploading, setUploading, uploadProgress, setUploadProgress,
       uploadFileIndex, setUploadFileIndex, uploadTotalFiles, setUploadTotalFiles,
       confirmModal, setConfirmModal, messages, setMessages,
@@ -520,72 +552,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
       handleCropAndUpload, handleStart, handleMove, handleEnd, validateName, validateDate,
       dateError, brideNameError, groomNameError, brideMotherError, brideFatherError, groomMotherError, groomFatherError
     }}>
-      <div style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
-        <style dangerouslySetInnerHTML={{ __html: `
-          @media (max-width: 992px) {
-            .settings-layout-grid {
-              grid-template-columns: 1fr !important;
-            }
-            .simulator-column {
-              display: none !important;
-            }
-          }
-          @media (max-width: 768px) {
-            .settings-tabs-wrapper {
-              flex-wrap: nowrap !important;
-              overflow-x: auto !important;
-              padding-bottom: 0.5rem !important;
-              gap: 0.5rem !important;
-              -webkit-overflow-scrolling: touch;
-            }
-            .settings-tabs-wrapper::-webkit-scrollbar {
-              display: none;
-            }
-            .settings-tabs-wrapper a {
-              flex-shrink: 0 !important;
-              font-size: 0.85rem !important;
-              padding: 0.5rem 1rem !important;
-              text-decoration: none;
-            }
-            .settings-grid {
-              grid-template-columns: 1fr !important;
-              gap: 1.25rem !important;
-            }
-            .auth-card {
-              padding: 1.25rem !important;
-              border-radius: 1.25rem !important;
-            }
-            .program-item-grid {
-              grid-template-columns: 1fr !important;
-              gap: 0.75rem !important;
-              position: relative !important;
-              padding-bottom: 3rem !important;
-            }
-            .program-item-delete-btn {
-              position: absolute !important;
-              bottom: 0.75rem !important;
-              right: 0.75rem !important;
-            }
-            .registry-account-grid {
-              grid-template-columns: 1fr !important;
-              gap: 0.75rem !important;
-              position: relative !important;
-              padding-bottom: 3rem !important;
-            }
-            .registry-account-delete-btn {
-              position: absolute !important;
-              bottom: 0.75rem !important;
-              right: 0.75rem !important;
-            }
-            .button-options-row {
-              flex-wrap: wrap !important;
-            }
-            .button-options-row .btn {
-              flex: 1 1 calc(50% - 0.5rem) !important;
-              min-width: 80px !important;
-            }
-          }
-        `}} />
+      <div className={`${!showPreview ? "preview-collapsed" : ""}`} style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
         <div className="mesh-bg" />
 
         {/* Header */}
@@ -601,41 +568,60 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
                 <span className="brand-name" style={{ fontSize: "1.1rem" }}>{inv.brideName} &amp; {inv.groomName}</span>
               </Link>
             </div>
-            <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+            <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
               <ThemeToggle />
               <div style={{ width: 1, height: 20, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
+              <button
+                type="button"
+                className="icon-btn hide-mobile"
+                title={showPreview ? "Ocultar antevisão" : "Mostrar antevisão"}
+                aria-label={showPreview ? "Ocultar antevisão" : "Mostrar antevisão"}
+                onClick={() => {
+                  const next = !showPreview;
+                  setShowPreview(next);
+                  localStorage.setItem("settingsShowPreview", String(next));
+                }}
+              >
+                {showPreview ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
               <button
                 className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}
                 onClick={() => window.open(`/invite/${inv.id}`, "_blank")}>
                 <ExtLink size={15} /> <span className="hide-mobile">Ver Convite</span>
               </button>
-              <button className="btn btn-primary" style={{ padding: "0.5rem 1.5rem", fontSize: "0.875rem", color: "white" }} onClick={handleSave} disabled={loading || isReadOnly}>
-                {saveMsg ? <Check size={16} /> : loading ? <Loader2 size={16} className="spin" /> : <Save size={16} />}
-                <span style={{ marginLeft: 6 }}>{saveMsg ? "Guardado!" : "Guardar"}</span>
+              <button
+                className={`btn btn-primary ${isDirty ? "btn-dirty" : ""}`}
+                style={{ padding: "0.5rem 1.5rem", fontSize: "0.875rem", color: "white" }}
+                onClick={handleSave}
+                disabled={loading || autoSaveStatus === "saving"}
+              >
+                {autoSaveStatus === "saving" || loading ? (
+                  <>
+                    <Loader2 size={16} className="spin" />
+                    <span style={{ marginLeft: 6 }}>A guardar...</span>
+                  </>
+                ) : autoSaveStatus === "saved" || saveMsg ? (
+                  <>
+                    <Check size={16} />
+                    <span style={{ marginLeft: 6 }}>Guardado!</span>
+                  </>
+                ) : isDirty ? (
+                  <>
+                    <Save size={16} />
+                    <span style={{ marginLeft: 6 }}>Guardar *</span>
+                  </>
+                ) : (
+                  <>
+                    <Check size={16} />
+                    <span style={{ marginLeft: 6 }}>Guardado</span>
+                  </>
+                )}
               </button>
             </div>
           </div>
         </header>
 
         <main className="dash-main" style={{ maxWidth: "1280px" }}>
-          {isReadOnly && (
-            <div style={{
-              background: "rgba(239, 68, 68, 0.1)",
-              border: "1px solid rgba(239, 68, 68, 0.2)",
-              borderRadius: "1rem",
-              padding: "1rem 1.25rem",
-              marginBottom: "1.5rem",
-              display: "flex",
-              alignItems: "center",
-              gap: "0.75rem",
-              color: "rgb(239, 68, 68)"
-            }}>
-              <AlertTriangle size={20} style={{ flexShrink: 0 }} />
-              <span style={{ fontSize: "0.9rem", fontWeight: 500 }}>
-                Edição Bloqueada: Faltam menos de 60 dias para o evento. Não é possível alterar as configurações do convite.
-              </span>
-            </div>
-          )}
 
           {/* Tabs Navigation as links for history support */}
           <div className="settings-tabs-wrapper" style={{ display: "flex", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>

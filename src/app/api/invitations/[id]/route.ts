@@ -83,32 +83,34 @@ export async function PUT(
     const dbData = toDbInvitation(data);
 
     if (data.galleryImages && Array.isArray(data.galleryImages)) {
-      if (data.galleryImages.length > 4) {
-        return NextResponse.json({ 
-          error: "O número máximo de fotos na galeria é 4." 
+      // Tier-based gallery limit: tier1=4, tier2=8, tier3=unlimited (hard ceiling 20)
+      const galleryLimit =
+        invitation.tier === "tier1" ? 4 :
+        invitation.tier === "tier2" ? 8 : 20;
+      if (data.galleryImages.length > galleryLimit) {
+        return NextResponse.json({
+          error: `O seu plano permite no máximo ${galleryLimit} fotos na galeria.`
         }, { status: 400 });
       }
     }
-    
+    // Prevent changing eventDate once the invitation is paid (server-side immutability)
+    if (dbData.eventDate && invitation.isPaid && invitation.eventDate) {
+      const existingDate = new Date(invitation.eventDate).toISOString().split('T')[0];
+      const newDate = new Date(dbData.eventDate).toISOString().split('T')[0];
+      if (existingDate !== newDate) {
+        return NextResponse.json({
+          error: "A data do evento não pode ser alterada após a ativação do convite. Contacte o suporte se necessário."
+        }, { status: 400 });
+      }
+    }
+
     if (dbData.eventDate) {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      
-      const maxAdvanceDate = new Date(today);
-      maxAdvanceDate.setDate(maxAdvanceDate.getDate() + 60);
-      maxAdvanceDate.setHours(23, 59, 59, 999);
-      
       const eventDateObj = new Date(dbData.eventDate);
-      
       if (eventDateObj < today) {
-        return NextResponse.json({ 
-          error: "A data do evento não pode ser no passado." 
-        }, { status: 400 });
-      }
-      
-      if (eventDateObj > maxAdvanceDate) {
-        return NextResponse.json({ 
-          error: "A data do evento não pode ser superior a 60 dias de antecedência a partir de hoje." 
+        return NextResponse.json({
+          error: "A data do evento não pode ser no passado."
         }, { status: 400 });
       }
     }

@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { Heart, User, Image as Img, ChevronLeft, ChevronRight, Send, Loader2, Plus, Check, Palette, Calendar, Music, Trash2, Eye, Upload } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Heart, User, Image as Img, ChevronLeft, ChevronRight, Send, Loader2, Plus, Check, Palette, Calendar, Music, Trash2, Eye, Upload, MapPin } from "lucide-react";
 import { createInvitation } from "@/lib/invitations";
 import { TEMPLATES } from "@/lib/templates";
 import Link from "next/link";
@@ -22,8 +22,15 @@ import { useToast } from "@/components/ui/Toast";
 
 export default function OnboardingPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { error } = useToast();
-  const [step, setStep] = useState<Step>("Template");
+  // If query params arrive from QuickCreateModal, start on the Names step
+  const prefillBride = searchParams.get("bride") || "";
+  const prefillGroom = searchParams.get("groom") || "";
+  const prefillDate  = searchParams.get("date")  || "";
+  const initialStep: Step = (prefillBride || prefillGroom) ? "Nomes" : "Template";
+
+  const [step, setStep] = useState<Step>(initialStep);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState<"music" | "batch" | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
@@ -55,15 +62,15 @@ export default function OnboardingPage() {
   }, []);
   
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
-  const [form, setForm] = useState({ 
-    brideName: "", 
-    groomName: "", 
+  const [form, setForm] = useState({
+    brideName: prefillBride,
+    groomName: prefillGroom,
     brideFather: "",
     brideMother: "",
     groomFather: "",
     groomMother: "",
-    eventDate: "", 
-    location: "", 
+    eventDate: prefillDate,
+    location: "",
     musicUrl: ""
   });
   const idx = STEPS.indexOf(step);
@@ -234,16 +241,9 @@ export default function OnboardingPage() {
     if (!dateStr) return "A data é obrigatória.";
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const maxAdvance = new Date(today);
-    maxAdvance.setDate(maxAdvance.getDate() + 60);
-    maxAdvance.setHours(23, 59, 59, 999);
-    
     const eventDate = new Date(dateStr);
     if (eventDate < today) {
       return "A data do evento não pode ser no passado.";
-    }
-    if (eventDate > maxAdvance) {
-      return "A data do evento não pode ser superior a 60 dias de antecedência a partir de hoje.";
     }
     return null;
   };
@@ -260,10 +260,12 @@ export default function OnboardingPage() {
                         photos.filter(p => p.role === "groom").length > 0 &&
                         photos.filter(p => p.role === "splash").length > 0;
 
-  const canNext = step === "Template" ? true 
-    : step === "Nomes" ? (!!(form.brideName && form.groomName) && !brideNameError && !groomNameError && !brideMotherError && !brideFatherError && !groomMotherError && !groomFatherError) 
-    : step === "Detalhes" ? (!!form.eventDate && !dateError) 
-    : rolesAssigned;
+  const canNext = step === "Template" ? true
+    : step === "Nomes" ? (!!(form.brideName && form.groomName) && !brideNameError && !groomNameError && !brideMotherError && !brideFatherError && !groomMotherError && !groomFatherError)
+    : step === "Detalhes" ? (!!form.eventDate && !dateError)
+    : true; // Fotos step is always skippable
+
+  const [showParents, setShowParents] = React.useState(false);
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "2rem" }}>
@@ -348,36 +350,50 @@ export default function OnboardingPage() {
                 <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: Maria" className="input" value={form.brideName} onChange={e => setForm(p => ({ ...p, brideName: e.target.value }))} /></div>
                 {brideNameError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideNameError}</div>}
               </div>
-              <div className="responsive-two-col">
-                <div className="field">
-                  <label className="label">Mãe da Noiva (Opcional)</label>
-                  <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: Maria Silva" className="input" value={form.brideMother} onChange={e => setForm(p => ({ ...p, brideMother: e.target.value }))} /></div>
-                  {brideMotherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideMotherError}</div>}
-                </div>
-                <div className="field">
-                  <label className="label">Pai da Noiva (Opcional)</label>
-                  <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: José Silva" className="input" value={form.brideFather} onChange={e => setForm(p => ({ ...p, brideFather: e.target.value }))} /></div>
-                  {brideFatherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideFatherError}</div>}
-                </div>
-              </div>
-              
               <div className="field">
                 <label className="label">Nome do Noivo</label>
                 <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: João" className="input" value={form.groomName} onChange={e => setForm(p => ({ ...p, groomName: e.target.value }))} /></div>
                 {groomNameError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomNameError}</div>}
               </div>
-              <div className="responsive-two-col">
-                <div className="field">
-                  <label className="label">Mãe do Noivo (Opcional)</label>
-                  <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: Ana Santos" className="input" value={form.groomMother} onChange={e => setForm(p => ({ ...p, groomMother: e.target.value }))} /></div>
-                  {groomMotherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomMotherError}</div>}
+
+              {/* Collapsible parent names */}
+              <button
+                type="button"
+                onClick={() => setShowParents(p => !p)}
+                style={{ display: "flex", alignItems: "center", gap: "0.5rem", background: "none", border: "none", color: "hsl(var(--p))", fontWeight: 700, fontSize: "0.85rem", cursor: "pointer", padding: "0.25rem 0", width: "fit-content" }}
+              >
+                <span style={{ fontSize: "1.1rem", transition: "transform 0.2s", display: "inline-block", transform: showParents ? "rotate(90deg)" : "none" }}>›</span>
+                {showParents ? "Ocultar nomes da família" : "Adicionar família (opcional)"}
+              </button>
+
+              {showParents && (
+                <div style={{ display: "flex", flexDirection: "column", gap: "1rem", paddingLeft: "0.75rem", borderLeft: "2px solid hsl(var(--p)/0.2)" }}>
+                  <div className="responsive-two-col">
+                    <div className="field">
+                      <label className="label">Mãe da Noiva</label>
+                      <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: Maria Silva" className="input" value={form.brideMother} onChange={e => setForm(p => ({ ...p, brideMother: e.target.value }))} /></div>
+                      {brideMotherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideMotherError}</div>}
+                    </div>
+                    <div className="field">
+                      <label className="label">Pai da Noiva</label>
+                      <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: José Silva" className="input" value={form.brideFather} onChange={e => setForm(p => ({ ...p, brideFather: e.target.value }))} /></div>
+                      {brideFatherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideFatherError}</div>}
+                    </div>
+                  </div>
+                  <div className="responsive-two-col">
+                    <div className="field">
+                      <label className="label">Mãe do Noivo</label>
+                      <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: Ana Santos" className="input" value={form.groomMother} onChange={e => setForm(p => ({ ...p, groomMother: e.target.value }))} /></div>
+                      {groomMotherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomMotherError}</div>}
+                    </div>
+                    <div className="field">
+                      <label className="label">Pai do Noivo</label>
+                      <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: António Santos" className="input" value={form.groomFather} onChange={e => setForm(p => ({ ...p, groomFather: e.target.value }))} /></div>
+                      {groomFatherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomFatherError}</div>}
+                    </div>
+                  </div>
                 </div>
-                <div className="field">
-                  <label className="label">Pai do Noivo (Opcional)</label>
-                  <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: António Santos" className="input" value={form.groomFather} onChange={e => setForm(p => ({ ...p, groomFather: e.target.value }))} /></div>
-                  {groomFatherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomFatherError}</div>}
-                </div>
-              </div>
+              )}
             </div>
           </>
         )}
@@ -387,13 +403,17 @@ export default function OnboardingPage() {
           <>
             <div style={{ marginBottom: "2rem" }}>
               <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", fontWeight: 700, marginBottom: "0.5rem" }}>Quando será o grande dia? 📅</h2>
-              <p style={{ color: "hsl(var(--fg2))" }}>Partilhe a data do vosso casamento.</p>
+              <p style={{ color: "hsl(var(--fg2))" }}>Partilhe a data e local do vosso casamento.</p>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
               <div className="field">
                 <label className="label">Data do Casamento</label>
                 <div className="input-wrap"><Calendar className="input-icon" size={17} /><input type="date" className="input" value={form.eventDate} onChange={e => setForm(p => ({ ...p, eventDate: e.target.value }))} /></div>
                 {dateError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {dateError}</div>}
+              </div>
+              <div className="field">
+                <label className="label">Local do Casamento</label>
+                <div className="input-wrap"><MapPin className="input-icon" size={17} /><input type="text" placeholder="Ex: Salão de Festas, Maputo" className="input" value={form.location} onChange={e => setForm(p => ({ ...p, location: e.target.value }))} /></div>
               </div>
               <div className="field">
                 <label className="label">Música de Fundo (Upload MP3)</label>
@@ -661,13 +681,27 @@ export default function OnboardingPage() {
             <button className="btn btn-ghost" onClick={() => setStep(STEPS[idx - 1])} disabled={loading}><ChevronLeft size={18} /> Voltar</button>
           ) : <div />}
 
-          {idx < STEPS.length - 1 ? (
-            <button className="btn btn-primary" style={{ color: "white" }} disabled={!canNext} onClick={() => setStep(STEPS[idx + 1])}>Próximo <ChevronRight size={18} /></button>
-          ) : (
-            <button className="btn btn-primary" style={{ color: "white" }} disabled={!canNext || loading} onClick={handleComplete}>
-              {loading ? <><Loader2 className="anim-spin" size={18} /> Criando...</> : <><Send size={18} /> Criar Convite</>}
-            </button>
-          )}
+          <div style={{ display: "flex", gap: "0.75rem" }}>
+            {/* Skip photos button — only on last step */}
+            {step === "Fotos" && (
+              <button
+                type="button"
+                className="btn btn-ghost"
+                disabled={loading}
+                onClick={handleComplete}
+              >
+                {loading ? <><Loader2 className="anim-spin" size={18} /> Criando...</> : "Adicionar depois"}
+              </button>
+            )}
+
+            {idx < STEPS.length - 1 ? (
+              <button className="btn btn-primary" style={{ color: "white" }} disabled={!canNext} onClick={() => setStep(STEPS[idx + 1])}>Próximo <ChevronRight size={18} /></button>
+            ) : (
+              <button className="btn btn-primary" style={{ color: "white" }} disabled={!canNext || loading} onClick={handleComplete}>
+                {loading ? <><Loader2 className="anim-spin" size={18} /> Criando...</> : <><Send size={18} /> Criar Convite</>}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

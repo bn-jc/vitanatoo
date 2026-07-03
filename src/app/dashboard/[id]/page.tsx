@@ -57,13 +57,7 @@ export default function InvitationDetail() {
 
   const [inv, setInv] = useState<Invitation | null>(null);
 
-  const isReadOnly = (() => {
-    if (!inv?.eventDate) return false;
-    const eventDate = new Date(inv.eventDate);
-    if (isNaN(eventDate.getTime())) return false;
-    const daysUntilEvent = (eventDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24);
-    return daysUntilEvent < 60;
-  })();
+
   const [guests, setGuests] = useState<Guest[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
@@ -73,6 +67,26 @@ export default function InvitationDetail() {
   const [showCreatedModal, setShowCreatedModal] = useState(false);
   const [copiedText, setCopiedText] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+
+  const handleShare = async () => {
+    const inviteUrl = `${window.location.origin}/invite/${inv?.id}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `Convite de Casamento — ${inv?.brideName} & ${inv?.groomName}`,
+          text: `Estão convidados para o nosso casamento! Confirme a presença aqui:`,
+          url: inviteUrl,
+        });
+        return;
+      } catch (e) {
+        // User dismissed share sheet — fall through to clipboard
+      }
+    }
+    // Clipboard fallback
+    navigator.clipboard.writeText(inviteUrl);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2000);
+  };
   const [confirmModal, setConfirmModal] = useState<{
     show: boolean;
     title: string;
@@ -160,10 +174,6 @@ export default function InvitationDetail() {
 
   const togglePublish = async () => {
     if (!inv) return;
-    if (isReadOnly) {
-      error("Não é permitido alterar a publicação do convite quando faltam menos de 60 dias para o evento.");
-      return;
-    }
     const isPublished = inv.status === "PUBLISHED";
     if (!isPublished && !inv.isPaid) {
       setConfirmModal({
@@ -248,120 +258,6 @@ export default function InvitationDetail() {
 
   return (
     <>
-      <style dangerouslySetInnerHTML={{ __html: `
-        @media (max-width: 768px) {
-          .guests-stats-grid {
-            grid-template-columns: 1fr 1fr !important;
-            gap: 0.75rem !important;
-          }
-          .guests-stats-grid > a {
-            padding: 0.85rem !important;
-          }
-          .show-mobile-inline-block {
-            display: inline-block !important;
-          }
-          .banner-actions-row {
-            padding: 1rem !important;
-            flex-direction: column !important;
-            align-items: stretch !important;
-          }
-          .banner-action-buttons {
-            display: grid !important;
-            grid-template-columns: 1fr 1fr !important;
-            gap: 0.75rem !important;
-            width: 100% !important;
-          }
-          .banner-action-buttons .btn {
-            width: 100% !important;
-            justify-content: center !important;
-            padding: 0.65rem 0.5rem !important;
-            font-size: 0.82rem !important;
-          }
-          .banner-template-badge {
-            width: 100% !important;
-            justify-content: center !important;
-            text-align: center !important;
-          }
-          .couple-grid {
-            grid-template-columns: 1fr !important;
-            gap: 0.75rem !important;
-          }
-          .couple-card {
-            padding: 1rem 1.25rem !important;
-            gap: 1rem !important;
-          }
-          .editor-glass-container {
-            padding: 1.5rem !important;
-            border-radius: 1.75rem !important;
-          }
-          .editor-glass-content {
-            min-width: 100% !important;
-          }
-          .banner-hero-title {
-            left: 1rem !important;
-            bottom: 1rem !important;
-            right: 1rem !important;
-          }
-          .banner-hero-title h2 {
-            font-size: 1.3rem !important;
-          }
-        }
-        @keyframes beat {
-          0%, 100% { transform: scale(1); }
-          50% { transform: scale(1.1); }
-        }
-        .beat-animation {
-          animation: beat 1.2s infinite ease-in-out;
-        }
-        @keyframes pulse {
-          0%, 100% { opacity: 1; transform: scale(1); }
-          50% { opacity: 0.5; transform: scale(1.08); }
-        }
-        /* ── Planning Progress Enhancements ── */
-        .progress-card {
-          background: hsl(var(--card2)/0.3);
-          border: 1px solid hsl(var(--border)/0.5);
-          border-radius: 1.5rem;
-          padding: 1.5rem;
-          display: flex;
-          flex-direction: column;
-          gap: 1.25rem;
-          justify-content: space-between;
-          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-          position: relative;
-          overflow: hidden;
-        }
-        .progress-card:hover {
-          transform: translateY(-4px) scale(1.01);
-          border-color: var(--theme-hover-border);
-          box-shadow: 0 20px 40px -15px var(--theme-hover-shadow);
-          background: hsl(var(--card2)/0.55);
-        }
-        @keyframes glow-pulse {
-          0%, 100% { filter: drop-shadow(0 0 2px var(--pulse-color)); }
-          50% { filter: drop-shadow(0 0 8px var(--pulse-color)); }
-        }
-        .glow-active {
-          animation: glow-pulse 3s infinite ease-in-out;
-        }
-        .milestone-item {
-          display: flex;
-          align-items: center;
-          gap: 0.35rem;
-          font-size: 0.72rem;
-          padding: 0.3rem 0.6rem;
-          border-radius: 0.75rem;
-          background: hsl(var(--card));
-          border: 1px solid hsl(var(--border));
-          transition: all 0.2s ease;
-        }
-        .milestone-item.reached {
-          background: var(--ms-bg);
-          border-color: var(--ms-border);
-          color: var(--ms-text);
-          box-shadow: 0 4px 12px var(--ms-shadow);
-        }
-      `}} />
       <div className="mesh-bg" />
 
       {/* Header */}
@@ -387,7 +283,7 @@ export default function InvitationDetail() {
             </button>
             <button
               className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem", color: "white", background: inv.status === "PUBLISHED" ? "hsl(145 60% 40%)" : undefined }}
-              onClick={togglePublish} disabled={isReadOnly}>
+              onClick={togglePublish}>
               {inv.status === "PUBLISHED" ? "✓ Publicado" : "Publicar"}
             </button>
           </div>
@@ -395,24 +291,6 @@ export default function InvitationDetail() {
       </header>
 
       <main className="dash-main">
-        {isReadOnly && (
-          <div style={{
-            background: "rgba(239, 68, 68, 0.1)",
-            border: "1px solid rgba(239, 68, 68, 0.2)",
-            borderRadius: "1rem",
-            padding: "1rem 1.25rem",
-            marginBottom: "1.5rem",
-            display: "flex",
-            alignItems: "center",
-            gap: "0.75rem",
-            color: "rgb(239, 68, 68)"
-          }}>
-            <AlertTriangle size={20} style={{ flexShrink: 0 }} />
-            <span style={{ fontSize: "0.9rem", fontWeight: 500 }}>
-              Edição Bloqueada: Faltam menos de 60 dias para o evento. Não é possível alterar as configurações ou publicação do convite.
-            </span>
-          </div>
-        )}
 
         {/* Payment Status Banner */}
         <PaymentStatusBanner inv={inv} id={id as string} />
@@ -461,6 +339,14 @@ export default function InvitationDetail() {
               <Link href={`/invite/${inv.id}`} target="_blank" className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}>
                 <ExternalLink size={15} /> Ver Convite
               </Link>
+              <button
+                className="btn btn-ghost"
+                style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}
+                onClick={handleShare}
+                title="Partilhar convite"
+              >
+                <Share2 size={15} /> {copiedLink ? "Copiado!" : "Partilhar"}
+              </button>
               <Link href={`/dashboard/${id}/guests`} className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}>
                 <Users size={15} /> Convidados &amp; Mesas
               </Link>
@@ -572,7 +458,7 @@ export default function InvitationDetail() {
                 </div>
               </div>
 
-              {/* Grid */}
+              {/* Grid — single card is max-width capped */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 290px), 1fr))", gap: "1.5rem", width: "100%" }}>
                 {/* 1. RSVP Card */}
                 <div 
@@ -1078,6 +964,30 @@ export default function InvitationDetail() {
           </div>
         )}
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      <nav className="bottom-nav">
+        <Link href={`/dashboard/${id}/guests`} className="bottom-nav-item">
+          <Users size={20} />
+          <span>Convidados</span>
+        </Link>
+        <Link href={`/dashboard/${id}/messages`} className="bottom-nav-item">
+          <BookOpen size={20} />
+          <span>Mural</span>
+        </Link>
+        <Link href={`/dashboard/${id}/settings`} className="bottom-nav-item">
+          <Settings size={20} />
+          <span>Editar</span>
+        </Link>
+        <button
+          className="bottom-nav-item"
+          onClick={() => window.open(`/invite/${inv.id}`, "_blank")}
+          aria-label="Ver convite"
+        >
+          <ExternalLink size={20} />
+          <span>Ver</span>
+        </button>
+      </nav>
     </>
   );
 }

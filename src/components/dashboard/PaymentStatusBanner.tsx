@@ -76,7 +76,7 @@ export default function PaymentStatusBanner({ inv, id }: PaymentStatusBannerProp
 
     if (timeLeft !== null && timeLeft > 0) {
       return {
-        label: "Período de Experiência (Trial)",
+        label: "A explorar gratuitamente",
         color: "hsl(210 100% 55%)",
         bgColor: "hsl(210 100% 55%/0.08)",
         borderColor: "hsl(210 100% 55%/0.2)",
@@ -99,11 +99,11 @@ export default function PaymentStatusBanner({ inv, id }: PaymentStatusBannerProp
     }
 
     return {
-      label: "Demonstração (Não Pago)",
+      label: "Convite por Ativar",
       color: "hsl(280 80% 55%)",
       bgColor: "hsl(280 80% 50%/0.08)",
       borderColor: "hsl(280 80% 50%/0.2)",
-      tierLabel: "Gratuito",
+      tierLabel: "Demonstração",
       actionText: "Ativar Convite",
       actionUrl: `/dashboard/${id}/upgrade`,
     };
@@ -120,26 +120,27 @@ export default function PaymentStatusBanner({ inv, id }: PaymentStatusBannerProp
         background: status.bgColor, 
         border: `1px solid ${status.borderColor}`, 
         borderRadius: "1.25rem", 
-        padding: "1rem 1.5rem", 
-        marginBottom: "2rem",
+        padding: "0.875rem 1.25rem", 
+        marginBottom: "1.5rem",
         flexWrap: "wrap",
-        gap: "1rem"
+        gap: "0.75rem"
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flex: 1, minWidth: 0 }}>
         <div 
           style={{ 
             width: "10px", 
-            height: "10px", 
+            height: "10px",
+            minWidth: "10px",
             borderRadius: "50%", 
             background: status.color,
             animation: !inv.isPaid && inv.payment?.status !== "PENDING" ? "pulse 2s infinite ease-in-out" : "none" 
           }} 
         />
-        <span style={{ fontSize: "0.9rem", fontWeight: 500, color: "hsl(var(--fg2))" }}>
-          Estado do Convite: <strong style={{ color: "hsl(var(--fg))" }}>{status.label}</strong>
+        <span style={{ fontSize: "0.875rem", fontWeight: 500, color: "hsl(var(--fg2))", lineHeight: 1.4 }}>
+          <strong style={{ color: "hsl(var(--fg))" }}>{status.label}</strong>
           {status.tierLabel && (
-            <span> · Plano: <strong style={{ color: status.color }}>{status.tierLabel}</strong></span>
+            <span> · <strong style={{ color: status.color }}>{status.tierLabel}</strong></span>
           )}
         </span>
       </div>
@@ -148,13 +149,14 @@ export default function PaymentStatusBanner({ inv, id }: PaymentStatusBannerProp
           href={status.actionUrl} 
           className="btn btn-primary" 
           style={{ 
-            padding: "0.4rem 1.25rem", 
+            padding: "0.45rem 1.1rem", 
             fontSize: "0.82rem", 
             fontWeight: 700,
-            color: "white"
+            color: "white",
+            flexShrink: 0,
           }}
         >
-          {status.actionText} <ChevronRight size={14} style={{ verticalAlign: "middle" }} />
+          {status.actionText} <ChevronRight size={14} />
         </Link>
       )}
     </div>

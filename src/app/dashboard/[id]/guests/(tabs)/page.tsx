@@ -595,6 +595,12 @@ export default function GuestListPage() {
                 </button>
                 <input type="file" accept=".csv, .xls, .xlsx" onChange={handleBulkUpload} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} title="Carregar ficheiro CSV ou Excel" />
               </div>
+              <button type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }} onClick={() => {
+                setGuestForm({ name: "", phone: "", count: 4, tableId: "", message: "" });
+                setShowGuestForm(true);
+              }}>
+                <Users size={16} /> Adicionar Grupo/Família
+              </button>
               <button type="button" className="btn btn-primary" style={{ color: "white" }} onClick={handleOpenCreate}>
                 <UserPlus size={18} /> Adicionar Convidado
               </button>
@@ -708,6 +714,9 @@ export default function GuestListPage() {
                         <td style={{ padding: "1.25rem 1.5rem", fontWeight: 600 }} data-label="Nome">
                           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                             <span>{g.name}</span>
+                            {g.count > 1 && (
+                              <span style={{ background: "hsl(var(--p)/0.1)", color: "hsl(var(--p))", fontSize: "0.7rem", padding: "0.15rem 0.5rem", borderRadius: "999px", fontWeight: 700 }} title={`Grupo de ${g.count} pessoas`}>👥 ×{g.count}</span>
+                            )}
                             {!inv.isPaid && g.id === testGuestId && (
                               <span style={{ background: "hsl(145 60% 50% / 0.15)", color: "hsl(145 60% 45%)", fontSize: "0.68rem", padding: "0.15rem 0.5rem", borderRadius: "999px", fontWeight: 700 }} title="Este convite pessoal está ativo para testar as funcionalidades do convite.">Teste de Fluxo</span>
                             )}
@@ -941,6 +950,9 @@ export default function GuestListPage() {
                         <div style={{ display: "flex", flexDirection: "column" }}>
                           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
                             <span style={{ fontWeight: 700, fontSize: "1rem", color: "hsl(var(--fg))" }}>{g.name}</span>
+                            {g.count > 1 && (
+                              <span style={{ background: "hsl(var(--p)/0.1)", color: "hsl(var(--p))", fontSize: "0.7rem", padding: "0.15rem 0.4rem", borderRadius: "999px", fontWeight: 700 }}>👥 ×{g.count}</span>
+                            )}
                             {!inv.isPaid && g.id === testGuestId && (
                               <span style={{ background: "hsl(145 60% 50% / 0.15)", color: "hsl(145 60% 45%)", fontSize: "0.68rem", padding: "0.15rem 0.5rem", borderRadius: "999px", fontWeight: 700 }}>Teste de Fluxo</span>
                             )}
@@ -1207,7 +1219,7 @@ export default function GuestListPage() {
           }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
               <h2 style={{ fontSize: "1.4rem", fontWeight: 700, fontFamily: "var(--serif)" }}>
-                Novo Convidado
+                {guestForm.count > 1 ? "Novo Grupo/Família 👥" : "Novo Convidado 👤"}
               </h2>
               <button 
                 type="button" 

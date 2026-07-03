@@ -382,34 +382,6 @@ export default function UpgradePage() {
 
                 return (
                   <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem", marginBottom: "1.5rem" }}>
-                    <style>{`
-                      .mobile-only { display: none !important; }
-                      @media (max-width: 768px) {
-                        .mobile-only { display: inline-flex !important; }
-                      }
-                      .copy-btn {
-                        background: transparent;
-                        border: none;
-                        cursor: pointer;
-                        color: hsl(var(--fg2));
-                        display: inline-flex;
-                        align-items: center;
-                        justify-content: center;
-                        padding: 0.25rem;
-                        border-radius: 4px;
-                        transition: all 0.2s;
-                        vertical-align: middle;
-                        margin-left: 0.25rem;
-                      }
-                      .copy-btn:hover {
-                        color: hsl(var(--p));
-                        background: hsl(var(--border)/0.3);
-                      }
-                      .copy-btn.copied {
-                        color: hsl(145 60% 50%) !important;
-                      }
-                    `}</style>
-
                     {/* Step 1 */}
                     <div style={{ display: "flex", gap: "1rem", alignItems: "flex-start" }}>
                       <div style={{ width: 32, height: 32, borderRadius: "50%", background: "hsl(var(--p))", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: "0.85rem", flexShrink: 0 }}>1</div>

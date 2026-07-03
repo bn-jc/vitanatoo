@@ -30,11 +30,15 @@ export default function DashboardHome() {
   const [supportConfig, setSupportConfig] = useState({ support_email: "suporte@vitana.co.mz", support_msisdn: "" });
 
   const handleFilterChange = (newFilter: "ALL" | "PUBLISHED" | "DRAFT") => {
+    if (newFilter === statusFilter) {
+      setFilterLoading(true);
+      setStatusFilter("ALL");
+      setTimeout(() => setFilterLoading(false), 200);
+      return;
+    }
     setFilterLoading(true);
     setStatusFilter(newFilter);
-    setTimeout(() => {
-      setFilterLoading(false);
-    }, 300);
+    setTimeout(() => setFilterLoading(false), 200);
   };
 
   useEffect(() => {
@@ -57,7 +61,6 @@ export default function DashboardHome() {
       const invs = await getInvitations();
       setInvitations(invs);
       
-      // Load all guests for stats
       const guestsPromises = invs.map(i => getGuests(i.id));
       const guestsResults = await Promise.all(guestsPromises);
       setAllGuests(guestsResults.flat());
@@ -93,41 +96,6 @@ export default function DashboardHome() {
 
   return (
     <div style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
-      <style dangerouslySetInnerHTML={{ __html: `
-        @media (max-width: 768px) {
-          .dashboard-stats-grid {
-            grid-template-columns: 1fr 1fr !important;
-            gap: 0.75rem !important;
-          }
-          .dashboard-stats-grid > div {
-            padding: 0.85rem !important;
-          }
-          .dashboard-title-row {
-            flex-direction: column !important;
-            align-items: stretch !important;
-            gap: 1.25rem !important;
-          }
-          .dashboard-actions-row {
-            display: flex !important;
-            gap: 0.75rem !important;
-            width: 100% !important;
-          }
-          .dashboard-actions-row .btn {
-            flex: 1 !important;
-            justify-content: center !important;
-          }
-          .modal-container {
-            padding: 1.5rem !important;
-            border-radius: 1.5rem !important;
-          }
-          .invitation-card-body {
-            padding: 1rem !important;
-          }
-          .search-container {
-            max-width: 100% !important;
-          }
-        }
-      `}} />
       <div className="mesh-bg" />
 
       {/* Header */}
@@ -137,23 +105,26 @@ export default function DashboardHome() {
             <div className="brand-icon"><Heart fill="white" color="white" size={18} /></div>
             <span className="brand-name">Vitana.rsvp</span>
           </Link>
-          <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+          <div style={{ display: "flex", gap: "0.25rem", alignItems: "center" }}>
             <ThemeToggle />
-            <div style={{ width: 1, height: 20, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
-            <Link href="/templates" className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}>
-              <Palette size={15} /> <span className="hide-mobile">Templates</span>
+            <Link href="/templates" className="icon-btn" title="Templates" aria-label="Templates">
+              <Palette size={18} />
             </Link>
             {currentUser?.role === "ADMIN" && (
-              <Link href="/dashboard/admin" className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem", color: "hsl(var(--p))" }}>
-                <Shield size={15} /> <span className="hide-mobile">Admin</span>
+              <Link href="/dashboard/admin" className="icon-btn" title="Admin" aria-label="Admin" style={{ color: "hsl(var(--p))" }}>
+                <Shield size={18} />
               </Link>
             )}
-            <Link href="/dashboard/profile" className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}>
-              <User size={15} /> <span className="hide-mobile">Perfil</span>
+            <Link href="/dashboard/profile" className="icon-btn" title="Perfil" aria-label="Perfil">
+              <User size={18} />
             </Link>
-            <button className="btn btn-ghost" style={{ padding: "0.5rem 0.75rem", fontSize: "0.875rem", color: "hsl(var(--error))" }} onClick={logout}>
-              <LogOut size={15} />
+            <button className="icon-btn danger" onClick={logout} title="Sair" aria-label="Terminar sessão">
+              <LogOut size={18} />
             </button>
+            {/* Desktop CTA */}
+            <Link href="/onboarding" className="btn btn-primary hide-mobile" style={{ color: "white", marginLeft: "0.5rem", padding: "0.55rem 1.25rem", fontSize: "0.875rem" }}>
+              <Plus size={16} /> Novo Convite
+            </Link>
           </div>
         </div>
       </header>
@@ -169,51 +140,60 @@ export default function DashboardHome() {
         ) : (
           <>
             {/* Page title row */}
-            <div className="dashboard-title-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "2.5rem", gap: "1.25rem", flexWrap: "wrap" }}>
+            <div className="dashboard-title-row">
               <div>
-                <h1 style={{ fontFamily: "var(--serif)", fontSize: "2rem", fontWeight: 700, margin: 0, color: "hsl(var(--fg))" }}>
+                <h1 style={{ fontFamily: "var(--serif)", fontSize: "clamp(1.6rem, 4vw, 2rem)", fontWeight: 700, margin: 0, color: "hsl(var(--fg))" }}>
                   Os Seus Convites
                 </h1>
-                <p style={{ color: "hsl(var(--fg2))", fontSize: "0.95rem", margin: "0.25rem 0 0 0" }}>
+                <p style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem", margin: "0.25rem 0 0 0" }}>
                   Gerencie e acompanhe os seus convites de casamento.
                 </p>
               </div>
-              <div className="dashboard-actions-row" style={{ display: "flex", gap: "0.75rem" }}>
-                <Link href="/onboarding" className="btn btn-primary" style={{ color: "white", flexShrink: 0, display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
+              {/* Desktop-only CTA in title row (hidden on mobile — use FAB instead) */}
+              <div style={{ display: "flex", gap: "0.75rem", flexShrink: 0 }}>
+                <Link href="/onboarding" className="btn btn-primary hide-mobile" style={{ color: "white", display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
                   Novo Convite <ChevronRight size={18} />
                 </Link>
               </div>
             </div>
 
-            {/* Stats row */}
-            {invitations.length >= 3 && (
-              <div className="dashboard-stats-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px,1fr))", gap: "1rem", marginBottom: "2.5rem" }}>
+            {/* Stats row — visible from the 1st invitation */}
+            {invitations.length >= 1 && (
+              <div className="dashboard-stats-grid">
                 {[
-                  { label: "Total de Convites", value: invitations.length, color: "hsl(var(--fg))", filter: "ALL" },
-                  { label: "Publicados", value: invitations.filter(i => i.status === "PUBLISHED").length, color: "hsl(145 60% 50%)", filter: "PUBLISHED" },
-                  { label: "Rascunhos", value: invitations.filter(i => i.status === "DRAFT").length, color: "hsl(45 90% 55%)", filter: "DRAFT" },
-                  { label: "Total Convidados", value: allGuests.reduce((a, g) => a + g.count, 0), color: "hsl(var(--fg))", filter: null }
+                  { label: "Total", value: invitations.length, color: "hsl(var(--fg))", filter: "ALL" as const },
+                  { label: "Publicados", value: invitations.filter(i => i.status === "PUBLISHED").length, color: "hsl(145 60% 50%)", filter: "PUBLISHED" as const },
+                  { label: "Rascunhos", value: invitations.filter(i => i.status === "DRAFT").length, color: "hsl(45 90% 55%)", filter: "DRAFT" as const },
+                  { label: "Convidados", value: allGuests.reduce((a, g) => a + g.count, 0), color: "hsl(var(--p))", filter: null },
                 ].map((s, idx) => {
                   const isActive = statusFilter === s.filter;
                   return s.filter ? (
-                    <div 
+                    <div
                       key={idx}
                       onClick={() => handleFilterChange(s.filter as any)}
-                      style={{ 
-                        cursor: "pointer", 
-                        border: isActive ? `1.5px solid ${s.color}` : undefined,
-                        boxShadow: isActive ? `0 0 15px ${s.color}/0.15` : undefined
-                      }}
+                      role="button"
+                      aria-pressed={isActive}
+                      tabIndex={0}
+                      onKeyDown={e => e.key === "Enter" && handleFilterChange(s.filter as any)}
                       className="stat-card hover-scale"
+                      style={{
+                        cursor: "pointer",
+                        border: isActive ? `1.5px solid ${s.color}` : undefined,
+                        boxShadow: isActive ? `0 0 0 4px ${s.color}15` : undefined,
+                        position: "relative",
+                        transition: "all 0.2s",
+                      }}
                     >
                       <div className="stat-label">{s.label}</div>
                       <div className="stat-value" style={{ color: s.color }}>{s.value}</div>
+                      {isActive && (
+                        <div style={{ position: "absolute", top: "0.5rem", right: "0.5rem", fontSize: "0.6rem", fontWeight: 800, letterSpacing: "0.05em", color: s.color, textTransform: "uppercase", background: `${s.color}15`, padding: "0.1rem 0.35rem", borderRadius: "999px" }}>
+                          Ativo
+                        </div>
+                      )}
                     </div>
                   ) : (
-                    <div 
-                      key={idx}
-                      className="stat-card"
-                    >
+                    <div key={idx} className="stat-card">
                       <div className="stat-label">{s.label}</div>
                       <div className="stat-value" style={{ color: s.color }}>{s.value}</div>
                     </div>
@@ -222,43 +202,51 @@ export default function DashboardHome() {
               </div>
             )}
 
-            {/* Search and Active filters row */}
-            {invitations.length >= 3 && (
-              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "1rem", marginBottom: "2rem" }}>
-                <div className="search-container" style={{ position: "relative", maxWidth: 400, width: "100%" }}>
-                  <Search size={16} style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", color: "hsl(var(--fg2))" }} />
+            {/* Search bar */}
+            {invitations.length >= 1 && (
+              <div style={{ marginBottom: "1.5rem", display: "flex", gap: "0.75rem", alignItems: "center" }}>
+                <div style={{ position: "relative", flex: 1 }}>
+                  <Search size={16} style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", color: "hsl(var(--fg2))", pointerEvents: "none" }} />
                   <input
-                    type="text" placeholder="Pesquisar convites..."
-                    value={search} onChange={e => setSearch(e.target.value)}
-                    style={{ width: "100%", padding: "0.75rem 1rem 0.75rem 2.75rem", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "999px", color: "hsl(var(--fg))", fontFamily: "var(--font)", fontSize: "0.95rem", outline: "none" }}
+                    type="text"
+                    placeholder="Pesquisar convites..."
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "0.75rem 1rem 0.75rem 2.75rem",
+                      background: "hsl(var(--card))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: "999px",
+                      color: "hsl(var(--fg))",
+                      fontFamily: "var(--font)",
+                      fontSize: "0.95rem",
+                      outline: "none",
+                      minHeight: "44px",
+                    }}
                   />
                 </div>
-
                 {statusFilter !== "ALL" && (
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.85rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", padding: "0.4rem 0.8rem", borderRadius: "999px" }}>
-                    <span style={{ color: "hsl(var(--fg2))", fontWeight: 500 }}>Filtro ativo:</span>
-                    <span className={`badge ${statusFilter === "PUBLISHED" ? "badge-confirmed" : "badge-pending"}`} style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem", padding: "0.15rem 0.5rem", fontSize: "0.75rem", fontWeight: 600 }}>
-                      {statusFilter === "PUBLISHED" ? "Publicados" : "Rascunhos"}
-                    </span>
-                    <button 
-                      onClick={() => setStatusFilter("ALL")} 
-                      style={{ background: "none", border: "none", color: "hsl(var(--p))", cursor: "pointer", fontSize: "0.78rem", fontWeight: 700, padding: "0 0.25rem", borderLeft: "1px solid hsl(var(--border))", marginLeft: "0.25rem" }}
-                    >
-                      Limpar
-                    </button>
-                  </div>
+                  <button
+                    onClick={() => setStatusFilter("ALL")}
+                    className="btn btn-ghost"
+                    style={{ padding: "0.5rem 1rem", fontSize: "0.82rem", fontWeight: 700, flexShrink: 0, whiteSpace: "nowrap" }}
+                    title="Limpar filtro"
+                  >
+                    Limpar
+                  </button>
                 )}
               </div>
             )}
 
             {/* Invitation grid */}
             {filterLoading ? (
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "20vh", gap: "1rem", marginTop: "2rem" }}>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "20vh", gap: "1rem" }}>
                 <Loader2 className="spin" style={{ color: "hsl(var(--p))" }} size={32} />
-                <p style={{ color: "hsl(var(--fg2))", fontSize: "0.875rem", fontWeight: 500 }}>A filtrar convites...</p>
+                <p style={{ color: "hsl(var(--fg2))", fontSize: "0.875rem", fontWeight: 500 }}>A filtrar...</p>
               </div>
             ) : filtered.length > 0 ? (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))", gap: "1.5rem" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))", gap: "1rem" }}>
                 {filtered.map(inv => (
                   <InvitationCard
                     key={inv.id}
@@ -276,10 +264,17 @@ export default function DashboardHome() {
         )}
       </main>
 
+      {/* Mobile FAB — New Invitation */}
+      {!loading && (
+        <Link href="/onboarding" className="fab" aria-label="Criar novo convite">
+          <Plus size={24} color="white" />
+        </Link>
+      )}
+
       {/* Delete confirm dialog */}
       {confirmDelete && (
         <div style={{ position: "fixed", inset: 0, zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}>
-          <div className="modal-container" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 420, width: "100%", textAlign: "center" }}>
+          <div className="modal-container anim-up" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2rem", maxWidth: 400, width: "100%", textAlign: "center" }}>
             <div style={{ width: "4rem", height: "4rem", borderRadius: "50%", background: "hsl(0 80% 60%/0.15)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.5rem" }}>
               <Trash2 size={24} color="hsl(0 80% 60%)" />
             </div>
@@ -294,7 +289,8 @@ export default function DashboardHome() {
                 Cancelar
               </button>
               <button
-                style={{ flex: 1, padding: "0.9rem", borderRadius: "999px", border: "none", cursor: "pointer", fontFamily: "var(--font)", fontWeight: 700, background: "hsl(0 80% 55%)", color: "white", transition: "opacity 0.2s" }}
+                className="btn"
+                style={{ flex: 1, background: "hsl(0 80% 55%)", color: "white", border: "none" }}
                 onClick={() => handleDelete(confirmDelete)}>
                 Eliminar
               </button>

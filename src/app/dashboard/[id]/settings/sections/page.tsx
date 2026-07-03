@@ -1,6 +1,6 @@
 "use client";
-import React from "react";
-import { Clock, Image as ImgIcon, Layout, History, BookOpen, Trash2, Plus, Loader2, Camera } from "lucide-react";
+import React, { useState } from "react";
+import { Clock, Image as ImgIcon, Layout, History, BookOpen, Trash2, Plus, Loader2, Camera, ChevronDown, ChevronUp, MapPin } from "lucide-react";
 import { useSettingsContext } from "../layout";
 import Toggle from "@/components/ui/Toggle";
 import SectionToggle from "@/components/dashboard/SectionToggle";
@@ -17,7 +17,13 @@ export default function SettingsSectionsPage() {
     setConfirmModal,
   } = useSettingsContext();
 
+  const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({});
+
   if (!inv) return null;
+
+  const toggleItemExpand = (id: string) => {
+    setExpandedItems(prev => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const removeProgramItem = (i: number) => {
     setConfirmModal({
@@ -41,7 +47,7 @@ export default function SettingsSectionsPage() {
 
   return (
     <div style={{ display: "grid", gap: "1.5rem" }}>
-      {/* Countdown */}
+      {/* Contagem Decrescente */}
       <SectionToggle
         icon={<Clock size={20} />}
         title="Contagem Decrescente"
@@ -50,7 +56,7 @@ export default function SettingsSectionsPage() {
         onToggle={v => updateInv({ showCountdown: v })}
       />
 
-      {/* Gallery Section Toggle */}
+      {/* Galeria de Fotos Toggle */}
       <SectionToggle
         icon={<ImgIcon size={20} />}
         title="Galeria de Fotos"
@@ -81,7 +87,7 @@ export default function SettingsSectionsPage() {
         </div>
       </SectionToggle>
 
-      {/* Seating Map */}
+      {/* Mapa de Mesas */}
       <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.5rem" }}>
           <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
@@ -94,8 +100,6 @@ export default function SettingsSectionsPage() {
           <Toggle
             enabled={!!inv.showSeating}
             onToggle={v => {
-              // Clearing the reveal date on disable prevents a stale future date
-              // from being silently restored if the feature is re-enabled later.
               updateInv({ showSeating: v, seatingRevealDate: v ? inv.seatingRevealDate : undefined });
             }}
           />
@@ -134,7 +138,7 @@ export default function SettingsSectionsPage() {
         )}
       </div>
 
-      {/* Story */}
+      {/* Nossa História */}
       <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.5rem" }}>
           <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
@@ -215,7 +219,7 @@ export default function SettingsSectionsPage() {
         )}
       </div>
 
-      {/* Guestbook */}
+      {/* Felicitações */}
       <SectionToggle
         icon={<BookOpen size={20} />}
         title="Felicitações"
@@ -232,7 +236,7 @@ export default function SettingsSectionsPage() {
         </div>
       </SectionToggle>
 
-      {/* Program */}
+      {/* Programa */}
       <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.5rem" }}>
           <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
@@ -266,28 +270,120 @@ export default function SettingsSectionsPage() {
                 ))}
               </div>
             </div>
-            <div style={{ display: "grid", gap: "1rem", marginBottom: "1.5rem" }}>
-              {inv.programItems?.map((item, i) => (
-                <div key={item.id} className="program-item-grid">
-                  <input type="text" className="input input-plain" placeholder="10:00" value={item.time || ""} onChange={e => {
-                    const newItems = [...inv.programItems]; newItems[i].time = e.target.value; updateInv({ programItems: newItems });
-                  }} />
-                  <input type="text" className="input input-plain" placeholder="Cerimónia" value={item.title || ""} onChange={e => {
-                    const newItems = [...inv.programItems]; newItems[i].title = e.target.value; updateInv({ programItems: newItems });
-                  }} />
-                  <input type="text" className="input input-plain" placeholder="Local" value={item.location || ""} onChange={e => {
-                    const newItems = [...inv.programItems]; newItems[i].location = e.target.value; updateInv({ programItems: newItems });
-                  }} />
-                  <input type="text" className="input input-plain" placeholder="Link do Mapa" value={item.map || ""} onChange={e => {
-                    const newItems = [...inv.programItems]; newItems[i].map = e.target.value; updateInv({ programItems: newItems });
-                  }} />
-                  <button type="button" className="program-item-delete-btn" onClick={() => removeProgramItem(i)} style={{ background: "none", border: "none", color: "hsl(0 80% 60%)", cursor: "pointer" }}><Trash2 size={16} /></button>
-                </div>
-              ))}
+
+            {/* Program Items as Elegant Expandable Cards */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "1rem", marginBottom: "1.5rem" }}>
+              {(inv.programItems || []).map((item, i) => {
+                const isExpanded = !!expandedItems[item.id];
+                return (
+                  <div
+                    key={item.id}
+                    style={{
+                      background: "hsl(var(--card2))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: "1rem",
+                      padding: "1rem",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "0.75rem",
+                      transition: "all 0.2s"
+                    }}
+                  >
+                    <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                      <input
+                        type="text"
+                        className="input input-plain"
+                        style={{ width: "90px", fontWeight: 700, textAlign: "center" }}
+                        placeholder="10:00"
+                        value={item.time || ""}
+                        onChange={e => {
+                          const newItems = [...inv.programItems];
+                          newItems[i].time = e.target.value;
+                          updateInv({ programItems: newItems });
+                        }}
+                      />
+                      <input
+                        type="text"
+                        className="input input-plain"
+                        style={{ flex: 1, fontWeight: 600 }}
+                        placeholder="Ex: Cerimónia Religiosa"
+                        value={item.title || ""}
+                        onChange={e => {
+                          const newItems = [...inv.programItems];
+                          newItems[i].title = e.target.value;
+                          updateInv({ programItems: newItems });
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => toggleItemExpand(item.id)}
+                        className="btn btn-ghost"
+                        style={{ padding: "0.4rem", borderRadius: "50%" }}
+                        title={isExpanded ? "Ocultar detalhes" : "Mostrar detalhes"}
+                      >
+                        {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        style={{ padding: "0.4rem", color: "hsl(var(--error))", borderRadius: "50%" }}
+                        onClick={() => removeProgramItem(i)}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+
+                    {isExpanded && (
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "1fr 1fr",
+                          gap: "0.75rem",
+                          borderTop: "1px solid hsl(var(--border))",
+                          paddingTop: "0.75rem",
+                          marginTop: "0.25rem"
+                        }}
+                      >
+                        <div className="field" style={{ margin: 0 }}>
+                          <label className="label" style={{ fontSize: "0.75rem" }}>Local</label>
+                          <input
+                            type="text"
+                            className="input input-plain"
+                            placeholder="Ex: Catedral de Maputo"
+                            value={item.location || ""}
+                            onChange={e => {
+                              const newItems = [...inv.programItems];
+                              newItems[i].location = e.target.value;
+                              updateInv({ programItems: newItems });
+                            }}
+                          />
+                        </div>
+                        <div className="field" style={{ margin: 0 }}>
+                          <label className="label" style={{ fontSize: "0.75rem" }}>Link de Localização (Google Maps)</label>
+                          <input
+                            type="text"
+                            className="input input-plain"
+                            placeholder="https://maps.google.com/..."
+                            value={item.map || ""}
+                            onChange={e => {
+                              const newItems = [...inv.programItems];
+                              newItems[i].map = e.target.value;
+                              updateInv({ programItems: newItems });
+                            }}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
+
             <button type="button" className="btn btn-ghost" style={{ width: "100%", border: "2px dashed hsl(var(--border))", borderRadius: "1rem", padding: "1rem" }} onClick={() => {
               const newItem = { id: Math.random().toString(36).slice(2), time: "", title: "", location: "", map: "" };
               updateInv({ programItems: [...(inv.programItems || []), newItem] });
+              // Automatically expand the newly added item
+              setExpandedItems(prev => ({ ...prev, [newItem.id]: true }));
             }}>
               <Plus size={16} /> Adicionar Item ao Programa
             </button>
