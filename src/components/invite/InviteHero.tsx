@@ -79,7 +79,7 @@ export default function InviteHero({
       }}
     >
       {/* Couple Photos */}
-      <div className="couple-row" style={{ gap: s.photoShape === "diamond" ? "3rem" : "1.5rem" }}>
+      <div className={`couple-row couple-row-${s.photoShape || "default"}`}>
         <div className="couple-photo-item">
           <div
             className={getPhotoStyleClass()}
