@@ -47,7 +47,8 @@ export default function InviteHero({
     if (shape === "diamond") {
       return { width: "140%", height: "140%", objectFit: "cover", transform: "rotate(-45deg) scale(1.2)" };
     }
-    if (shape === "original") {
+    const isDefaultNames = inv.brideName === "Noiva" && inv.groomName === "Noivo";
+    if (shape === "original" || isDefaultNames) {
       return { width: "100%", height: "100%", objectFit: "contain" };
     }
     return { width: "100%", height: "100%", objectFit: "cover" };
