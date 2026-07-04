@@ -16,7 +16,7 @@ RUN npx prisma generate
 ENV NEXT_TELEMETRY_DISABLED=1
 # Dummy database URL so next build doesn't fail on database checks
 ENV DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy"
-RUN npm run build
+RUN IS_BUILD=true npm run build
 
 # Stage 2: Production runner stage
 FROM node:22-slim AS runner

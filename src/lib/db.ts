@@ -35,7 +35,7 @@ export const prisma = prismaInstance;
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
 
 async function ensureAdminCreated() {
-  if (process.env.NEXT_PHASE === "phase-production-build" || dbUrl.includes("dummy")) {
+  if (process.env.IS_BUILD === "true" || process.env.NEXT_PHASE === "phase-production-build" || dbUrl.includes("dummy")) {
     // Skip database seeding during Next.js build time
     return;
   }
