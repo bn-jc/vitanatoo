@@ -28,6 +28,8 @@ const nextConfig: NextConfig = {
   experimental: {
     webpackBuildWorker: false,
     webpackMemoryOptimizations: true,
+    cpus: 1,
+    workerThreads: false,
   }
 };
 
