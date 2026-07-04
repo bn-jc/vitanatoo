@@ -1,16 +1,6 @@
 #!/bin/sh
 set -e
 
-if [ -f build_status.txt ] && grep -q "FAILED" build_status.txt; then
-  echo "=================================================="
-  echo "❌ CRITICAL: NEXT.JS COMPILATION FAILED DURING BUILD!"
-  echo "Dumping build.log contents below:"
-  echo "=================================================="
-  cat build.log
-  echo "=================================================="
-  exit 1
-fi
-
 echo "=== Preparing Database ==="
 echo "Waiting for database to become reachable and running prisma db push..."
 

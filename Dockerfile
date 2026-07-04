@@ -28,7 +28,7 @@ ENV IS_BUILD=true
 # Limit Node.js heap to 1024MB to force aggressive garbage collection during Next build
 ENV NODE_OPTIONS="--max-old-space-size=1024"
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-RUN npm run build > build.log 2>&1 && echo "SUCCESS" > build_status.txt || (echo "FAILED" > build_status.txt && mkdir -p .next/standalone .next/static)
+RUN npm run build
 
 # Stage 2: Production runner stage
 FROM node:22-slim AS runner
@@ -48,8 +48,6 @@ COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/scripts ./scripts
-COPY --from=builder /app/build.log ./build.log
-COPY --from=builder /app/build_status.txt ./build_status.txt
 
 # Generate a zero-dependency pure CommonJS Prisma config for runtime execution
 RUN echo 'module.exports = { schema: "prisma/schema.prisma", migrations: { path: "prisma/migrations" }, datasource: { url: process.env.DATABASE_URL } };' > prisma.config.js
