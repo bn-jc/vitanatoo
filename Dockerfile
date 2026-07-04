@@ -28,7 +28,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy"
 ENV IS_BUILD=true
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-RUN IS_BUILD=true npm run build 2>&1
+RUN IS_BUILD=true npm run build > /tmp/build.log 2>&1 || (echo "=== BUILD FAILED - FULL LOG ===" && cat /tmp/build.log && echo "=== END OF LOG ===" && exit 1)
 
 # Stage 2: Production runner stage
 FROM node:22-slim AS runner
