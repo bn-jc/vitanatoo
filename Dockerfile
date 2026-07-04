@@ -28,7 +28,7 @@ ENV IS_BUILD=true
 # Give Node.js enough heap for Next.js compilation (~1.5GB minimum needed)
 ENV NODE_OPTIONS="--max-old-space-size=2048"
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-RUN npm run build
+RUN npm run build > /tmp/build.log 2>&1 || (cat /tmp/build.log; exit 1)
 
 # Stage 2: Production runner stage
 FROM node:22-slim AS runner
