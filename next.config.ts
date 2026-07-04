@@ -1,3 +1,4 @@
+// trigger rebuild
 import type { NextConfig } from "next";
 import { networkInterfaces } from "os";
 
