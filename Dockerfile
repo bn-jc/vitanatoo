@@ -25,20 +25,10 @@ ARG R2_PUBLIC_URL
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy"
 ENV IS_BUILD=true
-ENV NODE_OPTIONS="--max-old-space-size=512"
+# Give Node.js enough heap for Next.js compilation (~1.5GB minimum needed)
+ENV NODE_OPTIONS="--max-old-space-size=2048"
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-
-# Step 1: Verify Node.js works and print environment info
-RUN node --version && node -e "console.error('Node OK'); process.exit(0)"
-
-# Step 2: Verify next CLI is loadable
-RUN node -e "require('./node_modules/next/dist/bin/next'); console.error('Next.js module OK');" 2>&1
-
-# Step 3: Verify next.config.ts can be evaluated (no syntax/runtime errors)
-RUN node -e "const {execSync}=require('child_process'); try{execSync('node --input-type=module <<< \"import(\\\"./node_modules/next/dist/server/config.js\\\")\"',{stdio:'pipe'})}catch(e){console.error(e.stderr?.toString()||e.message); process.exit(1)}" 2>&1 || echo "config check skipped"
-
-# Step 4: Run the actual Next.js build
-RUN IS_BUILD=true npm run build > /tmp/build.log 2>&1 || (echo "=== BUILD FAILED ===" >&2 && cat /tmp/build.log >&2 && exit 1)
+RUN npm run build
 
 # Stage 2: Production runner stage
 FROM node:22-slim AS runner
