@@ -42,13 +42,34 @@ export default function InviteHero({
     return base;
   };
 
+  // Detect if a given image URL is still one of the system placeholder images.
+  // This lets us correctly distinguish between users who kept the default names
+  // but uploaded their own photos, vs. users who still have the default placeholders.
+  const isPlaceholderImage = (url?: string | null) => {
+    if (!url) return true;
+    return (
+      url.includes("wXyVYouDE_KN_V_OCE3cW") ||
+      url.includes("Gs-_ljlz6uhIdGjf2pPeB") ||
+      url.includes("demo-bride") ||
+      url.includes("demo-groom") ||
+      url.includes("photo-1549417229-aa67d3263c09") ||
+      url.includes("photo-1550005814-239401968846")
+    );
+  };
+
+  const isDefaultNames = inv.brideName === "Noiva" && inv.groomName === "Noivo";
+  // isContainFit: only true when shape is "original" OR when names are still default
+  // AND the images are also the system placeholders. This prevents stacking/contain
+  // for users who uploaded real photos but haven't changed their placeholder names yet.
+  const hasPlaceholderImages = isPlaceholderImage(inv.brideImage) && isPlaceholderImage(inv.groomImage);
+  const isContainFit = s.photoShape === "original" || (isDefaultNames && hasPlaceholderImages);
+
   const getImgStyle = () => {
     const shape = inv.photoShape || s.photoShape;
     if (shape === "diamond") {
       return { width: "140%", height: "140%", objectFit: "cover", transform: "rotate(-45deg) scale(1.2)" };
     }
-    const isDefaultNames = inv.brideName === "Noiva" && inv.groomName === "Noivo";
-    if (shape === "original" || isDefaultNames) {
+    if (shape === "original" || (isDefaultNames && isPlaceholderImage(inv.brideImage) && isPlaceholderImage(inv.groomImage))) {
       return { width: "100%", height: "100%", objectFit: "contain" };
     }
     return { width: "100%", height: "100%", objectFit: "cover" };
@@ -59,9 +80,6 @@ export default function InviteHero({
     if (s.borderStyle === "ornate") return `4px double ${c.primary}60`;
     return "none";
   };
-
-  const isDefaultNames = inv.brideName === "Noiva" && inv.groomName === "Noivo";
-  const isContainFit = s.photoShape === "original" || isDefaultNames;
 
   return (
     <div
