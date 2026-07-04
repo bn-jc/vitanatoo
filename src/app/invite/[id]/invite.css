@@ -453,6 +453,16 @@ body::-webkit-scrollbar {
   .couple-row.couple-row-diamond {
     gap: 1.5rem !important;
   }
+  .couple-row.couple-row-stacked {
+    flex-direction: column !important;
+    gap: 1.25rem !important;
+  }
+  .couple-row-stacked .couple-photo-img {
+    width: 78vw !important;
+    max-width: 280px !important;
+    height: auto !important;
+    aspect-ratio: 120 / 165 !important;
+  }
   .couple-heart        { width: 32px; height: 32px; margin: 0; }
   .couple-heart svg    { width: 14px !important; height: 14px !important; }
   .couple-photo-name   { font-size: 0.9rem; margin-top: 0.5rem; }
@@ -511,6 +521,16 @@ body::-webkit-scrollbar {
   .splash-title     { font-size: 2.5rem !important; }
   .couple-row       { gap: 1rem !important; }
   .couple-row.couple-row-diamond { gap: 2rem !important; }
+  .couple-row.couple-row-stacked {
+    flex-direction: column !important;
+    gap: 1.25rem !important;
+  }
+  .couple-row-stacked .couple-photo-img {
+    width: 60vw !important;
+    max-width: 280px !important;
+    height: auto !important;
+    aspect-ratio: 120 / 165 !important;
+  }
   .couple-heart     { width: 44px; height: 44px; margin: 0; }
   .couple-heart svg { width: 18px !important; height: 18px !important; }
   .couple-photo-name { font-size: 1.1rem; margin-top: 0.75rem; }

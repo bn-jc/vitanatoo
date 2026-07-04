@@ -81,7 +81,7 @@ export default function InviteHero({
       }}
     >
       {/* Couple Photos */}
-      <div className={`couple-row couple-row-${s.photoShape || "default"}`}>
+      <div className={`couple-row couple-row-${s.photoShape || "default"} ${isContainFit ? "couple-row-stacked" : ""}`}>
         <div className="couple-photo-item">
           <div
             className={getPhotoStyleClass()}
