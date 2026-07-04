@@ -16,6 +16,9 @@ if (dbUrl.startsWith("postgresql://") || dbUrl.startsWith("postgres://")) {
   const { Pool } = require("pg");
   const { PrismaPg } = require("@prisma/adapter-pg");
   const pool = new Pool({ connectionString: dbUrl });
+  pool.on("error", (err: any) => {
+    console.error("PostgreSQL connection pool error:", err);
+  });
   const adapter = new PrismaPg(pool);
   prismaInstance = globalForPrisma.prisma || new PrismaClient({ adapter });
 } else {
@@ -32,6 +35,11 @@ export const prisma = prismaInstance;
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
 
 async function ensureAdminCreated() {
+  if (process.env.NEXT_PHASE === "phase-production-build" || dbUrl.includes("dummy")) {
+    // Skip database seeding during Next.js build time
+    return;
+  }
+
   const adminPhone = process.env.ADMIN_PHONE;
   if (!adminPhone) {
     // No admin phone configured — skip seeding (safe for CI / environments that don't need it)
