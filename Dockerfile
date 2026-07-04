@@ -25,10 +25,10 @@ ARG R2_PUBLIC_URL
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy"
 ENV IS_BUILD=true
-# Give Node.js enough heap for Next.js compilation (~1.5GB minimum needed)
-ENV NODE_OPTIONS="--max-old-space-size=2048"
+# Limit Node.js heap to 1024MB to force aggressive garbage collection during Next build
+ENV NODE_OPTIONS="--max-old-space-size=1024"
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-RUN npm run build > /tmp/build.log 2>&1 || (cat /tmp/build.log; exit 1)
+RUN npm run build
 
 # Stage 2: Production runner stage
 FROM node:22-slim AS runner

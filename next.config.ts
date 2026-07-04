@@ -24,6 +24,10 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: getLocalIPs(),
   typescript: {
     ignoreBuildErrors: true,
+  },
+  experimental: {
+    webpackBuildWorker: false,
+    webpackMemoryOptimizations: true,
   }
 };
 
