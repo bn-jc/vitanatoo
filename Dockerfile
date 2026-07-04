@@ -13,9 +13,20 @@ COPY . .
 RUN sed -i 's/provider = "sqlite"/provider = "postgresql"/g' prisma/schema.prisma
 RUN npx prisma generate
 
+# Accept Coolify-injected build args (must be declared to avoid Docker ARG errors)
+ARG DATABASE_URL
+ARG JWT_SECRET
+ARG R2_ACCESS_KEY_ID
+ARG R2_SECRET_ACCESS_KEY
+ARG R2_ENDPOINT
+ARG R2_BUCKET_NAME
+ARG R2_PUBLIC_URL
+
 ENV NEXT_TELEMETRY_DISABLED=1
-# Dummy database URL so next build doesn't fail on database checks
+# Force a safe dummy DATABASE_URL — overrides any --build-arg value so the
+# build process never tries to reach the real production database.
 ENV DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy"
+ENV IS_BUILD=true
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 RUN IS_BUILD=true npm run build 2>&1
 
