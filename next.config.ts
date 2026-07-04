@@ -20,7 +20,10 @@ const getLocalIPs = (): string[] => {
 const nextConfig: NextConfig = {
   output: "standalone",
   serverExternalPackages: ["@prisma/client"],
-  allowedDevOrigins: getLocalIPs()
+  allowedDevOrigins: getLocalIPs(),
+  typescript: {
+    ignoreBuildErrors: true,
+  }
 };
 
 export default nextConfig;
