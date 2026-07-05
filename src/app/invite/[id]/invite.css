@@ -455,7 +455,7 @@ body::-webkit-scrollbar {
     flex-direction: row;
     justify-content: center;
     align-items: center;
-    gap: 1rem !important;
+    gap: 0.25rem !important;
     width: 100%;
     position: relative;
   }
@@ -491,15 +491,15 @@ body::-webkit-scrollbar {
     margin-bottom: 1rem !important;
   }
 
-  .couple-photo-img                 { width: 46vw; height: auto; aspect-ratio: 7 / 9; max-width: 200px; }
-  .couple-photo-img.shape-circle    { width: 46vw; height: auto; aspect-ratio: 1 / 1; max-width: 200px; }
+  .couple-photo-img                 { width: 47vw; height: auto; aspect-ratio: 7 / 9; max-width: 210px; }
+  .couple-photo-img.shape-circle    { width: 47vw; height: auto; aspect-ratio: 1 / 1; max-width: 210px; }
   .couple-photo-img.shape-arch      { border-radius: 20vw 20vw 0 0; }
-  .couple-photo-img.shape-polaroid  { width: 46vw; height: auto; aspect-ratio: 110 / 140; max-width: 200px; padding: 2.2vw 2.2vw 8.8vw; }
-  .couple-photo-img.shape-diamond   { width: 34vw; height: auto; aspect-ratio: 1 / 1; max-width: 140px; border-radius: 8px; }
-  .couple-photo-img.shape-square    { width: 46vw; height: auto; aspect-ratio: 1 / 1; max-width: 200px; border-radius: 0.75rem; }
-  .couple-photo-img.shape-original  { width: 46vw; height: auto; aspect-ratio: 120 / 165; max-width: 200px; border-radius: 0.5rem; }
-  .couple-photo-img.shape-squircle  { width: 46vw; height: auto; aspect-ratio: 1 / 1; max-width: 200px; border-radius: 2.5rem; }
-  .couple-photo-img.shape-heart     { width: 46vw; height: auto; aspect-ratio: 1 / 1; max-width: 200px; clip-path: url(#heart-clip-path); }
+  .couple-photo-img.shape-polaroid  { width: 47vw; height: auto; aspect-ratio: 110 / 140; max-width: 210px; padding: 2.2vw 2.2vw 8.8vw; }
+  .couple-photo-img.shape-diamond   { width: 35vw; height: auto; aspect-ratio: 1 / 1; max-width: 150px; border-radius: 8px; }
+  .couple-photo-img.shape-square    { width: 47vw; height: auto; aspect-ratio: 1 / 1; max-width: 210px; border-radius: 0.75rem; }
+  .couple-photo-img.shape-original  { width: 47vw; height: auto; aspect-ratio: 120 / 165; max-width: 210px; border-radius: 0.5rem; }
+  .couple-photo-img.shape-squircle  { width: 47vw; height: auto; aspect-ratio: 1 / 1; max-width: 210px; border-radius: 2.5rem; }
+  .couple-photo-img.shape-heart     { width: 47vw; height: auto; aspect-ratio: 1 / 1; max-width: 210px; clip-path: url(#heart-clip-path); }
 
   .countdown-grid  { gap: 1rem; }
   .countdown-val   { font-size: 1.8rem; }
@@ -547,7 +547,7 @@ body::-webkit-scrollbar {
     flex-direction: row;
     justify-content: center;
     align-items: center;
-    gap: 1.5rem !important;
+    gap: 0.5rem !important;
     width: 100%;
     position: relative;
   }
@@ -575,15 +575,15 @@ body::-webkit-scrollbar {
   .couple-heart svg { width: 18px !important; height: 18px !important; }
   .couple-photo-name { font-size: 1.1rem; margin-top: 0.75rem; }
 
-  .couple-photo-img                 { width: 38vw; height: auto; aspect-ratio: 7 / 9; max-width: 240px; }
-  .couple-photo-img.shape-circle    { width: 38vw; height: auto; aspect-ratio: 1 / 1; max-width: 240px; }
+  .couple-photo-img                 { width: 43vw; height: auto; aspect-ratio: 7 / 9; max-width: 260px; }
+  .couple-photo-img.shape-circle    { width: 43vw; height: auto; aspect-ratio: 1 / 1; max-width: 260px; }
   .couple-photo-img.shape-arch      { border-radius: 14vw 14vw 0 0; }
-  .couple-photo-img.shape-polaroid  { width: 38vw; height: auto; aspect-ratio: 110 / 140; max-width: 240px; padding: 1.8vw 1.8vw 6.5vw; }
-  .couple-photo-img.shape-diamond   { width: 26vw; height: auto; aspect-ratio: 1 / 1; max-width: 170px; border-radius: 12px; }
-  .couple-photo-img.shape-square    { width: 38vw; height: auto; aspect-ratio: 1 / 1; max-width: 240px; border-radius: 1rem; }
-  .couple-photo-img.shape-original  { width: 38vw; height: auto; aspect-ratio: 120 / 165; max-width: 240px; border-radius: 0.75rem; }
-  .couple-photo-img.shape-squircle  { width: 38vw; height: auto; aspect-ratio: 1 / 1; max-width: 240px; border-radius: 4rem; }
-  .couple-photo-img.shape-heart     { width: 38vw; height: auto; aspect-ratio: 1 / 1; max-width: 240px; clip-path: url(#heart-clip-path); }
+  .couple-photo-img.shape-polaroid  { width: 43vw; height: auto; aspect-ratio: 110 / 140; max-width: 260px; padding: 2vw 2vw 7vw; }
+  .couple-photo-img.shape-diamond   { width: 30vw; height: auto; aspect-ratio: 1 / 1; max-width: 190px; border-radius: 12px; }
+  .couple-photo-img.shape-square    { width: 43vw; height: auto; aspect-ratio: 1 / 1; max-width: 260px; border-radius: 1rem; }
+  .couple-photo-img.shape-original  { width: 43vw; height: auto; aspect-ratio: 120 / 165; max-width: 260px; border-radius: 0.75rem; }
+  .couple-photo-img.shape-squircle  { width: 43vw; height: auto; aspect-ratio: 1 / 1; max-width: 260px; border-radius: 4rem; }
+  .couple-photo-img.shape-heart     { width: 43vw; height: auto; aspect-ratio: 1 / 1; max-width: 260px; clip-path: url(#heart-clip-path); }
 
   .story-grid       { grid-template-columns: 1fr !important; gap: 2.5rem !important; }
   .masonry-gallery  { column-count: 2 !important; }
