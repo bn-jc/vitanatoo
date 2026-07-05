@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/Toast";
 import * as XLSX from "xlsx";
 import { saveGuest, deleteGuest, saveTable, logWhatsAppShare, getMessagePreview, openWhatsAppShare, type Guest } from "@/lib/invitations";
 import Portal from "@/components/ui/Portal";
+import { generateSlugPath } from "@/lib/slug";
 
 const getStatusConfig = (status: string) => {
   switch (status) {
