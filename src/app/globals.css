@@ -1554,3 +1554,14 @@ input[type="date"].input::-webkit-date-and-time-value {
 }
 .copy-btn:hover { color: hsl(var(--p)); background: hsl(var(--border)/0.3); }
 .copy-btn.copied { color: hsl(145 60% 50%) !important; }
+
+/* Couple Grid Responsive stacking */
+.couple-grid {
+  grid-template-columns: repeat(2, 1fr);
+}
+@media (max-width: 768px) {
+  .couple-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+

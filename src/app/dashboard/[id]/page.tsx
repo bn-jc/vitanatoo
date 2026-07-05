@@ -367,7 +367,7 @@ export default function InvitationDetail() {
 
 
         {/* Couple photos */}
-        <div className="couple-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", marginBottom: "2.5rem" }}>
+        <div className="couple-grid" style={{ display: "grid", gap: "1rem", marginBottom: "2.5rem" }}>
           {(["bride", "groom"] as const).map(who => (
             <div key={who} className="couple-card" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", padding: "1.25rem 1.5rem", display: "flex", alignItems: "center", gap: "1.25rem" }}>
               <img src={(who === "bride" ? inv.brideImage : inv.groomImage) || undefined} alt=""
@@ -446,7 +446,7 @@ export default function InvitationDetail() {
               <div style={{ position: "absolute", width: 150, height: 150, borderRadius: "50%", background: "hsl(var(--s))", opacity: 0.05, bottom: -40, left: 20, filter: "blur(50px)", pointerEvents: "none" }} />
 
               {/* Header */}
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid hsl(var(--border)/0.5)", paddingBottom: "1.25rem", marginBottom: "1.75rem" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.75rem", borderBottom: "1px solid hsl(var(--border)/0.5)", paddingBottom: "1.25rem", marginBottom: "1.75rem" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
                   <Sparkles size={20} style={{ color: "hsl(var(--p))", animation: "pulse 2s infinite" }} />
                   <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.35rem", fontWeight: 700, margin: 0 }}>
