@@ -335,7 +335,7 @@ export default function InvitationDetail() {
 
           {/* Action bar */}
           <div className="banner-actions-row" style={{ padding: "1rem 1.5rem", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap" }}>
-            <div className="banner-action-buttons" style={{ display: "flex", gap: "0.75rem" }}>
+            <div className="banner-action-buttons" style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
               <Link href={`/invite/${inv.id}`} target="_blank" className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}>
                 <ExternalLink size={15} /> Ver Convite
               </Link>
