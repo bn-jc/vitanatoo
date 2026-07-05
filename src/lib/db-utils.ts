@@ -49,6 +49,7 @@ export function toDbInvitation(clientInv: Partial<Invitation>): any {
   delete dbData.paidAt;
   delete dbData.tier;
   delete dbData.payment;
+  delete dbData.gracePeriodInfo;
 
   return dbData;
 }

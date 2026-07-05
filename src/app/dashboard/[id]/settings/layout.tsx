@@ -493,12 +493,15 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
 
     setLoading(true);
     try {
-      await saveInvitation(inv);
+      const updated = await saveInvitation(inv);
+      if (!updated) {
+        throw new Error("Não foi possível guardar as alterações. Por favor, tente novamente.");
+      }
       success("Alterações guardadas com sucesso!");
       setSaveMsg(true);
       initialInvRef.current = JSON.stringify(inv);
       setIsDirty(false);
-
+      
       const iframe = document.getElementById("preview-iframe") as HTMLIFrameElement;
       if (iframe) iframe.src = iframe.src;
 
