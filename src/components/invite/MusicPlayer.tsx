@@ -11,23 +11,62 @@ interface MusicPlayerProps {
 export default function MusicPlayer({ url, color, forcePlay }: MusicPlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
+  const [manuallyPaused, setManuallyPaused] = useState(false);
   const isYouTube = url.includes("youtube.com") || url.includes("youtu.be");
 
   const toggle = () => {
     if (!audioRef.current) return;
     if (playing) {
       audioRef.current.pause();
+      setManuallyPaused(true);
     } else {
       audioRef.current.play().catch(e => console.error("Autoplay blocked", e));
+      setManuallyPaused(false);
     }
     setPlaying(!playing);
   };
 
   useEffect(() => {
+    if (isYouTube || manuallyPaused) return;
+
+    let hasStarted = false;
+
+    const startPlayback = () => {
+      if (hasStarted || !audioRef.current || manuallyPaused) return;
+      audioRef.current.play()
+        .then(() => {
+          setPlaying(true);
+          hasStarted = true;
+          cleanUp();
+        })
+        .catch(e => console.warn("Playback failed on user gesture:", e));
+    };
+
+    const cleanUp = () => {
+      window.removeEventListener('click', startPlayback);
+      window.removeEventListener('touchstart', startPlayback);
+      window.removeEventListener('keydown', startPlayback);
+      window.removeEventListener('scroll', startPlayback);
+    };
+
     if (forcePlay && audioRef.current && !playing) {
-      audioRef.current.play().then(() => setPlaying(true)).catch(e => console.error("Playback failed", e));
+      audioRef.current.play()
+        .then(() => {
+          setPlaying(true);
+          hasStarted = true;
+        })
+        .catch(() => {
+          // Autoplay blocked by browser policy (e.g. on page refresh).
+          // Register interaction fallback to play on first user action.
+          window.addEventListener('click', startPlayback, { passive: true });
+          window.addEventListener('touchstart', startPlayback, { passive: true });
+          window.addEventListener('keydown', startPlayback, { passive: true });
+          window.addEventListener('scroll', startPlayback, { passive: true });
+        });
     }
-  }, [forcePlay]);
+
+    return () => cleanUp();
+  }, [forcePlay, isYouTube, playing, manuallyPaused]);
 
   return (
     <div className="music-player-wrap" style={{ position: "fixed", zIndex: 1000 }}>
