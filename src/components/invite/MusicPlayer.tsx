@@ -38,7 +38,7 @@ export default function MusicPlayer({ url, color, forcePlay }: MusicPlayerProps)
           70% { transform: scale(1.05); box-shadow: 0 0 0 15px ${color}00; } 
           100% { transform: scale(1); box-shadow: 0 0 0 0 ${color}00; } 
         }
-        .music-player-wrap { bottom: 2rem; right: 2rem; }
+        .music-player-wrap { top: 1.5rem; left: 1.5rem; }
         .music-player-btn {
           transition: all 0.3s ease;
         }
@@ -52,7 +52,7 @@ export default function MusicPlayer({ url, color, forcePlay }: MusicPlayerProps)
           transform: scale(1.1);
         }
         @media (max-width: 480px) {
-          .music-player-wrap { bottom: 6rem; right: 1rem; }
+          .music-player-wrap { top: 1rem; left: 1rem; }
         }
       `}</style>
       

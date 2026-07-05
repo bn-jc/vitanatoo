@@ -829,7 +829,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
       </div>
 
       {/* Background Music Player */}
-      {inv.musicUrl && inv.musicUrl !== "none" && <MusicPlayer url={inv.musicUrl} color={c.primary} forcePlay={isOpened} />}
+      {isOpened && inv.musicUrl && inv.musicUrl !== "none" && <MusicPlayer url={inv.musicUrl} color={c.primary} forcePlay={isOpened} />}
 
       {/* Lightbox Modal */}
       <GalleryLightbox
