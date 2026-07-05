@@ -15,7 +15,7 @@ interface Props {
 }
 
 const getInvitationCached = cache(async (id: string) => {
-  if (id === DEMO_ID) {
+  if (id === DEMO_ID || id === "demo") {
     return DEMO_INVITATION;
   }
   try {
@@ -79,7 +79,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
   const guestId = typeof sParams.g === "string" ? sParams.g : undefined;
 
   // Fire-and-forget — do NOT await this; it must not block page rendering
-  if (guestId && id !== DEMO_ID) {
+  if (guestId && id !== DEMO_ID && id !== "demo") {
     void prisma.guest.update({
       where: { id: guestId },
       data: { openedCount: { increment: 1 } },
@@ -105,9 +105,9 @@ export default async function InvitePage({ params, searchParams }: Props) {
 
   const isOwner = session ? invitation.userId === session.user.id : false;
 
-  const clientInv = (id === DEMO_ID ? invitation : toClientInvitation(invitation)) as Invitation;
+  const clientInv = (id === DEMO_ID || id === "demo" ? invitation : toClientInvitation(invitation)) as Invitation;
 
-  if (id !== DEMO_ID && invitation) {
+  if (id !== DEMO_ID && id !== "demo" && invitation) {
     const graceInfo = await getGracePeriodInfo(invitation);
     if (isOwner) {
       clientInv.gracePeriodInfo = graceInfo;
