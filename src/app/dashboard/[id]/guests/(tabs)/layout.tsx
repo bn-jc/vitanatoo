@@ -12,6 +12,7 @@ import {
 import { useToast } from "@/components/ui/Toast";
 import { getCurrentUser } from "@/lib/users";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import Portal from "@/components/ui/Portal";
 
 interface GuestContextType {
   inv: Invitation | null;
@@ -484,33 +485,35 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
 
         {/* Global Confirmation Modal */}
         {confirmModal && confirmModal.show && (
-          <div style={{ position: "fixed", inset: 0, zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}>
-            <div className="modal-container anim-up" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 420, width: "100%", textAlign: "center" }}>
-              <div style={{ width: "4rem", height: "4rem", borderRadius: "50%", background: "hsl(var(--p) / 0.15)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.5rem" }}>
-                <Users size={24} style={{ color: "hsl(var(--p))" }} />
-              </div>
-              <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.4rem", fontWeight: 700, marginBottom: "0.75rem" }}>
-                {confirmModal.title}
-              </h3>
-              <p style={{ color: "hsl(var(--fg2))", marginBottom: "2rem", lineHeight: 1.6 }}>
-                {confirmModal.description}
-              </p>
-              <div style={{ display: "flex", gap: "1rem" }}>
-                <button type="button" className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setConfirmModal(null)}>
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  style={{ flex: 1, padding: "0.9rem", borderRadius: "999px", border: "none", cursor: "pointer", fontFamily: "var(--font)", fontWeight: 700, background: "hsl(var(--p))", color: "white", transition: "opacity 0.2s" }}
-                  onClick={() => {
-                    confirmModal.onConfirm();
-                    setConfirmModal(null);
-                  }}>
-                  {confirmModal.confirmText || "Confirmar"}
-                </button>
+          <Portal>
+            <div style={{ position: "fixed", inset: 0, zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}>
+              <div className="modal-container anim-up" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 420, width: "100%", textAlign: "center" }}>
+                <div style={{ width: "4rem", height: "4rem", borderRadius: "50%", background: "hsl(var(--p) / 0.15)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.5rem" }}>
+                  <Users size={24} style={{ color: "hsl(var(--p))" }} />
+                </div>
+                <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.4rem", fontWeight: 700, marginBottom: "0.75rem" }}>
+                  {confirmModal.title}
+                </h3>
+                <p style={{ color: "hsl(var(--fg2))", marginBottom: "2rem", lineHeight: 1.6 }}>
+                  {confirmModal.description}
+                </p>
+                <div style={{ display: "flex", gap: "1rem" }}>
+                  <button type="button" className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setConfirmModal(null)}>
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    style={{ flex: 1, padding: "0.9rem", borderRadius: "999px", border: "none", cursor: "pointer", fontFamily: "var(--font)", fontWeight: 700, background: "hsl(var(--p))", color: "white", transition: "opacity 0.2s" }}
+                    onClick={() => {
+                      confirmModal.onConfirm();
+                      setConfirmModal(null);
+                    }}>
+                    {confirmModal.confirmText || "Confirmar"}
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
+          </Portal>
         )}
       </div>
     </GuestContext.Provider>

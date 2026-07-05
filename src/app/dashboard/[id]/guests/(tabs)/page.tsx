@@ -9,7 +9,7 @@ import { useGuestContext } from "./layout";
 import { useToast } from "@/components/ui/Toast";
 import * as XLSX from "xlsx";
 import { saveGuest, deleteGuest, saveTable, logWhatsAppShare, getMessagePreview, openWhatsAppShare, type Guest } from "@/lib/invitations";
-import { generateSlugPath } from "@/lib/slug";
+import Portal from "@/components/ui/Portal";
 
 const getStatusConfig = (status: string) => {
   switch (status) {
@@ -1188,271 +1188,275 @@ export default function GuestListPage() {
 
       {/* Guest Modal Form */}
       {showGuestForm && (
-        <div 
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              handleCloseModal();
-            }
-          }}
-          style={{ 
-            position: "fixed", 
-            inset: 0, 
-            background: "rgba(0,0,0,0.75)", 
-            backdropFilter: "blur(12px)", 
-            zIndex: 300, 
-            padding: "2rem 1rem",
-            overflowY: "auto"
-          }}
-        >
-          <div className="auth-card modal-container anim-up" style={{ 
-            width: "100%", 
-            maxWidth: 460, 
-            boxSizing: "border-box",
-            background: "linear-gradient(135deg, hsl(var(--card)/0.9), hsl(var(--bg2)/0.9))",
-            border: "1px solid hsl(var(--border))",
-            boxShadow: "0 25px 60px -15px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05)",
-            padding: "2rem",
-            margin: "2rem auto"
-          }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
-              <h2 style={{ fontSize: "1.4rem", fontWeight: 700, fontFamily: "var(--serif)" }}>
-                {guestForm.count > 1 ? "Novo Grupo/Família 👥" : "Novo Convidado 👤"}
-              </h2>
-              <button 
-                type="button" 
-                onClick={handleCloseModal} 
-                className="btn btn-ghost" 
-                style={{ 
-                  padding: "0.4rem", 
-                  borderRadius: "50%", 
-                  display: "flex", 
-                  alignItems: "center", 
-                  justifyContent: "center", 
-                  width: "2.25rem", 
-                  height: "2.25rem",
-                  transition: "all 0.2s"
-                }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleAddGuest} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-              <div className="field">
-                <label className="label">Nome do Convidado / Família</label>
-                <div className="input-wrap">
-                  <User className="input-icon" size={17} />
-                  <input type="text" required className="input" placeholder="Ex: Família Silva" value={guestForm.name} onChange={e => setGuestForm(p => ({ ...p, name: e.target.value }))} />
-                </div>
-              </div>
-              <div className="field">
-                <label className="label">Telemóvel (Opcional)</label>
-                <div className="input-wrap">
-                  <Phone className="input-icon" size={17} />
-                  <input type="tel" className="input" placeholder="84 000 0000" value={guestForm.phone} onChange={e => setGuestForm(p => ({ ...p, phone: e.target.value }))} />
-                </div>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
-                <div className="field">
-                  <label className="label">Nº de Pessoas</label>
-                  <div className="input-wrap">
-                    <Users className="input-icon" size={17} />
-                    <input type="number" min="1" className="input" value={guestForm.count} onChange={e => setGuestForm(p => ({ ...p, count: parseInt(e.target.value) || 1 }))} />
-                  </div>
-                </div>
-                <div className="field">
-                  <label className="label">Mesa (Opcional)</label>
-                  <div className="input-wrap">
-                    <svg className="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12h16"/><path d="M4 18h16"/><path d="M4 6h16"/><path d="M12 6v12"/></svg>
-                    <select className="input" value={guestForm.tableId} onChange={e => setGuestForm(p => ({ ...p, tableId: e.target.value }))}>
-                      <option value="">Sem Mesa</option>
-                      {tables.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-                    </select>
-                  </div>
-                </div>
-              </div>
-              
-              <div className="field">
-                <label className="label">Mensagem Personalizada do Convite (Opcional)</label>
-                <textarea
-                  className="input"
-                  rows={3}
-                  style={{
-                    borderRadius: "1rem",
-                    background: "hsl(var(--card2))",
-                    border: "1px solid hsl(var(--border))",
-                    color: "hsl(var(--fg))",
-                    padding: "1rem 1.25rem",
-                    fontSize: "0.95rem",
-                    lineHeight: 1.45,
-                    resize: "vertical"
+        <Portal>
+          <div 
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                handleCloseModal();
+              }
+            }}
+            style={{ 
+              position: "fixed", 
+              inset: 0, 
+              background: "rgba(0,0,0,0.75)", 
+              backdropFilter: "blur(12px)", 
+              zIndex: 300, 
+              padding: "2rem 1rem",
+              overflowY: "auto"
+            }}
+          >
+            <div className="auth-card modal-container anim-up" style={{ 
+              width: "100%", 
+              maxWidth: 460, 
+              boxSizing: "border-box",
+              background: "linear-gradient(135deg, hsl(var(--card)/0.9), hsl(var(--bg2)/0.9))",
+              border: "1px solid hsl(var(--border))",
+              boxShadow: "0 25px 60px -15px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05)",
+              padding: "2rem",
+              margin: "2rem auto"
+            }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
+                <h2 style={{ fontSize: "1.4rem", fontWeight: 700, fontFamily: "var(--serif)" }}>
+                  {guestForm.count > 1 ? "Novo Grupo/Família 👥" : "Novo Convidado 👤"}
+                </h2>
+                <button 
+                  type="button" 
+                  onClick={handleCloseModal} 
+                  className="btn btn-ghost" 
+                  style={{ 
+                    padding: "0.4rem", 
+                    borderRadius: "50%", 
+                    display: "flex", 
+                    alignItems: "center", 
+                    justifyContent: "center", 
+                    width: "2.25rem", 
+                    height: "2.25rem",
+                    transition: "all 0.2s"
                   }}
-                  placeholder="Mensagem específica para este convidado. Deixe em branco para usar a mensagem padrão do convite."
-                  value={guestForm.message}
-                  onChange={e => setGuestForm(p => ({ ...p, message: e.target.value }))}
-                />
+                >
+                  <X size={18} />
+                </button>
               </div>
 
-              <button type="submit" className="btn btn-primary" style={{ color: "white", marginTop: "1rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", width: "100%" }}>
-                <UserPlus size={16} />
-                <span>Adicionar Convidado</span>
-              </button>
-            </form>
+              <form onSubmit={handleAddGuest} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                <div className="field">
+                  <label className="label">Nome do Convidado / Família</label>
+                  <div className="input-wrap">
+                    <User className="input-icon" size={17} />
+                    <input type="text" required className="input" placeholder="Ex: Família Silva" value={guestForm.name} onChange={e => setGuestForm(p => ({ ...p, name: e.target.value }))} />
+                  </div>
+                </div>
+                <div className="field">
+                  <label className="label">Telemóvel (Opcional)</label>
+                  <div className="input-wrap">
+                    <Phone className="input-icon" size={17} />
+                    <input type="tel" className="input" placeholder="84 000 0000" value={guestForm.phone} onChange={e => setGuestForm(p => ({ ...p, phone: e.target.value }))} />
+                  </div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+                  <div className="field">
+                    <label className="label">Nº de Pessoas</label>
+                    <div className="input-wrap">
+                      <Users className="input-icon" size={17} />
+                      <input type="number" min="1" className="input" value={guestForm.count} onChange={e => setGuestForm(p => ({ ...p, count: parseInt(e.target.value) || 1 }))} />
+                    </div>
+                  </div>
+                  <div className="field">
+                    <label className="label">Mesa (Opcional)</label>
+                    <div className="input-wrap">
+                      <svg className="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12h16"/><path d="M4 18h16"/><path d="M4 6h16"/><path d="M12 6v12"/></svg>
+                      <select className="input" value={guestForm.tableId} onChange={e => setGuestForm(p => ({ ...p, tableId: e.target.value }))}>
+                        <option value="">Sem Mesa</option>
+                        {tables.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="field">
+                  <label className="label">Mensagem Personalizada do Convite (Opcional)</label>
+                  <textarea
+                    className="input"
+                    rows={3}
+                    style={{
+                      borderRadius: "1rem",
+                      background: "hsl(var(--card2))",
+                      border: "1px solid hsl(var(--border))",
+                      color: "hsl(var(--fg))",
+                      padding: "1rem 1.25rem",
+                      fontSize: "0.95rem",
+                      lineHeight: 1.45,
+                      resize: "vertical"
+                    }}
+                    placeholder="Mensagem específica para este convidado. Deixe em branco para usar a mensagem padrão do convite."
+                    value={guestForm.message}
+                    onChange={e => setGuestForm(p => ({ ...p, message: e.target.value }))}
+                  />
+                </div>
+
+                <button type="submit" className="btn btn-primary" style={{ color: "white", marginTop: "1rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", width: "100%" }}>
+                  <UserPlus size={16} />
+                  <span>Adicionar Convidado</span>
+                </button>
+              </form>
+            </div>
           </div>
-        </div>
+        </Portal>
       )}
 
       {/* Bulk Import Preview Modal */}
       {importPreview && importPreview.show && (
-        <div
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !importing) {
-              setImportPreview(null);
-            }
-          }}
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.8)",
-            backdropFilter: "blur(16px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 350,
-            padding: "2rem 1rem",
-            overflowY: "auto"
-          }}
-        >
-          <div className="auth-card modal-container anim-up" style={{
-            width: "100%",
-            maxWidth: 650,
-            background: "linear-gradient(135deg, hsl(var(--card)/0.9), hsl(var(--bg2)/0.9))",
-            border: "1px solid hsl(var(--border))",
-            boxShadow: "0 25px 60px -15px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05)",
-            borderRadius: "2rem",
-            padding: "2.5rem",
-            display: "flex",
-            flexDirection: "column",
-            maxHeight: "90vh"
-          }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
-              <div>
-                <h2 style={{ fontSize: "1.4rem", fontWeight: 700, fontFamily: "var(--serif)", margin: 0 }}>
-                  Pré-visualização da Importação
-                </h2>
-                <p style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem", margin: "0.25rem 0 0 0" }}>
-                  Ficheiro: <strong>{importPreview.fileName}</strong> ({importPreview.guests.length} convidados detectados)
-                </p>
+        <Portal>
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !importing) {
+                setImportPreview(null);
+              }
+            }}
+            style={{
+              position: "fixed",
+              inset: 0,
+              background: "rgba(0,0,0,0.8)",
+              backdropFilter: "blur(16px)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 350,
+              padding: "2rem 1rem",
+              overflowY: "auto"
+            }}
+          >
+            <div className="auth-card modal-container anim-up" style={{
+              width: "100%",
+              maxWidth: 650,
+              background: "linear-gradient(135deg, hsl(var(--card)/0.9), hsl(var(--bg2)/0.9))",
+              border: "1px solid hsl(var(--border))",
+              boxShadow: "0 25px 60px -15px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05)",
+              borderRadius: "2rem",
+              padding: "2.5rem",
+              display: "flex",
+              flexDirection: "column",
+              maxHeight: "90vh"
+            }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
+                <div>
+                  <h2 style={{ fontSize: "1.4rem", fontWeight: 700, fontFamily: "var(--serif)", margin: 0 }}>
+                    Pré-visualização da Importação
+                  </h2>
+                  <p style={{ color: "hsl(var(--fg2))", fontSize: "0.82rem", margin: "0.25rem 0 0 0" }}>
+                    Ficheiro: <strong>{importPreview.fileName}</strong> ({importPreview.guests.length} convidados detectados)
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={importing}
+                  onClick={() => setImportPreview(null)}
+                  className="btn btn-ghost"
+                  style={{
+                    padding: "0.4rem",
+                    borderRadius: "50%",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    width: "2.25rem",
+                    height: "2.25rem",
+                    opacity: importing ? 0.5 : 1
+                  }}
+                >
+                  <X size={18} />
+                </button>
               </div>
-              <button
-                type="button"
-                disabled={importing}
-                onClick={() => setImportPreview(null)}
-                className="btn btn-ghost"
-                style={{
-                  padding: "0.4rem",
-                  borderRadius: "50%",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  width: "2.25rem",
-                  height: "2.25rem",
-                  opacity: importing ? 0.5 : 1
-                }}
-              >
-                <X size={18} />
-              </button>
-            </div>
 
-            {/* Validation Errors callout */}
-            {importPreview.errors.length > 0 && (
-              <div style={{
-                background: "hsl(0 80% 50% / 0.08)",
-                border: "1px solid hsl(0 80% 50% / 0.2)",
-                borderRadius: "1rem",
-                padding: "1rem 1.25rem",
-                marginBottom: "1.5rem",
-                color: "hsl(0 80% 60%)",
-                fontSize: "0.85rem",
-                maxHeight: "150px",
-                overflowY: "auto"
-              }}>
-                <strong style={{ display: "block", marginBottom: "0.5rem" }}>Não é possível importar a lista devido aos seguintes erros:</strong>
-                <ul style={{ margin: 0, paddingLeft: "1.25rem", display: "flex", flexDirection: "column", gap: "0.25rem" }}>
-                  {importPreview.errors.map((err, idx) => (
-                    <li key={idx}>{err}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
+              {/* Validation Errors callout */}
+              {importPreview.errors.length > 0 && (
+                <div style={{
+                  background: "hsl(0 80% 50% / 0.08)",
+                  border: "1px solid hsl(0 80% 50% / 0.2)",
+                  borderRadius: "1rem",
+                  padding: "1rem 1.25rem",
+                  marginBottom: "1.5rem",
+                  color: "hsl(0 80% 60%)",
+                  fontSize: "0.85rem",
+                  maxHeight: "150px",
+                  overflowY: "auto"
+                }}>
+                  <strong style={{ display: "block", marginBottom: "0.5rem" }}>Não é possível importar a lista devido aos seguintes erros:</strong>
+                  <ul style={{ margin: 0, paddingLeft: "1.25rem", display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+                    {importPreview.errors.map((err, idx) => (
+                      <li key={idx}>{err}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
-            {/* Preview table */}
-            <div style={{ flex: 1, overflowY: "auto", minHeight: "150px", border: "1px solid hsl(var(--border))", borderRadius: "1rem", background: "hsl(var(--bg2)/0.5)", marginBottom: "1.5rem" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85rem", textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "hsl(var(--card2))", borderBottom: "1px solid hsl(var(--border))", position: "sticky", top: 0 }}>
-                    <th style={{ padding: "0.75rem 1rem", fontWeight: 700, color: "hsl(var(--fg2))" }}>Nome</th>
-                    <th style={{ padding: "0.75rem 1rem", fontWeight: 700, color: "hsl(var(--fg2))" }}>Telemóvel</th>
-                    <th style={{ padding: "0.75rem 1rem", fontWeight: 700, color: "hsl(var(--fg2))", width: "70px" }}>Pax</th>
-                    <th style={{ padding: "0.75rem 1rem", fontWeight: 700, color: "hsl(var(--fg2))" }}>Mesa</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {importPreview.guests.map((g, idx) => (
-                    <tr key={idx} style={{ borderBottom: "1px solid hsl(var(--border)/0.5)" }}>
-                      <td style={{ padding: "0.75rem 1rem", fontWeight: 600 }}>{g.name}</td>
-                      <td style={{ padding: "0.75rem 1rem", color: "hsl(var(--fg2))" }}>{g.phone || "—"}</td>
-                      <td style={{ padding: "0.75rem 1rem" }}>
-                        <span style={{ padding: "0.15rem 0.5rem", borderRadius: "0.5rem", background: "hsl(var(--card2))", fontWeight: 700 }}>{g.count}</span>
-                      </td>
-                      <td style={{ padding: "0.75rem 1rem", color: "hsl(var(--p))", fontWeight: 600 }}>{g.tableName || "—"}</td>
+              {/* Preview table */}
+              <div style={{ flex: 1, overflowY: "auto", minHeight: "150px", border: "1px solid hsl(var(--border))", borderRadius: "1rem", background: "hsl(var(--bg2)/0.5)", marginBottom: "1.5rem" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85rem", textAlign: "left" }}>
+                  <thead>
+                    <tr style={{ background: "hsl(var(--card2))", borderBottom: "1px solid hsl(var(--border))", position: "sticky", top: 0 }}>
+                      <th style={{ padding: "0.75rem 1rem", fontWeight: 700, color: "hsl(var(--fg2))" }}>Nome</th>
+                      <th style={{ padding: "0.75rem 1rem", fontWeight: 700, color: "hsl(var(--fg2))" }}>Telemóvel</th>
+                      <th style={{ padding: "0.75rem 1rem", fontWeight: 700, color: "hsl(var(--fg2))", width: "70px" }}>Pax</th>
+                      <th style={{ padding: "0.75rem 1rem", fontWeight: 700, color: "hsl(var(--fg2))" }}>Mesa</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {importPreview.guests.map((g, idx) => (
+                      <tr key={idx} style={{ borderBottom: "1px solid hsl(var(--border)/0.5)" }}>
+                        <td style={{ padding: "0.75rem 1rem", fontWeight: 600 }}>{g.name}</td>
+                        <td style={{ padding: "0.75rem 1rem", color: "hsl(var(--fg2))" }}>{g.phone || "—"}</td>
+                        <td style={{ padding: "0.75rem 1rem" }}>
+                          <span style={{ padding: "0.15rem 0.5rem", borderRadius: "0.5rem", background: "hsl(var(--card2))", fontWeight: 700 }}>{g.count}</span>
+                        </td>
+                        <td style={{ padding: "0.75rem 1rem", color: "hsl(var(--p))", fontWeight: 600 }}>{g.tableName || "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
-            <div style={{ display: "flex", gap: "1rem", marginTop: "auto" }}>
-              <button
-                type="button"
-                disabled={importing}
-                className="btn btn-ghost"
-                style={{ flex: 1 }}
-                onClick={() => setImportPreview(null)}
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                disabled={importing || importPreview.errors.length > 0}
-                className="btn btn-primary"
-                style={{
-                  flex: 1,
-                  color: "white",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "0.5rem",
-                  opacity: (importing || importPreview.errors.length > 0) ? 0.5 : 1,
-                  cursor: (importing || importPreview.errors.length > 0) ? "not-allowed" : "pointer"
-                }}
-                onClick={handleConfirmImport}
-              >
-                {importing ? (
-                  <>
-                    <Loader2 className="spin" size={16} />
-                    <span>A importar...</span>
-                  </>
-                ) : (
-                  <>
-                    <Upload size={16} />
-                    <span>Confirmar e Importar</span>
-                  </>
-                )}
-              </button>
+              <div style={{ display: "flex", gap: "1rem", marginTop: "auto" }}>
+                <button
+                  type="button"
+                  disabled={importing}
+                  className="btn btn-ghost"
+                  style={{ flex: 1 }}
+                  onClick={() => setImportPreview(null)}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={importing || importPreview.errors.length > 0}
+                  className="btn btn-primary"
+                  style={{
+                    flex: 1,
+                    color: "white",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "0.5rem",
+                    opacity: (importing || importPreview.errors.length > 0) ? 0.5 : 1,
+                    cursor: (importing || importPreview.errors.length > 0) ? "not-allowed" : "pointer"
+                  }}
+                  onClick={handleConfirmImport}
+                >
+                  {importing ? (
+                    <>
+                      <Loader2 className="spin" size={16} />
+                      <span>A importar...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Upload size={16} />
+                      <span>Confirmar e Importar</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        </Portal>
       )}
     </div>
   );
