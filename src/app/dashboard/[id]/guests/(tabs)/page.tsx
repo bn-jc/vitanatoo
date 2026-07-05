@@ -1199,11 +1199,8 @@ export default function GuestListPage() {
             inset: 0, 
             background: "rgba(0,0,0,0.75)", 
             backdropFilter: "blur(12px)", 
-            display: "flex", 
-            alignItems: "flex-start", 
-            justifyContent: "center", 
             zIndex: 300, 
-            padding: "3rem 1rem",
+            padding: "2rem 1rem",
             overflowY: "auto"
           }}
         >
@@ -1215,7 +1212,7 @@ export default function GuestListPage() {
             border: "1px solid hsl(var(--border))",
             boxShadow: "0 25px 60px -15px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05)",
             padding: "2rem",
-            marginBottom: "2rem"
+            margin: "2rem auto"
           }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
               <h2 style={{ fontSize: "1.4rem", fontWeight: 700, fontFamily: "var(--serif)" }}>
