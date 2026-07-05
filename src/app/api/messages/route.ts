@@ -5,9 +5,6 @@ import { sanitizeObject } from "@/lib/sanitize";
 import { isInvitationActive } from "@/lib/grace-period";
 
 export async function GET(req: Request) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
   const { searchParams } = new URL(req.url);
   const invitationId = searchParams.get("invitationId");
   
@@ -15,10 +12,26 @@ export async function GET(req: Request) {
 
   try {
     const invitation = await prisma.invitation.findUnique({ where: { id: invitationId } });
-    if (!invitation || invitation.userId !== session.user.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!invitation) {
+      return NextResponse.json({ error: "Invitation not found" }, { status: 404 });
     }
 
+    const session = await getSession();
+    const isOwner = session && invitation.userId === session.user.id;
+
+    // Guests can only see approved messages of a PUBLISHED invitation
+    if (!isOwner) {
+      if (invitation.status !== "PUBLISHED" && invitationId !== "demo-vitana-premium") {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+      const messages = await prisma.message.findMany({
+        where: { invitationId, approved: true },
+        orderBy: { createdAt: 'desc' }
+      });
+      return NextResponse.json(messages);
+    }
+
+    // Owner can see all messages (both approved and pending moderation)
     const messages = await prisma.message.findMany({
       where: { invitationId },
       orderBy: { createdAt: 'desc' }
