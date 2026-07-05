@@ -8,7 +8,8 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "promote-admin": "node scripts/promote-admin.js"
+    "promote-admin": "node scripts/promote-admin.js",
+    "rebuild": "npm rebuild better-sqlite3"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1048.0",
