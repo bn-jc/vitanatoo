@@ -472,15 +472,15 @@ body::-webkit-scrollbar {
   .couple-heart svg    { width: 14px !important; height: 14px !important; }
   .couple-photo-name   { font-size: 0.9rem; margin-top: 0.5rem; }
 
-  .couple-photo-img                 { width: 32vw; height: auto; aspect-ratio: 7 / 9; max-width: 110px; }
-  .couple-photo-img.shape-circle    { width: 30vw; height: auto; aspect-ratio: 1 / 1; max-width: 110px; }
-  .couple-photo-img.shape-arch      { border-radius: 16vw 16vw 0 0; }
-  .couple-photo-img.shape-polaroid  { width: 32vw; height: auto; aspect-ratio: 110 / 140; max-width: 110px; padding: 1.8vw 1.8vw 7vw; }
-  .couple-photo-img.shape-diamond   { width: 22vw; height: auto; aspect-ratio: 1 / 1; max-width: 80px; border-radius: 8px; }
-  .couple-photo-img.shape-square    { width: 30vw; height: auto; aspect-ratio: 1 / 1; max-width: 110px; border-radius: 0.75rem; }
-  .couple-photo-img.shape-original  { width: 32vw; height: auto; aspect-ratio: 120 / 165; max-width: 120px; border-radius: 0.5rem; }
-  .couple-photo-img.shape-squircle  { width: 30vw; height: auto; aspect-ratio: 1 / 1; max-width: 110px; border-radius: 2.5rem; }
-  .couple-photo-img.shape-heart     { width: 30vw; height: auto; aspect-ratio: 1 / 1; max-width: 110px; clip-path: url(#heart-clip-path); }
+  .couple-photo-img                 { width: 38vw; height: auto; aspect-ratio: 7 / 9; max-width: 145px; }
+  .couple-photo-img.shape-circle    { width: 38vw; height: auto; aspect-ratio: 1 / 1; max-width: 145px; }
+  .couple-photo-img.shape-arch      { border-radius: 19vw 19vw 0 0; }
+  .couple-photo-img.shape-polaroid  { width: 38vw; height: auto; aspect-ratio: 110 / 140; max-width: 145px; padding: 2vw 2vw 8vw; }
+  .couple-photo-img.shape-diamond   { width: 28vw; height: auto; aspect-ratio: 1 / 1; max-width: 110px; border-radius: 8px; }
+  .couple-photo-img.shape-square    { width: 38vw; height: auto; aspect-ratio: 1 / 1; max-width: 145px; border-radius: 0.75rem; }
+  .couple-photo-img.shape-original  { width: 38vw; height: auto; aspect-ratio: 120 / 165; max-width: 145px; border-radius: 0.5rem; }
+  .couple-photo-img.shape-squircle  { width: 38vw; height: auto; aspect-ratio: 1 / 1; max-width: 145px; border-radius: 2.5rem; }
+  .couple-photo-img.shape-heart     { width: 38vw; height: auto; aspect-ratio: 1 / 1; max-width: 145px; clip-path: url(#heart-clip-path); }
 
   .countdown-grid  { gap: 1rem; }
   .countdown-val   { font-size: 1.8rem; }
