@@ -1420,6 +1420,7 @@ input[type="date"].input::-webkit-date-and-time-value {
     padding: 2.5rem 1.25rem !important;
     height: auto !important;
     overflow-y: visible !important;
+    flex-shrink: 0 !important;
   }
 }
 
@@ -1443,6 +1444,10 @@ input[type="date"].input::-webkit-date-and-time-value {
     justify-content: flex-start !important;
     gap: 1.5rem !important;
     overflow-y: visible !important;
+    flex-shrink: 0 !important;
+  }
+  .template-modal-sidebar-close {
+    display: none !important;
   }
 }
 

@@ -206,7 +206,11 @@ function TemplatesContent() {
                       <h3 style={{ fontSize: "1.75rem", fontWeight: 800, marginBottom: "0.25rem" }}>{previewTemplate.name}</h3>
                       <div style={{ color: "hsl(var(--fg2))", fontWeight: 700, textTransform: "uppercase", fontSize: "0.8rem", letterSpacing: "0.1em" }}>{previewTemplate.category}</div>
                     </div>
-                    <button onClick={() => setPreviewTemplate(null)} style={{ background: "rgba(0,0,0,0.1)", border: "none", width: "2.5rem", height: "2.5rem", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
+                    <button 
+                      onClick={() => setPreviewTemplate(null)} 
+                      className="template-modal-sidebar-close"
+                      style={{ background: "rgba(0,0,0,0.1)", border: "none", width: "2.5rem", height: "2.5rem", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}
+                    >
                       <X size={20} />
                     </button>
                   </div>
