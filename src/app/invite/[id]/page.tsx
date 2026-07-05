@@ -78,14 +78,16 @@ export default async function InvitePage({ params, searchParams }: Props) {
   const sParams = await searchParams;
   const guestId = typeof sParams.g === "string" ? sParams.g : undefined;
 
-  // Fire-and-forget — do NOT await this; it must not block page rendering
+  // Await the update inside a try-catch block to prevent unhandled promise rejections crashing serverless workers
   if (guestId && id !== DEMO_ID && id !== "demo") {
-    void prisma.guest.update({
-      where: { id: guestId },
-      data: { openedCount: { increment: 1 } },
-    }).catch((e) => {
+    try {
+      await prisma.guest.update({
+        where: { id: guestId },
+        data: { openedCount: { increment: 1 } },
+      });
+    } catch (e) {
       console.error("Error updating guest openedCount:", e);
-    });
+    }
   }
 
   const invitation = await getInvitationCached(id);
