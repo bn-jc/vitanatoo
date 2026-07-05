@@ -66,6 +66,9 @@ body::-webkit-scrollbar {
   align-items: center;
   gap: 3rem;
   margin-bottom: 5rem;
+  padding: 4rem 1.5rem 6rem;
+  box-sizing: border-box;
+  width: 100%;
 }
 
 /* ── Couple Photos ── */
@@ -472,15 +475,19 @@ body::-webkit-scrollbar {
   .couple-heart svg    { width: 14px !important; height: 14px !important; }
   .couple-photo-name   { font-size: 0.9rem; margin-top: 0.5rem; }
 
-  .couple-photo-img                 { width: 38vw; height: auto; aspect-ratio: 7 / 9; max-width: 145px; }
-  .couple-photo-img.shape-circle    { width: 38vw; height: auto; aspect-ratio: 1 / 1; max-width: 145px; }
-  .couple-photo-img.shape-arch      { border-radius: 19vw 19vw 0 0; }
-  .couple-photo-img.shape-polaroid  { width: 38vw; height: auto; aspect-ratio: 110 / 140; max-width: 145px; padding: 2vw 2vw 8vw; }
-  .couple-photo-img.shape-diamond   { width: 28vw; height: auto; aspect-ratio: 1 / 1; max-width: 110px; border-radius: 8px; }
-  .couple-photo-img.shape-square    { width: 38vw; height: auto; aspect-ratio: 1 / 1; max-width: 145px; border-radius: 0.75rem; }
-  .couple-photo-img.shape-original  { width: 38vw; height: auto; aspect-ratio: 120 / 165; max-width: 145px; border-radius: 0.5rem; }
-  .couple-photo-img.shape-squircle  { width: 38vw; height: auto; aspect-ratio: 1 / 1; max-width: 145px; border-radius: 2.5rem; }
-  .couple-photo-img.shape-heart     { width: 38vw; height: auto; aspect-ratio: 1 / 1; max-width: 145px; clip-path: url(#heart-clip-path); }
+  .invite-hero {
+    padding: 3rem 0.5rem 4rem !important;
+  }
+
+  .couple-photo-img                 { width: 41vw; height: auto; aspect-ratio: 7 / 9; max-width: 160px; }
+  .couple-photo-img.shape-circle    { width: 41vw; height: auto; aspect-ratio: 1 / 1; max-width: 160px; }
+  .couple-photo-img.shape-arch      { border-radius: 20vw 20vw 0 0; }
+  .couple-photo-img.shape-polaroid  { width: 41vw; height: auto; aspect-ratio: 110 / 140; max-width: 160px; padding: 2.2vw 2.2vw 8.8vw; }
+  .couple-photo-img.shape-diamond   { width: 30vw; height: auto; aspect-ratio: 1 / 1; max-width: 120px; border-radius: 8px; }
+  .couple-photo-img.shape-square    { width: 41vw; height: auto; aspect-ratio: 1 / 1; max-width: 160px; border-radius: 0.75rem; }
+  .couple-photo-img.shape-original  { width: 41vw; height: auto; aspect-ratio: 120 / 165; max-width: 160px; border-radius: 0.5rem; }
+  .couple-photo-img.shape-squircle  { width: 41vw; height: auto; aspect-ratio: 1 / 1; max-width: 160px; border-radius: 2.5rem; }
+  .couple-photo-img.shape-heart     { width: 41vw; height: auto; aspect-ratio: 1 / 1; max-width: 160px; clip-path: url(#heart-clip-path); }
 
   .countdown-grid  { gap: 1rem; }
   .countdown-val   { font-size: 1.8rem; }

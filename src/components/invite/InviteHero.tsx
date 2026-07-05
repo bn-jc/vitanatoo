@@ -91,7 +91,6 @@ export default function InviteHero({
         flexDirection: "column",
         justifyContent: "center",
         alignItems: "center",
-        padding: "4rem 1.5rem 6rem",
         boxSizing: "border-box",
         position: "relative",
         width: "100%",
