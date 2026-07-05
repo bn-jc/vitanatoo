@@ -25,7 +25,7 @@ body::-webkit-scrollbar {
 .invite-sections > section {
   scroll-snap-align: start;
   scroll-snap-stop: always;
-  margin: 0 !important;
+  margin: 0 auto !important;
 }
 .invite-sections > div,
 .invite-sections > section {
