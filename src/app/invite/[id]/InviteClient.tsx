@@ -297,8 +297,8 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
             color: c.muted,
             fontFamily: "inherit",
             padding: 0,
-            marginTop: "3.5rem",
-            marginBottom: "1rem",
+            marginTop: "2rem",
+            marginBottom: "0.5rem",
           }}
         >
           <span style={{ fontSize: "0.65rem", textTransform: "uppercase", letterSpacing: "0.15em", color: c.muted, fontWeight: 700 }}>{label}</span>
@@ -512,16 +512,14 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                 guest={guest}
               />
 
-              {/* Couple Intro / Scrollytelling */}
-              <div id="couple-intro" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
-                <ScrollytellingCouple
-                  colors={c}
-                  fonts={f}
-                  title={inv.coupleTitle}
-                  subtitle={inv.coupleSubtitle}
-                  onScrollNext={() => scrollToNextFrom('couple-intro')}
-                />
-              </div>
+              {/* Couple Intro / Scrollytelling — the component renders its own <section id="couple-intro"> with height: 100vh */}
+              <ScrollytellingCouple
+                colors={c}
+                fonts={f}
+                title={inv.coupleTitle}
+                subtitle={inv.coupleSubtitle}
+                onScrollNext={() => scrollToNextFrom('couple-intro')}
+              />
 
               {/* Story */}
               <StorySection inv={inv} c={c} f={f} renderScrollButton={renderScrollButton} />
@@ -681,7 +679,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
 
               {/* Guestbook */}
               {inv.showGuestbook && (
-                <div id="messages" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+                <div id="messages" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", padding: "3rem 1.5rem", boxSizing: "border-box" }}>
                   <Guestbook invitationId={id} colors={c} fonts={f} predefinedAuthor={guest?.name} title={inv.messagesTitle || "Felicitações"} isPaid={inv.isPaid || isTestGuest} guestId={guestId} />
                   {renderScrollButton('messages', inv.showSeating ? 'Mapa de Mesas' : 'Lista de Presentes')}
                 </div>
@@ -689,7 +687,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
 
               {/* Seating Chart */}
               {inv.showSeating && (
-                <div id="seating" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+                <div id="seating" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", padding: "3rem 1.5rem", boxSizing: "border-box" }}>
                   <SeatingChart invitationId={id} colors={c} fonts={f} revealDate={inv.seatingRevealDate} guest={guest} title={inv.seatingTitle || "Mapa de Mesas"} />
                   {renderScrollButton('seating', 'Lista de Presentes')}
                 </div>
@@ -697,7 +695,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
 
               {/* Registry */}
               {inv.showRegistry && (
-                <div id="registry" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+                <div id="registry" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", padding: "3rem 1.5rem", boxSizing: "border-box" }}>
                   <Registry inv={inv} colors={c} fonts={f} title={inv.registryTitle || "Lista de Presentes"} predefinedGuestName={guest?.name} isOwner={isOwner} isPaid={inv.isPaid || isTestGuest} guestId={guestId} />
                 </div>
               )}
@@ -786,7 +784,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
         </main>
 
         <footer style={{
-          marginTop: "8rem",
+          marginTop: "3rem",
           padding: "3rem 1.5rem 4rem",
           borderTop: `1px solid ${c.primary}15`,
           textAlign: "center",

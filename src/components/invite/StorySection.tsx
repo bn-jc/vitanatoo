@@ -17,7 +17,6 @@ export default function StorySection({ inv, c, f, renderScrollButton }: StorySec
     <section
       id="story"
       style={{
-        minHeight: "100vh",
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
@@ -25,7 +24,7 @@ export default function StorySection({ inv, c, f, renderScrollButton }: StorySec
         width: "100%",
         maxWidth: 800,
         textAlign: "center",
-        padding: "4rem 1.5rem",
+        padding: "3rem 1.5rem",
         boxSizing: "border-box",
       }}
     >

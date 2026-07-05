@@ -24,14 +24,13 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
     <section
       id="program"
       style={{
-        minHeight: "100vh",
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
         alignItems: "center",
         width: "100%",
         maxWidth: 800,
-        padding: "4rem 1.5rem",
+        padding: "3rem 1.5rem",
         boxSizing: "border-box",
       }}
     >

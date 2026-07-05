@@ -41,7 +41,7 @@ export default function RsvpSection({
   return (
     <div
       id="rsvp"
-      style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}
+      style={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "2.5rem 1.5rem", boxSizing: "border-box" }}
     >
       {inv.showCountdown && inv.eventDate && (
         <div style={{ marginBottom: "2.5rem", width: "100%", display: "flex", justifyContent: "center" }}>
