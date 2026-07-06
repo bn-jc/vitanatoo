@@ -272,10 +272,10 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
   }
 
   const tabRoutes = [
-    { name: "guests", label: "Lista de Convidados", icon: <Users size={16} />, path: `/dashboard/${id}/guests` },
-    { name: "tables", label: "Mapa de Mesas", icon: <LayoutIcon size={16} />, path: `/dashboard/${id}/guests/tables` },
-    { name: "broadcast", label: "Envio de Mensagens", icon: <Phone size={16} />, path: `/dashboard/${id}/guests/broadcast` },
-    { name: "logs", label: "Histórico de Envio", icon: <Clock size={16} />, path: `/dashboard/${id}/guests/logs` }
+    { name: "guests", label: "Lista de Convidados", shortLabel: "Convidados", icon: <Users size={16} />, path: `/dashboard/${id}/guests` },
+    { name: "tables", label: "Mapa de Mesas", shortLabel: "Mesas", icon: <LayoutIcon size={16} />, path: `/dashboard/${id}/guests/tables` },
+    { name: "broadcast", label: "Envio de Mensagens", shortLabel: "Mensagens", icon: <Phone size={16} />, path: `/dashboard/${id}/guests/broadcast` },
+    { name: "logs", label: "Histórico de Envio", shortLabel: "Histórico", icon: <Clock size={16} />, path: `/dashboard/${id}/guests/logs` }
   ];
 
   return (
@@ -452,30 +452,17 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
             );
           })()}
 
-          {/* Tabs */}
-          <div style={{ display: "flex", gap: "1.5rem", marginBottom: "2rem", borderBottom: "1px solid hsl(var(--border))", flexWrap: "wrap" }}>
+          {/* Segmented Control Tabs Switcher */}
+          <div className="segmented-control">
             {tabRoutes.map(tab => (
               <Link
                 key={tab.name}
                 href={tab.path}
-                style={{
-                  padding: "1rem 0.5rem",
-                  background: "none",
-                  border: "none",
-                  color: activeTab === tab.name ? "hsl(var(--p))" : "hsl(var(--fg2))",
-                  fontWeight: 700,
-                  borderBottom: activeTab === tab.name ? "2px solid hsl(var(--p))" : "none",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.5rem",
-                  textDecoration: "none",
-                  fontSize: "0.9rem",
-                  touchAction: "manipulation",
-                  WebkitTapHighlightColor: "transparent"
-                }}
+                className={`segmented-item ${activeTab === tab.name ? "active" : ""}`}
               >
-                {tab.icon} {tab.label}
+                {tab.icon}
+                <span className="hide-mobile">{tab.label}</span>
+                <span className="show-mobile-inline-block" style={{ display: "none" }}>{tab.shortLabel}</span>
               </Link>
             ))}
           </div>
