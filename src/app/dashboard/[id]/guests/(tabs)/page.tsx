@@ -1461,14 +1461,16 @@ export default function GuestListPage() {
       )}
 
       {/* Mobile FAB — Add Guest */}
-      <button
-        onClick={handleOpenCreate}
-        className="fab"
-        aria-label="Adicionar Convidado"
-        style={{ color: "white" }}
-      >
-        <Plus size={24} />
-      </button>
+      <Portal>
+        <button
+          onClick={handleOpenCreate}
+          className="fab"
+          aria-label="Adicionar Convidado"
+          style={{ color: "white" }}
+        >
+          <Plus size={24} />
+        </button>
+      </Portal>
     </div>
   );
 }

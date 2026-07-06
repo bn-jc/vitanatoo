@@ -204,17 +204,19 @@ export default function SeatingChartPage() {
       )}
 
       {/* Mobile FAB — Create Table */}
-      <button
-        onClick={() => {
-          setTableForm({ name: "", capacity: 10 });
-          setShowTableForm(true);
-        }}
-        className="fab"
-        aria-label="Criar Nova Mesa"
-        style={{ color: "white" }}
-      >
-        <Plus size={24} />
-      </button>
+      <Portal>
+        <button
+          onClick={() => {
+            setTableForm({ name: "", capacity: 10 });
+            setShowTableForm(true);
+          }}
+          className="fab"
+          aria-label="Criar Nova Mesa"
+          style={{ color: "white" }}
+        >
+          <Plus size={24} />
+        </button>
+      </Portal>
     </div>
   );
 }
