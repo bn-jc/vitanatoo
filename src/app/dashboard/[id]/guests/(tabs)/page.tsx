@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  Users, Search, Download, Upload, UserPlus, Eye, Check, Copy, Trash2, X, Loader2, Calendar, Phone, User, ExternalLink
+  Users, Search, Download, Upload, UserPlus, Eye, Check, Copy, Trash2, X, Loader2, Calendar, Phone, User, ExternalLink, Plus
 } from "lucide-react";
 import { useGuestContext } from "./layout";
 import { useToast } from "@/components/ui/Toast";
