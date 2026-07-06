@@ -68,7 +68,7 @@ export default function SeatingChartPage() {
 
   return (
     <div className="anim-up">
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "2rem" }}>
+      <div className="hide-mobile" style={{ display: "flex", justifyContent: "flex-end", marginBottom: "2rem" }}>
         <button className="btn btn-primary" style={{ color: "white" }} onClick={() => setShowTableForm(true)}>
           <Plus size={18} /> Criar Nova Mesa
         </button>
@@ -202,6 +202,19 @@ export default function SeatingChartPage() {
           </div>
         </Portal>
       )}
+
+      {/* Mobile FAB — Create Table */}
+      <button
+        onClick={() => {
+          setTableForm({ name: "", capacity: 10 });
+          setShowTableForm(true);
+        }}
+        className="fab"
+        aria-label="Criar Nova Mesa"
+        style={{ color: "white" }}
+      >
+        <Plus size={24} />
+      </button>
     </div>
   );
 }

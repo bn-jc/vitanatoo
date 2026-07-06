@@ -596,13 +596,13 @@ export default function GuestListPage() {
                 </button>
                 <input type="file" accept=".csv, .xls, .xlsx" onChange={handleBulkUpload} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} title="Carregar ficheiro CSV ou Excel" />
               </div>
-              <button type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }} onClick={() => {
+              <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={() => {
                 setGuestForm({ name: "", phone: "", count: 4, tableId: "", message: "" });
                 setShowGuestForm(true);
               }}>
                 <Users size={16} /> Adicionar Grupo/Família
               </button>
-              <button type="button" className="btn btn-primary" style={{ color: "white" }} onClick={handleOpenCreate}>
+              <button type="button" className="btn btn-primary hide-mobile" style={{ color: "white" }} onClick={handleOpenCreate}>
                 <UserPlus size={18} /> Adicionar Convidado
               </button>
             </div>
@@ -1459,6 +1459,16 @@ export default function GuestListPage() {
           </div>
         </Portal>
       )}
+
+      {/* Mobile FAB — Add Guest */}
+      <button
+        onClick={handleOpenCreate}
+        className="fab"
+        aria-label="Adicionar Convidado"
+        style={{ color: "white" }}
+      >
+        <Plus size={24} />
+      </button>
     </div>
   );
 }
