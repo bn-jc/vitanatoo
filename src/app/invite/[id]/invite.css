@@ -9,6 +9,20 @@ html {
   scrollbar-width: none !important;
   scroll-snap-type: y mandatory;
   scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Mobile touch & selection overrides */
+a, button, input[type="button"], input[type="submit"], .btn, .icon-btn, .clickable, .invite-nav-btn, .rsvp-cal-btn, .rsvp-change-btn {
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Native feel active states */
+.invite-nav-btn:active, .rsvp-cal-btn:active, .rsvp-change-btn:active, .music-player:active, .carousel-card:active {
+  transform: scale(0.97);
+  opacity: 0.95;
+  transition: transform 0.08s ease, opacity 0.08s ease;
 }
 body {
   -ms-overflow-style: none !important;
