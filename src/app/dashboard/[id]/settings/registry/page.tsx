@@ -195,7 +195,7 @@ export default function SettingsRegistryPage() {
                 const newAcc: RegistryAccount = { id: Math.random().toString(), type: 'MPESA', accountHolder: '', accountNumber: '' };
                 updateInv({ registryAccounts: [...inv.registryAccounts, newAcc] });
               }}>
-                <Plus size={14} /> Adicionar Conta
+                <Plus size={14} /> <span className="hide-mobile">Adicionar Conta</span>
               </button>
             </div>
             <div style={{ display: "grid", gap: "1rem" }}>
@@ -291,7 +291,7 @@ export default function SettingsRegistryPage() {
                 const newItem: RegistryItem = { id: Math.random().toString(), name: '' };
                 updateInv({ registryItems: [...inv.registryItems, newItem] });
               }}>
-                <Plus size={14} /> Adicionar Item
+                <Plus size={14} /> <span className="hide-mobile">Adicionar Item</span>
               </button>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "1.5rem" }}>

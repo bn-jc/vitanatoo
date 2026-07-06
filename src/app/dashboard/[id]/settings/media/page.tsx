@@ -425,7 +425,7 @@ export default function SettingsMediaPage() {
             const el = document.getElementById("gal-up") as HTMLInputElement | null;
             if (el) el.click();
           }}>
-            {uploading === "gallery" ? <><Loader2 size={14} className="spin" /> <span style={{ marginLeft: 6 }}>{getUploadLabel("gallery")}</span></> : <><Plus size={14} /> Adicionar Foto</>}
+            {uploading === "gallery" ? <><Loader2 size={14} className="spin" /> <span style={{ marginLeft: 6 }}>{getUploadLabel("gallery")}</span></> : <><Plus size={14} /> <span className="hide-mobile">Adicionar Foto</span></>}
           </button>
           <input id="gal-up" type="file" accept="image/*" style={{ display: "none" }} onChange={e => handleFileSelect(e, "gallery")} />
         </div>
