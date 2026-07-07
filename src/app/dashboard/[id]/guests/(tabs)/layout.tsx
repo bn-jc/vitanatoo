@@ -322,6 +322,21 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
         </header>
 
         <main className="dash-main" style={{ maxWidth: 1000 }}>
+          {/* Segmented Control Tabs Switcher */}
+          <div className="segmented-control">
+            {tabRoutes.map(tab => (
+              <Link
+                key={tab.name}
+                href={tab.path}
+                className={`segmented-item ${activeTab === tab.name ? "active" : ""}`}
+              >
+                {tab.icon}
+                <span className="hide-mobile">{tab.label}</span>
+                <span className="show-mobile-inline-block" style={{ display: "none" }}>{tab.shortLabel}</span>
+              </Link>
+            ))}
+          </div>
+
           {/* RSVP Report Summary Cards */}
           <div className="guests-stats-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: "1rem", marginBottom: "2.5rem" }}>
             {[
@@ -352,23 +367,6 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
                 </div>
               );
             })}
-          </div>
-
-
-
-          {/* Segmented Control Tabs Switcher */}
-          <div className="segmented-control">
-            {tabRoutes.map(tab => (
-              <Link
-                key={tab.name}
-                href={tab.path}
-                className={`segmented-item ${activeTab === tab.name ? "active" : ""}`}
-              >
-                {tab.icon}
-                <span className="hide-mobile">{tab.label}</span>
-                <span className="show-mobile-inline-block" style={{ display: "none" }}>{tab.shortLabel}</span>
-              </Link>
-            ))}
           </div>
 
           {children}

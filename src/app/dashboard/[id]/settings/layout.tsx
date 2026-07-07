@@ -626,23 +626,15 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
 
         <main className="dash-main" style={{ maxWidth: "1280px" }}>
 
-          {/* Tabs Navigation as links for history support */}
-          <div className="settings-tabs-wrapper" style={{ display: "flex", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>
+          {/* Segmented Control Tabs Switcher */}
+          <div className="segmented-control">
             {tabRoutes.map(tab => (
               <Link
                 key={tab.name}
                 href={tab.path}
-                className={`btn ${activeTab === tab.name ? "btn-primary" : "btn-ghost"}`}
-                style={{
-                  color: activeTab === tab.name ? "white" : undefined,
-                  padding: "0.6rem 1.25rem",
-                  borderRadius: "999px",
-                  textDecoration: "none",
-                  fontWeight: 600,
-                  fontSize: "0.875rem"
-                }}
+                className={`segmented-item ${activeTab === tab.name ? "active" : ""}`}
               >
-                {tab.name}
+                <span>{tab.name}</span>
               </Link>
             ))}
           </div>
