@@ -3,12 +3,14 @@ import React, { createContext, useContext, useEffect, useState, useRef } from "r
 import { useRouter, useParams, usePathname } from "next/navigation";
 import Link from "next/link";
 import {
-  Heart, ArrowLeft, Save, Check, Loader2, Smartphone, Trash2, X, Sparkles, ExternalLink as ExtLink, Eye, EyeOff
+  Heart, ArrowLeft, Save, Check, Loader2, Smartphone, Trash2, X, Sparkles, ExternalLink as ExtLink, Eye, EyeOff,
+  Settings, Palette, Sliders
 } from "lucide-react";
 import { getInvitation, saveInvitation, getMessages, type Invitation, type Message as GuestMessage } from "@/lib/invitations";
 import { useToast } from "@/components/ui/Toast";
 import { getCurrentUser } from "@/lib/users";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import Portal from "@/components/ui/Portal";
 import { compressImage } from "@/lib/image";
 
 type Tab = "Detalhes" | "Design" | "Funcionalidades";
@@ -526,10 +528,10 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     return "Detalhes";
   })();
 
-  const tabRoutes: { name: Tab; path: string }[] = [
-    { name: "Detalhes", path: `/dashboard/${id}/settings` },
-    { name: "Design", path: `/dashboard/${id}/settings/media` },
-    { name: "Funcionalidades", path: `/dashboard/${id}/settings/sections` }
+  const tabRoutes: { name: Tab; path: string; icon: React.ReactNode }[] = [
+    { name: "Detalhes", path: `/dashboard/${id}/settings`, icon: <Settings size={16} /> },
+    { name: "Design", path: `/dashboard/${id}/settings/media`, icon: <Palette size={16} /> },
+    { name: "Funcionalidades", path: `/dashboard/${id}/settings/sections`, icon: <Sliders size={16} /> }
   ];
 
   const dateError = inv.eventDate ? validateDate(inv.eventDate) : null;
@@ -632,6 +634,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
                 href={tab.path}
                 className={`segmented-item ${activeTab === tab.name ? "active" : ""}`}
               >
+                {tab.icon}
                 <span>{tab.name}</span>
               </Link>
             ))}
