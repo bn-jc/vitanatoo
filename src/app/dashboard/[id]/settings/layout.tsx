@@ -3,10 +3,9 @@ import React, { createContext, useContext, useEffect, useState, useRef } from "r
 import { useRouter, useParams, usePathname } from "next/navigation";
 import Link from "next/link";
 import {
-  Heart, ArrowLeft, Save, Check, Loader2, Smartphone, Trash2, X, Sparkles, AlertTriangle, Palette, ExternalLink as ExtLink, Eye, EyeOff
+  Heart, ArrowLeft, Save, Check, Loader2, Smartphone, Trash2, X, Sparkles, ExternalLink as ExtLink, Eye, EyeOff
 } from "lucide-react";
 import { getInvitation, saveInvitation, getMessages, type Invitation, type Message as GuestMessage } from "@/lib/invitations";
-import { getTemplate } from "@/lib/templates";
 import { useToast } from "@/components/ui/Toast";
 import { getCurrentUser } from "@/lib/users";
 import ThemeToggle from "@/components/ui/ThemeToggle";
@@ -519,8 +518,6 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
       <Loader2 className="spin" size={32} style={{ color: "hsl(var(--p))" }} />
     </div>
   );
-
-  const tmpl = getTemplate(inv.templateId || "onyx");
 
   // Determine active tab based on router pathname
   const activeTab: Tab = (() => {

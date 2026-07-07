@@ -1,9 +1,9 @@
 "use client";
-import React, { createContext, useContext, useEffect, useState, useRef } from "react";
-import { useRouter, useParams, usePathname, useSearchParams } from "next/navigation";
+import React, { createContext, useContext, useEffect, useState } from "react";
+import { useRouter, useParams, usePathname } from "next/navigation";
 import Link from "next/link";
 import {
-  Heart, ArrowLeft, Users, Layout as LayoutIcon, Phone, Clock, Loader2, ExternalLink, Trash2
+  Heart, ArrowLeft, Users, Layout as LayoutIcon, Phone, Clock, Loader2, ExternalLink
 } from "lucide-react";
 import {
   getInvitation, saveInvitation, getGuests, getTables, getSentMessages,
@@ -77,8 +77,7 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
   const router = useRouter();
   const pathname = usePathname();
   const { id } = useParams<{ id: string }>();
-  const searchParams = useSearchParams();
-  const { success, error } = useToast();
+  const { success } = useToast();
 
   const [inv, setInv] = useState<Invitation | null>(null);
   const [guests, setGuests] = useState<Guest[]>([]);
