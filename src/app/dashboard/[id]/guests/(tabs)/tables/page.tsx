@@ -1,11 +1,13 @@
 "use client";
 import React, { useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Plus, Trash2, ChevronRight, X } from "lucide-react";
+import { Plus, Trash2, ChevronRight, X, Heart, ArrowLeft, ExternalLink } from "lucide-react";
 import { useGuestContext } from "../layout";
 import { saveTable, deleteTable, type Table } from "@/lib/invitations";
 import { useToast } from "@/components/ui/Toast";
 import Portal from "@/components/ui/Portal";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 
 export default function SeatingChartPage() {
   const { id } = useParams<{ id: string }>();
@@ -16,7 +18,8 @@ export default function SeatingChartPage() {
     setGuests,
     tables,
     setTables,
-    setConfirmModal
+    setConfirmModal,
+    togglePublish
   } = useGuestContext();
 
   const [expandedTables, setExpandedTables] = useState<string[]>([]);
@@ -67,7 +70,48 @@ export default function SeatingChartPage() {
   };
 
   return (
-    <div className="anim-up">
+    <div style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
+      <div className="mesh-bg" />
+
+      {/* Header */}
+      <header className="dash-header">
+        <div className="dash-header-inner">
+          <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+            <Link href={`/dashboard/${id}`} className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem", textDecoration: "none" }}>
+              <ArrowLeft size={15} /> <span className="hide-mobile">Painel do Convite</span><span className="show-mobile-inline-block" style={{ display: "none" }}>Voltar</span>
+            </Link>
+            <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
+            <Link href="/dashboard" className="brand hide-mobile" style={{ textDecoration: "none" }}>
+              <div className="brand-icon"><Heart fill="white" color="white" size={16} /></div>
+              <span className="brand-name" style={{ fontSize: "1.1rem" }}>{inv.brideName} &amp; {inv.groomName}</span>
+            </Link>
+          </div>
+          
+          <h2 className="page-title-header hide-mobile" style={{ fontSize: "1.1rem", fontWeight: 700, margin: 0, fontFamily: "var(--serif)" }}>
+            Mapa de Mesas
+          </h2>
+
+          <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+            <ThemeToggle />
+            <div style={{ width: 1, height: 20, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
+            <button
+              type="button"
+              className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}
+              onClick={() => window.open(`/invite/${inv.id}`, "_blank")}>
+              <ExternalLink size={15} /> <span className="hide-mobile">Ver Convite</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem", color: "white", background: inv.status === "PUBLISHED" ? "hsl(145 60% 40%)" : undefined }}
+              onClick={togglePublish}>
+              {inv.status === "PUBLISHED" ? "✓ Publicado" : "Publicar"}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="dash-main" style={{ maxWidth: 1000 }}>
+        <div className="anim-up">
       <div className="hide-mobile" style={{ display: "flex", justifyContent: "flex-end", marginBottom: "2rem" }}>
         <button className="btn btn-primary" style={{ color: "white" }} onClick={() => setShowTableForm(true)}>
           <Plus size={18} /> Criar Nova Mesa
@@ -217,6 +261,8 @@ export default function SeatingChartPage() {
           <Plus size={24} />
         </button>
       </Portal>
+        </div>
+      </main>
     </div>
   );
 }

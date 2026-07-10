@@ -1,11 +1,19 @@
 "use client";
 import React, { useState } from "react";
-import { Clock, Image as ImgIcon, Layout, History, BookOpen, Trash2, Plus, Loader2, Camera, ChevronDown, ChevronUp, MapPin } from "lucide-react";
+import Link from "next/link";
+import { useParams, usePathname } from "next/navigation";
+import { 
+  Clock, Image as ImgIcon, Layout, History, BookOpen, Trash2, Plus, Loader2, Camera, ChevronDown, ChevronUp, MapPin,
+  ArrowLeft, Save, Check, ExternalLink as ExtLink, Smartphone, EyeOff, Eye, Settings, Palette, Sparkles, Heart
+} from "lucide-react";
 import { useSettingsContext } from "../layout";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 import Toggle from "@/components/ui/Toggle";
 import SectionToggle from "@/components/dashboard/SectionToggle";
 
 export default function SettingsSectionsPage() {
+  const { id } = useParams<{ id: string }>();
+  const pathname = usePathname();
   const {
     inv,
     updateInv,
@@ -15,6 +23,13 @@ export default function SettingsSectionsPage() {
     uploadFileIndex,
     handleFileSelect,
     setConfirmModal,
+    showPreview,
+    setShowPreview,
+    isDirty,
+    autoSaveStatus,
+    handleSave,
+    loading,
+    saveMsg
   } = useSettingsContext();
 
   const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({});
@@ -46,7 +61,104 @@ export default function SettingsSectionsPage() {
   };
 
   return (
-    <div style={{ display: "grid", gap: "1.5rem" }}>
+    <div className={`${!showPreview ? "preview-collapsed" : ""}`} style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
+      <div className="mesh-bg" />
+
+      {/* Header */}
+      <header className="dash-header">
+        <div className="dash-header-inner">
+          <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+            <Link href={`/dashboard/${id}`} className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem", textDecoration: "none" }}>
+              <ArrowLeft size={15} /> <span className="hide-mobile">Painel do Convite</span><span className="show-mobile-inline-block" style={{ display: "none" }}>Voltar</span>
+            </Link>
+            <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
+            <Link href="/dashboard" className="brand hide-mobile" style={{ textDecoration: "none" }}>
+              <div className="brand-icon"><Heart fill="white" color="white" size={16} /></div>
+              <span className="brand-name" style={{ fontSize: "1.1rem" }}>{inv.brideName} &amp; {inv.groomName}</span>
+            </Link>
+          </div>
+          
+          <h2 className="page-title-header hide-mobile" style={{ fontSize: "1.1rem", fontWeight: 700, margin: 0, fontFamily: "var(--serif)" }}>
+            Configurações - Funcionalidades
+          </h2>
+
+          <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+            <ThemeToggle />
+            <div style={{ width: 1, height: 20, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
+            <button
+              type="button"
+              className="icon-btn hide-mobile"
+              title={showPreview ? "Ocultar antevisão" : "Mostrar antevisão"}
+              aria-label={showPreview ? "Ocultar antevisão" : "Mostrar antevisão"}
+              onClick={() => {
+                const next = !showPreview;
+                setShowPreview(next);
+                localStorage.setItem("settingsShowPreview", String(next));
+              }}
+            >
+              {showPreview ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+            <button
+              className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}
+              onClick={() => window.open(`/invite/${inv.id}`, "_blank")}>
+              <ExtLink size={15} /> <span className="hide-mobile">Ver Convite</span>
+            </button>
+            <button
+              className={`btn btn-primary ${isDirty ? "btn-dirty" : ""}`}
+              style={{ padding: "0.5rem 1.5rem", fontSize: "0.875rem", color: "white" }}
+              onClick={handleSave}
+              disabled={loading || autoSaveStatus === "saving"}
+            >
+              {autoSaveStatus === "saving" || loading ? (
+                <>
+                  <Loader2 size={16} className="spin" />
+                  <span style={{ marginLeft: 6 }}>A guardar...</span>
+                </>
+              ) : autoSaveStatus === "saved" || saveMsg ? (
+                <>
+                  <Check size={16} />
+                  <span style={{ marginLeft: 6 }}>Guardado!</span>
+                </>
+              ) : isDirty ? (
+                <>
+                  <Save size={16} />
+                  <span style={{ marginLeft: 6 }}>Guardar *</span>
+                </>
+              ) : (
+                <>
+                  <Check size={16} />
+                  <span style={{ marginLeft: 6 }}>Guardado</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="dash-main" style={{ maxWidth: "1280px" }}>
+        
+        {/* Segmented Control Tabs Switcher */}
+        <div className="segmented-control">
+          {[
+            { name: "Geral", label: "Geral", icon: <Settings size={16} />, path: `/dashboard/${id}/settings` },
+            { name: "Design", label: "Design", icon: <Palette size={16} />, path: `/dashboard/${id}/settings/media` },
+            { name: "Funcionalidades", label: "Funcionalidades", icon: <Sparkles size={16} />, path: `/dashboard/${id}/settings/sections` }
+          ].map(tab => (
+            <Link
+              key={tab.name}
+              href={tab.path}
+              className={`segmented-item ${pathname === tab.path ? "active" : ""}`}
+            >
+              {tab.icon}
+              <span>{tab.label}</span>
+            </Link>
+          ))}
+        </div>
+
+        <div className="settings-layout-grid" style={{ display: "grid", gridTemplateColumns: "1.2fr 0.8fr", gap: "2rem" }}>
+          {/* Left Column: Forms */}
+          <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
+            <div style={{ display: "grid", gap: "1.5rem" }}>
       {/* Contagem Decrescente */}
       <SectionToggle
         icon={<Clock size={20} />}
@@ -389,7 +501,81 @@ export default function SettingsSectionsPage() {
             </button>
           </div>
         )}
-      </div>
+            </div>
+          </div>
+        </div>
+
+          {/* Right Column: Device Simulator (Sticky) */}
+          <div className="simulator-column" style={{ position: "sticky", top: "5.5rem", height: "calc(100vh - 8rem)", display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h4 style={{ margin: 0, fontWeight: 700, fontSize: "0.85rem", color: "hsl(var(--fg2))", textTransform: "uppercase", letterSpacing: "0.05em", display: "flex", alignItems: "center", gap: "0.35rem" }}>
+                <Smartphone size={14} /> Antevisão do Convite
+              </h4>
+              <button
+                type="button"
+                onClick={() => {
+                  const iframe = document.getElementById("preview-iframe") as HTMLIFrameElement;
+                  if (iframe) iframe.src = iframe.src;
+                }}
+                className="btn btn-ghost"
+                style={{ padding: "0.35rem 0.75rem", fontSize: "0.72rem", borderRadius: "999px", fontWeight: 700 }}
+              >
+                Atualizar Preview
+              </button>
+            </div>
+
+            {/* Mobile Phone Mockup */}
+            <div style={{
+              flex: 1,
+              background: "hsl(var(--card))",
+              border: "10px solid #1a1a1a",
+              borderRadius: "2rem",
+              boxShadow: "0 20px 40px -10px rgba(0,0,0,0.5), 0 0 0 1px hsl(var(--border))",
+              overflow: "hidden",
+              display: "flex",
+              flexDirection: "column",
+              position: "relative",
+              minHeight: "450px",
+              maxHeight: "680px",
+              aspectRatio: "9/18"
+            }}>
+              {/* Speaker Notch */}
+              <div style={{
+                position: "absolute",
+                top: 0,
+                left: "50%",
+                transform: "translateX(-50%)",
+                width: "90px",
+                height: "14px",
+                background: "#1a1a1a",
+                borderBottomLeftRadius: "0.75rem",
+                borderBottomRightRadius: "0.75rem",
+                zIndex: 10,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "0.25rem"
+              }}>
+                <div style={{ width: "24px", height: "2px", background: "#333", borderRadius: "1px" }} />
+                <div style={{ width: "4px", height: "4px", background: "#222", borderRadius: "50%" }} />
+              </div>
+
+              {/* Iframe */}
+              <iframe
+                id="preview-iframe"
+                src={`/invite/${inv.id}`}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  border: "none",
+                  background: "hsl(var(--bg))"
+                }}
+              />
+            </div>
+          </div>
+
+        </div>
+      </main>
     </div>
   );
 }

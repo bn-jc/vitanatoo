@@ -1,13 +1,16 @@
 "use client";
 import React, { useState, useRef, useEffect } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
-  MessageSquare, Search, Download, Phone, Eye, X, Check, ChevronRight, Clock, Send, Loader2
+  MessageSquare, Search, Download, Phone, Eye, X, Check, ChevronRight, Clock, Send, Loader2,
+  Heart, ArrowLeft, ExternalLink
 } from "lucide-react";
 import { useGuestContext } from "../layout";
 import { logWhatsAppShare, getMessagePreview, openWhatsAppShare, openSMSShare, logSentMessage, type Guest } from "@/lib/invitations";
 import { generateSlugPath } from "@/lib/slug";
 import { useToast } from "@/components/ui/Toast";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 
 interface RecommendationCategory {
   id: string;
@@ -227,7 +230,8 @@ export default function BroadcastQueuePage() {
     setInfoTemplate,
     markAsShared,
     unmarkAsShared,
-    loadLogs
+    loadLogs,
+    togglePublish
   } = useGuestContext();
 
   const [broadcastFilter, setBroadcastFilter] = useState<"NOT_SENT" | "NUDGE" | "CONFIRMED" | "ALL">("NOT_SENT");
@@ -478,7 +482,48 @@ export default function BroadcastQueuePage() {
   };
 
   return (
-    <div className="anim-up" style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
+    <div style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
+      <div className="mesh-bg" />
+
+      {/* Header */}
+      <header className="dash-header">
+        <div className="dash-header-inner">
+          <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+            <Link href={`/dashboard/${id}`} className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem", textDecoration: "none" }}>
+              <ArrowLeft size={15} /> <span className="hide-mobile">Painel do Convite</span><span className="show-mobile-inline-block" style={{ display: "none" }}>Voltar</span>
+            </Link>
+            <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
+            <Link href="/dashboard" className="brand hide-mobile" style={{ textDecoration: "none" }}>
+              <div className="brand-icon"><Heart fill="white" color="white" size={16} /></div>
+              <span className="brand-name" style={{ fontSize: "1.1rem" }}>{inv.brideName} &amp; {inv.groomName}</span>
+            </Link>
+          </div>
+          
+          <h2 className="page-title-header hide-mobile" style={{ fontSize: "1.1rem", fontWeight: 700, margin: 0, fontFamily: "var(--serif)" }}>
+            Envio de Mensagens
+          </h2>
+
+          <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+            <ThemeToggle />
+            <div style={{ width: 1, height: 20, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
+            <button
+              type="button"
+              className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}
+              onClick={() => window.open(`/invite/${inv.id}`, "_blank")}>
+              <ExternalLink size={15} /> <span className="hide-mobile">Ver Convite</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem", color: "white", background: inv.status === "PUBLISHED" ? "hsl(145 60% 40%)" : undefined }}
+              onClick={togglePublish}>
+              {inv.status === "PUBLISHED" ? "✓ Publicado" : "Publicar"}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="dash-main" style={{ maxWidth: 1000 }}>
+        <div className="anim-up" style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
       {/* Category Filter — Horizontal scrollable pill row */}
       {(() => {
         const notSentCount = guests.filter(g => g.status === "PENDING" && !sharedGuestIds.includes(g.id)).length;
@@ -1415,6 +1460,8 @@ export default function BroadcastQueuePage() {
           );
         })()
       )}
+        </div>
+      </main>
     </div>
   );
 }

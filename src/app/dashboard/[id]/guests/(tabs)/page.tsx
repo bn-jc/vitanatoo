@@ -3,8 +3,10 @@ import React, { useEffect, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  Users, Search, Download, Upload, UserPlus, Eye, Check, Copy, Trash2, X, Loader2, Calendar, Phone, User, ExternalLink, Plus
+  Users, Search, Download, Upload, UserPlus, Eye, Check, Copy, Trash2, X, Loader2, Calendar, Phone, User, ExternalLink, Plus,
+  Heart, ArrowLeft
 } from "lucide-react";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 import { useGuestContext } from "./layout";
 import { useToast } from "@/components/ui/Toast";
 import * as XLSX from "xlsx";
@@ -66,9 +68,11 @@ export default function GuestListPage() {
     statusFilter,
     setStatusFilter,
     filterLoading,
+    setFilterLoading,
     markAsShared,
     loadLogs,
-    waTemplate
+    waTemplate,
+    togglePublish
   } = useGuestContext();
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -482,7 +486,80 @@ export default function GuestListPage() {
   if (!inv) return null;
 
   return (
-    <div className="anim-up">
+    <div style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
+      <div className="mesh-bg" />
+
+      {/* Header */}
+      <header className="dash-header">
+        <div className="dash-header-inner">
+          <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+            <Link href={`/dashboard/${id}`} className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem", textDecoration: "none" }}>
+              <ArrowLeft size={15} /> <span className="hide-mobile">Painel do Convite</span><span className="show-mobile-inline-block" style={{ display: "none" }}>Voltar</span>
+            </Link>
+            <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
+            <Link href="/dashboard" className="brand hide-mobile" style={{ textDecoration: "none" }}>
+              <div className="brand-icon"><Heart fill="white" color="white" size={16} /></div>
+              <span className="brand-name" style={{ fontSize: "1.1rem" }}>{inv.brideName} &amp; {inv.groomName}</span>
+            </Link>
+          </div>
+          
+          <h2 className="page-title-header hide-mobile" style={{ fontSize: "1.1rem", fontWeight: 700, margin: 0, fontFamily: "var(--serif)" }}>
+            Lista de Convidados
+          </h2>
+
+          <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+            <ThemeToggle />
+            <div style={{ width: 1, height: 20, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
+            <button
+              type="button"
+              className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}
+              onClick={() => window.open(`/invite/${inv.id}`, "_blank")}>
+              <ExternalLink size={15} /> <span className="hide-mobile">Ver Convite</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem", color: "white", background: inv.status === "PUBLISHED" ? "hsl(145 60% 40%)" : undefined }}
+              onClick={togglePublish}>
+              {inv.status === "PUBLISHED" ? "✓ Publicado" : "Publicar"}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="dash-main" style={{ maxWidth: 1000 }}>
+        
+        {/* RSVP Report Summary Cards */}
+        <div className="guests-stats-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: "1rem", marginBottom: "2.5rem" }}>
+          {[
+            { label: "Total Convidados", value: guests.reduce((a, g) => a + g.count, 0), color: "hsl(var(--fg))", filter: "ALL" },
+            { label: "Confirmados", value: guests.filter(g => g.status === "CONFIRMED").reduce((a, g) => a + g.count, 0), color: "hsl(145 60% 50%)", filter: "CONFIRMED" },
+            { label: "Pendentes", value: guests.filter(g => g.status === "PENDING").reduce((a, g) => a + g.count, 0), color: "hsl(45 90% 55%)", filter: "PENDING" },
+            { label: "Recusados", value: guests.filter(g => g.status === "DECLINED").reduce((a, g) => a + g.count, 0), color: "hsl(0 80% 60%)", filter: "DECLINED" },
+          ].map((s, idx) => {
+            const isActive = statusFilter === s.filter;
+            return (
+              <div
+                key={idx}
+                onClick={() => {
+                  setFilterLoading(true);
+                  setStatusFilter(s.filter);
+                  setTimeout(() => setFilterLoading(false), 300);
+                }}
+                style={{
+                  cursor: "pointer",
+                  border: isActive ? `1.5px solid ${s.color}` : undefined,
+                  boxShadow: isActive ? `0 0 15px ${s.color}/0.12` : undefined
+                }}
+                className="stat-card hover-scale"
+              >
+                <div className="stat-label">{s.label}</div>
+                <div className="stat-value" style={{ color: s.color }}>{s.value}</div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="anim-up">
       <style dangerouslySetInnerHTML={{
         __html: `
         .mobile-list-only {
@@ -1471,6 +1548,8 @@ export default function GuestListPage() {
           <Plus size={24} />
         </button>
       </Portal>
+        </div>
+      </main>
     </div>
   );
 }

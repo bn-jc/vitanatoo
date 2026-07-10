@@ -81,6 +81,12 @@ interface SettingsContextType {
   brideFatherError: string | null;
   groomMotherError: string | null;
   groomFatherError: string | null;
+  
+  showPreview: boolean;
+  setShowPreview: React.Dispatch<React.SetStateAction<boolean>>;
+  isDirty: boolean;
+  autoSaveStatus: "idle" | "saving" | "saved" | "error";
+  handleSave: () => Promise<void>;
 }
 
 const SettingsContext = createContext<SettingsContextType | null>(null);
@@ -553,464 +559,292 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
       isDragging, setIsDragging, dragStart, setDragStart,
       handleFileSelect, handleAudioUpload, uploadWithProgress, removeGalleryImage,
       handleCropAndUpload, handleStart, handleMove, handleEnd, validateName, validateDate,
-      dateError, brideNameError, groomNameError, brideMotherError, brideFatherError, groomMotherError, groomFatherError
+      dateError, brideNameError, groomNameError, brideMotherError, brideFatherError, groomMotherError, groomFatherError,
+      showPreview, setShowPreview, isDirty, autoSaveStatus, handleSave
     }}>
-      <div className={`${!showPreview ? "preview-collapsed" : ""}`} style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
-        <div className="mesh-bg" />
+      {children}
 
-        {/* Header */}
-        <header className="dash-header">
-          <div className="dash-header-inner">
-            <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-              <Link href={`/dashboard/${id}`} className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem", textDecoration: "none" }}>
-                <ArrowLeft size={15} /> <span className="hide-mobile">Painel do Convite</span><span className="show-mobile-inline-block" style={{ display: "none" }}>Voltar</span>
-              </Link>
-              <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
-              <Link href="/dashboard" className="brand hide-mobile">
-                <div className="brand-icon"><Heart fill="white" color="white" size={16} /></div>
-                <span className="brand-name" style={{ fontSize: "1.1rem" }}>{inv.brideName} &amp; {inv.groomName}</span>
-              </Link>
+      {/* Dynamic confirmation modal */}
+      {confirmModal && confirmModal.show && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}>
+          <div className="modal-container anim-up" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 420, width: "100%", textAlign: "center" }}>
+            <div style={{ width: "4rem", height: "4rem", borderRadius: "50%", background: "hsl(0 80% 60%/0.15)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.5rem" }}>
+              <Trash2 size={24} color="hsl(0 80% 60%)" />
             </div>
-            <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-              <ThemeToggle />
-              <div style={{ width: 1, height: 20, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
+            <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.4rem", fontWeight: 700, marginBottom: "0.75rem" }}>
+              {confirmModal.title}
+            </h3>
+            <p style={{ color: "hsl(var(--fg2))", marginBottom: "2rem", lineHeight: 1.6 }}>
+              {confirmModal.description}
+            </p>
+            <div style={{ display: "flex", gap: "1rem" }}>
+              <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setConfirmModal(null)}>
+                Cancelar
+              </button>
               <button
-                type="button"
-                className="icon-btn hide-mobile"
-                title={showPreview ? "Ocultar antevisão" : "Mostrar antevisão"}
-                aria-label={showPreview ? "Ocultar antevisão" : "Mostrar antevisão"}
+                style={{ flex: 1, padding: "0.9rem", borderRadius: "999px", border: "none", cursor: "pointer", fontFamily: "var(--font)", fontWeight: 700, background: "hsl(0 80% 55%)", color: "white", transition: "opacity 0.2s" }}
                 onClick={() => {
-                  const next = !showPreview;
-                  setShowPreview(next);
-                  localStorage.setItem("settingsShowPreview", String(next));
+                  confirmModal.onConfirm();
+                  setConfirmModal(null);
+                }}>
+                Confirmar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Client-Side Image Crop Modal */}
+      {cropImageSrc && cropField && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 450, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.8)", backdropFilter: "blur(10px)" }}>
+          <div className="modal-container anim-up" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 480, width: "100%" }}>
+            
+            {/* Header */}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
+              <div>
+                <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.35rem", fontWeight: 700 }}>Ajustar Imagem</h3>
+                <p style={{ color: "hsl(var(--fg2))", fontSize: "0.78rem", margin: 0 }}>Arraste para mover e use o slider para ampliar</p>
+              </div>
+              <button 
+                type="button" 
+                onClick={() => {
+                  setCropImageSrc(null);
+                  setCropOriginalFile(null);
+                  setCropField(null);
+                }} 
+                className="btn btn-ghost" 
+                style={{ padding: "0.5rem" }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Viewport crop box */}
+            <div style={{ display: "flex", justifyContent: "center", alignItems: "center", marginBottom: "1.5rem" }}>
+              <div 
+                onMouseDown={(e) => handleStart(e.clientX, e.clientY)}
+                onMouseMove={(e) => handleMove(e.clientX, e.clientY)}
+                onMouseUp={handleEnd}
+                onMouseLeave={handleEnd}
+                onTouchStart={(e) => {
+                  const touch = e.touches[0];
+                  if (touch) handleStart(touch.clientX, touch.clientY);
+                }}
+                onTouchMove={(e) => {
+                  const touch = e.touches[0];
+                  if (touch) handleMove(touch.clientX, touch.clientY);
+                }}
+                onTouchEnd={handleEnd}
+                style={{
+                  width: "320px",
+                  height: cropField === "splashImage" ? "160px" : "320px",
+                  background: "#000",
+                  borderRadius: "1rem",
+                  overflow: "hidden",
+                  position: "relative",
+                  cursor: isDragging ? "grabbing" : "grab",
+                  userSelect: "none",
+                  border: "1px solid hsl(var(--border))"
                 }}
               >
-                {showPreview ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-              <button
-                className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}
-                onClick={() => window.open(`/invite/${inv.id}`, "_blank")}>
-                <ExtLink size={15} /> <span className="hide-mobile">Ver Convite</span>
-              </button>
-              <button
-                className={`btn btn-primary ${isDirty ? "btn-dirty" : ""}`}
-                style={{ padding: "0.5rem 1.5rem", fontSize: "0.875rem", color: "white" }}
-                onClick={handleSave}
-                disabled={loading || autoSaveStatus === "saving"}
-              >
-                {autoSaveStatus === "saving" || loading ? (
-                  <>
-                    <Loader2 size={16} className="spin" />
-                    <span style={{ marginLeft: 6 }}>A guardar...</span>
-                  </>
-                ) : autoSaveStatus === "saved" || saveMsg ? (
-                  <>
-                    <Check size={16} />
-                    <span style={{ marginLeft: 6 }}>Guardado!</span>
-                  </>
-                ) : isDirty ? (
-                  <>
-                    <Save size={16} />
-                    <span style={{ marginLeft: 6 }}>Guardar *</span>
-                  </>
-                ) : (
-                  <>
-                    <Check size={16} />
-                    <span style={{ marginLeft: 6 }}>Guardado</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </header>
+                {/* Image */}
+                <img 
+                  src={cropImageSrc} 
+                  draggable={false}
+                  style={{
+                    position: "absolute",
+                    left: "50%",
+                    top: "50%",
+                    transform: `translate(-50%, -50%) translate(${cropOffset.x}px, ${cropOffset.y}px) scale(${cropScale})`,
+                    transformOrigin: "center center",
+                    maxHeight: "100%",
+                    maxWidth: "100%",
+                    objectFit: "contain",
+                    pointerEvents: "none"
+                  }} 
+                />
 
-        <main className="dash-main" style={{ maxWidth: "1280px" }}>
-
-          {/* Segmented Control Tabs Switcher */}
-          <div className="segmented-control">
-            {tabRoutes.map(tab => (
-              <Link
-                key={tab.name}
-                href={tab.path}
-                className={`segmented-item ${activeTab === tab.name ? "active" : ""}`}
-              >
-                {tab.icon}
-                <span>{tab.name}</span>
-              </Link>
-            ))}
-          </div>
-
-          <div className="settings-layout-grid" style={{ display: "grid", gridTemplateColumns: "1.2fr 0.8fr", gap: "2rem" }}>
-            {/* Left Column: Forms */}
-            <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
-              {children}
-            </div>
-
-            {/* Right Column: Device Simulator (Sticky) */}
-            <div className="simulator-column" style={{ position: "sticky", top: "5.5rem", height: "calc(100vh - 8rem)", display: "flex", flexDirection: "column", gap: "1rem" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <h4 style={{ margin: 0, fontWeight: 700, fontSize: "0.85rem", color: "hsl(var(--fg2))", textTransform: "uppercase", letterSpacing: "0.05em", display: "flex", alignItems: "center", gap: "0.35rem" }}>
-                  <Smartphone size={14} /> Antevisão do Convite
-                </h4>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const iframe = document.getElementById("preview-iframe") as HTMLIFrameElement;
-                    if (iframe) iframe.src = iframe.src;
-                  }}
-                  className="btn btn-ghost"
-                  style={{ padding: "0.35rem 0.75rem", fontSize: "0.72rem", borderRadius: "999px", fontWeight: 700 }}
-                >
-                  Atualizar Preview
-                </button>
-              </div>
-
-              {/* Mobile Phone Mockup */}
-              <div style={{
-                flex: 1,
-                background: "hsl(var(--card))",
-                border: "10px solid #1a1a1a",
-                borderRadius: "2rem",
-                boxShadow: "0 20px 40px -10px rgba(0,0,0,0.5), 0 0 0 1px hsl(var(--border))",
-                overflow: "hidden",
-                display: "flex",
-                flexDirection: "column",
-                position: "relative",
-                minHeight: "450px",
-                maxHeight: "680px",
-                aspectRatio: "9/18"
-              }}>
-                {/* Speaker Notch */}
+                {/* Crop shape mask guide overlay */}
                 <div style={{
                   position: "absolute",
-                  top: 0,
-                  left: "50%",
-                  transform: "translateX(-50%)",
-                  width: "90px",
-                  height: "14px",
-                  background: "#1a1a1a",
-                  borderBottomLeftRadius: "0.75rem",
-                  borderBottomRightRadius: "0.75rem",
-                  zIndex: 10,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "0.25rem"
-                }}>
-                  <div style={{ width: "24px", height: "2px", background: "#333", borderRadius: "1px" }} />
-                  <div style={{ width: "4px", height: "4px", background: "#222", borderRadius: "50%" }} />
-                </div>
+                  inset: 0,
+                  pointerEvents: "none",
+                  ...(() => {
+                    if (cropField === "splashImage") {
+                      return { border: "2px dashed hsl(var(--p))" };
+                    }
+                    switch (inv?.photoShape) {
+                      case "circle":
+                        return { borderRadius: "50%", border: "2px dashed hsl(var(--p))" };
+                      case "arch":
+                        return { borderTopLeftRadius: "5rem", borderTopRightRadius: "5rem", border: "2px dashed hsl(var(--p))" };
+                      case "squircle":
+                        return { borderRadius: "2rem", border: "2px dashed hsl(var(--p))" };
+                      case "polaroid":
+                        return { border: "2px dashed hsl(var(--p))", borderBottomWidth: "24px" };
+                      case "diamond":
+                        return { border: "2px dashed hsl(var(--p))", transform: "scale(0.707) rotate(45deg)" };
+                      default:
+                        return { border: "2px dashed hsl(var(--p))" };
+                    }
+                  })()
+                }} />
+              </div>
+            </div>
 
-                {/* Iframe */}
+            {/* Slider zoom */}
+            <div className="field" style={{ marginBottom: "1.5rem" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span className="label">Zoom / Ampliação</span>
+                <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "hsl(var(--p))" }}>{cropScale.toFixed(1)}x</span>
+              </div>
+              <input 
+                type="range" 
+                min="1" 
+                max="3" 
+                step="0.05" 
+                value={cropScale} 
+                onChange={(e) => setCropScale(parseFloat(e.target.value))} 
+                style={{ width: "100%", accentColor: "hsl(var(--p))", cursor: "pointer" }}
+              />
+            </div>
+
+            {/* Compression preview info */}
+            {(() => {
+              const originalSizeMB = cropOriginalFile ? (cropOriginalFile.size / (1024 * 1024)).toFixed(2) : "0";
+              const targetSizeKB = cropField === "splashImage" ? 220 : 120;
+              const originalSizeKB = cropOriginalFile ? (cropOriginalFile.size / 1024).toFixed(0) : "0";
+              const compressionRatio = cropOriginalFile ? Math.max(10, Math.round((1 - (targetSizeKB / parseFloat(originalSizeKB))) * 100)) : 95;
+
+              return (
+                <div style={{ background: "hsl(var(--bg2))", padding: "1rem 1.25rem", borderRadius: "1rem", border: "1px solid hsl(var(--border))", marginBottom: "2rem" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", marginBottom: "0.4rem", color: "hsl(var(--fg2))" }}>
+                    <span>Tamanho original da foto:</span>
+                    <strong>{originalSizeMB} MB</strong>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", marginBottom: "0.4rem", color: "hsl(145 60% 50%)" }}>
+                    <span>Tamanho recortado &amp; otimizado:</span>
+                    <strong>~{targetSizeKB} KB</strong>
+                  </div>
+                  <div style={{ height: 4, background: "hsl(var(--border))", borderRadius: 2, overflow: "hidden", margin: "0.5rem 0" }}>
+                    <div style={{ height: "100%", width: `${compressionRatio}%`, background: "hsl(145 60% 50%)" }} />
+                  </div>
+                  <div style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", textAlign: "right" }}>
+                    Poupança estimada de <strong>{compressionRatio}%</strong> no carregamento!
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Action buttons */}
+            <div style={{ display: "flex", gap: "1rem" }}>
+              <button 
+                type="button"
+                className="btn btn-ghost" 
+                style={{ flex: 1 }} 
+                onClick={() => {
+                  setCropImageSrc(null);
+                  setCropOriginalFile(null);
+                  setCropField(null);
+                }}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ flex: 1, color: "white" }}
+                onClick={handleCropAndUpload}
+              >
+                Cortar &amp; Carregar
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Preview Drawer Overlay */}
+      {showMobileDrawer && (
+        <Portal>
+          <div
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                setShowMobileDrawer(false);
+              }
+            }}
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 500,
+              background: "rgba(0,0,0,0.6)",
+              backdropFilter: "blur(8px)",
+              display: "flex",
+              alignItems: "flex-end",
+              justifyContent: "center"
+            }}
+          >
+            <div
+              className="anim-up"
+              style={{
+                width: "100%",
+                maxWidth: "500px",
+                height: "90dvh",
+                background: "hsl(var(--bg))",
+                borderTopLeftRadius: "2rem",
+                borderTopRightRadius: "2rem",
+                border: "1px solid hsl(var(--border))",
+                borderBottom: "none",
+                display: "flex",
+                flexDirection: "column",
+                overflow: "hidden",
+                boxShadow: "0 -10px 40px rgba(0,0,0,0.3)"
+              }}
+            >
+              <div style={{ width: "40px", height: "4px", background: "hsl(var(--border))", borderRadius: "2px", margin: "0.75rem auto 0.25rem auto" }} />
+
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.5rem 1.5rem 1rem 1.5rem", borderBottom: "1px solid hsl(var(--border)/0.5)" }}>
+                <h3 style={{ fontSize: "1.1rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.5rem", margin: 0 }}>
+                  <Smartphone size={18} /> Antevisão do Convite
+                </h3>
+                <div style={{ display: "flex", gap: "0.5rem" }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const iframe = document.getElementById("mobile-preview-iframe") as HTMLIFrameElement;
+                      if (iframe) iframe.src = iframe.src;
+                    }}
+                    className="btn btn-ghost"
+                    style={{ padding: "0.4rem 0.8rem", fontSize: "0.75rem", fontWeight: 700, borderRadius: "999px" }}
+                  >
+                    Atualizar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowMobileDrawer(false)}
+                    className="icon-btn"
+                    style={{ width: "32px", height: "32px" }}
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ flex: 1, background: "hsl(var(--bg))", position: "relative" }}>
                 <iframe
-                  id="preview-iframe"
+                  id="mobile-preview-iframe"
                   src={`/invite/${inv.id}`}
                   style={{
                     width: "100%",
                     height: "100%",
-                    border: "none",
-                    background: "hsl(var(--bg))"
+                    border: "none"
                   }}
                 />
               </div>
             </div>
           </div>
-        </main>
-
-        {/* Dynamic confirmation modal */}
-        {confirmModal && confirmModal.show && (
-          <div style={{ position: "fixed", inset: 0, zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}>
-            <div className="modal-container anim-up" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 420, width: "100%", textAlign: "center" }}>
-              <div style={{ width: "4rem", height: "4rem", borderRadius: "50%", background: "hsl(0 80% 60%/0.15)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.5rem" }}>
-                <Trash2 size={24} color="hsl(0 80% 60%)" />
-              </div>
-              <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.4rem", fontWeight: 700, marginBottom: "0.75rem" }}>
-                {confirmModal.title}
-              </h3>
-              <p style={{ color: "hsl(var(--fg2))", marginBottom: "2rem", lineHeight: 1.6 }}>
-                {confirmModal.description}
-              </p>
-              <div style={{ display: "flex", gap: "1rem" }}>
-                <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setConfirmModal(null)}>
-                  Cancelar
-                </button>
-                <button
-                  style={{ flex: 1, padding: "0.9rem", borderRadius: "999px", border: "none", cursor: "pointer", fontFamily: "var(--font)", fontWeight: 700, background: "hsl(0 80% 55%)", color: "white", transition: "opacity 0.2s" }}
-                  onClick={() => {
-                    confirmModal.onConfirm();
-                    setConfirmModal(null);
-                  }}>
-                  Confirmar
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Client-Side Image Crop Modal */}
-        {cropImageSrc && cropField && (
-          <div style={{ position: "fixed", inset: 0, zIndex: 450, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.8)", backdropFilter: "blur(10px)" }}>
-            <div className="modal-container anim-up" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 480, width: "100%" }}>
-              
-              {/* Header */}
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
-                <div>
-                  <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.35rem", fontWeight: 700 }}>Ajustar Imagem</h3>
-                  <p style={{ color: "hsl(var(--fg2))", fontSize: "0.78rem", margin: 0 }}>Arraste para mover e use o slider para ampliar</p>
-                </div>
-                <button 
-                  type="button" 
-                  onClick={() => {
-                    setCropImageSrc(null);
-                    setCropOriginalFile(null);
-                    setCropField(null);
-                  }} 
-                  className="btn btn-ghost" 
-                  style={{ padding: "0.5rem" }}
-                >
-                  <X size={20} />
-                </button>
-              </div>
-
-              {/* Viewport crop box */}
-              <div style={{ display: "flex", justifyContent: "center", alignItems: "center", marginBottom: "1.5rem" }}>
-                <div 
-                  onMouseDown={(e) => handleStart(e.clientX, e.clientY)}
-                  onMouseMove={(e) => handleMove(e.clientX, e.clientY)}
-                  onMouseUp={handleEnd}
-                  onMouseLeave={handleEnd}
-                  onTouchStart={(e) => {
-                    const touch = e.touches[0];
-                    if (touch) handleStart(touch.clientX, touch.clientY);
-                  }}
-                  onTouchMove={(e) => {
-                    const touch = e.touches[0];
-                    if (touch) handleMove(touch.clientX, touch.clientY);
-                  }}
-                  onTouchEnd={handleEnd}
-                  style={{
-                    width: "320px",
-                    height: cropField === "splashImage" ? "160px" : "320px",
-                    background: "#000",
-                    borderRadius: "1rem",
-                    overflow: "hidden",
-                    position: "relative",
-                    cursor: isDragging ? "grabbing" : "grab",
-                    userSelect: "none",
-                    border: "1px solid hsl(var(--border))"
-                  }}
-                >
-                  {/* Image */}
-                  <img 
-                    src={cropImageSrc} 
-                    draggable={false}
-                    style={{
-                      position: "absolute",
-                      left: "50%",
-                      top: "50%",
-                      transform: `translate(-50%, -50%) translate(${cropOffset.x}px, ${cropOffset.y}px) scale(${cropScale})`,
-                      transformOrigin: "center center",
-                      maxHeight: "100%",
-                      maxWidth: "100%",
-                      objectFit: "contain",
-                      pointerEvents: "none"
-                    }} 
-                  />
-
-                  {/* Crop shape mask guide overlay */}
-                  <div style={{
-                    position: "absolute",
-                    inset: 0,
-                    pointerEvents: "none",
-                    ...(() => {
-                      if (cropField === "splashImage") {
-                        return { border: "2px dashed hsl(var(--p))" };
-                      }
-                      switch (inv?.photoShape) {
-                        case "circle":
-                          return { borderRadius: "50%", border: "2px dashed hsl(var(--p))" };
-                        case "arch":
-                          return { borderTopLeftRadius: "5rem", borderTopRightRadius: "5rem", border: "2px dashed hsl(var(--p))" };
-                        case "squircle":
-                          return { borderRadius: "2rem", border: "2px dashed hsl(var(--p))" };
-                        case "polaroid":
-                          return { border: "2px dashed hsl(var(--p))", borderBottomWidth: "24px" };
-                        case "diamond":
-                          return { border: "2px dashed hsl(var(--p))", transform: "scale(0.707) rotate(45deg)" };
-                        default:
-                          return { border: "2px dashed hsl(var(--p))" };
-                      }
-                    })()
-                  }} />
-                </div>
-              </div>
-
-              {/* Slider zoom */}
-              <div className="field" style={{ marginBottom: "1.5rem" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span className="label">Zoom / Ampliação</span>
-                  <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "hsl(var(--p))" }}>{cropScale.toFixed(1)}x</span>
-                </div>
-                <input 
-                  type="range" 
-                  min="1" 
-                  max="3" 
-                  step="0.05" 
-                  value={cropScale} 
-                  onChange={(e) => setCropScale(parseFloat(e.target.value))} 
-                  style={{ width: "100%", accentColor: "hsl(var(--p))", cursor: "pointer" }}
-                />
-              </div>
-
-              {/* Compression preview info */}
-              {(() => {
-                const originalSizeMB = cropOriginalFile ? (cropOriginalFile.size / (1024 * 1024)).toFixed(2) : "0";
-                const targetSizeKB = cropField === "splashImage" ? 220 : 120;
-                const originalSizeKB = cropOriginalFile ? (cropOriginalFile.size / 1024).toFixed(0) : "0";
-                const compressionRatio = cropOriginalFile ? Math.max(10, Math.round((1 - (targetSizeKB / parseFloat(originalSizeKB))) * 100)) : 95;
-
-                return (
-                  <div style={{ background: "hsl(var(--bg2))", padding: "1rem 1.25rem", borderRadius: "1rem", border: "1px solid hsl(var(--border))", marginBottom: "2rem" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", marginBottom: "0.4rem", color: "hsl(var(--fg2))" }}>
-                      <span>Tamanho original da foto:</span>
-                      <strong>{originalSizeMB} MB</strong>
-                    </div>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", marginBottom: "0.4rem", color: "hsl(145 60% 50%)" }}>
-                      <span>Tamanho recortado &amp; otimizado:</span>
-                      <strong>~{targetSizeKB} KB</strong>
-                    </div>
-                    <div style={{ height: 4, background: "hsl(var(--border))", borderRadius: 2, overflow: "hidden", margin: "0.5rem 0" }}>
-                      <div style={{ height: "100%", width: `${compressionRatio}%`, background: "hsl(145 60% 50%)" }} />
-                    </div>
-                    <div style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", textAlign: "right" }}>
-                      Poupança estimada de <strong>{compressionRatio}%</strong> no carregamento!
-                    </div>
-                  </div>
-                );
-              })()}
-
-              {/* Action buttons */}
-              <div style={{ display: "flex", gap: "1rem" }}>
-                <button 
-                  type="button"
-                  className="btn btn-ghost" 
-                  style={{ flex: 1 }} 
-                  onClick={() => {
-                    setCropImageSrc(null);
-                    setCropOriginalFile(null);
-                    setCropField(null);
-                  }}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  style={{ flex: 1, color: "white" }}
-                  onClick={handleCropAndUpload}
-                >
-                  Cortar &amp; Carregar
-                </button>
-              </div>
-
-            </div>
-          </div>
-        )}
-
-        {/* Mobile Floating Preview Button */}
-        <Portal>
-          <button
-            onClick={() => setShowMobileDrawer(true)}
-            className="fab"
-            aria-label="Ver Antevisão"
-            style={{ color: "white" }}
-          >
-            <Smartphone size={24} />
-          </button>
         </Portal>
-
-        {/* Mobile Preview Drawer Overlay */}
-        {showMobileDrawer && (
-          <Portal>
-            <div
-              onClick={(e) => {
-                if (e.target === e.currentTarget) {
-                  setShowMobileDrawer(false);
-                }
-              }}
-              style={{
-                position: "fixed",
-                inset: 0,
-                zIndex: 500,
-                background: "rgba(0,0,0,0.6)",
-                backdropFilter: "blur(8px)",
-                display: "flex",
-                alignItems: "flex-end",
-                justifyContent: "center"
-              }}
-            >
-              <div
-                className="anim-up"
-                style={{
-                  width: "100%",
-                  maxWidth: "500px",
-                  height: "90dvh",
-                  background: "hsl(var(--bg))",
-                  borderTopLeftRadius: "2rem",
-                  borderTopRightRadius: "2rem",
-                  border: "1px solid hsl(var(--border))",
-                  borderBottom: "none",
-                  display: "flex",
-                  flexDirection: "column",
-                  overflow: "hidden",
-                  boxShadow: "0 -10px 40px rgba(0,0,0,0.3)"
-                }}
-              >
-                <div style={{ width: "40px", height: "4px", background: "hsl(var(--border))", borderRadius: "2px", margin: "0.75rem auto 0.25rem auto" }} />
-
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0.5rem 1.5rem 1rem 1.5rem", borderBottom: "1px solid hsl(var(--border)/0.5)" }}>
-                  <h3 style={{ fontSize: "1.1rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.5rem", margin: 0 }}>
-                    <Smartphone size={18} /> Antevisão do Convite
-                  </h3>
-                  <div style={{ display: "flex", gap: "0.5rem" }}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const iframe = document.getElementById("mobile-preview-iframe") as HTMLIFrameElement;
-                        if (iframe) iframe.src = iframe.src;
-                      }}
-                      className="btn btn-ghost"
-                      style={{ padding: "0.4rem 0.8rem", fontSize: "0.75rem", fontWeight: 700, borderRadius: "999px" }}
-                    >
-                      Atualizar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowMobileDrawer(false)}
-                      className="icon-btn"
-                      style={{ width: "32px", height: "32px" }}
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
-                </div>
-
-                <div style={{ flex: 1, background: "hsl(var(--bg))", position: "relative" }}>
-                  <iframe
-                    id="mobile-preview-iframe"
-                    src={`/invite/${inv.id}`}
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      border: "none"
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-          </Portal>
-        )}
-      </div>
+      )}
     </SettingsContext.Provider>
   );
 }
