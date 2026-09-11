@@ -1,22 +1,18 @@
 "use client";
 import React, { createContext, useContext, useEffect, useState, useRef } from "react";
-import { useRouter, useParams, usePathname } from "next/navigation";
-import Link from "next/link";
-import {
-  Heart, ArrowLeft, Save, Check, Loader2, Smartphone, X, Sparkles, ExternalLink as ExtLink, Eye, EyeOff,
-  Settings, Palette, Sliders
-} from "lucide-react";
+import { useRouter, useParams } from "next/navigation";
+import { Loader2, Smartphone, X } from "lucide-react";
 import { getInvitation, saveInvitation, getMessages, type Invitation, type Message as GuestMessage } from "@/lib/invitations";
 import { useToast } from "@/components/ui/Toast";
 import { getCurrentUser } from "@/lib/users";
-import ThemeToggle from "@/components/ui/ThemeToggle";
 import Portal from "@/components/ui/Portal";
 import { validateName, validateDate } from "@/lib/validation";
 import ConfirmModal, { type ConfirmModalState } from "@/components/ui/ConfirmModal";
 import ImageCropModal from "@/components/dashboard/settings/ImageCropModal";
 import { useImageUpload } from "@/hooks/settings/useImageUpload";
-
-type Tab = "Detalhes" | "Design" | "Funcionalidades";
+import SettingsHeader from "@/components/dashboard/settings/SettingsHeader";
+import SettingsTabs from "@/components/dashboard/settings/SettingsTabs";
+import InvitePreviewPanel from "@/components/dashboard/settings/InvitePreviewPanel";
 
 interface SettingsContextType {
   inv: Invitation | null;
@@ -94,7 +90,6 @@ export function useSettingsContext() {
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const pathname = usePathname();
   const { id } = useParams<{ id: string }>();
   const { success, error } = useToast();
 
@@ -282,19 +277,6 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     </div>
   );
 
-  // Determine active tab based on router pathname
-  const activeTab: Tab = (() => {
-    if (pathname.endsWith("/media")) return "Design";
-    if (pathname.endsWith("/sections")) return "Funcionalidades";
-    return "Detalhes";
-  })();
-
-  const tabRoutes: { name: Tab; path: string; icon: React.ReactNode }[] = [
-    { name: "Detalhes", path: `/dashboard/${id}/settings`, icon: <Settings size={16} /> },
-    { name: "Design", path: `/dashboard/${id}/settings/media`, icon: <Palette size={16} /> },
-    { name: "Funcionalidades", path: `/dashboard/${id}/settings/sections`, icon: <Sliders size={16} /> }
-  ];
-
   const dateError = inv.eventDate ? validateDate(inv.eventDate) : null;
   const brideNameError = validateName(inv.brideName || "", true);
   const groomNameError = validateName(inv.groomName || "", true);
@@ -317,7 +299,19 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
       dateError, brideNameError, groomNameError, brideMotherError, brideFatherError, groomMotherError, groomFatherError,
       showPreview, setShowPreview, isDirty, autoSaveStatus, handleSave
     }}>
-      {children}
+      <div className={!showPreview ? "preview-collapsed" : ""} style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
+        <div className="mesh-bg" />
+        <SettingsHeader />
+        <main className="dash-main" style={{ maxWidth: "1280px" }}>
+          <SettingsTabs />
+          <div className="settings-layout-grid" style={{ display: "grid", gridTemplateColumns: "1.2fr 0.8fr", gap: "2rem" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
+              {children}
+            </div>
+            <InvitePreviewPanel />
+          </div>
+        </main>
+      </div>
 
       {/* Dynamic confirmation modal */}
       <ConfirmModal confirmModal={confirmModal} onCancel={() => setConfirmModal(null)} />
