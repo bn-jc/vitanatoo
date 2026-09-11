@@ -1,8 +1,33 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Heart, Sparkles, Users, Send, Star, ArrowRight, Check, MessageCircle, Volume2, Gift, ShieldCheck, Layout } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { prisma } from "@/lib/db";
 import { DEFAULT_CONFIG } from "@/lib/config-defaults";
+import FAQSection from "@/components/marketing/FAQSection";
+
+const faqs = [
+  {
+    q: "É seguro pagar com M-Pesa, e-Mola ou mKesh?",
+    a: "Sim. Não pedimos nem guardamos dados de cartões — paga diretamente através da sua própria carteira móvel para o número da Vitana, e confirma o pagamento submetendo a referência da transação. A nossa equipa valida cada pagamento manualmente.",
+  },
+  {
+    q: "Quanto tempo demora a criar o convite?",
+    a: "A maioria dos casais tem o convite pronto em menos de 20 minutos: escolha um template, adicione as fotos e os detalhes do evento, e está pronto a partilhar.",
+  },
+  {
+    q: "Posso experimentar antes de pagar?",
+    a: "Sim. Pode criar e personalizar o seu convite gratuitamente e adicionar o primeiro convidado como \"Teste de Fluxo\" — isso permite-lhe experimentar o RSVP, o mural e a lista de presentes exatamente como um convidado real veria, sem qualquer custo.",
+  },
+  {
+    q: "Os meus convidados precisam de criar conta?",
+    a: "Não. Os convidados acedem ao convite através de um link único, sem necessidade de registo, aplicação ou palavra-passe.",
+  },
+  {
+    q: "Posso alterar o convite depois de o publicar?",
+    a: "Sim, pode editar textos, fotos, convidados e configurações a qualquer momento a partir do seu painel — as alterações refletem-se imediatamente no link que já partilhou.",
+  },
+];
 
 const features = [
   { icon: Sparkles, title: "Convites Deslumbrantes", desc: "Templates artísticos e responsivos que encantam e funcionam perfeitamente em qualquer dispositivo." },
@@ -124,11 +149,11 @@ export default async function Home() {
           <Link href="/invite/demo" className="inv-preview anim-float glow" style={{ display: "block", textDecoration: "none", color: "inherit", cursor: "pointer" }}>
             <div className="inv-photos">
               <div className="inv-photo inv-photo-1">
-                <img src="https://images.unsplash.com/photo-1596450514735-a11fa8c52a95?auto=format&fit=crop&q=80&w=400" alt="Noiva" />
+                <Image src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&q=80&w=400" alt="Buquê de casamento" fill sizes="88px" style={{ objectFit: "cover" }} />
               </div>
               <div className="inv-heart"><Heart fill="hsl(var(--p))" color="hsl(var(--p))" size={20} /></div>
               <div className="inv-photo inv-photo-2">
-                <img src="https://images.unsplash.com/photo-1595980074211-140b92e70e17?auto=format&fit=crop&q=80&w=400" alt="Noivo" />
+                <Image src="https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&q=80&w=400" alt="Casal no dia do casamento" fill sizes="88px" style={{ objectFit: "cover" }} />
               </div>
             </div>
             <div className="inv-body">
@@ -223,6 +248,57 @@ export default async function Home() {
           </p>
         </div>
       </section>
+
+      {/* FAQ */}
+      <section className="section">
+        <div className="section-inner">
+          <div className="section-center">
+            <div className="section-eyebrow">Perguntas Frequentes</div>
+            <h2 className="section-title">Ainda tem dúvidas?</h2>
+          </div>
+          <FAQSection faqs={faqs} />
+        </div>
+      </section>
+
+      {/* JSON-LD structured data */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@graph": [
+              {
+                "@type": "Organization",
+                name: "Vitana.rsvp",
+                url: "https://vitana.rsvp",
+                logo: "https://vitana.rsvp/opengraph-image",
+              },
+              {
+                "@type": "SoftwareApplication",
+                name: "Vitana.rsvp",
+                applicationCategory: "LifestyleApplication",
+                operatingSystem: "Web",
+                description:
+                  "Plataforma de convites de casamento digitais para Moçambique, com RSVP, mapa de mesas, lista de presentes via M-Pesa/e-Mola/mKesh e envio em massa por WhatsApp.",
+                offers: tiers.map((t) => ({
+                  "@type": "Offer",
+                  name: t.label,
+                  price: t.price,
+                  priceCurrency: "MZN",
+                })),
+              },
+              {
+                "@type": "FAQPage",
+                mainEntity: faqs.map((f) => ({
+                  "@type": "Question",
+                  name: f.q,
+                  acceptedAnswer: { "@type": "Answer", text: f.a },
+                })),
+              },
+            ],
+          }),
+        }}
+      />
 
       {/* CTA */}
       <div className="cta-wrap">

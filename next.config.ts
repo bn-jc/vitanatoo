@@ -22,6 +22,11 @@ const nextConfig: NextConfig = {
   output: "standalone",
   serverExternalPackages: ["@prisma/client"],
   allowedDevOrigins: getLocalIPs(),
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "images.unsplash.com" },
+    ],
+  },
   typescript: {
     ignoreBuildErrors: true,
   },
