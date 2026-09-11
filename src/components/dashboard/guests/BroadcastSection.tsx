@@ -26,6 +26,7 @@ import { useToast } from "@/components/ui/Toast";
 import { RECOMMENDATIONS_BY_TYPE } from "@/lib/whatsapp-templates";
 import { parseWhatsAppFormat } from "@/lib/parseWhatsAppFormat";
 import { getStatusConfig } from "@/components/dashboard/guests/GuestStatusBadge";
+import { getInitials, getNameHue } from "@/lib/guestAvatar";
 
 export default function BroadcastSection() {
   const { id } = useParams<{ id: string }>();
@@ -1458,18 +1459,8 @@ export default function BroadcastSection() {
                       >
                         {/* Guest avatar */}
                         {(() => {
-                          const initials = current.name
-                            .split(" ")
-                            .map((w) => w[0])
-                            .join("")
-                            .slice(0, 2)
-                            .toUpperCase();
-                          const hue = current.name
-                            .split("")
-                            .reduce(
-                              (h, c) => (h * 31 + c.charCodeAt(0)) % 360,
-                              0
-                            );
+                          const initials = getInitials(current.name);
+                          const hue = getNameHue(current.name);
                           return (
                             <div
                               style={{
@@ -1696,18 +1687,8 @@ export default function BroadcastSection() {
                         }}
                       >
                         {(() => {
-                          const initials = current.name
-                            .split(" ")
-                            .map((w) => w[0])
-                            .join("")
-                            .slice(0, 2)
-                            .toUpperCase();
-                          const hue = current.name
-                            .split("")
-                            .reduce(
-                              (h, c) => (h * 31 + c.charCodeAt(0)) % 360,
-                              0
-                            );
+                          const initials = getInitials(current.name);
+                          const hue = getNameHue(current.name);
                           return (
                             <div
                               style={{
