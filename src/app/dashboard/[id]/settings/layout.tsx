@@ -73,6 +73,8 @@ interface SettingsContextType {
   
   showPreview: boolean;
   setShowPreview: React.Dispatch<React.SetStateAction<boolean>>;
+  showMobileDrawer: boolean;
+  setShowMobileDrawer: React.Dispatch<React.SetStateAction<boolean>>;
   isDirty: boolean;
   autoSaveStatus: "idle" | "saving" | "saved" | "error";
   handleSave: () => Promise<void>;
@@ -297,7 +299,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
       handleFileSelect, handleAudioUpload, uploadWithProgress, removeGalleryImage,
       handleCropAndUpload, handleStart, handleMove, handleEnd, validateName, validateDate,
       dateError, brideNameError, groomNameError, brideMotherError, brideFatherError, groomMotherError, groomFatherError,
-      showPreview, setShowPreview, isDirty, autoSaveStatus, handleSave
+      showPreview, setShowPreview, showMobileDrawer, setShowMobileDrawer, isDirty, autoSaveStatus, handleSave
     }}>
       <div className={!showPreview ? "preview-collapsed" : ""} style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
         <div className="mesh-bg" />

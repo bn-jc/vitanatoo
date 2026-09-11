@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import {
-  Heart, ArrowLeft, Save, Check, Loader2, ExternalLink as ExtLink, Eye, EyeOff,
+  Heart, ArrowLeft, Save, Check, Loader2, ExternalLink as ExtLink, Eye, EyeOff, Smartphone,
 } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/layout";
 import ThemeToggle from "@/components/ui/ThemeToggle";
@@ -28,6 +28,7 @@ export default function SettingsHeader() {
     handleSave,
     loading,
     saveMsg,
+    setShowMobileDrawer,
   } = useSettingsContext();
 
   if (!inv) return null;
@@ -65,6 +66,16 @@ export default function SettingsHeader() {
             }}
           >
             {showPreview ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
+          <button
+            type="button"
+            className="icon-btn show-mobile-flex"
+            style={{ display: "none" }}
+            title="Antevisão do convite"
+            aria-label="Antevisão do convite"
+            onClick={() => setShowMobileDrawer(true)}
+          >
+            <Smartphone size={16} />
           </button>
           <button
             className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}
