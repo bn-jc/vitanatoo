@@ -525,6 +525,29 @@ input[type="date"].input::-webkit-date-and-time-value {
 .feat-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 0.75rem; }
 .feat-desc { color: hsl(var(--fg2)); line-height: 1.65; font-size: 0.95rem; }
 
+/* ── PRICING ── */
+.pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; align-items: stretch; }
+.pricing-card {
+  padding: 2.5rem;
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  position: relative;
+  transition: all 0.3s;
+}
+.pricing-card:hover { transform: translateY(-6px); }
+.pricing-card-popular { border-color: hsl(var(--p)/0.4); box-shadow: 0 20px 50px hsl(var(--p)/0.12); }
+.pricing-badge { position: absolute; top: -0.75rem; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.pricing-name { font-size: 1.05rem; font-weight: 700; color: hsl(var(--fg2)); text-transform: uppercase; letter-spacing: 0.06em; }
+.pricing-price { font-family: var(--serif); font-size: 2.6rem; font-weight: 700; line-height: 1; }
+.pricing-price span { font-size: 1rem; font-weight: 600; color: hsl(var(--fg2)); }
+.pricing-features { display: flex; flex-direction: column; gap: 0.75rem; flex: 1; }
+.pricing-feature { display: flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; color: hsl(var(--fg2)); }
+.pricing-feature svg { color: hsl(var(--p)); flex-shrink: 0; }
+
 /* ── STEPS ── */
 .steps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; }
 .step-card {
@@ -1033,6 +1056,7 @@ input[type="date"].input::-webkit-date-and-time-value {
   .show-mobile-flex { display: flex !important; }
   .show-mobile-block { display: block !important; }
   .feat-grid { grid-template-columns: 1fr; }
+  .pricing-grid { grid-template-columns: 1fr; }
   .steps-grid { grid-template-columns: 1fr; }
   .testi-grid { grid-template-columns: 1fr; }
   .nav { padding: 1rem; }

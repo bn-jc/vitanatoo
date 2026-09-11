@@ -1,15 +1,17 @@
 import Link from "next/link";
-import { Heart, Sparkles, Users, Send, Star, ArrowRight, Check, Zap, Volume2, Gift, ShieldCheck, Layout } from "lucide-react";
+import { Heart, Sparkles, Users, Send, Star, ArrowRight, Check, MessageCircle, Volume2, Gift, ShieldCheck, Layout } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import { prisma } from "@/lib/db";
+import { DEFAULT_CONFIG } from "@/lib/config-defaults";
 
 const features = [
   { icon: Sparkles, title: "Convites Deslumbrantes", desc: "Templates artísticos e responsivos que encantam e funcionam perfeitamente em qualquer dispositivo." },
-  { icon: Users, title: "Gestão de Convidados", desc: "Importe a sua lista com facilidade, acompanhe as confirmações em tempo real e organize por grupos." },
-  { icon: Layout, title: "Mapa de Mesas Interativo", desc: "Configure a capacidade de cada mesa e permita que os convidados pesquisem os seus assentos em tempo real." },
-  { icon: Gift, title: "Lista de Presentes Local", desc: "Integre carteiras móveis e transferências bancárias diretas para receber presentes em dinheiro de forma simples." },
+  { icon: Users, title: "Gestão de Convidados", desc: "Importe a sua lista de Excel/CSV com facilidade, acompanhe as confirmações e organize por grupos e famílias." },
+  { icon: Layout, title: "Mapa de Mesas Interativo", desc: "Configure a capacidade de cada mesa e permita que os convidados pesquisem os seus assentos." },
+  { icon: Gift, title: "Lista de Presentes Local", desc: "Receba presentes em dinheiro via M-Pesa, e-Mola ou mKesh, ou liste itens específicos que os convidados podem reservar." },
   { icon: ShieldCheck, title: "Moderação do Mural", desc: "Modere as mensagens do Guestbook. Aprove ou remova os comentários antes de serem publicados." },
   { icon: Volume2, title: "Efeitos & Banda Sonora", desc: "Adicione música de fundo personalizada e efeitos visuais mágicos como pétalas a cair ou confetes." },
-  { icon: Zap, title: "Sincronização em Tempo Real", desc: "Sincronização instantânea e segura de todas as respostas dos convidados e alterações dos noivos." },
+  { icon: MessageCircle, title: "Envio em Massa por WhatsApp", desc: "Contacte todos os convidados pendentes com um clique, com modelos de mensagem prontos e acompanhamento de quem já foi contactado." },
   { icon: Send, title: "Partilha Sem Limites", desc: "Obtenha um link único personalizado do seu casamento e envie facilmente por WhatsApp ou redes sociais." },
 ];
 
@@ -19,13 +21,50 @@ const steps = [
   { n: "03", t: "Partilhe com o mundo", d: "Envie o link aos seus convidados e acompanhe as respostas." },
 ];
 
-const testis = [
-  { n: "Sofia & Marco", q: "O Vitana transformou o nosso convite numa experiência inesquecível!", l: "Maputo" },
-  { n: "Ana & Carlos", q: "Simples, elegante e moderno. Exatamente o que precisávamos.", l: "Beira" },
-  { n: "Lucia & Paulo", q: "Gerimos mais de 200 convidados sem stress. Altamente recomendado!", l: "Nampula" },
-];
+async function getPricingTiers() {
+  const keys = ["price_tier1", "price_tier2", "price_tier3", "tier1_max_guests", "tier2_max_guests"];
+  let configMap: Record<string, string> = {};
+  try {
+    const rows = await prisma.platformConfig.findMany({ where: { key: { in: keys } } });
+    configMap = rows.reduce(
+      (acc: Record<string, string>, r: { key: string; value: string }) => ({ ...acc, [r.key]: r.value }),
+      {} as Record<string, string>
+    );
+  } catch {
+    // fall through to defaults below
+  }
+  const cfg = (key: string) => configMap[key] ?? DEFAULT_CONFIG[key];
+  const fmt = (centavos: string) => `${(parseInt(centavos, 10) / 100).toFixed(0)}`;
 
-export default function Home() {
+  return [
+    {
+      id: "tier1",
+      label: "Básico",
+      price: fmt(cfg("price_tier1")),
+      guestLine: `Até ${cfg("tier1_max_guests")} convidados`,
+      features: ["Todas as funcionalidades", "Link único do convite", "Suporte básico"],
+    },
+    {
+      id: "tier2",
+      label: "Standard",
+      price: fmt(cfg("price_tier2")),
+      guestLine: `Até ${cfg("tier2_max_guests")} convidados`,
+      features: ["Todas as funcionalidades", "Link único do convite", "Suporte prioritário"],
+      popular: true,
+    },
+    {
+      id: "tier3",
+      label: "Premium",
+      price: fmt(cfg("price_tier3")),
+      guestLine: "Convidados ilimitados",
+      features: ["Todas as funcionalidades", "Link único do convite", "Suporte VIP"],
+    },
+  ];
+}
+
+export default async function Home() {
+  const tiers = await getPricingTiers();
+
   return (
     <>
       {/* Mesh background */}
@@ -56,7 +95,7 @@ export default function Home() {
         {/* Left */}
         <div className="anim-up hero-left" style={{ flex: 1, maxWidth: 560 }}>
           <div className="badge-primary badge" style={{ marginBottom: "1.75rem" }}>
-            <Star size={12} fill="currentColor" /> Plataforma #1 em Moçambique
+            <Star size={12} fill="currentColor" /> Feito para casais em Moçambique
           </div>
           <h1 style={{ fontFamily: "var(--serif)", fontSize: "clamp(2.8rem,5vw,4.2rem)", fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.02em", marginBottom: "1.5rem" }}>
             O Convite de Casamento{" "}
@@ -64,7 +103,7 @@ export default function Home() {
             <br />começa aqui.
           </h1>
           <p style={{ fontSize: "1.125rem", lineHeight: 1.75, color: "hsl(var(--fg2))", marginBottom: "2.5rem" }}>
-            Crie convites digitais deslumbrantes, organize mesas e convidados, defina uma lista de presentes e partilhe em tempo real com quem mais ama.
+            Crie convites digitais deslumbrantes, organize mesas e convidados, defina uma lista de presentes e partilhe com quem mais ama.
           </p>
           <div className="hero-cta-row" style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>
             <Link href="/login?mode=signup" className="btn btn-primary" style={{ fontSize: "1.05rem", padding: "1rem 2rem", color: "white" }}>
@@ -74,11 +113,9 @@ export default function Home() {
               Ver convite de exemplo <ArrowRight size={16} />
             </Link>
           </div>
-          <div className="hero-social-proof" style={{ display: "flex", alignItems: "center", gap: "1rem", color: "hsl(var(--fg2))", fontSize: "0.9rem" }}>
-            <div className="avatar-group">
-              {["S", "A", "L", "C", "M"].map((l, i) => <div key={i} className="av">{l}</div>)}
-            </div>
-            <span><strong style={{ color: "hsl(var(--fg))" }}>+500 casais</strong> já criaram o seu convite</span>
+          <div className="hero-social-proof" style={{ display: "flex", alignItems: "center", gap: "0.6rem", color: "hsl(var(--fg2))", fontSize: "0.9rem" }}>
+            <ShieldCheck size={16} />
+            <span>Pagamento local via <strong style={{ color: "hsl(var(--fg))" }}>M-Pesa, e-Mola ou mKesh</strong> — sem cartão de crédito</span>
           </div>
         </div>
 
@@ -147,25 +184,43 @@ export default function Home() {
         </div>
       </section>
 
-      {/* TESTIMONIALS */}
+      {/* PRICING */}
       <section className="section" style={{ background: "hsl(var(--bg2))" }}>
         <div className="section-inner">
           <div className="section-center">
-            <div className="section-eyebrow">Depoimentos</div>
-            <h2 className="section-title">O que dizem os nossos casais</h2>
+            <div className="section-eyebrow"><Gift size={13} />Preços</div>
+            <h2 className="section-title">Um plano para cada casamento</h2>
+            <p className="section-sub">Pagamento único, sem mensalidades. Ative quando estiver pronto para partilhar com os convidados.</p>
           </div>
-          <div className="testi-grid">
-            {testis.map((t, i) => (
-              <div key={i} className="testi-card">
-                <div className="testi-stars">{Array(5).fill(0).map((_, j) => <Star key={j} size={14} fill="hsl(var(--p))" color="hsl(var(--p))" />)}</div>
-                <p className="testi-quote">&ldquo;{t.q}&rdquo;</p>
-                <div className="testi-author">
-                  <div className="testi-avatar">{t.n.charAt(0)}</div>
-                  <div><div className="testi-name">{t.n}</div><div className="testi-loc">{t.l}, Moçambique</div></div>
+          <div className="pricing-grid">
+            {tiers.map((t) => (
+              <div key={t.id} className={`pricing-card ${t.popular ? "pricing-card-popular" : ""}`}>
+                {t.popular && (
+                  <div className="badge badge-primary pricing-badge">Mais Popular</div>
+                )}
+                <div className="pricing-name">{t.label}</div>
+                <div className="pricing-price">{t.price} <span>MZN</span></div>
+                <div style={{ fontSize: "0.9rem", fontWeight: 600, color: "hsl(var(--fg))" }}>{t.guestLine}</div>
+                <div className="pricing-features">
+                  {t.features.map((f, i) => (
+                    <div key={i} className="pricing-feature">
+                      <Check size={16} /> {f}
+                    </div>
+                  ))}
                 </div>
+                <Link
+                  href="/login?mode=signup"
+                  className={`btn ${t.popular ? "btn-primary" : "btn-ghost"}`}
+                  style={{ justifyContent: "center", color: t.popular ? "white" : undefined }}
+                >
+                  Começar
+                </Link>
               </div>
             ))}
           </div>
+          <p style={{ textAlign: "center", fontSize: "0.85rem", color: "hsl(var(--fg2))", marginTop: "2rem" }}>
+            Aceitamos M-Pesa, e-Mola e mKesh.
+          </p>
         </div>
       </section>
 
@@ -174,7 +229,7 @@ export default function Home() {
         <div className="cta-inner">
           <Heart fill="white" color="white" size={36} />
           <h2 className="cta-title">Pronto para criar o convite dos seus sonhos?</h2>
-          <p className="cta-sub">Junte-se a mais de 500 casais que já escolheram o Vitana.</p>
+          <p className="cta-sub">Comece hoje e tenha o seu convite pronto em minutos.</p>
           <Link href="/login?mode=signup" className="btn-white">Começar Agora — É Grátis <ArrowRight size={18} /></Link>
         </div>
       </div>
