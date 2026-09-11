@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { toClientInvitation } from "@/lib/db-utils";
 import { sanitizeObject } from "@/lib/sanitize";
 import { isInvitationActive } from "@/lib/grace-period";
+import type { RegistryItem } from "@/lib/invitations";
 
 export async function POST(
   req: Request,
@@ -31,11 +32,11 @@ export async function POST(
     const session = await getSession();
     const isOwner = session && invitation.userId === session.user.id;
 
-    let registryItems: any[] = invitation.registryItems 
+    let registryItems: RegistryItem[] = invitation.registryItems 
       ? JSON.parse(invitation.registryItems) 
       : [];
 
-    const itemIndex = registryItems.findIndex((item: any) => item.id === itemId);
+    const itemIndex = registryItems.findIndex((item) => item.id === itemId);
     if (itemIndex === -1) {
       return NextResponse.json({ error: "Item not found in registry" }, { status: 404 });
     }

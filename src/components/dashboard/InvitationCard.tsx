@@ -9,10 +9,6 @@ interface InvitationCardProps {
   inv: Invitation;
   guests: Guest[];
   onDelete: () => void;
-  supportConfig: {
-    support_email: string;
-    support_msisdn: string;
-  };
 }
 
 export default function InvitationCard({ inv, guests, onDelete }: InvitationCardProps) {

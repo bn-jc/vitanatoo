@@ -1,18 +1,16 @@
 "use client";
-import React, { createContext, useContext, useEffect, useState } from "react";
-import { useRouter, useParams, usePathname } from "next/navigation";
-import Link from "next/link";
-import {
-  Heart, ArrowLeft, Users, Layout as LayoutIcon, Phone, Clock, Loader2, ExternalLink
-} from "lucide-react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
+import { Users, Loader2 } from "lucide-react";
 import {
   getInvitation, saveInvitation, getGuests, getTables, getSentMessages,
   type Invitation, type Guest, type Table, type SentMessage
 } from "@/lib/invitations";
 import { useToast } from "@/components/ui/Toast";
 import { getCurrentUser } from "@/lib/users";
-import ThemeToggle from "@/components/ui/ThemeToggle";
 import Portal from "@/components/ui/Portal";
+
+export type ActiveSection = "guests" | "tables" | "broadcast" | "logs";
 
 interface GuestContextType {
   inv: Invitation | null;
@@ -29,7 +27,7 @@ interface GuestContextType {
   setLoading: React.Dispatch<React.SetStateAction<boolean>>;
   loadingLogs: boolean;
   setLoadingLogs: React.Dispatch<React.SetStateAction<boolean>>;
-  
+
   waTemplate: string;
   setWaTemplate: (t: string) => void;
   nudgeTemplate: string;
@@ -57,6 +55,9 @@ interface GuestContextType {
   filterLoading: boolean;
   setFilterLoading: React.Dispatch<React.SetStateAction<boolean>>;
 
+  activeSection: ActiveSection;
+  setActiveSection: (s: ActiveSection) => void;
+
   markAsShared: (gId: string) => void;
   unmarkAsShared: (gId: string) => void;
   loadLogs: () => Promise<void>;
@@ -76,7 +77,7 @@ export function useGuestContext() {
 
 export default function GuestsTabsLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { id } = useParams<{ id: string }>();
   const { success } = useToast();
 
@@ -87,6 +88,10 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
   const [sharedGuestIds, setSharedGuestIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingLogs, setLoadingLogs] = useState(false);
+
+  // Active section — driven by query param or state
+  const initialSection = (searchParams.get("section") as ActiveSection) || "guests";
+  const [activeSection, setActiveSection] = useState<ActiveSection>(initialSection);
 
   // Template states
   const [waTemplate, setWaTemplateState] = useState("Olá *{{nome}}*! Temos o prazer de vos convidar para o nosso casamento. Por favor confirmem a vossa presença através do link personalizado: {{link}}");
@@ -160,7 +165,7 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
 
   const unmarkAsShared = (gId: string) => {
     setSharedGuestIds(prev => {
-      const next = prev.filter(id => id !== gId);
+      const next = prev.filter(sid => sid !== gId);
       if (typeof window !== "undefined") {
         localStorage.setItem(`vitanatoo_shared_guests_${id}`, JSON.stringify(next));
       }
@@ -168,7 +173,7 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
     });
   };
 
-  const loadLogs = async () => {
+  const loadLogs = useCallback(async () => {
     if (!id) return;
     setLoadingLogs(true);
     try {
@@ -179,14 +184,18 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
     } finally {
       setLoadingLogs(false);
     }
-  };
+  }, [id]);
 
   const refreshData = async () => {
     if (!id) return;
-    const guestsData = await getGuests(id as string);
-    const tablesData = await getTables(id as string);
-    setGuests(guestsData);
-    setTables(tablesData);
+    try {
+      const guestsData = await getGuests(id as string);
+      const tablesData = await getTables(id as string);
+      setGuests(guestsData);
+      setTables(tablesData);
+    } catch (e) {
+      console.error("Error refreshing data", e);
+    }
   };
 
   // Load Data
@@ -209,19 +218,12 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
     load();
   }, [id, router]);
 
-  // Sync logs if tab changes
-  const activeTab = (() => {
-    if (pathname.endsWith("/tables")) return "tables";
-    if (pathname.endsWith("/broadcast")) return "broadcast";
-    if (pathname.endsWith("/logs")) return "logs";
-    return "guests";
-  })();
-
+  // Sync logs when switching to logs section
   useEffect(() => {
-    if (activeTab === "logs") {
+    if (activeSection === "logs") {
       loadLogs();
     }
-  }, [activeTab, id]);
+  }, [activeSection, loadLogs]);
 
   const togglePublish = async () => {
     if (!inv) return;
@@ -255,14 +257,6 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
     });
   };
 
-  const handleFilterChange = (newFilter: string) => {
-    setFilterLoading(true);
-    setStatusFilter(newFilter);
-    setTimeout(() => {
-      setFilterLoading(false);
-    }, 300);
-  };
-
   if (loading || !inv) {
     return (
       <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "hsl(var(--bg))" }}>
@@ -277,6 +271,7 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
       sharedGuestIds, setSharedGuestIds, loading, setLoading, loadingLogs, setLoadingLogs,
       waTemplate, setWaTemplate, nudgeTemplate, setNudgeTemplate, infoTemplate, setInfoTemplate,
       confirmModal, setConfirmModal, statusFilter, setStatusFilter, filterLoading, setFilterLoading,
+      activeSection, setActiveSection,
       markAsShared, unmarkAsShared, loadLogs, refreshData, togglePublish
     }}>
       {children}
