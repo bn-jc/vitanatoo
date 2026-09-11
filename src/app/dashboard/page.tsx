@@ -253,7 +253,6 @@ export default function DashboardHome() {
                     inv={inv}
                     guests={allGuests.filter(g => g.invitationId === inv.id)}
                     onDelete={() => setConfirmDelete(inv.id)}
-                    supportConfig={supportConfig}
                   />
                 ))}
               </div>
