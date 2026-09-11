@@ -29,6 +29,7 @@ import BroadcastCategoryFilter from "@/components/dashboard/guests/broadcast/Bro
 import BroadcastSearchBar from "@/components/dashboard/guests/broadcast/BroadcastSearchBar";
 import TemplateEditorDrawer from "@/components/dashboard/guests/broadcast/TemplateEditorDrawer";
 import QueueEmptyState from "@/components/dashboard/guests/broadcast/QueueEmptyState";
+import { useBroadcastQueue } from "@/hooks/guests/useBroadcastQueue";
 
 export default function BroadcastSection() {
   const { id } = useParams<{ id: string }>();
@@ -48,11 +49,15 @@ export default function BroadcastSection() {
     loadLogs,
   } = useGuestContext();
 
-  const [broadcastFilter, setBroadcastFilter] = useState<
-    "NOT_SENT" | "NUDGE" | "CONFIRMED" | "ALL"
-  >("NOT_SENT");
-  const [broadcastSearchTerm, setBroadcastSearchTerm] = useState("");
-  const [queueIndex, setQueueIndex] = useState(0);
+  const {
+    broadcastFilter,
+    setBroadcastFilter,
+    broadcastSearchTerm,
+    setBroadcastSearchTerm,
+    queueIndex,
+    setQueueIndex,
+    activeQueue,
+  } = useBroadcastQueue(guests, sharedGuestIds);
   const [showTemplateDrawer, setShowTemplateDrawer] = useState(false);
   const [sentOverlayGuestId, setSentOverlayGuestId] = useState<string | null>(
     null
@@ -89,42 +94,6 @@ export default function BroadcastSection() {
     }
     setWizardTemplateIndex(0);
   };
-
-  const activeQueue = React.useMemo(() => {
-    let queue: Guest[] = [];
-    if (broadcastFilter === "NOT_SENT") {
-      queue = guests.filter(
-        (g) =>
-          g.status?.toUpperCase() === "PENDING" &&
-          !sharedGuestIds.includes(g.id)
-      );
-    } else if (broadcastFilter === "NUDGE") {
-      queue = guests.filter(
-        (g) =>
-          g.status?.toUpperCase() === "PENDING" && sharedGuestIds.includes(g.id)
-      );
-    } else if (broadcastFilter === "CONFIRMED") {
-      queue = guests.filter((g) => g.status?.toUpperCase() === "CONFIRMED");
-    } else if (broadcastFilter === "ALL") {
-      queue = guests;
-    }
-
-    if (broadcastSearchTerm.trim()) {
-      const term = broadcastSearchTerm.toLowerCase();
-      queue = queue.filter(
-        (g) =>
-          g.name.toLowerCase().includes(term) ||
-          (g.phone && g.phone.includes(term))
-      );
-    }
-    return queue;
-  }, [guests, sharedGuestIds, broadcastFilter, broadcastSearchTerm]);
-
-  useEffect(() => {
-    if (activeQueue.length > 0 && queueIndex >= activeQueue.length) {
-      setQueueIndex(activeQueue.length - 1);
-    }
-  }, [activeQueue.length, queueIndex]);
 
   useEffect(() => {
     activeQueueLengthRef.current = activeQueue.length;
