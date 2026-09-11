@@ -23,6 +23,7 @@ import Portal from "@/components/ui/Portal";
 import { generateSlugPath } from "@/lib/slug";
 import { useBulkImport } from "@/hooks/guests/useBulkImport";
 import { useGuestCrud } from "@/hooks/guests/useGuestCrud";
+import { useGuestFilters } from "@/hooks/guests/useGuestFilters";
 
 
 
@@ -202,11 +203,19 @@ function GuestsContent() {
     waTemplate,
   } = useGuestContext();
 
-  const [searchTerm, setSearchTerm] = useState("");
   const [showGuestForm, setShowGuestForm] = useState(false);
   const [guestForm, setGuestForm] = useState({ name: "", phone: "", count: 1, tableId: "", message: "" });
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const {
+    searchTerm,
+    setSearchTerm,
+    selectedIds,
+    setSelectedIds,
+    filteredGuests,
+    isAllFilteredSelected,
+    toggleSelect,
+    toggleSelectAll,
+  } = useGuestFilters({ guests, statusFilter });
   const {
     importPreview,
     setImportPreview,
@@ -243,12 +252,6 @@ function GuestsContent() {
     onError: error,
   });
 
-  // Clear selections when filters/search changes
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSelectedIds([]);
-  }, [searchTerm, statusFilter]);
-
   useEffect(() => {
     const filterParam = searchParams.get("filter");
     if (filterParam) {
@@ -280,40 +283,6 @@ function GuestsContent() {
       setShowGuestForm(false);
     });
   };
-
-  const toggleSelect = (id: string) => {
-    setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
-  };
-
-  const toggleSelectAll = () => {
-    if (isAllFilteredSelected) {
-      const filteredIds = filteredGuests.map(g => g.id);
-      setSelectedIds(prev => prev.filter(id => !filteredIds.includes(id)));
-    } else {
-      setSelectedIds(prev => {
-        const next = [...prev];
-        filteredGuests.forEach(g => {
-          if (!next.includes(g.id)) next.push(g.id);
-        });
-        return next;
-      });
-    }
-  };
-
-
-  const filteredGuests = guests
-    .filter(g => {
-      if (statusFilter === "CONFIRMED") return g.status === "CONFIRMED";
-      if (statusFilter === "PENDING") return g.status === "PENDING";
-      if (statusFilter === "DECLINED") return g.status === "DECLINED";
-      return true;
-    })
-    .filter(g =>
-      g.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      g.phone?.includes(searchTerm)
-    );
-
-  const isAllFilteredSelected = filteredGuests.length > 0 && filteredGuests.every(g => selectedIds.includes(g.id));
 
   const testGuest = guests.length > 0 ? [...guests].sort((a, b) => {
     const t1 = a.createdAt ? new Date(a.createdAt).getTime() : 0;
