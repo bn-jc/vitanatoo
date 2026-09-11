@@ -1,11 +1,12 @@
 "use client";
 import React, { useState } from "react";
 import {
-  Clock, Image as ImgIcon, Layout, History, BookOpen, Trash2, Plus, Loader2, Camera, ChevronDown, ChevronUp,
+  Clock, Image as ImgIcon, Layout, History, BookOpen, Plus, Loader2, Camera,
 } from "lucide-react";
 import { useSettingsContext } from "../layout";
 import Toggle from "@/components/ui/Toggle";
 import SectionToggle from "@/components/dashboard/SectionToggle";
+import ProgramItemRow from "@/components/dashboard/settings/ProgramItemRow";
 
 export default function SettingsSectionsPage() {
   const {
@@ -275,110 +276,20 @@ export default function SettingsSectionsPage() {
 
             {/* Program Items as Elegant Expandable Cards */}
             <div style={{ display: "flex", flexDirection: "column", gap: "1rem", marginBottom: "1.5rem" }}>
-              {(inv.programItems || []).map((item, i) => {
-                const isExpanded = !!expandedItems[item.id];
-                return (
-                  <div
-                    key={item.id}
-                    style={{
-                      background: "hsl(var(--card2))",
-                      border: "1px solid hsl(var(--border))",
-                      borderRadius: "1rem",
-                      padding: "1rem",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "0.75rem",
-                      transition: "all 0.2s"
-                    }}
-                  >
-                    <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-                      <input
-                        type="text"
-                        className="input input-plain"
-                        style={{ width: "90px", fontWeight: 700, textAlign: "center" }}
-                        placeholder="10:00"
-                        value={item.time || ""}
-                        onChange={e => {
-                          const newItems = [...inv.programItems];
-                          newItems[i].time = e.target.value;
-                          updateInv({ programItems: newItems });
-                        }}
-                      />
-                      <input
-                        type="text"
-                        className="input input-plain"
-                        style={{ flex: 1, fontWeight: 600 }}
-                        placeholder="Ex: Cerimónia Religiosa"
-                        value={item.title || ""}
-                        onChange={e => {
-                          const newItems = [...inv.programItems];
-                          newItems[i].title = e.target.value;
-                          updateInv({ programItems: newItems });
-                        }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => toggleItemExpand(item.id)}
-                        className="btn btn-ghost"
-                        style={{ padding: "0.4rem", borderRadius: "50%" }}
-                        title={isExpanded ? "Ocultar detalhes" : "Mostrar detalhes"}
-                      >
-                        {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost"
-                        style={{ padding: "0.4rem", color: "hsl(var(--error))", borderRadius: "50%" }}
-                        onClick={() => removeProgramItem(i)}
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-
-                    {isExpanded && (
-                      <div
-                        style={{
-                          display: "grid",
-                          gridTemplateColumns: "1fr 1fr",
-                          gap: "0.75rem",
-                          borderTop: "1px solid hsl(var(--border))",
-                          paddingTop: "0.75rem",
-                          marginTop: "0.25rem"
-                        }}
-                      >
-                        <div className="field" style={{ margin: 0 }}>
-                          <label className="label" style={{ fontSize: "0.75rem" }}>Local</label>
-                          <input
-                            type="text"
-                            className="input input-plain"
-                            placeholder="Ex: Catedral de Maputo"
-                            value={item.location || ""}
-                            onChange={e => {
-                              const newItems = [...inv.programItems];
-                              newItems[i].location = e.target.value;
-                              updateInv({ programItems: newItems });
-                            }}
-                          />
-                        </div>
-                        <div className="field" style={{ margin: 0 }}>
-                          <label className="label" style={{ fontSize: "0.75rem" }}>Link de Localização (Google Maps)</label>
-                          <input
-                            type="text"
-                            className="input input-plain"
-                            placeholder="https://maps.google.com/..."
-                            value={item.map || ""}
-                            onChange={e => {
-                              const newItems = [...inv.programItems];
-                              newItems[i].map = e.target.value;
-                              updateInv({ programItems: newItems });
-                            }}
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+              {(inv.programItems || []).map((item, i) => (
+                <ProgramItemRow
+                  key={item.id}
+                  item={item}
+                  isExpanded={!!expandedItems[item.id]}
+                  onToggleExpand={() => toggleItemExpand(item.id)}
+                  onRemove={() => removeProgramItem(i)}
+                  onFieldChange={(field, value) => {
+                    const newItems = [...inv.programItems];
+                    newItems[i] = { ...newItems[i], [field]: value };
+                    updateInv({ programItems: newItems });
+                  }}
+                />
+              ))}
             </div>
 
             <button type="button" className="btn btn-ghost" style={{ width: "100%", border: "2px dashed hsl(var(--border))", borderRadius: "1rem", padding: "1rem" }} onClick={() => {

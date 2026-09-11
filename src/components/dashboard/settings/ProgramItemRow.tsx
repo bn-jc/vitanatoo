@@ -1,0 +1,101 @@
+"use client";
+import React from "react";
+import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
+import type { ProgramItem } from "@/lib/invitations";
+
+interface ProgramItemRowProps {
+  item: ProgramItem;
+  isExpanded: boolean;
+  onToggleExpand: () => void;
+  onRemove: () => void;
+  onFieldChange: (field: "time" | "title" | "location" | "map", value: string) => void;
+}
+
+export default function ProgramItemRow({
+  item, isExpanded, onToggleExpand, onRemove, onFieldChange,
+}: ProgramItemRowProps) {
+  return (
+    <div
+      style={{
+        background: "hsl(var(--card2))",
+        border: "1px solid hsl(var(--border))",
+        borderRadius: "1rem",
+        padding: "1rem",
+        display: "flex",
+        flexDirection: "column",
+        gap: "0.75rem",
+        transition: "all 0.2s"
+      }}
+    >
+      <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+        <input
+          type="text"
+          className="input input-plain"
+          style={{ width: "90px", fontWeight: 700, textAlign: "center" }}
+          placeholder="10:00"
+          value={item.time || ""}
+          onChange={e => onFieldChange("time", e.target.value)}
+        />
+        <input
+          type="text"
+          className="input input-plain"
+          style={{ flex: 1, fontWeight: 600 }}
+          placeholder="Ex: Cerimónia Religiosa"
+          value={item.title || ""}
+          onChange={e => onFieldChange("title", e.target.value)}
+        />
+        <button
+          type="button"
+          onClick={onToggleExpand}
+          className="btn btn-ghost"
+          style={{ padding: "0.4rem", borderRadius: "50%" }}
+          title={isExpanded ? "Ocultar detalhes" : "Mostrar detalhes"}
+        >
+          {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        </button>
+        <button
+          type="button"
+          className="btn btn-ghost"
+          style={{ padding: "0.4rem", color: "hsl(var(--error))", borderRadius: "50%" }}
+          onClick={onRemove}
+        >
+          <Trash2 size={16} />
+        </button>
+      </div>
+
+      {isExpanded && (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: "0.75rem",
+            borderTop: "1px solid hsl(var(--border))",
+            paddingTop: "0.75rem",
+            marginTop: "0.25rem"
+          }}
+        >
+          <div className="field" style={{ margin: 0 }}>
+            <label className="label" style={{ fontSize: "0.75rem" }}>Local</label>
+            <input
+              type="text"
+              className="input input-plain"
+              placeholder="Ex: Catedral de Maputo"
+              value={item.location || ""}
+              onChange={e => onFieldChange("location", e.target.value)}
+            />
+          </div>
+          <div className="field" style={{ margin: 0 }}>
+            <label className="label" style={{ fontSize: "0.75rem" }}>Link de Localização (Google Maps)</label>
+            <input
+              type="text"
+              className="input input-plain"
+              placeholder="https://maps.google.com/..."
+              value={item.map || ""}
+              onChange={e => onFieldChange("map", e.target.value)}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
