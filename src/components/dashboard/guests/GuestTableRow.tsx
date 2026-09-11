@@ -1,9 +1,9 @@
 "use client";
 import React from "react";
-import { Eye, Check, Copy, Trash2, ExternalLink } from "lucide-react";
+import { Eye, Trash2 } from "lucide-react";
 import { type Guest, type Table } from "@/lib/invitations";
-import { generateSlugPath } from "@/lib/slug";
 import GuestStatusBadge from "./GuestStatusBadge";
+import GuestActionButtons from "./GuestActionButtons";
 
 export const WhatsAppIcon = ({ size = 18 }: { size?: number }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor">
@@ -220,98 +220,14 @@ export default function GuestTableRow({
               ✓ Enviado
             </span>
           )}
-          <button
-            type="button"
-            className="btn btn-ghost"
-            disabled={!isAllowedToAccess}
-            style={{
-              padding: "0.5rem",
-              fontSize: "0.75rem",
-              background: isCopied
-                ? "hsl(145 60% 50% / 0.1)"
-                : "hsl(var(--bg2))",
-              color: isCopied ? "hsl(145 60% 50%)" : "hsl(var(--fg2))",
-              border: "1px solid hsl(var(--border))",
-              borderRadius: "0.75rem",
-              transition: "all 0.2s ease",
-              opacity: !isAllowedToAccess ? 0.5 : 1,
-              cursor: !isAllowedToAccess ? "not-allowed" : "pointer",
-            }}
-            onClick={onCopyLink}
-            title={!isAllowedToAccess ? "Ativação necessária" : "Copiar Link"}
-          >
-            {isCopied ? <Check size={14} /> : <Copy size={14} />}
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost"
-            disabled={!isAllowedToAccess}
-            style={{
-              padding: "0.5rem",
-              fontSize: "0.75rem",
-              background: "hsl(145 60% 50% / 0.08)",
-              color: "hsl(145 60% 45%)",
-              border: "1px solid hsl(145 60% 50% / 0.2)",
-              borderRadius: "0.75rem",
-              transition: "all 0.2s ease",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              opacity: !isAllowedToAccess ? 0.5 : 1,
-              cursor: !isAllowedToAccess ? "not-allowed" : "pointer",
-            }}
-            onClick={onWhatsAppShare}
-            title={
-              !isAllowedToAccess ? "Ativação necessária" : "Enviar por WhatsApp"
-            }
-          >
-            <WhatsAppIcon size={14} />
-          </button>
-
-          {!isAllowedToAccess ? (
-            <button
-              type="button"
-              className="btn btn-ghost"
-              disabled
-              style={{
-                padding: "0.5rem",
-                fontSize: "0.75rem",
-                background: "hsl(var(--bg2))",
-                color: "hsl(var(--fg2))",
-                border: "1px solid hsl(var(--border))",
-                borderRadius: "0.75rem",
-                transition: "all 0.2s ease",
-                opacity: 0.5,
-                cursor: "not-allowed",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-              title="Ativação necessária"
-            >
-              <ExternalLink size={14} />
-            </button>
-          ) : (
-            <a
-              href={`${generateSlugPath(invitationId, g.id)}`}
-              target="_blank"
-              rel="noreferrer"
-              className="btn btn-ghost"
-              style={{
-                padding: "0.5rem",
-                fontSize: "0.75rem",
-                textDecoration: "none",
-                background: "hsl(var(--bg2))",
-                color: "hsl(var(--fg2))",
-                border: "1px solid hsl(var(--border))",
-                borderRadius: "0.75rem",
-                transition: "all 0.2s ease",
-              }}
-              title="Ver Convite"
-            >
-              <ExternalLink size={14} />
-            </a>
-          )}
+          <GuestActionButtons
+            invitationId={invitationId}
+            guestId={g.id}
+            isAllowedToAccess={isAllowedToAccess}
+            isCopied={isCopied}
+            onCopyLink={onCopyLink}
+            onWhatsAppShare={onWhatsAppShare}
+          />
         </div>
       </td>
       <td

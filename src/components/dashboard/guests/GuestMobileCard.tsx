@@ -1,10 +1,9 @@
 "use client";
 import React from "react";
-import { Eye, Check, Copy, Trash2, ExternalLink } from "lucide-react";
+import { Eye, Trash2 } from "lucide-react";
 import { type Guest, type Table } from "@/lib/invitations";
-import { generateSlugPath } from "@/lib/slug";
 import GuestStatusBadge from "./GuestStatusBadge";
-import { WhatsAppIcon } from "./GuestTableRow";
+import GuestActionButtons from "./GuestActionButtons";
 
 interface GuestMobileCardProps {
   g: Guest;
@@ -235,90 +234,15 @@ export default function GuestMobileCard({
         </div>
 
         <div style={{ display: "flex", gap: "0.4rem" }}>
-          <button
-            type="button"
-            className="btn btn-ghost"
-            disabled={!isAllowedToAccess}
-            style={{
-              padding: "0.4rem",
-              background: isCopied
-                ? "hsl(145 60% 50% / 0.1)"
-                : "hsl(var(--bg2))",
-              color: isCopied ? "hsl(145 60% 50%)" : "hsl(var(--fg2))",
-              border: "1px solid hsl(var(--border))",
-              borderRadius: "0.5rem",
-              display: "flex",
-              alignItems: "center",
-              opacity: !isAllowedToAccess ? 0.5 : 1,
-              cursor: !isAllowedToAccess ? "not-allowed" : "pointer",
-            }}
-            onClick={onCopyLink}
-            title={!isAllowedToAccess ? "Ativação necessária" : "Copiar Link"}
-          >
-            {isCopied ? <Check size={13} /> : <Copy size={13} />}
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost"
-            disabled={!isAllowedToAccess}
-            style={{
-              padding: "0.4rem",
-              background: "hsl(145 60% 50% / 0.08)",
-              color: "hsl(145 60% 45%)",
-              border: "1px solid hsl(145 60% 50% / 0.2)",
-              borderRadius: "0.5rem",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              opacity: !isAllowedToAccess ? 0.5 : 1,
-              cursor: !isAllowedToAccess ? "not-allowed" : "pointer",
-            }}
-            onClick={onWhatsAppShare}
-            title={!isAllowedToAccess ? "Ativação necessária" : "WhatsApp"}
-          >
-            <WhatsAppIcon size={13} />
-          </button>
-
-          {!isAllowedToAccess ? (
-            <button
-              type="button"
-              className="btn btn-ghost"
-              disabled
-              style={{
-                padding: "0.4rem",
-                background: "hsl(var(--bg2))",
-                color: "hsl(var(--fg2))",
-                border: "1px solid hsl(var(--border))",
-                borderRadius: "0.5rem",
-                display: "flex",
-                alignItems: "center",
-                opacity: 0.5,
-                cursor: "not-allowed",
-              }}
-              title="Ativação necessária"
-            >
-              <ExternalLink size={13} />
-            </button>
-          ) : (
-            <a
-              href={`${generateSlugPath(invitationId, g.id)}`}
-              target="_blank"
-              rel="noreferrer"
-              className="btn btn-ghost"
-              style={{
-                padding: "0.4rem",
-                background: "hsl(var(--bg2))",
-                color: "hsl(var(--fg2))",
-                border: "1px solid hsl(var(--border))",
-                borderRadius: "0.5rem",
-                display: "flex",
-                alignItems: "center",
-              }}
-              title="Ver Convite"
-            >
-              <ExternalLink size={13} />
-            </a>
-          )}
+          <GuestActionButtons
+            invitationId={invitationId}
+            guestId={g.id}
+            isAllowedToAccess={isAllowedToAccess}
+            isCopied={isCopied}
+            onCopyLink={onCopyLink}
+            onWhatsAppShare={onWhatsAppShare}
+            compact
+          />
 
           <button
             type="button"
