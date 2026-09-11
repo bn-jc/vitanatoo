@@ -18,6 +18,7 @@ interface PhotoItem {
 
 import { getCurrentUser } from "@/lib/users";
 import { compressImage } from "@/lib/image";
+import { validateName, validateDate } from "@/lib/validation";
 import { useToast } from "@/components/ui/Toast";
 
 export default function OnboardingPage() {
@@ -243,22 +244,6 @@ function OnboardingWizard() {
     }
   };
 
-  const validateName = (name: string, isRequired = false) => {
-    if (isRequired && !name.trim()) return "Este campo é obrigatório.";
-    if (name && name.trim().length < 2) return "O nome deve ter no mínimo 2 caracteres.";
-    return null;
-  };
-
-  const validateDate = (dateStr: string) => {
-    if (!dateStr) return "A data é obrigatória.";
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const eventDate = new Date(dateStr);
-    if (eventDate < today) {
-      return "A data do evento não pode ser no passado.";
-    }
-    return null;
-  };
 
   const brideNameError = form.brideName ? validateName(form.brideName, true) : null;
   const groomNameError = form.groomName ? validateName(form.groomName, true) : null;

@@ -12,6 +12,7 @@ import { getCurrentUser } from "@/lib/users";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import Portal from "@/components/ui/Portal";
 import { compressImage } from "@/lib/image";
+import { validateName, validateDate } from "@/lib/validation";
 
 type Tab = "Detalhes" | "Design" | "Funcionalidades";
 
@@ -442,24 +443,6 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
 
   const handleEnd = () => {
     setIsDragging(false);
-  };
-
-  // Shared validation helpers
-  const validateName = (name: string, isRequired = false) => {
-    if (isRequired && !name.trim()) return "Este campo é obrigatório.";
-    if (name && name.trim().length < 2) return "O nome deve ter no mínimo 2 caracteres.";
-    return null;
-  };
-
-  const validateDate = (dateStr: string) => {
-    if (!dateStr) return "A data é obrigatória.";
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const eventDate = new Date(dateStr);
-    if (eventDate < today) {
-      return "A data do evento não pode ser no passado.";
-    }
-    return null;
   };
 
   // State update wrapper — tracks dirty state
