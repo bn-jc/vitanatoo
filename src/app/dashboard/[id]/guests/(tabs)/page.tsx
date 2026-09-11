@@ -18,11 +18,10 @@ import BulkImportModal from "@/components/dashboard/guests/BulkImportModal";
 import GuestTableRow from "@/components/dashboard/guests/GuestTableRow";
 import GuestMobileCard from "@/components/dashboard/guests/GuestMobileCard";
 import { useToast } from "@/components/ui/Toast";
-import * as XLSX from "xlsx";
 import { saveGuest, deleteGuest, saveTable, logWhatsAppShare, getMessagePreview, openWhatsAppShare, type Guest } from "@/lib/invitations";
 import Portal from "@/components/ui/Portal";
 import { generateSlugPath } from "@/lib/slug";
-import { validateMZPhoneClient } from "@/lib/guests/phoneValidation";
+import { useBulkImport } from "@/hooks/guests/useBulkImport";
 
 
 
@@ -207,14 +206,22 @@ function GuestsContent() {
   const [guestForm, setGuestForm] = useState({ name: "", phone: "", count: 1, tableId: "", message: "" });
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [importPreview, setImportPreview] = useState<{
-    show: boolean;
-    guests: any[];
-    fileName: string;
-    errors: string[];
-    warnings: string[];
-  } | null>(null);
-  const [importing, setImporting] = useState(false);
+  const {
+    importPreview,
+    setImportPreview,
+    importing,
+    handleBulkUpload,
+    handleConfirmImport,
+    downloadCSVTemplate,
+  } = useBulkImport({
+    invitationId: id as string,
+    inv,
+    guests,
+    setGuests,
+    setTables,
+    onSuccess: success,
+    onError: error,
+  });
 
   // Clear selections when filters/search changes
   useEffect(() => {
@@ -399,164 +406,6 @@ function GuestsContent() {
     }
   };
 
-  const handleBulkUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      try {
-        const data = new Uint8Array(event.target?.result as ArrayBuffer);
-        const workbook = XLSX.read(data, { type: "array" });
-        const sheetName = workbook.SheetNames[0];
-        const worksheet = workbook.Sheets[sheetName];
-        if (!worksheet) {
-          error("Ficheiro inválido ou sem folhas de cálculo.");
-          return;
-        }
-
-        const rows = XLSX.utils.sheet_to_json<any[]>(worksheet, { header: 1 });
-        if (rows.length === 0) {
-          error("O ficheiro está vazio.");
-          return;
-        }
-
-        const firstCell = rows[0] && rows[0][0] ? String(rows[0][0]).toLowerCase() : "";
-        const startIndex = firstCell.includes("nome") ? 1 : 0;
-
-        const parsedGuests: any[] = [];
-        const errors: string[] = [];
-        const warnings: string[] = [];
-        let importTotalCount = 0;
-
-        for (let i = startIndex; i < rows.length; i++) {
-          const row = rows[i] || [];
-          if (row.length === 0) continue;
-
-          const name = row[0] ? String(row[0]).trim() : "";
-          const phone = row[1] ? String(row[1]).trim() : "";
-          const countStr = row[2] ? String(row[2]).trim() : "";
-          const tableName = row[3] ? String(row[3]).trim() : "";
-          const message = row[4] ? String(row[4]).trim() : "";
-
-          // Skip completely empty lines
-          if (!name && !phone && !countStr && !tableName && !message) {
-            continue;
-          }
-
-          const lineNum = i + 1;
-
-          if (!name) {
-            errors.push(`Linha ${lineNum}: O nome do convidado é obrigatório.`);
-            continue;
-          }
-
-          if (name.length < 2 || name.length > 100) {
-            errors.push(`Linha ${lineNum} (${name}): O nome deve ter entre 2 e 100 caracteres.`);
-          }
-
-          const count = parseInt(countStr) || 1;
-          if (isNaN(count) || count < 1 || count > 30) {
-            errors.push(`Linha ${lineNum} (${name}): A quantidade de pessoas "${countStr}" é inválida (deve ser entre 1 e 30).`);
-          } else {
-            importTotalCount += count;
-          }
-
-          if (phone) {
-            const phoneErr = validateMZPhoneClient(phone);
-            if (phoneErr) {
-              errors.push(`Linha ${lineNum} (${name}): ${phoneErr}`);
-            }
-          }
-
-          parsedGuests.push({
-            name,
-            phone,
-            count,
-            tableName,
-            message
-          });
-        }
-
-        if (parsedGuests.length === 0 && errors.length === 0) {
-          error("Nenhum convidado válido encontrado no ficheiro.");
-          return;
-        }
-
-        // Limit validation warnings
-        const currentTotal = guests.reduce((sum, g) => sum + g.count, 0);
-        const guestLimit = inv?.tier === "tier1" ? 100 : inv?.tier === "tier2" ? 250 : Infinity;
-        if (currentTotal + importTotalCount > guestLimit) {
-          const tierName = inv?.tier === "tier1" ? "Básico" : "Standard";
-          errors.push(`Limite do Plano Excedido: O seu plano ${tierName} tem um limite de ${guestLimit} convidados. Tem atualmente ${currentTotal} adicionados. Esta lista adiciona mais ${importTotalCount} convidados, o que excederia o limite.`);
-        }
-
-        setImportPreview({
-          show: true,
-          guests: parsedGuests,
-          fileName: file.name,
-          errors,
-          warnings
-        });
-
-      } catch (err) {
-        console.error("Error parsing bulk upload:", err);
-        error("Erro ao processar o ficheiro. Certifique-se de que é um formato válido (.csv, .xls ou .xlsx).");
-      } finally {
-        e.target.value = "";
-      }
-    };
-    reader.readAsArrayBuffer(file);
-  };
-
-  const handleConfirmImport = async () => {
-    if (!importPreview || importPreview.guests.length === 0) return;
-    setImporting(true);
-
-    try {
-      const res = await fetch(`/api/guests/bulk`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          invitationId: id,
-          guests: importPreview.guests
-        })
-      });
-
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error || `Erro de rede (status ${res.status})`);
-      }
-
-      const { finalGuests, updatedTables } = await res.json();
-
-      if (updatedTables) {
-        setTables(updatedTables);
-      }
-      if (finalGuests) {
-        setGuests(prev => [...prev, ...finalGuests]);
-        success(`${finalGuests.length} convidados importados com sucesso!`);
-      }
-      setImportPreview(null);
-    } catch (err: any) {
-      error(err.message || "Erro ao importar convidados.");
-    } finally {
-      setImporting(false);
-    }
-  };
-
-  const downloadCSVTemplate = () => {
-    const csv = "Nome,Telefone,Pessoas,Mesa,Mensagem\nJoão Silva,841234567,2,Mesa 1,Estamos muito felizes por partilhar este momento convosco!\nMaria Oliveira,,1,Mesa 2,";
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.setAttribute('hidden', '');
-    a.setAttribute('href', url);
-    a.setAttribute('download', 'template_convidados.csv');
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-  };
 
   const filteredGuests = guests
     .filter(g => {
