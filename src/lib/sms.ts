@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { logError, logInfo } from "@/lib/logger";
+import { logInfo } from "@/lib/logger";
 
 // ---------------------------------------------------------------------------
 // Phone validation  (#7 — single source of truth, no more duplication)
@@ -81,85 +81,23 @@ interface SendSMSParams {
   message: string;
 }
 
-/** Structured result returned by sendSMS, including Bitlab delivery metadata. */
+/** Structured result returned by sendSMS. */
 export interface SMSResult {
   success: boolean;
-  /** Bitlab message ID, present when the API accepted the request. (#6) */
   messageId?: string;
-  /** Raw status string from the Bitlab response body. (#6) */
-  apiStatus?: string;
 }
 
 /**
- * Sends an SMS using the Bitlab API (sms.bitlab.co.mz).
- *
- * Reliability improvements:
- *   • Returns a structured SMSResult instead of a bare boolean (#6).
- *   • Parses and logs Bitlab's response body on both success and failure (#6).
- *   • All errors are forwarded to logError so they appear in app.log (#8).
- *   • Falls back to mock logging when BITLAB_API_TOKEN is absent (#local dev).
+ * No SMS provider is currently configured — this logs the message instead of
+ * sending it. Wire up a real provider here when one is available.
  */
 export async function sendSMS({ recipient, message }: SendSMSParams): Promise<SMSResult> {
-  const apiToken = process.env.BITLAB_API_TOKEN;
-  const senderId = process.env.BITLAB_SENDER_ID || "Vitana";
-  const apiUrl = process.env.BITLAB_API_URL || "https://sms.bitlab.co.mz/api/http/sms/send";
   const formattedRecipient = formatPhoneNumber(recipient);
 
-  // Bypass mode — no token configured (local dev / CI)
-  if (!apiToken) {
-    logInfo(
-      "Bitlab SMS Bypass",
-      `No BITLAB_API_TOKEN configured. Mock sending SMS | To: ${formattedRecipient} | Sender: ${senderId} | Message: ${message}`
-    );
-    return { success: true };
-  }
+  logInfo(
+    "SMS (no provider configured)",
+    `Mock sending SMS | To: ${formattedRecipient} | Message: ${message}`
+  );
 
-  try {
-    const response = await fetch(apiUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-      },
-      body: JSON.stringify({
-        api_token: apiToken,
-        recipient: formattedRecipient,
-        sender_id: senderId,
-        type: "plain",
-        message,
-      }),
-    });
-
-    // Parse body regardless of status — Bitlab returns JSON in both cases (#6)
-    let responseBody: any = {};
-    try {
-      responseBody = await response.json();
-    } catch {
-      // Non-JSON body (unexpected); swallow parse error
-    }
-
-    if (!response.ok) {
-      logError(
-        "Bitlab SMS",
-        `Failed to send SMS to ${formattedRecipient}. ` +
-        `HTTP ${response.status} | api_status: ${responseBody?.status ?? "?"} | ` +
-        `message: ${responseBody?.message ?? JSON.stringify(responseBody)}`
-      );
-      return { success: false, apiStatus: responseBody?.status };
-    }
-
-    // #6 — Log delivery metadata from success response
-    const messageId: string | undefined =
-      responseBody?.data?.id ?? responseBody?.message_id ?? responseBody?.id ?? undefined;
-
-    logInfo(
-      "Bitlab SMS",
-      `SMS dispatched to ${formattedRecipient} | messageId: ${messageId ?? "n/a"} | api_status: ${responseBody?.status ?? "ok"}`
-    );
-
-    return { success: true, messageId, apiStatus: responseBody?.status };
-  } catch (error) {
-    logError("Bitlab SMS", `Exception while sending SMS to ${formattedRecipient}: ${error}`);
-    return { success: false };
-  }
+  return { success: true };
 }

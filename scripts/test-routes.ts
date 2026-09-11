@@ -5,7 +5,7 @@ import { GET as getSentMessagesRoute } from "../src/app/api/invitations/[id]/sen
 import { prisma } from "../src/lib/db";
 import { generateSlugPath } from "../src/lib/slug";
 import { hashOtpCode, validateMozambicanPhone } from "../src/lib/sms";
-import { sendOtp, notifyGuest, SMS_TEMPLATES } from "../src/lib/otp";
+import { sendOtp, SMS_TEMPLATES } from "../src/lib/otp";
 
 if (!process.env.DATABASE_URL) {
   process.env.DATABASE_URL = "file:./dev.db";
@@ -29,15 +29,6 @@ async function testTemplates() {
   console.log("OTP template:", otpMsg);
   console.assert(otpMsg.includes("123456"), "FAIL: OTP template missing code");
   console.assert(otpMsg.includes("5 minutos"), "FAIL: OTP template missing expiry");
-
-  const inviteMsg = SMS_TEMPLATES.guestInvite("https://vitana.rsvp/invite/abc", "Maria");
-  console.log("Guest invite template:", inviteMsg);
-  console.assert(inviteMsg.includes("Maria"), "FAIL: invite template missing name");
-  console.assert(inviteMsg.includes("vitana.rsvp"), "FAIL: invite template missing URL");
-
-  const reminderMsg = SMS_TEMPLATES.rsvpReminder("https://vitana.rsvp/invite/abc");
-  console.log("RSVP reminder (no name):", reminderMsg);
-  console.assert(reminderMsg.includes("Olá,"), "FAIL: reminder missing generic greeting");
 
   console.log("✅  SMS_TEMPLATES OK");
 }
@@ -63,40 +54,6 @@ async function testSendOtpHelper() {
 
   console.log("✅  sendOtp() helper OK");
 }
-
-// ---------------------------------------------------------------------------
-async function testNotifyGuest() {
-  console.log("\n=== #11 notifyGuest() ===");
-
-  const result = await notifyGuest({
-    phone: TEST_PHONE,
-    guestName: "João Silva",
-    inviteUrl: "https://vitana.rsvp/invite/test123",
-  });
-  console.log("notifyGuest result:", result);
-  console.assert(result.success, "FAIL: notifyGuest should succeed in bypass mode");
-
-  const resultReminder = await notifyGuest({
-    phone: TEST_PHONE,
-    guestName: "Ana Costa",
-    inviteUrl: "https://vitana.rsvp/invite/test123",
-    template: "rsvpReminder",
-  });
-  console.log("notifyGuest (rsvpReminder) result:", resultReminder);
-  console.assert(resultReminder.success, "FAIL: notifyGuest reminder should succeed");
-
-  const badResult = await notifyGuest({
-    phone: "99999999",
-    guestName: "Invalid",
-    inviteUrl: "https://vitana.rsvp/invite/test",
-  });
-  console.log("notifyGuest (invalid phone) result:", badResult);
-  console.assert(!badResult.success, "FAIL: invalid phone should fail gracefully");
-
-  console.log("✅  notifyGuest() OK");
-}
-
-
 
 // ---------------------------------------------------------------------------
 async function testGuestNotifyRoute() {
@@ -326,7 +283,6 @@ async function run() {
   await testSlugHelpers();
   await testTemplates();
   await testSendOtpHelper();
-  await testNotifyGuest();
   await testGuestNotifyRoute();
   await testSentMessagesAndLogsRoute();
   await cleanup();

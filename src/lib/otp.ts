@@ -1,5 +1,5 @@
 /**
- * otp.ts — OTP business logic and SMS notification helpers.
+ * otp.ts — OTP business logic.
  *
  * Separates prisma-dependent logic from the pure sms.ts library so that
  * sms.ts stays importable in edge/non-Node contexts without a DB adapter.
@@ -7,11 +7,10 @@
  * Exports:
  *   SMS_TEMPLATES   — named message templates (#10)
  *   sendOtp()       — one-call OTP generation + storage + dispatch (#9)
- *   notifyGuest()   — send an invitation link to a guest via SMS (#11)
  */
 
 import { prisma } from "@/lib/db";
-import { sendSMS, hashOtpCode, validateMozambicanPhone, SMSResult } from "@/lib/sms";
+import { sendSMS, hashOtpCode, SMSResult } from "@/lib/sms";
 import { logError, logInfo } from "@/lib/logger";
 
 // ---------------------------------------------------------------------------
@@ -27,23 +26,6 @@ export const SMS_TEMPLATES = {
    */
   otp: (code: string): string =>
     `O seu código de verificação Vitana é: ${code}. Válido por 5 minutos. Não partilhe este código com ninguém.`,
-
-  /**
-   * Wedding invitation link sent to a guest.
-   * guestName is optional — if omitted the message uses a generic greeting.
-   */
-  guestInvite: (inviteUrl: string, guestName?: string): string => {
-    const greeting = guestName ? `Olá ${guestName}` : "Olá";
-    return `${greeting}, tem um convite especial à sua espera! Aceda aqui: ${inviteUrl}`;
-  },
-
-  /**
-   * RSVP reminder nudge for guests who haven't confirmed yet.
-   */
-  rsvpReminder: (inviteUrl: string, guestName?: string): string => {
-    const greeting = guestName ? `Olá ${guestName}` : "Olá";
-    return `${greeting}, ainda não confirmou a sua presença. Confirme agora: ${inviteUrl}`;
-  },
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -128,73 +110,4 @@ export async function sendOtp(cleanPhone: string): Promise<SendOtpResult> {
 
   logInfo("sendOtp", `OTP dispatched to ${cleanPhone} | messageId: ${smsResult.messageId ?? "n/a"}`);
   return { success: true };
-}
-
-// ---------------------------------------------------------------------------
-// #11 — notifyGuest(): send an invitation link via SMS
-// Mirrors the notifyAdmins() pattern from email.ts, but for SMS.
-// ---------------------------------------------------------------------------
-
-export interface NotifyGuestParams {
-  /** Guest phone number (raw input — will be validated internally). */
-  phone: string;
-  /** Guest's display name for personalised greeting (optional). */
-  guestName?: string;
-  /** Full public URL to the invitation page, e.g. https://vitana.rsvp/invite/abc123 */
-  inviteUrl: string;
-  /** Which template to use. Defaults to "invite". */
-  template?: "invite" | "rsvpReminder";
-  /** Optional custom message body to override standard templates. */
-  customMessage?: string;
-}
-
-/**
- * Sends a personalised SMS notification to a wedding guest.
- *
- * Usage:
- * ```ts
- * await notifyGuest({
- *   phone: guest.phone,
- *   guestName: guest.name,
- *   inviteUrl: `https://vitana.rsvp/invite/${invitation.id}?g=${guest.id}`,
- * });
- * ```
- */
-export async function notifyGuest({
-  phone,
-  guestName,
-  inviteUrl,
-  template = "invite",
-  customMessage,
-}: NotifyGuestParams): Promise<SMSResult> {
-  if (!phone) {
-    logError("notifyGuest", `Called with empty phone for guest "${guestName ?? "unknown"}"`);
-    return { success: false };
-  }
-
-  const phoneValidation = validateMozambicanPhone(phone);
-  if (!phoneValidation.valid) {
-    logError(
-      "notifyGuest",
-      `Invalid phone "${phone}" for guest "${guestName ?? "unknown"}": ${phoneValidation.error}`
-    );
-    return { success: false };
-  }
-
-  const message = customMessage || (
-    template === "rsvpReminder"
-      ? SMS_TEMPLATES.rsvpReminder(inviteUrl, guestName)
-      : SMS_TEMPLATES.guestInvite(inviteUrl, guestName)
-  );
-
-  const result = await sendSMS({ recipient: phoneValidation.cleanPhone, message });
-
-  if (!result.success) {
-    logError(
-      "notifyGuest",
-      `Failed to send ${template} SMS to guest "${guestName ?? "unknown"}" (${phoneValidation.cleanPhone})`
-    );
-  }
-
-  return result;
 }
