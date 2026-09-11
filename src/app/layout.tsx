@@ -6,7 +6,7 @@ export const metadata: Metadata = {
     default: "Vitana.rsvp - Convites de Casamento Digitais Premium",
     template: "%s | Vitana.rsvp",
   },
-  description: "Crie convites de casamento digitais interativos e modernos. Confirmações RSVP em tempo real, mapas de mesas e lista de presentes local integrada com M-Pesa, e-Mola e mKesh.",
+  description: "Crie convites de casamento digitais interativos e modernos. Confirmações RSVP, mapas de mesas e lista de presentes local integrada com M-Pesa, e-Mola e mKesh.",
   keywords: [
     "convite de casamento",
     "convite digital Moçambique",
@@ -28,13 +28,13 @@ export const metadata: Metadata = {
     locale: "pt_MZ",
     url: "https://vitana.rsvp",
     title: "Vitana.rsvp - Convites de Casamento Digitais Premium",
-    description: "Crie convites de casamento digitais interativos e modernos. Confirmações RSVP em tempo real, mapas de mesas e lista de presentes local integrada com M-Pesa, e-Mola e mKesh.",
+    description: "Crie convites de casamento digitais interativos e modernos. Confirmações RSVP, mapas de mesas e lista de presentes local integrada com M-Pesa, e-Mola e mKesh.",
     siteName: "Vitana.rsvp",
   },
   twitter: {
     card: "summary_large_image",
     title: "Vitana.rsvp - Convites de Casamento Digitais Premium",
-    description: "Crie convites de casamento digitais interativos e modernos. Confirmações RSVP em tempo real, mapas de mesas e lista de presentes local integrada.",
+    description: "Crie convites de casamento digitais interativos e modernos. Confirmações RSVP, mapas de mesas e lista de presentes local integrada.",
   },
   alternates: {
     canonical: "https://vitana.rsvp",
@@ -48,7 +48,6 @@ export const viewport: Viewport = {
 };
 
 import { ToastProvider } from "@/components/ui/Toast";
-import { GDPRNotice } from "@/components/ui/GDPRNotice";
 
 export default function RootLayout({
   children,
@@ -60,7 +59,6 @@ export default function RootLayout({
       <body suppressHydrationWarning>
         <ToastProvider>
           {children}
-          <GDPRNotice />
         </ToastProvider>
       </body>
     </html>
