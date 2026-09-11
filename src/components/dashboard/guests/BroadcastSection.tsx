@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useParams } from "next/navigation";
 import {
   Phone,
@@ -11,13 +11,6 @@ import {
   Loader2,
 } from "lucide-react";
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/layout";
-import {
-  getMessagePreview,
-  openWhatsAppShare,
-  openSMSShare,
-  logSentMessage,
-  type Guest,
-} from "@/lib/invitations";
 import { generateSlugPath } from "@/lib/slug";
 import { useToast } from "@/components/ui/Toast";
 import { RECOMMENDATIONS_BY_TYPE } from "@/lib/whatsapp-templates";
@@ -32,6 +25,7 @@ import QueueEmptyState from "@/components/dashboard/guests/broadcast/QueueEmptyS
 import { useBroadcastQueue } from "@/hooks/guests/useBroadcastQueue";
 import { useAutoAdvance } from "@/hooks/guests/useAutoAdvance";
 import { useSwipeNavigation } from "@/hooks/guests/useSwipeNavigation";
+import { useBroadcastSend } from "@/hooks/guests/useBroadcastSend";
 
 export default function BroadcastSection() {
   const { id } = useParams<{ id: string }>();
@@ -61,26 +55,13 @@ export default function BroadcastSection() {
     activeQueue,
   } = useBroadcastQueue(guests, sharedGuestIds);
   const [showTemplateDrawer, setShowTemplateDrawer] = useState(false);
-  const [sentOverlayGuestId, setSentOverlayGuestId] = useState<string | null>(
-    null
-  );
-  const [swipeHintShown, setSwipeHintShown] = useState(false);
   const { autoAdvanceCountdown, startAutoAdvance, cancelAutoAdvance } = useAutoAdvance(
     activeQueue.length,
     setQueueIndex
   );
-  const [confettiGuestId, setConfettiGuestId] = useState<string | null>(null);
-  const [sendingSMS, setSendingSMS] = useState(false);
 
   const [wizardCategory, setWizardCategory] = useState("formal");
   const [wizardTemplateIndex, setWizardTemplateIndex] = useState(0);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const hintShown = localStorage.getItem("vitanatoo_swipe_hint_shown");
-      if (hintShown) setSwipeHintShown(true);
-    }
-  }, []);
 
   const handleBroadcastFilterChange = (filter: typeof broadcastFilter) => {
     setBroadcastFilter(filter);
@@ -94,94 +75,37 @@ export default function BroadcastSection() {
     setWizardTemplateIndex(0);
   };
 
-  if (!inv) return null;
-
-  const currentGuest = activeQueue[queueIndex] || null;
-
-  const getBroadcastMessage = (g: Guest) => {
-    let message = waTemplate;
-    if (broadcastFilter === "NUDGE") {
-      message = nudgeTemplate;
-    } else if (broadcastFilter === "CONFIRMED") {
-      message = infoTemplate;
-    } else if (broadcastFilter === "ALL") {
-      const isSent = sharedGuestIds.includes(g.id);
-      if (g.status === "CONFIRMED") {
-        message = infoTemplate;
-      } else if (isSent) {
-        message = nudgeTemplate;
-      } else {
-        message = waTemplate;
-      }
-    }
-    return getMessagePreview(message, g.name, id, g.id, window.location.origin);
-  };
-
-  const handleBroadcastWhatsAppShare = (g: Guest) => {
-    const message = getBroadcastMessage(g);
-    openWhatsAppShare({ phone: g.phone || "", message });
-
-    markAsShared(g.id);
-    setConfettiGuestId(g.id);
-    setSentOverlayGuestId(g.id);
-    setTimeout(() => {
-      setConfettiGuestId(null);
-      setSentOverlayGuestId(null);
-    }, 1800);
-    startAutoAdvance();
-
-    if (!swipeHintShown) {
-      setSwipeHintShown(true);
-      localStorage.setItem("vitanatoo_swipe_hint_shown", "1");
-    }
-
-    logSentMessage(g.id, "WHATSAPP", message)
-      .then(() => {
-        loadLogs();
-      })
-      .catch((err) => console.error("Error logging whatsapp share", err));
-
-    setTimeout(() => {
-      success(`✅ Mensagem aberta para ${g.name}!`);
-    }, 100);
-  };
-
-  const handleBroadcastSMSSend = async (g: Guest) => {
-    const message = getBroadcastMessage(g);
-
-    setSendingSMS(true);
-    openSMSShare({ phone: g.phone || "", message });
-
-    markAsShared(g.id);
-    setConfettiGuestId(g.id);
-    setSentOverlayGuestId(g.id);
-    setTimeout(() => {
-      setConfettiGuestId(null);
-      setSentOverlayGuestId(null);
-    }, 1800);
-    startAutoAdvance();
-
-    if (!swipeHintShown) {
-      setSwipeHintShown(true);
-      localStorage.setItem("vitanatoo_swipe_hint_shown", "1");
-    }
-
-    const ok = await logSentMessage(g.id, "SMS", message);
-    setSendingSMS(false);
-
-    if (ok) {
-      await loadLogs();
-      success(`✅ Mensagem de SMS aberta para ${g.name}!`);
-    } else {
-      error("Erro ao registar o envio de SMS.");
-    }
-  };
+  const {
+    sentOverlayGuestId,
+    swipeHintShown,
+    dismissSwipeHint,
+    confettiGuestId,
+    sendingSMS,
+    handleBroadcastWhatsAppShare,
+    handleBroadcastSMSSend,
+  } = useBroadcastSend({
+    invitationId: id,
+    broadcastFilter,
+    waTemplate,
+    nudgeTemplate,
+    infoTemplate,
+    sharedGuestIds,
+    markAsShared,
+    loadLogs,
+    startAutoAdvance,
+    onSuccess: success,
+    onError: error,
+  });
 
   const { handleTouchStart, handleTouchEnd } = useSwipeNavigation(
     queueIndex,
     activeQueue.length,
     setQueueIndex
   );
+
+  if (!inv) return null;
+
+  const currentGuest = activeQueue[queueIndex] || null;
 
   const handleExportMassSendingCSV = () => {
     const exported = exportMassSendingCsv({
@@ -352,10 +276,7 @@ export default function BroadcastSection() {
                         padding: "1rem",
                         textAlign: "center",
                       }}
-                      onClick={() => {
-                        setSwipeHintShown(true);
-                        localStorage.setItem("vitanatoo_swipe_hint_shown", "1");
-                      }}
+                      onClick={dismissSwipeHint}
                     >
                       <div className="swipe-hand-icon" style={{ fontSize: "3rem" }}>
                         👆
