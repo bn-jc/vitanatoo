@@ -18,10 +18,11 @@ import BulkImportModal from "@/components/dashboard/guests/BulkImportModal";
 import GuestTableRow from "@/components/dashboard/guests/GuestTableRow";
 import GuestMobileCard from "@/components/dashboard/guests/GuestMobileCard";
 import { useToast } from "@/components/ui/Toast";
-import { saveGuest, deleteGuest, saveTable, logWhatsAppShare, getMessagePreview, openWhatsAppShare, type Guest } from "@/lib/invitations";
+import { saveGuest, logWhatsAppShare, getMessagePreview, openWhatsAppShare, type Guest } from "@/lib/invitations";
 import Portal from "@/components/ui/Portal";
 import { generateSlugPath } from "@/lib/slug";
 import { useBulkImport } from "@/hooks/guests/useBulkImport";
+import { useGuestCrud } from "@/hooks/guests/useGuestCrud";
 
 
 
@@ -223,6 +224,25 @@ function GuestsContent() {
     onError: error,
   });
 
+  const {
+    handleAddGuest: submitAddGuest,
+    handleToggleStatus,
+    handleDeleteGuest,
+    handleBulkDelete,
+    handleBulkStatus,
+  } = useGuestCrud({
+    invitationId: id as string,
+    inv,
+    guests,
+    setGuests,
+    selectedIds,
+    setSelectedIds,
+    setConfirmModal,
+    onNavigateToUpgrade: () => router.push(`/dashboard/${id}/upgrade`),
+    onSuccess: success,
+    onError: error,
+  });
+
   // Clear selections when filters/search changes
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -255,136 +275,10 @@ function GuestsContent() {
   const handleAddGuest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!guestForm.name.trim()) return;
-
-    // Client-side limit validation
-    const currentTotal = guests.reduce((sum, g) => sum + g.count, 0);
-    const guestLimit = inv?.tier === "tier1" ? 100 : inv?.tier === "tier2" ? 250 : Infinity;
-    const requestedCount = Number(guestForm.count) || 1;
-
-    if (currentTotal + requestedCount > guestLimit) {
-      const tierName = inv?.tier === "tier1" ? "Básico" : "Standard";
-      setConfirmModal({
-        show: true,
-        title: "Limite de Convidados Atingido 💳",
-        description: `O seu plano ${tierName} tem um limite de ${guestLimit} convidados. Tem atualmente ${currentTotal} adicionados, e tentar adicionar mais ${requestedCount} excede este limite. Gostaria de fazer o upgrade do seu plano para adicionar mais convidados?`,
-        confirmText: "Fazer Upgrade",
-        onConfirm: () => {
-          router.push(`/dashboard/${id}/upgrade`);
-        }
-      });
-      return;
-    }
-
-    const newGuest: any = {
-      invitationId: id as string,
-      name: guestForm.name,
-      phone: guestForm.phone,
-      count: guestForm.count,
-      status: "PENDING",
-      tableId: guestForm.tableId || undefined,
-      message: guestForm.message || undefined
-    };
-
-    try {
-      const saved = await saveGuest(newGuest);
-      if (saved) {
-        setGuests(prev => [...prev, saved]);
-        setGuestForm({ name: "", phone: "", count: 1, tableId: "", message: "" });
-        setShowGuestForm(false);
-        success("Convidado adicionado!");
-      }
-    } catch (err: any) {
-      error(err.message || "Erro ao adicionar convidado.");
-    }
-  };
-
-  const handleToggleStatus = async (gId: string) => {
-    if (!inv?.isPaid) {
-      setConfirmModal({
-        show: true,
-        title: "Ativação Necessária 💳",
-        description: "Este convite encontra-se com o pagamento pendente. Por favor, ative o seu convite para poder alterar o status de presença (RSVP) dos convidados.",
-        confirmText: "Efetuar Pagamento",
-        onConfirm: () => {
-          router.push(`/dashboard/${id}/upgrade`);
-        }
-      });
-      return;
-    }
-    const g = guests.find(x => x.id === gId);
-    if (!g) return;
-    let newStatus: 'PENDING' | 'CONFIRMED' | 'DECLINED' = 'PENDING';
-    if (g.status === 'PENDING') newStatus = 'CONFIRMED';
-    else if (g.status === 'CONFIRMED') newStatus = 'DECLINED';
-    else if (g.status === 'DECLINED') newStatus = 'PENDING';
-
-    const updated = await saveGuest({ ...g, status: newStatus });
-    if (updated) {
-      setGuests(prev => prev.map(x => x.id === gId ? updated : x));
-      success("Status do convidado atualizado!");
-    }
-  };
-
-  const handleDeleteGuest = (gId: string) => {
-    setConfirmModal({
-      show: true,
-      title: "Remover Convidado",
-      description: "Tem a certeza que deseja remover este convidado permanentemente?",
-      onConfirm: async () => {
-        const ok = await deleteGuest(gId);
-        if (ok) {
-          setGuests(prev => prev.filter(g => g.id !== gId));
-          success("Convidado removido.");
-        }
-      }
+    await submitAddGuest(guestForm, () => {
+      setGuestForm({ name: "", phone: "", count: 1, tableId: "", message: "" });
+      setShowGuestForm(false);
     });
-  };
-
-  const handleBulkDelete = () => {
-    if (selectedIds.length === 0) return;
-    setConfirmModal({
-      show: true,
-      title: "Remover Selecionados",
-      description: `Tem a certeza que deseja remover os ${selectedIds.length} convidados selecionados permanentemente?`,
-      onConfirm: async () => {
-        for (const gid of selectedIds) {
-          await deleteGuest(gid);
-        }
-        setGuests(prev => prev.filter(g => !selectedIds.includes(g.id)));
-        setSelectedIds([]);
-        success("Convidados removidos.");
-      }
-    });
-  };
-
-  const handleBulkStatus = async (status: 'CONFIRMED' | 'PENDING') => {
-    if (!inv?.isPaid) {
-      setConfirmModal({
-        show: true,
-        title: "Ativação Necessária 💳",
-        description: "Este convite encontra-se com o pagamento pendente. Por favor, ative o seu convite para poder alterar o status de presença (RSVP) dos convidados.",
-        confirmText: "Efetuar Pagamento",
-        onConfirm: () => {
-          router.push(`/dashboard/${id}/upgrade`);
-        }
-      });
-      return;
-    }
-    if (selectedIds.length === 0) return;
-    const updatedGuests: any[] = [];
-    for (const gid of selectedIds) {
-      const g = guests.find(x => x.id === gid);
-      if (g) {
-        const updated = await saveGuest({ ...g, status });
-        if (updated) updatedGuests.push(updated);
-      }
-    }
-    setGuests(prev => prev.map(g => {
-      const found = updatedGuests.find(ug => ug.id === g.id);
-      return found || g;
-    }));
-    setSelectedIds([]);
-    success("Status atualizado!");
   };
 
   const toggleSelect = (id: string) => {
