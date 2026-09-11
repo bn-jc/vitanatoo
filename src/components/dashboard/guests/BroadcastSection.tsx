@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import {
   Phone,
@@ -31,6 +31,7 @@ import TemplateEditorDrawer from "@/components/dashboard/guests/broadcast/Templa
 import QueueEmptyState from "@/components/dashboard/guests/broadcast/QueueEmptyState";
 import { useBroadcastQueue } from "@/hooks/guests/useBroadcastQueue";
 import { useAutoAdvance } from "@/hooks/guests/useAutoAdvance";
+import { useSwipeNavigation } from "@/hooks/guests/useSwipeNavigation";
 
 export default function BroadcastSection() {
   const { id } = useParams<{ id: string }>();
@@ -73,9 +74,6 @@ export default function BroadcastSection() {
 
   const [wizardCategory, setWizardCategory] = useState("formal");
   const [wizardTemplateIndex, setWizardTemplateIndex] = useState(0);
-
-  const touchStartX = useRef<number | null>(null);
-  const touchStartY = useRef<number | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -179,32 +177,11 @@ export default function BroadcastSection() {
     }
   };
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchStartY.current = e.touches[0].clientY;
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartX.current === null || touchStartY.current === null) return;
-
-    const diffX = e.changedTouches[0].clientX - touchStartX.current;
-    const diffY = e.changedTouches[0].clientY - touchStartY.current;
-
-    if (Math.abs(diffX) > 50 && Math.abs(diffX) > Math.abs(diffY)) {
-      if (diffX > 0) {
-        if (queueIndex > 0) {
-          setQueueIndex((prev) => prev - 1);
-        }
-      } else {
-        if (queueIndex < activeQueue.length - 1) {
-          setQueueIndex((prev) => prev + 1);
-        }
-      }
-    }
-
-    touchStartX.current = null;
-    touchStartY.current = null;
-  };
+  const { handleTouchStart, handleTouchEnd } = useSwipeNavigation(
+    queueIndex,
+    activeQueue.length,
+    setQueueIndex
+  );
 
   const handleExportMassSendingCSV = () => {
     const exported = exportMassSendingCsv({
