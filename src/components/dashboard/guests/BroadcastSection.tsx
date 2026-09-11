@@ -30,6 +30,7 @@ import BroadcastSearchBar from "@/components/dashboard/guests/broadcast/Broadcas
 import TemplateEditorDrawer from "@/components/dashboard/guests/broadcast/TemplateEditorDrawer";
 import QueueEmptyState from "@/components/dashboard/guests/broadcast/QueueEmptyState";
 import { useBroadcastQueue } from "@/hooks/guests/useBroadcastQueue";
+import { useAutoAdvance } from "@/hooks/guests/useAutoAdvance";
 
 export default function BroadcastSection() {
   const { id } = useParams<{ id: string }>();
@@ -63,8 +64,9 @@ export default function BroadcastSection() {
     null
   );
   const [swipeHintShown, setSwipeHintShown] = useState(false);
-  const [autoAdvanceCountdown, setAutoAdvanceCountdown] = useState<number | null>(
-    null
+  const { autoAdvanceCountdown, startAutoAdvance, cancelAutoAdvance } = useAutoAdvance(
+    activeQueue.length,
+    setQueueIndex
   );
   const [confettiGuestId, setConfettiGuestId] = useState<string | null>(null);
   const [sendingSMS, setSendingSMS] = useState(false);
@@ -74,7 +76,6 @@ export default function BroadcastSection() {
 
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
-  const activeQueueLengthRef = useRef(0);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -86,7 +87,7 @@ export default function BroadcastSection() {
   const handleBroadcastFilterChange = (filter: typeof broadcastFilter) => {
     setBroadcastFilter(filter);
     setQueueIndex(0);
-    setAutoAdvanceCountdown(null);
+    cancelAutoAdvance();
     const activeRecs =
       RECOMMENDATIONS_BY_TYPE[filter] || RECOMMENDATIONS_BY_TYPE.NOT_SENT;
     if (!activeRecs.some((c) => c.id === wizardCategory)) {
@@ -95,31 +96,9 @@ export default function BroadcastSection() {
     setWizardTemplateIndex(0);
   };
 
-  useEffect(() => {
-    activeQueueLengthRef.current = activeQueue.length;
-  }, [activeQueue]);
-
-  useEffect(() => {
-    if (autoAdvanceCountdown === null) return;
-    if (autoAdvanceCountdown === 0) {
-      setQueueIndex((prev) =>
-        Math.min(prev + 1, Math.max(0, activeQueueLengthRef.current - 1))
-      );
-      setAutoAdvanceCountdown(null);
-      return;
-    }
-    const timer = setTimeout(() => {
-      setAutoAdvanceCountdown((prev) => (prev !== null ? prev - 1 : null));
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, [autoAdvanceCountdown]);
-
   if (!inv) return null;
 
   const currentGuest = activeQueue[queueIndex] || null;
-
-  const startAutoAdvance = () => setAutoAdvanceCountdown(3);
-  const cancelAutoAdvance = () => setAutoAdvanceCountdown(null);
 
   const getBroadcastMessage = (g: Guest) => {
     let message = waTemplate;
