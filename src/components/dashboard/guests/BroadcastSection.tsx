@@ -27,6 +27,7 @@ import { RECOMMENDATIONS_BY_TYPE } from "@/lib/whatsapp-templates";
 import { parseWhatsAppFormat } from "@/lib/parseWhatsAppFormat";
 import { getStatusConfig } from "@/components/dashboard/guests/GuestStatusBadge";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
+import { exportMassSendingCsv } from "@/lib/exportMassSendingCsv";
 
 export default function BroadcastSection() {
   const { id } = useParams<{ id: string }>();
@@ -257,70 +258,21 @@ export default function BroadcastSection() {
   };
 
   const handleExportMassSendingCSV = () => {
-    if (activeQueue.length === 0) {
+    const exported = exportMassSendingCsv({
+      invitationId: id,
+      guests: activeQueue,
+      broadcastFilter,
+      waTemplate,
+      nudgeTemplate,
+      infoTemplate,
+      sharedGuestIds,
+    });
+
+    if (!exported) {
       error("A fila de trabalho está vazia.");
       return;
     }
 
-    const origin =
-      typeof window !== "undefined"
-        ? window.location.origin
-        : "https://vitana.rsvp";
-
-    let csvContent = "\uFEFF";
-    csvContent += "Nome,Telefone,Link do Convite,Mensagem\n";
-
-    activeQueue.forEach((g) => {
-      const path = generateSlugPath(id, g.id);
-      const url = `${origin}${path}`;
-
-      let finalMsg = waTemplate;
-      if (broadcastFilter === "NUDGE") {
-        finalMsg = nudgeTemplate;
-      } else if (broadcastFilter === "CONFIRMED") {
-        finalMsg = infoTemplate;
-      } else if (broadcastFilter === "ALL") {
-        const isSent = sharedGuestIds.includes(g.id);
-        if (g.status === "CONFIRMED") {
-          finalMsg = infoTemplate;
-        } else if (isSent) {
-          finalMsg = nudgeTemplate;
-        } else {
-          finalMsg = waTemplate;
-        }
-      }
-
-      finalMsg = finalMsg
-        .replace(/\{\{nome\}\}/g, g.name)
-        .replace(/\{\{link\}\}/g, url);
-
-      const escapedName = `"${g.name.replace(/"/g, '""')}"`;
-      const escapedPhone = `"${(g.phone || "").replace(/"/g, '""')}"`;
-      const escapedUrl = `"${url.replace(/"/g, '""')}"`;
-      const escapedMsg = `"${finalMsg.replace(/"/g, '""')}"`;
-
-      csvContent += `${escapedName},${escapedPhone},${escapedUrl},${escapedMsg}\n`;
-    });
-
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const downloadUrl = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = downloadUrl;
-
-    const filterLabel =
-      broadcastFilter === "NOT_SENT"
-        ? "novos_envios"
-        : broadcastFilter === "NUDGE"
-        ? "lembretes"
-        : broadcastFilter === "CONFIRMED"
-        ? "confirmados"
-        : "todos";
-
-    a.setAttribute("download", `vitana_envio_massa_${filterLabel}.csv`);
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(downloadUrl);
     success("Fila de envio exportada com sucesso!");
   };
 
