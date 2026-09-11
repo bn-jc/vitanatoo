@@ -25,35 +25,7 @@ import { generateSlugPath } from "@/lib/slug";
 import { useToast } from "@/components/ui/Toast";
 import { RECOMMENDATIONS_BY_TYPE } from "@/lib/whatsapp-templates";
 import { parseWhatsAppFormat } from "@/lib/parseWhatsAppFormat";
-
-const getStatusConfig = (status: string) => {
-  switch (status) {
-    case "CONFIRMED":
-      return {
-        label: "Confirmado",
-        color: "hsl(145 60% 50%)",
-        border: "1px solid hsl(145 60% 50% / 0.2)",
-        bg: "hsl(145 60% 50% / 0.06)",
-        shadow: "rgba(34, 197, 94, 0.05)",
-      };
-    case "DECLINED":
-      return {
-        label: "Recusado",
-        color: "hsl(350 70% 50%)",
-        border: "1px solid hsl(350 70% 50% / 0.2)",
-        bg: "hsl(350 70% 50% / 0.06)",
-        shadow: "rgba(239, 68, 68, 0.05)",
-      };
-    default:
-      return {
-        label: "Pendente",
-        color: "hsl(var(--p))",
-        border: "1px solid hsl(var(--p) / 0.2)",
-        bg: "hsl(var(--p) / 0.06)",
-        shadow: "rgba(139, 92, 246, 0.05)",
-      };
-  }
-};
+import { getStatusConfig } from "@/components/dashboard/guests/GuestStatusBadge";
 
 export default function BroadcastSection() {
   const { id } = useParams<{ id: string }>();
