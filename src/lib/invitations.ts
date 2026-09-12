@@ -175,6 +175,8 @@ export const DEMO_INVITATION: Invitation = {
   title: 'Vitana Premium Demo: Sarah & Michael',
   brideName: 'Sarah',
   groomName: 'Michael',
+  welcomeText: 'Convidam vos ao',
+  eventTitle: 'Casamento',
   eventDate: '2026-12-25T17:00:00.000Z',
   location: 'Palácio de Queluz, Portugal',
   status: 'PUBLISHED',
