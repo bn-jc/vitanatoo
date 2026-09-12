@@ -29,6 +29,7 @@ function baseProps(overrides: Partial<React.ComponentProps<typeof ActiveQueueCar
     dismissSwipeHint: vi.fn(),
     confettiGuestId: null,
     sendingSMS: false,
+    sendingWhatsApp: false,
     handleBroadcastWhatsAppShare: vi.fn(),
     handleBroadcastSMSSend: vi.fn(),
     unmarkAsShared: vi.fn(),
@@ -78,6 +79,11 @@ describe("<ActiveQueueCard />", () => {
   it("disables the SMS button while sendingSMS is true", () => {
     render(<ActiveQueueCard {...baseProps({ sendingSMS: true })} />);
     expect(screen.getByRole("button", { name: /Enviar por SMS/ })).toBeDisabled();
+  });
+
+  it("disables the WhatsApp button while sendingWhatsApp is true", () => {
+    render(<ActiveQueueCard {...baseProps({ sendingWhatsApp: true })} />);
+    expect(screen.getByRole("button", { name: /Enviar pelo WhatsApp/ })).toBeDisabled();
   });
 
   it("marks as shared (and starts auto-advance) when not yet shared", async () => {

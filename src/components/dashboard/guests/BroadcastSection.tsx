@@ -69,6 +69,7 @@ export default function BroadcastSection() {
     dismissSwipeHint,
     confettiGuestId,
     sendingSMS,
+    sendingWhatsApp,
     handleBroadcastWhatsAppShare,
     handleBroadcastSMSSend,
   } = useBroadcastSend({
@@ -178,6 +179,7 @@ export default function BroadcastSection() {
             dismissSwipeHint={dismissSwipeHint}
             confettiGuestId={confettiGuestId}
             sendingSMS={sendingSMS}
+            sendingWhatsApp={sendingWhatsApp}
             handleBroadcastWhatsAppShare={handleBroadcastWhatsAppShare}
             handleBroadcastSMSSend={handleBroadcastSMSSend}
             unmarkAsShared={unmarkAsShared}

@@ -18,7 +18,7 @@ import BulkImportModal from "@/components/dashboard/guests/BulkImportModal";
 import GuestTableRow from "@/components/dashboard/guests/GuestTableRow";
 import GuestMobileCard from "@/components/dashboard/guests/GuestMobileCard";
 import { useToast } from "@/components/ui/Toast";
-import { saveGuest, logWhatsAppShare, getMessagePreview, openWhatsAppShare, type Guest } from "@/lib/invitations";
+import { saveGuest, logWhatsAppShare, getMessagePreview, type Guest } from "@/lib/invitations";
 import Portal from "@/components/ui/Portal";
 import { generateSlugPath } from "@/lib/slug";
 import { useBulkImport } from "@/hooks/guests/useBulkImport";
@@ -291,16 +291,18 @@ function GuestsContent() {
   })[0] : null;
   const testGuestId = testGuest?.id;
 
-  const handleWhatsAppShare = (g: Guest) => {
+  const handleWhatsAppShare = async (g: Guest) => {
     const message = getMessagePreview(waTemplate, g.name, id, g.id, window.location.origin);
-    openWhatsAppShare({ phone: g.phone || "", message });
-    markAsShared(g.id);
+    const ok = await logWhatsAppShare(g.id, message);
 
-    logWhatsAppShare(g.id, message)
-      .then(() => {
-        loadLogs();
-      })
-      .catch(err => console.error("Error logging whatsapp share", err));
+    if (!ok) {
+      error(`Erro ao enviar mensagem por WhatsApp para ${g.name}.`);
+      return;
+    }
+
+    markAsShared(g.id);
+    await loadLogs();
+    success(`Mensagem enviada para ${g.name}!`);
   };
 
   if (!inv) return null;

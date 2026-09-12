@@ -85,10 +85,19 @@ Mozambican wedding invitations.
      `src/lib/invitations.ts` just opens an `sms:` deep link on the
      couple's own device (same pattern as WhatsApp below), so it's
      unaffected by the above.
-   - WhatsApp "sending" is `wa.me` deep-link generation
-     (`openWhatsAppShare` in `src/lib/invitations.ts`), not the WhatsApp
-     Business API — it opens the user's own WhatsApp client with a
-     pre-filled message, it does not send anything server-side.
+   - Guest WhatsApp messages (broadcast tab, single-guest composer) are
+     sent **server-side** via a self-hosted **Evolution API** instance
+     (`src/lib/whatsapp.ts`'s `sendWhatsApp()`, called from
+     `POST /api/guests/[id]/notify` when `channel === "WHATSAPP"`) —
+     not the official WhatsApp Business/Cloud API. `EVOLUTION_API_URL` /
+     `EVOLUTION_API_KEY` / `EVOLUTION_INSTANCE_NAME` point at one
+     platform-wide WhatsApp number (paired once via the Evolution API
+     manager's QR code), shared across all couples/invitations — there
+     is no per-couple WhatsApp instance. Falls back to mock logging when
+     those env vars are blank, same bypass pattern as `sendSMS()`. The
+     old `wa.me` deep-link approach (`openWhatsAppShare`) was removed;
+     `openSMSShare` (still a client-side `sms:` deep link, unaffected by
+     this) is the only remaining deep-link-based channel.
    - Transactional email via **Plunk** (`src/lib/email.ts`,
      `PLUNK_API_KEY`) — falls back to console-logging the email locally
      when the key is blank.

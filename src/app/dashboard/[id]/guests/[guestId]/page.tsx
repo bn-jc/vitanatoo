@@ -8,7 +8,7 @@ import {
 import { useToast } from "@/components/ui/Toast";
 import {
   getGuest, saveGuest, deleteGuest, getTables,
-  logWhatsAppShare, getMessagePreview, openWhatsAppShare, openSMSShare,
+  logWhatsAppShare, getMessagePreview, openSMSShare,
   logSentMessage, getSentMessages, type Guest, type Table, type SentMessage
 } from "@/lib/invitations";
 
@@ -58,6 +58,7 @@ export default function EditGuestPage() {
   const [loadingLogs, setLoadingLogs] = useState(false);
   const [savingDetails, setSavingDetails] = useState(false);
   const [sendingSMS, setSendingSMS] = useState(false);
+  const [sendingWhatsApp, setSendingWhatsApp] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
@@ -206,10 +207,18 @@ export default function EditGuestPage() {
     }
   };
 
-  const handleSendWhatsApp = () => {
+  const handleSendWhatsApp = async () => {
     if (!guest) return;
     const message = customMessage;
-    openWhatsAppShare({ phone: guestForm.phone || "", message });
+
+    setSendingWhatsApp(true);
+    const ok = await logWhatsAppShare(guest.id, message);
+    setSendingWhatsApp(false);
+
+    if (!ok) {
+      error(`Erro ao enviar mensagem por WhatsApp para ${guestForm.name}.`);
+      return;
+    }
 
     // Mark as shared locally
     const savedShared = localStorage.getItem(`vitanatoo_shared_guests_${id}`);
@@ -222,14 +231,9 @@ export default function EditGuestPage() {
       localStorage.setItem(`vitanatoo_shared_guests_${id}`, JSON.stringify(sharedList));
     }
 
-    logWhatsAppShare(guest.id, message)
-      .then(() => getSentMessages(id))
-      .then(logs => setSentMessages(logs))
-      .catch(err => console.error("Error logging whatsapp share", err));
-
-    setTimeout(() => {
-      success(`Mensagem aberta para ${guestForm.name}!`);
-    }, 100);
+    const logs = await getSentMessages(id);
+    setSentMessages(logs);
+    success(`Mensagem enviada para ${guestForm.name}!`);
   };
 
   const handleSendSMS = async () => {
@@ -697,11 +701,12 @@ export default function EditGuestPage() {
                     <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", width: "100%" }}>
                       <button
                         type="button"
+                        disabled={sendingWhatsApp}
                         onClick={handleSendWhatsApp}
                         className="btn"
                         style={{ color: "white", width: "100%", padding: "0.8rem", borderRadius: "10px", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", fontSize: "0.9rem", fontWeight: 700, background: "#25D366", border: "none", cursor: "pointer" }}
                       >
-                        <WhatsAppIcon size={16} />
+                        {sendingWhatsApp ? <Loader2 className="spin" size={16} /> : <WhatsAppIcon size={16} />}
                         <span>Enviar pelo WhatsApp</span>
                       </button>
                       <button

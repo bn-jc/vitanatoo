@@ -216,7 +216,7 @@ model SentMessage {
   recipient     String      // Phone number
   message       String      // Message content
   status        String      @default("SENT") // SENT | FAILED
-  messageId     String?     // Provider message ID (unused while SMS has no provider)
+  messageId     String?     // Provider message ID (Africa's Talking SMS id / Evolution API WhatsApp key.id)
   createdAt     DateTime    @default(now())
 
   @@index([guestId])

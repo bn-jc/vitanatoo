@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { sendWhatsApp } from "@/lib/whatsapp";
 
 export async function POST(
   req: NextRequest,
@@ -35,7 +36,29 @@ export async function POST(
     const channel = body.channel === "SMS" ? "SMS" : "WHATSAPP";
     const messageText = body.message || "";
 
-    // Log client-initiated share (both SMS and WhatsApp)
+    let status = "SENT";
+    let messageId: string | undefined;
+
+    if (channel === "WHATSAPP") {
+      const result = await sendWhatsApp({ recipient: guest.phone || "", message: messageText });
+      if (!result.success) {
+        await prisma.sentMessage.create({
+          data: {
+            guestId: guest.id,
+            invitationId: guest.invitationId,
+            channel,
+            recipient: guest.phone || "n/a",
+            message: messageText,
+            status: "FAILED",
+          }
+        });
+        return NextResponse.json({ error: "Falha ao enviar mensagem via WhatsApp." }, { status: 502 });
+      }
+      status = result.apiStatus || "SENT";
+      messageId = result.messageId;
+    }
+
+    // Log the (now actually dispatched, for WhatsApp) message
     await prisma.sentMessage.create({
       data: {
         guestId: guest.id,
@@ -43,7 +66,8 @@ export async function POST(
         channel: channel,
         recipient: guest.phone || "n/a",
         message: messageText,
-        status: "SENT",
+        status,
+        messageId,
       }
     });
 

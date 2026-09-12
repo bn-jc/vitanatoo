@@ -509,15 +509,6 @@ export function getMessagePreview(template: string, name: string, invitationId: 
   return template.replace(/\{\{nome\}\}/g, name).replace(/\{\{link\}\}/g, url);
 }
 
-export function openWhatsAppShare({ phone, message }: { phone: string; message: string }) {
-  const cleanPhone = cleanAndFormatPhone(phone);
-  const encodedText = encodeURIComponent(message);
-  const waUrl = cleanPhone
-    ? `https://wa.me/${cleanPhone}?text=${encodedText}`
-    : `https://wa.me/?text=${encodedText}`;
-  window.open(waUrl, "_blank");
-}
-
 export function openSMSShare({ phone, message }: { phone: string; message: string }) {
   const cleanPhone = cleanAndFormatPhone(phone);
   const encodedText = encodeURIComponent(message);
