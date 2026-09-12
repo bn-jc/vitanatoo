@@ -5,6 +5,7 @@ import ThemeToggle from "@/components/ui/ThemeToggle";
 import { prisma } from "@/lib/db";
 import { DEFAULT_CONFIG } from "@/lib/config-defaults";
 import FAQSection from "@/components/marketing/FAQSection";
+import Reveal from "@/components/marketing/Reveal";
 
 const faqs = [
   {
@@ -171,20 +172,22 @@ export default async function Home() {
       </section>
 
       {/* FEATURES */}
-      <section className="section" style={{ background: "hsl(var(--bg2))" }}>
+      <section className="section section-curved" style={{ background: "hsl(var(--bg2))" }}>
         <div className="section-inner">
-          <div className="section-center">
+          <Reveal className="section-center">
             <div className="section-eyebrow"><Sparkles size={13} />Por que Vitana?</div>
             <h2 className="section-title">Tudo o que precisa para o grande dia</h2>
             <p className="section-sub">Uma plataforma completa, pensada para casais modernos.</p>
-          </div>
+          </Reveal>
           <div className="feat-grid">
             {features.map((f, i) => (
-              <div key={i} className="feat-card">
-                <div className="feat-icon"><f.icon size={22} /></div>
-                <h3 className="feat-title">{f.title}</h3>
-                <p className="feat-desc">{f.desc}</p>
-              </div>
+              <Reveal key={i} delay={(i % 4) * 0.08}>
+                <div className="feat-card">
+                  <div className="feat-icon"><f.icon size={22} /></div>
+                  <h3 className="feat-title">{f.title}</h3>
+                  <p className="feat-desc">{f.desc}</p>
+                </div>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -193,54 +196,58 @@ export default async function Home() {
       {/* HOW IT WORKS */}
       <section className="section">
         <div className="section-inner">
-          <div className="section-center">
+          <Reveal className="section-center">
             <div className="section-eyebrow">Como funciona</div>
             <h2 className="section-title">Pronto em 3 passos simples</h2>
-          </div>
+          </Reveal>
           <div className="steps-grid">
             {steps.map((s, i) => (
-              <div key={i} className="step-card">
-                <div className="step-num">{s.n}</div>
-                <h3 className="step-title">{s.t}</h3>
-                <p className="step-desc">{s.d}</p>
-              </div>
+              <Reveal key={i} delay={i * 0.1} className="step-card-wrap">
+                <div className="step-card">
+                  <div className="step-num">{s.n}</div>
+                  <h3 className="step-title">{s.t}</h3>
+                  <p className="step-desc">{s.d}</p>
+                </div>
+              </Reveal>
             ))}
           </div>
         </div>
       </section>
 
       {/* PRICING */}
-      <section className="section" style={{ background: "hsl(var(--bg2))" }}>
+      <section className="section section-curved" style={{ background: "hsl(var(--bg2))" }}>
         <div className="section-inner">
-          <div className="section-center">
+          <Reveal className="section-center">
             <div className="section-eyebrow"><Gift size={13} />Preços</div>
             <h2 className="section-title">Um plano para cada casamento</h2>
             <p className="section-sub">Pagamento único, sem mensalidades. Ative quando estiver pronto para partilhar com os convidados.</p>
-          </div>
+          </Reveal>
           <div className="pricing-grid">
-            {tiers.map((t) => (
-              <div key={t.id} className={`pricing-card ${t.popular ? "pricing-card-popular" : ""}`}>
-                {t.popular && (
-                  <div className="badge badge-primary pricing-badge">Mais Popular</div>
-                )}
-                <div className="pricing-name">{t.label}</div>
-                <div className="pricing-price">{t.price} <span>MZN</span></div>
-                <div style={{ fontSize: "0.9rem", fontWeight: 600, color: "hsl(var(--fg))" }}>{t.guestLine}</div>
-                <div className="pricing-features">
-                  {t.features.map((f, i) => (
-                    <div key={i} className="pricing-feature">
-                      <Check size={16} /> {f}
-                    </div>
-                  ))}
+            {tiers.map((t, i) => (
+              <Reveal key={t.id} delay={i * 0.1}>
+                <div className={`pricing-card ${t.popular ? "pricing-card-popular" : ""}`}>
+                  {t.popular && (
+                    <div className="badge badge-primary pricing-badge">Mais Popular</div>
+                  )}
+                  <div className="pricing-name">{t.label}</div>
+                  <div className="pricing-price">{t.price} <span>MZN</span></div>
+                  <div style={{ fontSize: "0.9rem", fontWeight: 600, color: "hsl(var(--fg))" }}>{t.guestLine}</div>
+                  <div className="pricing-features">
+                    {t.features.map((f, i) => (
+                      <div key={i} className="pricing-feature">
+                        <Check size={16} /> {f}
+                      </div>
+                    ))}
+                  </div>
+                  <Link
+                    href="/login?mode=signup"
+                    className={`btn ${t.popular ? "btn-primary" : "btn-ghost"}`}
+                    style={{ justifyContent: "center", color: t.popular ? "white" : undefined }}
+                  >
+                    Começar
+                  </Link>
                 </div>
-                <Link
-                  href="/login?mode=signup"
-                  className={`btn ${t.popular ? "btn-primary" : "btn-ghost"}`}
-                  style={{ justifyContent: "center", color: t.popular ? "white" : undefined }}
-                >
-                  Começar
-                </Link>
-              </div>
+              </Reveal>
             ))}
           </div>
           <p style={{ textAlign: "center", fontSize: "0.85rem", color: "hsl(var(--fg2))", marginTop: "2rem" }}>
@@ -252,10 +259,10 @@ export default async function Home() {
       {/* FAQ */}
       <section className="section">
         <div className="section-inner">
-          <div className="section-center">
+          <Reveal className="section-center">
             <div className="section-eyebrow">Perguntas Frequentes</div>
             <h2 className="section-title">Ainda tem dúvidas?</h2>
-          </div>
+          </Reveal>
           <FAQSection faqs={faqs} />
         </div>
       </section>
@@ -302,12 +309,12 @@ export default async function Home() {
 
       {/* CTA */}
       <div className="cta-wrap">
-        <div className="cta-inner">
-          <Heart fill="white" color="white" size={36} />
+        <Reveal className="cta-inner">
+          <div className="cta-heart"><Heart fill="white" color="white" size={30} /></div>
           <h2 className="cta-title">Pronto para criar o convite dos seus sonhos?</h2>
           <p className="cta-sub">Comece hoje e tenha o seu convite pronto em minutos.</p>
           <Link href="/login?mode=signup" className="btn-white">Começar Agora — É Grátis <ArrowRight size={18} /></Link>
-        </div>
+        </Reveal>
       </div>
 
       {/* FOOTER */}
