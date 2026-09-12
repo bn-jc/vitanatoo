@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { logInfo } from "@/lib/logger";
+import { logError, logInfo } from "@/lib/logger";
 
 // ---------------------------------------------------------------------------
 // Phone validation  (#7 — single source of truth, no more duplication)
@@ -84,20 +84,90 @@ interface SendSMSParams {
 /** Structured result returned by sendSMS. */
 export interface SMSResult {
   success: boolean;
+  /** Africa's Talking message ID, present when the API accepted the request. */
   messageId?: string;
+  /** Raw per-recipient status string from Africa's Talking (e.g. "Success"). */
+  apiStatus?: string;
+}
+
+interface AfricasTalkingRecipient {
+  number: string;
+  status: string;
+  statusCode: number;
+  messageId?: string;
+  cost?: string;
+}
+
+interface AfricasTalkingResponse {
+  SMSMessageData?: {
+    Message: string;
+    Recipients: AfricasTalkingRecipient[];
+  };
 }
 
 /**
- * No SMS provider is currently configured — this logs the message instead of
- * sending it. Wire up a real provider here when one is available.
+ * Sends an SMS via Africa's Talking (https://africastalking.com).
+ *
+ * Falls back to mock logging when AFRICASTALKING_API_KEY / AFRICASTALKING_USERNAME
+ * are not configured (local dev / CI) — same bypass pattern the old Bitlab
+ * integration used.
  */
 export async function sendSMS({ recipient, message }: SendSMSParams): Promise<SMSResult> {
+  const apiKey = process.env.AFRICASTALKING_API_KEY;
+  const username = process.env.AFRICASTALKING_USERNAME;
+  const senderId = process.env.AFRICASTALKING_SENDER_ID;
   const formattedRecipient = formatPhoneNumber(recipient);
 
-  logInfo(
-    "SMS (no provider configured)",
-    `Mock sending SMS | To: ${formattedRecipient} | Message: ${message}`
-  );
+  if (!apiKey || !username) {
+    logInfo(
+      "SMS Bypass",
+      `No AFRICASTALKING_API_KEY/AFRICASTALKING_USERNAME configured. Mock sending SMS | To: ${formattedRecipient} | Message: ${message}`
+    );
+    return { success: true };
+  }
 
-  return { success: true };
+  const apiUrl = username === "sandbox"
+    ? "https://api.sandbox.africastalking.com/version1/messaging"
+    : "https://api.africastalking.com/version1/messaging";
+
+  try {
+    const body = new URLSearchParams({
+      username,
+      to: `+${formattedRecipient}`,
+      message,
+    });
+    if (senderId) body.set("from", senderId);
+
+    const response = await fetch(apiUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Accept": "application/json",
+        "apiKey": apiKey,
+      },
+      body: body.toString(),
+    });
+
+    const responseBody: AfricasTalkingResponse = await response.json().catch(() => ({}));
+    const recipientResult = responseBody.SMSMessageData?.Recipients?.[0];
+
+    if (!response.ok || !recipientResult || recipientResult.status !== "Success") {
+      logError(
+        "Africa's Talking SMS",
+        `Failed to send SMS to +${formattedRecipient}. HTTP ${response.status} | ` +
+        `status: ${recipientResult?.status ?? "?"} | message: ${responseBody.SMSMessageData?.Message ?? JSON.stringify(responseBody)}`
+      );
+      return { success: false, apiStatus: recipientResult?.status };
+    }
+
+    logInfo(
+      "Africa's Talking SMS",
+      `SMS dispatched to +${formattedRecipient} | messageId: ${recipientResult.messageId ?? "n/a"} | status: ${recipientResult.status}`
+    );
+
+    return { success: true, messageId: recipientResult.messageId, apiStatus: recipientResult.status };
+  } catch (error) {
+    logError("Africa's Talking SMS", `Exception while sending SMS to +${formattedRecipient}: ${error}`);
+    return { success: false };
+  }
 }
