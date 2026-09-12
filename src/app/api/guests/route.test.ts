@@ -1,0 +1,119 @@
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
+
+vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
+
+import { withSession, makeRequest } from "@/test/apiTestUtils";
+import { makeInvitation, makeGuest } from "@/test/fixtures";
+import { GET, POST } from "./route";
+
+beforeEach(() => resetPrismaMock());
+
+const sessionUser = { id: "owner1", phone: "841234567", name: "Ana", role: "USER" };
+
+describe("GET /api/guests", () => {
+  it("returns 401 with no session", async () => {
+    const res = await withSession(null, () => GET(new Request("http://localhost/api/guests?invitationId=inv1")));
+    expect(res.status).toBe(401);
+  });
+
+  it("returns 400 when invitationId is missing", async () => {
+    const res = await withSession({ user: sessionUser }, () => GET(new Request("http://localhost/api/guests")));
+    expect(res.status).toBe(400);
+  });
+
+  it("returns 401 when the invitation doesn't belong to the session user", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: "someone-else" }));
+    const res = await withSession({ user: sessionUser }, () => GET(new Request("http://localhost/api/guests?invitationId=inv1")));
+    expect(res.status).toBe(401);
+  });
+
+  it("returns 401 when the invitation doesn't exist", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(null);
+    const res = await withSession({ user: sessionUser }, () => GET(new Request("http://localhost/api/guests?invitationId=inv1")));
+    expect(res.status).toBe(401);
+  });
+
+  it("returns the guest list, sorted by name, for the owner", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    const guests = [makeGuest({ name: "Ana" }), makeGuest({ name: "Bruno" })];
+    prismaMock.guest.findMany.mockResolvedValue(guests);
+    const res = await withSession({ user: sessionUser }, () => GET(new Request("http://localhost/api/guests?invitationId=inv1")));
+    expect(res.status).toBe(200);
+    expect(prismaMock.guest.findMany).toHaveBeenCalledWith({ where: { invitationId: "inv1" }, orderBy: { name: "asc" } });
+  });
+
+  it("returns 500 on a database error", async () => {
+    prismaMock.invitation.findUnique.mockRejectedValue(new Error("db down"));
+    const res = await withSession({ user: sessionUser }, () => GET(new Request("http://localhost/api/guests?invitationId=inv1")));
+    expect(res.status).toBe(500);
+  });
+});
+
+describe("POST /api/guests", () => {
+  const body = { invitationId: "inv1", name: "Ana", count: 2, phone: "841234567" };
+
+  it("returns 401 with no session", async () => {
+    const res = await withSession(null, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body })));
+    expect(res.status).toBe(401);
+  });
+
+  it("returns 400 when invitationId is missing", async () => {
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body: { name: "Ana" } })));
+    expect(res.status).toBe(400);
+  });
+
+  it("returns 401 when the invitation isn't owned by the session user", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: "someone-else" }));
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body })));
+    expect(res.status).toBe(401);
+  });
+
+  it("returns 403 when the guest limit would be exceeded", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id, tier: "tier1" }));
+    prismaMock.platformConfig.findUnique.mockResolvedValue({ key: "tier1_max_guests", value: "1" } as never);
+    prismaMock.guest.findMany.mockResolvedValue([{ count: 1 }] as never);
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body })));
+    expect(res.status).toBe(403);
+  });
+
+  it("returns 400 for an invalid phone", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id, tier: "tier3" }));
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body: { ...body, phone: "123" } })));
+    expect(res.status).toBe(400);
+  });
+
+  it("normalizes the phone and creates the guest", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id, tier: "tier3" }));
+    prismaMock.guest.create.mockResolvedValue(makeGuest({ phone: "841234567" }));
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body })));
+    expect(res.status).toBe(200);
+    const createCall = prismaMock.guest.create.mock.calls[0][0];
+    expect(createCall.data.phone).toBe("841234567");
+  });
+
+  it("sets phone to null when omitted rather than leaving it undefined", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id, tier: "tier3" }));
+    prismaMock.guest.create.mockResolvedValue(makeGuest({ phone: null }));
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body: { invitationId: "inv1", name: "Ana" } })));
+    expect(res.status).toBe(200);
+    const createCall = prismaMock.guest.create.mock.calls[0][0];
+    expect(createCall.data.phone).toBeNull();
+  });
+
+  it("sanitizes the guest name to strip HTML/script content", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id, tier: "tier3" }));
+    prismaMock.guest.create.mockResolvedValue(makeGuest());
+    await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", {
+      method: "POST", body: { invitationId: "inv1", name: "<script>x</script>Ana" },
+    })));
+    const createCall = prismaMock.guest.create.mock.calls[0][0];
+    expect(createCall.data.name).toBe("xAna");
+  });
+
+  it("returns 500 on a database error", async () => {
+    prismaMock.invitation.findUnique.mockRejectedValue(new Error("db down"));
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body })));
+    expect(res.status).toBe(500);
+  });
+});

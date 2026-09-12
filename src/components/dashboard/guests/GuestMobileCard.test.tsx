@@ -1,0 +1,75 @@
+import { describe, it, expect, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import GuestMobileCard from "./GuestMobileCard";
+import type { Guest, Table } from "@/lib/invitations";
+
+function makeGuest(overrides: Partial<Guest> = {}): Guest {
+  return { id: "g1", name: "Ana", phone: "841234567", status: "PENDING", count: 1, invitationId: "inv1", openedCount: 0, ...overrides } as Guest;
+}
+
+const tables: Table[] = [{ id: "t1", name: "Mesa 1", invitationId: "inv1", capacity: 8 } as Table];
+
+const baseProps = {
+  invitationId: "inv1",
+  isPaid: true,
+  testGuestId: undefined,
+  tables,
+  isSelected: false,
+  isCopied: false,
+  onSelectToggle: vi.fn(),
+  onStatusToggle: vi.fn(),
+  onDelete: vi.fn(),
+  onEdit: vi.fn(),
+  onTableChange: vi.fn(),
+  onCopyLink: vi.fn(),
+  onWhatsAppShare: vi.fn(),
+};
+
+describe("<GuestMobileCard />", () => {
+  it("renders the guest's name and phone", () => {
+    render(<GuestMobileCard {...baseProps} g={makeGuest({ name: "Ana Costa", phone: "841234567" })} />);
+    expect(screen.getByText("Ana Costa")).toBeInTheDocument();
+    expect(screen.getByText("841234567")).toBeInTheDocument();
+  });
+
+  it("omits the phone line entirely when the guest has none", () => {
+    render(<GuestMobileCard {...baseProps} g={makeGuest({ phone: undefined })} />);
+    expect(screen.queryByText("841234567")).not.toBeInTheDocument();
+  });
+
+  it("pluralizes 'pax' correctly", () => {
+    const { rerender } = render(<GuestMobileCard {...baseProps} g={makeGuest({ count: 1 })} />);
+    expect(screen.getByText("1 pax")).toBeInTheDocument();
+    rerender(<GuestMobileCard {...baseProps} g={makeGuest({ count: 2 })} />);
+    expect(screen.getByText("2 paxs")).toBeInTheDocument();
+  });
+
+  it("shows the test-guest badge only for the test guest on an unpaid invitation", () => {
+    render(<GuestMobileCard {...baseProps} isPaid={false} testGuestId="g1" g={makeGuest({ id: "g1" })} />);
+    expect(screen.getByText("Teste de Fluxo")).toBeInTheDocument();
+  });
+
+  it("calls onEdit when tapping a non-interactive part of the card", async () => {
+    const onEdit = vi.fn();
+    const user = userEvent.setup();
+    render(<GuestMobileCard {...baseProps} onEdit={onEdit} g={makeGuest()} />);
+    await user.click(screen.getByText("Ana"));
+    expect(onEdit).toHaveBeenCalled();
+  });
+
+  it("does not call onEdit when tapping the checkbox or delete button", async () => {
+    const onEdit = vi.fn();
+    const onSelectToggle = vi.fn();
+    const onDelete = vi.fn();
+    const user = userEvent.setup();
+    render(<GuestMobileCard {...baseProps} onEdit={onEdit} onSelectToggle={onSelectToggle} onDelete={onDelete} g={makeGuest()} />);
+
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: "" }));
+
+    expect(onEdit).not.toHaveBeenCalled();
+    expect(onSelectToggle).toHaveBeenCalled();
+    expect(onDelete).toHaveBeenCalled();
+  });
+});
