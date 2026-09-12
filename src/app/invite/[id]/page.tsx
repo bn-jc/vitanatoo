@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
-  const clientInv = (id === DEMO_ID ? invitation : toClientInvitation(invitation)) as Invitation;
+  const clientInv = (id === DEMO_ID || id === "demo" ? invitation : toClientInvitation(invitation)) as Invitation;
   const coupleNames = `${clientInv.brideName} & ${clientInv.groomName}`;
   const title = `Casamento de ${coupleNames} | Vitana.rsvp`;
   const description = clientInv.message || `Convidamo-lo a celebrar connosco este dia tão especial. Veja a data, local, mapa de mesas e confirme a sua presença.`;
