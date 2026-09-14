@@ -1,6 +1,5 @@
 import type { Guest } from "@/lib/invitations";
-
-export type BroadcastFilter = "NOT_SENT" | "NUDGE" | "CONFIRMED" | "ALL";
+import { resolveTemplateForGuest, type BroadcastFilter } from "@/lib/guests/messageTemplates";
 
 interface ExportMassSendingCsvParams {
   eventSlug: string;
@@ -35,23 +34,13 @@ export function exportMassSendingCsv({
   guests.forEach((g) => {
     const url = `${origin}/${eventSlug}/${g.slug}`;
 
-    let finalMsg = waTemplate;
-    if (broadcastFilter === "NUDGE") {
-      finalMsg = nudgeTemplate;
-    } else if (broadcastFilter === "CONFIRMED") {
-      finalMsg = infoTemplate;
-    } else if (broadcastFilter === "ALL") {
-      const isSent = sharedGuestIds.includes(g.id);
-      if (g.status === "CONFIRMED") {
-        finalMsg = infoTemplate;
-      } else if (isSent) {
-        finalMsg = nudgeTemplate;
-      } else {
-        finalMsg = waTemplate;
-      }
-    }
-
-    finalMsg = finalMsg.replace(/\{\{nome\}\}/g, g.name).replace(/\{\{link\}\}/g, url);
+    const template = resolveTemplateForGuest(
+      g,
+      broadcastFilter,
+      { waTemplate, nudgeTemplate, infoTemplate },
+      sharedGuestIds
+    );
+    const finalMsg = template.replace(/\{\{nome\}\}/g, g.name).replace(/\{\{link\}\}/g, url);
 
     const escapedName = `"${g.name.replace(/"/g, '""')}"`;
     const escapedPhone = `"${(g.phone || "").replace(/"/g, '""')}"`;

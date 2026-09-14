@@ -2,7 +2,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { MessageSquare } from "lucide-react";
 import { RECOMMENDATIONS_BY_TYPE } from "@/lib/whatsapp-templates";
-import type { BroadcastFilter } from "@/lib/exportMassSendingCsv";
+import { getTemplateFieldForFilter, type BroadcastFilter } from "@/lib/guests/messageTemplates";
 import type { Guest } from "@/lib/invitations";
 
 interface TemplateEditorDrawerProps {
@@ -43,6 +43,17 @@ export default function TemplateEditorDrawer({
   onTemplateApplied,
 }: TemplateEditorDrawerProps) {
   if (!show) return null;
+
+  const activeField = getTemplateFieldForFilter(broadcastFilter);
+  const activeTemplate = { waTemplate, nudgeTemplate, infoTemplate }[activeField];
+  const setActiveTemplate = { waTemplate: setWaTemplate, nudgeTemplate: setNudgeTemplate, infoTemplate: setInfoTemplate }[
+    activeField
+  ];
+  const activeFieldLabel = {
+    waTemplate: "Texto do Convite Inicial",
+    nudgeTemplate: "Texto do Lembrete de Presença",
+    infoTemplate: "Texto da Mensagem de Informação",
+  }[activeField];
 
   return (
     <div
@@ -333,10 +344,7 @@ export default function TemplateEditorDrawer({
                   <button
                     type="button"
                     onClick={() => {
-                      if (broadcastFilter === "NOT_SENT" || broadcastFilter === "ALL")
-                        setWaTemplate(currentTemplate);
-                      else if (broadcastFilter === "NUDGE") setNudgeTemplate(currentTemplate);
-                      else setInfoTemplate(currentTemplate);
+                      setActiveTemplate(currentTemplate);
                       onTemplateApplied();
                     }}
                     style={{
@@ -365,15 +373,7 @@ export default function TemplateEditorDrawer({
 
         {/* Manual editor */}
         <div className="field" style={{ margin: 0 }}>
-          <label className="label">
-            {broadcastFilter === "NOT_SENT"
-              ? "Texto do Convite Inicial"
-              : broadcastFilter === "NUDGE"
-              ? "Texto do Lembrete de Presença"
-              : broadcastFilter === "CONFIRMED"
-              ? "Texto da Mensagem de Informação"
-              : "Texto do Convite Inicial"}
-          </label>
+          <label className="label">{activeFieldLabel}</label>
           <textarea
             className="input"
             rows={4}
@@ -384,22 +384,8 @@ export default function TemplateEditorDrawer({
               resize: "vertical",
               boxSizing: "border-box",
             }}
-            value={
-              broadcastFilter === "NOT_SENT"
-                ? waTemplate
-                : broadcastFilter === "NUDGE"
-                ? nudgeTemplate
-                : broadcastFilter === "CONFIRMED"
-                ? infoTemplate
-                : waTemplate
-            }
-            onChange={(e) => {
-              const val = e.target.value;
-              if (broadcastFilter === "NOT_SENT" || broadcastFilter === "ALL")
-                setWaTemplate(val);
-              else if (broadcastFilter === "NUDGE") setNudgeTemplate(val);
-              else setInfoTemplate(val);
-            }}
+            value={activeTemplate}
+            onChange={(e) => setActiveTemplate(e.target.value)}
           />
         </div>
         <div
@@ -432,18 +418,7 @@ export default function TemplateEditorDrawer({
                 fontSize: "0.75rem",
                 borderRadius: "999px",
               }}
-              onClick={() => {
-                const val =
-                  broadcastFilter === "NOT_SENT" || broadcastFilter === "ALL"
-                    ? waTemplate
-                    : broadcastFilter === "NUDGE"
-                    ? nudgeTemplate
-                    : infoTemplate;
-                if (broadcastFilter === "NOT_SENT" || broadcastFilter === "ALL")
-                  setWaTemplate(val + suffix);
-                else if (broadcastFilter === "NUDGE") setNudgeTemplate(val + suffix);
-                else setInfoTemplate(val + suffix);
-              }}
+              onClick={() => setActiveTemplate(activeTemplate + suffix)}
             >
               {label}
             </button>

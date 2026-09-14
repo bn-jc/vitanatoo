@@ -1,6 +1,6 @@
 "use client";
 import type { Guest } from "@/lib/invitations";
-import type { BroadcastFilter } from "@/lib/exportMassSendingCsv";
+import type { BroadcastFilter } from "@/lib/guests/messageTemplates";
 
 interface BroadcastCategoryFilterProps {
   guests: Guest[];

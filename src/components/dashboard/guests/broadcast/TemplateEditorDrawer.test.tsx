@@ -4,7 +4,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import TemplateEditorDrawer from "./TemplateEditorDrawer";
 import type { Guest } from "@/lib/invitations";
-import type { BroadcastFilter } from "@/lib/exportMassSendingCsv";
+import type { BroadcastFilter } from "@/lib/guests/messageTemplates";
 
 function makeGuest(overrides: Partial<Guest> = {}): Guest {
   return { id: "g1", name: "Ana", slug: "ana", phone: "841234567", status: "PENDING", count: 1, invitationId: "inv1", ...overrides } as Guest;

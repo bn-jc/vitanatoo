@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Guest } from "@/lib/invitations";
-import type { BroadcastFilter } from "@/lib/exportMassSendingCsv";
+import type { BroadcastFilter } from "@/lib/guests/messageTemplates";
 
 export function useBroadcastQueue(guests: Guest[], sharedGuestIds: string[]) {
   const [broadcastFilter, setBroadcastFilter] = useState<BroadcastFilter>("NOT_SENT");

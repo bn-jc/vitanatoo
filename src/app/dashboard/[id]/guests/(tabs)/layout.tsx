@@ -9,6 +9,8 @@ import {
 import { useToast } from "@/components/ui/Toast";
 import { getCurrentUser } from "@/lib/users";
 import Portal from "@/components/ui/Portal";
+import { useMessageTemplates } from "@/hooks/guests/useMessageTemplates";
+import { useSharedGuestIds } from "@/hooks/guests/useSharedGuestIds";
 
 export type ActiveSection = "guests" | "tables" | "broadcast" | "logs";
 
@@ -85,7 +87,6 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
   const [guests, setGuests] = useState<Guest[]>([]);
   const [tables, setTables] = useState<Table[]>([]);
   const [sentMessages, setSentMessages] = useState<SentMessage[]>([]);
-  const [sharedGuestIds, setSharedGuestIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingLogs, setLoadingLogs] = useState(false);
 
@@ -93,10 +94,12 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
   const initialSection = (searchParams.get("section") as ActiveSection) || "guests";
   const [activeSection, setActiveSection] = useState<ActiveSection>(initialSection);
 
-  // Template states
-  const [waTemplate, setWaTemplateState] = useState("Olá *{{nome}}*! Temos o prazer de vos convidar para o nosso casamento. Por favor confirmem a vossa presença através do link personalizado: {{link}}");
-  const [nudgeTemplate, setNudgeTemplateState] = useState("Olá *{{nome}}*! Só para lembrar que o prazo para confirmar a presença no nosso casamento está a terminar. Confirma o RSVP no link: {{link}}");
-  const [infoTemplate, setInfoTemplateState] = useState("Olá *{{nome}}*! Obrigado por confirmares a tua presença no nosso casamento. Acede ao link para ver o mapa de mesas e outras novidades: {{link}}");
+  const { sharedGuestIds, setSharedGuestIds, markAsShared, unmarkAsShared } = useSharedGuestIds(id);
+  const {
+    waTemplate, setWaTemplate,
+    nudgeTemplate, setNudgeTemplate,
+    infoTemplate, setInfoTemplate,
+  } = useMessageTemplates(id);
 
   const [confirmModal, setConfirmModal] = useState<{
     show: boolean;
@@ -108,70 +111,6 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
 
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [filterLoading, setFilterLoading] = useState(false);
-
-  // Read templates from localstorage
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem(`vitanatoo_wa_template_${id}`) || localStorage.getItem("vitanatoo_wa_template");
-      if (saved) setWaTemplateState(saved);
-
-      const savedNudge = localStorage.getItem(`vitanatoo_wa_nudge_template_${id}`) || localStorage.getItem("vitanatoo_wa_nudge_template");
-      if (savedNudge) setNudgeTemplateState(savedNudge);
-
-      const savedInfo = localStorage.getItem(`vitanatoo_wa_info_template_${id}`) || localStorage.getItem("vitanatoo_wa_info_template");
-      if (savedInfo) setInfoTemplateState(savedInfo);
-
-      const savedShared = localStorage.getItem(`vitanatoo_shared_guests_${id}`);
-      if (savedShared) {
-        try {
-          setSharedGuestIds(JSON.parse(savedShared));
-        } catch (e) {
-          console.error("Error parsing shared guest list", e);
-        }
-      }
-    }
-  }, [id]);
-
-  const setWaTemplate = (text: string) => {
-    setWaTemplateState(text);
-    if (typeof window !== "undefined") {
-      localStorage.setItem(`vitanatoo_wa_template_${id}`, text);
-    }
-  };
-
-  const setNudgeTemplate = (text: string) => {
-    setNudgeTemplateState(text);
-    if (typeof window !== "undefined") {
-      localStorage.setItem(`vitanatoo_wa_nudge_template_${id}`, text);
-    }
-  };
-
-  const setInfoTemplate = (text: string) => {
-    setInfoTemplateState(text);
-    if (typeof window !== "undefined") {
-      localStorage.setItem(`vitanatoo_wa_info_template_${id}`, text);
-    }
-  };
-
-  const markAsShared = (gId: string) => {
-    setSharedGuestIds(prev => {
-      const next = prev.includes(gId) ? prev : [...prev, gId];
-      if (typeof window !== "undefined") {
-        localStorage.setItem(`vitanatoo_shared_guests_${id}`, JSON.stringify(next));
-      }
-      return next;
-    });
-  };
-
-  const unmarkAsShared = (gId: string) => {
-    setSharedGuestIds(prev => {
-      const next = prev.filter(sid => sid !== gId);
-      if (typeof window !== "undefined") {
-        localStorage.setItem(`vitanatoo_shared_guests_${id}`, JSON.stringify(next));
-      }
-      return next;
-    });
-  };
 
   const loadLogs = useCallback(async () => {
     if (!id) return;
