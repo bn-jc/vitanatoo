@@ -40,6 +40,18 @@ export function getR2Key(url: string | null | undefined): string | null {
 }
 
 /**
+ * Extracts the URL from a gallery image entry, which may be a legacy plain
+ * URL string or a {url, caption} object.
+ */
+export function getGalleryImageUrl(img: unknown): string | null {
+  if (typeof img === "string") return img;
+  if (img && typeof img === "object" && typeof (img as { url?: unknown }).url === "string") {
+    return (img as { url: string }).url;
+  }
+  return null;
+}
+
+/**
  * Safely deletes a file from the R2 bucket.
  */
 export async function deleteR2Asset(url: string | null | undefined): Promise<void> {
@@ -67,7 +79,7 @@ export async function deleteInvitationAssets(invitation: {
   videoUrl?: string | null;
   storyImage?: string | null;
   musicUrl?: string | null;
-  galleryImages?: string | string[] | null;
+  galleryImages?: string | unknown[] | null;
 }): Promise<void> {
   const fields = [
     invitation.brideImage,
@@ -92,7 +104,7 @@ export async function deleteInvitationAssets(invitation: {
         : invitation.galleryImages;
       if (Array.isArray(images)) {
         for (const img of images) {
-          const key = getR2Key(img);
+          const key = getR2Key(getGalleryImageUrl(img));
           if (key) keysToDelete.add(key);
         }
       }

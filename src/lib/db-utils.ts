@@ -1,4 +1,4 @@
-import { Invitation } from "@/lib/invitations";
+import { Invitation, GalleryImage } from "@/lib/invitations";
 
 /** Safe JSON parse — returns fallback instead of throwing on malformed data. */
 function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
@@ -10,6 +10,24 @@ function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
   }
 }
 
+/**
+ * Normalizes gallery images to the {url, caption} shape. Invitations saved
+ * before captions existed have galleryImages as a plain string[] in the DB —
+ * wrap those as objects instead of dropping them.
+ */
+function normalizeGalleryImages(raw: unknown[]): GalleryImage[] {
+  return raw
+    .map((item): GalleryImage | null => {
+      if (typeof item === "string") return { url: item };
+      if (item && typeof item === "object" && typeof (item as { url?: unknown }).url === "string") {
+        const { url, caption } = item as { url: string; caption?: unknown };
+        return { url, caption: typeof caption === "string" ? caption : undefined };
+      }
+      return null;
+    })
+    .filter((img): img is GalleryImage => img !== null);
+}
+
 export function toClientInvitation(dbInv: any): Invitation {
   return {
     ...dbInv,
@@ -17,7 +35,7 @@ export function toClientInvitation(dbInv: any): Invitation {
     seatingRevealDate: dbInv.seatingRevealDate?.toISOString(),
     rsvpDeadlineDate: dbInv.rsvpDeadlineDate?.toISOString(),
     paidAt: dbInv.paidAt?.toISOString(),
-    galleryImages: safeJsonParse<string[]>(dbInv.galleryImages, []),
+    galleryImages: normalizeGalleryImages(safeJsonParse<unknown[]>(dbInv.galleryImages, [])),
     programItems: safeJsonParse(dbInv.programItems, []),
     registryItems: safeJsonParse(dbInv.registryItems, []),
     registryAccounts: safeJsonParse(dbInv.registryAccounts, []),

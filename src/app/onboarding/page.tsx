@@ -228,7 +228,7 @@ function OnboardingWizard() {
         brideImage: getRolePhoto("bride"),
         groomImage: getRolePhoto("groom"),
         splashImage: getRolePhoto("splash"),
-        galleryImages: [getRolePhoto("gallery")],
+        galleryImages: [{ url: getRolePhoto("gallery") }],
         storyImage: getRolePhoto("gallery"),
         showVideo: false,
         showGallery: !!getRolePhoto("gallery"),

@@ -26,15 +26,23 @@ describe("toClientInvitation", () => {
   it("parses JSON string fields into arrays, defaulting to [] when absent", () => {
     const client = toClientInvitation({
       id: "inv1",
-      galleryImages: JSON.stringify(["a.jpg", "b.jpg"]),
+      galleryImages: JSON.stringify([{ url: "a.jpg", caption: "First dance" }, { url: "b.jpg" }]),
       programItems: null,
       registryItems: undefined,
       registryAccounts: "[]",
     });
-    expect(client.galleryImages).toEqual(["a.jpg", "b.jpg"]);
+    expect(client.galleryImages).toEqual([{ url: "a.jpg", caption: "First dance" }, { url: "b.jpg", caption: undefined }]);
     expect(client.programItems).toEqual([]);
     expect(client.registryItems).toEqual([]);
     expect(client.registryAccounts).toEqual([]);
+  });
+
+  it("wraps legacy plain-string galleryImages entries as {url} objects", () => {
+    const client = toClientInvitation({
+      id: "inv1",
+      galleryImages: JSON.stringify(["a.jpg", "b.jpg"]),
+    });
+    expect(client.galleryImages).toEqual([{ url: "a.jpg", caption: undefined }, { url: "b.jpg", caption: undefined }]);
   });
 
   it("falls back to the default value on malformed JSON instead of throwing", () => {
@@ -60,13 +68,13 @@ describe("toDbInvitation", () => {
     const registryItems = [{ id: "r1", name: "Toaster" }];
     const registryAccounts = [{ id: "a1", type: "MPESA" as const, accountHolder: "Ana", accountNumber: "123" }];
     const db = toDbInvitation({
-      galleryImages: ["a.jpg"],
+      galleryImages: [{ url: "a.jpg" }],
       programItems,
       registryItems,
       registryAccounts,
       customColors: { primary: "#fff" },
     });
-    expect(db.galleryImages).toBe(JSON.stringify(["a.jpg"]));
+    expect(db.galleryImages).toBe(JSON.stringify([{ url: "a.jpg" }]));
     expect(db.programItems).toBe(JSON.stringify(programItems));
     expect(db.registryItems).toBe(JSON.stringify(registryItems));
     expect(db.registryAccounts).toBe(JSON.stringify(registryAccounts));

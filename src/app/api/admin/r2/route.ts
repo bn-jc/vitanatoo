@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
-import { r2, R2_BUCKET, getR2Key, deleteR2Asset } from "@/lib/r2";
+import { r2, R2_BUCKET, getR2Key, deleteR2Asset, getGalleryImageUrl } from "@/lib/r2";
 import { ListObjectsV2Command } from "@aws-sdk/client-s3";
 
 export async function GET() {
@@ -60,7 +60,7 @@ export async function GET() {
             : inv.galleryImages;
           if (Array.isArray(images)) {
             for (const img of images) {
-              const key = getR2Key(img);
+              const key = getR2Key(getGalleryImageUrl(img));
               if (key) activeKeys.add(key);
             }
           }
@@ -198,7 +198,7 @@ export async function DELETE() {
             : inv.galleryImages;
           if (Array.isArray(images)) {
             for (const img of images) {
-              const key = getR2Key(img);
+              const key = getR2Key(getGalleryImageUrl(img));
               if (key) activeKeys.add(key);
             }
           }

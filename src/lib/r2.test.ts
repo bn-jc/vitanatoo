@@ -12,6 +12,7 @@ import {
   R2_BUCKET,
   getR2PublicUrl,
   getR2Key,
+  getGalleryImageUrl,
   deleteR2Asset,
   deleteInvitationAssets,
   getUserStorageUsage,
@@ -51,6 +52,24 @@ describe("getR2Key", () => {
 
   it("returns null for a URL that doesn't start with the public base", () => {
     expect(getR2Key("https://other-host.com/users/u1/photo.jpg")).toBeNull();
+  });
+});
+
+describe("getGalleryImageUrl", () => {
+  it("returns a plain string entry unchanged", () => {
+    expect(getGalleryImageUrl("https://cdn.example.com/g1.jpg")).toBe("https://cdn.example.com/g1.jpg");
+  });
+
+  it("extracts the url from a {url, caption} object entry", () => {
+    expect(getGalleryImageUrl({ url: "https://cdn.example.com/g1.jpg", caption: "First dance" })).toBe(
+      "https://cdn.example.com/g1.jpg"
+    );
+  });
+
+  it("returns null for anything without a usable url", () => {
+    expect(getGalleryImageUrl(null)).toBeNull();
+    expect(getGalleryImageUrl(undefined)).toBeNull();
+    expect(getGalleryImageUrl({ caption: "no url" })).toBeNull();
   });
 });
 
@@ -105,6 +124,17 @@ describe("deleteInvitationAssets", () => {
     s3Mock.on(DeleteObjectCommand).resolves({});
     await deleteInvitationAssets({ galleryImages: ["https://cdn.example.com/g1.jpg"] });
     expect(s3Mock.commandCalls(DeleteObjectCommand)).toHaveLength(1);
+  });
+
+  it("deletes gallery images stored as {url, caption} objects", async () => {
+    s3Mock.on(DeleteObjectCommand).resolves({});
+    await deleteInvitationAssets({
+      galleryImages: JSON.stringify([
+        { url: "https://cdn.example.com/g1.jpg", caption: "First dance" },
+        { url: "https://cdn.example.com/g2.jpg" },
+      ]),
+    });
+    expect(s3Mock.commandCalls(DeleteObjectCommand)).toHaveLength(2);
   });
 
   it("swallows malformed galleryImages JSON instead of throwing", async () => {

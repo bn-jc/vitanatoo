@@ -4,7 +4,7 @@ import { getSession } from "@/lib/auth";
 import bcrypt from "bcryptjs";
 import { sanitizeString } from "@/lib/sanitize";
 import { ListObjectsV2Command } from "@aws-sdk/client-s3";
-import { r2, R2_BUCKET, getR2Key, deleteInvitationAssets } from "@/lib/r2";
+import { r2, R2_BUCKET, getR2Key, deleteInvitationAssets, getGalleryImageUrl } from "@/lib/r2";
 
 export async function GET() {
   const session = await getSession();
@@ -117,7 +117,7 @@ export async function GET() {
           if (mKey) keysToSum.add(mKey);
 
           // Parse gallery images
-          const parseImages = (field: any): string[] => {
+          const parseImages = (field: any): unknown[] => {
             if (!field) return [];
             if (Array.isArray(field)) return field;
             try {
@@ -130,7 +130,7 @@ export async function GET() {
 
           const galleryImages = parseImages(invite.galleryImages);
           for (const img of galleryImages) {
-            const k = getR2Key(img);
+            const k = getR2Key(getGalleryImageUrl(img));
             if (k) keysToSum.add(k);
           }
 

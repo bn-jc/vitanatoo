@@ -544,7 +544,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                           className="gallery-grid-item"
                           style={{ aspectRatio: "1", borderRadius: "1.5rem", overflow: "hidden", border: `1px solid ${c.primary}10`, cursor: "zoom-in" }}
                         >
-                          <img src={img} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt="" />
+                          <img src={img.url} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt={img.caption || ""} />
                         </div>
                       ))}
                     </div>
@@ -559,7 +559,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                             onClick={() => setSelectedImg(i)}
                             className="carousel-card"
                           >
-                            <img src={img} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt="" />
+                            <img src={img.url} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt={img.caption || ""} />
                           </div>
                         ))}
                       </div>
@@ -584,7 +584,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                             boxShadow: "0 10px 30px rgba(0,0,0,0.05)"
                           }}
                         >
-                          <img src={img} style={{ width: "100%", display: "block" }} alt="" />
+                          <img src={img.url} style={{ width: "100%", display: "block" }} alt={img.caption || ""} />
                         </div>
                       ))}
                     </div>
@@ -599,9 +599,9 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                           className="polaroid-card"
                         >
                           <div style={{ width: "100%", height: "85%", overflow: "hidden", marginBottom: "0.5rem" }}>
-                            <img src={img} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt="" />
+                            <img src={img.url} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt={img.caption || ""} />
                           </div>
-                          <div style={{ fontSize: "0.7rem", color: "#666", textAlign: "center", fontFamily: "var(--serif)" }}>Momentos Especiais</div>
+                          <div style={{ fontSize: "0.7rem", color: "#666", textAlign: "center", fontFamily: "var(--serif)" }}>{img.caption || "Momentos Especiais"}</div>
                         </div>
                       ))}
                     </div>

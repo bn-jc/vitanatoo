@@ -55,6 +55,7 @@ interface SettingsContextType {
   handleAudioUpload: (e: React.ChangeEvent<HTMLInputElement>, field: string) => Promise<void>;
   uploadWithProgress: (file: File) => Promise<any>;
   removeGalleryImage: (idx: number) => void;
+  updateGalleryCaption: (idx: number, caption: string) => void;
   handleCropAndUpload: () => Promise<void>;
   handleStart: (clientX: number, clientY: number) => void;
   handleMove: (clientX: number, clientY: number) => void;
@@ -218,6 +219,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     uploadWithProgress,
     handleAudioUpload,
     removeGalleryImage,
+    updateGalleryCaption,
     handleCropAndUpload,
     handleStart,
     handleMove,
@@ -296,7 +298,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
       cropImageSrc, setCropImageSrc, cropOriginalFile, setCropOriginalFile,
       cropField, setCropField, cropScale, setCropScale, cropOffset, setCropOffset,
       isDragging, setIsDragging, dragStart, setDragStart,
-      handleFileSelect, handleAudioUpload, uploadWithProgress, removeGalleryImage,
+      handleFileSelect, handleAudioUpload, uploadWithProgress, removeGalleryImage, updateGalleryCaption,
       handleCropAndUpload, handleStart, handleMove, handleEnd, validateName, validateDate,
       dateError, brideNameError, groomNameError, brideMotherError, brideFatherError, groomMotherError, groomFatherError,
       showPreview, setShowPreview, showMobileDrawer, setShowMobileDrawer, isDirty, autoSaveStatus, handleSave
