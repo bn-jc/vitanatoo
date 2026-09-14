@@ -1,21 +1,38 @@
 "use client";
 import React, { useState } from "react";
-import { Heart, Sparkles, Link2, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Heart, Sparkles, Link2, Loader2, Copy } from "lucide-react";
 import { useSettingsContext } from "../layout";
 import { getTemplate } from "@/lib/templates";
 import { useToast } from "@/components/ui/Toast";
 import Toggle from "@/components/ui/Toggle";
+import CloneInvitationModal from "@/components/dashboard/settings/CloneInvitationModal";
+import { cloneInvitation } from "@/lib/invitations";
 
 export default function SettingsAdvancedPage() {
   const {
     inv,
     updateInv,
   } = useSettingsContext();
+  const router = useRouter();
   const { success, error } = useToast();
   const [slugInput, setSlugInput] = useState(inv?.slug ?? "");
   const [savingSlug, setSavingSlug] = useState(false);
+  const [showCloneModal, setShowCloneModal] = useState(false);
 
   if (!inv) return null;
+
+  const handleClone = async (options: { title: string; includeGuests: boolean; includeTables: boolean }) => {
+    try {
+      const cloned = await cloneInvitation(inv.id, options);
+      if (!cloned) throw new Error("Não foi possível duplicar o convite.");
+      success("Convite duplicado com sucesso!");
+      setShowCloneModal(false);
+      router.push(`/dashboard/${cloned.id}`);
+    } catch (err: any) {
+      error(err.message || "Erro ao duplicar convite");
+    }
+  };
 
   const tmpl = getTemplate(inv.templateId || "onyx");
   const slugChanged = slugInput !== (inv.slug ?? "");
@@ -83,6 +100,26 @@ export default function SettingsAdvancedPage() {
         </div>
       </div>
 
+      {/* Clone invitation */}
+      <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+        <div style={{ display: "flex", gap: "1rem", alignItems: "center", marginBottom: "1.25rem" }}>
+          <div className="stat-card" style={{ padding: "0.75rem", borderRadius: "0.75rem" }}><Copy size={20} className="grad" /></div>
+          <div>
+            <h4 style={{ fontWeight: 700 }}>Duplicar Convite</h4>
+            <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>
+              Crie um novo convite com o mesmo design e configurações — ideal para um casamento em dois dias.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          className="btn btn-ghost"
+          onClick={() => setShowCloneModal(true)}
+        >
+          <Copy size={15} /> Duplicar este Convite
+        </button>
+      </div>
+
       {/* Entrance Screen (Splash) */}
       <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -141,6 +178,13 @@ export default function SettingsAdvancedPage() {
           </div>
         </div>
       </div>
+
+      <CloneInvitationModal
+        show={showCloneModal}
+        defaultTitle={`${inv.title} (Cópia)`}
+        onClose={() => setShowCloneModal(false)}
+        onConfirm={handleClone}
+      />
     </div>
   );
 }

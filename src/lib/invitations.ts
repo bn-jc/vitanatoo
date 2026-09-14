@@ -662,6 +662,35 @@ export async function createInvitation(data: Partial<Invitation>): Promise<Invit
   }
 }
 
+export interface CloneInvitationOptions {
+  title?: string;
+  /** Copies the guest list over too (reset to PENDING, no personal messages
+   * carried over) — off by default since a cloned invitation (e.g. a second
+   * day of the same wedding) usually has a different guest list. */
+  includeGuests?: boolean;
+  /** Copies seating tables over too. Guests are only seated at a cloned
+   * table when both this and `includeGuests` are set. */
+  includeTables?: boolean;
+}
+
+export async function cloneInvitation(id: string, options: CloneInvitationOptions = {}): Promise<Invitation | null> {
+  try {
+    const res = await fetch(`/api/invitations/${id}/clone`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(options)
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || `Erro ao duplicar convite: HTTP ${res.status}`);
+    }
+    return await res.json();
+  } catch (error: any) {
+    console.error("cloneInvitation failed:", error);
+    throw error;
+  }
+}
+
 // ── Guests ───────────────────────────────────────────────────────────────────
 
 export async function getGuests(invitationId: string): Promise<Guest[]> {
