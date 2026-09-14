@@ -100,6 +100,7 @@ export default function TermsPage() {
                 <li><strong>Modo de Teste de Fluxo:</strong> Para permitir que os noivos testem todas as funcionalidades antes do pagamento, o primeiro convidado adicionado à lista (o mais antigo por data de criação) é designado como Convidado de Teste. O link exclusivo deste convidado ignora o bloqueio de pagamento, permitindo simular e testar por completo o fluxo de RSVP, mensagens no Mural e reserva de presentes no modo de Demonstração.</li>
                 <li><strong>Métodos de Pagamento:</strong> Aceitamos pagamentos locais através de carteiras móveis moçambicanas (M-Pesa, e-Mola e mKesh).</li>
                 <li><strong>Validação Manual:</strong> Após o envio do pagamento, o utilizador deve submeter a referência da transação no seu painel. A validação é efetuada manualmente pela nossa equipa de contabilidade num prazo máximo de 12 horas.</li>
+                <li><strong>Processamento das Cobranças:</strong> A Vitana não é uma operadora de moeda móvel nem processa diretamente as transações de M-Pesa, e-Mola ou mKesh — estas são efetuadas pelo utilizador diretamente junto das respectivas operadoras. A Vitana não se responsabiliza por falhas, atrasos, cobranças indevidas ou quaisquer outros erros ocorridos na rede ou nos sistemas dessas operadoras de moeda móvel. Recomenda-se que o utilizador conserve o comprovativo da transação até à confirmação da ativação do convite.</li>
               </ul>
             </section>
 
