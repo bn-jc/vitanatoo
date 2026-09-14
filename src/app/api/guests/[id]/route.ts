@@ -36,6 +36,7 @@ export async function GET(
       name: guest.name,
       status: guest.status,
       count: guest.count,
+      childrenCount: guest.childrenCount,
       createdAt: guest.createdAt,
       tableId: guest.tableId,
       message: guest.message,
@@ -148,6 +149,16 @@ export async function PUT(
       }
 
       ownerData.count = countNum;
+    }
+
+    if (data.childrenCount !== undefined) {
+      const childrenCountNum = Number(data.childrenCount);
+      const countLimit = ownerData.count ?? guest.count;
+      if (!Number.isInteger(childrenCountNum) || childrenCountNum < 0 || childrenCountNum > countLimit) {
+        return NextResponse.json({ error: "Número de crianças inválido (não pode exceder o nº de pessoas)." }, { status: 400 });
+      }
+
+      ownerData.childrenCount = childrenCountNum;
     }
 
     if (data.status !== undefined) {

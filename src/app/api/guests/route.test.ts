@@ -109,6 +109,21 @@ describe("POST /api/guests", () => {
     expect(res.status).toBe(500);
   });
 
+  it("returns 400 when childrenCount exceeds count", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body: { ...body, count: 2, childrenCount: 3 } })));
+    expect(res.status).toBe(400);
+  });
+
+  it("creates the guest with a valid childrenCount", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    prismaMock.guest.create.mockResolvedValue(makeGuest({ count: 4, childrenCount: 2 }));
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body: { ...body, count: 4, childrenCount: 2 } })));
+    expect(res.status).toBe(200);
+    const createCall = prismaMock.guest.create.mock.calls[0][0];
+    expect(createCall.data.childrenCount).toBe(2);
+  });
+
   it("generates a slug from the guest's name", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
     prismaMock.guest.findUnique.mockResolvedValue(null);

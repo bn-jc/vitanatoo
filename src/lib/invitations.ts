@@ -125,6 +125,7 @@ export interface Guest {
   slug?: string | null;
   phone?: string;
   count: number;
+  childrenCount?: number;
   status: 'PENDING' | 'CONFIRMED' | 'DECLINED';
   tableId?: string;
   createdAt?: string;

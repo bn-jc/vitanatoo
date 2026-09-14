@@ -8,7 +8,7 @@ import type { Table } from "@/lib/invitations";
 const tables: Table[] = [{ id: "t1", name: "Mesa 1", invitationId: "inv1", capacity: 8 } as Table];
 
 function baseForm(overrides: Partial<GuestFormValues> = {}): GuestFormValues {
-  return { name: "", phone: "", count: 1, tableId: "", message: "", ...overrides };
+  return { name: "", phone: "", count: 1, childrenCount: 0, tableId: "", message: "", ...overrides };
 }
 
 /** A controlled input only actually updates on-screen if its state genuinely
@@ -78,6 +78,14 @@ describe("<GuestFormModal />", () => {
     const countInput = screen.getByDisplayValue("3") as HTMLInputElement;
     fireEvent.change(countInput, { target: { value: "" } });
     expect(countInput.value).toBe("1");
+  });
+
+  it("clamps children count to the party size when count is lowered", () => {
+    render(<StatefulModal show initial={baseForm({ count: 3, childrenCount: 2 })} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    const [countInput, childrenInput] = Array.from(document.querySelectorAll('input[type="number"]')) as HTMLInputElement[];
+    expect(childrenInput.value).toBe("2");
+    fireEvent.change(countInput, { target: { value: "1" } });
+    expect(childrenInput.value).toBe("1");
   });
 
   it("closes when clicking the backdrop, but not when clicking inside the card", () => {

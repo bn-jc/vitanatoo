@@ -1,24 +1,26 @@
 "use client";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Heart, Sparkles, Link2, Loader2, Copy } from "lucide-react";
+import { Heart, Sparkles, Link2, Loader2, Copy, Trash2, AlertTriangle } from "lucide-react";
 import { useSettingsContext } from "../layout";
 import { getTemplate } from "@/lib/templates";
 import { useToast } from "@/components/ui/Toast";
 import Toggle from "@/components/ui/Toggle";
 import CloneInvitationModal from "@/components/dashboard/settings/CloneInvitationModal";
-import { cloneInvitation } from "@/lib/invitations";
+import { cloneInvitation, deleteInvitation } from "@/lib/invitations";
 
 export default function SettingsAdvancedPage() {
   const {
     inv,
     updateInv,
+    setConfirmModal,
   } = useSettingsContext();
   const router = useRouter();
   const { success, error } = useToast();
   const [slugInput, setSlugInput] = useState(inv?.slug ?? "");
   const [savingSlug, setSavingSlug] = useState(false);
   const [showCloneModal, setShowCloneModal] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   if (!inv) return null;
 
@@ -59,6 +61,32 @@ export default function SettingsAdvancedPage() {
     } finally {
       setSavingSlug(false);
     }
+  };
+
+  const handleDelete = () => {
+    setConfirmModal({
+      show: true,
+      title: "Apagar Convite",
+      description: `Tem a certeza que deseja apagar "${inv.brideName} & ${inv.groomName}"? Isto elimina permanentemente todos os convidados, mensagens, mesas e ficheiros associados. Esta ação não pode ser desfeita.`,
+      confirmText: "Apagar Definitivamente",
+      icon: Trash2,
+      onConfirm: async () => {
+        setDeleting(true);
+        try {
+          const ok = await deleteInvitation(inv.id);
+          if (!ok) {
+            error("Erro ao apagar o convite.");
+            return;
+          }
+          success("Convite apagado.");
+          router.push("/dashboard");
+        } catch {
+          error("Erro ao apagar o convite.");
+        } finally {
+          setDeleting(false);
+        }
+      },
+    });
   };
 
   return (
@@ -185,6 +213,43 @@ export default function SettingsAdvancedPage() {
         onClose={() => setShowCloneModal(false)}
         onConfirm={handleClone}
       />
+
+      {/* Danger Zone */}
+      <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem", border: "1px solid hsl(0 80% 55% / 0.35)" }}>
+        <div style={{ display: "flex", gap: "1rem", alignItems: "center", marginBottom: "1.25rem" }}>
+          <div className="stat-card" style={{ padding: "0.75rem", borderRadius: "0.75rem", background: "hsl(0 80% 60% / 0.15)" }}>
+            <AlertTriangle size={20} color="hsl(0 80% 55%)" />
+          </div>
+          <div>
+            <h4 style={{ fontWeight: 700, color: "hsl(0 80% 55%)" }}>Zona de Perigo</h4>
+            <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>
+              Apagar este convite é permanente e não pode ser desfeito.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          className="btn"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "0.5rem",
+            padding: "0.85rem 1.5rem",
+            borderRadius: "999px",
+            border: "1px solid hsl(0 80% 55% / 0.5)",
+            background: "transparent",
+            color: "hsl(0 80% 55%)",
+            fontWeight: 700,
+            cursor: "pointer",
+          }}
+          onClick={handleDelete}
+          disabled={deleting}
+        >
+          {deleting ? <Loader2 size={16} className="spin" /> : <Trash2 size={16} />}
+          Apagar Convite
+        </button>
+      </div>
     </div>
   );
 }
