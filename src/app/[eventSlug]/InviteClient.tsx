@@ -370,7 +370,8 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                   <p style={{ fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.15em", color: c.primary, margin: "0 0 0.5rem 0", fontWeight: 700 }}>
                     {inv.parentsText || "Com a bênção de Deus"}
                   </p>
-                  {/* Parents grid: mother bride | mother groom / father bride | father groom */}
+                  {/* Parents grid: groom | bride columns (Mozambican convention),
+                      fathers row first, then mothers */}
                   <div className="parent-blessings-grid" style={{
                     display: "grid",
                     gridTemplateColumns: "1fr 1fr",
@@ -385,16 +386,16 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                     lineHeight: 1.35,
                     textAlign: "center",
                   }}>
-                    {/* Row 1: mothers */}
-                    <div><ParentName name={inv.brideMother} colors={c} /></div>
-                    <div><ParentName name={inv.groomMother} colors={c} /></div>
-                    {/* Row 2: fathers (only rendered when at least one exists) */}
-                    {(inv.brideFather || inv.groomFather) && (
+                    {/* Row 1: fathers (only rendered when at least one exists) */}
+                    {(inv.groomFather || inv.brideFather) && (
                       <>
-                        <div><ParentName name={inv.brideFather} colors={c} /></div>
                         <div><ParentName name={inv.groomFather} colors={c} /></div>
+                        <div><ParentName name={inv.brideFather} colors={c} /></div>
                       </>
                     )}
+                    {/* Row 2: mothers */}
+                    <div><ParentName name={inv.groomMother} colors={c} /></div>
+                    <div><ParentName name={inv.brideMother} colors={c} /></div>
                   </div>
                 </div>
               )}
