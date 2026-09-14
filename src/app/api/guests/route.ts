@@ -64,6 +64,15 @@ export async function POST(req: Request) {
       data.slug = await generateUniqueGuestSlug(data.invitationId, data.name);
     }
 
+    if (data.childrenCount !== undefined) {
+      const childrenCountNum = Number(data.childrenCount);
+      const countLimit = data.count !== undefined ? Number(data.count) : 1;
+      if (!Number.isInteger(childrenCountNum) || childrenCountNum < 0 || childrenCountNum > countLimit) {
+        return NextResponse.json({ error: "Número de crianças inválido (não pode exceder o nº de pessoas)." }, { status: 400 });
+      }
+      data.childrenCount = childrenCountNum;
+    }
+
     const guest = await prisma.guest.create({ data });
     return NextResponse.json(guest);
   } catch (error) {

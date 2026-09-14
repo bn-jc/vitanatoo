@@ -8,6 +8,7 @@ export interface GuestFormValues {
   name: string;
   phone: string;
   count: number;
+  childrenCount: number;
   tableId: string;
   message: string;
 }
@@ -149,49 +150,74 @@ export default function GuestFormModal({
                     min="1"
                     className="input"
                     value={guestForm.count}
+                    onChange={(e) => {
+                      const count = parseInt(e.target.value) || 1;
+                      setGuestForm((p) => ({
+                        ...p,
+                        count,
+                        childrenCount: Math.min(p.childrenCount, count),
+                      }));
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="field">
+                <label className="label">Nº de Crianças</label>
+                <div className="input-wrap">
+                  <Users className="input-icon" size={17} />
+                  <input
+                    type="number"
+                    min="0"
+                    max={guestForm.count}
+                    className="input"
+                    value={guestForm.childrenCount}
                     onChange={(e) =>
                       setGuestForm((p) => ({
                         ...p,
-                        count: parseInt(e.target.value) || 1,
+                        childrenCount: Math.min(
+                          Math.max(parseInt(e.target.value) || 0, 0),
+                          p.count
+                        ),
                       }))
                     }
                   />
                 </div>
               </div>
-              <div className="field">
-                <label className="label">Mesa (Opcional)</label>
-                <div className="input-wrap">
-                  <svg
-                    className="input-icon"
-                    width="17"
-                    height="17"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M4 12h16" />
-                    <path d="M4 18h16" />
-                    <path d="M4 6h16" />
-                    <path d="M12 6v12" />
-                  </svg>
-                  <select
-                    className="input"
-                    value={guestForm.tableId}
-                    onChange={(e) =>
-                      setGuestForm((p) => ({ ...p, tableId: e.target.value }))
-                    }
-                  >
-                    <option value="">Sem Mesa</option>
-                    {tables.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+            </div>
+
+            <div className="field">
+              <label className="label">Mesa (Opcional)</label>
+              <div className="input-wrap">
+                <svg
+                  className="input-icon"
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M4 12h16" />
+                  <path d="M4 18h16" />
+                  <path d="M4 6h16" />
+                  <path d="M12 6v12" />
+                </svg>
+                <select
+                  className="input"
+                  value={guestForm.tableId}
+                  onChange={(e) =>
+                    setGuestForm((p) => ({ ...p, tableId: e.target.value }))
+                  }
+                >
+                  <option value="">Sem Mesa</option>
+                  {tables.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 

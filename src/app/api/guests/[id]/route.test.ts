@@ -46,7 +46,7 @@ describe("GET /api/guests/[id]", () => {
     const res = await withSession(null, () => GET(new Request("http://localhost/x"), makeParams({ id: "g1" })));
     expect(res.status).toBe(200);
     const json = await res.json();
-    expect(Object.keys(json).sort()).toEqual(["count", "createdAt", "id", "invitationId", "message", "name", "status", "tableId"].sort());
+    expect(Object.keys(json).sort()).toEqual(["childrenCount", "count", "createdAt", "id", "invitationId", "message", "name", "status", "tableId"].sort());
     expect(json.tableId).toBe("t1");
     expect(json.message).toBe("Mal posso esperar!");
   });
@@ -159,6 +159,20 @@ describe("PUT /api/guests/[id] — authenticated owner flow", () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation());
     const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { count } }), makeParams({ id: "g1" })));
     expect(res.status).toBe(400);
+  });
+
+  it("rejects a childrenCount greater than the existing count", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ count: 2 }));
+    const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { childrenCount: 3 } }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(400);
+  });
+
+  it("accepts a childrenCount bounded by a count sent in the same request", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ count: 1 }));
+    prismaMock.guest.update.mockResolvedValue(makeGuest({ count: 4, childrenCount: 2 }));
+    const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { count: 4, childrenCount: 2 } }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(200);
+    expect(prismaMock.guest.update).toHaveBeenCalledWith({ where: { id: "g1" }, data: { count: 4, childrenCount: 2 } });
   });
 
   it("rejects an invalid status", async () => {

@@ -616,6 +616,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
               )}
               <RsvpSection
                 inv={inv}
+                guest={guest}
                 c={c}
                 f={f}
                 rsvpDone={rsvpDone}

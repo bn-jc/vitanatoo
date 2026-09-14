@@ -168,7 +168,7 @@ function GuestsContent() {
   } = useGuestContext();
 
   const [showGuestForm, setShowGuestForm] = useState(false);
-  const [guestForm, setGuestForm] = useState({ name: "", phone: "", count: 1, tableId: "", message: "" });
+  const [guestForm, setGuestForm] = useState({ name: "", phone: "", count: 1, childrenCount: 0, tableId: "", message: "" });
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const {
     searchTerm,
@@ -221,7 +221,7 @@ function GuestsContent() {
 
   // handleOpenCreate opens the new guest form modal
   const handleOpenCreate = () => {
-    setGuestForm({ name: "", phone: "", count: 1, tableId: "", message: "" });
+    setGuestForm({ name: "", phone: "", count: 1, childrenCount: 0, tableId: "", message: "" });
     setShowGuestForm(true);
   };
 
@@ -232,14 +232,14 @@ function GuestsContent() {
 
   const handleCloseModal = () => {
     setShowGuestForm(false);
-    setGuestForm({ name: "", phone: "", count: 1, tableId: "", message: "" });
+    setGuestForm({ name: "", phone: "", count: 1, childrenCount: 0, tableId: "", message: "" });
   };
 
   const handleAddGuest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!guestForm.name.trim()) return;
     await submitAddGuest(guestForm, () => {
-      setGuestForm({ name: "", phone: "", count: 1, tableId: "", message: "" });
+      setGuestForm({ name: "", phone: "", count: 1, childrenCount: 0, tableId: "", message: "" });
       setShowGuestForm(false);
     });
   };

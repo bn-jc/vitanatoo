@@ -13,6 +13,7 @@ export interface GuestFormValues {
   name: string;
   phone: string;
   count: number;
+  childrenCount: number;
   tableId: string;
   message: string;
 }
@@ -44,6 +45,7 @@ export function useGuestCrud({
       name: guestForm.name,
       phone: guestForm.phone,
       count: guestForm.count,
+      childrenCount: guestForm.childrenCount,
       status: "PENDING",
       tableId: guestForm.tableId || undefined,
       message: guestForm.message || undefined,
