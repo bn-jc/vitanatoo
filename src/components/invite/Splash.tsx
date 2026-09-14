@@ -153,7 +153,7 @@ export default function Splash({
           <motion.h1
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.6, duration: 0.8 }}
+            transition={{ delay: 0.6, duration: 1 }}
             style={{
               fontFamily: `'${f.heading}', serif`,
               fontSize: "clamp(2.2rem, 8vw, 3.8rem)",
@@ -164,7 +164,7 @@ export default function Splash({
               textShadow: inv.splashImage ? "0 4px 12px rgba(0,0,0,0.5)" : "none"
             }}
           >
-            {inv.brideName}{" "}
+            {inv.groomName}{" "}
             <span
               style={{
                 fontFamily: `'${f.body}', sans-serif`,
@@ -177,7 +177,7 @@ export default function Splash({
             >
               &
             </span>{" "}
-            {inv.groomName}
+            {inv.brideName}
           </motion.h1>
 
           <motion.div
@@ -319,7 +319,7 @@ export default function Splash({
                 textShadow: "0 2px 10px rgba(0,0,0,0.5)"
               }}
             >
-              {inv.brideName}{" "}
+              {inv.groomName}{" "}
               <span
                 style={{
                   fontFamily: `'${f.body}', sans-serif`,
@@ -330,7 +330,7 @@ export default function Splash({
               >
                 &
               </span>{" "}
-              {inv.groomName}
+              {inv.brideName}
             </h1>
 
             <div
@@ -508,7 +508,7 @@ export default function Splash({
                   fontWeight: 600
                 }}
               >
-                {inv.brideName} & {inv.groomName}
+                {inv.groomName} & {inv.brideName}
               </div>
               <div
                 style={{ width: "40px", height: "1px", background: c.primary, opacity: 0.4, margin: "1rem 0" }}
@@ -683,7 +683,7 @@ export default function Splash({
                   fontWeight: 600
                 }}
               >
-                {inv.brideName} & {inv.groomName}
+                {inv.groomName} & {inv.brideName}
               </div>
               <div
                 style={{ width: "30px", height: "1px", background: c.primary, opacity: 0.4, margin: "0.75rem 0" }}
