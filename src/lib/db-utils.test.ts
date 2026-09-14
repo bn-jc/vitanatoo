@@ -8,19 +8,16 @@ describe("toClientInvitation", () => {
       eventDate: new Date("2026-12-25T17:00:00.000Z"),
       seatingRevealDate: new Date("2026-12-01T00:00:00.000Z"),
       rsvpDeadlineDate: new Date("2026-11-01T00:00:00.000Z"),
-      paidAt: new Date("2026-01-15T00:00:00.000Z"),
     };
     const client = toClientInvitation(dbInv);
     expect(client.eventDate).toBe("2026-12-25T17:00:00.000Z");
     expect(client.seatingRevealDate).toBe("2026-12-01T00:00:00.000Z");
     expect(client.rsvpDeadlineDate).toBe("2026-11-01T00:00:00.000Z");
-    expect(client.paidAt).toBe("2026-01-15T00:00:00.000Z");
   });
 
   it("leaves Date fields undefined when the DB value is null", () => {
-    const client = toClientInvitation({ id: "inv1", rsvpDeadlineDate: null, paidAt: null });
+    const client = toClientInvitation({ id: "inv1", rsvpDeadlineDate: null });
     expect(client.rsvpDeadlineDate).toBeUndefined();
-    expect(client.paidAt).toBeUndefined();
   });
 
   it("parses JSON string fields into arrays, defaulting to [] when absent", () => {
@@ -56,9 +53,8 @@ describe("toClientInvitation", () => {
   });
 
   it("passes through unrelated fields unchanged", () => {
-    const client = toClientInvitation({ id: "inv1", title: "My Wedding", tier: "tier2" });
+    const client = toClientInvitation({ id: "inv1", title: "My Wedding" });
     expect(client.title).toBe("My Wedding");
-    expect(client.tier).toBe("tier2");
   });
 });
 
@@ -102,20 +98,14 @@ describe("toDbInvitation", () => {
     expect(db.seatingRevealDate).toBeNull();
   });
 
-  it("strips server/payment-managed fields the client should never write", () => {
+  it("strips server-managed fields the client should never write", () => {
     const db = toDbInvitation({
       id: "inv1",
       userId: "user1",
-      isPaid: true,
-      paidAt: "2026-01-01T00:00:00.000Z",
-      tier: "tier3" as const,
       title: "My Wedding",
     });
     expect(db.id).toBeUndefined();
     expect(db.userId).toBeUndefined();
-    expect(db.isPaid).toBeUndefined();
-    expect(db.paidAt).toBeUndefined();
-    expect(db.tier).toBeUndefined();
     expect(db.title).toBe("My Wedding");
   });
 });

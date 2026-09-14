@@ -16,11 +16,13 @@ RUN npx prisma generate
 # Accept Coolify-injected build args (must be declared to avoid Docker ARG errors)
 ARG DATABASE_URL
 ARG JWT_SECRET
-ARG R2_ACCESS_KEY_ID
-ARG R2_SECRET_ACCESS_KEY
-ARG R2_ENDPOINT
-ARG R2_BUCKET_NAME
-ARG R2_PUBLIC_URL
+ARG S3_ACCESS_KEY_ID
+ARG S3_SECRET_ACCESS_KEY
+ARG S3_ENDPOINT
+ARG S3_BUCKET_NAME
+ARG S3_REGION
+ARG S3_PUBLIC_URL
+ARG S3_FORCE_PATH_STYLE
 
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy"
@@ -38,16 +40,15 @@ ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
-# Install openssl (required for Prisma), ca-certificates (required for secure R2 outbound requests), curl (for health checks), and global prisma CLI (for startup db push)
+# Install openssl (required for Prisma), ca-certificates (required for secure S3 outbound requests), curl (for health checks), and global prisma CLI (for startup db push)
 RUN apt-get update && apt-get install -y openssl ca-certificates curl && rm -rf /var/lib/apt/lists/*
 RUN npm install -g prisma@7.8.0 && npm cache clean --force
 
-# Copy built standalone files, public assets, static assets, prisma folder, and custom scripts
+# Copy built standalone files, public assets, static assets, and prisma folder
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/prisma ./prisma
-COPY --from=builder /app/scripts ./scripts
 
 # Generate a zero-dependency pure CommonJS Prisma config for runtime execution
 RUN echo 'module.exports = { schema: "prisma/schema.prisma", migrations: { path: "prisma/migrations" }, datasource: { url: process.env.DATABASE_URL } };' > prisma.config.js

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import {
   getMessagePreview,
-  openWhatsAppShare,
   openSMSShare,
   logSentMessage,
   type Guest,
@@ -9,7 +8,7 @@ import {
 import type { BroadcastFilter } from "@/lib/exportMassSendingCsv";
 
 interface UseBroadcastSendParams {
-  invitationId: string;
+  eventSlug: string;
   broadcastFilter: BroadcastFilter;
   waTemplate: string;
   nudgeTemplate: string;
@@ -23,12 +22,13 @@ interface UseBroadcastSendParams {
 }
 
 /**
- * handleBroadcastWhatsAppShare is sync/fire-and-forget for logging while
- * handleBroadcastSMSSend is async and awaits logSentMessage — keep this
- * asymmetry, it's not accidental duplication to DRY up.
+ * Both handleBroadcastWhatsAppShare and handleBroadcastSMSSend are async and
+ * await logSentMessage, since WhatsApp now dispatches server-side via
+ * Evolution API (POST /api/guests/[id]/notify) and can genuinely fail —
+ * unlike the old wa.me deep link, which always "succeeded" instantly.
  */
 export function useBroadcastSend({
-  invitationId,
+  eventSlug,
   broadcastFilter,
   waTemplate,
   nudgeTemplate,
@@ -44,6 +44,7 @@ export function useBroadcastSend({
   const [swipeHintShown, setSwipeHintShown] = useState(false);
   const [confettiGuestId, setConfettiGuestId] = useState<string | null>(null);
   const [sendingSMS, setSendingSMS] = useState(false);
+  const [sendingWhatsApp, setSendingWhatsApp] = useState(false);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -68,7 +69,7 @@ export function useBroadcastSend({
         message = waTemplate;
       }
     }
-    return getMessagePreview(message, g.name, invitationId, g.id, window.location.origin);
+    return getMessagePreview(message, g.name, g.slug ?? "", window.location.origin, eventSlug);
   };
 
   const dismissSwipeHint = () => {
@@ -76,9 +77,17 @@ export function useBroadcastSend({
     localStorage.setItem("vitanatoo_swipe_hint_shown", "1");
   };
 
-  const handleBroadcastWhatsAppShare = (g: Guest) => {
+  const handleBroadcastWhatsAppShare = async (g: Guest) => {
     const message = getBroadcastMessage(g);
-    openWhatsAppShare({ phone: g.phone || "", message });
+
+    setSendingWhatsApp(true);
+    const ok = await logSentMessage(g.id, "WHATSAPP", message);
+    setSendingWhatsApp(false);
+
+    if (!ok) {
+      onError(`Erro ao enviar mensagem por WhatsApp para ${g.name}.`);
+      return;
+    }
 
     markAsShared(g.id);
     setConfettiGuestId(g.id);
@@ -93,15 +102,8 @@ export function useBroadcastSend({
       dismissSwipeHint();
     }
 
-    logSentMessage(g.id, "WHATSAPP", message)
-      .then(() => {
-        loadLogs();
-      })
-      .catch((err) => console.error("Error logging whatsapp share", err));
-
-    setTimeout(() => {
-      onSuccess(`✅ Mensagem aberta para ${g.name}!`);
-    }, 100);
+    await loadLogs();
+    onSuccess(`✅ Mensagem enviada para ${g.name}!`);
   };
 
   const handleBroadcastSMSSend = async (g: Guest) => {
@@ -140,6 +142,7 @@ export function useBroadcastSend({
     dismissSwipeHint,
     confettiGuestId,
     sendingSMS,
+    sendingWhatsApp,
     getBroadcastMessage,
     handleBroadcastWhatsAppShare,
     handleBroadcastSMSSend,

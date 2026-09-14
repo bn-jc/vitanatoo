@@ -6,8 +6,11 @@
 
 This document previously described a from-scratch Python/FastAPI/htmx
 rewrite ("Vitana Self-Hosted") that was never built. It has been rewritten
-to describe the actual, live product: **Vitana.rsvp**, a Next.js SaaS for
-Mozambican wedding invitations.
+to describe the actual, live product: **Vitana.rsvp**, a Next.js app built
+for one couple's own wedding invitation. It was originally built as a
+multi-tenant SaaS (self-serve signup, paid tiers, an admin panel) and was
+later stripped down to single-tenant: one owner logs in to manage the one
+invitation, no signup funnel, no payments, no admin surface.
 
 ## Core Architectural Rules & Guardrails
 
@@ -38,13 +41,13 @@ Mozambican wedding invitations.
 
 2. **Authentication (`src/lib/auth.ts`, `src/lib/otp.ts`)**:
    - Login is **phone number + password** (`src/app/api/auth/login/route.ts`
-     bcrypt-compares against `User.password`). OTP (via SMS) is used only
-     for signup verification and password reset, not for ordinary login —
-     despite what the `User.password` schema comment claims
+     bcrypt-compares against `User.password`). OTP (delivered by email,
+     not SMS — see §3) is used only for password reset, not for ordinary
+     login — despite what the `User.password` schema comment claims
      (`// deprecated — kept for backward compat, never read/written`),
-     that comment is **wrong**; the column is actively required at signup
-     (min 6 chars) and checked on every login. Don't trust that comment;
-     fix it if you're touching the schema.
+     that comment is **wrong**; the column is actively checked on every
+     login. Don't trust that comment; fix it if you're touching the
+     schema.
    - Sessions are a JWT (via `jose`) in an `httpOnly` cookie, 30-day
      expiry, read per-request with `getSession()` — auth *enforcement*
      (redirecting unauthenticated users) is NOT done in middleware; every
@@ -52,62 +55,106 @@ Mozambican wedding invitations.
      itself. There IS a `src/middleware.ts`, but its only job is rolling
      the session cookie's 30-day expiry forward on activity
      (`updateSession()`) — it does not gate access to any route.
-   - `ADMIN_PHONE` env var seeds the admin user. Admin-only routes live
-     under `src/app/dashboard/admin/` and `src/app/api/admin/`.
+   - There is no signup flow and no admin role. `User` has no `role`
+     column — every logged-in user is the one owner. The owner can create
+     **more than one invitation** (e.g. a two-day wedding: "Sábado" and
+     "Domingo"), each independently editable with its own guests/program/
+     template and its own URL slug (`Invitation.slug`, auto-generated at
+     creation from `title`, editable in Settings > Avançado). Guest-facing
+     invite URLs are therefore two levels deep — `/{eventSlug}/{guestSlug}`,
+     resolved by `src/app/[eventSlug]/[guestSlug]/page.tsx` — not the flat
+     `/{guestSlug}` root-level slugs of the original single-invitation
+     design. `src/app/dashboard/page.tsx` always shows the full list of
+     the owner's invitations (even just one), each linking into its own
+     dashboard, plus a "+ Criar Novo Convite" tile to `/dashboard/new`.
+     `src/app/onboarding/page.tsx` is install-time only — it redirects away
+     unconditionally once any invitation exists and never runs again;
+     `/dashboard/new` is the general-purpose "create another invitation"
+     entry point (no gate beyond being logged in). Both render the same
+     `src/components/onboarding/InvitationWizard.tsx`.
+   - The one `User` row is created by `ensureOwnerCreated()` in
+     `src/lib/db.ts`, which runs once at boot: if `OWNER_PHONE` +
+     `OWNER_PASSWORD` are set in `.env` AND the `User` table is empty, it
+     creates that account (optionally with `OWNER_NAME`/`OWNER_EMAIL`)
+     and never runs again once any user exists. This is how a fresh
+     install gets its first login — don't reintroduce a signup route as
+     "the fix" if someone reports being locked out; the fix is setting
+     those env vars and restarting against an empty database.
 
-3. **Payments (`prisma/schema.prisma` → `Payment` model)**:
-   - Mobile-money only: M-Pesa, eMola, mKesh. There is no payment
-     gateway API integration — the user submits a `transactionRef` after
-     paying manually, and an admin confirms/rejects it in
-     `src/components/admin/tabs/PaymentsTab.tsx`
-     (`src/app/api/admin/payments/`). Treat this flow as intentional
-     current behavior, not a bug, unless asked to build real payment
-     automation.
-   - Tiers (`tier1`/`tier2`/`tier3`) gate guest-count limits
-     (`src/lib/guest-limit.ts`) and feature access. Pricing/limits are
-     admin-configurable via the `PlatformConfig` key-value table
-     (`src/lib/config-defaults.ts` holds the fallback defaults).
-
-4. **Messaging & Media**:
-   - **No real SMS provider is currently wired up.** `sendSMS()`
-     (`src/lib/sms.ts`) used to call the Bitlab HTTP gateway; that
-     integration was removed (`fix(sms): remove dead Bitlab SMS provider
-     integration` — Bitlab's API stopped working) and `sendSMS()` now
-     just logs the message and always returns success. This means OTP
-     codes for signup verification and password reset — the only thing
-     that ever went through this path — are **not actually delivered to
-     users right now**; they only appear in server logs. Don't assume OTP
-     delivery works end-to-end until a real provider is wired back in.
-     The `BITLAB_API_*` env vars and `notifyGuest()`/`guestInvite`/
-     `rsvpReminder` SMS templates were removed as dead code alongside it.
+3. **Messaging & Media**:
+   - **There is no SMS integration.** `src/lib/sms.ts` (despite the
+     filename) only holds phone-number validation/formatting
+     (`validateMozambicanPhone`, `formatPhoneNumber`) and the bcrypt OTP
+     hash helpers (`hashOtpCode`/`verifyOtpCode`) — genuinely SMS-agnostic
+     utilities used elsewhere (phone input validation throughout the
+     dashboard, `sendWhatsApp()`'s number formatting, `otp.ts`'s code
+     hashing). The Africa's Talking `sendSMS()` implementation that used
+     to live here was removed outright (not just unconfigured) once
+     password reset moved to email — don't reintroduce an SMS provider as
+     "the fix" for anything; there is currently no product feature that
+     needs one.
    - Guest **broadcast** "SMS" (in the Broadcast tab) was never
      server-side to begin with — `openSMSShare()` in
      `src/lib/invitations.ts` just opens an `sms:` deep link on the
      couple's own device (same pattern as WhatsApp below), so it's
      unaffected by the above.
-   - WhatsApp "sending" is `wa.me` deep-link generation
-     (`openWhatsAppShare` in `src/lib/invitations.ts`), not the WhatsApp
-     Business API — it opens the user's own WhatsApp client with a
-     pre-filled message, it does not send anything server-side.
-   - Transactional email via **Plunk** (`src/lib/email.ts`,
-     `PLUNK_API_KEY`) — falls back to console-logging the email locally
-     when the key is blank.
-   - Images/media upload to **Cloudflare R2** via the S3-compatible SDK
-     (`src/lib/r2.ts`, `src/app/api/upload/`).
+   - Guest WhatsApp messages (broadcast tab, single-guest composer) are
+     sent **server-side** via a self-hosted **Evolution API** instance
+     (`src/lib/whatsapp.ts`'s `sendWhatsApp()`, called from
+     `POST /api/guests/[id]/notify` when `channel === "WHATSAPP"`) —
+     not the official WhatsApp Business/Cloud API. `EVOLUTION_API_URL` /
+     `EVOLUTION_API_KEY` / `EVOLUTION_INSTANCE_NAME` are the owner's own
+     setup: they stand up their own Evolution API instance, QR-pair
+     whichever phone number they want the wedding to send from, and put
+     that instance's URL/key/instance-name in `.env`. This is optional —
+     falls back to mock logging when those env vars are blank, same
+     bypass pattern as `sendEmail()` below, so the app works without a
+     WhatsApp channel configured at all. The old `wa.me` deep-link approach
+     (`openWhatsAppShare`) was removed; `openSMSShare` (still a
+     client-side `sms:` deep link, unaffected by this) is the only
+     remaining deep-link-based channel.
+   - Transactional email via **SMTP** (`src/lib/email.ts`, `nodemailer`),
+     using whatever mail account the owner configures
+     (`SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASSWORD`/`SMTP_FROM`) —
+     no third-party email vendor is baked in. Falls back to
+     console-logging the email locally when SMTP isn't fully configured;
+     this is an intentionally optional channel (only used for password
+     reset), and the app works fine with it left unset.
+   - Images/media upload to **any S3-compatible object storage**
+     (`src/lib/storage.ts`, `src/app/api/upload/`) via `@aws-sdk/client-s3`
+     — Cloudflare R2, MinIO, Backblaze B2, DigitalOcean Spaces, AWS S3
+     itself, whatever the owner already has. Configured via
+     `S3_ENDPOINT`/`S3_BUCKET_NAME`/`S3_ACCESS_KEY_ID`/
+     `S3_SECRET_ACCESS_KEY`/`S3_REGION`/`S3_PUBLIC_URL`. Unlike the other
+     channels above, this one is **not optional** — there's no bypass;
+     uploads fail outright without it.
 
-5. **Directory Taxonomy**:
-   - `src/app/` — Next.js App Router routes (public marketing pages,
-     `/login`, `/onboarding`, `/invite/[id]` public invitation viewer,
-     `/dashboard/**` authenticated couple-facing dashboard,
-     `/dashboard/admin` platform admin, `/api/**` route handlers).
+4. **Directory Taxonomy**:
+   - `src/app/` — Next.js App Router routes (the trimmed public landing
+     page, `/login`, `/onboarding`, `/dashboard/**` the owner's
+     authenticated dashboard, `/api/**` route handlers). There is no admin
+     surface. Guest-facing invite links are two-level, human-readable
+     slugs (`/{eventSlug}/{guestSlug}`, e.g. `/sabado/ana-silva`) — not
+     `/invite/[id]?g=...` — since the owner can have more than one
+     invitation (e.g. a two-day wedding). `eventSlug` is generated once
+     from the invitation's title at creation (editable afterwards in
+     Settings > Avançado, see `src/lib/generateEventSlug.ts`); `guestSlug`
+     is generated once from the guest's name at creation and unique per
+     invitation, not globally (see `src/lib/slug.ts` and
+     `src/lib/guests/generateGuestSlug.ts`). Neither is ever regenerated on
+     rename, so already-shared links keep working. `src/app/[eventSlug]/
+     page.tsx` handles only the reserved demo slugs (`demo`,
+     `demo-onyx`, etc. — the public sample invitations);
+     `src/app/[eventSlug]/[guestSlug]/page.tsx` resolves a real invitation
+     by its slug and then either a real guest or the reserved `preview`
+     guestSlug (the owner's own unpersonalized view of that invitation,
+     auth-gated).
    - `src/components/invite/` — public invitation-facing sections
      (Splash, Guestbook, Registry, RsvpSection, seating chart, etc.),
-     composed by `src/app/invite/[id]/InviteClient.tsx`.
+     composed by `src/app/[eventSlug]/InviteClient.tsx`.
    - `src/components/dashboard/` — authenticated dashboard UI, with
      `guests/` and `guests/broadcast/` holding the guest-management and
      mass-messaging components.
-   - `src/components/admin/tabs/` — platform admin panel tabs (payments,
-     users, config, templates).
    - `src/hooks/guests/` — extracted stateful logic for the guest/
      broadcast area (`useBroadcastQueue`, `useAutoAdvance`,
      `useSwipeNavigation`, `useBroadcastSend`, `useBulkImport`,
@@ -118,27 +165,15 @@ Mozambican wedding invitations.
      API (`invitations.ts`, `users.ts` are `fetch()` wrappers, not direct
      Prisma access — Prisma is only imported from `src/lib/db.ts` and API
      route handlers).
-   - `src/app/page.tsx` (the public marketing landing page) is a Server
-     Component that queries `prisma.platformConfig` directly (with a
-     `DEFAULT_CONFIG` fallback) to render live pricing — no client fetch,
-     no new API route. This is the pattern to follow for other public,
-     unauthenticated pages that need current server-side data.
+   - `src/app/page.tsx` (the public landing page) is a static branded
+     page — hero/branding and a login link for the owner, no pricing or
+     signup funnel. `PlatformConfig` still exists as a generic KV table
+     (now just `support_email`/`support_msisdn`, see `config-defaults.ts`)
+     but the landing page itself no longer reads it.
 
-6. **Known architectural debt** (do not silently "fix" these as a side
+5. **Known architectural debt** (do not silently "fix" these as a side
    effect of unrelated work — they are real but out of scope unless
    asked):
-   - **OTP delivery is currently broken in production** — no SMS provider
-     is wired up (see §4). Signup verification and password reset will
-     generate and log a code but never actually send it to the user. This
-     is a live gap, not hypothetical debt — flag it prominently if asked
-     about signup/login reliability, and don't assume a fix exists
-     elsewhere just because the code path still "runs."
-   - No automated test suite (`package.json` has no `test` script). Verify
-     changes by running `npm run dev -- --webpack` (Turbopack has no
-     native bindings on Windows x64 — it silently falls back to WASM and
-     currently errors out; the webpack flag is required there) and
-     exercising the feature manually, plus `npx tsc --noEmit` and
-     `npm run lint`.
    - **`next.config.ts` sets `typescript: { ignoreBuildErrors: true }`.**
      A clean `npx tsc --noEmit` is good practice but is NOT what gates
      the production Docker build — `next build` will succeed even with
@@ -156,13 +191,20 @@ Mozambican wedding invitations.
      hook+component pattern described above; the settings area has not
      been yet.
 
-7. **Testing & Linting**:
+6. **Testing & Linting**:
    - `npx tsc --noEmit` — type-check.
    - `npm run lint` — ESLint (flat config, `eslint.config.mjs`); the
      repo currently carries pre-existing lint debt (mostly
      `@typescript-eslint/no-explicit-any` and unused-import warnings) —
      don't feel obligated to fix unrelated pre-existing warnings in files
      you touch only in passing, but don't add new ones either.
+   - `npm run test` (`vitest run`) — a real automated test suite exists
+     (Vitest, two projects: `node` for `src/lib/**`/`src/app/api/**`,
+     `jsdom` for `src/hooks/**`/`src/components/**`). Run it alongside
+     `tsc`/`lint` as a normal part of verifying changes.
+   - For manual/UI verification: `npm run dev -- --webpack` (Turbopack
+     has no native bindings on Windows x64 — it silently falls back to
+     WASM and currently errors out; the webpack flag is required there).
    - No `pytest`, no Ruff, no `uv` — those belong to a different,
      hypothetical rewrite that does not exist in this repo (see below).
 

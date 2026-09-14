@@ -1,0 +1,148 @@
+import { Metadata } from "next";
+import { prisma } from "@/lib/db";
+import { toClientInvitation } from "@/lib/db-utils";
+import InviteClient from "../InviteClient";
+import { type Invitation } from "@/lib/invitations";
+import { Suspense, cache } from "react";
+import { Loader2 } from "lucide-react";
+import { notFound } from "next/navigation";
+import { getSession } from "@/lib/auth";
+
+interface Props {
+  params: Promise<{ eventSlug: string; guestSlug: string }>;
+}
+
+interface ResolvedInvite {
+  invitation: Invitation;
+  guestId?: string;
+  isOwner: boolean;
+}
+
+const getInvitationByEventSlugCached = cache(async (eventSlug: string) => {
+  try {
+    return await prisma.invitation.findUnique({ where: { slug: eventSlug } });
+  } catch {
+    return null;
+  }
+});
+
+const getGuestByInvitationAndSlugCached = cache(async (invitationId: string, guestSlug: string) => {
+  try {
+    return await prisma.guest.findUnique({ where: { invitationId_slug: { invitationId, slug: guestSlug } } });
+  } catch {
+    return null;
+  }
+});
+
+/**
+ * Resolves `/{eventSlug}/{guestSlug}` to the invitation and guest it should
+ * render. A user can own several invitations (e.g. a two-day wedding), so
+ * `eventSlug` always resolves a specific one first; `guestSlug` is then
+ * either the literal "preview" (the owner's own unpersonalized view of
+ * that invitation) or a real guest's slug, scoped to that invitation.
+ * Returns null for anything that shouldn't render.
+ */
+async function resolveInvite(eventSlug: string, guestSlug: string): Promise<ResolvedInvite | null> {
+  const invitation = await getInvitationByEventSlugCached(eventSlug);
+  if (!invitation) return null;
+
+  const session = await getSession();
+
+  if (guestSlug === "preview") {
+    if (!session || invitation.userId !== session.user.id) return null;
+    return { invitation: toClientInvitation(invitation), isOwner: true };
+  }
+
+  const guest = await getGuestByInvitationAndSlugCached(invitation.id, guestSlug);
+  if (!guest) return null;
+
+  const isOwner = session ? invitation.userId === session.user.id : false;
+
+  // Non-published invitations are only accessible to their owner.
+  if (invitation.status !== "PUBLISHED" && !isOwner) return null;
+
+  return {
+    invitation: toClientInvitation(invitation),
+    guestId: guest.id,
+    isOwner,
+  };
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { eventSlug, guestSlug } = await params;
+  const resolved = await resolveInvite(eventSlug, guestSlug);
+
+  if (!resolved) {
+    return {
+      title: "Convite Não Encontrado | Vitana.rsvp",
+      description: "Este convite de casamento não existe ou foi removido.",
+    };
+  }
+
+  const { invitation: clientInv } = resolved;
+  const coupleNames = `${clientInv.brideName} & ${clientInv.groomName}`;
+  const title = `Casamento de ${coupleNames} | Vitana.rsvp`;
+  const description = clientInv.message || `Convidamo-lo a celebrar connosco este dia tão especial. Veja a data, local, mapa de mesas e confirme a sua presença.`;
+  const shareImage = clientInv.splashImage || clientInv.brideImage || clientInv.groomImage || "https://vitanatoo.rsvp/images/default-share.jpg";
+
+  return {
+    title,
+    description,
+    // Every real guest link and the owner-only preview are kept out of
+    // search via a noindex meta tag — there's no static path prefix to
+    // block them by in robots.txt, since {eventSlug} is user-chosen text.
+    robots: { index: false, follow: false },
+    openGraph: {
+      title: `Casamento de ${coupleNames}`,
+      description,
+      type: "article",
+      images: [
+        {
+          url: shareImage,
+          width: 1200,
+          height: 630,
+          alt: `Casamento de ${coupleNames}`,
+        }
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `Casamento de ${coupleNames}`,
+      description,
+      images: [shareImage],
+    }
+  };
+}
+
+export default async function InvitePage({ params }: Props) {
+  const { eventSlug, guestSlug } = await params;
+  const resolved = await resolveInvite(eventSlug, guestSlug);
+
+  if (!resolved) {
+    return notFound();
+  }
+
+  const { invitation, guestId, isOwner } = resolved;
+
+  if (guestId) {
+    // Await the update inside a try-catch block to prevent unhandled promise rejections crashing serverless workers
+    try {
+      await prisma.guest.update({
+        where: { id: guestId },
+        data: { openedCount: { increment: 1 } },
+      });
+    } catch (e) {
+      console.error("Error updating guest openedCount:", e);
+    }
+  }
+
+  return (
+    <Suspense fallback={
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", background: "#0A0A0A" }}>
+        <Loader2 size={36} className="spin" style={{ color: "#E0A96D" }} />
+      </div>
+    }>
+      <InviteClient initialInvitation={invitation} guestId={guestId} isOwner={isOwner} />
+    </Suspense>
+  );
+}

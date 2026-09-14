@@ -1,6 +1,5 @@
 "use client";
 import React, { useState } from "react";
-import { useParams } from "next/navigation";
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/layout";
 import { useToast } from "@/components/ui/Toast";
 import { RECOMMENDATIONS_BY_TYPE } from "@/lib/whatsapp-templates";
@@ -16,7 +15,6 @@ import { useSwipeNavigation } from "@/hooks/guests/useSwipeNavigation";
 import { useBroadcastSend } from "@/hooks/guests/useBroadcastSend";
 
 export default function BroadcastSection() {
-  const { id } = useParams<{ id: string }>();
   const { success, error } = useToast();
   const {
     inv,
@@ -69,10 +67,11 @@ export default function BroadcastSection() {
     dismissSwipeHint,
     confettiGuestId,
     sendingSMS,
+    sendingWhatsApp,
     handleBroadcastWhatsAppShare,
     handleBroadcastSMSSend,
   } = useBroadcastSend({
-    invitationId: id,
+    eventSlug: inv?.slug ?? "",
     broadcastFilter,
     waTemplate,
     nudgeTemplate,
@@ -97,7 +96,7 @@ export default function BroadcastSection() {
 
   const handleExportMassSendingCSV = () => {
     const exported = exportMassSendingCsv({
-      invitationId: id,
+      eventSlug: inv?.slug ?? "",
       guests: activeQueue,
       broadcastFilter,
       waTemplate,
@@ -138,9 +137,9 @@ export default function BroadcastSection() {
 
         {/* Template Drawer Overlay */}
         <TemplateEditorDrawer
+          eventSlug={inv?.slug ?? ""}
           show={showTemplateDrawer}
           onClose={() => setShowTemplateDrawer(false)}
-          invitationId={id}
           broadcastFilter={broadcastFilter}
           currentGuest={currentGuest}
           wizardCategory={wizardCategory}
@@ -161,11 +160,11 @@ export default function BroadcastSection() {
           <QueueEmptyState searchTerm={broadcastSearchTerm} broadcastFilter={broadcastFilter} />
         ) : (
           <ActiveQueueCard
+            eventSlug={inv?.slug ?? ""}
             currentGuest={currentGuest}
             activeQueue={activeQueue}
             queueIndex={queueIndex}
             setQueueIndex={setQueueIndex}
-            invitationId={id}
             broadcastFilter={broadcastFilter}
             waTemplate={waTemplate}
             nudgeTemplate={nudgeTemplate}
@@ -178,6 +177,7 @@ export default function BroadcastSection() {
             dismissSwipeHint={dismissSwipeHint}
             confettiGuestId={confettiGuestId}
             sendingSMS={sendingSMS}
+            sendingWhatsApp={sendingWhatsApp}
             handleBroadcastWhatsAppShare={handleBroadcastWhatsAppShare}
             handleBroadcastSMSSend={handleBroadcastSMSSend}
             unmarkAsShared={unmarkAsShared}

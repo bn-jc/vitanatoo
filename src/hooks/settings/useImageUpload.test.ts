@@ -35,7 +35,7 @@ function setup(overrides: { inv?: Partial<Invitation> | null } = {}) {
   const onSuccess = vi.fn();
   const onError = vi.fn();
   const setConfirmModal = vi.fn();
-  const inv = overrides.inv === null ? null : ({ tier: "tier3", galleryImages: [], ...overrides.inv } as Invitation);
+  const inv = overrides.inv === null ? null : ({ galleryImages: [], ...overrides.inv } as Invitation);
 
   const { result } = renderHook(() => useImageUpload({ inv, updateInv, onSuccess, onError, setConfirmModal }));
   return { result, updateInv, onSuccess, onError, setConfirmModal };
@@ -59,14 +59,6 @@ describe("handleFileSelect", () => {
   it("does nothing when no file is chosen", () => {
     const { result } = setup();
     act(() => result.current.handleFileSelect(makeChangeEvent(null), "heroImage"));
-    expect(result.current.cropImageSrc).toBeNull();
-  });
-
-  it("blocks a gallery upload once the tier's limit is reached", () => {
-    const { result, onError } = setup({ inv: { tier: "tier1", galleryImages: [{ url: "a" }, { url: "b" }, { url: "c" }, { url: "d" }] } });
-    const file = new File([new Uint8Array(10)], "photo.jpg", { type: "image/jpeg" });
-    act(() => result.current.handleFileSelect(makeChangeEvent(file), "gallery"));
-    expect(onError).toHaveBeenCalledWith(expect.stringContaining("máximo 4 fotos"));
     expect(result.current.cropImageSrc).toBeNull();
   });
 

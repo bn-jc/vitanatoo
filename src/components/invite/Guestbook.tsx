@@ -10,7 +10,6 @@ interface GuestbookProps {
   fonts: InviteFonts;
   predefinedAuthor?: string;
   title?: string;
-  isPaid?: boolean;
   guestId?: string;
 }
 
@@ -86,7 +85,7 @@ function CircularProgress({ value, max, size = 36, primary }: { value: number; m
 const WEDDING_EMOJIS = ["💍", "💖", "🥂", "🌸", "✨", "💐", "🎊", "🕊️", "🥰", "💑"];
 const MAX_CONTENT = 500;
 
-export default function Guestbook({ invitationId, colors, fonts, predefinedAuthor, title = "Felicitações", isPaid = true, guestId }: GuestbookProps) {
+export default function Guestbook({ invitationId, colors, fonts, predefinedAuthor, title = "Felicitações", guestId }: GuestbookProps) {
   const c = colors;
   const [msgs, setMsgs] = useState<Message[]>([]);
   const [author, setAuthor] = useState("");
@@ -123,7 +122,6 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
   useEffect(() => { autoGrow(); }, [content, autoGrow]);
 
   const handleEmojiInsert = (emoji: string) => {
-    if (!isPaid) return;
     const next = (content + emoji).slice(0, MAX_CONTENT);
     setContent(next);
     setTimeout(() => {
@@ -134,7 +132,6 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isPaid) return;
     if (!author || !content.trim()) return;
     setSending(true);
     setStatus(null);
@@ -274,13 +271,13 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
                 onChange={e => setAuthor(e.target.value)}
                 onFocus={() => setAuthorFocused(true)}
                 onBlur={() => setAuthorFocused(false)}
-                readOnly={!!predefinedAuthor || !isPaid}
+                readOnly={!!predefinedAuthor}
                 style={{
                   ...inputStyle,
                   borderColor: authorFocused ? `${c.primary}80` : `${c.primary}20`,
                   boxShadow: authorFocused ? `0 0 0 3px ${c.primary}15` : "none",
-                  opacity: (predefinedAuthor || !isPaid) ? 0.75 : 1,
-                  cursor: (predefinedAuthor || !isPaid) ? "not-allowed" : "text",
+                  opacity: predefinedAuthor ? 0.75 : 1,
+                  cursor: predefinedAuthor ? "not-allowed" : "text",
                 }}
               />
             </div>
@@ -294,20 +291,19 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
               key={emoji}
               type="button"
               onClick={() => handleEmojiInsert(emoji)}
-              disabled={!isPaid}
               style={{
                 background: `${c.primary}08`,
                 border: `1px solid ${c.primary}15`,
                 borderRadius: "0.6rem",
                 width: "2.1rem", height: "2.1rem",
                 fontSize: "1.1rem",
-                cursor: isPaid ? "pointer" : "not-allowed",
+                cursor: "pointer",
                 display: "flex", alignItems: "center", justifyContent: "center",
                 transition: "all 0.15s ease",
                 flexShrink: 0,
-                opacity: isPaid ? 1 : 0.5,
+                opacity: 1,
               }}
-              onMouseEnter={e => { if (isPaid) (e.currentTarget as HTMLButtonElement).style.transform = "scale(1.25)"; }}
+              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.transform = "scale(1.25)"; }}
               onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.transform = "scale(1)"; }}
               title={`Inserir ${emoji}`}
             >
@@ -334,7 +330,6 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
               onChange={e => { setContent(e.target.value.slice(0, MAX_CONTENT)); autoGrow(); }}
               onFocus={() => setContentFocused(true)}
               onBlur={() => setContentFocused(false)}
-              readOnly={!isPaid}
               rows={3}
               style={{
                 width: "100%",
@@ -351,8 +346,6 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
                 resize: "none",
                 minHeight: 90,
                 boxShadow: contentFocused ? `0 0 0 3px ${c.primary}15` : "none",
-                opacity: !isPaid ? 0.75 : 1,
-                cursor: !isPaid ? "not-allowed" : "text",
                 lineHeight: 1.6,
               }}
             />
@@ -380,7 +373,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
           <motion.button
             key={submitSuccess ? "success" : "idle"}
             type={submitSuccess ? "button" : "submit"}
-            disabled={sending || !isPaid || !content.trim() || !author.trim()}
+            disabled={sending || !content.trim() || !author.trim()}
             initial={{ scale: 0.97, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.97, opacity: 0 }}
@@ -392,14 +385,14 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
               borderRadius: "999px",
               background: submitSuccess
                 ? "linear-gradient(135deg, #22C55E, #16A34A)"
-                : isPaid && content.trim() && author.trim()
+                : content.trim() && author.trim()
                   ? `linear-gradient(135deg, ${c.primary}, ${c.secondary})`
                   : `${c.primary}40`,
               color: "white",
               border: "none",
               fontWeight: 800,
               fontSize: "1rem",
-              cursor: (sending || !isPaid || !content.trim() || !author.trim()) ? "not-allowed" : "pointer",
+              cursor: (sending || !content.trim() || !author.trim()) ? "not-allowed" : "pointer",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -407,7 +400,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
               transition: "background 0.25s, box-shadow 0.25s",
               boxShadow: submitSuccess
                 ? "0 8px 24px rgba(34,197,94,0.4)"
-                : isPaid && content.trim() && author.trim()
+                : content.trim() && author.trim()
                   ? `0 8px 24px ${c.primary}35`
                   : "none",
               fontFamily: `'${fonts.body}', sans-serif`,

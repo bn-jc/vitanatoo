@@ -6,7 +6,7 @@ vi.mock("@/lib/invitations", async (importOriginal) => {
   return { ...actual, saveGuest: vi.fn(), deleteGuest: vi.fn() };
 });
 
-import { saveGuest, deleteGuest, type Guest, type Invitation } from "@/lib/invitations";
+import { saveGuest, deleteGuest, type Guest } from "@/lib/invitations";
 import { useGuestCrud, type ConfirmModalState } from "./useGuestCrud";
 
 const saveGuestMock = vi.mocked(saveGuest);
@@ -16,32 +16,27 @@ function makeGuest(overrides: Partial<Guest> = {}): Guest {
   return { id: "g1", name: "Ana", phone: "841234567", status: "PENDING", count: 1, invitationId: "inv1", ...overrides } as Guest;
 }
 
-function setup(overrides: { inv?: Partial<Invitation> | null; guests?: Guest[]; selectedIds?: string[] } = {}) {
+function setup(overrides: { guests?: Guest[]; selectedIds?: string[] } = {}) {
   const setGuests = vi.fn();
   const setSelectedIds = vi.fn();
   const setConfirmModal = vi.fn();
-  const onNavigateToUpgrade = vi.fn();
   const onSuccess = vi.fn();
   const onError = vi.fn();
-
-  const inv = overrides.inv === null ? null : ({ isPaid: true, tier: "tier1", ...overrides.inv } as Invitation);
 
   const { result } = renderHook(() =>
     useGuestCrud({
       invitationId: "inv1",
-      inv,
       guests: overrides.guests ?? [],
       setGuests,
       selectedIds: overrides.selectedIds ?? [],
       setSelectedIds,
       setConfirmModal,
-      onNavigateToUpgrade,
       onSuccess,
       onError,
     })
   );
 
-  return { result, setGuests, setSelectedIds, setConfirmModal, onNavigateToUpgrade, onSuccess, onError };
+  return { result, setGuests, setSelectedIds, setConfirmModal, onSuccess, onError };
 }
 
 beforeEach(() => {
@@ -50,11 +45,11 @@ beforeEach(() => {
 });
 
 describe("useGuestCrud.handleAddGuest", () => {
-  it("saves the guest and reports success when under the tier limit", async () => {
+  it("saves the guest and reports success", async () => {
     const saved = makeGuest();
     saveGuestMock.mockResolvedValue(saved);
     const onAdded = vi.fn();
-    const { result, setGuests, onSuccess } = setup({ inv: { tier: "tier3" } });
+    const { result, setGuests, onSuccess } = setup();
 
     await act(() => result.current.handleAddGuest({ name: "Ana", phone: "841234567", count: 1, tableId: "", message: "" }, onAdded));
 
@@ -65,18 +60,9 @@ describe("useGuestCrud.handleAddGuest", () => {
     expect(onSuccess).toHaveBeenCalledWith("Convidado adicionado!");
   });
 
-  it("shows an upgrade prompt instead of saving when the tier limit would be exceeded", async () => {
-    const { result, setConfirmModal } = setup({ inv: { tier: "tier1" }, guests: [makeGuest({ count: 99 })] });
-
-    await act(() => result.current.handleAddGuest({ name: "Ana", phone: "", count: 5, tableId: "", message: "" }, vi.fn()));
-
-    expect(saveGuestMock).not.toHaveBeenCalled();
-    expect(setConfirmModal).toHaveBeenCalledWith(expect.objectContaining({ show: true, confirmText: "Fazer Upgrade" }));
-  });
-
   it("reports the error message when saveGuest throws", async () => {
     saveGuestMock.mockRejectedValue(new Error("network down"));
-    const { result, onError } = setup({ inv: { tier: "tier3" } });
+    const { result, onError } = setup();
 
     await act(() => result.current.handleAddGuest({ name: "Ana", phone: "", count: 1, tableId: "", message: "" }, vi.fn()));
 
@@ -85,13 +71,6 @@ describe("useGuestCrud.handleAddGuest", () => {
 });
 
 describe("useGuestCrud.handleToggleStatus", () => {
-  it("blocks the action with a confirm modal when the invitation isn't paid", async () => {
-    const { result, setConfirmModal } = setup({ inv: { isPaid: false }, guests: [makeGuest()] });
-    await act(() => result.current.handleToggleStatus("g1"));
-    expect(saveGuestMock).not.toHaveBeenCalled();
-    expect(setConfirmModal).toHaveBeenCalledWith(expect.objectContaining({ title: "Ativação Necessária 💳" }));
-  });
-
   it("does nothing if the guest isn't found", async () => {
     const { result } = setup({ guests: [] });
     await act(() => result.current.handleToggleStatus("missing"));
@@ -170,13 +149,6 @@ describe("useGuestCrud.handleBulkDelete", () => {
 });
 
 describe("useGuestCrud.handleBulkStatus", () => {
-  it("blocks the action when the invitation isn't paid", async () => {
-    const { result, setConfirmModal } = setup({ inv: { isPaid: false }, selectedIds: ["1"] });
-    await act(() => result.current.handleBulkStatus("CONFIRMED"));
-    expect(saveGuestMock).not.toHaveBeenCalled();
-    expect(setConfirmModal).toHaveBeenCalled();
-  });
-
   it("does nothing when no guests are selected", async () => {
     const { result } = setup({ selectedIds: [] });
     await act(() => result.current.handleBulkStatus("CONFIRMED"));

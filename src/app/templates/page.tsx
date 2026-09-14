@@ -1,7 +1,7 @@
 "use client";
 import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Heart, Search, ArrowRight, Check, Sparkles, X, Maximize2, ExternalLink, Calendar, MapPin } from "lucide-react";
+import { Heart, Search, ArrowLeft, ArrowRight, Check, Sparkles, X, Maximize2, Calendar, MapPin } from "lucide-react";
 import { TEMPLATES, CATEGORIES, type Category, type Template } from "@/lib/templates";
 import { getInvitation, saveInvitation } from "@/lib/invitations";
 import Link from "next/link";
@@ -59,9 +59,8 @@ function TemplatesContent() {
       {/* Header */}
       <header className="nav">
         <div className="nav-inner">
-          <Link href="/dashboard" className="brand">
-            <div className="brand-icon"><Heart fill="white" color="white" size={18} /></div>
-            <span className="brand-name">Vitana.rsvp</span>
+          <Link href={invId ? `/dashboard/${invId}` : "/dashboard"} className="btn btn-ghost" style={{ textDecoration: "none" }}>
+            <ArrowLeft size={16} /> Voltar
           </Link>
           {selected && (
             <button className="btn btn-primary" style={{ color: "white" }} onClick={choose}>
@@ -282,8 +281,14 @@ function TemplatesContent() {
 
 function TemplateCard({ template: t, selected, onSelect, onPreview }: { template: Template; selected: boolean; onSelect: () => void; onPreview: () => void }) {
   return (
-    <div style={{ position: "relative", borderRadius: "1.5rem", overflow: "hidden", border: `2px solid ${selected ? t.colors.primary : "hsl(var(--border))"}`, transition: "all 0.25s", transform: selected ? "scale(1.02)" : "scale(1)", boxShadow: selected ? `0 20px 50px ${t.colors.primary}40` : "none" }}>
-      <div onClick={onSelect} style={{ cursor: "pointer" }}>
+    <div
+      onClick={onSelect}
+      className={`template-card${selected ? " selected" : ""}`}
+      style={{
+        borderColor: selected ? t.colors.primary : "hsl(var(--border))",
+        boxShadow: selected ? `0 20px 50px ${t.colors.primary}40` : undefined,
+      }}
+    >
       {/* Tag */}
       {t.tag && (
         <div style={{ position: "absolute", top: "0.75rem", left: "0.75rem", zIndex: 10, background: t.colors.primary, color: "white", fontSize: "0.65rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", padding: "0.25rem 0.75rem", borderRadius: "999px" }}>
@@ -353,13 +358,18 @@ function TemplateCard({ template: t, selected, onSelect, onPreview }: { template
           <Maximize2 size={11} /> Ver
         </button>
 
-        {/* Hover overlay for preview */}
-        <div className="template-card-overlay" style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", opacity: 0, transition: "opacity 0.2s" }} onClick={(e) => { e.stopPropagation(); onPreview(); }}>
-           <div style={{ background: "white", color: "black", padding: "0.75rem 1.25rem", borderRadius: "999px", fontSize: "0.85rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.5rem", transform: "translateY(10px)", transition: "transform 0.2s" }} className="overlay-btn">
+        {/* Hover overlay for preview — purely visual (pointer-events: none) so
+            clicks pass through to the card's own onSelect; only the pill
+            itself is clickable, and only it opens the preview. */}
+        <div className="template-card-overlay" style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", opacity: 0, transition: "opacity 0.2s", pointerEvents: "none" }}>
+           <div
+             style={{ background: "white", color: "black", padding: "0.75rem 1.25rem", borderRadius: "999px", fontSize: "0.85rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.5rem", transform: "translateY(10px)", transition: "transform 0.2s", pointerEvents: "auto", cursor: "pointer" }}
+             className="overlay-btn"
+             onClick={(e) => { e.stopPropagation(); onPreview(); }}
+           >
              <Maximize2 size={16} /> Live Preview
            </div>
         </div>
-      </div>
       </div>
       {/* Card footer */}
       <div style={{ background: "hsl(var(--card))", padding: "0.875rem 1rem", display: "flex", alignItems: "center", justifyContent: "space-between" }}>

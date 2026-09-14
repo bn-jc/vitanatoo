@@ -69,22 +69,14 @@ describe("POST /api/guests", () => {
     expect(res.status).toBe(401);
   });
 
-  it("returns 403 when the guest limit would be exceeded", async () => {
-    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id, tier: "tier1" }));
-    prismaMock.platformConfig.findUnique.mockResolvedValue({ key: "tier1_max_guests", value: "1" } as never);
-    prismaMock.guest.findMany.mockResolvedValue([{ count: 1 }] as never);
-    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body })));
-    expect(res.status).toBe(403);
-  });
-
   it("returns 400 for an invalid phone", async () => {
-    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id, tier: "tier3" }));
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
     const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body: { ...body, phone: "123" } })));
     expect(res.status).toBe(400);
   });
 
   it("normalizes the phone and creates the guest", async () => {
-    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id, tier: "tier3" }));
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
     prismaMock.guest.create.mockResolvedValue(makeGuest({ phone: "841234567" }));
     const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body })));
     expect(res.status).toBe(200);
@@ -93,7 +85,7 @@ describe("POST /api/guests", () => {
   });
 
   it("sets phone to null when omitted rather than leaving it undefined", async () => {
-    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id, tier: "tier3" }));
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
     prismaMock.guest.create.mockResolvedValue(makeGuest({ phone: null }));
     const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body: { invitationId: "inv1", name: "Ana" } })));
     expect(res.status).toBe(200);
@@ -102,7 +94,7 @@ describe("POST /api/guests", () => {
   });
 
   it("sanitizes the guest name to strip HTML/script content", async () => {
-    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id, tier: "tier3" }));
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
     prismaMock.guest.create.mockResolvedValue(makeGuest());
     await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", {
       method: "POST", body: { invitationId: "inv1", name: "<script>x</script>Ana" },
@@ -115,5 +107,27 @@ describe("POST /api/guests", () => {
     prismaMock.invitation.findUnique.mockRejectedValue(new Error("db down"));
     const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body })));
     expect(res.status).toBe(500);
+  });
+
+  it("generates a slug from the guest's name", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    prismaMock.guest.findUnique.mockResolvedValue(null);
+    prismaMock.guest.create.mockResolvedValue(makeGuest({ name: "Ana" }));
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body })));
+    expect(res.status).toBe(200);
+    const createCall = prismaMock.guest.create.mock.calls[0][0];
+    expect(createCall.data.slug).toBe("ana");
+  });
+
+  it("appends a numeric suffix when the slug is already taken", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    prismaMock.guest.findUnique
+      .mockResolvedValueOnce(makeGuest({ slug: "ana" }))
+      .mockResolvedValueOnce(null);
+    prismaMock.guest.create.mockResolvedValue(makeGuest({ name: "Ana", slug: "ana-2" }));
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body })));
+    expect(res.status).toBe(200);
+    const createCall = prismaMock.guest.create.mock.calls[0][0];
+    expect(createCall.data.slug).toBe("ana-2");
   });
 });

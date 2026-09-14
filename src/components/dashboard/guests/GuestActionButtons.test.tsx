@@ -4,9 +4,8 @@ import userEvent from "@testing-library/user-event";
 import GuestActionButtons from "./GuestActionButtons";
 
 const baseProps = {
-  invitationId: "inv1",
-  guestId: "g1",
-  isAllowedToAccess: true,
+  eventSlug: "sabado",
+  guestSlug: "ana-silva",
   isCopied: false,
   onCopyLink: vi.fn(),
   onWhatsAppShare: vi.fn(),
@@ -40,16 +39,7 @@ describe("<GuestActionButtons />", () => {
     render(<GuestActionButtons {...baseProps} />);
     const link = screen.getByTitle("Ver Convite") as HTMLAnchorElement;
     expect(link.tagName).toBe("A");
-    expect(link.getAttribute("href")).toBe("/invite/inv1?g=g1");
-  });
-
-  it("disables all three buttons (all re-titled 'Ativação necessária') and drops the real link when access isn't allowed", () => {
-    render(<GuestActionButtons {...baseProps} isAllowedToAccess={false} />);
-    const disabledButtons = screen.getAllByTitle("Ativação necessária");
-    expect(disabledButtons).toHaveLength(3);
-    disabledButtons.forEach((btn) => expect(btn).toBeDisabled());
-    expect(screen.queryByTitle("Copiar Link")).not.toBeInTheDocument();
-    expect(screen.queryByTitle("Ver Convite")).not.toBeInTheDocument();
+    expect(link.getAttribute("href")).toBe("/sabado/ana-silva");
   });
 
   it("uses compact WhatsApp title in compact mode", () => {

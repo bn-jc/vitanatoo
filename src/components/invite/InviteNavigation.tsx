@@ -13,7 +13,6 @@ interface NavItem {
 import { type InviteColors } from "@/lib/invitations";
 
 interface InviteNavigationProps {
-  shouldBlock: boolean;
   isOpened: boolean;
   c: InviteColors;
   theme: "light" | "dark";
@@ -31,7 +30,6 @@ const ALL_NAV_ITEMS: NavItem[] = [
 ];
 
 export default function InviteNavigation({
-  shouldBlock,
   isOpened,
   c,
   theme,
@@ -76,7 +74,7 @@ export default function InviteNavigation({
     return () => observerRef.current?.disconnect();
   }, [isOpened]);
 
-  if (shouldBlock || !isOpened) return null;
+  if (!isOpened) return null;
 
   const scrollTo = (sectionId: string) => {
     if (sectionId === "hero") {

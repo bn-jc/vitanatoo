@@ -3,11 +3,29 @@ import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 
+const { sendMailMock, createTransportMock } = vi.hoisted(() => {
+  const sendMailMock = vi.fn();
+  const createTransportMock = vi.fn(() => ({ sendMail: sendMailMock }));
+  return { sendMailMock, createTransportMock };
+});
+vi.mock("nodemailer", () => ({
+  default: { createTransport: createTransportMock },
+}));
+
 import { sendEmail, notifyAdmins } from "./email";
+
+function stubSmtpEnv() {
+  vi.stubEnv("SMTP_HOST", "smtp.example.com");
+  vi.stubEnv("SMTP_PORT", "587");
+  vi.stubEnv("SMTP_USER", "owner@example.com");
+  vi.stubEnv("SMTP_PASSWORD", "app-password");
+}
 
 beforeEach(() => {
   resetPrismaMock();
   vi.unstubAllEnvs();
+  sendMailMock.mockReset();
+  createTransportMock.mockClear();
 });
 
 afterEach(() => {
@@ -16,52 +34,61 @@ afterEach(() => {
 });
 
 describe("sendEmail", () => {
-  it("returns false (not true — asymmetric with sms.ts's bypass) and warns when PLUNK_API_KEY is absent", async () => {
-    vi.stubEnv("PLUNK_API_KEY", "");
+  it("returns true (same bypass convention as sms.ts) and warns when SMTP isn't fully configured", async () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const fetchSpy = vi.fn();
-    vi.stubGlobal("fetch", fetchSpy);
-
-    const result = await sendEmail({ to: "a@b.com", subject: "Hi", body: "Hello" });
-
-    expect(result).toBe(false);
-    expect(warnSpy).toHaveBeenCalled();
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
-
-  it("posts to Plunk with a Bearer token and returns true on success", async () => {
-    vi.stubEnv("PLUNK_API_KEY", "test-key");
-    const fetchSpy = vi.fn().mockResolvedValue({ ok: true });
-    vi.stubGlobal("fetch", fetchSpy);
 
     const result = await sendEmail({ to: "a@b.com", subject: "Hi", body: "Hello" });
 
     expect(result).toBe(true);
-    expect(fetchSpy).toHaveBeenCalledWith(
-      "https://api.useplunk.com/v1/send",
-      expect.objectContaining({
-        method: "POST",
-        headers: expect.objectContaining({ Authorization: "Bearer test-key" }),
-        body: JSON.stringify({ to: "a@b.com", subject: "Hi", body: "Hello", subscribed: true }),
-      })
-    );
+    expect(warnSpy).toHaveBeenCalled();
+    expect(createTransportMock).not.toHaveBeenCalled();
   });
 
-  it("returns false and logs when Plunk responds with a non-ok status", async () => {
-    vi.stubEnv("PLUNK_API_KEY", "test-key");
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 500, text: async () => "boom" }));
+  it("sends over SMTP with the configured account and returns true on success", async () => {
+    stubSmtpEnv();
+    sendMailMock.mockResolvedValue({ messageId: "id1" });
 
     const result = await sendEmail({ to: "a@b.com", subject: "Hi", body: "Hello" });
 
-    expect(result).toBe(false);
-    expect(errorSpy).toHaveBeenCalled();
+    expect(result).toBe(true);
+    expect(createTransportMock).toHaveBeenCalledWith({
+      host: "smtp.example.com",
+      port: 587,
+      secure: false,
+      auth: { user: "owner@example.com", pass: "app-password" },
+    });
+    expect(sendMailMock).toHaveBeenCalledWith({
+      from: "owner@example.com",
+      to: "a@b.com",
+      subject: "Hi",
+      html: "Hello",
+    });
   });
 
-  it("returns false and logs when fetch throws", async () => {
-    vi.stubEnv("PLUNK_API_KEY", "test-key");
+  it("uses SMTP_FROM as the from address when set", async () => {
+    stubSmtpEnv();
+    vi.stubEnv("SMTP_FROM", "Vitana <no-reply@example.com>");
+    sendMailMock.mockResolvedValue({ messageId: "id1" });
+
+    await sendEmail({ to: "a@b.com", subject: "Hi", body: "Hello" });
+
+    expect(sendMailMock).toHaveBeenCalledWith(expect.objectContaining({ from: "Vitana <no-reply@example.com>" }));
+  });
+
+  it("treats port 465 as secure", async () => {
+    stubSmtpEnv();
+    vi.stubEnv("SMTP_PORT", "465");
+    sendMailMock.mockResolvedValue({ messageId: "id1" });
+
+    await sendEmail({ to: "a@b.com", subject: "Hi", body: "Hello" });
+
+    expect(createTransportMock).toHaveBeenCalledWith(expect.objectContaining({ secure: true }));
+  });
+
+  it("returns false and logs when sendMail throws", async () => {
+    stubSmtpEnv();
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network down")));
+    sendMailMock.mockRejectedValue(new Error("network down"));
 
     const result = await sendEmail({ to: "a@b.com", subject: "Hi", body: "Hello" });
 
@@ -72,9 +99,9 @@ describe("sendEmail", () => {
 
 describe("notifyAdmins", () => {
   beforeEach(() => {
-    // Force sendEmail's bypass path (no fetch call) so we can assert purely
-    // on how many recipients notifyAdmins resolved, via the warn spy.
-    vi.stubEnv("PLUNK_API_KEY", "");
+    // Leave SMTP unconfigured so sendEmail takes its bypass path (no real
+    // send) and we can assert purely on how many recipients notifyAdmins
+    // resolved, via the warn spy.
   });
 
   it("sends to the admin_notify_emails from platformConfig for the default ADMIN_ONLY target", async () => {

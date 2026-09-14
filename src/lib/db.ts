@@ -34,50 +34,126 @@ export const prisma = prismaInstance;
 
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
 
-async function ensureAdminCreated() {
-  if (process.env.IS_BUILD === "true" || process.env.NEXT_PHASE === "phase-production-build" || dbUrl.includes("dummy")) {
-    // Skip database seeding during Next.js build time
-    return;
-  }
-
-  const adminPhone = process.env.ADMIN_PHONE;
-  if (!adminPhone) {
-    // No admin phone configured — skip seeding (safe for CI / environments that don't need it)
-    return;
-  }
+/**
+ * One-time bootstrap for the single owner account. There is no signup
+ * flow — the owner sets `OWNER_PHONE` / `OWNER_PASSWORD` (and optionally
+ * `OWNER_NAME` / `OWNER_EMAIL`) in `.env` before first run, and this
+ * creates that account on boot if no user exists yet. It never runs again
+ * once a user exists, so it won't clobber a password the owner later
+ * changes through the app itself — remove the env vars after first login
+ * if you'd rather they not sit in `.env`.
+ */
+async function ensureOwnerCreated() {
+  const phone = process.env.OWNER_PHONE;
+  const password = process.env.OWNER_PASSWORD;
+  if (!phone || !password) return;
 
   try {
-    const existing = await prismaInstance.user.findUnique({
-      where: { phone: adminPhone }
-    });
+    const existingCount = await prisma.user.count();
+    if (existingCount > 0) return;
 
-    if (!existing) {
-      try {
-        await prismaInstance.user.create({
-          data: {
-            phone: adminPhone,
-            name: "Administrador Vitana",
-            role: "ADMIN"
-          }
-        });
-      } catch (createErr: any) {
-        if (createErr.code !== "P2002") {
-          throw createErr;
-        }
-      }
-    } else if (existing.role !== "ADMIN") {
-      // Ensure existing user has the correct role
-      await prismaInstance.user.update({
-        where: { phone: adminPhone },
-        data: { role: "ADMIN" }
-      });
-    }
-  } catch (err) {
-    console.error("Failed to seed default admin user:", err);
+    const bcrypt = await import("bcryptjs");
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    await prisma.user.create({
+      data: {
+        phone,
+        password: hashedPassword,
+        name: process.env.OWNER_NAME || null,
+        email: process.env.OWNER_EMAIL || null,
+      },
+    });
+  } catch (error) {
+    console.error("Failed to bootstrap the owner account from OWNER_PHONE/OWNER_PASSWORD:", error);
   }
 }
 
-// Execute background database seeding
-ensureAdminCreated();
+/**
+ * Backfills `slug` for any invitation created before invitation slugs
+ * existed (or left null by any other path). Runs on every boot but is a
+ * no-op once every invitation has one — an invitation's slug is the first
+ * path segment of every guest link (`/{eventSlug}/{guestSlug}`), so an
+ * invitation without one would be unreachable.
+ */
+async function ensureInvitationSlugsBackfilled() {
+  try {
+    const invitationsMissingSlug = await prisma.invitation.findMany({
+      where: { slug: null },
+      select: { id: true, title: true, brideName: true, groomName: true },
+    });
+    if (invitationsMissingSlug.length === 0) return;
 
+    const { slugifyName, RESERVED_SLUGS } = await import("./slug");
+    const invitationsWithSlug = await prisma.invitation.findMany({
+      where: { slug: { not: null } },
+      select: { slug: true },
+    });
+    const taken = new Set(invitationsWithSlug.map((i: { slug: string | null }) => i.slug as string));
+
+    for (const inv of invitationsMissingSlug) {
+      const name = inv.title || `${inv.brideName}-${inv.groomName}`;
+      const base = slugifyName(name, "convite");
+      let candidate = base;
+      let suffix = 1;
+      while (RESERVED_SLUGS.has(candidate) || taken.has(candidate)) {
+        suffix += 1;
+        candidate = `${base}-${suffix}`;
+      }
+      taken.add(candidate);
+      await prisma.invitation.update({ where: { id: inv.id }, data: { slug: candidate } });
+    }
+  } catch (error) {
+    console.error("Failed to backfill missing invitation slugs:", error);
+  }
+}
+
+/**
+ * Backfills `slug` for any guest created before guest slugs existed (or
+ * left null by any other path). Runs on every boot but is a no-op once
+ * every guest has one — guest-facing invite URLs are
+ * `/{eventSlug}/{guestSlug}`, so a guest without one would be unreachable.
+ * Uniqueness is scoped per invitation (`@@unique([invitationId, slug])`),
+ * so the taken-slug tracking below is too.
+ */
+async function ensureGuestSlugsBackfilled() {
+  try {
+    const guestsMissingSlug = await prisma.guest.findMany({
+      where: { slug: null },
+      select: { id: true, name: true, invitationId: true },
+    });
+    if (guestsMissingSlug.length === 0) return;
+
+    const { slugifyName, GUEST_RESERVED_SLUGS } = await import("./slug");
+    const guestsWithSlug = await prisma.guest.findMany({
+      where: { slug: { not: null } },
+      select: { slug: true, invitationId: true },
+    });
+    const takenByInvitation = new Map<string, Set<string>>();
+    for (const g of guestsWithSlug) {
+      const set = takenByInvitation.get(g.invitationId) ?? new Set<string>();
+      set.add(g.slug as string);
+      takenByInvitation.set(g.invitationId, set);
+    }
+
+    for (const guest of guestsMissingSlug) {
+      const taken = takenByInvitation.get(guest.invitationId) ?? new Set<string>();
+      const base = slugifyName(guest.name);
+      let candidate = base;
+      let suffix = 1;
+      while (GUEST_RESERVED_SLUGS.has(candidate) || taken.has(candidate)) {
+        suffix += 1;
+        candidate = `${base}-${suffix}`;
+      }
+      taken.add(candidate);
+      takenByInvitation.set(guest.invitationId, taken);
+      await prisma.guest.update({ where: { id: guest.id }, data: { slug: candidate } });
+    }
+  } catch (error) {
+    console.error("Failed to backfill missing guest slugs:", error);
+  }
+}
+
+ensureOwnerCreated();
+ensureInvitationSlugsBackfilled();
+ensureGuestSlugsBackfilled();
 

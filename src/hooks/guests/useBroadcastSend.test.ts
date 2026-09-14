@@ -5,21 +5,19 @@ vi.mock("@/lib/invitations", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/invitations")>();
   return {
     ...actual,
-    openWhatsAppShare: vi.fn(),
     openSMSShare: vi.fn(),
     logSentMessage: vi.fn(),
   };
 });
 
-import { openWhatsAppShare, openSMSShare, logSentMessage, type Guest } from "@/lib/invitations";
+import { openSMSShare, logSentMessage, type Guest } from "@/lib/invitations";
 import { useBroadcastSend } from "./useBroadcastSend";
 
-const openWhatsAppShareMock = vi.mocked(openWhatsAppShare);
 const openSMSShareMock = vi.mocked(openSMSShare);
 const logSentMessageMock = vi.mocked(logSentMessage);
 
 function makeGuest(overrides: Partial<Guest> = {}): Guest {
-  return { id: "g1", name: "Ana", phone: "841234567", status: "PENDING", count: 1, invitationId: "inv1", ...overrides } as Guest;
+  return { id: "g1", name: "Ana", slug: "ana", phone: "841234567", status: "PENDING", count: 1, invitationId: "inv1", ...overrides } as Guest;
 }
 
 function setup(overrides: Partial<Parameters<typeof useBroadcastSend>[0]> = {}) {
@@ -31,7 +29,7 @@ function setup(overrides: Partial<Parameters<typeof useBroadcastSend>[0]> = {}) 
 
   const { result } = renderHook(() =>
     useBroadcastSend({
-      invitationId: "inv1",
+      eventSlug: "sabado",
       broadcastFilter: "NOT_SENT",
       waTemplate: "WA {{nome}}: {{link}}",
       nudgeTemplate: "NUDGE {{nome}}",
@@ -51,7 +49,6 @@ function setup(overrides: Partial<Parameters<typeof useBroadcastSend>[0]> = {}) 
 
 beforeEach(() => {
   localStorage.clear();
-  openWhatsAppShareMock.mockReset();
   openSMSShareMock.mockReset();
   logSentMessageMock.mockReset().mockResolvedValue(true);
   vi.useFakeTimers();
@@ -66,7 +63,7 @@ describe("getBroadcastMessage", () => {
     const { result } = setup({ broadcastFilter: "NOT_SENT" });
     const msg = result.current.getBroadcastMessage(makeGuest());
     expect(msg).toContain("WA Ana:");
-    expect(msg).toContain("/invite/inv1?g=g1");
+    expect(msg).toContain("/sabado/ana");
   });
 
   it("uses nudgeTemplate for NUDGE", () => {
@@ -96,54 +93,79 @@ describe("getBroadcastMessage", () => {
 });
 
 describe("handleBroadcastWhatsAppShare", () => {
-  it("opens the WhatsApp share, marks shared, shows overlay/confetti, and starts auto-advance", () => {
+  it("sends via logSentMessage, marks shared, shows overlay/confetti, and starts auto-advance on success", async () => {
     const { result, markAsShared, startAutoAdvance } = setup();
     const guest = makeGuest();
 
-    act(() => result.current.handleBroadcastWhatsAppShare(guest));
+    await act(async () => {
+      await result.current.handleBroadcastWhatsAppShare(guest);
+    });
 
-    expect(openWhatsAppShareMock).toHaveBeenCalledWith({ phone: guest.phone, message: expect.any(String) });
+    expect(logSentMessageMock).toHaveBeenCalledWith("g1", "WHATSAPP", expect.any(String));
     expect(markAsShared).toHaveBeenCalledWith("g1");
     expect(result.current.confettiGuestId).toBe("g1");
     expect(result.current.sentOverlayGuestId).toBe("g1");
     expect(startAutoAdvance).toHaveBeenCalled();
   });
 
-  it("clears the overlay/confetti state after 1.8s", () => {
+  it("toggles sendingWhatsApp around the send", async () => {
     const { result } = setup();
-    act(() => result.current.handleBroadcastWhatsAppShare(makeGuest()));
+
+    let pending!: Promise<void>;
+    act(() => {
+      pending = result.current.handleBroadcastWhatsAppShare(makeGuest());
+    });
+    expect(result.current.sendingWhatsApp).toBe(true);
+
+    await act(async () => {
+      await pending;
+    });
+    expect(result.current.sendingWhatsApp).toBe(false);
+  });
+
+  it("clears the overlay/confetti state after 1.8s", async () => {
+    const { result } = setup();
+    await act(async () => {
+      await result.current.handleBroadcastWhatsAppShare(makeGuest());
+    });
     expect(result.current.confettiGuestId).toBe("g1");
     act(() => vi.advanceTimersByTime(1800));
     expect(result.current.confettiGuestId).toBeNull();
     expect(result.current.sentOverlayGuestId).toBeNull();
   });
 
-  it("dismisses the swipe hint (persisting to localStorage) the first time only", () => {
+  it("dismisses the swipe hint (persisting to localStorage) the first time only", async () => {
     const { result } = setup();
     expect(result.current.swipeHintShown).toBe(false);
-    act(() => result.current.handleBroadcastWhatsAppShare(makeGuest()));
+    await act(async () => {
+      await result.current.handleBroadcastWhatsAppShare(makeGuest());
+    });
     expect(result.current.swipeHintShown).toBe(true);
     expect(localStorage.getItem("vitanatoo_swipe_hint_shown")).toBe("1");
   });
 
-  it("logs the WhatsApp share and refreshes the logs on success", async () => {
+  it("refreshes the logs and reports success when sending succeeds", async () => {
     logSentMessageMock.mockResolvedValue(true);
-    const { result, loadLogs } = setup();
-    act(() => result.current.handleBroadcastWhatsAppShare(makeGuest()));
+    const { result, loadLogs, onSuccess } = setup();
     await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
+      await result.current.handleBroadcastWhatsAppShare(makeGuest({ name: "Ana" }));
     });
-    expect(logSentMessageMock).toHaveBeenCalledWith("g1", "WHATSAPP", expect.any(String));
     expect(loadLogs).toHaveBeenCalled();
+    expect(onSuccess).toHaveBeenCalledWith("✅ Mensagem enviada para Ana!");
   });
 
-  it("calls onSuccess after a short delay", () => {
-    const { result, onSuccess } = setup();
-    act(() => result.current.handleBroadcastWhatsAppShare(makeGuest({ name: "Ana" })));
+  it("reports an error, skips marking as shared, and skips refreshing logs when sending fails", async () => {
+    logSentMessageMock.mockResolvedValue(false);
+    const { result, loadLogs, markAsShared, onError, onSuccess } = setup();
+
+    await act(async () => {
+      await result.current.handleBroadcastWhatsAppShare(makeGuest({ name: "Ana" }));
+    });
+
+    expect(markAsShared).not.toHaveBeenCalled();
+    expect(loadLogs).not.toHaveBeenCalled();
     expect(onSuccess).not.toHaveBeenCalled();
-    act(() => vi.advanceTimersByTime(100));
-    expect(onSuccess).toHaveBeenCalledWith("✅ Mensagem aberta para Ana!");
+    expect(onError).toHaveBeenCalledWith("Erro ao enviar mensagem por WhatsApp para Ana.");
   });
 });
 

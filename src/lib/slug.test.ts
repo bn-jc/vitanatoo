@@ -1,12 +1,37 @@
 import { describe, it, expect } from "vitest";
-import { generateSlugPath } from "./slug";
+import { slugifyName, RESERVED_SLUGS } from "./slug";
 
-describe("generateSlugPath", () => {
-  it("builds an invite path with the guest id as a query param", () => {
-    expect(generateSlugPath("inv123", "guest456")).toBe("/invite/inv123?g=guest456");
+describe("slugifyName", () => {
+  it("lowercases and hyphenates a simple name", () => {
+    expect(slugifyName("Ana Silva")).toBe("ana-silva");
   });
 
-  it("does not encode/escape ids (pass-through interpolation)", () => {
-    expect(generateSlugPath("a b", "c&d")).toBe("/invite/a b?g=c&d");
+  it("strips diacritics", () => {
+    expect(slugifyName("João Não-Sei")).toBe("joao-nao-sei");
+  });
+
+  it("collapses runs of non-alphanumeric characters into a single hyphen", () => {
+    expect(slugifyName("Maria   José!!!")).toBe("maria-jose");
+  });
+
+  it("trims leading/trailing hyphens", () => {
+    expect(slugifyName("--Pedro--")).toBe("pedro");
+  });
+
+  it("falls back to a default when the name has no sluggable characters", () => {
+    expect(slugifyName("!!!")).toBe("convidado");
+  });
+
+  it("falls back to a default for an empty name", () => {
+    expect(slugifyName("")).toBe("convidado");
+  });
+});
+
+describe("RESERVED_SLUGS", () => {
+  it("includes top-level app routes and the special invite slugs", () => {
+    expect(RESERVED_SLUGS.has("dashboard")).toBe(true);
+    expect(RESERVED_SLUGS.has("api")).toBe(true);
+    expect(RESERVED_SLUGS.has("demo")).toBe(true);
+    expect(RESERVED_SLUGS.has("preview")).toBe(true);
   });
 });

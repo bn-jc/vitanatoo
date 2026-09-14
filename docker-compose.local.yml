@@ -1,0 +1,115 @@
+# Local-only Docker Compose file for end-to-end testing against a real
+# production-style build (Postgres, standalone Next.js server) without
+# needing Coolify or any external network/service.
+#
+# Usage:
+#   docker compose -f docker-compose.local.yml up --build
+#   open http://localhost:3000 and log in with the OWNER_PHONE/OWNER_PASSWORD below
+#
+# This is NOT used for production deployment (see docker-compose.yml for
+# that) — it's a throwaway local stack: Postgres data lives in a Docker
+# volume you can delete any time with `docker compose -f docker-compose.local.yml down -v`.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: vitana-local-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=vitana
+      - POSTGRES_PASSWORD=vitana
+      - POSTGRES_DB=vitana
+    volumes:
+      - vitana-local-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vitana"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
+    container_name: vitana-local-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin123
+    ports:
+      - "9000:9000" # S3 API
+      - "9001:9001" # Web console (login with the root user/password above)
+    volumes:
+      - vitana-local-miniodata:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # One-shot: creates the local bucket and makes it publicly readable (so
+  # uploaded photos load in the browser without signed URLs), then exits.
+  # Re-running `docker compose up` re-runs this against the same bucket
+  # harmlessly (bucket-already-exists is ignored; the public-read policy
+  # is just reapplied).
+  minio-init:
+    image: quay.io/minio/mc:RELEASE.2025-08-13T08-35-41Z
+    container_name: vitana-local-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      sh -c "
+      mc alias set local http://minio:9000 minioadmin minioadmin123 &&
+      (mc mb local/vitana-local || true) &&
+      mc anonymous set download local/vitana-local
+      "
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vitana-local-web
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATABASE_URL=postgresql://vitana:vitana@postgres:5432/vitana
+      - JWT_SECRET=local-e2e-test-secret-do-not-use-in-production
+      # No signup page — this bootstraps your one login on first boot
+      # against the empty local database (see AGENTS.md/README.md).
+      - OWNER_PHONE=841234567
+      - OWNER_PASSWORD=localtest123
+      - OWNER_NAME=Casal Teste
+      - OWNER_EMAIL=
+      # Storage points at the local MinIO service above (not optional —
+      # uploads fail outright without it, see AGENTS.md §3). WhatsApp/email
+      # are left blank on purpose: those fall back to local mock logging
+      # when unset, so login/dashboard/guests/RSVP/guestbook all still work
+      # without a real SMTP account or Evolution API instance. Fill those
+      # in too if you want to test password-reset/WhatsApp for real.
+      - S3_ACCESS_KEY_ID=minioadmin
+      - S3_SECRET_ACCESS_KEY=minioadmin123
+      - S3_ENDPOINT=http://minio:9000
+      - S3_BUCKET_NAME=vitana-local
+      - S3_REGION=auto
+      - S3_PUBLIC_URL=http://localhost:9000/vitana-local
+      - S3_FORCE_PATH_STYLE=true
+      - SMTP_HOST=
+      - SMTP_PORT=
+      - SMTP_USER=
+      - SMTP_PASSWORD=
+      - SMTP_FROM=
+      - EVOLUTION_API_URL=
+      - EVOLUTION_API_KEY=
+      - EVOLUTION_INSTANCE_NAME=
+
+volumes:
+  vitana-local-pgdata:
+  vitana-local-miniodata:

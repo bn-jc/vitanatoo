@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { validateName, validateDate } from "./validation";
+import { describe, it, expect } from "vitest";
+import { validateName, validateEmail } from "./validation";
 
 describe("validateName", () => {
   it("allows a valid name", () => {
@@ -25,35 +25,23 @@ describe("validateName", () => {
   });
 });
 
-describe("validateDate", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-06-15T12:00:00Z"));
+describe("validateEmail", () => {
+  it("allows a valid email", () => {
+    expect(validateEmail("ana@example.com")).toBeNull();
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
+  it("allows an empty, non-required email", () => {
+    expect(validateEmail("")).toBeNull();
   });
 
-  it("requires a date", () => {
-    expect(validateDate("")).toBe("A data é obrigatória.");
+  it("requires an email when isRequired is true", () => {
+    expect(validateEmail("", true)).toBe("Este campo é obrigatório.");
+    expect(validateEmail("   ", true)).toBe("Este campo é obrigatório.");
   });
 
-  it("rejects a date in the past", () => {
-    expect(validateDate("2026-01-01")).toBe("A data do evento não pode ser no passado.");
-  });
-
-  it("accepts today's date", () => {
-    // NOTE: validateDate compares a UTC-parsed date-only string against a
-    // LOCAL midnight `today`, so this boundary case is host-timezone
-    // dependent. Confirmed passing under Africa/Maputo (UTC+2, this app's
-    // target market) — a host with a negative UTC offset could see this
-    // flip, which is a latent bug in the source, not something to "fix"
-    // silently here.
-    expect(validateDate("2026-06-15")).toBeNull();
-  });
-
-  it("accepts a future date", () => {
-    expect(validateDate("2027-01-01")).toBeNull();
+  it("rejects a malformed email", () => {
+    expect(validateEmail("not-an-email")).toBe("Introduza um endereço de e-mail válido.");
+    expect(validateEmail("missing@domain")).toBe("Introduza um endereço de e-mail válido.");
+    expect(validateEmail("@nouser.com")).toBe("Introduza um endereço de e-mail válido.");
   });
 });

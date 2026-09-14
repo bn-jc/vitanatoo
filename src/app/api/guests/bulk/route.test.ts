@@ -17,6 +17,8 @@ beforeEach(() => {
     ((cb: (tx: typeof prismaMock) => unknown) => cb(prismaMock)) as unknown as typeof prismaMock.$transaction
   );
   prismaMock.table.findMany.mockResolvedValue([]);
+  // No pre-existing slug collisions unless a test says otherwise.
+  prismaMock.guest.findUnique.mockResolvedValue(null);
 });
 
 const guests = [{ name: "Ana", phone: "841234567", count: 2, tableName: "Mesa 1" }];
@@ -44,8 +46,7 @@ describe("POST /api/guests/bulk", () => {
   });
 
   it("returns 400 with the row number when a guest name is missing", async () => {
-    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id, tier: "tier3" }));
-    prismaMock.guest.findMany.mockResolvedValue([]);
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
     const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", {
       method: "POST", body: { invitationId: "inv1", guests: [{ name: "" }] },
     })));
@@ -55,8 +56,7 @@ describe("POST /api/guests/bulk", () => {
   });
 
   it("returns 400 for an out-of-range count", async () => {
-    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id, tier: "tier3" }));
-    prismaMock.guest.findMany.mockResolvedValue([]);
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
     const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", {
       method: "POST", body: { invitationId: "inv1", guests: [{ name: "Ana", count: 50 }] },
     })));
@@ -64,27 +64,29 @@ describe("POST /api/guests/bulk", () => {
   });
 
   it("returns 400 for an invalid phone", async () => {
-    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id, tier: "tier3" }));
-    prismaMock.guest.findMany.mockResolvedValue([]);
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
     const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", {
       method: "POST", body: { invitationId: "inv1", guests: [{ name: "Ana", phone: "123" }] },
     })));
     expect(res.status).toBe(400);
   });
 
-  it("returns 403 when the import would exceed the tier's guest limit", async () => {
-    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id, tier: "tier1" }));
-    prismaMock.platformConfig.findUnique.mockResolvedValue({ key: "tier1_max_guests", value: "5" } as never);
-    prismaMock.guest.findMany.mockResolvedValue([{ count: 4 } as never]);
-    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", {
-      method: "POST", body: { invitationId: "inv1", guests: [{ name: "Ana", count: 3 }] },
+  it("generates a unique slug per imported guest, avoiding collisions within the same batch", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    prismaMock.guest.create.mockResolvedValue({ id: "g1" } as never);
+
+    await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", {
+      method: "POST",
+      body: { invitationId: "inv1", guests: [{ name: "Ana Silva" }, { name: "Ana Silva" }] },
     })));
-    expect(res.status).toBe(403);
+
+    const calls = prismaMock.guest.create.mock.calls;
+    expect(calls[0][0].data.slug).toBe("ana-silva");
+    expect(calls[1][0].data.slug).toBe("ana-silva-2");
   });
 
   it("creates a new table when the guest's table name doesn't match an existing one", async () => {
-    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id, tier: "tier3" }));
-    prismaMock.guest.findMany.mockResolvedValue([]);
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
     prismaMock.table.findMany.mockResolvedValue([]);
     prismaMock.table.create.mockResolvedValue({ id: "t-new", invitationId: "inv1", name: "Mesa 1", capacity: 10 } as never);
     prismaMock.guest.create.mockResolvedValue({ id: "g1" } as never);
@@ -96,13 +98,12 @@ describe("POST /api/guests/bulk", () => {
     expect(res.status).toBe(200);
     expect(prismaMock.table.create).toHaveBeenCalledWith({ data: { invitationId: "inv1", name: "Mesa 1", capacity: 10 } });
     expect(prismaMock.guest.create).toHaveBeenCalledWith({
-      data: { invitationId: "inv1", name: "Ana", phone: "841234567", count: 2, status: "PENDING", tableId: "t-new", message: null },
+      data: { invitationId: "inv1", name: "Ana", slug: "ana", phone: "841234567", count: 2, status: "PENDING", tableId: "t-new", message: null },
     });
   });
 
   it("reuses an existing table matched case-insensitively by name", async () => {
-    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id, tier: "tier3" }));
-    prismaMock.guest.findMany.mockResolvedValue([]);
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
     prismaMock.table.findMany.mockResolvedValue([{ id: "t-existing", name: "MESA 1", invitationId: "inv1", capacity: 10 } as never]);
     prismaMock.guest.create.mockResolvedValue({ id: "g1" } as never);
 
@@ -117,8 +118,7 @@ describe("POST /api/guests/bulk", () => {
   });
 
   it("leaves tableId null when no table name is given", async () => {
-    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id, tier: "tier3" }));
-    prismaMock.guest.findMany.mockResolvedValue([]);
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
     prismaMock.guest.create.mockResolvedValue({ id: "g1" } as never);
 
     await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", {

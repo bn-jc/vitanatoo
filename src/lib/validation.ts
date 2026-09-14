@@ -4,13 +4,10 @@ export function validateName(name: string, isRequired = false): string | null {
   return null;
 }
 
-export function validateDate(dateStr: string): string | null {
-  if (!dateStr) return "A data é obrigatória.";
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const eventDate = new Date(dateStr);
-  if (eventDate < today) {
-    return "A data do evento não pode ser no passado.";
+export function validateEmail(email: string, isRequired = false): string | null {
+  if (isRequired && !email.trim()) return "Este campo é obrigatório.";
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    return "Introduza um endereço de e-mail válido.";
   }
   return null;
 }

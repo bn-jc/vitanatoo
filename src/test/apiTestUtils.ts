@@ -4,7 +4,6 @@ export interface TestSessionUser {
   id: string;
   phone: string;
   name: string | null;
-  role: string;
 }
 
 /**
