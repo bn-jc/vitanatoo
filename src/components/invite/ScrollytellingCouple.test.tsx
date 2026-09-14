@@ -22,7 +22,7 @@ describe("<ScrollytellingCouple />", () => {
   it("calls onScrollNext when the scroll button is clicked", () => {
     const onScrollNext = vi.fn();
     render(<ScrollytellingCouple colors={colors} fonts={fonts} onScrollNext={onScrollNext} />);
-    fireEvent.click(screen.getByText("Continue a rolar"));
+    fireEvent.click(screen.getByRole("button", { name: "Continue a rolar" }));
     expect(onScrollNext).toHaveBeenCalled();
   });
 });
