@@ -132,6 +132,14 @@ export function useImageUpload({ inv, updateInv, onSuccess, onError, setConfirmM
     });
   };
 
+  const updateGalleryCaption = (idx: number, caption: string) => {
+    if (!inv) return;
+    const newImages = [...inv.galleryImages];
+    if (!newImages[idx]) return;
+    newImages[idx] = { ...newImages[idx], caption };
+    updateInv({ galleryImages: newImages });
+  };
+
   const handleCropAndUpload = async () => {
     if (!cropImageSrc || !cropField || !cropOriginalFile || !inv) return;
 
@@ -195,7 +203,7 @@ export function useImageUpload({ inv, updateInv, onSuccess, onError, setConfirmM
             const data = await uploadWithProgress(croppedFile);
             if (data.url) {
               if (cropField === "gallery") {
-                updateInv({ galleryImages: [...(inv.galleryImages || []), data.url] });
+                updateInv({ galleryImages: [...(inv.galleryImages || []), { url: data.url }] });
               } else {
                 updateInv({ [cropField]: data.url });
               }
@@ -254,6 +262,7 @@ export function useImageUpload({ inv, updateInv, onSuccess, onError, setConfirmM
     uploadWithProgress,
     handleAudioUpload,
     removeGalleryImage,
+    updateGalleryCaption,
     handleCropAndUpload,
     handleStart,
     handleMove,

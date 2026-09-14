@@ -169,11 +169,33 @@ describe("removeGalleryImage", () => {
   });
 
   it("opens a confirm modal whose onConfirm splices out the image", () => {
-    const { result, setConfirmModal, updateInv } = setup({ inv: { galleryImages: ["a.jpg", "b.jpg", "c.jpg"] } });
+    const { result, setConfirmModal, updateInv } = setup({ inv: { galleryImages: [{ url: "a.jpg" }, { url: "b.jpg" }, { url: "c.jpg" }] } });
     result.current.removeGalleryImage(1);
     const modal = setConfirmModal.mock.calls[0][0] as ConfirmModalState;
     act(() => modal.onConfirm());
-    expect(updateInv).toHaveBeenCalledWith({ galleryImages: ["a.jpg", "c.jpg"] });
+    expect(updateInv).toHaveBeenCalledWith({ galleryImages: [{ url: "a.jpg" }, { url: "c.jpg" }] });
+  });
+});
+
+describe("updateGalleryCaption", () => {
+  it("does nothing without an invitation", () => {
+    const { result, updateInv } = setup({ inv: null });
+    result.current.updateGalleryCaption(0, "New caption");
+    expect(updateInv).not.toHaveBeenCalled();
+  });
+
+  it("does nothing when the index is out of range", () => {
+    const { result, updateInv } = setup({ inv: { galleryImages: [{ url: "a.jpg" }] } });
+    result.current.updateGalleryCaption(5, "New caption");
+    expect(updateInv).not.toHaveBeenCalled();
+  });
+
+  it("sets the caption on the image at the given index, leaving others untouched", () => {
+    const { result, updateInv } = setup({ inv: { galleryImages: [{ url: "a.jpg", caption: "old" }, { url: "b.jpg" }] } });
+    result.current.updateGalleryCaption(1, "Our first dance");
+    expect(updateInv).toHaveBeenCalledWith({
+      galleryImages: [{ url: "a.jpg", caption: "old" }, { url: "b.jpg", caption: "Our first dance" }],
+    });
   });
 });
 
@@ -275,7 +297,7 @@ describe("handleCropAndUpload", () => {
   });
 
   it("appends to galleryImages instead of overwriting when the field is 'gallery'", async () => {
-    const { result, updateInv } = setup({ inv: { galleryImages: ["existing.jpg"] } });
+    const { result, updateInv } = setup({ inv: { galleryImages: [{ url: "existing.jpg" }] } });
     await primeCropState(result, "gallery");
 
     act(() => { result.current.handleCropAndUpload(); });
@@ -285,7 +307,7 @@ describe("handleCropAndUpload", () => {
       await Promise.resolve();
     });
 
-    expect(updateInv).toHaveBeenCalledWith({ galleryImages: ["existing.jpg", "https://cdn.example.com/new.jpg"] });
+    expect(updateInv).toHaveBeenCalledWith({ galleryImages: [{ url: "existing.jpg" }, { url: "https://cdn.example.com/new.jpg" }] });
   });
 
   it("reports an upload error and still resets crop state", async () => {

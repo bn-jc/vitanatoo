@@ -1,3 +1,8 @@
+export interface GalleryImage {
+  url: string;
+  caption?: string;
+}
+
 export interface Invitation {
   id: string;
   userId?: string;
@@ -24,7 +29,7 @@ export interface Invitation {
   showGuestbook: boolean;
   showGallery?: boolean;
   galleryLayout?: 'grid' | 'carousel' | 'masonry' | 'stacked';
-  galleryImages: string[];
+  galleryImages: GalleryImage[];
   showStory: boolean;
   storyTitle?: string;
   storyContent?: string;
@@ -176,13 +181,13 @@ export function isDemoInvitationId(id: string | null | undefined): boolean {
   return !!id && id.startsWith('demo');
 }
 
-const DEMO_GALLERY_IMAGES = [
-  "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-1.jpg",
-  "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-3.jpg",
-  "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-6.jpg",
-  "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-splash.jpg",
-  "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-bride.jpg",
-  "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-groom.jpg"
+const DEMO_GALLERY_IMAGES: GalleryImage[] = [
+  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-1.jpg" },
+  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-3.jpg" },
+  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-6.jpg" },
+  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-splash.jpg" },
+  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-bride.jpg" },
+  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-groom.jpg" }
 ];
 const DEMO_SPLASH_IMAGE = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-splash.jpg";
 const DEMO_BRIDE_IMAGE = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-bride.jpg";
@@ -613,9 +618,9 @@ export async function createInvitation(data: Partial<Invitation>): Promise<Invit
     showGuestbook: true,
     showGallery: true,
     galleryImages: [
-      "https://images.unsplash.com/photo-1583939003579-730e3918a45a?q=80&w=1974",
-      "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=2070",
-      "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=2069"
+      { url: "https://images.unsplash.com/photo-1583939003579-730e3918a45a?q=80&w=1974" },
+      { url: "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=2070" },
+      { url: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?q=80&w=2069" }
     ],
     showStory: true,
     storyTitle: 'Nossa História',
