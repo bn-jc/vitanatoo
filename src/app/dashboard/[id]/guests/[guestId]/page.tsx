@@ -6,6 +6,7 @@ import {
   ArrowLeft, Check, Trash2, Loader2, Calendar, Phone, MessageSquare, User, Send, Users
 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
+import ConfirmModal, { type ConfirmModalState } from "@/components/ui/ConfirmModal";
 import {
   getGuest, saveGuest, deleteGuest, getTables, getInvitation,
   logWhatsAppShare, getMessagePreview, openSMSShare,
@@ -60,8 +61,7 @@ export default function EditGuestPage() {
   const [savingDetails, setSavingDetails] = useState(false);
   const [sendingSMS, setSendingSMS] = useState(false);
   const [sendingWhatsApp, setSendingWhatsApp] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [confirmModal, setConfirmModal] = useState<ConfirmModalState | null>(null);
 
   // Active sub-section tab inside details card
   const [activeTab, setActiveTab] = useState<'details' | 'composer' | 'history'>('details');
@@ -191,7 +191,6 @@ export default function EditGuestPage() {
 
   const handleConfirmDelete = async () => {
     if (!guest) return;
-    setDeleting(true);
     try {
       const ok = await deleteGuest(guest.id);
       if (ok) {
@@ -204,10 +203,19 @@ export default function EditGuestPage() {
       console.error(err);
       const errorMsg = err instanceof Error ? err.message : "Erro ao remover convidado.";
       error(errorMsg);
-    } finally {
-      setDeleting(false);
-      setShowDeleteConfirm(false);
     }
+  };
+
+  const handleDeleteClick = () => {
+    if (!guest) return;
+    setConfirmModal({
+      show: true,
+      title: "Remover Convidado",
+      description: `Tem a certeza que deseja remover "${guest.name}" permanentemente? Todas as informações e mensagens associadas serão apagadas. Esta ação não pode ser desfeita.`,
+      confirmText: "Sim, Excluir",
+      icon: Trash2,
+      onConfirm: handleConfirmDelete,
+    });
   };
 
   const handleSendWhatsApp = async () => {
@@ -439,101 +447,50 @@ export default function EditGuestPage() {
               </button>
 
               {/* Danger Zone */}
-              {showDeleteConfirm ? (
-                <div style={{
-                  marginTop: "2rem",
-                  padding: "1.25rem",
-                  borderRadius: "1.25rem",
-                  border: "1px dashed hsl(var(--error))",
-                  background: "hsl(var(--error) / 0.05)",
-                }}>
-                  <h3 style={{ fontSize: "0.95rem", fontWeight: 700, color: "hsl(var(--error))", marginBottom: "0.5rem" }}>
-                    Confirmar Exclusão
+              <div style={{
+                marginTop: "2rem",
+                padding: "1.25rem",
+                borderRadius: "1.25rem",
+                border: "1px dashed hsl(var(--error) / 0.4)",
+                background: "hsl(var(--error) / 0.03)",
+              }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: "hsl(var(--error))" }}>
+                    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+                    <line x1="12" y1="9" x2="12" y2="13"/>
+                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                  </svg>
+                  <h3 style={{ fontSize: "0.9rem", fontWeight: 700, color: "hsl(var(--error))", margin: 0 }}>
+                    Zona de Perigo
                   </h3>
-                  <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", marginBottom: "1rem", lineHeight: "1.4" }}>
-                    Tem a certeza que deseja remover este convidado permanentemente? Esta acção não pode ser desfeita.
-                  </p>
-                  <div style={{ display: "flex", gap: "0.75rem" }}>
-                    <button
-                      type="button"
-                      disabled={deleting}
-                      onClick={handleConfirmDelete}
-                      className="btn"
-                      style={{
-                        background: "hsl(var(--error))",
-                        color: "white",
-                        flex: 1,
-                        padding: "0.6rem",
-                        fontSize: "0.85rem",
-                        fontWeight: 600,
-                        borderRadius: "999px"
-                      }}
-                    >
-                      {deleting ? "Excluindo..." : "Sim, Excluir"}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={deleting}
-                      onClick={() => setShowDeleteConfirm(false)}
-                      className="btn btn-ghost"
-                      style={{
-                        flex: 1,
-                        padding: "0.6rem",
-                        fontSize: "0.85rem",
-                        fontWeight: 600,
-                        borderRadius: "999px"
-                      }}
-                    >
-                      Cancelar
-                    </button>
-                  </div>
                 </div>
-              ) : (
-                <div style={{
-                  marginTop: "2rem",
-                  padding: "1.25rem",
-                  borderRadius: "1.25rem",
-                  border: "1px dashed hsl(var(--error) / 0.4)",
-                  background: "hsl(var(--error) / 0.03)",
-                }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: "hsl(var(--error))" }}>
-                      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
-                      <line x1="12" y1="9" x2="12" y2="13"/>
-                      <line x1="12" y1="17" x2="12.01" y2="17"/>
-                    </svg>
-                    <h3 style={{ fontSize: "0.9rem", fontWeight: 700, color: "hsl(var(--error))", margin: 0 }}>
-                      Zona de Perigo
-                    </h3>
-                  </div>
-                  <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2) / 0.8)", marginBottom: "1rem", lineHeight: "1.4" }}>
-                    Ao excluir este convidado, todas as informações associadas e logs serão removidos. Esta ação não pode ser desfeita.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setShowDeleteConfirm(true)}
-                    className="btn"
-                    style={{
-                      background: "hsl(var(--error)/0.1)",
-                      border: "1px solid hsl(var(--error)/0.3)",
-                      color: "hsl(var(--error))",
-                      width: "100%",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "0.5rem",
-                      fontSize: "0.85rem",
-                      padding: "0.75rem",
-                      borderRadius: "999px",
-                      fontWeight: 600,
-                      transition: "all 0.2s"
-                    }}
-                  >
-                    <Trash2 size={15} />
-                    <span>Excluir Convidado</span>
-                  </button>
-                </div>
-              )}
+                <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2) / 0.8)", marginBottom: "1rem", lineHeight: "1.4" }}>
+                  Ao excluir este convidado, todas as informações associadas e logs serão removidos. Esta ação não pode ser desfeita.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleDeleteClick}
+                  className="btn"
+                  style={{
+                    background: "hsl(var(--error)/0.1)",
+                    border: "1px solid hsl(var(--error)/0.3)",
+                    color: "hsl(var(--error))",
+                    width: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "0.5rem",
+                    fontSize: "0.85rem",
+                    padding: "0.75rem",
+                    borderRadius: "999px",
+                    fontWeight: 600,
+                    transition: "all 0.2s"
+                  }}
+                >
+                  <Trash2 size={15} />
+                  <span>Excluir Convidado</span>
+                </button>
+              </div>
             </form>
           )}
 
@@ -949,6 +906,8 @@ export default function EditGuestPage() {
           )}
         </div>
       </div>
+
+      <ConfirmModal confirmModal={confirmModal} onCancel={() => setConfirmModal(null)} />
     </div>
   );
 }

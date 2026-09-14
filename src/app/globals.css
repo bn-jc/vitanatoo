@@ -761,6 +761,15 @@ input[type="date"].input::-webkit-date-and-time-value {
   padding: 3rem;
 }
 
+.section-toggle-card {
+  padding: 1.5rem 2rem;
+}
+@media (max-width: 480px) {
+  .section-toggle-card {
+    padding: 1.25rem 1rem;
+  }
+}
+
 /* ── DASHBOARD HEADER ── */
 .dash-header {
   position: sticky; top: 0; z-index: 50;
