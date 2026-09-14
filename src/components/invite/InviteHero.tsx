@@ -180,25 +180,20 @@ export default function InviteHero({
 
       <button
         onClick={scrollToNext}
+        aria-label="Ver mais detalhes"
         style={{
           display: "flex",
-          flexDirection: "column",
           alignItems: "center",
-          gap: "0.25rem",
-          opacity: 0.6,
+          opacity: 0.5,
           background: "none",
           border: "none",
           cursor: "pointer",
-          color: c.muted,
-          fontFamily: "inherit",
+          color: c.primary,
           padding: 0,
           marginTop: "auto",
           paddingTop: "2rem"
         }}
       >
-        <span style={{ fontSize: "0.65rem", textTransform: "uppercase", letterSpacing: "0.15em", color: c.muted, fontWeight: 700 }}>
-          Ver mais detalhes
-        </span>
         <svg
           width="18"
           height="18"
@@ -208,7 +203,7 @@ export default function InviteHero({
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
-          style={{ marginTop: "0.25rem", color: c.primary, animation: "float 2s infinite" }}
+          style={{ animation: "float 2s infinite" }}
         >
           <polyline points="6 9 12 15 18 9"></polyline>
         </svg>

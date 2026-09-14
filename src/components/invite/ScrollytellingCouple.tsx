@@ -201,30 +201,28 @@ export default function ScrollytellingCouple({ colors, fonts, title, subtitle, o
           <button
             onClick={onScrollNext}
             className="couple-scroll-btn"
+            aria-label="Continue a rolar"
             style={{
               display: "flex",
-              flexDirection: "column",
               alignItems: "center",
-              gap: "0.25rem",
+              opacity: 0.5,
               background: "none",
               border: "none",
               padding: 0,
               cursor: onScrollNext ? "pointer" : "default",
-              color: colors.muted,
-              fontFamily: `'${fonts.body}', sans-serif`,
+              color: colors.primary,
             }}
           >
-            <span style={{ fontSize: "0.65rem", textTransform: "uppercase", letterSpacing: "0.15em", color: colors.muted, fontWeight: 700 }}>Continue a rolar</span>
-            <svg 
-              width="14" 
-              height="14" 
-              viewBox="0 0 24 24" 
-              fill="none" 
-              stroke="currentColor" 
-              strokeWidth="2.5" 
-              strokeLinecap="round" 
-              strokeLinejoin="round" 
-              style={{ marginTop: "0.25rem", color: colors.primary, animation: "float 2s infinite" }}
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              style={{ animation: "float 2s infinite" }}
             >
               <polyline points="6 9 12 15 18 9"></polyline>
             </svg>
