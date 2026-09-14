@@ -12,40 +12,11 @@ import {
   logWhatsAppShare, getMessagePreview, openSMSShare,
   logSentMessage, getSentMessages, type Guest, type Table, type SentMessage, type Invitation
 } from "@/lib/invitations";
-
-const WhatsAppIcon = ({ size = 18 }: { size?: number }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor">
-    <path d="M12.031 6c-2.756 0-4.996 2.24-4.996 4.996 0 .88.228 1.708.629 2.428L7 17l3.696-.968a4.954 4.954 0 0 0 2.335.586c2.756 0 4.996-2.24 4.996-4.996C17.027 8.24 14.787 6 12.031 6zm3.328 6.964c-.136.384-.664.712-1.072.8-.28.056-.64.088-1.032-.04a4.673 4.673 0 0 1-2.248-1.488 4.746 4.746 0 0 1-1.032-2.184c-.096-.48.168-.736.376-.944l.264-.264c.08-.08.152-.104.208-.04.056.056.496 1.208.536 1.296.04.08.024.168-.024.264l-.176.216c-.056.072-.112.152-.048.264.296.504.656.92 1.072 1.296.544.488 1.024.712 1.168.784.144.072.224.056.312-.04l.296-.344c.08-.096.168-.08.264-.048.096.032 1.632.768 1.688.824.056.056.096.128.064.264z" />
-    <path d="M12 2C6.477 2 2 6.477 2 12c0 2.012.597 3.887 1.625 5.46L2 22l4.73-1.573A9.954 9.954 0 0 0 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18a7.95 7.95 0 0 1-4.223-1.207l-.3-.178-2.816.937.954-2.756-.195-.31A7.952 7.952 0 0 1 4 12c0-4.41 3.59-8 8-8s8 3.59 8 8-3.59 8-8 8z" />
-  </svg>
-);
-
-const parseWhatsAppFormat = (text: string) => {
-  if (!text) return "";
-  return text.split("\n").map((line, lineIdx) => {
-    let parts: React.ReactNode[] = [line];
-    
-    parts = parts.flatMap((part) => {
-      if (typeof part !== 'string') return part;
-      const subParts = part.split(/\*(.*?)\*/g);
-      return subParts.map((sub, idx) => idx % 2 === 1 ? <strong key={`b-${idx}`} style={{ fontWeight: 700, color: "#fff" }}>{sub}</strong> : sub);
-    });
-
-    parts = parts.flatMap((part) => {
-      if (typeof part !== 'string') return part;
-      const subParts = part.split(/_(.*?)_/g);
-      return subParts.map((sub, idx) => idx % 2 === 1 ? <em key={`i-${idx}`} style={{ fontStyle: "italic", opacity: 0.9 }}>{sub}</em> : sub);
-    });
-
-    parts = parts.flatMap((part) => {
-      if (typeof part !== 'string') return part;
-      const subParts = part.split(/~(.*?)_/g);
-      return subParts.map((sub, idx) => idx % 2 === 1 ? <span key={`s-${idx}`} style={{ textDecoration: "line-through", opacity: 0.6 }}>{sub}</span> : sub);
-    });
-
-    return <div key={lineIdx}>{parts}</div>;
-  });
-};
+import { parseWhatsAppFormat } from "@/lib/parseWhatsAppFormat";
+import { WhatsAppIcon } from "@/components/dashboard/guests/GuestTableRow";
+import BroadcastPhonePreview from "@/components/dashboard/guests/broadcast/BroadcastPhonePreview";
+import { useMessageTemplates } from "@/hooks/guests/useMessageTemplates";
+import { useSharedGuestIds } from "@/hooks/guests/useSharedGuestIds";
 
 export default function EditGuestPage() {
   const router = useRouter();
@@ -71,10 +42,8 @@ export default function EditGuestPage() {
   const [customMessage, setCustomMessage] = useState("");
   const [modalTemplateType, setModalTemplateType] = useState<'invite' | 'nudge' | 'info'>('invite');
 
-  // local template cache
-  const [waTemplate, setWaTemplate] = useState("Olá *{{nome}}*! Temos o prazer de vos convidar para o nosso casamento. Por favor confirmem a vossa presença através do link personalizado: {{link}}");
-  const [nudgeTemplate, setNudgeTemplate] = useState("Olá *{{nome}}*! Só para lembrar que o prazo para confirmar a presença no nosso casamento está a terminar. Confirma o RSVP no link: {{link}}");
-  const [infoTemplate, setInfoTemplate] = useState("Olá *{{nome}}*! Obrigado por confirmares a tua presença no nosso casamento. Acede ao link para ver o mapa de mesas e outras novidades: {{link}}");
+  const { waTemplate, nudgeTemplate, infoTemplate } = useMessageTemplates(id);
+  const { markAsShared } = useSharedGuestIds(id);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -124,16 +93,6 @@ export default function EditGuestPage() {
           tableId: gData.tableId || "",
           message: gData.message || ""
         });
-
-        // Load templates from localStorage
-        const saved = localStorage.getItem(`vitanatoo_wa_template_${id}`) || localStorage.getItem("vitanatoo_wa_template");
-        if (saved) setWaTemplate(saved);
-
-        const savedNudge = localStorage.getItem(`vitanatoo_wa_nudge_template_${id}`) || localStorage.getItem("vitanatoo_wa_nudge_template");
-        if (savedNudge) setNudgeTemplate(savedNudge);
-
-        const savedInfo = localStorage.getItem(`vitanatoo_wa_info_template_${id}`) || localStorage.getItem("vitanatoo_wa_info_template");
-        if (savedInfo) setInfoTemplate(savedInfo);
 
         // Fetch logs
         setLoadingLogs(true);
@@ -233,16 +192,7 @@ export default function EditGuestPage() {
       return;
     }
 
-    // Mark as shared locally
-    const savedShared = localStorage.getItem(`vitanatoo_shared_guests_${id}`);
-    let sharedList: string[] = [];
-    if (savedShared) {
-      try { sharedList = JSON.parse(savedShared); } catch {}
-    }
-    if (!sharedList.includes(guest.id)) {
-      sharedList.push(guest.id);
-      localStorage.setItem(`vitanatoo_shared_guests_${id}`, JSON.stringify(sharedList));
-    }
+    markAsShared(guest.id);
 
     const logs = await getSentMessages(id);
     setSentMessages(logs);
@@ -255,17 +205,7 @@ export default function EditGuestPage() {
 
     setSendingSMS(true);
     openSMSShare({ phone: guestForm.phone || "", message });
-
-    // Mark as shared locally
-    const savedShared = localStorage.getItem(`vitanatoo_shared_guests_${id}`);
-    let sharedList: string[] = [];
-    if (savedShared) {
-      try { sharedList = JSON.parse(savedShared); } catch {}
-    }
-    if (!sharedList.includes(guest.id)) {
-      sharedList.push(guest.id);
-      localStorage.setItem(`vitanatoo_shared_guests_${id}`, JSON.stringify(sharedList));
-    }
+    markAsShared(guest.id);
 
     const ok = await logSentMessage(guest.id, "SMS", message);
     setSendingSMS(false);
@@ -508,6 +448,14 @@ export default function EditGuestPage() {
 
           {activeTab === 'composer' && (
             <div>
+              <style dangerouslySetInnerHTML={{
+                __html: `
+                @media (max-width: 992px) {
+                  .modal-composer-grid { grid-template-columns: 1fr !important; gap: 1.5rem !important; }
+                  .desktop-preview-only { display: none !important; }
+                }
+                `
+              }} />
               {!(guestForm.phone && guestForm.phone.trim().length > 0) ? (
                 <div style={{
                   padding: "1rem 1.25rem",
@@ -698,131 +646,8 @@ export default function EditGuestPage() {
                     </div>
                   </div>
 
-                  <div className="desktop-preview-only" style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                    <label className="label" style={{ fontSize: "0.8rem" }}>Antevisão da Mensagem</label>
-                    <div style={{
-                      background: "#0b141a",
-                      borderRadius: "1.25rem",
-                      overflow: "hidden",
-                      border: "1px solid #2a3942",
-                      fontFamily: "var(--font)",
-                      boxShadow: "0 8px 30px rgba(0,0,0,0.12)",
-                      textAlign: "left"
-                    }}>
-                      <div style={{
-                        background: "#202c33",
-                        padding: "0.65rem 1rem",
-                        display: "flex", alignItems: "center", gap: "0.75rem",
-                        borderBottom: "1px solid #121b22"
-                      }}>
-                        {(() => {
-                          const initials = guestForm.name.split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase();
-                          const hue = guestForm.name.split("").reduce((h: number, c: string) => (h * 31 + c.charCodeAt(0)) % 360, 0);
-                          return (
-                            <div style={{ width: 34, height: 34, borderRadius: "50%", background: `linear-gradient(135deg, hsl(${hue} 65% 55%), hsl(${(hue+40)%360} 70% 60%))`, display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontWeight: 800, fontSize: "0.85rem", flexShrink: 0 }}>{initials}</div>
-                          );
-                        })()}
-                        <div>
-                          <div style={{ color: "#e9edef", fontWeight: 700, fontSize: "0.9rem", lineHeight: 1.2 }}>{guestForm.name}</div>
-                          <div style={{ color: "#8696a0", fontSize: "0.7rem", display: "flex", alignItems: "center", gap: "0.25rem" }}>
-                            <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#25D366" }} />
-                            online
-                          </div>
-                        </div>
-                        <div style={{ marginLeft: "auto", display: "flex", gap: "1.2rem", color: "#aebac1", fontSize: "1rem" }}>
-                          <span>📹</span>
-                          <span>📞</span>
-                          <span>⋮</span>
-                        </div>
-                      </div>
-                      <div style={{ 
-                        padding: "1.25rem 0.85rem", 
-                        minHeight: 180,
-                        display: "flex",
-                        flexDirection: "column",
-                        justifyContent: "flex-end",
-                        alignItems: "flex-end",
-                        background: "#0b141a",
-                        backgroundImage: "radial-gradient(#1f2c34 0.8px, transparent 0.8px), radial-gradient(#1f2c34 0.8px, #0b141a 0.8px)",
-                        backgroundSize: "16px 16px",
-                        backgroundPosition: "0 0, 8px 8px",
-                      }}>
-                        <div style={{
-                          background: "#005c4b",
-                          borderRadius: "0.6rem 0.6rem 0 0.6rem",
-                          padding: "0.65rem 0.85rem",
-                          maxWidth: "88%",
-                          display: "inline-flex",
-                          flexDirection: "column",
-                          gap: "0.25rem",
-                          position: "relative",
-                          boxShadow: "0 1px 2px rgba(0,0,0,0.15)",
-                        }}>
-                          <div style={{
-                            position: "absolute",
-                            right: "-6px",
-                            top: 0,
-                            width: 0,
-                            height: 0,
-                            borderStyle: "solid",
-                            borderWidth: "0 0 10px 8px",
-                            borderColor: "transparent transparent transparent #005c4b"
-                          }} />
-                          
-                          <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.5, wordBreak: "break-word", overflowWrap: "break-word", color: "#e9edef", fontSize: "0.86rem" }}>
-                            {parseWhatsAppFormat(customMessage)}
-                          </div>
-                          <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "0.15rem", marginTop: "0.1rem" }}>
-                            <span style={{ fontSize: "0.6rem", color: "#8696a0", opacity: 0.8 }}>
-                              {new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}
-                            </span>
-                            <svg viewBox="0 0 16 15" width="13" height="12" fill="none">
-                              <path d="M15 3L8.5 9.5L5.5 6.5M11.5 3L8.5 6M2 7.5L5 10.5" stroke="#53bdeb" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div style={{
-                        background: "#1f2c34",
-                        padding: "0.5rem 0.75rem",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "0.5rem",
-                        borderTop: "1px solid #2a3942"
-                      }}>
-                        <div style={{
-                          background: "#2a3942",
-                          borderRadius: "999px",
-                          padding: "0.4rem 0.75rem",
-                          display: "flex",
-                          alignItems: "center",
-                          flex: 1,
-                          gap: "0.65rem",
-                          color: "#8696a0",
-                          fontSize: "0.85rem"
-                        }}>
-                          <span>😊</span>
-                          <span style={{ flex: 1, color: "#8696a0", opacity: 0.85 }}>Mensagem</span>
-                          <span style={{ transform: "rotate(45deg)", fontSize: "1.05rem" }}>📎</span>
-                          <span>📷</span>
-                        </div>
-                        <div style={{
-                          width: 32,
-                          height: 32,
-                          borderRadius: "50%",
-                          background: "#00a884",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          color: "white",
-                          fontSize: "0.9rem",
-                          flexShrink: 0
-                        }}>
-                          🎤
-                        </div>
-                      </div>
-                    </div>
+                  <div className="desktop-preview-only">
+                    <BroadcastPhonePreview guestName={guestForm.name} message={customMessage} />
                   </div>
                 </div>
               )}

@@ -5,7 +5,7 @@ import {
   logSentMessage,
   type Guest,
 } from "@/lib/invitations";
-import type { BroadcastFilter } from "@/lib/exportMassSendingCsv";
+import { resolveTemplateForGuest, type BroadcastFilter } from "@/lib/guests/messageTemplates";
 
 interface UseBroadcastSendParams {
   eventSlug: string;
@@ -54,21 +54,12 @@ export function useBroadcastSend({
   }, []);
 
   const getBroadcastMessage = (g: Guest) => {
-    let message = waTemplate;
-    if (broadcastFilter === "NUDGE") {
-      message = nudgeTemplate;
-    } else if (broadcastFilter === "CONFIRMED") {
-      message = infoTemplate;
-    } else if (broadcastFilter === "ALL") {
-      const isSent = sharedGuestIds.includes(g.id);
-      if (g.status === "CONFIRMED") {
-        message = infoTemplate;
-      } else if (isSent) {
-        message = nudgeTemplate;
-      } else {
-        message = waTemplate;
-      }
-    }
+    const message = resolveTemplateForGuest(
+      g,
+      broadcastFilter,
+      { waTemplate, nudgeTemplate, infoTemplate },
+      sharedGuestIds
+    );
     return getMessagePreview(message, g.name, g.slug ?? "", window.location.origin, eventSlug);
   };
 

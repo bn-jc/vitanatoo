@@ -1,6 +1,6 @@
 "use client";
 import { Search } from "lucide-react";
-import type { BroadcastFilter } from "@/lib/exportMassSendingCsv";
+import type { BroadcastFilter } from "@/lib/guests/messageTemplates";
 
 interface QueueEmptyStateProps {
   searchTerm: string;
