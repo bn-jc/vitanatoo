@@ -2,7 +2,7 @@ import type React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import RsvpSection from "./RsvpSection";
-import type { Invitation, InviteColors, InviteFonts } from "@/lib/invitations";
+import type { Guest, Invitation, InviteColors, InviteFonts } from "@/lib/invitations";
 
 type RsvpSectionProps = React.ComponentProps<typeof RsvpSection>;
 
@@ -11,6 +11,10 @@ const fonts: InviteFonts = { heading: "Serif", body: "Sans" };
 
 function makeInvitation(overrides: Partial<Invitation> = {}): Invitation {
   return { id: "inv1", brideName: "Ana", groomName: "Bruno", ...overrides } as Invitation;
+}
+
+function makeGuest(overrides: Partial<Guest> = {}): Guest {
+  return { id: "g1", invitationId: "inv1", name: "Ana Silva", count: 1, status: "PENDING", ...overrides };
 }
 
 function baseProps(overrides: Partial<RsvpSectionProps> = {}): RsvpSectionProps {
@@ -90,5 +94,20 @@ describe("<RsvpSection />", () => {
   it("renders the countdown when showCountdown and eventDate are set", () => {
     render(<RsvpSection {...(baseProps({ inv: makeInvitation({ showCountdown: true, eventDate: new Date(Date.now() + 86400000).toISOString() }) }))} />);
     expect(screen.getByText("Dias")).toBeInTheDocument();
+  });
+
+  it("does not show a party size message for a single-person guest", () => {
+    render(<RsvpSection {...(baseProps({ guest: makeGuest({ count: 1 }) }))} />);
+    expect(screen.queryByText(/válido para/)).not.toBeInTheDocument();
+  });
+
+  it("shows the party size for a multi-person guest without children", () => {
+    render(<RsvpSection {...(baseProps({ guest: makeGuest({ count: 3 }) }))} />);
+    expect(screen.getByText("Este convite é válido para 3 pessoas.")).toBeInTheDocument();
+  });
+
+  it("shows the adult/children breakdown when the guest has children", () => {
+    render(<RsvpSection {...(baseProps({ guest: makeGuest({ count: 4, childrenCount: 2 }) }))} />);
+    expect(screen.getByText("Este convite é válido para 4 pessoas (2 adultos e 2 crianças).")).toBeInTheDocument();
   });
 });

@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Guest" ADD COLUMN "childrenCount" INTEGER NOT NULL DEFAULT 0;

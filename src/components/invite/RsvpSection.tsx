@@ -4,11 +4,12 @@ import { Clock, Check, X, Loader2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import SectionTitle from "./SectionTitle";
 import Countdown from "./Countdown";
-import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invitations";
+import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
 import { getGoogleCalendarUrl, getIcsUrl, getOutlookUrl } from "@/lib/date-utils";
 
 interface RsvpSectionProps {
   inv: Invitation;
+  guest?: Guest | null;
   c: InviteColors;
   f: InviteFonts;
   rsvpDone: boolean;
@@ -21,10 +22,21 @@ interface RsvpSectionProps {
 }
 
 export default function RsvpSection({
-  inv, c, f, rsvpDone, rsvpStatus, setRsvpDone,
+  inv, guest, c, f, rsvpDone, rsvpStatus, setRsvpDone,
   handleRSVP, isRsvpDeadlinePassed, getRsvpDeadlineText, renderScrollButton,
 }: RsvpSectionProps) {
   const [loadingStatus, setLoadingStatus] = useState<"CONFIRMED" | "DECLINED" | null>(null);
+
+  const getPartySizeText = () => {
+    if (!guest || !guest.count || guest.count <= 1) return null;
+    const adults = guest.count - (guest.childrenCount || 0);
+    let text = `Este convite é válido para ${guest.count} pessoas`;
+    if (guest.childrenCount && guest.childrenCount > 0) {
+      text += ` (${adults} ${adults === 1 ? "adulto" : "adultos"} e ${guest.childrenCount} ${guest.childrenCount === 1 ? "criança" : "crianças"})`;
+    }
+    return text + ".";
+  };
+  const partySizeText = getPartySizeText();
 
   const handleRsvpClick = async (status: "CONFIRMED" | "DECLINED") => {
     setLoadingStatus(status);
@@ -188,6 +200,11 @@ export default function RsvpSection({
               <p style={{ color: c.muted, lineHeight: 1.6 }}>
                 Por favor, confirme a sua presença {getRsvpDeadlineText() ? `até o dia ${getRsvpDeadlineText()}` : "o mais breve possível"}.
               </p>
+              {partySizeText && (
+                <p style={{ color: c.primary, fontWeight: 600, fontSize: "0.9rem", lineHeight: 1.6, textAlign: "center" }}>
+                  {partySizeText}
+                </p>
+              )}
               <button
                 onClick={() => handleRsvpClick("CONFIRMED")}
                 disabled={isLoading}

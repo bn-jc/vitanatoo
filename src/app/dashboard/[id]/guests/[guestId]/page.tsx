@@ -67,7 +67,7 @@ export default function EditGuestPage() {
   const [activeTab, setActiveTab] = useState<'details' | 'composer' | 'history'>('details');
 
   // Form bindings
-  const [guestForm, setGuestForm] = useState({ name: "", phone: "", count: 1, tableId: "", message: "" });
+  const [guestForm, setGuestForm] = useState({ name: "", phone: "", count: 1, childrenCount: 0, tableId: "", message: "" });
   const [customMessage, setCustomMessage] = useState("");
   const [modalTemplateType, setModalTemplateType] = useState<'invite' | 'nudge' | 'info'>('invite');
 
@@ -120,6 +120,7 @@ export default function EditGuestPage() {
           name: gData.name,
           phone: gData.phone || "",
           count: gData.count,
+          childrenCount: gData.childrenCount || 0,
           tableId: gData.tableId || "",
           message: gData.message || ""
         });
@@ -169,6 +170,7 @@ export default function EditGuestPage() {
         name: guestForm.name,
         phone: guestForm.phone,
         count: guestForm.count,
+        childrenCount: guestForm.childrenCount,
         tableId: guestForm.tableId || undefined,
         message: guestForm.message || undefined
       };
@@ -396,21 +398,31 @@ export default function EditGuestPage() {
                   <label className="label">Nº de Pessoas</label>
                   <div className="input-wrap">
                     <Users className="input-icon" size={17} />
-                    <input type="number" min="1" className="input" value={guestForm.count} onChange={e => setGuestForm(p => ({ ...p, count: parseInt(e.target.value) || 1 }))} />
+                    <input type="number" min="1" className="input" value={guestForm.count} onChange={e => {
+                      const count = parseInt(e.target.value) || 1;
+                      setGuestForm(p => ({ ...p, count, childrenCount: Math.min(p.childrenCount, count) }));
+                    }} />
                   </div>
                 </div>
                 <div className="field">
-                  <label className="label">Mesa (Opcional)</label>
+                  <label className="label">Nº de Crianças</label>
                   <div className="input-wrap">
-                    <svg className="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12h16"/><path d="M4 18h16"/><path d="M4 6h16"/><path d="M12 6v12"/></svg>
-                    <select className="input" value={guestForm.tableId} onChange={e => setGuestForm(p => ({ ...p, tableId: e.target.value }))}>
-                      <option value="">Sem Mesa</option>
-                      {tables.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-                    </select>
+                    <Users className="input-icon" size={17} />
+                    <input type="number" min="0" max={guestForm.count} className="input" value={guestForm.childrenCount} onChange={e => setGuestForm(p => ({ ...p, childrenCount: Math.min(Math.max(parseInt(e.target.value) || 0, 0), p.count) }))} />
                   </div>
                 </div>
               </div>
-              
+              <div className="field">
+                <label className="label">Mesa (Opcional)</label>
+                <div className="input-wrap">
+                  <svg className="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12h16"/><path d="M4 18h16"/><path d="M4 6h16"/><path d="M12 6v12"/></svg>
+                  <select className="input" value={guestForm.tableId} onChange={e => setGuestForm(p => ({ ...p, tableId: e.target.value }))}>
+                    <option value="">Sem Mesa</option>
+                    {tables.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                  </select>
+                </div>
+              </div>
+
               <div className="field">
                 <label className="label">Mensagem Personalizada do Convite (Opcional)</label>
                 <textarea

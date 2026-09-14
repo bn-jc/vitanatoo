@@ -51,7 +51,7 @@ describe("useGuestCrud.handleAddGuest", () => {
     const onAdded = vi.fn();
     const { result, setGuests, onSuccess } = setup();
 
-    await act(() => result.current.handleAddGuest({ name: "Ana", phone: "841234567", count: 1, tableId: "", message: "" }, onAdded));
+    await act(() => result.current.handleAddGuest({ name: "Ana", phone: "841234567", count: 1, childrenCount: 0, tableId: "", message: "" }, onAdded));
 
     expect(saveGuestMock).toHaveBeenCalled();
     expect(setGuests).toHaveBeenCalledWith(expect.any(Function));
@@ -64,7 +64,7 @@ describe("useGuestCrud.handleAddGuest", () => {
     saveGuestMock.mockRejectedValue(new Error("network down"));
     const { result, onError } = setup();
 
-    await act(() => result.current.handleAddGuest({ name: "Ana", phone: "", count: 1, tableId: "", message: "" }, vi.fn()));
+    await act(() => result.current.handleAddGuest({ name: "Ana", phone: "", count: 1, childrenCount: 0, tableId: "", message: "" }, vi.fn()));
 
     expect(onError).toHaveBeenCalledWith("network down");
   });

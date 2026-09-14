@@ -110,6 +110,7 @@ model Guest {
   slug          String?     // URL-safe, derived from name at creation; stable — never regenerated on rename. Unique per invitation, not globally — see @@unique below.
   phone         String?
   count         Int         @default(1)
+  childrenCount Int         @default(0) // how many of `count` are children; always <= count
   status        String      @default("PENDING") // PENDING, CONFIRMED, DECLINED
   openedCount   Int         @default(0)
   message       String?
