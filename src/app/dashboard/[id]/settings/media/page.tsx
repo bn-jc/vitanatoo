@@ -6,6 +6,7 @@ import {
 import { useSettingsContext } from "../layout";
 import { getTemplate } from "@/lib/templates";
 import PhotoUploadTile from "@/components/dashboard/settings/PhotoUploadTile";
+import PhotoShapePicker, { type PhotoShapeId } from "@/components/dashboard/settings/PhotoShapePicker";
 
 export default function SettingsMediaPage() {
   const {
@@ -66,28 +67,12 @@ export default function SettingsMediaPage() {
           ))}
           <div className="field" style={{ gridColumn: "1/-1" }}>
             <label className="label">Formato das Fotos do Casal</label>
-            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-              {[
-                { id: 'arch', label: 'Arco' },
-                { id: 'diamond', label: 'Diamante' },
-                { id: 'circle', label: 'Circular' },
-                { id: 'square', label: 'Quadrado' },
-                { id: 'squircle', label: 'Squircle' },
-                { id: 'polaroid', label: 'Polaroid' },
-                { id: 'heart', label: 'Coração' },
-                { id: 'original', label: 'Sem Corte' }
-              ].map(s => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => updateInv({ photoShape: s.id as any })}
-                  className={`btn ${(inv.photoShape || tmpl.styles.photoShape) === s.id ? "btn-primary" : "btn-ghost"}`}
-                  style={{ padding: "0.5rem 1.25rem", fontSize: "0.85rem", color: (inv.photoShape || tmpl.styles.photoShape) === s.id ? "white" : undefined }}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
+            <PhotoShapePicker
+              value={inv.photoShape || tmpl.styles.photoShape}
+              onChange={(shape: PhotoShapeId) => updateInv({ photoShape: shape })}
+              primaryColor={inv.customColors?.primary || tmpl.colors.primary}
+              secondaryColor={inv.customColors?.secondary || tmpl.colors.secondary}
+            />
           </div>
         </div>
       </div>

@@ -86,6 +86,14 @@ body::-webkit-scrollbar {
 }
 
 /* ── Couple Photos ── */
+/* The ambient shadow lives on .couple-photo-frame (via filter: drop-shadow),
+   not here — box-shadow ignores clip-path and gets rotated by transform,
+   so it renders wrong for the heart and diamond shapes. */
+.couple-photo-frame {
+  display: inline-block;
+  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.16));
+  transition: filter 0.3s;
+}
 .couple-photo-img {
   width: 320px;
   height: auto;
@@ -93,7 +101,6 @@ body::-webkit-scrollbar {
   overflow: hidden;
   position: relative;
   transition: all 0.3s;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
 }
 
 /* Shape adjustments */
