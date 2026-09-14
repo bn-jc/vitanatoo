@@ -469,6 +469,14 @@ body::-webkit-scrollbar {
   z-index: 1000;
 }
 
+/* ── Seating reveal button ──
+   Sits above the floating bottom nav (.invite-nav) instead of on top of
+   it — bottom offset is tuned per breakpoint to clear the nav's own
+   (also responsive) height plus a small gap. */
+.seating-reveal-btn {
+  bottom: 6.5rem !important;
+}
+
 /* ── Section Title ── */
 .section-title { margin-bottom: 2rem; }
 
@@ -584,6 +592,7 @@ body::-webkit-scrollbar {
   .invite-nav-btn svg { width: 16px !important; height: 16px !important; }
   .invite-nav-label   { font-size: 0.52rem; font-weight: 700; letter-spacing: 0.02em; }
   .invite-theme-toggle { top: 1rem; right: 1rem; }
+  .seating-reveal-btn { bottom: 5.5rem !important; }
 }
 
 /* ═══════════════════════════════════════
@@ -659,6 +668,7 @@ body::-webkit-scrollbar {
 
   .invite-nav       { bottom: 1rem; max-width: 420px; }
   .invite-nav-btn   { padding: 0.25rem 0.6rem; }
+  .seating-reveal-btn { bottom: 5.75rem !important; }
 }
 
 /* ═══════════════════════════════════════
