@@ -56,13 +56,13 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
       <motion.button
         type="button"
         onClick={() => setOpen(true)}
+        className="seating-reveal-btn"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.6 }}
         whileTap={{ scale: 0.96 }}
         style={{
           position: "fixed",
-          bottom: "1.5rem",
           right: "1.5rem",
           zIndex: 900,
           display: "flex",
