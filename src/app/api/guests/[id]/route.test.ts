@@ -41,12 +41,14 @@ describe("GET /api/guests/[id]", () => {
     expect(json.invitation).toBeDefined();
   });
 
-  it("returns a restricted subset for an unauthenticated request", async () => {
-    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation());
+  it("returns a restricted subset for an unauthenticated request, including tableId and message", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ tableId: "t1", message: "Mal posso esperar!" }));
     const res = await withSession(null, () => GET(new Request("http://localhost/x"), makeParams({ id: "g1" })));
     expect(res.status).toBe(200);
     const json = await res.json();
-    expect(Object.keys(json).sort()).toEqual(["count", "createdAt", "id", "invitationId", "name", "status"].sort());
+    expect(Object.keys(json).sort()).toEqual(["count", "createdAt", "id", "invitationId", "message", "name", "status", "tableId"].sort());
+    expect(json.tableId).toBe("t1");
+    expect(json.message).toBe("Mal posso esperar!");
   });
 
   it("returns the restricted subset for an authenticated non-owner too", async () => {

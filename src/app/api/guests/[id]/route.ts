@@ -28,6 +28,8 @@ export async function GET(
 
     // Public (unauthenticated) access: return restricted subset needed by the invite viewer
     // This allows guests to load their own RSVP status without exposing the full list.
+    // Includes tableId (seating reveal) and message (personalized welcome text) —
+    // both are shown back to this same guest by the invite viewer.
     return NextResponse.json({
       id: guest.id,
       invitationId: guest.invitationId,
@@ -35,6 +37,8 @@ export async function GET(
       status: guest.status,
       count: guest.count,
       createdAt: guest.createdAt,
+      tableId: guest.tableId,
+      message: guest.message,
     });
   } catch (error) {
     return NextResponse.json({ error: "Error loading guest" }, { status: 500 });
