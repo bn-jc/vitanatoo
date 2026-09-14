@@ -90,6 +90,7 @@ model Invitation {
   coupleTitle       String    @default("Dois Caminhos, Um Destino")
   coupleSubtitle    String    @default("Onde o amor se une para sempre")
   rsvpDeadlineDate  DateTime?
+  notifyGuestOnRsvp Boolean   @default(true) // auto-sends a WhatsApp message to the guest when they confirm/decline via the public RSVP form
 
   userId        String
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)

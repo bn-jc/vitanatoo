@@ -3,6 +3,9 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { validateMozambicanPhone } from "@/lib/sms";
+import { sendWhatsApp } from "@/lib/whatsapp";
+import { buildRsvpStatusMessage } from "@/lib/rsvp-notifications";
+import { logError } from "@/lib/logger";
 
 export async function GET(
   req: Request,
@@ -115,6 +118,37 @@ export async function PUT(
         where: { id },
         data: restrictedData
       });
+
+      const isNewRsvpDecision =
+        (restrictedData.status === "CONFIRMED" || restrictedData.status === "DECLINED") &&
+        restrictedData.status !== guest.status;
+
+      if (isNewRsvpDecision && guest.invitation.notifyGuestOnRsvp !== false && guest.phone) {
+        try {
+          const message = buildRsvpStatusMessage(restrictedData.status, {
+            guestName: guest.name,
+            brideName: guest.invitation.brideName,
+            groomName: guest.invitation.groomName,
+            eventDate: guest.invitation.eventDate,
+            location: guest.invitation.location,
+          });
+          const result = await sendWhatsApp({ recipient: guest.phone, message });
+          await prisma.sentMessage.create({
+            data: {
+              guestId: guest.id,
+              invitationId: guest.invitationId,
+              channel: "WHATSAPP",
+              recipient: guest.phone,
+              message,
+              status: result.success ? (result.apiStatus || "SENT") : "FAILED",
+              messageId: result.messageId,
+            }
+          });
+        } catch (notifyError) {
+          logError("RSVP Auto-Notify", notifyError);
+        }
+      }
+
       return NextResponse.json(updated);
     }
 

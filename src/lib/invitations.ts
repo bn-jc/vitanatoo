@@ -81,6 +81,8 @@ export interface Invitation {
   coupleTitle?: string;
   coupleSubtitle?: string;
   rsvpDeadlineDate?: string;
+  /** Auto-sends a WhatsApp message to the guest when they confirm/decline via the public RSVP form. Defaults to true. */
+  notifyGuestOnRsvp?: boolean;
 }
 
 export interface RegistryItem {

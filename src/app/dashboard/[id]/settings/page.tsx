@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useSettingsContext } from "./layout";
 import { getTemplate } from "@/lib/templates";
+import Toggle from "@/components/ui/Toggle";
 
 export default function SettingsGeralPage() {
   const {
@@ -96,6 +97,15 @@ export default function SettingsGeralPage() {
                 <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.25rem" }}>
                   Após esta data, os convidados não poderão confirmar a presença. Se vazio, o padrão é 7 dias antes do casamento.
                 </p>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "1rem", paddingTop: "1rem", borderTop: "1px solid hsl(var(--border))" }}>
+                  <div style={{ paddingRight: "1rem" }}>
+                    <label className="label" style={{ marginBottom: "0.2rem" }}>Notificar convidados por WhatsApp</label>
+                    <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>
+                      Envia automaticamente uma mensagem de WhatsApp ao convidado quando ele confirma ou recusa presença.
+                    </p>
+                  </div>
+                  <Toggle enabled={inv.notifyGuestOnRsvp !== false} onToggle={v => updateInv({ notifyGuestOnRsvp: v })} />
+                </div>
               </div>
             )}
           </div>
