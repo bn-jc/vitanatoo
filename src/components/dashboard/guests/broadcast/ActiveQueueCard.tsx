@@ -3,17 +3,16 @@ import type { Dispatch, SetStateAction, TouchEvent } from "react";
 import { Phone, Eye, X, Check, ChevronRight, Send, Loader2 } from "lucide-react";
 import type { Guest } from "@/lib/invitations";
 import type { BroadcastFilter } from "@/lib/exportMassSendingCsv";
-import { generateSlugPath } from "@/lib/slug";
 import { getStatusConfig } from "@/components/dashboard/guests/GuestStatusBadge";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import BroadcastPhonePreview from "@/components/dashboard/guests/broadcast/BroadcastPhonePreview";
 
 interface ActiveQueueCardProps {
+  eventSlug: string;
   currentGuest: Guest | null;
   activeQueue: Guest[];
   queueIndex: number;
   setQueueIndex: Dispatch<SetStateAction<number>>;
-  invitationId: string;
   broadcastFilter: BroadcastFilter;
   waTemplate: string;
   nudgeTemplate: string;
@@ -26,7 +25,8 @@ interface ActiveQueueCardProps {
   dismissSwipeHint: () => void;
   confettiGuestId: string | null;
   sendingSMS: boolean;
-  handleBroadcastWhatsAppShare: (g: Guest) => void;
+  sendingWhatsApp: boolean;
+  handleBroadcastWhatsAppShare: (g: Guest) => void | Promise<void>;
   handleBroadcastSMSSend: (g: Guest) => void | Promise<void>;
   unmarkAsShared: (guestId: string) => void;
   markAsShared: (guestId: string) => void;
@@ -37,11 +37,11 @@ interface ActiveQueueCardProps {
 }
 
 export default function ActiveQueueCard({
+  eventSlug,
   currentGuest,
   activeQueue,
   queueIndex,
   setQueueIndex,
-  invitationId,
   broadcastFilter,
   waTemplate,
   nudgeTemplate,
@@ -54,6 +54,7 @@ export default function ActiveQueueCard({
   dismissSwipeHint,
   confettiGuestId,
   sendingSMS,
+  sendingWhatsApp,
   handleBroadcastWhatsAppShare,
   handleBroadcastSMSSend,
   unmarkAsShared,
@@ -66,7 +67,7 @@ export default function ActiveQueueCard({
   const current = currentGuest;
   if (!current) return null;
 
-  const path = generateSlugPath(invitationId, current.id);
+  const path = `/${eventSlug}/${current.slug}`;
   const url = `${window.location.origin}${path}`;
   let finalMsg = waTemplate;
   if (broadcastFilter === "NUDGE") {
@@ -538,6 +539,7 @@ export default function ActiveQueueCard({
           >
             <button
               type="button"
+              disabled={sendingWhatsApp}
               onClick={() => handleBroadcastWhatsAppShare(current)}
               className="btn queue-action-btn"
               style={{
@@ -555,10 +557,14 @@ export default function ActiveQueueCard({
                 transition: "box-shadow 0.3s ease",
               }}
             >
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-                <path d="M12.031 6c-2.756 0-4.996 2.24-4.996 4.996 0 .88.228 1.708.629 2.428L7 17l3.696-.968a4.954 4.954 0 0 0 2.335.586c2.756 0 4.996-2.24 4.996-4.996C17.027 8.24 14.787 6 12.031 6zm3.328 6.964c-.136.384-.664.712-1.072.8-.28.056-.64.088-1.032-.04a4.673 4.673 0 0 1-2.248-1.488 4.746 4.746 0 0 1-1.032-2.184c-.096-.48.168-.736.376-.944l.264-.264c.08-.08.152-.104.208-.04.056.056.496 1.208.536 1.296.04.08.024.168-.024.264l-.176.216c-.056.072-.112.152-.048.264.296.504.656.92 1.072 1.296.544.488 1.024.712 1.168.784.144.072.224.056.312-.04l.296-.344c.08-.096.168-.08.264-.048.096.032 1.632.768 1.688.824.056.056.096.128.064.264z" />
-                <path d="M12 2C6.477 2 2 6.477 2 12c0 2.012.597 3.887 1.625 5.46L2 22l4.73-1.573A9.954 9.954 0 0 0 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18a7.95 7.95 0 0 1-4.223-1.207l-.3-.178-2.816.937.954-2.756-.195-.31A7.952 7.952 0 0 1 4 12c0-4.41 3.59-8 8-8s8 3.59 8 8-3.59 8-8 8z" />
-              </svg>
+              {sendingWhatsApp ? (
+                <Loader2 className="spin" size={20} />
+              ) : (
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                  <path d="M12.031 6c-2.756 0-4.996 2.24-4.996 4.996 0 .88.228 1.708.629 2.428L7 17l3.696-.968a4.954 4.954 0 0 0 2.335.586c2.756 0 4.996-2.24 4.996-4.996C17.027 8.24 14.787 6 12.031 6zm3.328 6.964c-.136.384-.664.712-1.072.8-.28.056-.64.088-1.032-.04a4.673 4.673 0 0 1-2.248-1.488 4.746 4.746 0 0 1-1.032-2.184c-.096-.48.168-.736.376-.944l.264-.264c.08-.08.152-.104.208-.04.056.056.496 1.208.536 1.296.04.08.024.168-.024.264l-.176.216c-.056.072-.112.152-.048.264.296.504.656.92 1.072 1.296.544.488 1.024.712 1.168.784.144.072.224.056.312-.04l.296-.344c.08-.096.168-.08.264-.048.096.032 1.632.768 1.688.824.056.056.096.128.064.264z" />
+                  <path d="M12 2C6.477 2 2 6.477 2 12c0 2.012.597 3.887 1.625 5.46L2 22l4.73-1.573A9.954 9.954 0 0 0 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2zm0 18a7.95 7.95 0 0 1-4.223-1.207l-.3-.178-2.816.937.954-2.756-.195-.31A7.952 7.952 0 0 1 4 12c0-4.41 3.59-8 8-8s8 3.59 8 8-3.59 8-8 8z" />
+                </svg>
+              )}
               Enviar pelo WhatsApp
             </button>
             {confettiGuestId === current.id &&

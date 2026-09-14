@@ -1,11 +1,12 @@
 "use client";
 import React from "react";
 import { ArrowLeft, ChevronRight, X } from "lucide-react";
+import type { GalleryImage } from "@/lib/invitations";
 
 interface GalleryLightboxProps {
   selectedImg: number | null;
   setSelectedImg: React.Dispatch<React.SetStateAction<number | null>>;
-  galleryImages: string[];
+  galleryImages: GalleryImage[];
 }
 
 export default function GalleryLightbox({
@@ -121,7 +122,7 @@ export default function GalleryLightbox({
 
       <div style={{ maxWidth: "90vw", maxHeight: "90vh", position: "relative" }} onClick={e => e.stopPropagation()}>
         <img
-          src={galleryImages[selectedImg]}
+          src={galleryImages[selectedImg].url}
           style={{
             width: "100%",
             height: "100%",
@@ -129,7 +130,7 @@ export default function GalleryLightbox({
             borderRadius: "1rem",
             boxShadow: "0 30px 60px rgba(0,0,0,0.5)"
           }}
-          alt=""
+          alt={galleryImages[selectedImg].caption || ""}
         />
         <div
           style={{
@@ -138,12 +139,17 @@ export default function GalleryLightbox({
             left: 0,
             right: 0,
             textAlign: "center",
-            color: "white",
-            fontSize: "0.9rem",
-            opacity: 0.7
+            color: "white"
           }}
         >
-          {selectedImg + 1} / {galleryImages.length}
+          {galleryImages[selectedImg].caption && (
+            <div style={{ fontSize: "0.95rem", marginBottom: "0.25rem" }}>
+              {galleryImages[selectedImg].caption}
+            </div>
+          )}
+          <div style={{ fontSize: "0.9rem", opacity: 0.7 }}>
+            {selectedImg + 1} / {galleryImages.length}
+          </div>
         </div>
       </div>
     </div>

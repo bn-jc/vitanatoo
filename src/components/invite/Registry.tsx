@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Gift, Copy, X, Check as CheckIcon } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import SectionTitle from "./SectionTitle";
-import { type Invitation, type RegistryItem, claimRegistryItem, type InviteColors, type InviteFonts } from "@/lib/invitations";
+import { type Invitation, type RegistryItem, claimRegistryItem, isDemoInvitationId, getDemoRegistryClaims, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import { useToast } from "../ui/Toast";
 
 interface RegistryProps {
@@ -13,7 +13,6 @@ interface RegistryProps {
   title?: string;
   predefinedGuestName?: string;
   isOwner?: boolean;
-  isPaid?: boolean;
   guestId?: string;
 }
 
@@ -33,14 +32,21 @@ const typeLabels: Record<string, string> = {
   MKESH: 'M-Kesh'
 };
 
-export default function Registry({ inv, colors, fonts, title = "Lista de Presentes", predefinedGuestName, isOwner = false, isPaid: isPaidProp, guestId }: RegistryProps) {
+export default function Registry({ inv, colors, fonts, title = "Lista de Presentes", predefinedGuestName, isOwner = false, guestId }: RegistryProps) {
 
   const c = colors;
   const { success, error } = useToast();
 
-  const isPaid = isPaidProp !== undefined ? isPaidProp : inv.isPaid;
+  // Demo invitations aren't real rows, so a claim there is only ever kept
+  // in this browser's sessionStorage (see claimRegistryItem) — merge it
+  // back in so a returning-within-the-session visitor sees it stayed claimed.
+  const withDemoClaims = useCallback((items: RegistryItem[]): RegistryItem[] => {
+    if (!isDemoInvitationId(inv.id)) return items;
+    const claims = getDemoRegistryClaims(inv.id);
+    return items.map(item => claims[item.id] ? { ...item, claimed: true, claimedBy: claims[item.id] } : item);
+  }, [inv.id]);
 
-  const [localItems, setLocalItems] = useState<RegistryItem[]>(inv.registryItems || []);
+  const [localItems, setLocalItems] = useState<RegistryItem[]>(() => withDemoClaims(inv.registryItems || []));
   const [claimingItem, setClaimingItem] = useState<RegistryItem | null>(null);
   const [guestName, setGuestName] = useState("");
   const [guestNameError, setGuestNameError] = useState<string | null>(null);
@@ -48,11 +54,10 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
   const [showClaimCelebration, setShowClaimCelebration] = useState(false);
 
   useEffect(() => {
-    setLocalItems(inv.registryItems || []);
-  }, [inv.registryItems]);
+    setLocalItems(withDemoClaims(inv.registryItems || []));
+  }, [inv.registryItems, withDemoClaims]);
 
   const handleConfirmClaim = async () => {
-    if (!isPaid) return;
     if (!claimingItem) return;
 
     const trimmedName = guestName.trim();
@@ -88,7 +93,6 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
   };
 
   const handleClaimClick = async (item: RegistryItem) => {
-    if (!isPaid) return;
     if (predefinedGuestName && predefinedGuestName.trim() !== "") {
       setIsSubmitting(true);
       const ok = await claimRegistryItem(inv.id, item.id, predefinedGuestName, guestId);
@@ -228,23 +232,21 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
                         ✓ Reservado
                       </span>
                     ) : (
-                      <button 
-                        disabled={!isPaid}
+                      <button
                         onClick={() => handleClaimClick(item)}
-                        style={{ 
-                          padding: "0.5rem 1.25rem", 
-                          borderRadius: "999px", 
-                          background: isPaid ? c.primary : `${c.primary}40`, 
-                          color: "#ffffff", 
-                          border: "none", 
-                          fontSize: "0.82rem", 
-                          fontWeight: 700, 
-                          cursor: isPaid ? "pointer" : "not-allowed", 
-                          display: "inline-flex", 
-                          alignItems: "center", 
-                          justifyContent: "center", 
-                          boxShadow: isPaid ? `0 4px 10px ${c.primary}20` : 'none',
-                          opacity: isPaid ? 1 : 0.6 
+                        style={{
+                          padding: "0.5rem 1.25rem",
+                          borderRadius: "999px",
+                          background: c.primary,
+                          color: "#ffffff",
+                          border: "none",
+                          fontSize: "0.82rem",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          boxShadow: `0 4px 10px ${c.primary}20`,
                         }}
                       >
                         Oferecer
@@ -388,16 +390,15 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
                     flex: 1,
                     padding: "0.85rem",
                     borderRadius: "999px",
-                    background: isPaid ? c.primary : `${c.primary}40`,
+                    background: c.primary,
                     border: "none",
                     color: "#ffffff",
                     fontSize: "0.85rem",
                     fontWeight: 700,
-                    cursor: isPaid ? "pointer" : "not-allowed",
-                    boxShadow: isPaid ? `0 8px 20px ${c.primary}30` : 'none',
-                    opacity: isPaid ? 1 : 0.6
+                    cursor: "pointer",
+                    boxShadow: `0 8px 20px ${c.primary}30`,
                   }}
-                  disabled={isSubmitting || !guestName.trim() || guestName.trim().length > 100 || !isPaid}
+                  disabled={isSubmitting || !guestName.trim() || guestName.trim().length > 100}
                 >
                   {isSubmitting ? "A guardar..." : "Confirmar"}
                 </button>

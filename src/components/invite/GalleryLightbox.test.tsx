@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import GalleryLightbox from "./GalleryLightbox";
 
-const images = ["a.jpg", "b.jpg", "c.jpg"];
+const images = [{ url: "a.jpg" }, { url: "b.jpg", caption: "Our first dance" }, { url: "c.jpg" }];
 
 describe("<GalleryLightbox />", () => {
   it("renders nothing when no image is selected", () => {
@@ -16,10 +16,16 @@ describe("<GalleryLightbox />", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("shows the selected image and a position counter", () => {
+  it("shows the selected image, its caption, and a position counter", () => {
     render(<GalleryLightbox selectedImg={1} setSelectedImg={vi.fn()} galleryImages={images} />);
-    expect(screen.getByAltText("")).toHaveAttribute("src", "b.jpg");
+    expect(screen.getByAltText("Our first dance")).toHaveAttribute("src", "b.jpg");
+    expect(screen.getByText("Our first dance")).toBeInTheDocument();
     expect(screen.getByText("2 / 3")).toBeInTheDocument();
+  });
+
+  it("omits the caption line when the image has none", () => {
+    render(<GalleryLightbox selectedImg={0} setSelectedImg={vi.fn()} galleryImages={images} />);
+    expect(screen.getByAltText("")).toHaveAttribute("src", "a.jpg");
   });
 
   it("closes when clicking the backdrop or the close button", async () => {

@@ -1,13 +1,13 @@
 "use client";
 import React, { useState, useRef, useEffect, Suspense } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
-  Heart, Phone, ArrowRight, Loader2, User as UserIcon,
-  AlertCircle, ArrowLeft, MessageSquare, RotateCcw, CheckCircle2,
-  Lock, Key,
+  Heart, Phone, ArrowRight, Loader2,
+  AlertCircle, ArrowLeft, RotateCcw,
+  Lock,
 } from "lucide-react";
-import { authenticate, signup, sendResetOtp, resetPassword, verifySignupOtp } from "@/lib/users";
+import { authenticate, sendResetOtp, resetPassword } from "@/lib/users";
 
 // ---------------------------------------------------------------------------
 // OTP digit input — 6 individual boxes with auto-advance and paste support
@@ -182,30 +182,24 @@ function Alert({
 // ---------------------------------------------------------------------------
 // Main form
 // ---------------------------------------------------------------------------
-type Mode = "login" | "signup" | "reset";
+type Mode = "login" | "reset";
 type ResetStep = "phone" | "otp" | "password";
-type SignupStep = "form" | "otp";
 
 function LoginForm() {
   const router = useRouter();
-  const searchParams = useSearchParams();
 
-  const [mode, setMode] = useState<Mode>(
-    searchParams.get("mode") === "signup" ? "signup" : "login"
-  );
+  const [mode, setMode] = useState<Mode>("login");
   const [resetStep, setResetStep] = useState<ResetStep>("phone");
-  const [signupStep, setSignupStep] = useState<SignupStep>("form");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notFoundPhone, setNotFoundPhone] = useState<string | null>(null);
 
   // Input fields
   const [phone, setPhone] = useState("");
-  const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [otp, setOtp] = useState("");
   const [initialWait, setInitialWait] = useState(60);
+  const [maskedEmail, setMaskedEmail] = useState("");
 
   // -------------------------------------------------------------------------
   // Submissions
@@ -214,12 +208,11 @@ function LoginForm() {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    setNotFoundPhone(null);
 
     try {
       const res = await authenticate(phone, password);
       if (res.notFound) {
-        setNotFoundPhone(phone);
+        setError("Número não registado.");
         setLoading(false);
         return;
       }
@@ -229,76 +222,12 @@ function LoginForm() {
         return;
       }
       if (res.user) {
-        const { role } = res.user;
-        if (role === "ADMIN" || role === "ACCOUNTING") {
-          router.push("/dashboard/admin");
-        } else {
-          router.push("/dashboard");
-        }
+        router.push("/dashboard");
       }
     } catch (err: any) {
       setError(err?.message || "Ocorreu um erro de rede.");
     }
     setLoading(false);
-  };
-
-  const handleSignup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
-
-    try {
-      const res = await signup({ phone, name, password });
-      if (res.error) {
-        setError(res.error);
-        if (res.waitSeconds) setInitialWait(res.waitSeconds);
-        setLoading(false);
-        return;
-      }
-      if (res.pendingVerification) {
-        setSignupStep("otp");
-      }
-    } catch (err: any) {
-      setError(err?.message || "Ocorreu um erro de rede.");
-    }
-    setLoading(false);
-  };
-
-  const handleSignupVerify = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (otp.length !== 6) {
-      setError("Introduza os 6 dígitos do código.");
-      return;
-    }
-    setLoading(true);
-    setError(null);
-
-    try {
-      const res = await verifySignupOtp({ phone, name, password, code: otp });
-      if (res.error) {
-        setError(res.error);
-        if (res.lockedMinutes) {
-          setSignupStep("form");
-          setOtp("");
-        }
-        setLoading(false);
-        return;
-      }
-      if (res.user) {
-        router.push("/onboarding");
-      }
-    } catch (err: any) {
-      setError(err?.message || "Ocorreu um erro de rede.");
-    }
-    setLoading(false);
-  };
-
-  const handleResendSignupCode = async (): Promise<number | null> => {
-    setError(null);
-    const res = await signup({ phone, name, password });
-    if (res.waitSeconds) return res.waitSeconds;
-    if (res.error) setError(res.error);
-    return null;
   };
 
   const handleResetSend = async (e: React.FormEvent) => {
@@ -314,6 +243,7 @@ function LoginForm() {
         setLoading(false);
         return;
       }
+      if (res.maskedEmail) setMaskedEmail(res.maskedEmail);
       setResetStep("otp");
     } catch (err: any) {
       setError(err?.message || "Ocorreu um erro de rede.");
@@ -352,12 +282,7 @@ function LoginForm() {
         return;
       }
       if (res.user) {
-        const { role } = res.user;
-        if (role === "ADMIN" || role === "ACCOUNTING") {
-          router.push("/dashboard/admin");
-        } else {
-          router.push("/dashboard");
-        }
+        router.push("/dashboard");
       }
     } catch (err: any) {
       setError(err?.message || "Ocorreu um erro de rede.");
@@ -368,27 +293,22 @@ function LoginForm() {
   const handleResendResetCode = async (): Promise<number | null> => {
     setError(null);
     const res = await sendResetOtp(phone);
+    if (res.maskedEmail) setMaskedEmail(res.maskedEmail);
     if (res.waitSeconds) return res.waitSeconds;
     if (res.error) setError(res.error);
     return null;
   };
 
   // Helper switch modes
-  const switchMode = (next: Mode, prefillPhone?: string) => {
+  const switchMode = (next: Mode) => {
     setMode(next);
     setResetStep("phone");
-    setSignupStep("form");
     setError(null);
-    setNotFoundPhone(null);
     setOtp("");
     setPassword("");
     setNewPassword("");
-    if (prefillPhone) setPhone(prefillPhone);
+    setMaskedEmail("");
   };
-
-  const maskedPhone = phone.length > 5 
-    ? `+258 ${phone.replace(/\D/g, "").slice(0, 2)} *** ${phone.replace(/\D/g, "").slice(-3)}`
-    : "";
 
   return (
     <div className="auth-card anim-up glow" style={{ maxWidth: 480 }}>
@@ -409,24 +329,14 @@ function LoginForm() {
             </p>
           </>
         )}
-        {mode === "signup" && (
-          <>
-            <h1 style={{ fontFamily: "var(--serif)", fontSize: "2rem", fontWeight: 700, marginBottom: "0.5rem" }}>
-              Criar Conta
-            </h1>
-            <p style={{ color: "hsl(var(--fg2))", fontSize: "0.95rem" }}>
-              {signupStep === "form" ? "Registe-se para começar a criar o seu convite." : `Introduza o código enviado para ${maskedPhone}.`}
-            </p>
-          </>
-        )}
         {mode === "reset" && (
           <>
             <h1 style={{ fontFamily: "var(--serif)", fontSize: "1.85rem", fontWeight: 700, marginBottom: "0.5rem" }}>
               Redefinir Palavra-passe
             </h1>
             <p style={{ color: "hsl(var(--fg2))", fontSize: "0.95rem" }}>
-              {resetStep === "phone" && "Introduza o seu telemóvel para receber o código de redefinição."}
-              {resetStep === "otp" && `Introduza o código enviado para ${maskedPhone}.`}
+              {resetStep === "phone" && "Introduza o seu telemóvel para receber o código de redefinição por e-mail."}
+              {resetStep === "otp" && `Introduza o código enviado para ${maskedEmail || "o seu e-mail"}.`}
               {resetStep === "password" && "Introduza a sua nova palavra-passe de acesso."}
             </p>
           </>
@@ -456,34 +366,8 @@ function LoginForm() {
       {/* Error */}
       {error && <Alert message={error} />}
 
-      {/* Not-found offer */}
-      {notFoundPhone && (
-        <div
-          style={{
-            background: "hsl(var(--p) / 0.07)",
-            border: "1px solid hsl(var(--p) / 0.2)",
-            borderRadius: "14px",
-            padding: "1.25rem",
-            marginBottom: "1.5rem",
-          }}
-        >
-          <p style={{ fontSize: "0.9rem", color: "hsl(var(--fg))", marginBottom: "1rem", lineHeight: 1.5 }}>
-            O número <strong>+258 {notFoundPhone.replace(/\D/g, "")}</strong> não está registado.
-            Deseja criar uma conta?
-          </p>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => switchMode("signup", notFoundPhone)}
-            style={{ width: "100%", color: "white", fontSize: "0.95rem" }}
-          >
-            <CheckCircle2 size={17} /> Criar conta com este número
-          </button>
-        </div>
-      )}
-
       {/* Login Form */}
-      {mode === "login" && !notFoundPhone && (
+      {mode === "login" && (
         <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
           <div className="field">
             <label className="label">Telemóvel</label>
@@ -535,100 +419,6 @@ function LoginForm() {
         </form>
       )}
 
-      {/* Signup Form */}
-      {mode === "signup" && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-          {signupStep === "form" && (
-            <form onSubmit={handleSignup} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-              <div className="field">
-                <label className="label">Nome Completo</label>
-                <div className="input-wrap">
-                  <UserIcon className="input-icon" size={17} />
-                  <input
-                    type="text"
-                    required
-                    placeholder="Ex: Maria João"
-                    className="input"
-                    value={name}
-                    onChange={e => setName(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className="field">
-                <label className="label">Telemóvel</label>
-                <div className="input-wrap">
-                  <Phone className="input-icon" size={17} />
-                  <input
-                    type="tel"
-                    required
-                    placeholder="84 000 0000"
-                    className="input"
-                    value={phone}
-                    onChange={e => setPhone(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className="field">
-                <label className="label">Palavra-passe</label>
-                <div className="input-wrap">
-                  <Lock className="input-icon" size={17} />
-                  <input
-                    type="password"
-                    required
-                    placeholder="Mínimo 6 caracteres"
-                    className="input"
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="btn btn-primary"
-                style={{ marginTop: "0.25rem", fontSize: "1rem", color: "white" }}
-                disabled={loading}
-              >
-                {loading ? <Loader2 size={20} className="spin" /> : <><span>Criar Conta</span><ArrowRight size={17} /></>}
-              </button>
-
-              <p style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", textAlign: "center", lineHeight: 1.4 }}>
-                Ao criar conta, aceita os nossos{" "}
-                <Link href="/terms" style={{ color: "hsl(var(--p))", textDecoration: "underline", fontWeight: 600 }}>
-                  Termos e Condições
-                </Link>.
-              </p>
-            </form>
-          )}
-
-          {signupStep === "otp" && (
-            <form onSubmit={handleSignupVerify} style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-              <OtpInput value={otp} onChange={setOtp} disabled={loading} />
-              <button
-                type="submit"
-                className="btn btn-primary"
-                style={{ fontSize: "1rem", color: "white" }}
-                disabled={loading || otp.length !== 6}
-              >
-                {loading ? <Loader2 size={20} className="spin" /> : <><span>Confirmar Código</span></>}
-              </button>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <button
-                  type="button"
-                  onClick={() => { setSignupStep("form"); setError(null); setOtp(""); }}
-                  style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", fontSize: "0.875rem", fontWeight: 600, color: "hsl(var(--fg2))", background: "none", border: "none", cursor: "pointer" }}
-                >
-                  <ArrowLeft size={14} /> Alterar número
-                </button>
-                <ResendButton onResend={handleResendSignupCode} initialWait={initialWait} />
-              </div>
-            </form>
-          )}
-        </div>
-      )}
-
       {/* Password Reset Flows */}
       {mode === "reset" && (
         <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
@@ -673,7 +463,7 @@ function LoginForm() {
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <button
                   type="button"
-                  onClick={() => { setResetStep("phone"); setError(null); setOtp(""); }}
+                  onClick={() => { setResetStep("phone"); setError(null); setOtp(""); setMaskedEmail(""); }}
                   style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", fontSize: "0.875rem", fontWeight: 600, color: "hsl(var(--fg2))", background: "none", border: "none", cursor: "pointer" }}
                 >
                   <ArrowLeft size={14} /> Alterar número
@@ -726,27 +516,6 @@ function LoginForm() {
         </div>
       )}
 
-      {/* Mode toggle */}
-      {mode !== "reset" && !notFoundPhone && (
-        <p style={{ textAlign: "center", marginTop: "2rem", fontSize: "0.9rem", color: "hsl(var(--fg2))" }}>
-          {mode === "login" ? "Ainda não tem conta?" : "Já tem uma conta?"}{" "}
-          <button
-            type="button"
-            onClick={() => switchMode(mode === "login" ? "signup" : "login")}
-            style={{
-              color: "hsl(var(--p))",
-              fontWeight: 700,
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              fontSize: "0.9rem",
-              padding: "0.5rem 0.25rem",
-            }}
-          >
-            {mode === "login" ? "Criar conta" : "Fazer login"}
-          </button>
-        </p>
-      )}
     </div>
   );
 }

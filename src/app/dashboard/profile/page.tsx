@@ -2,15 +2,17 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Heart, User, ArrowLeft, Save, Check, Loader2, Phone, LogOut } from "lucide-react";
+import { Heart, User, ArrowLeft, Save, Check, Loader2, Phone, Mail, LogOut } from "lucide-react";
 import { getCurrentUser, logoutUser, saveUser, type User as UserType } from "@/lib/users";
+import { validateEmail } from "@/lib/validation";
 
 export default function ProfilePage() {
   const router = useRouter();
   const [user, setUser] = useState<UserType | null>(null);
   const [loading, setLoading] = useState(false);
   const [saveMsg, setSaveMsg] = useState(false);
-  const [form, setForm] = useState({ name: "" });
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [form, setForm] = useState({ name: "", email: "" });
 
   useEffect(() => {
     async function load() {
@@ -20,7 +22,7 @@ export default function ProfilePage() {
         return;
       }
       setUser(data);
-      setForm({ name: data.name || "" });
+      setForm({ name: data.name || "", email: data.email || "" });
     }
     load();
   }, [router]);
@@ -29,8 +31,12 @@ export default function ProfilePage() {
     e.preventDefault();
     if (!user) return;
 
+    const error = validateEmail(form.email);
+    setEmailError(error);
+    if (error) return;
+
     setLoading(true);
-    const updated = await saveUser({ ...user, name: form.name });
+    const updated = await saveUser({ ...user, name: form.name, email: form.email });
     if (updated) {
       setUser(updated);
       setSaveMsg(true);
@@ -84,6 +90,27 @@ export default function ProfilePage() {
                 <User className="input-icon" size={17} />
                 <input type="text" className="input" maxLength={100} value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} />
               </div>
+            </div>
+
+            <div className="field">
+              <label className="label">E-mail</label>
+              <div className="input-wrap">
+                <Mail className="input-icon" size={17} />
+                <input
+                  type="email"
+                  className="input"
+                  placeholder="o.seu@email.com"
+                  value={form.email}
+                  onChange={e => { setForm(p => ({ ...p, email: e.target.value })); setEmailError(null); }}
+                />
+              </div>
+              {emailError ? (
+                <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {emailError}</div>
+              ) : (
+                <p style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", marginTop: "0.3rem" }}>
+                  Usado para receber o código de redefinição caso esqueça a sua palavra-passe.
+                </p>
+              )}
             </div>
 
             <div style={{ marginTop: "1rem", display: "flex", flexDirection: "column", gap: "1rem" }}>

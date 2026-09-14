@@ -1,10 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { SignJWT } from "jose";
-import { encrypt, decrypt } from "./auth";
+import { NextRequest } from "next/server";
+import { encrypt, decrypt, updateSession } from "./auth";
 
 // Scope: only encrypt/decrypt (pure jose JWT round-trip, no next/headers
-// involved). login()/logout()/getSession()/updateSession() touch cookies and
-// the VITANA_TEST_SESSION bypass — covered later alongside API route tests.
+// involved). login()/logout()/getSession() touch cookies and the
+// VITANA_TEST_SESSION bypass — covered later alongside API route tests.
+// updateSession() is middleware-facing (takes a NextRequest directly, no
+// next/headers) so it's testable here too.
 
 describe("encrypt/decrypt round-trip", () => {
   it("decrypts back the same payload fields that were encrypted", async () => {
@@ -37,5 +40,29 @@ describe("encrypt/decrypt round-trip", () => {
       .setExpirationTime("30d")
       .sign(otherSecret);
     await expect(decrypt(foreignToken)).rejects.toThrow();
+  });
+});
+
+describe("updateSession", () => {
+  it("rolls the session cookie forward for a valid session", async () => {
+    const token = await encrypt({ user: { id: "u1" } });
+    const req = new NextRequest("http://localhost/dashboard", {
+      headers: { cookie: `session=${token}` },
+    });
+    const res = await updateSession(req);
+    expect(res).toBeDefined();
+    expect(res!.cookies.get("session")?.value).toBeTruthy();
+  });
+
+  it("does nothing (no throw) when there's no session cookie", async () => {
+    const req = new NextRequest("http://localhost/dashboard");
+    await expect(updateSession(req)).resolves.toBeUndefined();
+  });
+
+  it("does not throw for an invalid/stale session cookie (e.g. signed under a rotated JWT_SECRET)", async () => {
+    const req = new NextRequest("http://localhost/demo", {
+      headers: { cookie: "session=not-a-valid-jwt" },
+    });
+    await expect(updateSession(req)).resolves.toBeUndefined();
   });
 });

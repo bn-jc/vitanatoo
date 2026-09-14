@@ -1,0 +1,89 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import SeatingRevealButton from "./SeatingRevealButton";
+import type { Guest, Table } from "@/lib/invitations";
+
+vi.mock("@/lib/invitations", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/invitations")>();
+  return { ...actual, getTables: vi.fn() };
+});
+
+import { getTables } from "@/lib/invitations";
+
+const getTablesMock = vi.mocked(getTables);
+
+const colors = { primary: "#000", secondary: "#111", bg: "#fff", card: "#fff", text: "#000", muted: "#999" };
+const fonts = { heading: "Serif", body: "Sans" };
+
+function makeGuest(overrides: Partial<Guest> = {}): Guest {
+  return { id: "g1", name: "Ana", phone: "841234567", status: "PENDING", count: 1, invitationId: "inv1", ...overrides } as Guest;
+}
+
+function makeTable(overrides: Partial<Table> = {}): Table {
+  return { id: "t1", name: "Mesa 1", invitationId: "inv1", capacity: 4, ...overrides } as Table;
+}
+
+beforeEach(() => {
+  getTablesMock.mockReset().mockResolvedValue([]);
+});
+
+describe("<SeatingRevealButton />", () => {
+  it("renders nothing when there is no guest, even if revealed", () => {
+    const { container } = render(<SeatingRevealButton invitationId="inv1" colors={colors} fonts={fonts} guest={null} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("shows a floating button instead of an inline section", () => {
+    render(<SeatingRevealButton invitationId="inv1" colors={colors} fonts={fonts} guest={makeGuest()} />);
+    expect(screen.getByRole("button", { name: /A Minha Mesa|Mesa em Breve/ })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("opens a modal with a 'coming soon' message before the reveal date", async () => {
+    const user = userEvent.setup();
+    render(<SeatingRevealButton invitationId="inv1" colors={colors} fonts={fonts} revealDate={new Date(Date.now() + 86400000).toISOString()} guest={makeGuest()} />);
+    await user.click(screen.getByRole("button", { name: "Mesa em Breve" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText("Mapa de Mesas")).toBeInTheDocument();
+  });
+
+  it("opens a modal with a 'still organizing' message when the guest has no assigned table", async () => {
+    getTablesMock.mockResolvedValue([makeTable()]);
+    const user = userEvent.setup();
+    render(<SeatingRevealButton invitationId="inv1" colors={colors} fonts={fonts} guest={makeGuest({ name: "Bruno", tableId: undefined })} />);
+    // Let the initial getTables() effect settle before clicking — clicking
+    // while it's still pending races the click's state update in jsdom.
+    await waitFor(() => expect(getTablesMock).toHaveBeenCalled());
+    await user.click(screen.getByRole("button", { name: "A Minha Mesa" }));
+    await waitFor(() => expect(screen.getByText("Organizando Lugares")).toBeInTheDocument());
+    expect(screen.getByText(/Olá Bruno/)).toBeInTheDocument();
+  });
+
+  it("opens a modal with the assigned table name once the guest has a table", async () => {
+    getTablesMock.mockResolvedValue([makeTable({ id: "t1", name: "Mesa dos Noivos" })]);
+    const user = userEvent.setup();
+    render(<SeatingRevealButton invitationId="inv1" colors={colors} fonts={fonts} guest={makeGuest({ name: "Ana", tableId: "t1" })} />);
+    await waitFor(() => expect(getTablesMock).toHaveBeenCalled());
+    await user.click(screen.getByRole("button", { name: "A Minha Mesa" }));
+    await waitFor(() => expect(screen.getByText("Mesa dos Noivos")).toBeInTheDocument());
+    expect(screen.getByText("Lugar Reservado!")).toBeInTheDocument();
+  });
+
+  it("closes the modal on Escape", async () => {
+    const user = userEvent.setup();
+    render(<SeatingRevealButton invitationId="inv1" colors={colors} fonts={fonts} guest={makeGuest({ tableId: undefined })} />);
+    await waitFor(() => expect(getTablesMock).toHaveBeenCalled());
+    await user.click(screen.getByRole("button", { name: "A Minha Mesa" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("uses a default title when none is provided", async () => {
+    const user = userEvent.setup();
+    render(<SeatingRevealButton invitationId="inv1" colors={colors} fonts={fonts} revealDate={new Date(Date.now() + 86400000).toISOString()} guest={makeGuest()} />);
+    await user.click(screen.getByRole("button", { name: "Mesa em Breve" }));
+    expect(screen.getByText("Mapa de Mesas")).toBeInTheDocument();
+  });
+});

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { r2, R2_BUCKET, getR2PublicUrl, getUserStorageUsage } from "@/lib/r2";
+import { s3, STORAGE_BUCKET, getStoragePublicUrl } from "@/lib/storage";
 import { nanoid } from "nanoid";
 import { getSession } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -23,16 +23,6 @@ export async function POST(req: NextRequest) {
 
     if (!file) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
-    }
-
-    // 100MB Storage Quota Check
-    const currentUsage = await getUserStorageUsage(session.user.id);
-    const quotaLimit = 100 * 1024 * 1024; // 100MB in bytes
-    
-    if (currentUsage + file.size > quotaLimit) {
-      return NextResponse.json({ 
-        error: `Atingiu o limite de armazenamento de 100MB (Espaço utilizado: ${(currentUsage / (1024 * 1024)).toFixed(2)}MB). Por favor, remova ficheiros antes de carregar mais.` 
-      }, { status: 400 });
     }
 
     const allowedMimeTypes = [
@@ -69,15 +59,15 @@ export async function POST(req: NextRequest) {
     const fileName = `users/${session.user.id}/${nanoid()}.${fileExtension}`;
 
     const command = new PutObjectCommand({
-      Bucket: R2_BUCKET,
+      Bucket: STORAGE_BUCKET,
       Key: fileName,
       Body: buffer,
       ContentType: file.type,
     });
 
-    await r2.send(command);
+    await s3.send(command);
 
-    const fileUrl = `${getR2PublicUrl()}/${fileName}`;
+    const fileUrl = `${getStoragePublicUrl()}/${fileName}`;
 
     return NextResponse.json({ url: fileUrl });
   } catch (error: any) {
@@ -112,16 +102,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Tamanho de ficheiro inválido." }, { status: 400 });
     }
 
-    // 1. Quota Check
-    const currentUsage = await getUserStorageUsage(session.user.id);
-    const quotaLimit = 100 * 1024 * 1024; // 100MB
-    if (currentUsage + fileSize > quotaLimit) {
-      return NextResponse.json({ 
-        error: `Atingiu o limite de armazenamento de 100MB (Espaço utilizado: ${(currentUsage / (1024 * 1024)).toFixed(2)}MB). Por favor, remova ficheiros antes de carregar mais.` 
-      }, { status: 400 });
-    }
-
-    // 2. MIME & Extension Checks
+    // 1. MIME & Extension Checks
     const allowedMimeTypes = [
       "image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif",
       "audio/mpeg", "audio/mp3", "audio/wav", "audio/ogg", "audio/x-m4a"
@@ -138,7 +119,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Tipo de ficheiro ou extensão não suportado" }, { status: 400 });
     }
 
-    // 3. Size Checks
+    // 2. Size Checks
     const isImage = contentType.toLowerCase().startsWith("image/");
     const isAudio = contentType.toLowerCase().startsWith("audio/");
 
@@ -152,16 +133,16 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: `O ficheiro excede o tamanho máximo de ${sizeInMb}MB` }, { status: 400 });
     }
 
-    // 4. Generate Key & Presigned URL
+    // 3. Generate Key & Presigned URL
     const key = `users/${session.user.id}/${nanoid()}.${fileExtension}`;
     const command = new PutObjectCommand({
-      Bucket: R2_BUCKET,
+      Bucket: STORAGE_BUCKET,
       Key: key,
       ContentType: contentType,
     });
 
-    const uploadUrl = await getSignedUrl(r2, command, { expiresIn: 3600 });
-    const fileUrl = `${getR2PublicUrl()}/${key}`;
+    const uploadUrl = await getSignedUrl(s3, command, { expiresIn: 3600 });
+    const fileUrl = `${getStoragePublicUrl()}/${key}`;
 
     return NextResponse.json({ uploadUrl, fileUrl });
   } catch (error) {

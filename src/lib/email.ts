@@ -1,3 +1,4 @@
+import nodemailer from "nodemailer";
 import { prisma } from "./db";
 
 interface SendEmailParams {
@@ -7,43 +8,45 @@ interface SendEmailParams {
 }
 
 /**
- * Sends a transactional email using Plunk (useplunk.com) REST API.
- * If PLUNK_API_KEY is not defined, it gracefully logs the output to console/logs without breaking.
+ * Sends a transactional email over SMTP using whatever mail account the
+ * owner configures (Gmail, their domain host, etc.) — no third-party email
+ * vendor is required. Falls back to mock logging when SMTP_HOST/SMTP_PORT/
+ * SMTP_USER/SMTP_PASSWORD aren't all configured (local dev / CI, or an
+ * owner who chooses not to set up email at all) — same bypass pattern
+ * sendWhatsApp() uses: logs the full content and reports success.
  */
 export async function sendEmail({ to, subject, body }: SendEmailParams): Promise<boolean> {
-  const apiKey = process.env.PLUNK_API_KEY;
-  if (!apiKey) {
-    console.warn(`[Plunk Email Bypass] No PLUNK_API_KEY configured. Mock sending email:
+  const host = process.env.SMTP_HOST;
+  const port = process.env.SMTP_PORT;
+  const user = process.env.SMTP_USER;
+  const password = process.env.SMTP_PASSWORD;
+
+  if (!host || !port || !user || !password) {
+    console.warn(`[SMTP Bypass] No SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASSWORD configured. Mock sending email:
 To: ${to}
 Subject: ${subject}
-Body length: ${body.length} chars`);
-    return false;
+Body: ${body}`);
+    return true;
   }
 
   try {
-    const response = await fetch("https://api.useplunk.com/v1/send", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`
-      },
-      body: JSON.stringify({
-        to,
-        subject,
-        body,
-        subscribed: true
-      })
+    const transporter = nodemailer.createTransport({
+      host,
+      port: Number(port),
+      secure: Number(port) === 465,
+      auth: { user, pass: password },
     });
 
-    if (!response.ok) {
-      const errText = await response.text();
-      console.error(`[Plunk Email Error] Failed to send email to ${to}. Status: ${response.status}. Response: ${errText}`);
-      return false;
-    }
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || user,
+      to,
+      subject,
+      html: body,
+    });
 
     return true;
   } catch (error) {
-    console.error(`[Plunk Email Exception] Failed to send email to ${to}:`, error);
+    console.error(`[SMTP Email Exception] Failed to send email to ${to}:`, error);
     return false;
   }
 }

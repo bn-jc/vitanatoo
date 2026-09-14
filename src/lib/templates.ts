@@ -35,13 +35,13 @@ export const TEMPLATES: Template[] = [
     category: 'Moderno',
     tag: 'Signature',
     colors: {
-      primary: '#9E7E56', // Warm Bronze/Gold
-      secondary: '#C5A880', // Gold
-      bg: '#FAF8F5', // Creamy Linen
+      primary: '#A9784B', // Honey Gold
+      secondary: '#D9A566', // Warm Caramel
+      bg: '#FBF7F2', // Warm Ivory
       card: '#FFFFFF',
-      text: '#1C1917', // Deep Charcoal
-      muted: '#78716C', // Stone Gray
-      accent: '#EAE3D2' // Light Sand
+      text: '#211B15', // Rich Espresso
+      muted: '#8A7A68', // Warm Taupe
+      accent: '#F0E4D0' // Soft Sand
     },
     fonts: {
       heading: 'Playfair Display',
@@ -85,13 +85,13 @@ export const TEMPLATES: Template[] = [
     category: 'Moderno',
     tag: 'Sunny',
     colors: {
-      primary: '#D95D39', // Terracotta Orange
-      secondary: '#107B80', // Deep Marine Teal
-      bg: '#FDFBF7', // Sands of Bazaruto
-      card: '#F9F6F0', // Soft shell beige
-      text: '#1B2A36', // Deep Navy
-      muted: '#5F7586', // Ocean Slate
-      accent: '#F2CC8F'
+      primary: '#DC5A2E', // Vivid Terracotta
+      secondary: '#0E7C82', // Deep Marine Teal
+      bg: '#FDFAF4', // Sands of Bazaruto
+      card: '#FFFFFF',
+      text: '#17232D', // Deep Navy
+      muted: '#5D7183', // Ocean Slate
+      accent: '#F4CE8E'
     },
     fonts: {
       heading: 'Outfit',
@@ -109,13 +109,13 @@ export const TEMPLATES: Template[] = [
     name: 'Sakura Soft',
     category: 'Clássico',
     colors: {
-      primary: '#D48C9E', // Elegant Dusty Sakura Rose
-      secondary: '#E5A9B8', // Soft Blush Pink
-      bg: '#FAF4F5', // Mist White with pink undertone
+      primary: '#C77B8F', // Elegant Dusty Sakura Rose
+      secondary: '#E29AAE', // Soft Blush Pink
+      bg: '#FBF5F6', // Mist White with pink undertone
       card: '#FFFFFF',
-      text: '#2E2528', // Deep plum charcoal
-      muted: '#8E7C80', // Muted mauve/stone
-      accent: '#F5D6DD'
+      text: '#2A1F24', // Deep plum charcoal
+      muted: '#8C7176', // Muted mauve/stone
+      accent: '#F3D9E0'
     },
     fonts: {
       heading: 'Playfair Display',
@@ -133,13 +133,13 @@ export const TEMPLATES: Template[] = [
     name: 'Nordic Clean',
     category: 'Minimalista',
     colors: {
-      primary: '#1E2022', // Nordic Ash Black
-      secondary: '#4E5154', // Granite Gray
-      bg: '#F5F6F8', // Crisp Glacial White
+      primary: '#20242A', // Nordic Graphite
+      secondary: '#5B6169', // Warm Granite Gray
+      bg: '#F7F7F5', // Warm Glacial White
       card: '#FFFFFF',
-      text: '#111215', // Deep Slate Black
-      muted: '#868C93', // Cool Mist Gray
-      accent: '#D1D5DB'
+      text: '#14161A', // Deep Slate Black
+      muted: '#8D9198', // Cool Mist Gray
+      accent: '#DAD6CE' // Warm Stone
     },
     fonts: {
       heading: 'Outfit',
@@ -157,13 +157,13 @@ export const TEMPLATES: Template[] = [
     name: 'Emerald Garden',
     category: 'Vintage',
     colors: {
-      primary: '#1A5F3A', // Deep Magical Emerald
-      secondary: '#7FA88B', // Soft Sage
-      bg: '#F4F7F4', // Fresh Garden Dew White
+      primary: '#2F5A42', // Deep Bottle Green
+      secondary: '#8CAE93', // Soft Sage
+      bg: '#F6F8F5', // Fresh Garden Dew White
       card: '#FFFFFF',
-      text: '#112F1E', // Rich Spruce Black
-      muted: '#527E64', // Forest Moss Green
-      accent: '#D4EFDF'
+      text: '#16261C', // Rich Spruce Black
+      muted: '#5C7A64', // Forest Moss Green
+      accent: '#DCEBDD'
     },
     fonts: {
       heading: 'Playfair Display',
@@ -182,13 +182,13 @@ export const TEMPLATES: Template[] = [
     category: 'Moderno',
     tag: 'Fresh',
     colors: {
-      primary: '#0F749F', // Deep Crystalline Turquoise
-      secondary: '#8AD1E8', // Lagoon Sky Blue
-      bg: '#F2FAFD', // Sea Foam White
+      primary: '#0B6B8C', // Deep Crystalline Turquoise
+      secondary: '#6FB8D1', // Lagoon Sky Blue
+      bg: '#F3FAFB', // Sea Foam White
       card: '#FFFFFF',
-      text: '#072C3F', // Deep Marine Abyssal Navy
-      muted: '#4FA4C4', // Warm Ocean Azure
-      accent: '#D0EDF5'
+      text: '#0A2530', // Deep Marine Abyssal Navy
+      muted: '#4A8CA8', // Warm Ocean Azure
+      accent: '#CDE8EF'
     },
     fonts: {
       heading: 'Outfit',

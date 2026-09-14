@@ -6,7 +6,7 @@ import { getInvitation, saveInvitation, getMessages, type Invitation, type Messa
 import { useToast } from "@/components/ui/Toast";
 import { getCurrentUser } from "@/lib/users";
 import Portal from "@/components/ui/Portal";
-import { validateName, validateDate } from "@/lib/validation";
+import { validateName } from "@/lib/validation";
 import ConfirmModal, { type ConfirmModalState } from "@/components/ui/ConfirmModal";
 import ImageCropModal from "@/components/dashboard/settings/ImageCropModal";
 import { useImageUpload } from "@/hooks/settings/useImageUpload";
@@ -55,15 +55,14 @@ interface SettingsContextType {
   handleAudioUpload: (e: React.ChangeEvent<HTMLInputElement>, field: string) => Promise<void>;
   uploadWithProgress: (file: File) => Promise<any>;
   removeGalleryImage: (idx: number) => void;
+  updateGalleryCaption: (idx: number, caption: string) => void;
   handleCropAndUpload: () => Promise<void>;
   handleStart: (clientX: number, clientY: number) => void;
   handleMove: (clientX: number, clientY: number) => void;
   handleEnd: () => void;
   validateName: (name: string, isRequired?: boolean) => string | null;
-  validateDate: (dateStr: string) => string | null;
 
   // Validation errors
-  dateError: string | null;
   brideNameError: string | null;
   groomNameError: string | null;
   brideMotherError: string | null;
@@ -161,7 +160,6 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   useEffect(() => {
     if (!isDirty || !inv) return;
 
-    const dErr = inv.eventDate ? validateDate(inv.eventDate) : null;
     const bnErr = validateName(inv.brideName || "", true);
     const gnErr = validateName(inv.groomName || "", true);
     const bmErr = inv.brideMother ? validateName(inv.brideMother) : null;
@@ -169,7 +167,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     const gmErr = inv.groomMother ? validateName(inv.groomMother) : null;
     const gfErr = inv.groomFather ? validateName(inv.groomFather) : null;
 
-    if (dErr || bnErr || gnErr || bmErr || bfErr || gmErr || gfErr) {
+    if (bnErr || gnErr || bmErr || bfErr || gmErr || gfErr) {
       return;
     }
 
@@ -218,6 +216,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     uploadWithProgress,
     handleAudioUpload,
     removeGalleryImage,
+    updateGalleryCaption,
     handleCropAndUpload,
     handleStart,
     handleMove,
@@ -227,12 +226,6 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   // Save mechanism
   const handleSave = async () => {
     if (!inv) return;
-
-    const dErr = inv.eventDate ? validateDate(inv.eventDate) : null;
-    if (dErr) {
-      error(`Erro na data do casamento: ${dErr}`);
-      return;
-    }
 
     const bnErr = validateName(inv.brideName || "", true);
     const gnErr = validateName(inv.groomName || "", true);
@@ -279,7 +272,6 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     </div>
   );
 
-  const dateError = inv.eventDate ? validateDate(inv.eventDate) : null;
   const brideNameError = validateName(inv.brideName || "", true);
   const groomNameError = validateName(inv.groomName || "", true);
   const brideMotherError = inv.brideMother ? validateName(inv.brideMother) : null;
@@ -296,9 +288,9 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
       cropImageSrc, setCropImageSrc, cropOriginalFile, setCropOriginalFile,
       cropField, setCropField, cropScale, setCropScale, cropOffset, setCropOffset,
       isDragging, setIsDragging, dragStart, setDragStart,
-      handleFileSelect, handleAudioUpload, uploadWithProgress, removeGalleryImage,
-      handleCropAndUpload, handleStart, handleMove, handleEnd, validateName, validateDate,
-      dateError, brideNameError, groomNameError, brideMotherError, brideFatherError, groomMotherError, groomFatherError,
+      handleFileSelect, handleAudioUpload, uploadWithProgress, removeGalleryImage, updateGalleryCaption,
+      handleCropAndUpload, handleStart, handleMove, handleEnd, validateName,
+      brideNameError, groomNameError, brideMotherError, brideFatherError, groomMotherError, groomFatherError,
       showPreview, setShowPreview, showMobileDrawer, setShowMobileDrawer, isDirty, autoSaveStatus, handleSave
     }}>
       <div className={!showPreview ? "preview-collapsed" : ""} style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
@@ -407,7 +399,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
               <div style={{ flex: 1, background: "hsl(var(--bg))", position: "relative" }}>
                 <iframe
                   id="mobile-preview-iframe"
-                  src={`/invite/${inv.id}`}
+                  src={`/${inv?.slug}/preview`}
                   style={{
                     width: "100%",
                     height: "100%",

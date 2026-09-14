@@ -1,15 +1,14 @@
 "use client";
 import type { Dispatch, SetStateAction } from "react";
 import { MessageSquare } from "lucide-react";
-import { generateSlugPath } from "@/lib/slug";
 import { RECOMMENDATIONS_BY_TYPE } from "@/lib/whatsapp-templates";
 import type { BroadcastFilter } from "@/lib/exportMassSendingCsv";
 import type { Guest } from "@/lib/invitations";
 
 interface TemplateEditorDrawerProps {
+  eventSlug: string;
   show: boolean;
   onClose: () => void;
-  invitationId: string;
   broadcastFilter: BroadcastFilter;
   currentGuest: Guest | null;
   wizardCategory: string;
@@ -26,9 +25,9 @@ interface TemplateEditorDrawerProps {
 }
 
 export default function TemplateEditorDrawer({
+  eventSlug,
   show,
   onClose,
-  invitationId,
   broadcastFilter,
   currentGuest,
   wizardCategory,
@@ -130,9 +129,7 @@ export default function TemplateEditorDrawer({
           const catObj = activeRecs.find((c) => c.id === wizardCategory) || activeRecs[0];
           const currentTemplate = catObj.templates[wizardTemplateIndex] || catObj.templates[0];
           const previewGuestName = currentGuest?.name || "Maria Silva";
-          const previewGuestPath = currentGuest
-            ? generateSlugPath(invitationId, currentGuest.id)
-            : null;
+          const previewGuestPath = currentGuest?.slug ? `/${eventSlug}/${currentGuest.slug}` : null;
           const previewGuestLink = previewGuestPath
             ? `${
                 typeof window !== "undefined" ? window.location.origin : "vitanatoo.rsvp"

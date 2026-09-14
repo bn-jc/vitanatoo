@@ -5,18 +5,18 @@ import ActiveQueueCard from "./ActiveQueueCard";
 import type { Guest } from "@/lib/invitations";
 
 function makeGuest(overrides: Partial<Guest> = {}): Guest {
-  return { id: "g1", name: "Ana", phone: "841234567", status: "PENDING", count: 1, invitationId: "inv1", openedCount: 0, ...overrides } as Guest;
+  return { id: "g1", name: "Ana", slug: "ana", phone: "841234567", status: "PENDING", count: 1, invitationId: "inv1", openedCount: 0, ...overrides } as Guest;
 }
 
 function baseProps(overrides: Partial<React.ComponentProps<typeof ActiveQueueCard>> = {}) {
   const guest = overrides.currentGuest ?? makeGuest();
   const activeQueue = overrides.activeQueue ?? [guest as Guest];
   return {
+    eventSlug: "sabado",
     currentGuest: guest,
     activeQueue,
     queueIndex: 0,
     setQueueIndex: vi.fn(),
-    invitationId: "inv1",
     broadcastFilter: "NOT_SENT" as const,
     waTemplate: "Olá {{nome}}, veja: {{link}}",
     nudgeTemplate: "Lembrete {{nome}}",
@@ -29,6 +29,7 @@ function baseProps(overrides: Partial<React.ComponentProps<typeof ActiveQueueCar
     dismissSwipeHint: vi.fn(),
     confettiGuestId: null,
     sendingSMS: false,
+    sendingWhatsApp: false,
     handleBroadcastWhatsAppShare: vi.fn(),
     handleBroadcastSMSSend: vi.fn(),
     unmarkAsShared: vi.fn(),
@@ -78,6 +79,11 @@ describe("<ActiveQueueCard />", () => {
   it("disables the SMS button while sendingSMS is true", () => {
     render(<ActiveQueueCard {...baseProps({ sendingSMS: true })} />);
     expect(screen.getByRole("button", { name: /Enviar por SMS/ })).toBeDisabled();
+  });
+
+  it("disables the WhatsApp button while sendingWhatsApp is true", () => {
+    render(<ActiveQueueCard {...baseProps({ sendingWhatsApp: true })} />);
+    expect(screen.getByRole("button", { name: /Enviar pelo WhatsApp/ })).toBeDisabled();
   });
 
   it("marks as shared (and starts auto-advance) when not yet shared", async () => {

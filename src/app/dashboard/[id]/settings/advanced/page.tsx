@@ -1,8 +1,9 @@
 "use client";
-import React from "react";
-import { Heart, Sparkles } from "lucide-react";
+import React, { useState } from "react";
+import { Heart, Sparkles, Link2, Loader2 } from "lucide-react";
 import { useSettingsContext } from "../layout";
 import { getTemplate } from "@/lib/templates";
+import { useToast } from "@/components/ui/Toast";
 import Toggle from "@/components/ui/Toggle";
 
 export default function SettingsAdvancedPage() {
@@ -10,13 +11,78 @@ export default function SettingsAdvancedPage() {
     inv,
     updateInv,
   } = useSettingsContext();
+  const { success, error } = useToast();
+  const [slugInput, setSlugInput] = useState(inv?.slug ?? "");
+  const [savingSlug, setSavingSlug] = useState(false);
 
   if (!inv) return null;
 
   const tmpl = getTemplate(inv.templateId || "onyx");
+  const slugChanged = slugInput !== (inv.slug ?? "");
+  const previewOrigin = typeof window !== "undefined" ? window.location.origin : "https://vitana.rsvp";
+
+  const handleSaveSlug = async () => {
+    setSavingSlug(true);
+    try {
+      const res = await fetch(`/api/invitations/${inv.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug: slugInput }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        error(data.error || "Erro ao guardar o URL do convite.");
+        return;
+      }
+      setSlugInput(data.slug ?? "");
+      updateInv({ slug: data.slug });
+      success("URL do convite atualizado!");
+    } catch {
+      error("Erro ao guardar o URL do convite.");
+    } finally {
+      setSavingSlug(false);
+    }
+  };
 
   return (
     <div style={{ display: "grid", gap: "2rem" }}>
+      {/* Invitation URL */}
+      <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+        <div style={{ display: "flex", gap: "1rem", alignItems: "center", marginBottom: "1.25rem" }}>
+          <div className="stat-card" style={{ padding: "0.75rem", borderRadius: "0.75rem" }}><Link2 size={20} className="grad" /></div>
+          <div>
+            <h4 style={{ fontWeight: 700 }}>URL do Convite</h4>
+            <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>
+              Identifica este convite nos links dos convidados. Útil se tiver mais de um convite (ex: casamento em dois dias).
+            </p>
+          </div>
+        </div>
+        <div className="field" style={{ margin: 0 }}>
+          <label className="label">Identificador (ex: sabado, domingo)</label>
+          <div style={{ display: "flex", gap: "0.5rem" }}>
+            <input
+              type="text"
+              className="input"
+              value={slugInput}
+              onChange={e => setSlugInput(e.target.value)}
+              placeholder="sabado"
+            />
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ color: "white", flexShrink: 0 }}
+              onClick={handleSaveSlug}
+              disabled={!slugChanged || savingSlug || !slugInput.trim()}
+            >
+              {savingSlug ? <Loader2 size={16} className="spin" /> : "Guardar"}
+            </button>
+          </div>
+          <p style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
+            Os links dos convidados ficam <code>{previewOrigin}/{slugInput || "…"}/{"{convidado}"}</code>. Alterar isto muda todos os links já partilhados.
+          </p>
+        </div>
+      </div>
+
       {/* Entrance Screen (Splash) */}
       <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -37,7 +103,7 @@ export default function SettingsAdvancedPage() {
           <Sparkles size={18} className="grad" /> Efeitos & Animações
         </h3>
         <p style={{ fontSize: "0.82rem", color: "hsl(var(--fg2))", marginBottom: "1.5rem" }}>
-          ✨ <strong>Sugestão Vitana:</strong> Ative um efeito especial para dar um toque mágico e inesquecível ao vosso convite digital de casamento! Todos os efeitos estão totalmente dissolvidos/desbloqueados para si.
+          Um overlay opcional sobre todo o convite.
         </p>
         <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "2rem" }}>
           <div className="field">

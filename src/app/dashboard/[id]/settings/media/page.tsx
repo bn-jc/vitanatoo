@@ -19,6 +19,7 @@ export default function SettingsMediaPage() {
     handleFileSelect,
     handleAudioUpload,
     removeGalleryImage,
+    updateGalleryCaption,
   } = useSettingsContext();
 
   if (!inv) return null;
@@ -333,12 +334,22 @@ export default function SettingsMediaPage() {
           <input id="gal-up" type="file" accept="image/*" style={{ display: "none" }} onChange={e => handleFileSelect(e, "gallery")} />
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "1rem" }}>
-          {inv.galleryImages?.map((url, i) => (
-            <div key={i} style={{ position: "relative", aspectRatio: "1", borderRadius: "1rem", overflow: "hidden", border: "1px solid hsl(var(--border))" }}>
-              <img src={url} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-              <button type="button" onClick={() => removeGalleryImage(i)} style={{ position: "absolute", top: "0.5rem", right: "0.5rem", background: "rgba(0,0,0,0.5)", color: "white", border: "none", borderRadius: "50%", width: "1.5rem", height: "1.5rem", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Trash2 size={12} />
-              </button>
+          {inv.galleryImages?.map((img, i) => (
+            <div key={i} style={{ display: "flex", flexDirection: "column", gap: "0.35rem" }}>
+              <div style={{ position: "relative", aspectRatio: "1", borderRadius: "1rem", overflow: "hidden", border: "1px solid hsl(var(--border))" }}>
+                <img src={img.url} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                <button type="button" onClick={() => removeGalleryImage(i)} style={{ position: "absolute", top: "0.5rem", right: "0.5rem", background: "rgba(0,0,0,0.5)", color: "white", border: "none", borderRadius: "50%", width: "1.5rem", height: "1.5rem", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Trash2 size={12} />
+                </button>
+              </div>
+              <input
+                type="text"
+                className="input"
+                placeholder="Descrição (opcional)"
+                value={img.caption || ""}
+                onChange={e => updateGalleryCaption(i, e.target.value)}
+                style={{ fontSize: "0.75rem", padding: "0.4rem 0.6rem" }}
+              />
             </div>
           ))}
           {(!inv.galleryImages || inv.galleryImages.length === 0) && (
