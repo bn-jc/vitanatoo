@@ -6,11 +6,18 @@ import {
   ArrowLeft, Check, Trash2, Loader2, Calendar, Phone, MessageSquare, User, Send, Users
 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
+import ConfirmModal, { type ConfirmModalState } from "@/components/ui/ConfirmModal";
 import {
   getGuest, saveGuest, deleteGuest, getTables,
   logWhatsAppShare, getMessagePreview, openWhatsAppShare, openSMSShare,
   logSentMessage, getSentMessages, type Guest, type Table, type SentMessage
 } from "@/lib/invitations";
+
+const getGuestInitials = (name: string) =>
+  name.split(" ").filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
+
+const getGuestHue = (name: string) =>
+  name.split("").reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 0);
 
 const WhatsAppIcon = ({ size = 18 }: { size?: number }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor">
@@ -58,8 +65,7 @@ export default function EditGuestPage() {
   const [loadingLogs, setLoadingLogs] = useState(false);
   const [savingDetails, setSavingDetails] = useState(false);
   const [sendingSMS, setSendingSMS] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [confirmModal, setConfirmModal] = useState<ConfirmModalState | null>(null);
 
   // Active sub-section tab inside details card
   const [activeTab, setActiveTab] = useState<'details' | 'composer' | 'history'>('details');
@@ -187,7 +193,6 @@ export default function EditGuestPage() {
 
   const handleConfirmDelete = async () => {
     if (!guest) return;
-    setDeleting(true);
     try {
       const ok = await deleteGuest(guest.id);
       if (ok) {
@@ -200,10 +205,18 @@ export default function EditGuestPage() {
       console.error(err);
       const errorMsg = err instanceof Error ? err.message : "Erro ao remover convidado.";
       error(errorMsg);
-    } finally {
-      setDeleting(false);
-      setShowDeleteConfirm(false);
     }
+  };
+
+  const handleDeleteClick = () => {
+    if (!guest) return;
+    setConfirmModal({
+      show: true,
+      title: "Remover Convidado",
+      description: `Tem a certeza que deseja remover "${guest.name}" permanentemente? Todas as informações e mensagens associadas serão apagadas. Esta ação não pode ser desfeita.`,
+      confirmText: "Sim, Excluir",
+      onConfirm: handleConfirmDelete,
+    });
   };
 
   const handleSendWhatsApp = () => {
@@ -302,16 +315,53 @@ export default function EditGuestPage() {
           padding: "2rem",
           borderRadius: "1.5rem"
         }}>
-          {/* Header Title */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
-            <h2 style={{ fontSize: "1.5rem", fontWeight: 700, fontFamily: "var(--serif)", margin: 0 }}>
-              Editar Convidado
-            </h2>
-            {guest && (
-              <span className="badge badge-primary" style={{ textTransform: "none", letterSpacing: "normal" }}>
+          {/* Header */}
+          <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "1.75rem" }}>
+            <div style={{
+              width: 48,
+              height: 48,
+              flexShrink: 0,
+              borderRadius: "50%",
+              background: `linear-gradient(135deg, hsl(${getGuestHue(guest.name)} 65% 55%), hsl(${(getGuestHue(guest.name) + 40) % 360} 70% 60%))`,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "white",
+              fontWeight: 800,
+              fontSize: "1rem"
+            }}>
+              {getGuestInitials(guest.name)}
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "hsl(var(--fg2)/0.7)" }}>
+                Editar Convidado
+              </div>
+              <h2 style={{
+                fontSize: "1.3rem", fontWeight: 700, fontFamily: "var(--serif)", margin: 0,
+                overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"
+              }}>
                 {guest.name}
-              </span>
-            )}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={handleDeleteClick}
+              title="Remover convidado"
+              className="btn btn-ghost"
+              style={{
+                flexShrink: 0,
+                width: "2.5rem",
+                height: "2.5rem",
+                padding: 0,
+                borderRadius: "50%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "hsl(var(--error))"
+              }}
+            >
+              <Trash2 size={17} />
+            </button>
           </div>
 
           {/* Floating Pill Tabs */}
@@ -430,103 +480,6 @@ export default function EditGuestPage() {
                   </>
                 )}
               </button>
-
-              {/* Danger Zone */}
-              {showDeleteConfirm ? (
-                <div style={{
-                  marginTop: "2rem",
-                  padding: "1.25rem",
-                  borderRadius: "1.25rem",
-                  border: "1px dashed hsl(var(--error))",
-                  background: "hsl(var(--error) / 0.05)",
-                }}>
-                  <h3 style={{ fontSize: "0.95rem", fontWeight: 700, color: "hsl(var(--error))", marginBottom: "0.5rem" }}>
-                    Confirmar Exclusão
-                  </h3>
-                  <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", marginBottom: "1rem", lineHeight: "1.4" }}>
-                    Tem a certeza que deseja remover este convidado permanentemente? Esta acção não pode ser desfeita.
-                  </p>
-                  <div style={{ display: "flex", gap: "0.75rem" }}>
-                    <button
-                      type="button"
-                      disabled={deleting}
-                      onClick={handleConfirmDelete}
-                      className="btn"
-                      style={{
-                        background: "hsl(var(--error))",
-                        color: "white",
-                        flex: 1,
-                        padding: "0.6rem",
-                        fontSize: "0.85rem",
-                        fontWeight: 600,
-                        borderRadius: "999px"
-                      }}
-                    >
-                      {deleting ? "Excluindo..." : "Sim, Excluir"}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={deleting}
-                      onClick={() => setShowDeleteConfirm(false)}
-                      className="btn btn-ghost"
-                      style={{
-                        flex: 1,
-                        padding: "0.6rem",
-                        fontSize: "0.85rem",
-                        fontWeight: 600,
-                        borderRadius: "999px"
-                      }}
-                    >
-                      Cancelar
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div style={{
-                  marginTop: "2rem",
-                  padding: "1.25rem",
-                  borderRadius: "1.25rem",
-                  border: "1px dashed hsl(var(--error) / 0.4)",
-                  background: "hsl(var(--error) / 0.03)",
-                }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ color: "hsl(var(--error))" }}>
-                      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
-                      <line x1="12" y1="9" x2="12" y2="13"/>
-                      <line x1="12" y1="17" x2="12.01" y2="17"/>
-                    </svg>
-                    <h3 style={{ fontSize: "0.9rem", fontWeight: 700, color: "hsl(var(--error))", margin: 0 }}>
-                      Zona de Perigo
-                    </h3>
-                  </div>
-                  <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2) / 0.8)", marginBottom: "1rem", lineHeight: "1.4" }}>
-                    Ao excluir este convidado, todas as informações associadas e logs serão removidos. Esta ação não pode ser desfeita.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setShowDeleteConfirm(true)}
-                    className="btn"
-                    style={{
-                      background: "hsl(var(--error)/0.1)",
-                      border: "1px solid hsl(var(--error)/0.3)",
-                      color: "hsl(var(--error))",
-                      width: "100%",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "0.5rem",
-                      fontSize: "0.85rem",
-                      padding: "0.75rem",
-                      borderRadius: "999px",
-                      fontWeight: 600,
-                      transition: "all 0.2s"
-                    }}
-                  >
-                    <Trash2 size={15} />
-                    <span>Excluir Convidado</span>
-                  </button>
-                </div>
-              )}
             </form>
           )}
 
@@ -551,7 +504,7 @@ export default function EditGuestPage() {
                   </span>
                 </div>
               ) : (
-                <div className="modal-composer-grid" style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: "2rem" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "2rem" }}>
                   <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
                     <div className="field">
                       <label className="label" style={{ fontSize: "0.8rem" }}>Selecione o Modelo</label>
@@ -721,128 +674,46 @@ export default function EditGuestPage() {
                     </div>
                   </div>
 
-                  <div className="desktop-preview-only" style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
                     <label className="label" style={{ fontSize: "0.8rem" }}>Antevisão da Mensagem</label>
                     <div style={{
-                      background: "#0b141a",
+                      background: "hsl(var(--bg2))",
+                      border: "1px solid hsl(var(--border))",
                       borderRadius: "1.25rem",
-                      overflow: "hidden",
-                      border: "1px solid #2a3942",
-                      fontFamily: "var(--font)",
-                      boxShadow: "0 8px 30px rgba(0,0,0,0.12)",
-                      textAlign: "left"
+                      padding: "1.25rem",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "1rem"
                     }}>
-                      <div style={{
-                        background: "#202c33",
-                        padding: "0.65rem 1rem",
-                        display: "flex", alignItems: "center", gap: "0.75rem",
-                        borderBottom: "1px solid #121b22"
-                      }}>
-                        {(() => {
-                          const initials = guestForm.name.split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase();
-                          const hue = guestForm.name.split("").reduce((h: number, c: string) => (h * 31 + c.charCodeAt(0)) % 360, 0);
-                          return (
-                            <div style={{ width: 34, height: 34, borderRadius: "50%", background: `linear-gradient(135deg, hsl(${hue} 65% 55%), hsl(${(hue+40)%360} 70% 60%))`, display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontWeight: 800, fontSize: "0.85rem", flexShrink: 0 }}>{initials}</div>
-                          );
-                        })()}
-                        <div>
-                          <div style={{ color: "#e9edef", fontWeight: 700, fontSize: "0.9rem", lineHeight: 1.2 }}>{guestForm.name}</div>
-                          <div style={{ color: "#8696a0", fontSize: "0.7rem", display: "flex", alignItems: "center", gap: "0.25rem" }}>
-                            <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#25D366" }} />
-                            online
-                          </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+                        <div style={{
+                          width: 32, height: 32, borderRadius: "50%", flexShrink: 0,
+                          background: `linear-gradient(135deg, hsl(${getGuestHue(guestForm.name)} 65% 55%), hsl(${(getGuestHue(guestForm.name) + 40) % 360} 70% 60%))`,
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                          color: "white", fontWeight: 800, fontSize: "0.78rem"
+                        }}>
+                          {getGuestInitials(guestForm.name)}
                         </div>
-                        <div style={{ marginLeft: "auto", display: "flex", gap: "1.2rem", color: "#aebac1", fontSize: "1rem" }}>
-                          <span>📹</span>
-                          <span>📞</span>
-                          <span>⋮</span>
-                        </div>
+                        <div style={{ fontWeight: 700, fontSize: "0.85rem" }}>{guestForm.name || "Convidado"}</div>
                       </div>
-                      <div style={{ 
-                        padding: "1.25rem 0.85rem", 
-                        minHeight: 180,
-                        display: "flex",
-                        flexDirection: "column",
-                        justifyContent: "flex-end",
-                        alignItems: "flex-end",
-                        background: "#0b141a",
-                        backgroundImage: "radial-gradient(#1f2c34 0.8px, transparent 0.8px), radial-gradient(#1f2c34 0.8px, #0b141a 0.8px)",
-                        backgroundSize: "16px 16px",
-                        backgroundPosition: "0 0, 8px 8px",
-                      }}>
-                        <div style={{
-                          background: "#005c4b",
-                          borderRadius: "0.6rem 0.6rem 0 0.6rem",
-                          padding: "0.65rem 0.85rem",
-                          maxWidth: "88%",
-                          display: "inline-flex",
-                          flexDirection: "column",
-                          gap: "0.25rem",
-                          position: "relative",
-                          boxShadow: "0 1px 2px rgba(0,0,0,0.15)",
-                        }}>
-                          <div style={{
-                            position: "absolute",
-                            right: "-6px",
-                            top: 0,
-                            width: 0,
-                            height: 0,
-                            borderStyle: "solid",
-                            borderWidth: "0 0 10px 8px",
-                            borderColor: "transparent transparent transparent #005c4b"
-                          }} />
-                          
-                          <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.5, wordBreak: "break-word", overflowWrap: "break-word", color: "#e9edef", fontSize: "0.86rem" }}>
-                            {parseWhatsAppFormat(customMessage)}
-                          </div>
-                          <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "0.15rem", marginTop: "0.1rem" }}>
-                            <span style={{ fontSize: "0.6rem", color: "#8696a0", opacity: 0.8 }}>
-                              {new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}
-                            </span>
-                            <svg viewBox="0 0 16 15" width="13" height="12" fill="none">
-                              <path d="M15 3L8.5 9.5L5.5 6.5M11.5 3L8.5 6M2 7.5L5 10.5" stroke="#53bdeb" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
-                          </div>
-                        </div>
-                      </div>
-
                       <div style={{
-                        background: "#1f2c34",
-                        padding: "0.5rem 0.75rem",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "0.5rem",
-                        borderTop: "1px solid #2a3942"
+                        background: "#005c4b",
+                        borderRadius: "0.9rem 0.9rem 0.9rem 0.2rem",
+                        padding: "0.75rem 0.95rem",
+                        alignSelf: "flex-start",
+                        maxWidth: "100%",
+                        boxShadow: "0 2px 8px rgba(0,0,0,0.1)"
                       }}>
-                        <div style={{
-                          background: "#2a3942",
-                          borderRadius: "999px",
-                          padding: "0.4rem 0.75rem",
-                          display: "flex",
-                          alignItems: "center",
-                          flex: 1,
-                          gap: "0.65rem",
-                          color: "#8696a0",
-                          fontSize: "0.85rem"
-                        }}>
-                          <span>😊</span>
-                          <span style={{ flex: 1, color: "#8696a0", opacity: 0.85 }}>Mensagem</span>
-                          <span style={{ transform: "rotate(45deg)", fontSize: "1.05rem" }}>📎</span>
-                          <span>📷</span>
+                        <div style={{ whiteSpace: "pre-wrap", lineHeight: 1.5, wordBreak: "break-word", overflowWrap: "break-word", color: "#e9edef", fontSize: "0.86rem" }}>
+                          {parseWhatsAppFormat(customMessage)}
                         </div>
-                        <div style={{
-                          width: 32,
-                          height: 32,
-                          borderRadius: "50%",
-                          background: "#00a884",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          color: "white",
-                          fontSize: "0.9rem",
-                          flexShrink: 0
-                        }}>
-                          🎤
+                        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "0.2rem", marginTop: "0.35rem" }}>
+                          <span style={{ fontSize: "0.6rem", color: "#8696a0" }}>
+                            {new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                          <svg viewBox="0 0 16 15" width="13" height="12" fill="none">
+                            <path d="M15 3L8.5 9.5L5.5 6.5M11.5 3L8.5 6M2 7.5L5 10.5" stroke="#53bdeb" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
                         </div>
                       </div>
                     </div>
@@ -941,6 +812,8 @@ export default function EditGuestPage() {
           )}
         </div>
       </div>
+
+      <ConfirmModal confirmModal={confirmModal} onCancel={() => setConfirmModal(null)} />
     </div>
   );
 }
