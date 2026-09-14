@@ -53,7 +53,7 @@ export default function SettingsHeader() {
 
         <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
           <ThemeToggle />
-          <div style={{ width: 1, height: 20, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
+          <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
           <button
             type="button"
             className="icon-btn hide-mobile"
@@ -91,22 +91,22 @@ export default function SettingsHeader() {
             {autoSaveStatus === "saving" || loading ? (
               <>
                 <Loader2 size={16} className="spin" />
-                <span style={{ marginLeft: 6 }}>A guardar...</span>
+                <span className="hide-mobile" style={{ marginLeft: 6 }}>A guardar...</span>
               </>
             ) : autoSaveStatus === "saved" || saveMsg ? (
               <>
                 <Check size={16} />
-                <span style={{ marginLeft: 6 }}>Guardado!</span>
+                <span className="hide-mobile" style={{ marginLeft: 6 }}>Guardado!</span>
               </>
             ) : isDirty ? (
               <>
                 <Save size={16} />
-                <span style={{ marginLeft: 6 }}>Guardar *</span>
+                <span className="hide-mobile" style={{ marginLeft: 6 }}>Guardar *</span>
               </>
             ) : (
               <>
                 <Check size={16} />
-                <span style={{ marginLeft: 6 }}>Guardado</span>
+                <span className="hide-mobile" style={{ marginLeft: 6 }}>Guardado</span>
               </>
             )}
           </button>

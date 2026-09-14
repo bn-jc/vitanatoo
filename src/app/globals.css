@@ -765,6 +765,15 @@ input[type="date"].input::-webkit-date-and-time-value {
   padding: 3rem;
 }
 
+.section-toggle-card {
+  padding: 1.5rem 2rem;
+}
+@media (max-width: 480px) {
+  .section-toggle-card {
+    padding: 1.25rem 1rem;
+  }
+}
+
 /* ── DASHBOARD HEADER ── */
 .dash-header {
   position: sticky; top: 0; z-index: 50;
@@ -1228,6 +1237,12 @@ input[type="date"].input::-webkit-date-and-time-value {
   .data-table .btn {
     width: auto !important;
   }
+  .editor-glass-container {
+    padding: 1.5rem !important;
+  }
+  .dash-main .editor-glass-container .btn {
+    width: 100% !important;
+  }
 
   /* Onboarding bottom actions vertical stack to prevent overlap */
   .onboarding-actions {
@@ -1253,7 +1268,7 @@ input[type="date"].input::-webkit-date-and-time-value {
 /* ── SETTINGS LAYOUT RESPONSIVE ── */
 @media (max-width: 992px) {
   .settings-layout-grid {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: minmax(0, 1fr) !important;
   }
   .simulator-column {
     display: none !important;
@@ -1513,9 +1528,8 @@ input[type="date"].input::-webkit-date-and-time-value {
     flex-wrap: nowrap !important;
     gap: 0.5rem !important;
     padding: 0.2rem 0 !important;
-    margin: 0 -1rem !important;
-    padding-left: 1rem !important;
-    padding-right: 1rem !important;
+    width: 100% !important;
+    max-width: 100% !important;
     -webkit-overflow-scrolling: touch;
   }
   .templates-controls > div:last-child::-webkit-scrollbar {

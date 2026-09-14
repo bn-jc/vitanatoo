@@ -63,8 +63,8 @@ export default function GuestListPage() {
             <Link href={`/dashboard/${id}`} className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem", textDecoration: "none" }}>
               <ArrowLeft size={15} /> <span className="hide-mobile">Voltar</span>
             </Link>
-            <div style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
+            <div className="hide-mobile" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <div style={{ width: 28, height: 28, borderRadius: "50%", background: "linear-gradient(135deg, hsl(var(--p)), hsl(var(--p2, var(--s))))", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                 <Heart fill="white" color="white" size={12} />
               </div>
