@@ -205,6 +205,9 @@ export default function RsvpSection({
                   {partySizeText}
                 </p>
               )}
+              <p style={{ color: c.muted, fontSize: "0.8rem", fontStyle: "italic", lineHeight: 1.5, textAlign: "center", opacity: 0.85 }}>
+                Este convite não é extensível a crianças fora do número de pessoas indicado. Crianças incluídas no convite devem vir sempre acompanhadas por um responsável.
+              </p>
               <button
                 onClick={() => handleRsvpClick("CONFIRMED")}
                 disabled={isLoading}
