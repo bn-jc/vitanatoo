@@ -51,9 +51,6 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
   };
 
   const handleOpenInvite = () => {
-    // Mark as opened for this session so returning visitors skip the splash
-    try { sessionStorage.setItem(`inv_opened_${id}`, "1"); } catch {}
-
     if (inv?.splashStyle === 'clean' || inv?.splashStyle === 'hero' || inv?.splashStyle === 'gatefold') {
       setIsClosing(true);
       setTimeout(() => {
@@ -79,15 +76,8 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
   useEffect(() => {
     if (inv?.showSplash === false) {
       setIsOpened(true);
-      return;
     }
-    // Session skip for returning guests
-    try {
-      if (sessionStorage.getItem(`inv_opened_${id}`)) {
-        setIsOpened(true);
-      }
-    } catch (e) {}
-  }, [inv?.showSplash, id]);
+  }, [inv?.showSplash]);
 
   // Lock scroll while splash is visible
   useEffect(() => {
