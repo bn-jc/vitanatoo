@@ -116,7 +116,7 @@ export default function Splash({
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 0.85, y: 0 }}
-            transition={{ delay: 0.2, duration: 0.8 }}
+            transition={{ delay: 0.2, duration: 1.2 }}
             style={{
               fontFamily: `'${f.heading}', serif`,
               fontSize: "0.85rem",
@@ -153,7 +153,7 @@ export default function Splash({
           <motion.h1
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.6, duration: 1 }}
+            transition={{ delay: 0.6, duration: 1.4 }}
             style={{
               fontFamily: `'${f.heading}', serif`,
               fontSize: "clamp(2.2rem, 8vw, 3.8rem)",
@@ -183,14 +183,14 @@ export default function Splash({
           <motion.div
             initial={{ width: 0 }}
             animate={{ width: "60px" }}
-            transition={{ delay: 0.8, duration: 0.8 }}
+            transition={{ delay: 0.8, duration: 1 }}
             style={{ height: "1px", background: c.primary, opacity: 0.4, margin: "2rem auto" }}
           />
 
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 0.9 }}
-            transition={{ delay: 1, duration: 0.8 }}
+            transition={{ delay: 1, duration: 1.3 }}
             style={{
               fontSize: "0.9rem",
               color: inv.splashImage ? "white" : c.text,
@@ -207,7 +207,7 @@ export default function Splash({
           <motion.button
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 1.2, duration: 0.8 }}
+            transition={{ delay: 1.2, duration: 1 }}
             onClick={handleOpenInvite}
             style={{
               fontFamily: `'${f.body}', sans-serif`,
@@ -278,7 +278,7 @@ export default function Splash({
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, ease: "easeOut" }}
+            transition={{ duration: 1.4, ease: "easeOut" }}
             style={{
               position: "relative",
               zIndex: 3,
