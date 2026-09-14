@@ -44,7 +44,7 @@ export default function TermsPage() {
               Termos e Condições de Serviço
             </h1>
             <p style={{ color: "hsl(var(--fg2))", fontSize: "0.88rem", marginTop: "0.5rem" }}>
-              Última actualização: 4 de Junho de 2026
+              Última actualização: 14 de Setembro de 2026
             </p>
           </div>
 
@@ -74,6 +74,9 @@ export default function TermsPage() {
               <p style={{ color: "hsl(var(--fg2))", margin: 0 }}>
                 A plataforma <strong>Vitana.rsvp</strong> (adiante designada por &ldquo;Plataforma&rdquo; ou &ldquo;Vitana&rdquo;) é um serviço digital concebido para a criação, edição e alojamento de convites de casamento interativos, gestão de convidados, mapas de mesas e lista de presentes. Ao registar-se ou utilizar a Plataforma, o utilizador aceita integralmente estes Termos e Condições.
               </p>
+              <p style={{ color: "hsl(var(--fg2))", margin: "0.75rem 0 0" }}>
+                A Vitana fornece exclusivamente a ferramenta de software para que o casal crie e faça a gestão do seu próprio convite digital. A Vitana <strong>não é uma agência de organização de casamentos, empresa de catering, fornecedor de espaços ou qualquer outro prestador de serviços relacionados com a realização física do evento</strong>. A organização, planeamento e execução do casamento em si — incluindo a escolha e contratação de fornecedores, local, data e demais aspectos logísticos do evento — é da inteira e exclusiva responsabilidade do casal de noivos.
+              </p>
             </section>
 
             <section>
@@ -97,6 +100,7 @@ export default function TermsPage() {
                 <li><strong>Modo de Teste de Fluxo:</strong> Para permitir que os noivos testem todas as funcionalidades antes do pagamento, o primeiro convidado adicionado à lista (o mais antigo por data de criação) é designado como Convidado de Teste. O link exclusivo deste convidado ignora o bloqueio de pagamento, permitindo simular e testar por completo o fluxo de RSVP, mensagens no Mural e reserva de presentes no modo de Demonstração.</li>
                 <li><strong>Métodos de Pagamento:</strong> Aceitamos pagamentos locais através de carteiras móveis moçambicanas (M-Pesa, e-Mola e mKesh).</li>
                 <li><strong>Validação Manual:</strong> Após o envio do pagamento, o utilizador deve submeter a referência da transação no seu painel. A validação é efetuada manualmente pela nossa equipa de contabilidade num prazo máximo de 12 horas.</li>
+                <li><strong>Processamento das Cobranças:</strong> A Vitana não é uma operadora de moeda móvel nem processa diretamente as transações de M-Pesa, e-Mola ou mKesh — estas são efetuadas pelo utilizador diretamente junto das respectivas operadoras. A Vitana não se responsabiliza por falhas, atrasos, cobranças indevidas ou quaisquer outros erros ocorridos na rede ou nos sistemas dessas operadoras de moeda móvel. Recomenda-se que o utilizador conserve o comprovativo da transação até à confirmação da ativação do convite.</li>
               </ul>
             </section>
 
@@ -131,8 +135,11 @@ export default function TermsPage() {
               <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.3rem", fontWeight: 700, marginBottom: "0.75rem", color: "hsl(var(--fg))" }}>
                 6. Responsabilidade e Disponibilidade
               </h2>
-              <p style={{ color: "hsl(var(--fg2))", margin: 0 }}>
+              <p style={{ color: "hsl(var(--fg2))", marginBottom: "0.75rem" }}>
                 Embora envidemos todos os esforços para garantir uma disponibilidade de 99.9% do serviço, o Vitana é fornecido &ldquo;tal como está&rdquo;. Não nos responsabilizamos por indisponibilidades técnicas temporárias, manutenções programadas ou falhas de força maior que impossibilitem o acesso à Plataforma ou ao convite no dia oficial do evento.
+              </p>
+              <p style={{ color: "hsl(var(--fg2))", margin: 0 }}>
+                Da mesma forma, a Vitana não se responsabiliza pela realização, qualidade ou sucesso do evento de casamento em si, por atos ou omissões de fornecedores externos contratados pelo casal (local, catering, decoração, entre outros), pela conduta ou comparência dos convidados, nem por decisões tomadas pelo casal no uso das funcionalidades da Plataforma. A Vitana disponibiliza apenas a ferramenta digital de apoio à gestão do convite e do RSVP.
               </p>
             </section>
 
