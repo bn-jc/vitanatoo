@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Invitation, Guest } from "@/lib/invitations";
 
@@ -9,13 +9,13 @@ vi.mock("@/components/ui/Toast", () => ({ useToast: vi.fn() }));
 vi.mock("@/lib/exportMassSendingCsv", () => ({ exportMassSendingCsv: vi.fn() }));
 vi.mock("@/lib/invitations", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/invitations")>();
-  return { ...actual, openWhatsAppShare: vi.fn(), openSMSShare: vi.fn(), logSentMessage: vi.fn() };
+  return { ...actual, openSMSShare: vi.fn(), logSentMessage: vi.fn() };
 });
 
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/layout";
 import { useToast } from "@/components/ui/Toast";
 import { exportMassSendingCsv } from "@/lib/exportMassSendingCsv";
-import { openWhatsAppShare, logSentMessage } from "@/lib/invitations";
+import { logSentMessage } from "@/lib/invitations";
 import BroadcastSection from "./BroadcastSection";
 
 const useGuestContextMock = vi.mocked(useGuestContext);
@@ -54,7 +54,6 @@ beforeEach(() => {
   useToastMock.mockReturnValue({ success: toastSuccess, error: toastError, info: vi.fn(), toast: vi.fn() });
   exportMassSendingCsvMock.mockReset();
   logSentMessageMock.mockReset().mockResolvedValue(true);
-  vi.mocked(openWhatsAppShare).mockReset();
 });
 
 describe("<BroadcastSection />", () => {
@@ -116,13 +115,24 @@ describe("<BroadcastSection />", () => {
     expect(screen.getByText("Modelo de Mensagem Ativo")).toBeInTheDocument();
   });
 
-  it("sends a WhatsApp share end-to-end through the real hook chain, marking the guest as shared", async () => {
+  it("sends a WhatsApp message end-to-end through the real hook chain, marking the guest as shared", async () => {
     const markAsShared = vi.fn();
     mockContext({ guests: [makeGuest()], markAsShared });
     const user = userEvent.setup();
     render(<BroadcastSection />);
     await user.click(screen.getByRole("button", { name: /Enviar pelo WhatsApp/ }));
-    expect(openWhatsAppShare).toHaveBeenCalled();
+    await waitFor(() => expect(logSentMessageMock).toHaveBeenCalledWith("g1", "WHATSAPP", expect.any(String)));
     expect(markAsShared).toHaveBeenCalledWith("g1");
+  });
+
+  it("shows an error toast and does not mark as shared when the WhatsApp send fails", async () => {
+    logSentMessageMock.mockResolvedValue(false);
+    const markAsShared = vi.fn();
+    mockContext({ guests: [makeGuest()], markAsShared });
+    const user = userEvent.setup();
+    render(<BroadcastSection />);
+    await user.click(screen.getByRole("button", { name: /Enviar pelo WhatsApp/ }));
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Erro ao enviar mensagem por WhatsApp para Ana."));
+    expect(markAsShared).not.toHaveBeenCalled();
   });
 });

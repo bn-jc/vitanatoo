@@ -1,10 +1,9 @@
-import { generateSlugPath } from "@/lib/slug";
 import type { Guest } from "@/lib/invitations";
 
 export type BroadcastFilter = "NOT_SENT" | "NUDGE" | "CONFIRMED" | "ALL";
 
 interface ExportMassSendingCsvParams {
-  invitationId: string;
+  eventSlug: string;
   guests: Guest[];
   broadcastFilter: BroadcastFilter;
   waTemplate: string;
@@ -15,7 +14,7 @@ interface ExportMassSendingCsvParams {
 
 /** Returns false (no-op) when there is nothing to export. */
 export function exportMassSendingCsv({
-  invitationId,
+  eventSlug,
   guests,
   broadcastFilter,
   waTemplate,
@@ -34,8 +33,7 @@ export function exportMassSendingCsv({
   csvContent += "Nome,Telefone,Link do Convite,Mensagem\n";
 
   guests.forEach((g) => {
-    const path = generateSlugPath(invitationId, g.id);
-    const url = `${origin}${path}`;
+    const url = `${origin}/${eventSlug}/${g.slug}`;
 
     let finalMsg = waTemplate;
     if (broadcastFilter === "NUDGE") {

@@ -13,7 +13,6 @@ export default function SettingsGeralPage() {
     updateInv,
     brideNameError,
     groomNameError,
-    dateError,
     brideMotherError,
     brideFatherError,
     groomMotherError,
@@ -64,24 +63,13 @@ export default function SettingsGeralPage() {
             </div>
           </div>
           <div className="field">
-            <label className="label">
-              Data do Casamento
-              {inv.isPaid && inv.eventDate && (
-                <span style={{ marginLeft: "0.5rem", fontSize: "0.7rem", fontWeight: 700, color: "hsl(145 60% 45%)", background: "hsl(145 60% 45%/0.1)", padding: "0.1rem 0.45rem", borderRadius: "999px", verticalAlign: "middle" }}
-                  title="A data não pode ser alterada após a ativação do convite.">
-                  🔒 Bloqueada
-                </span>
-              )}
-            </label>
+            <label className="label">Data do Casamento</label>
             <input
               type="date"
               className="input"
               value={inv.eventDate?.split('T')[0] || ""}
               onChange={e => updateInv({ eventDate: e.target.value })}
-              readOnly={!!(inv.isPaid && inv.eventDate)}
-              style={inv.isPaid && inv.eventDate ? { opacity: 0.6, cursor: "not-allowed" } : {}}
             />
-            {dateError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {dateError}</div>}
           </div>
           <div className="field">
             <label className="label">Local do Casamento</label>

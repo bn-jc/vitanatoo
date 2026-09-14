@@ -127,10 +127,10 @@ export async function POST(req: NextRequest) {
     });
 
     // Establish session cookie directly for the user
-    await login({ id: user.id, phone: user.phone, name: user.name, role: user.role });
+    await login({ id: user.id, phone: user.phone, name: user.name });
 
     return NextResponse.json({
-      user: { id: user.id, phone: user.phone, name: user.name, role: user.role }
+      user: { id: user.id, phone: user.phone, name: user.name }
     });
   } catch (error) {
     logError("Reset password verify route", error);

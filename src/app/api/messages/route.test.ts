@@ -4,7 +4,7 @@ import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 
 import { withSession, makeRequest } from "@/test/apiTestUtils";
-import { makeInvitation, makeGuest } from "@/test/fixtures";
+import { makeInvitation } from "@/test/fixtures";
 import { GET, POST } from "./route";
 
 const sessionUser = { id: "owner1", phone: "841234567", name: "Ana", role: "USER" };
@@ -95,30 +95,9 @@ describe("POST /api/messages", () => {
     expect(res.status).toBe(404);
   });
 
-  it("blocks a non-owner, non-test-guest message when the invitation isn't active", async () => {
-    prismaMock.invitation.findUnique.mockResolvedValue({
-      id: "inv1", status: "PUBLISHED", requireMessageModeration: false, isPaid: false, userId: "someone-else", createdAt: new Date("2020-01-01"),
-    } as never);
-    prismaMock.platformConfig.findUnique.mockResolvedValue(null);
-    prismaMock.guest.findFirst.mockResolvedValue(makeGuest({ id: "real-oldest" }));
-    const res = await withSession(null, () => POST(makeRequest("http://localhost/x", { method: "POST", body: { ...body, guestId: "not-oldest" } })));
-    expect(res.status).toBe(403);
-  });
-
-  it("allows the test guest to post even when the invitation isn't active", async () => {
-    prismaMock.invitation.findUnique.mockResolvedValue({
-      id: "inv1", status: "PUBLISHED", requireMessageModeration: false, isPaid: false, userId: "someone-else", createdAt: new Date("2020-01-01"),
-    } as never);
-    prismaMock.platformConfig.findUnique.mockResolvedValue(null);
-    prismaMock.guest.findFirst.mockResolvedValue(makeGuest({ id: "the-oldest" }));
-    prismaMock.message.create.mockResolvedValue({} as never);
-    const res = await withSession(null, () => POST(makeRequest("http://localhost/x", { method: "POST", body: { ...body, guestId: "the-oldest" } })));
-    expect(res.status).toBe(200);
-  });
-
   it("auto-approves the message when moderation is off", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue({
-      id: "inv1", status: "PUBLISHED", requireMessageModeration: false, isPaid: true, userId: "someone-else", createdAt: new Date(),
+      id: "inv1", status: "PUBLISHED", requireMessageModeration: false, userId: "someone-else", createdAt: new Date(),
     } as never);
     prismaMock.message.create.mockResolvedValue({} as never);
     await withSession(null, () => POST(makeRequest("http://localhost/x", { method: "POST", body })));
@@ -127,7 +106,7 @@ describe("POST /api/messages", () => {
 
   it("leaves the message pending when moderation is required", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue({
-      id: "inv1", status: "PUBLISHED", requireMessageModeration: true, isPaid: true, userId: "someone-else", createdAt: new Date(),
+      id: "inv1", status: "PUBLISHED", requireMessageModeration: true, userId: "someone-else", createdAt: new Date(),
     } as never);
     prismaMock.message.create.mockResolvedValue({} as never);
     await withSession(null, () => POST(makeRequest("http://localhost/x", { method: "POST", body })));

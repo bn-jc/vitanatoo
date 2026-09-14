@@ -7,14 +7,14 @@ import type { Guest } from "@/lib/invitations";
 import type { BroadcastFilter } from "@/lib/exportMassSendingCsv";
 
 function makeGuest(overrides: Partial<Guest> = {}): Guest {
-  return { id: "g1", name: "Ana", phone: "841234567", status: "PENDING", count: 1, invitationId: "inv1", ...overrides } as Guest;
+  return { id: "g1", name: "Ana", slug: "ana", phone: "841234567", status: "PENDING", count: 1, invitationId: "inv1", ...overrides } as Guest;
 }
 
 function baseProps(overrides: Partial<React.ComponentProps<typeof TemplateEditorDrawer>> = {}) {
   return {
+    eventSlug: "sabado",
     show: true,
     onClose: vi.fn(),
-    invitationId: "inv1",
     broadcastFilter: "NOT_SENT" as BroadcastFilter,
     currentGuest: makeGuest(),
     wizardCategory: "formal",

@@ -11,7 +11,6 @@ vi.mock("xlsx", async (importOriginal) => {
 });
 
 import { useBulkImport } from "./useBulkImport";
-import type { Guest, Invitation } from "@/lib/invitations";
 
 function aoaFile(rows: unknown[][], name = "guests.xlsx") {
   const sheet = XLSX.utils.aoa_to_sheet(rows);
@@ -26,18 +25,15 @@ function makeChangeEvent(file: File | null) {
   return { target } as unknown as React.ChangeEvent<HTMLInputElement>;
 }
 
-function setup(overrides: { inv?: Partial<Invitation> | null; guests?: Guest[] } = {}) {
+function setup() {
   const setGuests = vi.fn();
   const setTables = vi.fn();
   const onSuccess = vi.fn();
   const onError = vi.fn();
-  const inv = overrides.inv === null ? null : ({ tier: "tier3", ...overrides.inv } as Invitation);
 
   const { result } = renderHook(() =>
     useBulkImport({
       invitationId: "inv1",
-      inv,
-      guests: overrides.guests ?? [],
       setGuests,
       setTables,
       onSuccess,
@@ -104,12 +100,6 @@ describe("useBulkImport.handleBulkUpload", () => {
     expect(onError).toHaveBeenCalledWith(expect.stringContaining("Nenhum convidado válido"));
   });
 
-  it("surfaces the tier's guest limit in a row-level error via parseGuestRows", async () => {
-    const { result } = setup({ inv: { tier: "tier1" }, guests: [{ count: 99 } as Guest] });
-    await act(() => result.current.handleBulkUpload(makeChangeEvent(aoaFile([["Ana", "", "5"]]))));
-    await waitFor(() => expect(result.current.importPreview).not.toBeNull());
-    expect(result.current.importPreview?.errors[0]).toContain("Limite do Plano Excedido");
-  });
 });
 
 describe("useBulkImport.handleConfirmImport", () => {

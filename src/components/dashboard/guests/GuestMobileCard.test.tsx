@@ -5,15 +5,13 @@ import GuestMobileCard from "./GuestMobileCard";
 import type { Guest, Table } from "@/lib/invitations";
 
 function makeGuest(overrides: Partial<Guest> = {}): Guest {
-  return { id: "g1", name: "Ana", phone: "841234567", status: "PENDING", count: 1, invitationId: "inv1", openedCount: 0, ...overrides } as Guest;
+  return { id: "g1", name: "Ana", slug: "ana", phone: "841234567", status: "PENDING", count: 1, invitationId: "inv1", openedCount: 0, ...overrides } as Guest;
 }
 
 const tables: Table[] = [{ id: "t1", name: "Mesa 1", invitationId: "inv1", capacity: 8 } as Table];
 
 const baseProps = {
-  invitationId: "inv1",
-  isPaid: true,
-  testGuestId: undefined,
+  eventSlug: "sabado",
   tables,
   isSelected: false,
   isCopied: false,
@@ -38,16 +36,11 @@ describe("<GuestMobileCard />", () => {
     expect(screen.queryByText("841234567")).not.toBeInTheDocument();
   });
 
-  it("pluralizes 'pax' correctly", () => {
+  it("shows the group badge only when count > 1", () => {
     const { rerender } = render(<GuestMobileCard {...baseProps} g={makeGuest({ count: 1 })} />);
-    expect(screen.getByText("1 pax")).toBeInTheDocument();
+    expect(screen.queryByText(/×1/)).not.toBeInTheDocument();
     rerender(<GuestMobileCard {...baseProps} g={makeGuest({ count: 2 })} />);
-    expect(screen.getByText("2 paxs")).toBeInTheDocument();
-  });
-
-  it("shows the test-guest badge only for the test guest on an unpaid invitation", () => {
-    render(<GuestMobileCard {...baseProps} isPaid={false} testGuestId="g1" g={makeGuest({ id: "g1" })} />);
-    expect(screen.getByText("Teste de Fluxo")).toBeInTheDocument();
+    expect(screen.getByText("👥 ×2")).toBeInTheDocument();
   });
 
   it("calls onEdit when tapping a non-interactive part of the card", async () => {

@@ -11,7 +11,6 @@ interface RsvpSectionProps {
   inv: Invitation;
   c: InviteColors;
   f: InviteFonts;
-  isTestGuest: boolean;
   rsvpDone: boolean;
   rsvpStatus: "CONFIRMED" | "DECLINED" | null;
   setRsvpDone: (v: boolean) => void;
@@ -22,7 +21,7 @@ interface RsvpSectionProps {
 }
 
 export default function RsvpSection({
-  inv, c, f, isTestGuest, rsvpDone, rsvpStatus, setRsvpDone,
+  inv, c, f, rsvpDone, rsvpStatus, setRsvpDone,
   handleRSVP, isRsvpDeadlinePassed, getRsvpDeadlineText, renderScrollButton,
 }: RsvpSectionProps) {
   const [loadingStatus, setLoadingStatus] = useState<"CONFIRMED" | "DECLINED" | null>(null);
@@ -58,21 +57,7 @@ export default function RsvpSection({
         )}
 
         <AnimatePresence mode="wait">
-          {!inv.isPaid && !isTestGuest ? (
-            <motion.div
-              key="unpaid"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.3 }}
-              style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1rem", padding: "2rem" }}
-            >
-              <div style={{ fontSize: "1.25rem", fontWeight: 700, color: c.muted, fontFamily: `'${f.heading}', serif` }}>Confirmação Indisponível</div>
-              <p style={{ color: c.muted, lineHeight: 1.6, textAlign: "center", fontSize: "0.95rem" }}>
-                Este convite encontra-se com o pagamento pendente. Por favor, contacte os noivos.
-              </p>
-            </motion.div>
-          ) : isRsvpDeadlinePassed() && !rsvpDone ? (
+          {isRsvpDeadlinePassed() && !rsvpDone ? (
             <motion.div
               key="deadline"
               initial={{ opacity: 0, y: 8 }}

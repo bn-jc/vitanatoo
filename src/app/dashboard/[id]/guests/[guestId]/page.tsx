@@ -7,9 +7,9 @@ import {
 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import {
-  getGuest, saveGuest, deleteGuest, getTables,
-  logWhatsAppShare, getMessagePreview, openWhatsAppShare, openSMSShare,
-  logSentMessage, getSentMessages, type Guest, type Table, type SentMessage
+  getGuest, saveGuest, deleteGuest, getTables, getInvitation,
+  logWhatsAppShare, getMessagePreview, openSMSShare,
+  logSentMessage, getSentMessages, type Guest, type Table, type SentMessage, type Invitation
 } from "@/lib/invitations";
 
 const WhatsAppIcon = ({ size = 18 }: { size?: number }) => (
@@ -52,12 +52,14 @@ export default function EditGuestPage() {
   const { success, error } = useToast();
 
   const [guest, setGuest] = useState<Guest | null>(null);
+  const [inv, setInv] = useState<Invitation | null>(null);
   const [tables, setTables] = useState<Table[]>([]);
   const [sentMessages, setSentMessages] = useState<SentMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingLogs, setLoadingLogs] = useState(false);
   const [savingDetails, setSavingDetails] = useState(false);
   const [sendingSMS, setSendingSMS] = useState(false);
+  const [sendingWhatsApp, setSendingWhatsApp] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
@@ -99,9 +101,10 @@ export default function EditGuestPage() {
     async function loadData() {
       if (!id || !guestId) return;
       try {
-        const [gData, tablesData] = await Promise.all([
+        const [gData, tablesData, invData] = await Promise.all([
           getGuest(guestId),
-          getTables(id)
+          getTables(id),
+          getInvitation(id)
         ]);
 
         if (!gData) {
@@ -112,6 +115,7 @@ export default function EditGuestPage() {
 
         setGuest(gData);
         setTables(tablesData);
+        setInv(invData);
         setGuestForm({
           name: gData.name,
           phone: gData.phone || "",
@@ -150,9 +154,9 @@ export default function EditGuestPage() {
     if (guest) {
       const template = modalTemplateType === 'invite' ? waTemplate : modalTemplateType === 'nudge' ? nudgeTemplate : infoTemplate;
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCustomMessage(getMessagePreview(template, guestForm.name || "", id, guest.id, typeof window !== "undefined" ? window.location.origin : ""));
+      setCustomMessage(getMessagePreview(template, guestForm.name || "", guest.slug ?? "", typeof window !== "undefined" ? window.location.origin : "", inv?.slug ?? ""));
     }
-  }, [modalTemplateType, guestForm.name, guestForm.phone, guest, waTemplate, nudgeTemplate, infoTemplate, id]);
+  }, [modalTemplateType, guestForm.name, guestForm.phone, guest, inv, waTemplate, nudgeTemplate, infoTemplate, id]);
 
   const handleSaveDetails = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -206,10 +210,18 @@ export default function EditGuestPage() {
     }
   };
 
-  const handleSendWhatsApp = () => {
+  const handleSendWhatsApp = async () => {
     if (!guest) return;
     const message = customMessage;
-    openWhatsAppShare({ phone: guestForm.phone || "", message });
+
+    setSendingWhatsApp(true);
+    const ok = await logWhatsAppShare(guest.id, message);
+    setSendingWhatsApp(false);
+
+    if (!ok) {
+      error(`Erro ao enviar mensagem por WhatsApp para ${guestForm.name}.`);
+      return;
+    }
 
     // Mark as shared locally
     const savedShared = localStorage.getItem(`vitanatoo_shared_guests_${id}`);
@@ -222,14 +234,9 @@ export default function EditGuestPage() {
       localStorage.setItem(`vitanatoo_shared_guests_${id}`, JSON.stringify(sharedList));
     }
 
-    logWhatsAppShare(guest.id, message)
-      .then(() => getSentMessages(id))
-      .then(logs => setSentMessages(logs))
-      .catch(err => console.error("Error logging whatsapp share", err));
-
-    setTimeout(() => {
-      success(`Mensagem aberta para ${guestForm.name}!`);
-    }, 100);
+    const logs = await getSentMessages(id);
+    setSentMessages(logs);
+    success(`Mensagem enviada para ${guestForm.name}!`);
   };
 
   const handleSendSMS = async () => {
@@ -697,11 +704,12 @@ export default function EditGuestPage() {
                     <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", width: "100%" }}>
                       <button
                         type="button"
+                        disabled={sendingWhatsApp}
                         onClick={handleSendWhatsApp}
                         className="btn"
                         style={{ color: "white", width: "100%", padding: "0.8rem", borderRadius: "10px", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", fontSize: "0.9rem", fontWeight: 700, background: "#25D366", border: "none", cursor: "pointer" }}
                       >
-                        <WhatsAppIcon size={16} />
+                        {sendingWhatsApp ? <Loader2 className="spin" size={16} /> : <WhatsAppIcon size={16} />}
                         <span>Enviar pelo WhatsApp</span>
                       </button>
                       <button

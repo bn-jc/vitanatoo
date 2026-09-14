@@ -65,7 +65,7 @@ export default function InvitePreviewPanel() {
         {/* Iframe */}
         <iframe
           id="preview-iframe"
-          src={`/invite/${inv.id}`}
+          src={`/${inv.slug}/preview`}
           style={{
             width: "100%",
             height: "100%",

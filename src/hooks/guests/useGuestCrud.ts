@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
-import { saveGuest, deleteGuest, type Guest, type Invitation } from "@/lib/invitations";
+import { saveGuest, deleteGuest, type Guest } from "@/lib/invitations";
 
 export interface ConfirmModalState {
   show: boolean;
@@ -19,60 +19,26 @@ export interface GuestFormValues {
 
 interface UseGuestCrudParams {
   invitationId: string;
-  inv: Invitation | null;
   guests: Guest[];
   setGuests: Dispatch<SetStateAction<Guest[]>>;
   selectedIds: string[];
   setSelectedIds: Dispatch<SetStateAction<string[]>>;
   setConfirmModal: Dispatch<SetStateAction<ConfirmModalState | null>>;
-  onNavigateToUpgrade: () => void;
   onSuccess: (message: string) => void;
   onError: (message: string) => void;
 }
 
-function requiresActivation(inv: Invitation | null, setConfirmModal: UseGuestCrudParams["setConfirmModal"], onNavigateToUpgrade: () => void) {
-  if (inv?.isPaid) return false;
-  setConfirmModal({
-    show: true,
-    title: "Ativação Necessária 💳",
-    description:
-      "Este convite encontra-se com o pagamento pendente. Por favor, ative o seu convite para poder alterar o status de presença (RSVP) dos convidados.",
-    confirmText: "Efetuar Pagamento",
-    onConfirm: onNavigateToUpgrade,
-  });
-  return true;
-}
-
 export function useGuestCrud({
   invitationId,
-  inv,
   guests,
   setGuests,
   selectedIds,
   setSelectedIds,
   setConfirmModal,
-  onNavigateToUpgrade,
   onSuccess,
   onError,
 }: UseGuestCrudParams) {
   const handleAddGuest = async (guestForm: GuestFormValues, onAdded: () => void) => {
-    // Client-side limit validation
-    const currentTotal = guests.reduce((sum, g) => sum + g.count, 0);
-    const guestLimit = inv?.tier === "tier1" ? 100 : inv?.tier === "tier2" ? 250 : Infinity;
-    const requestedCount = Number(guestForm.count) || 1;
-
-    if (currentTotal + requestedCount > guestLimit) {
-      const tierName = inv?.tier === "tier1" ? "Básico" : "Standard";
-      setConfirmModal({
-        show: true,
-        title: "Limite de Convidados Atingido 💳",
-        description: `O seu plano ${tierName} tem um limite de ${guestLimit} convidados. Tem atualmente ${currentTotal} adicionados, e tentar adicionar mais ${requestedCount} excede este limite. Gostaria de fazer o upgrade do seu plano para adicionar mais convidados?`,
-        confirmText: "Fazer Upgrade",
-        onConfirm: onNavigateToUpgrade,
-      });
-      return;
-    }
-
     const newGuest: any = {
       invitationId,
       name: guestForm.name,
@@ -96,8 +62,6 @@ export function useGuestCrud({
   };
 
   const handleToggleStatus = async (gId: string) => {
-    if (requiresActivation(inv, setConfirmModal, onNavigateToUpgrade)) return;
-
     const g = guests.find((x) => x.id === gId);
     if (!g) return;
     let newStatus: "PENDING" | "CONFIRMED" | "DECLINED" = "PENDING";
@@ -145,7 +109,6 @@ export function useGuestCrud({
   };
 
   const handleBulkStatus = async (status: "CONFIRMED" | "PENDING") => {
-    if (requiresActivation(inv, setConfirmModal, onNavigateToUpgrade)) return;
     if (selectedIds.length === 0) return;
 
     const updatedGuests: Guest[] = [];

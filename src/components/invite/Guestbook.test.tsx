@@ -40,12 +40,6 @@ describe("<Guestbook />", () => {
     expect(input).toHaveAttribute("readonly");
   });
 
-  it("disables the form entirely when isPaid is false", async () => {
-    render(<Guestbook invitationId="inv1" colors={colors} fonts={fonts} isPaid={false} />);
-    const inputs = document.querySelectorAll("input, textarea");
-    inputs.forEach((el) => expect(el).toHaveAttribute("readonly"));
-  });
-
   it("submits a message and shows the approved-success status", async () => {
     addMessageMock.mockResolvedValue(makeMessage({ id: "new1", author: "Ana", content: "Parabéns!", approved: true }));
     render(<Guestbook invitationId="inv1" colors={colors} fonts={fonts} />);

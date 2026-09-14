@@ -10,8 +10,9 @@ import { updateSession } from "@/lib/auth";
  *
  * Note: Auth enforcement (redirecting unauthenticated users) is intentionally
  * left to individual route handlers and page-level guards. Middleware only
- * handles the rolling update so it stays lean and compatible with the
- * public invite viewer routes.
+ * handles the rolling update, and is a no-op when there's no session cookie
+ * (see updateSession's early return) — so it's harmless to run on public,
+ * unauthenticated pages like guest invite links too.
  */
 export async function middleware(request: NextRequest) {
   return updateSession(request);
@@ -24,9 +25,8 @@ export const config = {
      *   - _next/static  (static assets)
      *   - _next/image   (image optimisation)
      *   - favicon.ico   (favicon)
-     *   - /invite/*     (public invite viewer — no session needed)
      *   - /api/auth/*   (login/OTP routes — no session yet)
      */
-    "/((?!_next/static|_next/image|favicon.ico|invite/|api/auth/).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/auth/).*)",
   ],
 };

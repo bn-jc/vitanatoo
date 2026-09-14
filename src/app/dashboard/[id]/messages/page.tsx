@@ -111,7 +111,7 @@ export default function MessageManagementPage() {
           </div>
           <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
             <ThemeToggle />
-            <Link href={`/invite/${id}`} target="_blank" className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}>
+            <Link href={`/${inv?.slug}/preview`} target="_blank" className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}>
               <Eye size={15} /> <span className="hide-mobile">Prever Mural</span>
             </Link>
           </div>

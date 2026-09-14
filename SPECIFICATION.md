@@ -3,7 +3,7 @@
 **Architecture:** Next.js App Router monolith (SSR + API routes), server
 state in Postgres/SQLite via Prisma, no separate backend service.
 **Tech Stack:** Next.js 16 · React 19 · TypeScript · Prisma 7 · PostgreSQL
-(prod) / SQLite (dev) · jose (JWT) · Plunk email · Cloudflare R2 · Docker
+(prod) / SQLite (dev) · jose (JWT) · SMTP email (nodemailer) · S3-compatible object storage · Docker
 · Coolify. (No SMS provider is currently configured — see §4.)
 
 This document describes the codebase as it actually exists. It replaces an
@@ -16,23 +16,41 @@ this repository.
 
 ## 1. Executive Summary & Core Value Proposition
 
-Vitana.rsvp is a self-serve SaaS for creating and managing digital wedding
-invitations, targeted at Mozambique. A couple signs up with a phone
-number, builds an invitation from a template, and shares a unique link
-(`/invite/<id>`) with guests. Guests RSVP, view the seating chart, sign
-the guestbook, and see a gift registry — all without an account. The
-couple manages guests, tables, and mass messaging from a dashboard
-(`/dashboard/<id>`), and unlocks paid tiers via manual mobile-money
-payment (M-Pesa/eMola/mKesh) confirmed by a platform admin.
+Vitana.rsvp is a single-tenant digital wedding invitation platform built
+for one couple. The couple (the sole owner) logs in with a phone number
+and password and can build **one or more invitations** — most couples
+have just one, but a wedding split across multiple days (e.g. a Saturday
+ceremony and a separate Sunday event) gets one invitation per day, each
+with its own guests, program, and template. Each invitation has its own
+URL slug and shares personalized guest links (`/{eventSlug}/{guestSlug}`)
+with its own guest list. Guests RSVP, view the seating chart, sign the
+guestbook, and see a gift registry — all without an account. The owner
+manages guests, tables, and mass messaging from a dashboard
+(`/dashboard/<id>`), and switches between invitations from the dashboard
+root or the per-invitation header when they have more than one.
+
+The app was originally built as a multi-tenant SaaS (self-serve signup,
+paid tiers unlocked via manual mobile-money payment, a platform admin
+panel) and was later stripped down to single-tenant. There is no signup
+flow, no payment/tier system, and no admin surface — see §8 for what was
+removed and why the git history still shows traces of it.
 
 ### Core Product Capabilities
 
-1. **Public Invitation Viewer (`/invite/<id>`)** — themed, animated
-   single-page invitation: splash/envelope opening sequence, countdown,
-   couple's story, program, photo gallery, RSVP form, seating-chart
-   lookup, gift registry, guestbook. Rendered by
-   `src/app/invite/[id]/InviteClient.tsx`, composing the section
-   components in `src/components/invite/`.
+1. **Public Invitation Viewer (`/{eventSlug}/{guestSlug}`)** — themed,
+   animated single-page invitation: splash/envelope opening sequence,
+   countdown, couple's story, program, photo gallery, RSVP form,
+   seating-chart lookup, gift registry, guestbook. Rendered by
+   `src/app/[eventSlug]/InviteClient.tsx`, composing the section
+   components in `src/components/invite/`. `eventSlug` identifies which
+   of the owner's invitations to show (stable, derived from its title at
+   creation, editable afterwards); `guestSlug` is a stable,
+   human-readable slug derived from the guest's name at creation, unique
+   within that invitation — e.g. `/sabado/ana-silva`. This replaces an
+   opaque ID + query param scheme. `/demo` (and its template-showcase
+   variants) is reserved for the public sample invitations; `preview` as
+   the guestSlug (e.g. `/sabado/preview`) is reserved for the owner's own
+   unpersonalized preview of that invitation.
 2. **Guest Management Dashboard (`/dashboard/[id]/guests`)** — add/edit/
    delete guests individually or via bulk XLSX/CSV import, assign guests
    to tables, filter/search/bulk-select, per-guest WhatsApp/SMS sharing.
@@ -49,12 +67,6 @@ payment (M-Pesa/eMola/mKesh) confirmed by a platform admin.
    taken (`src/app/api/invitations/[id]/registry/claim/route.ts`).
 6. **Guestbook** — public wish/message wall, with optional host
    moderation (`requireMessageModeration` on `Invitation`).
-7. **Payments & Tiers** — three tiers (`tier1`/`tier2`/`tier3`) with
-   different guest-count limits, unlocked by submitting a mobile-money
-   `transactionRef` that an admin manually confirms.
-8. **Platform Admin (`/dashboard/admin`)** — payment confirmation, user
-   list, platform config (pricing, guest limits, mobile-money numbers),
-   template catalog management.
 
 ---
 
@@ -64,11 +76,11 @@ payment (M-Pesa/eMola/mKesh) confirmed by a platform admin.
 |---|---|---|
 | Framework | Next.js 16 (App Router), React 19, TypeScript | `next build --webpack` (not Turbopack) per `package.json` |
 | Data layer | Prisma 7 | `prisma/schema.prisma` declares `provider = "sqlite"`; the Docker build `sed`-replaces it to `"postgresql"` for production |
-| Auth | `jose` (JWT) + `httpOnly` cookie | Phone + password login; OTP is signup/reset-only (see §4) |
+| Auth | `jose` (JWT) + `httpOnly` cookie | Phone + password login; OTP is reset-only (see §4) |
 | Password hashing | `bcryptjs` | Actively used — see §4, the schema's "deprecated" comment on `User.password` is wrong |
-| SMS | **None configured** (`src/lib/sms.ts`) | `sendSMS()` is a log-only stub — the Bitlab integration it used was removed after Bitlab's API stopped working; OTP codes are generated but not delivered (see §4) |
-| Email | Plunk (`src/lib/email.ts`) | Falls back to console log if `PLUNK_API_KEY` unset |
-| File storage | Cloudflare R2 via `@aws-sdk/client-s3` | `src/lib/r2.ts`, presigned uploads |
+| WhatsApp | Self-hosted Evolution API (`src/lib/whatsapp.ts`) | Owner's own instance + QR-paired number. Optional; falls back to a local mock log if `EVOLUTION_API_URL`/`EVOLUTION_API_KEY`/`EVOLUTION_INSTANCE_NAME` aren't all set (see §7) |
+| Email | SMTP via `nodemailer` (`src/lib/email.ts`) | Owner's own mail account — no vendor lock-in. Optional; falls back to console log if `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASSWORD` aren't all set |
+| File storage | Any S3-compatible object storage via `@aws-sdk/client-s3` | `src/lib/storage.ts`, presigned uploads. Owner's own bucket (R2, MinIO, B2, Spaces, S3...) — **not optional**, unlike the channels above |
 | Spreadsheet import | `xlsx` | Guest bulk import (`src/lib/guests/bulkImportParsing.ts`) |
 | Animation | `framer-motion` | Invite-facing splash/scroll effects |
 | Icons | `lucide-react` | Used throughout, inline SVGs for brand icons (WhatsApp) |
@@ -76,46 +88,45 @@ payment (M-Pesa/eMola/mKesh) confirmed by a platform admin.
 | Styling | Inline `style={{}}` + `src/app/globals.css` utility classes | No CSS Modules. Tailwind is installed and imported (`@import "tailwindcss"` in globals.css, `postcss.config.mjs` configured) but zero utility classes are actually used anywhere — dead `create-next-app` scaffold leftover, not an active convention |
 | Containerization | Docker (multi-stage, `node:22`) | `Dockerfile`, `docker-compose.yml` |
 | Deployment | Coolify | Health check at `GET /api/health` |
-
-No automated test framework is configured (`package.json` has no `test`
-script, no Jest/Vitest dependency).
+| Testing | Vitest 3 | Two projects — `node` for `src/lib/**`/`src/app/api/**`, `jsdom` for `src/hooks/**`/`src/components/**`. Run via `npm run test` |
 
 ---
 
 ## 3. Data Model (`prisma/schema.prisma`)
 
-Seven models:
+Eight models:
 
-- **`User`** — `id`, `phone` (unique, login identity), `name`, `role`
-  (`USER`/admin), relations to `Invitation[]` and `Payment[]`.
+- **`User`** — `id`, `phone` (unique, login identity), `name`, one-to-many
+  `Invitation[]`. No `role` column — there is exactly one user, the owner.
   `password` is annotated in the schema as "deprecated — kept for backward
-  compat, never read/written" — **that comment is false**: it's required
-  at signup and bcrypt-verified on every login (see §4). Don't trust it;
-  fix the comment if you touch this model.
-- **`Invitation`** — the couple's event: identity fields (`title`,
-  `brideName`, `groomName`, images), per-section toggles and content
-  (`showCountdown`, `showGallery`, `galleryImages` as a JSON string,
-  `showProgram`/`programItems` JSON, `showSeating`, `showRegistry`/
-  `registryItems`/`registryAccounts` JSON, etc.), styling fields
-  (`customColors` JSON, `photoShape`, `layout`, `specialEffect`, ...),
-  ~15 editable UI-copy strings (`welcomeText`, `eventTitle`, `rsvpTitle`,
-  ...), and payment/tier fields (`isPaid`, `paidAt`, `tier`). Has one
-  `Payment`, many `Guest`/`Message`/`Table`/`SentMessage`.
+  compat, never read/written" — **that comment is false**: it's
+  bcrypt-verified on every login (see §4). Don't trust it; fix the
+  comment if you touch this model.
+- **`Invitation`** — one of the owner's events: identity fields (`title`,
+  `brideName`, `groomName`, images), a unique `slug` (the `eventSlug` in
+  guest URLs — auto-generated from `title` at creation via
+  `generateUniqueEventSlug()`, editable in Settings > Avançado),
+  per-section toggles and content (`showCountdown`, `showGallery`,
+  `galleryImages` as a JSON string, `showProgram`/`programItems` JSON,
+  `showSeating`, `showRegistry`/`registryItems`/`registryAccounts` JSON,
+  etc.), styling fields (`customColors` JSON, `photoShape`, `layout`,
+  `specialEffect`, ...), and ~15 editable UI-copy strings (`welcomeText`,
+  `eventTitle`, `rsvpTitle`, ...). Has many `Guest`/`Message`/`Table`/
+  `SentMessage`. `User.invitations` is a plain one-to-many — the owner can
+  have any number of invitations; `POST /api/invitations` has no cap.
 - **`Guest`** — `name`, `phone`, `count` (party size), `status`
   (`PENDING`/`CONFIRMED`/`DECLINED`), `openedCount` (view analytics),
-  `message`, optional `tableId`.
+  `message`, optional `tableId`, and `slug` (the `guestSlug` in invite
+  URLs — unique per invitation via `@@unique([invitationId, slug])`, not
+  globally, since two different invitations can have same-named guests).
 - **`Message`** — a guestbook entry (`author`, `content`, `approved`).
 - **`Table`** — `name`, `capacity`, has many `Guest`.
-- **`Payment`** — one-to-one with `Invitation`. `tier`, `amount` (MZN
-  cents), `method` (`mpesa`/`emola`/`mkesh`), `payerPhone`,
-  `transactionRef` (unique, user-submitted), `status`
-  (`PENDING`/`CONFIRMED`/`REJECTED`), `adminNote`.
-- **`PlatformConfig`** — key/value store for admin-tunable settings
-  (pricing per tier, guest limits per tier, mobile-money numbers, support
-  contacts, grace-period hours). Defaults live in
+- **`PlatformConfig`** — a generic key/value store, now holding only
+  `support_email`/`support_msisdn`. Defaults live in
   `src/lib/config-defaults.ts` and are used when a key is unset.
 - **`OtpVerification`** — phone-keyed OTP codes (bcrypt-hashed), with
-  attempt counting and lockout (`lockedUntil`).
+  attempt counting and lockout (`lockedUntil`). Used only by password
+  reset now (see §4).
 - **`SentMessage`** — an audit log of broadcast sends (`channel`:
   `SMS`/`WHATSAPP`, `recipient`, `message`, `status`), used to compute
   "already contacted" state in the Broadcast UI and the Logs tab.
@@ -138,32 +149,36 @@ just have no UI to set new ones.
 
 ## 4. Authentication & Session Model
 
-- **Signup** (`/api/auth/signup` → `/api/auth/signup/verify`) takes phone
-  + name + a password (min 6 chars), generates an OTP meant to verify the
-  phone number, then creates the `User` with the password bcrypt-hashed.
-  `src/lib/otp.ts` handles code generation/verification (bcrypt-hashed at
-  rest, rate-limited via `src/lib/rate-limit.ts`, attempt-locked via
-  `OtpVerification.lockedUntil`).
-- **⚠️ OTP codes are not actually delivered right now.** `sendSMS()`
-  (`src/lib/sms.ts`) used to call the Bitlab SMS gateway; that
-  integration was removed once Bitlab's API stopped working
-  (`fix(sms): remove dead Bitlab SMS provider integration`), and
-  `sendSMS()` is now a stub that just logs the message and reports
-  success. Signup verification and password reset both depend on this —
-  neither can complete for a real user until a working SMS (or other)
-  provider is wired back into `sendSMS()`. This is a live production gap,
-  not a hypothetical one.
+- There is no signup flow. The one `User` row is created by
+  `ensureOwnerCreated()` (`src/lib/db.ts`), which runs once at server
+  boot: if `OWNER_PHONE` + `OWNER_PASSWORD` are set in `.env` and the
+  `User` table is still empty, it creates that account (bcrypt-hashing
+  the password), optionally with `OWNER_NAME`/`OWNER_EMAIL`. It never
+  runs again once any user exists, so it's safe to leave those env vars
+  in place indefinitely — see §8 for what was removed here (signup,
+  admin panel) and §7 for the env var.
 - **Login** (`/api/auth/login`) is **phone + password** — it bcrypt-
   compares against `User.password` and rejects if the account has none
   (a message directs such legacy accounts to the reset-password flow to
-  set one). There is no "log in via OTP each time" path, so login itself
-  is unaffected by the above.
+  set one).
 - **Password reset** (`/api/auth/reset-password/send` →
-  `/api/auth/reset-password/verify`) is OTP-based and therefore currently
-  broken for the same reason as signup verification.
-- On successful login/signup, `src/lib/auth.ts` issues a JWT (HS256,
-  30-day expiry, `jose`) and sets it as an `httpOnly`, `sameSite=lax`
-  cookie named `session`.
+  `/api/auth/reset-password/verify`) is OTP-based, delivered **by email**
+  (not SMS). `src/lib/otp.ts`'s `sendOtp()` still keys the
+  `OtpVerification` row by phone (identifying the account, same UX as
+  before) but dispatches the code via `sendEmail()`
+  (`src/lib/email.ts`, SMTP/`nodemailer`) to the account's `User.email`.
+  Rate-limited via `src/lib/rate-limit.ts`, attempt-locked via
+  `OtpVerification.lockedUntil`. If the account has no `email` set,
+  `POST /api/auth/reset-password/send` returns a `400` telling the owner
+  to set one in their profile first — there is no other reset channel.
+  Email is optional at the app level too: with no `SMTP_*` env vars set,
+  `sendEmail()` logs the code locally instead of delivering it (see §7),
+  so self-service reset silently doesn't reach an inbox until SMTP is
+  configured — a deliberate, documented tradeoff for an owner who chose
+  not to set up email, not a bug to "fix" by re-adding SMS.
+- On successful login, `src/lib/auth.ts` issues a JWT (HS256, 30-day
+  expiry, `jose`) and sets it as an `httpOnly`, `sameSite=lax` cookie
+  named `session`.
 - `getSession()` decrypts and returns the cookie payload
   (`{ user, expires }`); every API route and server component that needs
   the current user calls `getSession()` itself and checks `session.user`
@@ -172,48 +187,15 @@ just have no UI to set new ones.
   expiry forward on every non-excluded request (`updateSession()` in
   `src/lib/auth.ts`) so activity resets the clock; it does not redirect
   unauthenticated users or protect any route.
-- `ADMIN_PHONE` (env var) seeds an admin `User` on first run
-  (`scripts/promote-admin.js` can also promote an existing user).
 - A `VITANA_TEST_SESSION` env var lets `getSession()` return a fixed,
   JSON-encoded session — an escape hatch for local/test scripting, not
   used in production.
 
 ---
 
-## 5. Payments & Tiers
+## 5. Guest Management & Broadcast
 
-There is **no payment gateway integration** (no M-Pesa/eMola API calls).
-The flow is manual:
-
-1. Couple picks a tier on `/dashboard/[id]/upgrade`, sees the platform's
-   mobile-money number (from `PlatformConfig`), pays externally via their
-   phone's mobile-money app, and submits the resulting `transactionRef`.
-2. This creates a `Payment` row with `status: PENDING`.
-3. A platform admin reviews pending payments in
-   `src/components/admin/tabs/PaymentsTab.tsx` and flips the status to
-   `CONFIRMED` or `REJECTED`, optionally with an `adminNote`.
-4. On confirmation, `Invitation.isPaid`/`tier` are updated, unlocking the
-   tier's guest limit (`src/lib/guest-limit.ts`) and gated features
-   (RSVP status changes, individual guest link sharing — see
-   `isAllowedToAccess` checks throughout the guest-management UI).
-
-A **grace period** (`src/lib/grace-period.ts`, `grace_period_hours` in
-`PlatformConfig`) allows a newly-created invitation to behave as if paid
-for a limited window before the couple pays, so they can evaluate the
-product. The very first guest added to an unpaid invitation is treated as
-a permanent "Test Flow" guest (`isAllowedToAccess` logic in
-`GuestTableRow`/`GuestMobileCard`/`ActiveQueueCard`) so the couple can
-always preview the guest experience even without paying.
-
-Existing invitations created before this payment system existed are
-grandfathered with `isPaid: true` by default (see the schema comment on
-that field).
-
----
-
-## 6. Guest Management & Broadcast
-
-This is the most actively refactored area of the codebase (see §9). Data
+This is the most actively refactored area of the codebase (see §8). Data
 for the whole `/dashboard/[id]/guests` route segment — the invitation,
 guest list, tables, sent-message logs, and message templates — is fetched
 once in `src/app/dashboard/[id]/guests/(tabs)/layout.tsx` and exposed via
@@ -224,8 +206,8 @@ pages (Guests, Tables, Broadcast, Logs), avoiding redundant fetches.
   (`src/lib/guests/bulkImportParsing.ts` + `src/hooks/guests/
   useBulkImport.ts`), Mozambique phone-number validation
   (`src/lib/guests/phoneValidation.ts`), filtering/search/bulk-select
-  (`src/hooks/guests/useGuestFilters.ts`), tier-limit-aware add
-  (`src/hooks/guests/useGuestCrud.ts`).
+  (`src/hooks/guests/useGuestFilters.ts`), add/edit/delete
+  (`src/hooks/guests/useGuestCrud.ts`) — no guest-count cap.
 - **Broadcast tab** (`BroadcastSection.tsx` + `src/components/dashboard/
   guests/broadcast/*` + `src/hooks/guests/{useBroadcastQueue,
   useAutoAdvance,useSwipeNavigation,useBroadcastSend}.ts`): a queue of
@@ -246,49 +228,50 @@ since fixing it is a behavior change, not a refactor).
 
 ---
 
-## 7. File & Directory Taxonomy
+## 6. File & Directory Taxonomy
 
 ```
 vitanatoo/
 ├── prisma/
 │   ├── schema.prisma            # sqlite (dev) / postgresql (prod, via Docker sed)
 │   └── migrations/
-├── scripts/
-│   ├── promote-admin.js         # promote a User to admin by phone
-│   └── test-sms.ts
 ├── src/
 │   ├── app/
-│   │   ├── page.tsx              # marketing landing page — async Server Component,
-│   │   │                         #   reads PlatformConfig via Prisma directly for pricing
-│   │   ├── login/                # phone+OTP signup/login
-│   │   ├── onboarding/           # post-signup invitation creation wizard
+│   │   ├── page.tsx              # trimmed public landing page — static branding,
+│   │   │                         #   a login link for the owner, no pricing/signup
+│   │   ├── login/                # phone+password login + OTP password reset
+│   │   ├── onboarding/           # ONE-TIME install wizard — reachable only while
+│   │   │                         #   the owner has zero invitations; redirects to
+│   │   │                         #   /dashboard unconditionally otherwise
 │   │   ├── templates/            # template picker (see src/lib/templates.ts)
-│   │   ├── invite/[id]/          # PUBLIC invitation viewer (InviteClient.tsx)
+│   │   ├── [eventSlug]/          # PUBLIC invitation viewer (InviteClient.tsx) —
+│   │   │   │                     #   eventSlug picks the invitation; demo keys handled
+│   │   │   │                     #   at this level, real guests one level deeper
+│   │   │   └── [guestSlug]/      # resolves eventSlug + guestSlug to invitation+guest;
+│   │   │                         #   "preview" reserved for the owner's own view
 │   │   ├── dashboard/
-│   │   │   ├── page.tsx          # couple's invitation list
-│   │   │   ├── admin/            # platform admin panel
+│   │   │   ├── page.tsx          # 0 invitations → /onboarding; 1+ → always shows
+│   │   │   │                     #   the full list (never skips it, even for one)
+│   │   │   ├── new/              # create another invitation — logged-in-only,
+│   │   │   │                     #   no invitation-count gate (unlike /onboarding)
 │   │   │   ├── profile/
-│   │   │   ├── receipt/[id]/
 │   │   │   └── [id]/
 │   │   │       ├── page.tsx                  # invitation overview
-│   │   │       ├── upgrade/                  # payment submission
 │   │   │       ├── messages/                 # guestbook moderation
 │   │   │       ├── guests/
 │   │   │       │   ├── [guestId]/            # single-guest edit + message composer
-│   │   │       │   └── (tabs)/               # Guests/Tables/Broadcast/Logs, see §6
+│   │   │       │   └── (tabs)/               # Guests/Tables/Broadcast/Logs, see §5
 │   │   │       └── settings/                 # invitation editor (basic info, media,
 │   │   │                                     #   sections, texts, registry, advanced)
 │   │   └── api/                  # route handlers — auth, invitations, guests, tables,
-│   │                             #   messages, payments, templates, upload, admin/*, health
+│   │                             #   messages, templates, upload, health
 │   ├── components/
 │   │   ├── invite/                # public-facing invitation sections
 │   │   ├── dashboard/
-│   │   │   ├── guests/            # guest-management components (see §6)
-│   │   │   │   └── broadcast/     # broadcast-tab sub-components
-│   │   │   └── InvitationCard.tsx
-│   │   ├── admin/tabs/            # platform admin panel tabs
+│   │   │   └── guests/            # guest-management components (see §5)
+│   │   │       └── broadcast/     # broadcast-tab sub-components
 │   │   └── ui/                    # generic UI (Toast, Portal, ThemeToggle, ...)
-│   ├── hooks/guests/               # extracted guest/broadcast stateful logic (see §6)
+│   ├── hooks/guests/               # extracted guest/broadcast stateful logic (see §5)
 │   └── lib/                        # client fetch wrappers + server utils (see §2, §4)
 ├── Dockerfile                      # multi-stage, node:22 → node:22-slim
 ├── docker-compose.yml
@@ -297,7 +280,7 @@ vitanatoo/
 
 ---
 
-## 8. Environment Variables
+## 7. Environment Variables
 
 See `.env.example` for the authoritative list. Summary:
 
@@ -305,22 +288,30 @@ See `.env.example` for the authoritative list. Summary:
 |---|---|
 | `DATABASE_URL` | Prisma connection string (SQLite path locally, Postgres URL in prod) |
 | `JWT_SECRET` | Session-signing secret — **must** be set in production |
-| `ADMIN_PHONE` | Seeds the initial admin user |
-| `ADMIN_NOTIFY_EMAILS`, `ACCOUNTING_NOTIFY_EMAILS` | Alert recipients |
-| `PLUNK_API_KEY` | Transactional email; blank = console-log fallback |
-| `R2_ENDPOINT`, `R2_BUCKET_NAME`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PUBLIC_URL` | Cloudflare R2 storage |
+| `OWNER_PHONE`, `OWNER_PASSWORD`, `OWNER_NAME`, `OWNER_EMAIL` | One-time bootstrap for the single owner account (see §4) — only takes effect while the `User` table is empty |
+| `EVOLUTION_API_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCE_NAME` | The owner's own self-hosted Evolution API instance for WhatsApp guest messaging — set these up and QR-pair a number during installation. Optional; blank = mock log fallback, no guest WhatsApp sending |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | The owner's own email account, used only to deliver password-reset codes. Optional; blank = console-log fallback, no self-service password reset |
+| `S3_ENDPOINT`, `S3_BUCKET_NAME`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION`, `S3_PUBLIC_URL` | The owner's own S3-compatible object storage bucket (R2, MinIO, B2, Spaces, S3...) for photo/media uploads. **Not optional** — there's no bypass; uploads fail without it |
+
+The three communication channels above (WhatsApp, SMTP, and implicitly the
+password-reset flow that depends on SMTP) are optional and independent —
+the owner sets up only the ones they want during installation. With none
+of them configured, the app still works end-to-end for guest management,
+RSVP, guestbook, and registry. What's lost without each one: without
+Evolution API, server-side WhatsApp sending is a no-op (it logs and
+reports success locally but delivers nothing — the Broadcast tab's CSV
+export remains available as a manual alternative); without SMTP,
+self-service password reset isn't available (the owner would need to
+change the password directly in the database). Object storage is
+different: it's a hard requirement for any invitation with photos, not an
+optional convenience — there is currently no local-disk fallback.
 
 ---
 
-## 9. Known Architectural Debt
+## 8. Known Architectural Debt
 
 Tracked here so agents don't rediscover it from scratch each session:
 
-- **No automated test suite.** Verification is `npx tsc --noEmit` +
-  `npm run lint` + manual smoke-testing in the running app. On Windows
-  x64, `next dev`/`next build` need the `--webpack` flag — Turbopack has
-  no native bindings for this platform and errors out rather than falling
-  back cleanly.
 - **`next.config.ts` sets `typescript: { ignoreBuildErrors: true }`.**
   `next build` (and therefore the Docker image) succeeds even with type
   errors present. A green production build is not evidence the types are
@@ -335,7 +326,7 @@ Tracked here so agents don't rediscover it from scratch each session:
   `guests/[guestId]/page.tsx` — large files mixing data-fetching, form
   state, and heavy inline JSX. The guests/broadcast area was refactored
   into the `src/hooks/guests/` + `src/components/dashboard/guests/`
-  pattern (see §6); apply the same pattern if refactoring these next.
+  pattern (see §5); apply the same pattern if refactoring these next.
 - **Duplicated small utilities** across some of the above files
   (`uploadWithProgress`, `validateName`/`validateDate` between
   `onboarding/page.tsx` and `settings/layout.tsx`) not yet consolidated.
@@ -348,17 +339,24 @@ Tracked here so agents don't rediscover it from scratch each session:
   `prisma migrate deploy` — schema drift is pushed directly rather than
   tracked through the migration history. Worth knowing before assuming
   the migrations folder reflects what's actually run in production.
+- **The multi-tenant-to-single-tenant conversion removed the payment/tier
+  system, the admin panel, and the signup flow at the application layer
+  only** — the git history, old migration files, and some variable/prop
+  names in code comments elsewhere may still reference `isPaid`, `tier`,
+  or "grace period." Don't assume those concepts still exist just because
+  a comment or commit message mentions them; the schema and code in this
+  document are authoritative.
 
 ---
 
-## 10. Deployment
+## 9. Deployment
 
 Docker multi-stage build (`Dockerfile`): builds with `node:22`,
 runs with `node:22-slim`. The build stage rewrites
 `prisma/schema.prisma`'s datasource from `sqlite` to `postgresql` before
 `prisma generate`, so the same schema file serves both local SQLite dev
 and production Postgres. Coolify (or any Docker-Compose host) supplies
-`DATABASE_URL` and the other env vars from §8 at runtime; `start.sh`
+`DATABASE_URL` and the other env vars from §7 at runtime; `start.sh`
 retries `prisma db push --accept-data-loss` against the database (up to
 30 attempts, 4s apart — no formal migration-deploy step) before running
 the built Next.js standalone server (`node server.js`). Health check:

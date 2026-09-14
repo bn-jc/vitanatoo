@@ -36,16 +36,24 @@ describe("POST /api/auth/reset-password/send", () => {
     expect(res.status).toBe(404);
   });
 
-  it("dispatches an OTP and returns success:true", async () => {
+  it("returns 400 when the account has no email configured", async () => {
     prismaMock.user.findUnique.mockResolvedValue(makeUser());
+    const res = await POST(makeRequest("http://localhost/x", { method: "POST", body: { phone: "841234567" }, headers: { "x-forwarded-for": uniqueIp() } }));
+    expect(res.status).toBe(400);
+    expect(sendOtpMock).not.toHaveBeenCalled();
+  });
+
+  it("dispatches an OTP by email and returns success:true with a masked email", async () => {
+    prismaMock.user.findUnique.mockResolvedValue(makeUser({ email: "ana@example.com" }));
     sendOtpMock.mockResolvedValue({ success: true });
     const res = await POST(makeRequest("http://localhost/x", { method: "POST", body: { phone: "841234567" }, headers: { "x-forwarded-for": uniqueIp() } }));
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({ success: true });
+    expect(sendOtpMock).toHaveBeenCalledWith("841234567", "ana@example.com");
+    await expect(res.json()).resolves.toEqual({ success: true, maskedEmail: "an***@example.com" });
   });
 
   it("returns 429 when sendOtp reports the resend cooldown", async () => {
-    prismaMock.user.findUnique.mockResolvedValue(makeUser());
+    prismaMock.user.findUnique.mockResolvedValue(makeUser({ email: "ana@example.com" }));
     sendOtpMock.mockResolvedValue({ success: false, error: "Aguarde...", waitSeconds: 45 });
     const res = await POST(makeRequest("http://localhost/x", { method: "POST", body: { phone: "841234567" }, headers: { "x-forwarded-for": uniqueIp() } }));
     expect(res.status).toBe(429);
@@ -53,7 +61,7 @@ describe("POST /api/auth/reset-password/send", () => {
 
   it("returns 429 after exceeding the rate limit (3 requests/minute per ip)", async () => {
     const ip = uniqueIp();
-    prismaMock.user.findUnique.mockResolvedValue(makeUser());
+    prismaMock.user.findUnique.mockResolvedValue(makeUser({ email: "ana@example.com" }));
     sendOtpMock.mockResolvedValue({ success: true });
     for (let i = 0; i < 3; i++) {
       await POST(makeRequest("http://localhost/x", { method: "POST", body: { phone: "841234567" }, headers: { "x-forwarded-for": ip } }));

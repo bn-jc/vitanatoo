@@ -3,7 +3,6 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { toClientInvitation } from "@/lib/db-utils";
 import { sanitizeObject } from "@/lib/sanitize";
-import { isInvitationActive } from "@/lib/grace-period";
 import type { RegistryItem } from "@/lib/invitations";
 
 export async function POST(
@@ -15,7 +14,7 @@ export async function POST(
   try {
     const rawBody = await req.json();
     const body = sanitizeObject(rawBody);
-    const { itemId, claimedBy, action, guestId } = body;
+    const { itemId, claimedBy, action } = body;
 
     if (!itemId) {
       return NextResponse.json({ error: "itemId is required" }, { status: 400 });
@@ -44,21 +43,6 @@ export async function POST(
     const item = registryItems[itemIndex];
 
     if (action === "claim") {
-      const isActive = await isInvitationActive(invitation);
-      if (!isActive && !isOwner) {
-        let isTestGuest = false;
-        if (guestId) {
-          const oldestGuest = await prisma.guest.findFirst({
-            where: { invitationId: invitation.id },
-            orderBy: { createdAt: "asc" }
-          });
-          isTestGuest = oldestGuest?.id === guestId;
-        }
-
-        if (!isTestGuest) {
-          return NextResponse.json({ error: "Este convite ainda não foi ativado." }, { status: 403 });
-        }
-      }
       if (item.claimed) {
         return NextResponse.json({ error: "Este item já está reservado." }, { status: 400 });
       }

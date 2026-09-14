@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import * as XLSX from "xlsx";
 import { parseGuestRows, type ParsedGuestRow } from "@/lib/guests/bulkImportParsing";
-import type { Guest, Invitation, Table } from "@/lib/invitations";
+import type { Guest, Table } from "@/lib/invitations";
 
 export interface ImportPreview {
   show: boolean;
@@ -13,8 +13,6 @@ export interface ImportPreview {
 
 interface UseBulkImportParams {
   invitationId: string;
-  inv: Invitation | null;
-  guests: Guest[];
   setGuests: Dispatch<SetStateAction<Guest[]>>;
   setTables: Dispatch<SetStateAction<Table[]>>;
   onSuccess: (message: string) => void;
@@ -23,8 +21,6 @@ interface UseBulkImportParams {
 
 export function useBulkImport({
   invitationId,
-  inv,
-  guests,
   setGuests,
   setTables,
   onSuccess,
@@ -55,16 +51,7 @@ export function useBulkImport({
           return;
         }
 
-        const currentTotal = guests.reduce((sum, g) => sum + g.count, 0);
-        const guestLimit = inv?.tier === "tier1" ? 100 : inv?.tier === "tier2" ? 250 : Infinity;
-        const tierName = inv?.tier === "tier1" ? "Básico" : "Standard";
-
-        const { guests: parsedGuests, errors, warnings } = parseGuestRows(
-          rows,
-          currentTotal,
-          guestLimit,
-          tierName
-        );
+        const { guests: parsedGuests, errors, warnings } = parseGuestRows(rows);
 
         if (parsedGuests.length === 0 && errors.length === 0) {
           onError("Nenhum convidado válido encontrado no ficheiro.");
