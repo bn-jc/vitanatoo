@@ -17,7 +17,7 @@ interface RsvpSectionProps {
   handleRSVP: (status: "CONFIRMED" | "DECLINED") => Promise<void>;
   isRsvpDeadlinePassed: () => boolean;
   getRsvpDeadlineText: () => string;
-  renderScrollButton: (id: string, label?: string) => React.ReactNode;
+  renderScrollButton: (id: string) => React.ReactNode;
 }
 
 export default function RsvpSection({
@@ -243,10 +243,7 @@ export default function RsvpSection({
         </AnimatePresence>
       </div>
 
-      {renderScrollButton(
-        "rsvp",
-        inv.showGuestbook ? "Deixar Mensagem" : inv.showSeating ? "Mapa de Mesas" : "Lista de Presentes"
-      )}
+      {renderScrollButton("rsvp")}
     </div>
   );
 }
