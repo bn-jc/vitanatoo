@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import {
-  Clock, Image as ImgIcon, Layout, History, BookOpen, Plus, Loader2, Camera,
+  Clock, Image as ImgIcon, Layout, History, BookOpen, Plus, Loader2, Camera, Video,
 } from "lucide-react";
 import { useSettingsContext } from "../layout";
 import Toggle from "@/components/ui/Toggle";
@@ -87,6 +87,29 @@ export default function SettingsSectionsPage() {
               </button>
             ))}
           </div>
+        </div>
+      </SectionToggle>
+
+      {/* Vídeo do Casal */}
+      <SectionToggle
+        icon={<Video size={20} />}
+        title="Vídeo do Casal"
+        desc="Incorpore um vídeo (YouTube, Vimeo ou link direto) no convite."
+        enabled={!!inv.showVideo}
+        onToggle={v => updateInv({ showVideo: v, videoUrl: v ? inv.videoUrl : undefined })}
+      >
+        <div className="field">
+          <label className="label">Link do Vídeo</label>
+          <input
+            type="text"
+            className="input"
+            placeholder="https://www.youtube.com/watch?v=... ou https://vimeo.com/..."
+            value={inv.videoUrl || ""}
+            onChange={e => updateInv({ videoUrl: e.target.value })}
+          />
+          <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
+            Aceita links do YouTube, Vimeo ou um link direto para um ficheiro de vídeo.
+          </p>
         </div>
       </SectionToggle>
 
