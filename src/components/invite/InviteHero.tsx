@@ -97,7 +97,7 @@ export default function InviteHero({
         margin: 0
       }}
     >
-      {/* Couple Photos */}
+      {/* Couple Photos — groom on the left, bride on the right (Mozambican convention) */}
       <div className={`couple-row couple-row-${s.photoShape || "default"} ${s.photoShape === "original" ? "couple-row-stacked" : ""}`}>
         <div className="couple-photo-item">
           <div className="couple-photo-frame" style={{ filter: isContainFit || s.photoShape === "polaroid" ? "none" : undefined }}>
@@ -110,12 +110,12 @@ export default function InviteHero({
                 background: isContainFit ? "transparent" : undefined
               }}
             >
-              <img src={inv.brideImage || undefined} style={getImgStyle() as any} alt="" />
+              <img src={inv.groomImage || undefined} style={getImgStyle() as any} alt="" />
             </div>
           </div>
           {!isDefaultNames && (
             <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>
-              {inv.brideName}
+              {inv.groomName}
             </div>
           )}
         </div>
@@ -135,12 +135,12 @@ export default function InviteHero({
                 background: isContainFit ? "transparent" : undefined
               }}
             >
-              <img src={inv.groomImage || undefined} style={getImgStyle() as any} alt="" />
+              <img src={inv.brideImage || undefined} style={getImgStyle() as any} alt="" />
             </div>
           </div>
           {!isDefaultNames && (
             <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>
-              {inv.groomName}
+              {inv.brideName}
             </div>
           )}
         </div>
