@@ -82,4 +82,57 @@ describe("<Guestbook />", () => {
     await user.click(screen.getByTitle("Inserir 💍"));
     expect(document.querySelector("textarea")).toHaveValue("💍");
   });
+
+  describe("pagination", () => {
+    function makeMessages(count: number): Message[] {
+      // Newest first, matching the API's own ordering.
+      return Array.from({ length: count }, (_, i) =>
+        makeMessage({ id: `m${i}`, author: `Convidado ${count - i}`, content: `Mensagem ${count - i}` })
+      );
+    }
+
+    it("hides pagination controls when everything fits on one page", async () => {
+      getMessagesMock.mockResolvedValue(makeMessages(3));
+      render(<Guestbook invitationId="inv1" colors={colors} fonts={fonts} />);
+      await waitFor(() => expect(screen.getByText("Convidado 3")).toBeInTheDocument());
+      expect(screen.queryByText(/Página/)).not.toBeInTheDocument();
+    });
+
+    it("shows only the first page (5) of messages, newest first, with the rest reachable via Seguintes", async () => {
+      getMessagesMock.mockResolvedValue(makeMessages(7));
+      render(<Guestbook invitationId="inv1" colors={colors} fonts={fonts} />);
+      await waitFor(() => expect(screen.getByText("Página 1 de 2")).toBeInTheDocument());
+
+      // Newest 5 (Convidado 7 down to Convidado 3) on page 1.
+      expect(screen.getByText("Convidado 7")).toBeInTheDocument();
+      expect(screen.getByText("Convidado 3")).toBeInTheDocument();
+      expect(screen.queryByText("Convidado 2")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Anteriores/ })).toBeDisabled();
+
+      await userEvent.click(screen.getByRole("button", { name: /Seguintes/ }));
+
+      await waitFor(() => expect(screen.getByText("Página 2 de 2")).toBeInTheDocument());
+      expect(screen.getByText("Convidado 2")).toBeInTheDocument();
+      expect(screen.getByText("Convidado 1")).toBeInTheDocument();
+      expect(screen.queryByText("Convidado 3")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Seguintes/ })).toBeDisabled();
+    });
+
+    it("jumps back to page 1 so a newly submitted message is immediately visible", async () => {
+      getMessagesMock.mockResolvedValue(makeMessages(7));
+      addMessageMock.mockResolvedValue(makeMessage({ id: "new1", author: "Recém-chegado", content: "Parabéns!", approved: true }));
+      render(<Guestbook invitationId="inv1" colors={colors} fonts={fonts} />);
+      await waitFor(() => expect(screen.getByText("Página 1 de 2")).toBeInTheDocument());
+
+      await userEvent.click(screen.getByRole("button", { name: /Seguintes/ }));
+      await waitFor(() => expect(screen.getByText("Página 2 de 2")).toBeInTheDocument());
+
+      fireEvent.change(document.querySelector('input[type="text"]')!, { target: { value: "Recém-chegado" } });
+      fireEvent.change(document.querySelector("textarea")!, { target: { value: "Parabéns!" } });
+      fireEvent.click(screen.getByRole("button", { name: /Enviar Mensagem/ }));
+
+      await waitFor(() => expect(screen.getByText("Página 1 de 2")).toBeInTheDocument());
+      expect(screen.getByText("Recém-chegado")).toBeInTheDocument();
+    });
+  });
 });
