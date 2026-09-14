@@ -62,13 +62,16 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
     setEnvelopeState('opening');
     setTimeout(() => {
       setEnvelopeState('open');
+      // Hold here, fully risen out of the envelope and unobscured, long
+      // enough for the guest to actually read the couple's names and date
+      // before the card slides away.
       setTimeout(() => {
         setEnvelopeState('slid-out');
         setIsClosing(true);
         setTimeout(() => {
           setIsOpened(true);
         }, 800);
-      }, 900);
+      }, 2800);
     }, 700);
   };
 
