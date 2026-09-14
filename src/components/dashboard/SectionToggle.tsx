@@ -12,7 +12,7 @@ interface SectionToggleProps {
 
 export default function SectionToggle({ icon, title, desc, enabled, onToggle, children }: SectionToggleProps) {
   return (
-    <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "1.5rem 2rem" }}>
+    <div className="auth-card section-toggle-card" style={{ maxWidth: "none", width: "100%" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
           <div className="stat-card" style={{ padding: "0.75rem", borderRadius: "0.75rem" }}>{icon}</div>
