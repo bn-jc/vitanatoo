@@ -245,7 +245,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
     }
   };
 
-  const renderScrollButton = (currentId: string, label: string = "Ver mais detalhes") => {
+  const renderScrollButton = (currentId: string) => {
     const sections = getOrderedSections();
     const currentIndex = sections.indexOf(currentId);
     if (currentIndex === -1 || currentIndex === sections.length - 1) {
@@ -256,24 +256,20 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
         <button
           onClick={() => scrollToNextFrom(currentId)}
           className="scroll-btn"
+          aria-label="Ver mais detalhes"
           style={{
             display: "flex",
-            flexDirection: "column",
             alignItems: "center",
-            gap: "0.25rem",
-            opacity: 0.6,
+            opacity: 0.5,
             background: "none",
             border: "none",
             cursor: "pointer",
-            color: c.muted,
-            fontFamily: "inherit",
+            color: c.primary,
             padding: 0,
-            marginTop: "2rem",
-            marginBottom: "0.5rem",
+            margin: "1.5rem 0",
           }}
         >
-          <span style={{ fontSize: "0.65rem", textTransform: "uppercase", letterSpacing: "0.15em", color: c.muted, fontWeight: 700 }}>{label}</span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginTop: "0.25rem", color: c.primary, animation: "float 2s infinite" }}><polyline points="6 9 12 15 18 9"></polyline></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ animation: "float 2s infinite" }}><polyline points="6 9 12 15 18 9"></polyline></svg>
         </button>
       </div>
     );
@@ -564,7 +560,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                       ))}
                     </div>
                   )}
-                  {renderScrollButton('gallery', inv.showVideo ? 'Ver Vídeo' : 'Confirmar Presença')}
+                  {renderScrollButton('gallery')}
                 </section>
               )}
 
@@ -601,7 +597,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                       )}
                     </div>
                   </div>
-                  {renderScrollButton('video', 'Confirmar Presença')}
+                  {renderScrollButton('video')}
                 </section>
               )}
 
@@ -638,7 +634,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
               {inv.showGuestbook && (
                 <div id="messages" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", padding: "3rem 1.5rem", boxSizing: "border-box" }}>
                   <Guestbook invitationId={id} colors={c} fonts={f} predefinedAuthor={guest?.name} title={inv.messagesTitle || "Felicitações"} guestId={guestId} />
-                  {renderScrollButton('messages', 'Lista de Presentes')}
+                  {renderScrollButton('messages')}
                 </div>
               )}
 

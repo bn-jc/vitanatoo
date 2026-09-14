@@ -7,7 +7,7 @@ interface StorySectionProps {
   inv: Invitation;
   c: any;
   f: any;
-  renderScrollButton: (id: string, label?: string) => React.ReactNode;
+  renderScrollButton: (id: string) => React.ReactNode;
 }
 
 export default function StorySection({ inv, c, f, renderScrollButton }: StorySectionProps) {
@@ -67,7 +67,7 @@ export default function StorySection({ inv, c, f, renderScrollButton }: StorySec
             })}
         </div>
       </div>
-      {renderScrollButton("story", "Ver Cronograma")}
+      {renderScrollButton("story")}
     </section>
   );
 }

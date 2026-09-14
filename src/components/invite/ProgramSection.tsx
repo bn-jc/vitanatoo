@@ -8,7 +8,7 @@ interface ProgramSectionProps {
   inv: Invitation;
   c: InviteColors;
   f: InviteFonts;
-  renderScrollButton: (id: string, label?: string) => React.ReactNode;
+  renderScrollButton: (id: string) => React.ReactNode;
 }
 
 export default function ProgramSection({ inv, c, f, renderScrollButton }: ProgramSectionProps) {
@@ -73,7 +73,7 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
           </div>
         ))}
       </div>
-      {renderScrollButton("program", "Ver Galeria")}
+      {renderScrollButton("program")}
     </section>
   );
 }
