@@ -84,6 +84,7 @@ function CircularProgress({ value, max, size = 36, primary }: { value: number; m
 
 const WEDDING_EMOJIS = ["💍", "💖", "🥂", "🌸", "✨", "💐", "🎊", "🕊️", "🥰", "💑"];
 const MAX_CONTENT = 500;
+const PAGE_SIZE = 5;
 
 export default function Guestbook({ invitationId, colors, fonts, predefinedAuthor, title = "Felicitações", guestId }: GuestbookProps) {
   const c = colors;
@@ -95,9 +96,14 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
   const [authorFocused, setAuthorFocused] = useState(false);
   const [contentFocused, setContentFocused] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [page, setPage] = useState(1);
   const newMsgRef = useRef<string | null>(null);
   const listTopRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const scrollToListTop = () => {
+    listTopRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+  };
 
   useEffect(() => {
     if (predefinedAuthor) setAuthor(predefinedAuthor);
@@ -107,6 +113,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
     async function load() {
       const messages = await getMessages(invitationId);
       setMsgs(messages);
+      setPage(1);
     }
     load();
   }, [invitationId]);
@@ -143,9 +150,8 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
         if (m.approved) {
           setMsgs(prev => [m, ...prev]);
           newMsgRef.current = m.id;
-          setTimeout(() => {
-            listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-          }, 400);
+          setPage(1);
+          setTimeout(scrollToListTop, 400);
           setStatus({ message: "Mensagem publicada com sucesso no mural! 💌", type: 'success' });
         } else {
           setStatus({
@@ -199,6 +205,13 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
     boxSizing: "border-box",
     boxShadow: authorFocused ? `0 0 0 3px ${c.primary}15` : "none",
   };
+
+  // Newest first — the API already returns messages ordered by createdAt
+  // desc, and a freshly-submitted message is prepended in the same order.
+  const approvedMsgs = msgs.filter(m => m.approved);
+  const totalPages = Math.max(1, Math.ceil(approvedMsgs.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageMsgs = approvedMsgs.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   return (
     <section style={{ width: "100%", maxWidth: 700 }}>
@@ -434,7 +447,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
       {/* Message list */}
       <div ref={listTopRef} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
         <AnimatePresence initial={false}>
-          {msgs.filter(m => m.approved).map(m => (
+          {pageMsgs.map(m => (
             <motion.div
               key={m.id}
               initial={{ opacity: 0, y: 20, scale: 0.96 }}
@@ -474,6 +487,62 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
           ))}
         </AnimatePresence>
       </div>
+
+      {totalPages > 1 && (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "1rem", marginTop: "1.75rem" }}>
+          <button
+            type="button"
+            onClick={() => {
+              setPage(p => Math.max(1, p - 1));
+              scrollToListTop();
+            }}
+            disabled={currentPage === 1}
+            style={{
+              display: "flex", alignItems: "center", gap: "0.35rem",
+              padding: "0.55rem 1.1rem",
+              borderRadius: "999px",
+              border: `1.5px solid ${c.primary}20`,
+              background: "transparent",
+              color: c.primary,
+              fontFamily: `'${fonts.body}', sans-serif`,
+              fontSize: "0.82rem",
+              fontWeight: 700,
+              cursor: currentPage === 1 ? "not-allowed" : "pointer",
+              opacity: currentPage === 1 ? 0.35 : 1,
+              transition: "opacity 0.2s",
+            }}
+          >
+            ‹ Anteriores
+          </button>
+          <span style={{ fontSize: "0.78rem", color: c.muted, fontWeight: 600, whiteSpace: "nowrap" }}>
+            Página {currentPage} de {totalPages}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setPage(p => Math.min(totalPages, p + 1));
+              scrollToListTop();
+            }}
+            disabled={currentPage === totalPages}
+            style={{
+              display: "flex", alignItems: "center", gap: "0.35rem",
+              padding: "0.55rem 1.1rem",
+              borderRadius: "999px",
+              border: `1.5px solid ${c.primary}20`,
+              background: "transparent",
+              color: c.primary,
+              fontFamily: `'${fonts.body}', sans-serif`,
+              fontSize: "0.82rem",
+              fontWeight: 700,
+              cursor: currentPage === totalPages ? "not-allowed" : "pointer",
+              opacity: currentPage === totalPages ? 0.35 : 1,
+              transition: "opacity 0.2s",
+            }}
+          >
+            Seguintes ›
+          </button>
+        </div>
+      )}
 
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
