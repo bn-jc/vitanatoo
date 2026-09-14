@@ -100,16 +100,18 @@ export default function InviteHero({
       {/* Couple Photos */}
       <div className={`couple-row couple-row-${s.photoShape || "default"} ${s.photoShape === "original" ? "couple-row-stacked" : ""}`}>
         <div className="couple-photo-item">
-          <div
-            className={getPhotoStyleClass()}
-            style={{ 
-              ...getPhotoStyle(), 
-              border: isContainFit ? "none" : getBorder(), 
-              boxShadow: isContainFit || s.photoShape === "polaroid" ? "none" : undefined,
-              background: isContainFit ? "transparent" : undefined
-            }}
-          >
-            <img src={inv.brideImage || undefined} style={getImgStyle() as any} alt="" />
+          <div className="couple-photo-frame" style={{ filter: isContainFit || s.photoShape === "polaroid" ? "none" : undefined }}>
+            <div
+              className={getPhotoStyleClass()}
+              style={{
+                ...getPhotoStyle(),
+                border: isContainFit || s.photoShape === "heart" ? "none" : getBorder(),
+                boxShadow: isContainFit ? "none" : undefined,
+                background: isContainFit ? "transparent" : undefined
+              }}
+            >
+              <img src={inv.brideImage || undefined} style={getImgStyle() as any} alt="" />
+            </div>
           </div>
           {!isDefaultNames && (
             <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>
@@ -123,16 +125,18 @@ export default function InviteHero({
         </div>
 
         <div className="couple-photo-item">
-          <div
-            className={getPhotoStyleClass()}
-            style={{ 
-              ...getPhotoStyle(), 
-              border: isContainFit ? "none" : getBorder(), 
-              boxShadow: isContainFit || s.photoShape === "polaroid" ? "none" : undefined,
-              background: isContainFit ? "transparent" : undefined
-            }}
-          >
-            <img src={inv.groomImage || undefined} style={getImgStyle() as any} alt="" />
+          <div className="couple-photo-frame" style={{ filter: isContainFit || s.photoShape === "polaroid" ? "none" : undefined }}>
+            <div
+              className={getPhotoStyleClass()}
+              style={{
+                ...getPhotoStyle(),
+                border: isContainFit || s.photoShape === "heart" ? "none" : getBorder(),
+                boxShadow: isContainFit ? "none" : undefined,
+                background: isContainFit ? "transparent" : undefined
+              }}
+            >
+              <img src={inv.groomImage || undefined} style={getImgStyle() as any} alt="" />
+            </div>
           </div>
           {!isDefaultNames && (
             <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>

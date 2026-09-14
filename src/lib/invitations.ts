@@ -53,7 +53,7 @@ export interface Invitation {
     text?: string;
     muted?: string;
   };
-  photoShape?: 'arch' | 'diamond' | 'circle' | 'square' | 'polaroid' | 'squircle' | 'heart';
+  photoShape?: 'arch' | 'diamond' | 'circle' | 'square' | 'polaroid' | 'squircle' | 'heart' | 'original';
   layout?: 'centered';
   borderStyle?: 'none' | 'thin' | 'ornate';
   programAlignment?: 'left' | 'center' | 'right';
