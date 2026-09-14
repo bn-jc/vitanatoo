@@ -229,19 +229,6 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
     if (!inv) return;
     const isPublished = inv.status === "PUBLISHED";
 
-    if (!isPublished && !inv.isPaid) {
-      setConfirmModal({
-        show: true,
-        title: "Ativação Necessária 💳",
-        description: "Para publicar o seu convite de casamento e torná-lo acessível a todos os seus convidados, é necessário efetuar a ativação (pagamento) do convite.",
-        confirmText: "Ativar Convite",
-        onConfirm: () => {
-          router.push(`/dashboard/${id}/upgrade`);
-        }
-      });
-      return;
-    }
-
     setConfirmModal({
       show: true,
       title: isPublished ? "Alterar Status do Convite?" : "Publicar Convite?",

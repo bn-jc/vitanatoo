@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { validateMozambicanPhone } from "@/lib/sms";
-import { checkGuestLimit } from "@/lib/guest-limit";
+import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 
 export async function GET(req: Request) {
   const session = await getSession();
@@ -49,13 +49,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Validate guest limit constraint
-    const guestCount = Number(data.count) || 1;
-    const limitCheck = await checkGuestLimit(data.invitationId, guestCount);
-    if (!limitCheck.allowed) {
-      return NextResponse.json({ error: limitCheck.error }, { status: 403 });
-    }
-
     // Phone validation and normalization
     if (data.phone !== undefined && data.phone !== null && data.phone !== "") {
       const phoneValidation = validateMozambicanPhone(String(data.phone));
@@ -65,6 +58,10 @@ export async function POST(req: Request) {
       data.phone = phoneValidation.cleanPhone;
     } else {
       data.phone = null;
+    }
+
+    if (typeof data.name === "string" && data.name.trim()) {
+      data.slug = await generateUniqueGuestSlug(data.invitationId, data.name);
     }
 
     const guest = await prisma.guest.create({ data });

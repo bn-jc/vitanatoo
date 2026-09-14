@@ -24,7 +24,7 @@ export async function decrypt(input: string): Promise<any> {
   return payload;
 }
 
-export async function login(user: { id: string; phone: string; name: string | null; role: string }) {
+export async function login(user: { id: string; phone: string; name: string | null }) {
   const expires = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
   const session = await encrypt({ user, expires });
 
@@ -73,7 +73,14 @@ export async function updateSession(request: NextRequest) {
   const session = request.cookies.get("session")?.value;
   if (!session) return;
 
-  const parsed = await decrypt(session);
+  let parsed: any;
+  try {
+    parsed = await decrypt(session);
+  } catch (e) {
+    // Invalid/stale/corrupted cookie (e.g. signed under a rotated
+    // JWT_SECRET) — treat as no session rather than crashing the request.
+    return;
+  }
   parsed.expires = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
   const res = NextResponse.next();
   res.cookies.set({

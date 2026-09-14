@@ -10,7 +10,7 @@ const colors: InviteColors = { primary: "#000", secondary: "#111", bg: "#fff", c
 const fonts: InviteFonts = { heading: "Serif", body: "Sans" };
 
 function makeInvitation(overrides: Partial<Invitation> = {}): Invitation {
-  return { id: "inv1", brideName: "Ana", groomName: "Bruno", isPaid: true, ...overrides } as Invitation;
+  return { id: "inv1", brideName: "Ana", groomName: "Bruno", ...overrides } as Invitation;
 }
 
 function baseProps(overrides: Partial<RsvpSectionProps> = {}): RsvpSectionProps {
@@ -18,7 +18,6 @@ function baseProps(overrides: Partial<RsvpSectionProps> = {}): RsvpSectionProps 
     inv: makeInvitation(),
     c: colors,
     f: fonts,
-    isTestGuest: false,
     rsvpDone: false,
     rsvpStatus: null,
     setRsvpDone: vi.fn(),
@@ -31,16 +30,6 @@ function baseProps(overrides: Partial<RsvpSectionProps> = {}): RsvpSectionProps 
 }
 
 describe("<RsvpSection />", () => {
-  it("shows the unavailable message when the invitation is unpaid and the guest isn't a test guest", () => {
-    render(<RsvpSection {...(baseProps({ inv: makeInvitation({ isPaid: false }) }))} />);
-    expect(screen.getByText("Confirmação Indisponível")).toBeInTheDocument();
-  });
-
-  it("lets a test guest RSVP even on an unpaid invitation", () => {
-    render(<RsvpSection {...(baseProps({ inv: makeInvitation({ isPaid: false }), isTestGuest: true }))} />);
-    expect(screen.getByText("Confirmar Presença")).toBeInTheDocument();
-  });
-
   it("shows the deadline-passed message when the deadline has passed and no RSVP was made", () => {
     render(<RsvpSection {...(baseProps({ isRsvpDeadlinePassed: () => true, getRsvpDeadlineText: () => "10 Dez 2026" }))} />);
     expect(screen.getByText("Confirmações Encerradas")).toBeInTheDocument();

@@ -1,0 +1,177 @@
+"use client";
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from "framer-motion";
+import { Clock, Table as TableIcon, X } from "lucide-react";
+import { getTables, type Guest, type Table, type InviteColors, type InviteFonts } from "@/lib/invitations";
+
+interface SeatingRevealButtonProps {
+  invitationId: string;
+  colors: InviteColors;
+  fonts: InviteFonts;
+  revealDate?: string;
+  guest?: Guest | null;
+  title?: string;
+}
+
+/** Small helper that calls onEscape when user presses Escape */
+function EscapeHandler({ onEscape }: { onEscape: () => void }) {
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onEscape(); };
+    document.addEventListener("keydown", handler);
+    return () => document.removeEventListener("keydown", handler);
+  }, [onEscape]);
+  return null;
+}
+
+/**
+ * The seating chart is a "reveal" moment for a specific guest, not a
+ * scrollable page section: there's nothing meaningful to show a visitor who
+ * isn't a known guest (no table to reveal), so unlike Story/Program/Gallery
+ * this renders as a floating button instead of taking a slot in the page's
+ * scroll flow / nav bar. Tapping it opens a modal with the "Em breve"
+ * countdown before the reveal date, or the guest's table after it.
+ */
+export default function SeatingRevealButton({ invitationId, colors: c, fonts, revealDate, guest, title = "Mapa de Mesas" }: SeatingRevealButtonProps) {
+  const [tables, setTables] = useState<Table[]>([]);
+  const [open, setOpen] = useState(false);
+
+  const isRevealed = !revealDate || new Date() >= new Date(revealDate);
+
+  useEffect(() => {
+    if (!guest || !isRevealed) return;
+    async function load() {
+      const data = await getTables(invitationId);
+      setTables(data);
+    }
+    load();
+  }, [invitationId, guest, isRevealed]);
+
+  // No known guest — there's no table to reveal, so there's nothing to show.
+  if (!guest) return null;
+
+  const table = tables.find(t => t.id === guest.tableId);
+
+  return (
+    <>
+      <motion.button
+        type="button"
+        onClick={() => setOpen(true)}
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.6 }}
+        whileTap={{ scale: 0.96 }}
+        style={{
+          position: "fixed",
+          bottom: "1.5rem",
+          right: "1.5rem",
+          zIndex: 900,
+          display: "flex",
+          alignItems: "center",
+          gap: "0.5rem",
+          padding: "0.75rem 1.1rem",
+          borderRadius: "999px",
+          border: "none",
+          cursor: "pointer",
+          background: isRevealed ? c.primary : `${c.primary}CC`,
+          color: "white",
+          fontWeight: 700,
+          fontSize: "0.82rem",
+          fontFamily: `'${fonts.body}', sans-serif`,
+          boxShadow: `0 10px 30px ${c.primary}40`,
+        }}
+      >
+        {isRevealed ? <TableIcon size={16} /> : <Clock size={16} />}
+        {isRevealed ? "A Minha Mesa" : "Mesa em Breve"}
+      </motion.button>
+
+      {open && <EscapeHandler onEscape={() => setOpen(false)} />}
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="seating-reveal-title"
+            onClick={() => setOpen(false)}
+            style={{
+              position: "fixed",
+              inset: 0,
+              background: "rgba(0,0,0,0.45)",
+              backdropFilter: "blur(6px)",
+              WebkitBackdropFilter: "blur(6px)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 9999,
+              padding: "1.5rem"
+            }}
+          >
+            <motion.div
+              initial={{ scale: 0.94, y: 16, opacity: 0 }}
+              animate={{ scale: 1, y: 0, opacity: 1 }}
+              exit={{ scale: 0.94, y: 16, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 280, damping: 24 }}
+              onClick={e => e.stopPropagation()}
+              style={{
+                background: c.card,
+                color: c.text,
+                fontFamily: `'${fonts.body}', sans-serif`,
+                border: `1.5px solid ${c.primary}30`,
+                borderRadius: "2rem",
+                padding: "2.5rem 2rem",
+                maxWidth: "420px",
+                width: "100%",
+                boxShadow: "0 25px 50px rgba(0,0,0,0.25)",
+                position: "relative",
+                textAlign: "center",
+              }}
+            >
+              <button
+                onClick={() => setOpen(false)}
+                style={{ position: "absolute", top: "1.25rem", right: "1.25rem", background: "none", border: "none", color: c.muted, cursor: "pointer", padding: "0.25rem" }}
+              >
+                <X size={20} />
+              </button>
+
+              {!isRevealed ? (
+                <>
+                  <div style={{ width: 72, height: 72, borderRadius: "50%", background: `${c.primary}10`, color: c.primary, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.25rem" }}>
+                    <Clock size={32} />
+                  </div>
+                  <h3 id="seating-reveal-title" style={{ fontFamily: `'${fonts.heading}', serif`, fontSize: "1.4rem", marginBottom: "0.5rem", color: c.primary }}>{title}</h3>
+                  <p style={{ color: c.muted, margin: 0 }}>
+                    O mapa de mesas será revelado no dia<br />
+                    <strong>{new Date(revealDate!).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })}</strong>.
+                  </p>
+                </>
+              ) : !table ? (
+                <>
+                  <div style={{ width: 72, height: 72, borderRadius: "50%", background: `${c.primary}10`, color: c.primary, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.25rem" }}>
+                    <TableIcon size={32} />
+                  </div>
+                  <h3 id="seating-reveal-title" style={{ fontFamily: `'${fonts.heading}', serif`, fontSize: "1.4rem", marginBottom: "0.5rem" }}>Organizando Lugares</h3>
+                  <p style={{ color: c.muted, margin: 0 }}>Olá {guest.name}, o seu lugar está a ser preparado pelos noivos. Por favor, volte a verificar mais tarde!</p>
+                </>
+              ) : (
+                <>
+                  <div style={{ width: 72, height: 72, borderRadius: "50%", background: c.primary, color: "white", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.25rem", boxShadow: `0 10px 30px ${c.primary}40` }}>
+                    <TableIcon size={32} />
+                  </div>
+                  <h3 id="seating-reveal-title" style={{ fontFamily: `'${fonts.heading}', serif`, fontSize: "1.5rem", marginBottom: "0.75rem" }}>Lugar Reservado!</h3>
+                  <p style={{ color: c.muted, marginBottom: "1.25rem" }}>Olá {guest.name}, temos um lugar especial para si na:</p>
+                  <div style={{ fontSize: "2.4rem", fontWeight: 900, color: c.primary, background: `${c.primary}10`, padding: "1.25rem", borderRadius: "1.25rem", letterSpacing: "-0.02em" }}>
+                    {table.name}
+                  </div>
+                </>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}

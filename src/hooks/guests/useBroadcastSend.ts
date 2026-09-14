@@ -8,7 +8,7 @@ import {
 import type { BroadcastFilter } from "@/lib/exportMassSendingCsv";
 
 interface UseBroadcastSendParams {
-  invitationId: string;
+  eventSlug: string;
   broadcastFilter: BroadcastFilter;
   waTemplate: string;
   nudgeTemplate: string;
@@ -28,7 +28,7 @@ interface UseBroadcastSendParams {
  * unlike the old wa.me deep link, which always "succeeded" instantly.
  */
 export function useBroadcastSend({
-  invitationId,
+  eventSlug,
   broadcastFilter,
   waTemplate,
   nudgeTemplate,
@@ -69,7 +69,7 @@ export function useBroadcastSend({
         message = waTemplate;
       }
     }
-    return getMessagePreview(message, g.name, invitationId, g.id, window.location.origin);
+    return getMessagePreview(message, g.name, g.slug ?? "", window.location.origin, eventSlug);
   };
 
   const dismissSwipeHint = () => {

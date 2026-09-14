@@ -1,0 +1,78 @@
+"use client";
+import Link from "next/link";
+import { Calendar, MapPin, ExternalLink, Share2, Palette } from "lucide-react";
+import type { Invitation } from "@/lib/invitations";
+import type { Template } from "@/lib/templates";
+import { formatDateBeautifully } from "@/lib/date-utils";
+
+interface StatDef {
+  label: string;
+  value: number;
+  color: string;
+  filter: string;
+}
+
+interface DashboardHeroProps {
+  inv: Invitation;
+  tmpl: Template;
+  id: string;
+  stats: StatDef[];
+  onShare: () => void;
+  copiedLink: boolean;
+}
+
+/**
+ * The dashboard's identity card: the couple's own photo as a backdrop,
+ * key facts overlaid, and the guest-count stats + quick actions living in
+ * one glass footer instead of a separate grid of cards above it.
+ */
+export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLink }: DashboardHeroProps) {
+  return (
+    <div className="dash-hero glow">
+      <div className="dash-hero-image">
+        <img
+          src={inv.splashImage || "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=2070"}
+          alt=""
+        />
+        <div className="dash-hero-scrim" />
+
+        <div className="dash-hero-title">
+          <div className="dash-hero-status">
+            <span className={`dash-hero-status-dot ${inv.status === "PUBLISHED" ? "live" : ""}`} />
+            {inv.status === "PUBLISHED" ? "Publicado" : "Rascunho"}
+          </div>
+          <h2>{inv.brideName} &amp; {inv.groomName}</h2>
+          <div className="dash-hero-meta">
+            <span><Calendar size={14} /> {formatDateBeautifully(inv.eventDate)}</span>
+            {inv.location && <span><MapPin size={14} /> {inv.location}</span>}
+          </div>
+        </div>
+      </div>
+
+      <div className="dash-hero-footer">
+        <div className="dash-hero-stats">
+          {stats.map((s) => (
+            <Link key={s.label} href={`/dashboard/${id}/guests?filter=${s.filter}`} className="dash-hero-stat hover-scale">
+              <span className="dash-hero-stat-value" style={{ color: s.color }}>{s.value}</span>
+              <span className="dash-hero-stat-label">{s.label}</span>
+            </Link>
+          ))}
+        </div>
+
+        <div className="dash-hero-actions">
+          <Link href={`/templates?invId=${inv.id}`} className="dash-hero-template hover-scale" title="Mudar template">
+            <span className="dash-hero-template-dot" style={{ background: `linear-gradient(135deg, ${tmpl.colors.primary}, ${tmpl.colors.secondary})` }} />
+            <Palette size={13} />
+            {tmpl.name}
+          </Link>
+          <button type="button" className="btn btn-ghost" onClick={onShare} title="Partilhar convite">
+            <Share2 size={15} /> {copiedLink ? "Copiado!" : "Partilhar"}
+          </button>
+          <Link href={`/${inv.slug}/preview`} target="_blank" className="btn btn-primary" style={{ color: "white" }}>
+            <ExternalLink size={15} /> Ver Convite
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -5,15 +5,13 @@ import GuestTableRow from "./GuestTableRow";
 import type { Guest, Table } from "@/lib/invitations";
 
 function makeGuest(overrides: Partial<Guest> = {}): Guest {
-  return { id: "g1", name: "Ana", phone: "841234567", status: "PENDING", count: 1, invitationId: "inv1", openedCount: 0, ...overrides } as Guest;
+  return { id: "g1", name: "Ana", slug: "ana", phone: "841234567", status: "PENDING", count: 1, invitationId: "inv1", openedCount: 0, ...overrides } as Guest;
 }
 
 const tables: Table[] = [{ id: "t1", name: "Mesa 1", invitationId: "inv1", capacity: 8 } as Table];
 
 const baseProps = {
-  invitationId: "inv1",
-  isPaid: true,
-  testGuestId: undefined,
+  eventSlug: "sabado",
   tables,
   isSelected: false,
   isCopied: false,
@@ -38,16 +36,16 @@ function renderRow(props: Partial<React.ComponentProps<typeof GuestTableRow>> = 
 }
 
 describe("<GuestTableRow />", () => {
-  it("renders the guest's name, phone, and count", () => {
+  it("renders the guest's name, phone, and group badge", () => {
     renderRow({ g: makeGuest({ name: "Ana Costa", phone: "841234567", count: 3 }) });
     expect(screen.getByText("Ana Costa")).toBeInTheDocument();
     expect(screen.getByText("841234567")).toBeInTheDocument();
-    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByText("👥 ×3")).toBeInTheDocument();
   });
 
-  it("shows a dash for a missing phone", () => {
+  it("shows a fallback for a missing phone", () => {
     renderRow({ g: makeGuest({ phone: undefined }) });
-    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.getByText("Sem contacto")).toBeInTheDocument();
   });
 
   it("shows the group badge only when count > 1", () => {
@@ -57,16 +55,6 @@ describe("<GuestTableRow />", () => {
       <table><tbody><GuestTableRow {...baseProps} g={makeGuest({ count: 2 })} /></tbody></table>
     );
     expect(screen.getByText("👥 ×2")).toBeInTheDocument();
-  });
-
-  it("shows the 'Teste de Fluxo' badge only for the test guest on an unpaid invitation", () => {
-    renderRow({ isPaid: false, testGuestId: "g1", g: makeGuest({ id: "g1" }) });
-    expect(screen.getByText("Teste de Fluxo")).toBeInTheDocument();
-  });
-
-  it("hides the test-guest badge once the invitation is paid", () => {
-    renderRow({ isPaid: true, testGuestId: "g1", g: makeGuest({ id: "g1" }) });
-    expect(screen.queryByText("Teste de Fluxo")).not.toBeInTheDocument();
   });
 
   it("shows the 'Enviado' badge when isShared", () => {

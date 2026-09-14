@@ -7,9 +7,9 @@ import {
 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import {
-  getGuest, saveGuest, deleteGuest, getTables,
+  getGuest, saveGuest, deleteGuest, getTables, getInvitation,
   logWhatsAppShare, getMessagePreview, openSMSShare,
-  logSentMessage, getSentMessages, type Guest, type Table, type SentMessage
+  logSentMessage, getSentMessages, type Guest, type Table, type SentMessage, type Invitation
 } from "@/lib/invitations";
 
 const WhatsAppIcon = ({ size = 18 }: { size?: number }) => (
@@ -52,6 +52,7 @@ export default function EditGuestPage() {
   const { success, error } = useToast();
 
   const [guest, setGuest] = useState<Guest | null>(null);
+  const [inv, setInv] = useState<Invitation | null>(null);
   const [tables, setTables] = useState<Table[]>([]);
   const [sentMessages, setSentMessages] = useState<SentMessage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -100,9 +101,10 @@ export default function EditGuestPage() {
     async function loadData() {
       if (!id || !guestId) return;
       try {
-        const [gData, tablesData] = await Promise.all([
+        const [gData, tablesData, invData] = await Promise.all([
           getGuest(guestId),
-          getTables(id)
+          getTables(id),
+          getInvitation(id)
         ]);
 
         if (!gData) {
@@ -113,6 +115,7 @@ export default function EditGuestPage() {
 
         setGuest(gData);
         setTables(tablesData);
+        setInv(invData);
         setGuestForm({
           name: gData.name,
           phone: gData.phone || "",
@@ -151,9 +154,9 @@ export default function EditGuestPage() {
     if (guest) {
       const template = modalTemplateType === 'invite' ? waTemplate : modalTemplateType === 'nudge' ? nudgeTemplate : infoTemplate;
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCustomMessage(getMessagePreview(template, guestForm.name || "", id, guest.id, typeof window !== "undefined" ? window.location.origin : ""));
+      setCustomMessage(getMessagePreview(template, guestForm.name || "", guest.slug ?? "", typeof window !== "undefined" ? window.location.origin : "", inv?.slug ?? ""));
     }
-  }, [modalTemplateType, guestForm.name, guestForm.phone, guest, waTemplate, nudgeTemplate, infoTemplate, id]);
+  }, [modalTemplateType, guestForm.name, guestForm.phone, guest, inv, waTemplate, nudgeTemplate, infoTemplate, id]);
 
   const handleSaveDetails = async (e: React.FormEvent) => {
     e.preventDefault();

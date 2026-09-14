@@ -20,7 +20,6 @@ import GuestMobileCard from "@/components/dashboard/guests/GuestMobileCard";
 import { useToast } from "@/components/ui/Toast";
 import { saveGuest, logWhatsAppShare, getMessagePreview, type Guest } from "@/lib/invitations";
 import Portal from "@/components/ui/Portal";
-import { generateSlugPath } from "@/lib/slug";
 import { useBulkImport } from "@/hooks/guests/useBulkImport";
 import { useGuestCrud } from "@/hooks/guests/useGuestCrud";
 import { useGuestFilters } from "@/hooks/guests/useGuestFilters";
@@ -83,7 +82,7 @@ export default function GuestListPage() {
             <button
               type="button"
               className="btn btn-ghost" style={{ padding: "0.4rem 0.75rem", fontSize: "0.8rem" }}
-              onClick={() => window.open(`/invite/${inv.id}`, "_blank")}>
+              onClick={() => window.open(`/${inv.slug}/preview`, "_blank")}>
               <ExternalLink size={14} />
             </button>
             <button
@@ -97,6 +96,23 @@ export default function GuestListPage() {
       </header>
 
       <main className="dash-main" style={{ maxWidth: 1000 }}>
+        <div className="segmented-control hide-mobile">
+          {navItems.map(item => {
+            const isActive = activeSection === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setActiveSection(item.key)}
+                className={`segmented-item${isActive ? " active" : ""}`}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
         <div className="anim-up">
           {activeSection === "guests" && <GuestsContent />}
           {activeSection === "tables" && <TablesSection />}
@@ -107,72 +123,20 @@ export default function GuestListPage() {
 
       {/* Bottom Navigation */}
       <Portal>
-        <nav style={{
-          position: "fixed",
-          bottom: 0,
-          left: 0,
-          right: 0,
-          zIndex: 200,
-          background: "hsl(var(--card) / 0.85)",
-          backdropFilter: "blur(20px)",
-          WebkitBackdropFilter: "blur(20px)",
-          borderTop: "1px solid hsl(var(--border) / 0.5)",
-          paddingBottom: "env(safe-area-inset-bottom, 0px)",
-          boxShadow: "0 -4px 30px hsl(var(--fg) / 0.05)"
-        }}>
-          <div style={{ display: "flex", justifyContent: "space-around", alignItems: "center", maxWidth: 500, margin: "0 auto", padding: "0.35rem 0" }}>
-            {navItems.map(item => {
-              const isActive = activeSection === item.key;
-              return (
-                <button
-                  key={item.key}
-                  onClick={() => setActiveSection(item.key)}
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    gap: "0.15rem",
-                    padding: "0.35rem 0.75rem",
-                    border: "none",
-                    background: isActive ? "hsl(var(--p) / 0.1)" : "transparent",
-                    color: isActive ? "hsl(var(--p))" : "hsl(var(--fg2) / 0.6)",
-                    borderRadius: "12px",
-                    cursor: "pointer",
-                    transition: "all 0.2s ease",
-                    fontFamily: "var(--font)",
-                    position: "relative",
-                    minWidth: 60,
-                  }}
-                >
-                  <div style={{
-                    transition: "transform 0.2s ease",
-                    transform: isActive ? "scale(1.1)" : "scale(1)",
-                  }}>
-                    {item.icon}
-                  </div>
-                  <span style={{
-                    fontSize: "0.65rem",
-                    fontWeight: isActive ? 700 : 500,
-                    letterSpacing: "0.01em",
-                  }}>
-                    {item.label}
-                  </span>
-                  {isActive && (
-                    <div style={{
-                      position: "absolute",
-                      top: -1,
-                      left: "50%",
-                      transform: "translateX(-50%)",
-                      width: 20,
-                      height: 3,
-                      borderRadius: 999,
-                      background: "hsl(var(--p))",
-                    }} />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+        <nav className="bottom-nav">
+          {navItems.map(item => {
+            const isActive = activeSection === item.key;
+            return (
+              <button
+                key={item.key}
+                onClick={() => setActiveSection(item.key)}
+                className={`bottom-nav-item${isActive ? " active" : ""}`}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
         </nav>
       </Portal>
     </div>
@@ -225,8 +189,6 @@ function GuestsContent() {
     downloadCSVTemplate,
   } = useBulkImport({
     invitationId: id as string,
-    inv,
-    guests,
     setGuests,
     setTables,
     onSuccess: success,
@@ -241,13 +203,11 @@ function GuestsContent() {
     handleBulkStatus,
   } = useGuestCrud({
     invitationId: id as string,
-    inv,
     guests,
     setGuests,
     selectedIds,
     setSelectedIds,
     setConfirmModal,
-    onNavigateToUpgrade: () => router.push(`/dashboard/${id}/upgrade`),
     onSuccess: success,
     onError: error,
   });
@@ -284,15 +244,8 @@ function GuestsContent() {
     });
   };
 
-  const testGuest = guests.length > 0 ? [...guests].sort((a, b) => {
-    const t1 = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-    const t2 = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-    return t1 - t2;
-  })[0] : null;
-  const testGuestId = testGuest?.id;
-
   const handleWhatsAppShare = async (g: Guest) => {
-    const message = getMessagePreview(waTemplate, g.name, id, g.id, window.location.origin);
+    const message = getMessagePreview(waTemplate, g.name, g.slug ?? "", window.location.origin, inv?.slug ?? "");
     const ok = await logWhatsAppShare(g.id, message);
 
     if (!ok) {
@@ -375,7 +328,7 @@ function GuestsContent() {
           </div>
         ) : (
           <>
-            {(!inv.isPaid || inv.status !== "PUBLISHED") && (
+            {inv.status !== "PUBLISHED" && (
               <div className="glass" style={{
                 background: "linear-gradient(135deg, hsl(var(--p)/0.03), hsl(var(--p)/0.07))",
                 border: "1px solid hsl(var(--p)/0.2)",
@@ -393,25 +346,13 @@ function GuestsContent() {
                   <span style={{ fontSize: "1.3rem" }}>⚠️</span>
                   <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem" }}>
                     <h5 style={{ margin: 0, fontWeight: 700, fontSize: "0.9rem", color: "hsl(var(--fg))" }}>
-                      {!inv.isPaid ? "Ativação Necessária" : "Publicação Necessária"}
+                      Publicação Necessária
                     </h5>
                     <p style={{ margin: 0, fontSize: "0.82rem", color: "hsl(var(--fg2))", lineHeight: 1.4 }}>
-                      {!inv.isPaid 
-                        ? "Faça o pagamento para poder enviar os convites individuais aos convidados."
-                        : "Altere o estado do convite para Publicado para poder enviar os convites individuais aos convidados."
-                      }
+                      Altere o estado do convite para Publicado para poder enviar os convites individuais aos convidados.
                     </p>
                   </div>
                 </div>
-                {!inv.isPaid && (
-                  <Link 
-                    href={`/dashboard/${id}/upgrade`}
-                    className="btn btn-primary"
-                    style={{ color: "white", padding: "0.55rem 1rem", fontSize: "0.82rem", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "0.5rem", flexShrink: 0 }}
-                  >
-                    💳 Efetuar Pagamento
-                  </Link>
-                )}
               </div>
             )}
 
@@ -421,21 +362,15 @@ function GuestsContent() {
                 <input type="text" placeholder="Procurar convidados..." className="input" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
               </div>
               <div className="guests-buttons-row">
-                <button type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }} onClick={downloadCSVTemplate}>
-                  <Download size={16} /> Template CSV
+                <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={downloadCSVTemplate} title="Descarregar template CSV">
+                  <Download size={16} /> <span className="bulk-btn-text">Template</span>
                 </button>
-                <div className="bulk-upload-wrapper" style={{ position: "relative" }}>
-                  <button type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }}>
-                    <Upload size={16} /> Bulk Upload (Excel/CSV)
+                <div className="bulk-upload-wrapper hide-mobile" style={{ position: "relative" }}>
+                  <button type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }} title="Importar ficheiro CSV ou Excel">
+                    <Upload size={16} /> <span className="bulk-btn-text">Importar</span>
                   </button>
                   <input type="file" accept=".csv, .xls, .xlsx" onChange={handleBulkUpload} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} title="Carregar ficheiro CSV ou Excel" />
                 </div>
-                <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={() => {
-                  setGuestForm({ name: "", phone: "", count: 4, tableId: "", message: "" });
-                  setShowGuestForm(true);
-                }}>
-                  <Users size={16} /> Adicionar Grupo/Família
-                </button>
                 <button type="button" className="btn btn-primary hide-mobile" style={{ color: "white" }} onClick={handleOpenCreate}>
                   <UserPlus size={18} /> Adicionar Convidado
                 </button>
@@ -472,15 +407,7 @@ function GuestsContent() {
                   A sua lista de convidados está vazia
                 </h3>
                 <p style={{ color: "hsl(var(--fg2))", maxWidth: "480px", margin: 0, fontSize: "0.9rem", lineHeight: 1.6 }}>
-                  {!inv.isPaid ? (
-                    <span>
-                      Adicione o seu primeiro convidado. O link personalizado dele ficará ativo como <strong>Convite de Teste (Teste de Fluxo)</strong>, permitindo-lhe experimentar o RSVP, mural e lista de presentes gratuitamente antes de ativar o convite!
-                    </span>
-                  ) : (
-                    <span>
-                      Adicione os seus convidados para poder partilhar os links personalizados, gerir a mesa de cada um e acompanhar as confirmações.
-                    </span>
-                  )}
+                  Adicione os seus convidados para poder partilhar os links personalizados, gerir a mesa de cada um e acompanhar as confirmações.
                 </p>
                 <button type="button" className="btn btn-primary" style={{ color: "white", padding: "0.75rem 2rem", marginTop: "0.5rem" }} onClick={handleOpenCreate}>
                   <UserPlus size={18} /> Adicionar Primeiro Convidado
@@ -489,7 +416,7 @@ function GuestsContent() {
             ) : (
               <>
                 <div className="glass glass-table-container desktop-table-only" style={{ overflowX: "auto", borderRadius: "1.5rem" }}>
-                  <table className="data-table" style={{ width: "100%", minWidth: "1000px", borderCollapse: "collapse", textAlign: "left" }}>
+                  <table className="data-table" style={{ width: "100%", minWidth: "720px", borderCollapse: "collapse", textAlign: "left" }}>
                     <thead>
                       <tr style={{ background: "hsl(var(--card2))", borderBottom: "1px solid hsl(var(--border))" }}>
                         <th style={{ padding: "1.25rem 1.5rem", width: "50px" }}>
@@ -503,24 +430,18 @@ function GuestsContent() {
                             />
                           </div>
                         </th>
-                        <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Nome</th>
-                        <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Contacto</th>
-                        <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Pessoas</th>
+                        <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Convidado</th>
                         <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Mesa</th>
                         <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Status</th>
-                        <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Visualizações</th>
-                        <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>Convite Individual</th>
-                        <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))", textAlign: "right" }}>Acções</th>
+                        <th style={{ padding: "1.25rem 1.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))", textAlign: "right" }}>Ações</th>
                       </tr>
                     </thead>
                     <tbody>
                       {filteredGuests.map(g => (
                         <GuestTableRow
                           key={g.id}
+                          eventSlug={inv?.slug ?? ""}
                           g={g}
-                          invitationId={id as string}
-                          isPaid={!!inv.isPaid}
-                          testGuestId={testGuestId}
                           tables={tables}
                           isSelected={selectedIds.includes(g.id)}
                           isCopied={copiedId === g.id}
@@ -536,8 +457,7 @@ function GuestsContent() {
                             }
                           }}
                           onCopyLink={() => {
-                            const path = generateSlugPath(id as string, g.id);
-                            const url = `${window.location.origin}${path}`;
+                            const url = `${window.location.origin}/${inv?.slug}/${g.slug}`;
                             navigator.clipboard.writeText(url);
                             setCopiedId(g.id);
                             setTimeout(() => setCopiedId(null), 2000);
@@ -555,10 +475,8 @@ function GuestsContent() {
                   {filteredGuests.map(g => (
                     <GuestMobileCard
                       key={g.id}
+                      eventSlug={inv?.slug ?? ""}
                       g={g}
-                      invitationId={id as string}
-                      isPaid={!!inv.isPaid}
-                      testGuestId={testGuestId}
                       tables={tables}
                       isSelected={selectedIds.includes(g.id)}
                       isCopied={copiedId === g.id}
@@ -573,8 +491,7 @@ function GuestsContent() {
                         }
                       }}
                       onCopyLink={() => {
-                        const path = generateSlugPath(id as string, g.id);
-                        const url = `${window.location.origin}${path}`;
+                        const url = `${window.location.origin}/${inv?.slug}/${g.slug}`;
                         navigator.clipboard.writeText(url);
                         setCopiedId(g.id);
                         setTimeout(() => setCopiedId(null), 2000);

@@ -4,7 +4,7 @@ import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 
 import { withSession, makeRequest, makeParams } from "@/test/apiTestUtils";
-import { makeInvitation, makeGuest } from "@/test/fixtures";
+import { makeInvitation } from "@/test/fixtures";
 import { POST } from "./route";
 
 const sessionUser = { id: "owner1", phone: "841234567", name: "Ana", role: "USER" };
@@ -14,7 +14,6 @@ beforeEach(() => resetPrismaMock());
 function invitationWithRegistry(items: unknown[], overrides = {}) {
   return makeInvitation({
     userId: sessionUser.id,
-    isPaid: true,
     registryItems: JSON.stringify(items),
     ...overrides,
   }) as never;
@@ -52,23 +51,6 @@ describe("POST /api/invitations/[id]/registry/claim", () => {
   });
 
   describe("action: claim", () => {
-    it("blocks a non-owner claim when the invitation isn't active and the guest isn't the test guest", async () => {
-      prismaMock.invitation.findUnique.mockResolvedValue(invitationWithRegistry([{ id: "r1" }], { isPaid: false, createdAt: new Date("2020-01-01") }));
-      prismaMock.platformConfig.findUnique.mockResolvedValue(null);
-      prismaMock.guest.findFirst.mockResolvedValue(makeGuest({ id: "the-real-oldest" }));
-      const res = await withSession(null, () => POST(makeRequest("http://localhost/x", { method: "POST", body: { itemId: "r1", action: "claim", claimedBy: "Bruno", guestId: "not-oldest" } }), makeParams({ id: "inv1" })));
-      expect(res.status).toBe(403);
-    });
-
-    it("allows the test guest (oldest guest) to claim even when the invitation isn't active", async () => {
-      prismaMock.invitation.findUnique.mockResolvedValue(invitationWithRegistry([{ id: "r1" }], { isPaid: false, createdAt: new Date("2020-01-01") }));
-      prismaMock.platformConfig.findUnique.mockResolvedValue(null);
-      prismaMock.guest.findFirst.mockResolvedValue(makeGuest({ id: "the-oldest" }));
-      prismaMock.invitation.update.mockResolvedValue(invitationWithRegistry([{ id: "r1", claimed: true, claimedBy: "Bruno" }]));
-      const res = await withSession(null, () => POST(makeRequest("http://localhost/x", { method: "POST", body: { itemId: "r1", action: "claim", claimedBy: "Bruno", guestId: "the-oldest" } }), makeParams({ id: "inv1" })));
-      expect(res.status).toBe(200);
-    });
-
     it("returns 400 when the item is already claimed", async () => {
       prismaMock.invitation.findUnique.mockResolvedValue(invitationWithRegistry([{ id: "r1", claimed: true, claimedBy: "Someone" }]));
       const res = await withSession(null, () => POST(makeRequest("http://localhost/x", { method: "POST", body: { itemId: "r1", action: "claim", claimedBy: "Bruno" } }), makeParams({ id: "inv1" })));

@@ -16,25 +16,20 @@ beforeEach(() => {
 });
 
 describe("<InviteNavigation />", () => {
-  it("renders nothing when shouldBlock is true", () => {
-    const { container } = render(<InviteNavigation shouldBlock={true} isOpened={true} c={colors} theme="light" setTheme={vi.fn()} />);
-    expect(container).toBeEmptyDOMElement();
-  });
-
   it("renders nothing when the invite hasn't been opened yet", () => {
-    const { container } = render(<InviteNavigation shouldBlock={false} isOpened={false} c={colors} theme="light" setTheme={vi.fn()} />);
+    const { container } = render(<InviteNavigation isOpened={false} c={colors} theme="light" setTheme={vi.fn()} />);
     expect(container).toBeEmptyDOMElement();
   });
 
   it("shows all nav items when no activeSections filter is given", () => {
-    render(<InviteNavigation shouldBlock={false} isOpened={true} c={colors} theme="light" setTheme={vi.fn()} />);
+    render(<InviteNavigation isOpened={true} c={colors} theme="light" setTheme={vi.fn()} />);
     expect(screen.getByText("Início")).toBeInTheDocument();
     expect(screen.getByText("RSVP")).toBeInTheDocument();
     expect(screen.getByText("Galeria")).toBeInTheDocument();
   });
 
   it("filters nav items to only the active sections (plus always-shown home)", () => {
-    render(<InviteNavigation shouldBlock={false} isOpened={true} c={colors} theme="light" setTheme={vi.fn()} activeSections={["rsvp"]} />);
+    render(<InviteNavigation isOpened={true} c={colors} theme="light" setTheme={vi.fn()} activeSections={["rsvp"]} />);
     expect(screen.getByText("Início")).toBeInTheDocument();
     expect(screen.getByText("RSVP")).toBeInTheDocument();
     expect(screen.queryByText("Galeria")).not.toBeInTheDocument();
@@ -43,7 +38,7 @@ describe("<InviteNavigation />", () => {
 
   it("toggles the theme when the theme button is clicked", () => {
     const setTheme = vi.fn();
-    render(<InviteNavigation shouldBlock={false} isOpened={true} c={colors} theme="light" setTheme={setTheme} />);
+    render(<InviteNavigation isOpened={true} c={colors} theme="light" setTheme={setTheme} />);
     fireEvent.click(screen.getByRole("button", { name: "" }));
     expect(setTheme).toHaveBeenCalledWith("dark");
   });
@@ -51,7 +46,7 @@ describe("<InviteNavigation />", () => {
   it("scrolls to the top when the home nav item is clicked", () => {
     const scrollToSpy = vi.fn();
     vi.stubGlobal("scrollTo", scrollToSpy);
-    render(<InviteNavigation shouldBlock={false} isOpened={true} c={colors} theme="light" setTheme={vi.fn()} />);
+    render(<InviteNavigation isOpened={true} c={colors} theme="light" setTheme={vi.fn()} />);
     fireEvent.click(screen.getByText("Início"));
     expect(scrollToSpy).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
   });

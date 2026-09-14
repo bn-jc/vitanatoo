@@ -3,8 +3,6 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { validateMozambicanPhone } from "@/lib/sms";
-import { checkGuestLimit } from "@/lib/guest-limit";
-import { isInvitationActive } from "@/lib/grace-period";
 
 export async function GET(
   req: Request,
@@ -72,19 +70,6 @@ export async function PUT(
         return NextResponse.json({ error: "Unauthorized field update" }, { status: 401 });
       }
 
-      const isActive = await isInvitationActive(guest.invitation);
-      if (!isActive) {
-        const oldestGuest = await prisma.guest.findFirst({
-          where: { invitationId: guest.invitationId },
-          orderBy: { createdAt: "asc" }
-        });
-        const isTestGuest = oldestGuest?.id === guest.id;
-
-        if (!isTestGuest) {
-          return NextResponse.json({ error: "Este convite ainda não foi ativado." }, { status: 403 });
-        }
-      }
-
       // Check RSVP Deadline
       let deadline: Date | null = null;
       if (guest.invitation.rsvpDeadlineDate) {
@@ -116,12 +101,6 @@ export async function PUT(
         const countNum = Number(data.count);
         if (!Number.isInteger(countNum) || countNum < 0 || countNum > 30) {
           return NextResponse.json({ error: "Quantidade de convidados inválida" }, { status: 400 });
-        }
-
-        // Validate guest limit constraint
-        const limitCheck = await checkGuestLimit(guest.invitationId, countNum, id);
-        if (!limitCheck.allowed) {
-          return NextResponse.json({ error: limitCheck.error }, { status: 403 });
         }
 
         restrictedData.count = countNum;
@@ -162,12 +141,6 @@ export async function PUT(
       const countNum = Number(data.count);
       if (!Number.isInteger(countNum) || countNum < 0 || countNum > 30) {
         return NextResponse.json({ error: "Quantidade de convidados inválida (0–30)." }, { status: 400 });
-      }
-
-      // Validate guest limit constraint
-      const limitCheck = await checkGuestLimit(guest.invitationId, countNum, id);
-      if (!limitCheck.allowed) {
-        return NextResponse.json({ error: limitCheck.error }, { status: 403 });
       }
 
       ownerData.count = countNum;

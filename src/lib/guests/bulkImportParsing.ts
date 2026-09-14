@@ -14,19 +14,13 @@ export interface ParseGuestRowsResult {
   warnings: string[];
 }
 
-export function parseGuestRows(
-  rows: unknown[][],
-  currentTotal: number,
-  guestLimit: number,
-  tierName: string
-): ParseGuestRowsResult {
+export function parseGuestRows(rows: unknown[][]): ParseGuestRowsResult {
   const firstCell = rows[0] && rows[0][0] ? String(rows[0][0]).toLowerCase() : "";
   const startIndex = firstCell.includes("nome") ? 1 : 0;
 
   const parsedGuests: ParsedGuestRow[] = [];
   const errors: string[] = [];
   const warnings: string[] = [];
-  let importTotalCount = 0;
 
   for (let i = startIndex; i < rows.length; i++) {
     const row = (rows[i] as unknown[]) || [];
@@ -59,8 +53,6 @@ export function parseGuestRows(
       errors.push(
         `Linha ${lineNum} (${name}): A quantidade de pessoas "${countStr}" é inválida (deve ser entre 1 e 30).`
       );
-    } else {
-      importTotalCount += count;
     }
 
     if (phone) {
@@ -71,13 +63,6 @@ export function parseGuestRows(
     }
 
     parsedGuests.push({ name, phone, count, tableName, message });
-  }
-
-  // Limit validation warnings
-  if (currentTotal + importTotalCount > guestLimit) {
-    errors.push(
-      `Limite do Plano Excedido: O seu plano ${tierName} tem um limite de ${guestLimit} convidados. Tem atualmente ${currentTotal} adicionados. Esta lista adiciona mais ${importTotalCount} convidados, o que excederia o limite.`
-    );
   }
 
   return { guests: parsedGuests, errors, warnings };

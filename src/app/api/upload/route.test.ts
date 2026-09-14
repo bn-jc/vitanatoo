@@ -3,29 +3,26 @@ import { NextRequest } from "next/server";
 import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
-vi.mock("@/lib/r2", () => ({
-  r2: { send: vi.fn().mockResolvedValue({}) },
-  R2_BUCKET: "test-bucket",
-  getR2PublicUrl: vi.fn().mockReturnValue("https://cdn.example.com"),
-  getUserStorageUsage: vi.fn().mockResolvedValue(0),
+vi.mock("@/lib/storage", () => ({
+  s3: { send: vi.fn().mockResolvedValue({}) },
+  STORAGE_BUCKET: "test-bucket",
+  getStoragePublicUrl: vi.fn().mockReturnValue("https://cdn.example.com"),
 }));
 vi.mock("@aws-sdk/s3-request-presigner", () => ({ getSignedUrl: vi.fn().mockResolvedValue("https://cdn.example.com/presigned") }));
 vi.mock("nanoid", () => ({ nanoid: () => "fixed-id" }));
 
 import { withSession, uniqueIp } from "@/test/apiTestUtils";
-import { r2, getUserStorageUsage } from "@/lib/r2";
+import { s3 } from "@/lib/storage";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { POST, GET } from "./route";
 
-const sessionUser = { id: "u1", phone: "841234567", name: "Ana", role: "USER" };
-const r2SendMock = vi.mocked(r2.send);
-const getUserStorageUsageMock = vi.mocked(getUserStorageUsage);
+const sessionUser = { id: "u1", phone: "841234567", name: "Ana" };
+const s3SendMock = vi.mocked(s3.send);
 
 beforeEach(() => {
   resetPrismaMock();
-  r2SendMock.mockClear();
-  getUserStorageUsageMock.mockReset().mockResolvedValue(0);
-  vi.mocked(getSignedUrl).mockClear();
+  s3SendMock.mockClear().mockResolvedValue({} as never);
+  vi.mocked(getSignedUrl).mockClear().mockResolvedValue("https://cdn.example.com/presigned");
 });
 
 function makeUploadRequest(file: File | null, headers: Record<string, string> = {}) {
@@ -54,13 +51,6 @@ describe("POST /api/upload", () => {
     expect(res.status).toBe(400);
   });
 
-  it("returns 400 when the storage quota would be exceeded", async () => {
-    getUserStorageUsageMock.mockResolvedValue(99 * 1024 * 1024);
-    const file = new File([new Uint8Array(2 * 1024 * 1024)], "photo.jpg", { type: "image/jpeg" });
-    const res = await withSession({ user: sessionUser }, () => POST(makeUploadRequest(file, { "x-forwarded-for": uniqueIp() })));
-    expect(res.status).toBe(400);
-  });
-
   it("rejects an unsupported file type/extension", async () => {
     const file = new File([new Uint8Array(10)], "malware.exe", { type: "application/x-msdownload" });
     const res = await withSession({ user: sessionUser }, () => POST(makeUploadRequest(file, { "x-forwarded-for": uniqueIp() })));
@@ -85,12 +75,12 @@ describe("POST /api/upload", () => {
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.url).toBe(`https://cdn.example.com/users/${sessionUser.id}/fixed-id.jpg`);
-    expect(r2SendMock).toHaveBeenCalled();
+    expect(s3SendMock).toHaveBeenCalled();
   });
 
   it("returns 500 and logs on an unexpected error", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    getUserStorageUsageMock.mockRejectedValue(new Error("R2 down"));
+    s3SendMock.mockRejectedValue(new Error("storage down"));
     const file = new File([new Uint8Array(10)], "photo.jpg", { type: "image/jpeg" });
     const res = await withSession({ user: sessionUser }, () => POST(makeUploadRequest(file, { "x-forwarded-for": uniqueIp() })));
     expect(res.status).toBe(500);
@@ -128,12 +118,6 @@ describe("GET /api/upload (presigned URL)", () => {
     expect(res.status).toBe(400);
   });
 
-  it("returns 400 when the quota would be exceeded", async () => {
-    getUserStorageUsageMock.mockResolvedValue(99 * 1024 * 1024);
-    const res = await withSession({ user: sessionUser }, () => GET(makePresignRequest({ filename: "x.jpg", contentType: "image/jpeg", fileSize: String(2 * 1024 * 1024) }, { "x-forwarded-for": uniqueIp() })));
-    expect(res.status).toBe(400);
-  });
-
   it("rejects an unsupported content type", async () => {
     const res = await withSession({ user: sessionUser }, () => GET(makePresignRequest({ filename: "x.exe", contentType: "application/x-msdownload", fileSize: "10" }, { "x-forwarded-for": uniqueIp() })));
     expect(res.status).toBe(400);
@@ -154,7 +138,7 @@ describe("GET /api/upload (presigned URL)", () => {
 
   it("returns 500 and logs on an unexpected error", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    getUserStorageUsageMock.mockRejectedValue(new Error("R2 down"));
+    vi.mocked(getSignedUrl).mockRejectedValue(new Error("storage down"));
     const res = await withSession({ user: sessionUser }, () => GET(makePresignRequest({ filename: "x.jpg", contentType: "image/jpeg", fileSize: "1024" }, { "x-forwarded-for": uniqueIp() })));
     expect(res.status).toBe(500);
   });

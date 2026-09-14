@@ -16,7 +16,6 @@ export function toClientInvitation(dbInv: any): Invitation {
     eventDate: dbInv.eventDate?.toISOString(),
     seatingRevealDate: dbInv.seatingRevealDate?.toISOString(),
     rsvpDeadlineDate: dbInv.rsvpDeadlineDate?.toISOString(),
-    paidAt: dbInv.paidAt?.toISOString(),
     galleryImages: safeJsonParse<string[]>(dbInv.galleryImages, []),
     programItems: safeJsonParse(dbInv.programItems, []),
     registryItems: safeJsonParse(dbInv.registryItems, []),
@@ -44,12 +43,6 @@ export function toDbInvitation(clientInv: Partial<Invitation>): any {
   delete dbData.userId;
   delete dbData.createdAt;
   delete dbData.updatedAt;
-  // Payment fields are managed exclusively by the payment system
-  delete dbData.isPaid;
-  delete dbData.paidAt;
-  delete dbData.tier;
-  delete dbData.payment;
-  delete dbData.gracePeriodInfo;
 
   return dbData;
 }

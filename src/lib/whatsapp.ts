@@ -25,8 +25,9 @@ interface EvolutionSendTextResponse {
  * (https://doc.evolution-api.com), using its sendText endpoint.
  *
  * Falls back to mock logging when EVOLUTION_API_URL / EVOLUTION_API_KEY /
- * EVOLUTION_INSTANCE_NAME aren't configured (local dev / CI) — same bypass
- * pattern sendSMS uses.
+ * EVOLUTION_INSTANCE_NAME aren't configured (local dev / CI, or an owner
+ * who chooses not to set up WhatsApp at all) — same bypass pattern
+ * sendEmail() uses.
  */
 export async function sendWhatsApp({ recipient, message }: SendWhatsAppParams): Promise<WhatsAppResult> {
   const apiUrl = process.env.EVOLUTION_API_URL;

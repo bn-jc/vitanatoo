@@ -32,18 +32,6 @@ export function useImageUpload({ inv, updateInv, onSuccess, onError, setConfirmM
     if (!files || files.length === 0) return;
     const file = files[0];
 
-    if (field === "gallery") {
-      const currentCount = (inv?.galleryImages || []).length;
-      // Tier-based gallery limit: tier1=4, tier2=8, tier3=unlimited (ceiling 20)
-      const galleryLimit =
-        inv?.tier === "tier1" ? 4 :
-        inv?.tier === "tier2" ? 8 : 20;
-      if (currentCount >= galleryLimit) {
-        onError(`O seu plano permite no máximo ${galleryLimit} fotos na galeria.`);
-        return;
-      }
-    }
-
     setCropOriginalFile(file);
     const reader = new FileReader();
     reader.onload = (event) => {

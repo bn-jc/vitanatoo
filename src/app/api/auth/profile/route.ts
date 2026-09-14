@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getSession } from '@/lib/auth';
 import { sanitizeString } from '@/lib/sanitize';
+import { validateEmail } from '@/lib/validation';
 import { logError } from '@/lib/logger';
 
 export async function PATCH(request: Request) {
@@ -12,7 +13,7 @@ export async function PATCH(request: Request) {
     }
 
     const body = await request.json();
-    const { name } = body;
+    const { name, email } = body;
 
     const updateData: any = {};
     if (name !== undefined) {
@@ -21,6 +22,14 @@ export async function PATCH(request: Request) {
         return NextResponse.json({ error: 'O nome não pode ter mais de 100 caracteres.' }, { status: 400 });
       }
       updateData.name = cleanName;
+    }
+    if (email !== undefined) {
+      const cleanEmail = sanitizeString(String(email)).trim();
+      const emailError = validateEmail(cleanEmail);
+      if (emailError) {
+        return NextResponse.json({ error: emailError }, { status: 400 });
+      }
+      updateData.email = cleanEmail || null;
     }
 
     const updatedUser = await prisma.user.update({

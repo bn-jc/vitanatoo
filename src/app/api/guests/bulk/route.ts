@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { validateMozambicanPhone } from "@/lib/sms";
+import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -28,32 +29,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Load existing guests for checking limits
-    const currentGuests = await prisma.guest.findMany({
-      where: { invitationId },
-      select: { count: true }
-    });
-    const currentTotal = currentGuests.reduce((sum: number, g: any) => sum + g.count, 0);
-
-    // Determine limit
-    let limit = Infinity;
-    if (invitation.tier === "tier1") {
-      const config = await prisma.platformConfig.findUnique({ where: { key: "tier1_max_guests" } });
-      limit = config ? parseInt(config.value) : 100;
-    } else if (invitation.tier === "tier2") {
-      const config = await prisma.platformConfig.findUnique({ where: { key: "tier2_max_guests" } });
-      limit = config ? parseInt(config.value) : 250;
-    }
-
     // Validate all guest details on the server side first
     const validatedGuests: any[] = [];
-    let importTotalCount = 0;
-    
+
     // Pre-fetch all tables for this invitation to match them by name
     const dbTables = await prisma.table.findMany({
       where: { invitationId }
     });
     const tablesMap = new Map<string, any>(dbTables.map((t: any) => [t.name.toLowerCase(), t]));
+
+    const reservedSlugsThisBatch = new Set<string>();
 
     for (let i = 0; i < guests.length; i++) {
       const g = guests[i];
@@ -69,7 +54,6 @@ export async function POST(req: NextRequest) {
       if (count < 1 || count > 30) {
         return NextResponse.json({ error: `Linha ${i + 1}: Quantidade de convidados inválida (1-30).` }, { status: 400 });
       }
-      importTotalCount += count;
 
       let phone = null;
       if (g.phone !== undefined && g.phone !== null && String(g.phone).trim() !== "") {
@@ -80,21 +64,18 @@ export async function POST(req: NextRequest) {
         phone = phoneValidation.cleanPhone;
       }
 
+      const slug = await generateUniqueGuestSlug(invitationId, name, reservedSlugsThisBatch);
+      reservedSlugsThisBatch.add(slug);
+
       validatedGuests.push({
         name,
+        slug,
         phone,
         count,
         status: "PENDING",
         tableName: g.tableName ? String(g.tableName).trim() : null,
         message: g.message ? String(g.message).trim() : null,
       });
-    }
-
-    if (currentTotal + importTotalCount > limit) {
-      const tierName = invitation.tier === "tier1" ? "Básico" : "Standard";
-      return NextResponse.json({
-        error: `Limite de convidados excedido. O seu plano ${tierName} permite até ${limit} convidados (atualmente tem ${currentTotal} adicionados, o ficheiro contém mais ${importTotalCount}).`
-      }, { status: 403 });
     }
 
     // Commit changes inside a transaction
@@ -136,6 +117,7 @@ export async function POST(req: NextRequest) {
           data: {
             invitationId,
             name: vg.name,
+            slug: vg.slug,
             phone: vg.phone,
             count: vg.count,
             status: vg.status,

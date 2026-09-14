@@ -11,12 +11,11 @@ model User {
   phone     String   @unique
   password  String?  // deprecated — kept for backward compat, never read/written
   name      String?
-  role      String   @default("USER")
+  email     String?  // used to deliver password-reset codes (no SMS provider is wired up)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   invitations Invitation[]
-  payments    Payment[]
 }
 
 model Invitation {
@@ -33,6 +32,7 @@ model Invitation {
   message       String?
   templateId    String    @default("vitana")
   status        String    @default("DRAFT")
+  slug          String?   @unique // URL-safe, first path segment of every guest link (/{slug}/{guestSlug}); auto-generated at creation, editable in Settings > Avançado
   
   // Features Toggle
   showCountdown   Boolean @default(true)
@@ -91,13 +91,6 @@ model Invitation {
   coupleSubtitle    String    @default("Onde o amor se une para sempre")
   rsvpDeadlineDate  DateTime?
 
-  // Payment
-  isPaid        Boolean   @default(true)   // true = grandfathered existing invites
-  paidAt        DateTime?
-  tier          String    @default("tier1") // tier1 | tier2 | tier3
-
-  payment       Payment?
-
   userId        String
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   
@@ -114,18 +107,19 @@ model Invitation {
 model Guest {
   id            String      @id @default(cuid())
   name          String
+  slug          String?     // URL-safe, derived from name at creation; stable — never regenerated on rename. Unique per invitation, not globally — see @@unique below.
   phone         String?
   count         Int         @default(1)
   status        String      @default("PENDING") // PENDING, CONFIRMED, DECLINED
   openedCount   Int         @default(0)
   message       String?
-  
+
   invitationId  String
   invitation    Invitation  @relation(fields: [invitationId], references: [id], onDelete: Cascade)
-  
+
   tableId       String?
   table         Table?      @relation(fields: [tableId], references: [id])
-  
+
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 
@@ -133,6 +127,7 @@ model Guest {
 
   @@index([invitationId])
   @@index([tableId])
+  @@unique([invitationId, slug])
 }
 
 model Message {
@@ -165,28 +160,7 @@ model Table {
   @@index([invitationId])
 }
 
-model Payment {
-  id             String     @id @default(cuid())
-  userId         String
-  invitationId   String     @unique
-  tier           String     // tier1 | tier2 | tier3
-  amount         Int        // in MZN centavos (e.g. 50000 = 500 MZN)
-  method         String     @default("mpesa") // mpesa | emola | mkesh
-  payerPhone     String
-  transactionRef String     @unique
-  status         String     @default("PENDING") // PENDING | CONFIRMED | REJECTED
-  adminNote      String?
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
-
-  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  invitation     Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@index([status])
-}
-
-// Key-value store for admin-configurable platform settings
+// Key-value store for site-wide settings (e.g. support contact info)
 model PlatformConfig {
   id    String @id @default(cuid())
   key   String @unique

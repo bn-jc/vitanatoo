@@ -1,0 +1,8 @@
+# This app is built and deployed on Linux (Docker/Coolify). Shell scripts in
+# particular MUST check out with LF line endings — a CRLF shebang line
+# (`#!/bin/sh\r`) fails to resolve inside the container ("exec: ./start.sh:
+# not found"), regardless of the checking-out machine's core.autocrlf setting.
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf

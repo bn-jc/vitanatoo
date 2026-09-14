@@ -17,7 +17,7 @@ const openSMSShareMock = vi.mocked(openSMSShare);
 const logSentMessageMock = vi.mocked(logSentMessage);
 
 function makeGuest(overrides: Partial<Guest> = {}): Guest {
-  return { id: "g1", name: "Ana", phone: "841234567", status: "PENDING", count: 1, invitationId: "inv1", ...overrides } as Guest;
+  return { id: "g1", name: "Ana", slug: "ana", phone: "841234567", status: "PENDING", count: 1, invitationId: "inv1", ...overrides } as Guest;
 }
 
 function setup(overrides: Partial<Parameters<typeof useBroadcastSend>[0]> = {}) {
@@ -29,7 +29,7 @@ function setup(overrides: Partial<Parameters<typeof useBroadcastSend>[0]> = {}) 
 
   const { result } = renderHook(() =>
     useBroadcastSend({
-      invitationId: "inv1",
+      eventSlug: "sabado",
       broadcastFilter: "NOT_SENT",
       waTemplate: "WA {{nome}}: {{link}}",
       nudgeTemplate: "NUDGE {{nome}}",
@@ -63,7 +63,7 @@ describe("getBroadcastMessage", () => {
     const { result } = setup({ broadcastFilter: "NOT_SENT" });
     const msg = result.current.getBroadcastMessage(makeGuest());
     expect(msg).toContain("WA Ana:");
-    expect(msg).toContain("/invite/inv1?g=g1");
+    expect(msg).toContain("/sabado/ana");
   });
 
   it("uses nudgeTemplate for NUDGE", () => {

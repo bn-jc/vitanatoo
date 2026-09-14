@@ -2,6 +2,7 @@
 import React from "react";
 import { Eye, Trash2 } from "lucide-react";
 import { type Guest, type Table } from "@/lib/invitations";
+import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import GuestStatusBadge from "./GuestStatusBadge";
 import GuestActionButtons from "./GuestActionButtons";
 
@@ -13,10 +14,8 @@ export const WhatsAppIcon = ({ size = 18 }: { size?: number }) => (
 );
 
 interface GuestTableRowProps {
+  eventSlug: string;
   g: Guest;
-  invitationId: string;
-  isPaid: boolean;
-  testGuestId: string | undefined;
   tables: Table[];
   isSelected: boolean;
   isCopied: boolean;
@@ -31,10 +30,8 @@ interface GuestTableRowProps {
 }
 
 export default function GuestTableRow({
+  eventSlug,
   g,
-  invitationId,
-  isPaid,
-  testGuestId,
   tables,
   isSelected,
   isCopied,
@@ -47,9 +44,6 @@ export default function GuestTableRow({
   onCopyLink,
   onWhatsAppShare,
 }: GuestTableRowProps) {
-  const isTestGuest = g.id === testGuestId;
-  const isAllowedToAccess = isPaid || isTestGuest;
-
   return (
     <tr
       onClick={(e) => {
@@ -89,66 +83,52 @@ export default function GuestTableRow({
           />
         </div>
       </td>
-      <td
-        style={{ padding: "1.25rem 1.5rem", fontWeight: 600 }}
-        data-label="Nome"
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <span>{g.name}</span>
-          {g.count > 1 && (
-            <span
-              style={{
-                background: "hsl(var(--p)/0.1)",
-                color: "hsl(var(--p))",
-                fontSize: "0.7rem",
-                padding: "0.15rem 0.5rem",
-                borderRadius: "999px",
-                fontWeight: 700,
-              }}
-              title={`Grupo de ${g.count} pessoas`}
-            >
-              👥 ×{g.count}
-            </span>
-          )}
-          {!isPaid && isTestGuest && (
-            <span
-              style={{
-                background: "hsl(145 60% 50% / 0.15)",
-                color: "hsl(145 60% 45%)",
-                fontSize: "0.68rem",
-                padding: "0.15rem 0.5rem",
-                borderRadius: "999px",
-                fontWeight: 700,
-              }}
-              title="Este convite pessoal está ativo para testar as funcionalidades do convite."
-            >
-              Teste de Fluxo
-            </span>
-          )}
+      <td style={{ padding: "1.25rem 1.5rem" }} data-label="Convidado">
+        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+          <div
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: "50%",
+              flexShrink: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: "0.75rem",
+              fontWeight: 700,
+              color: "white",
+              background: `linear-gradient(135deg, hsl(${getNameHue(g.name)} 65% 55%), hsl(${(getNameHue(g.name) + 40) % 360} 70% 60%))`,
+            }}
+          >
+            {getInitials(g.name)}
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              <span style={{ fontWeight: 600 }}>{g.name}</span>
+              {g.count > 1 && (
+                <span
+                  style={{
+                    background: "hsl(var(--p)/0.1)",
+                    color: "hsl(var(--p))",
+                    fontSize: "0.7rem",
+                    padding: "0.15rem 0.5rem",
+                    borderRadius: "999px",
+                    fontWeight: 700,
+                  }}
+                  title={`Grupo de ${g.count} pessoas`}
+                >
+                  👥 ×{g.count}
+                </span>
+              )}
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", fontSize: "0.78rem", color: "hsl(var(--fg2))" }}>
+              <span>{g.phone || "Sem contacto"}</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "0.2rem" }} title={`${g.openedCount ?? 0} visualizações`}>
+                <Eye size={11} /> {g.openedCount ?? 0}
+              </span>
+            </div>
+          </div>
         </div>
-      </td>
-      <td
-        style={{
-          padding: "1.25rem 1.5rem",
-          color: "hsl(var(--fg2))",
-          fontSize: "0.9rem",
-        }}
-        data-label="Contacto"
-      >
-        {g.phone || "—"}
-      </td>
-      <td style={{ padding: "1.25rem 1.5rem" }} data-label="Pessoas">
-        <span
-          style={{
-            padding: "0.25rem 0.75rem",
-            borderRadius: "999px",
-            background: "hsl(var(--card2))",
-            fontSize: "0.85rem",
-            fontWeight: 600,
-          }}
-        >
-          {g.count}
-        </span>
       </td>
       <td style={{ padding: "1.25rem 1.5rem" }} data-label="Mesa">
         <select
@@ -176,28 +156,13 @@ export default function GuestTableRow({
       <td style={{ padding: "1.25rem 1.5rem" }} data-label="Status">
         <GuestStatusBadge status={g.status} onClick={onStatusToggle} />
       </td>
-      <td style={{ padding: "1.25rem 1.5rem" }} data-label="Visualizações">
-        <span
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "0.3rem",
-            fontSize: "0.85rem",
-            color: g.openedCount ? "hsl(var(--p))" : "hsl(var(--fg2))",
-            fontWeight: g.openedCount ? 700 : 500,
-          }}
-          title={`${g.openedCount ?? 0} visualizações`}
-        >
-          <Eye size={14} /> {g.openedCount ?? 0}
-        </span>
-      </td>
-      <td style={{ padding: "1.25rem 1.5rem" }} data-label="Convite">
+      <td style={{ padding: "1.25rem 1.5rem", textAlign: "right" }} data-label="Ações">
         <div
           style={{
             display: "flex",
-            gap: "0.5rem",
-            flexWrap: "wrap",
+            gap: "0.4rem",
             alignItems: "center",
+            justifyContent: "flex-end",
           }}
         >
           {isShared && (
@@ -221,33 +186,27 @@ export default function GuestTableRow({
             </span>
           )}
           <GuestActionButtons
-            invitationId={invitationId}
-            guestId={g.id}
-            isAllowedToAccess={isAllowedToAccess}
+            eventSlug={eventSlug}
+            guestSlug={g.slug ?? ""}
             isCopied={isCopied}
             onCopyLink={onCopyLink}
             onWhatsAppShare={onWhatsAppShare}
           />
+          <button
+            type="button"
+            className="btn btn-ghost"
+            style={{
+              color: "hsl(var(--error))",
+              padding: "0.5rem",
+              background: "hsl(var(--error)/0.05)",
+              border: "1px solid hsl(var(--error)/0.1)",
+              borderRadius: "0.75rem",
+            }}
+            onClick={onDelete}
+          >
+            <Trash2 size={14} />
+          </button>
         </div>
-      </td>
-      <td
-        style={{ padding: "1.25rem 1.5rem", textAlign: "right" }}
-        data-label="Acções"
-      >
-        <button
-          type="button"
-          className="btn btn-ghost"
-          style={{
-            color: "hsl(var(--error))",
-            padding: "0.5rem",
-            background: "hsl(var(--error)/0.05)",
-            border: "1px solid hsl(var(--error)/0.1)",
-            borderRadius: "0.75rem",
-          }}
-          onClick={onDelete}
-        >
-          <Trash2 size={16} />
-        </button>
       </td>
     </tr>
   );

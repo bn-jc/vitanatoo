@@ -2,14 +2,13 @@
 import React from "react";
 import { Eye, Trash2 } from "lucide-react";
 import { type Guest, type Table } from "@/lib/invitations";
+import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import GuestStatusBadge from "./GuestStatusBadge";
 import GuestActionButtons from "./GuestActionButtons";
 
 interface GuestMobileCardProps {
+  eventSlug: string;
   g: Guest;
-  invitationId: string;
-  isPaid: boolean;
-  testGuestId: string | undefined;
   tables: Table[];
   isSelected: boolean;
   isCopied: boolean;
@@ -23,10 +22,8 @@ interface GuestMobileCardProps {
 }
 
 export default function GuestMobileCard({
+  eventSlug,
   g,
-  invitationId,
-  isPaid,
-  testGuestId,
   tables,
   isSelected,
   isCopied,
@@ -38,9 +35,6 @@ export default function GuestMobileCard({
   onCopyLink,
   onWhatsAppShare,
 }: GuestMobileCardProps) {
-  const isTestGuest = g.id === testGuestId;
-  const isAllowedToAccess = isPaid || isTestGuest;
-
   return (
     <div
       className="glass"
@@ -92,6 +86,23 @@ export default function GuestMobileCard({
               flexShrink: 0,
             }}
           />
+          <div
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: "50%",
+              flexShrink: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: "0.75rem",
+              fontWeight: 700,
+              color: "white",
+              background: `linear-gradient(135deg, hsl(${getNameHue(g.name)} 65% 55%), hsl(${(getNameHue(g.name) + 40) % 360} 70% 60%))`,
+            }}
+          >
+            {getInitials(g.name)}
+          </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div
               style={{
@@ -122,20 +133,6 @@ export default function GuestMobileCard({
                   }}
                 >
                   👥 ×{g.count}
-                </span>
-              )}
-              {!isPaid && isTestGuest && (
-                <span
-                  style={{
-                    background: "hsl(145 60% 50% / 0.15)",
-                    color: "hsl(145 60% 45%)",
-                    fontSize: "0.68rem",
-                    padding: "0.15rem 0.5rem",
-                    borderRadius: "999px",
-                    fontWeight: 700,
-                  }}
-                >
-                  Teste de Fluxo
                 </span>
               )}
             </div>
@@ -174,18 +171,6 @@ export default function GuestMobileCard({
             flexWrap: "wrap",
           }}
         >
-          <span
-            style={{
-              padding: "0.25rem 0.65rem",
-              borderRadius: "0.5rem",
-              background: "hsl(var(--card2))",
-              fontSize: "0.75rem",
-              fontWeight: 700,
-              border: "1px solid hsl(var(--border))",
-            }}
-          >
-            {g.count} {g.count === 1 ? "pax" : "paxs"}
-          </span>
           <span
             style={{
               padding: "0.25rem 0.65rem",
@@ -235,9 +220,8 @@ export default function GuestMobileCard({
 
         <div style={{ display: "flex", gap: "0.4rem" }}>
           <GuestActionButtons
-            invitationId={invitationId}
-            guestId={g.id}
-            isAllowedToAccess={isAllowedToAccess}
+            eventSlug={eventSlug}
+            guestSlug={g.slug ?? ""}
             isCopied={isCopied}
             onCopyLink={onCopyLink}
             onWhatsAppShare={onWhatsAppShare}

@@ -3,17 +3,16 @@ import type { Dispatch, SetStateAction, TouchEvent } from "react";
 import { Phone, Eye, X, Check, ChevronRight, Send, Loader2 } from "lucide-react";
 import type { Guest } from "@/lib/invitations";
 import type { BroadcastFilter } from "@/lib/exportMassSendingCsv";
-import { generateSlugPath } from "@/lib/slug";
 import { getStatusConfig } from "@/components/dashboard/guests/GuestStatusBadge";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import BroadcastPhonePreview from "@/components/dashboard/guests/broadcast/BroadcastPhonePreview";
 
 interface ActiveQueueCardProps {
+  eventSlug: string;
   currentGuest: Guest | null;
   activeQueue: Guest[];
   queueIndex: number;
   setQueueIndex: Dispatch<SetStateAction<number>>;
-  invitationId: string;
   broadcastFilter: BroadcastFilter;
   waTemplate: string;
   nudgeTemplate: string;
@@ -38,11 +37,11 @@ interface ActiveQueueCardProps {
 }
 
 export default function ActiveQueueCard({
+  eventSlug,
   currentGuest,
   activeQueue,
   queueIndex,
   setQueueIndex,
-  invitationId,
   broadcastFilter,
   waTemplate,
   nudgeTemplate,
@@ -68,7 +67,7 @@ export default function ActiveQueueCard({
   const current = currentGuest;
   if (!current) return null;
 
-  const path = generateSlugPath(invitationId, current.id);
+  const path = `/${eventSlug}/${current.slug}`;
   const url = `${window.location.origin}${path}`;
   let finalMsg = waTemplate;
   if (broadcastFilter === "NUDGE") {
