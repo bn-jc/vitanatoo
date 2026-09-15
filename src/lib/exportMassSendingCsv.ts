@@ -8,6 +8,8 @@ interface ExportMassSendingCsvParams {
    * active bucket or "selecionados") — used only for the download filename. */
   label: string;
   templates: MessageTemplates;
+  /** "Sarah & Michael", for the {{casal}} placeholder — see formatCoupleNames(). */
+  coupleNames?: string;
 }
 
 /** Returns false (no-op) when there is nothing to export. */
@@ -16,6 +18,7 @@ export function exportMassSendingCsv({
   guests,
   label,
   templates,
+  coupleNames = "",
 }: ExportMassSendingCsvParams): boolean {
   if (guests.length === 0) {
     return false;
@@ -31,7 +34,7 @@ export function exportMassSendingCsv({
     const url = `${origin}/${eventSlug}/${g.slug}`;
 
     const template = resolveTemplateForGuest(g, templates);
-    const finalMsg = template.replace(/\{\{nome\}\}/g, g.name).replace(/\{\{link\}\}/g, url);
+    const finalMsg = template.replace(/\{\{nome\}\}/g, g.name).replace(/\{\{link\}\}/g, url).replace(/\{\{casal\}\}/g, coupleNames);
 
     const escapedName = `"${g.name.replace(/"/g, '""')}"`;
     const escapedPhone = `"${(g.phone || "").replace(/"/g, '""')}"`;

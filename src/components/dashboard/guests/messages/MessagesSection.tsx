@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/layout";
 import { useToast } from "@/components/ui/Toast";
 import { getMessagePreview, type Guest } from "@/lib/invitations";
-import { resolveTemplateForGuest } from "@/lib/guests/messageTemplates";
+import { resolveTemplateForGuest, formatCoupleNames } from "@/lib/guests/messageTemplates";
 import { exportMassSendingCsv } from "@/lib/exportMassSendingCsv";
 import { useMessageBuckets } from "@/hooks/guests/useMessageBuckets";
 import { useMessageSelection } from "@/hooks/guests/useMessageSelection";
@@ -69,11 +69,12 @@ export default function MessagesSection() {
   const bulkSend = useBulkWhatsAppSend();
 
   const eventSlug = inv?.slug ?? "";
+  const coupleNames = formatCoupleNames(inv?.brideName, inv?.groomName);
 
   const resolveMessage = (g: Guest) => {
     const template = resolveTemplateForGuest(g, templates);
     const origin = typeof window !== "undefined" ? window.location.origin : "";
-    return getMessagePreview(template, g.name, g.slug ?? "", origin, eventSlug);
+    return getMessagePreview(template, g.name, g.slug ?? "", origin, eventSlug, coupleNames);
   };
 
   const afterSend = async () => {
@@ -146,6 +147,7 @@ export default function MessagesSection() {
       guests: exportSource,
       label: selectedGuests.length > 0 ? "selecionados" : CATEGORY_LABEL[filter],
       templates,
+      coupleNames,
     });
     if (!exported) {
       error("Não há convidados para exportar.");
@@ -271,6 +273,7 @@ export default function MessagesSection() {
           guest={sendModalGuest}
           eventSlug={eventSlug}
           templates={templates}
+          coupleNames={coupleNames}
           onClose={() => setSendModalGuest(null)}
           onSend={handleSingleSend}
         />
@@ -293,6 +296,7 @@ export default function MessagesSection() {
       {showTemplateDrawer && (
         <TemplateManagerDrawer
           eventSlug={eventSlug}
+          coupleNames={coupleNames}
           onClose={() => setShowTemplateDrawer(false)}
           templates={templates}
           saving={savingTemplates}

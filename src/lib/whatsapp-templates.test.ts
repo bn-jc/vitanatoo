@@ -16,19 +16,35 @@ describe("RECOMMENDATIONS_BY_TYPE", () => {
     expect(RECOMMENDATIONS_BY_TYPE.waTemplate.map((r) => r.id)).toContain("romantico");
   });
 
-  it("every template's {{link}} placeholder is present, and any placeholder used is a known one", () => {
-    // Not every template includes {{nome}} (a couple of NUDGE/"curto" ones
-    // omit it), but every template includes {{link}} — pin that, and just
-    // make sure nothing besides the two known placeholders ever appears.
+  it("every template includes {{nome}} and {{link}}, and any placeholder used is a known one", () => {
     for (const recs of Object.values(RECOMMENDATIONS_BY_TYPE)) {
       for (const rec of recs) {
         for (const template of rec.templates) {
+          expect(template).toContain("{{nome}}");
           expect(template).toContain("{{link}}");
           const placeholders = template.match(/\{\{.*?\}\}/g) ?? [];
           for (const p of placeholders) {
-            expect(["{{nome}}", "{{link}}"]).toContain(p);
+            expect(["{{nome}}", "{{link}}", "{{casal}}"]).toContain(p);
           }
         }
+      }
+    }
+  });
+
+  it("every template signs off with {{casal}}, so it never reads as coming from nobody", () => {
+    for (const recs of Object.values(RECOMMENDATIONS_BY_TYPE)) {
+      for (const rec of recs) {
+        for (const template of rec.templates) {
+          expect(template).toContain("{{casal}}");
+        }
+      }
+    }
+  });
+
+  it("offers at least 3 variants per category, for real variety in the AI recommender", () => {
+    for (const recs of Object.values(RECOMMENDATIONS_BY_TYPE)) {
+      for (const rec of recs) {
+        expect(rec.templates.length).toBeGreaterThanOrEqual(3);
       }
     }
   });

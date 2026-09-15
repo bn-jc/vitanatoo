@@ -12,6 +12,7 @@ interface SendMessageModalProps {
   guest: Guest;
   eventSlug: string;
   templates: MessageTemplates;
+  coupleNames?: string;
   onClose: () => void;
   onSend: (guest: Guest, channel: "WHATSAPP" | "SMS", message: string) => Promise<boolean>;
 }
@@ -19,11 +20,11 @@ interface SendMessageModalProps {
 /** Single-guest send: always previews the actual, context-aware message
  * before dispatching — replacing the old one-click "send whatever the
  * invite template says" button that ignored the guest's real status. */
-export default function SendMessageModal({ guest, eventSlug, templates, onClose, onSend }: SendMessageModalProps) {
+export default function SendMessageModal({ guest, eventSlug, templates, coupleNames = "", onClose, onSend }: SendMessageModalProps) {
   const template = resolveTemplateForGuest(guest, templates);
   const defaultMessage =
     typeof window !== "undefined"
-      ? getMessagePreview(template, guest.name, guest.slug ?? "", window.location.origin, eventSlug)
+      ? getMessagePreview(template, guest.name, guest.slug ?? "", window.location.origin, eventSlug, coupleNames)
       : template;
 
   const [message, setMessage] = useState(defaultMessage);
