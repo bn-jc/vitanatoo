@@ -144,4 +144,45 @@ describe("<MessagesSection />", () => {
     await waitFor(() => expect(logSentMessageMock).toHaveBeenCalledWith(expect.any(String), "WHATSAPP", expect.any(String)));
     expect(screen.getByText(/A enviar mensagens|Envio concluído/)).toBeInTheDocument();
   });
+
+  it("paginates the guest list in pages of 10 and navigates between pages", async () => {
+    const guests = Array.from({ length: 25 }, (_, i) =>
+      makeGuest({ id: `g${i}`, name: `Guest ${String(i).padStart(2, "0")}`, status: "PENDING" })
+    );
+    mockContext({ guests });
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+
+    const table = () => screen.getByRole("table");
+    expect(within(table()).getAllByRole("row")).toHaveLength(11); // header + 10 rows
+    expect(within(table()).getByText("Guest 00")).toBeInTheDocument();
+    expect(within(table()).queryByText("Guest 10")).not.toBeInTheDocument();
+    expect(screen.getByText("Página 1 de 3")).toBeInTheDocument();
+
+    await user.click(screen.getByText("Seguintes ›"));
+    expect(within(table()).getByText("Guest 10")).toBeInTheDocument();
+    expect(within(table()).queryByText("Guest 00")).not.toBeInTheDocument();
+    expect(screen.getByText("Página 2 de 3")).toBeInTheDocument();
+
+    await user.click(screen.getByText("‹ Anteriores"));
+    expect(within(table()).getByText("Guest 00")).toBeInTheDocument();
+    expect(screen.getByText("Página 1 de 3")).toBeInTheDocument();
+  });
+
+  it("resets to page 1 when the bucket filter changes", async () => {
+    const guests = [
+      ...Array.from({ length: 15 }, (_, i) => makeGuest({ id: `p${i}`, name: `Pending ${i}`, status: "PENDING" })),
+      makeGuest({ id: "c1", name: "Confirmed One", status: "CONFIRMED" }),
+    ];
+    mockContext({ guests });
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+
+    await user.click(screen.getByText("Seguintes ›"));
+    expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
+
+    await user.click(screen.getByText("🎉 Confirmados"));
+    expect(within(screen.getByRole("table")).getByText("Confirmed One")).toBeInTheDocument();
+    expect(screen.queryByText(/Página \d+ de \d+/)).not.toBeInTheDocument();
+  });
 });
