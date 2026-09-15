@@ -73,4 +73,58 @@ describe("<LyricsEditor />", () => {
     render(<LyricsEditor musicUrl={undefined} lyrics={[]} onChange={vi.fn()} />);
     expect(document.querySelector("audio")).not.toBeInTheDocument();
   });
+
+  it("re-syncs an existing line to the audio's current playback time", () => {
+    const onChange = vi.fn();
+    const lyrics = [{ time: 0, pt: "Olá", en: "Hello" }, { time: 5, pt: "Mundo", en: "World" }];
+    render(<LyricsEditor musicUrl="https://example.com/song.mp3" lyrics={lyrics} onChange={onChange} />);
+    const audio = document.querySelector("audio")!;
+    Object.defineProperty(audio, "currentTime", { value: 2.6, configurable: true });
+
+    fireEvent.click(screen.getAllByLabelText("Marcar tempo nesta linha")[0]);
+    expect(onChange).toHaveBeenCalledWith([
+      { time: 2.6, pt: "Olá", en: "Hello" },
+      { time: 5, pt: "Mundo", en: "World" },
+    ]);
+  });
+
+  it("re-sorts when a captured time jumps past the next line", () => {
+    const onChange = vi.fn();
+    const lyrics = [{ time: 0, pt: "Olá", en: "Hello" }, { time: 5, pt: "Mundo", en: "World" }];
+    render(<LyricsEditor musicUrl="https://example.com/song.mp3" lyrics={lyrics} onChange={onChange} />);
+    const audio = document.querySelector("audio")!;
+    Object.defineProperty(audio, "currentTime", { value: 9, configurable: true });
+
+    fireEvent.click(screen.getAllByLabelText("Marcar tempo nesta linha")[0]);
+    expect(onChange).toHaveBeenCalledWith([
+      { time: 5, pt: "Mundo", en: "World" },
+      { time: 9, pt: "Olá", en: "Hello" },
+    ]);
+  });
+
+  it("inserts a blank line at the midpoint when using the gap between two lines", () => {
+    const onChange = vi.fn();
+    const lyrics = [{ time: 0, pt: "Primeira", en: "First" }, { time: 10, pt: "Terceira", en: "Third" }];
+    render(<LyricsEditor musicUrl="https://example.com/song.mp3" lyrics={lyrics} onChange={onChange} />);
+
+    // Gaps render in order: before the first line, between the two, after the last.
+    fireEvent.click(screen.getAllByLabelText("Inserir linha aqui")[1]);
+    expect(onChange).toHaveBeenCalledWith([
+      { time: 0, pt: "Primeira", en: "First" },
+      { time: 5, pt: "", en: "" },
+      { time: 10, pt: "Terceira", en: "Third" },
+    ]);
+  });
+
+  it("inserts a blank line before the first line via the leading gap", () => {
+    const onChange = vi.fn();
+    const lyrics = [{ time: 10, pt: "Primeira", en: "First" }];
+    render(<LyricsEditor musicUrl="https://example.com/song.mp3" lyrics={lyrics} onChange={onChange} />);
+
+    fireEvent.click(screen.getAllByLabelText("Inserir linha aqui")[0]);
+    expect(onChange).toHaveBeenCalledWith([
+      { time: 5, pt: "", en: "" },
+      { time: 10, pt: "Primeira", en: "First" },
+    ]);
+  });
 });
