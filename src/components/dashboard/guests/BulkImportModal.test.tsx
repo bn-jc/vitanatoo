@@ -28,7 +28,26 @@ describe("<BulkImportModal />", () => {
   it("shows the file name and detected guest count", () => {
     render(<BulkImportModal importPreview={makePreview()} importing={false} onConfirm={vi.fn()} onCancel={vi.fn()} />);
     expect(screen.getByText("guests.xlsx")).toBeInTheDocument();
-    expect(screen.getByText(/1 convidados detectados/)).toBeInTheDocument();
+    expect(screen.getByText(/1 novo/)).toBeInTheDocument();
+  });
+
+  it("splits the count into new vs. updated, and badges each row accordingly", () => {
+    render(
+      <BulkImportModal
+        importPreview={makePreview({
+          guests: [
+            { name: "Ana", phone: "", count: 1, tableName: "", message: "" },
+            { id: "g1", name: "Bruno", phone: "", count: 1, tableName: "", message: "" },
+          ],
+        })}
+        importing={false}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/1 novo, 1 atualizado/)).toBeInTheDocument();
+    expect(screen.getByText("Novo")).toBeInTheDocument();
+    expect(screen.getByText("Atualizar")).toBeInTheDocument();
   });
 
   it("renders the previewed guest rows, with dashes for missing phone/table", () => {

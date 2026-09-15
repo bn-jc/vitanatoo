@@ -201,12 +201,15 @@ function GuestsContent() {
   const {
     importPreview,
     setImportPreview,
+    handleExport,
     importing,
     handleBulkUpload,
     handleConfirmImport,
     downloadCSVTemplate,
   } = useBulkImport({
     invitationId: id as string,
+    guests,
+    tables,
     setGuests,
     setTables,
     onSuccess: success,
@@ -396,6 +399,9 @@ function GuestsContent() {
               <div className="guests-buttons-row">
                 <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={downloadCSVTemplate} title="Descarregar template CSV">
                   <Download size={16} /> <span className="bulk-btn-text">Template</span>
+                </button>
+                <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={handleExport} title="Exportar convidados atuais para CSV">
+                  <Download size={16} /> <span className="bulk-btn-text">Exportar</span>
                 </button>
                 <div className="bulk-upload-wrapper hide-mobile" style={{ position: "relative" }}>
                   <button type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }} title="Importar ficheiro CSV ou Excel">

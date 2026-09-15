@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { parseGuestRows } from "./bulkImportParsing";
+import * as XLSX from "xlsx";
+import { parseGuestRows, buildGuestExportRows, rowsToCsv, GUEST_EXPORT_HEADERS } from "./bulkImportParsing";
 
 describe("parseGuestRows", () => {
   it("returns no guests/errors for empty input", () => {
@@ -104,5 +105,62 @@ describe("parseGuestRows", () => {
     );
     expect(result.guests).toHaveLength(2);
     expect(result.errors).toEqual([]);
+  });
+
+  describe("export -> reimport round trip (ID/Crianças/Status columns)", () => {
+    it("reads ID, Crianças and Status by header name regardless of column order", () => {
+      const result = parseGuestRows([
+        GUEST_EXPORT_HEADERS,
+        ["g1", "Ana", "841234567", "3", "1", "Mesa 1", "Confirmado", "Olá!"],
+      ]);
+      expect(result.errors).toEqual([]);
+      expect(result.guests[0]).toMatchObject({
+        id: "g1", name: "Ana", phone: "841234567", count: 3,
+        childrenCount: 1, tableName: "Mesa 1", status: "CONFIRMED", message: "Olá!",
+      });
+    });
+
+    it("leaves id/childrenCount/status unset for a legacy headerless row", () => {
+      const result = parseGuestRows([["Ana", "", "1", "", ""]]);
+      expect(result.guests[0].id).toBeUndefined();
+      expect(result.guests[0].childrenCount).toBeUndefined();
+      expect(result.guests[0].status).toBeUndefined();
+    });
+
+    it("errors on an unrecognized status label", () => {
+      const result = parseGuestRows([GUEST_EXPORT_HEADERS, ["g1", "Ana", "", "1", "0", "", "Talvez", ""]]);
+      expect(result.errors[0]).toContain("inválido");
+    });
+
+    it("errors when children exceed the guest count", () => {
+      const result = parseGuestRows([GUEST_EXPORT_HEADERS, ["g1", "Ana", "", "1", "2", "", "Pendente", ""]]);
+      expect(result.errors[0]).toContain("não pode exceder");
+    });
+  });
+});
+
+describe("buildGuestExportRows / rowsToCsv", () => {
+  it("builds a header + one row per guest, resolving table names and status labels", () => {
+    const rows = buildGuestExportRows(
+      [{ id: "g1", name: "Ana", phone: "841234567", count: 2, childrenCount: 1, tableId: "t1", status: "CONFIRMED", message: "Oi" }],
+      [{ id: "t1", name: "Mesa 1" }]
+    );
+    expect(rows[0]).toEqual(GUEST_EXPORT_HEADERS);
+    expect(rows[1]).toEqual(["g1", "Ana", "841234567", 2, 1, "Mesa 1", "Confirmado", "Oi"]);
+  });
+
+  it("round-trips through CSV parsing back into the same guest data", () => {
+    const rows = buildGuestExportRows(
+      [{ id: "g1", name: "Ana, a noiva", phone: "", count: 1, childrenCount: 0, tableId: null, status: "PENDING", message: "" }],
+      []
+    );
+    const csv = rowsToCsv(rows);
+    expect(csv).toContain('"Ana, a noiva"');
+
+    const workbook = XLSX.read(csv, { type: "string" });
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const parsed = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1 });
+    const result = parseGuestRows(parsed);
+    expect(result.guests[0]).toMatchObject({ id: "g1", name: "Ana, a noiva", status: "PENDING" });
   });
 });

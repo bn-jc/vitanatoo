@@ -6,6 +6,7 @@ import Portal from "@/components/ui/Portal";
 export interface ImportPreview {
   show: boolean;
   guests: Array<{
+    id?: string;
     name: string;
     phone: string;
     count: number;
@@ -31,6 +32,9 @@ export default function BulkImportModal({
   onCancel,
 }: BulkImportModalProps) {
   if (!importPreview || !importPreview.show) return null;
+
+  const updateCount = importPreview.guests.filter((g) => g.id).length;
+  const createCount = importPreview.guests.length - updateCount;
 
   return (
     <Portal>
@@ -97,7 +101,10 @@ export default function BulkImportModal({
               >
                 Ficheiro:{" "}
                 <strong>{importPreview.fileName}</strong> (
-                {importPreview.guests.length} convidados detectados)
+                {createCount > 0 && `${createCount} novo${createCount === 1 ? "" : "s"}`}
+                {createCount > 0 && updateCount > 0 && ", "}
+                {updateCount > 0 && `${updateCount} atualizado${updateCount === 1 ? "" : "s"}`}
+                )
               </p>
             </div>
             <button
@@ -188,6 +195,16 @@ export default function BulkImportModal({
                       padding: "0.75rem 1rem",
                       fontWeight: 700,
                       color: "hsl(var(--fg2))",
+                      width: "90px",
+                    }}
+                  >
+                    Ação
+                  </th>
+                  <th
+                    style={{
+                      padding: "0.75rem 1rem",
+                      fontWeight: 700,
+                      color: "hsl(var(--fg2))",
                     }}
                   >
                     Nome
@@ -228,6 +245,20 @@ export default function BulkImportModal({
                     key={idx}
                     style={{ borderBottom: "1px solid hsl(var(--border)/0.5)" }}
                   >
+                    <td style={{ padding: "0.75rem 1rem" }}>
+                      <span
+                        style={{
+                          padding: "0.15rem 0.5rem",
+                          borderRadius: "0.5rem",
+                          fontSize: "0.72rem",
+                          fontWeight: 700,
+                          background: g.id ? "hsl(200 70% 50% / 0.12)" : "hsl(145 60% 50% / 0.12)",
+                          color: g.id ? "hsl(200 70% 45%)" : "hsl(145 60% 40%)",
+                        }}
+                      >
+                        {g.id ? "Atualizar" : "Novo"}
+                      </span>
+                    </td>
                     <td style={{ padding: "0.75rem 1rem", fontWeight: 600 }}>
                       {g.name}
                     </td>
