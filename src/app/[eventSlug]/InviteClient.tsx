@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Heart, ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { saveGuest, isDemoInvitationId, type Invitation, type Guest } from "@/lib/invitations";
+import { isDemoInvitationId, type Invitation, type Guest } from "@/lib/invitations";
 import { getTemplate, type Template } from "@/lib/templates";
 import { formatDate } from "@/lib/date-utils";
 
@@ -196,8 +196,17 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
       return;
     }
     if (guestId && guest) {
-      const updated = await saveGuest({ ...guest, status });
-      if (!updated) {
+      try {
+        const res = await fetch(`/api/guests/${guestId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status }),
+        });
+        if (!res.ok) {
+          setRsvpError("Ocorreu um erro ao guardar a sua confirmação. Por favor, tente novamente.");
+          return;
+        }
+      } catch {
         setRsvpError("Ocorreu um erro ao guardar a sua confirmação. Por favor, tente novamente.");
         return;
       }
