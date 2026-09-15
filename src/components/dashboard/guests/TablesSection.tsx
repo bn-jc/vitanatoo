@@ -6,7 +6,7 @@ import {
   PointerSensor, useSensor, useSensors,
   type DragEndEvent, type DragStartEvent,
 } from "@dnd-kit/core";
-import { Plus, Trash2, X, Check, Pencil, Search, GripVertical, Users as UsersIcon } from "lucide-react";
+import { Plus, Trash2, X, Check, Pencil, Search, GripVertical, Users as UsersIcon, ChevronDown } from "lucide-react";
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/layout";
 import { saveTable, deleteTable, saveGuest, type Table, type Guest } from "@/lib/invitations";
 import { useToast } from "@/components/ui/Toast";
@@ -115,6 +115,7 @@ interface TableCardProps {
 
 function TableCard({ table, guestsAtTable, onDelete, onSave }: TableCardProps) {
   const [editing, setEditing] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [form, setForm] = useState({ name: table.name, capacity: table.capacity });
   const seated = guestsAtTable.reduce((a, g) => a + g.count, 0);
   const overCapacity = seated > table.capacity;
@@ -158,11 +159,42 @@ function TableCard({ table, guestsAtTable, onDelete, onSave }: TableCardProps) {
         </form>
       ) : (
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-          <div>
-            <h3 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "0.2rem" }}>{table.name}</h3>
-            <p style={{ color: "hsl(var(--fg2))", fontSize: "0.8rem", margin: 0 }}>Capacidade: {table.capacity} lugares</p>
-          </div>
-          <div style={{ display: "flex", gap: "0.25rem" }}>
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.5rem",
+              background: "none",
+              border: "none",
+              padding: 0,
+              cursor: "pointer",
+              textAlign: "left",
+              color: "inherit",
+              flex: 1,
+              minWidth: 0,
+            }}
+            aria-expanded={!collapsed}
+            title={collapsed ? "Expandir mesa" : "Colapsar mesa"}
+          >
+            <ChevronDown
+              size={16}
+              style={{
+                flexShrink: 0,
+                color: "hsl(var(--fg2)/0.5)",
+                transform: collapsed ? "rotate(-90deg)" : "rotate(0deg)",
+                transition: "transform 0.15s ease",
+              }}
+            />
+            <div style={{ minWidth: 0 }}>
+              <h3 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "0.2rem" }}>{table.name}</h3>
+              <p style={{ color: overCapacity ? "hsl(var(--error))" : "hsl(var(--fg2))", fontSize: "0.8rem", margin: 0, fontWeight: overCapacity ? 700 : 400 }}>
+                {seated} / {table.capacity} lugares
+              </p>
+            </div>
+          </button>
+          <div style={{ display: "flex", gap: "0.25rem", flexShrink: 0 }}>
             <button type="button" className="btn btn-ghost" style={{ padding: "0.45rem" }} onClick={startEdit} title="Editar mesa">
               <Pencil size={14} />
             </button>
@@ -173,26 +205,30 @@ function TableCard({ table, guestsAtTable, onDelete, onSave }: TableCardProps) {
         </div>
       )}
 
-      <div>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.78rem", marginBottom: "0.4rem" }}>
-          <span style={{ fontWeight: 600, color: overCapacity ? "hsl(var(--error))" : "hsl(var(--fg2))" }}>Ocupação</span>
-          <span style={{ color: overCapacity ? "hsl(var(--error))" : "hsl(var(--fg2))", fontWeight: overCapacity ? 700 : 500 }}>
-            {seated} / {table.capacity}
-          </span>
-        </div>
-        <div style={{ height: 6, borderRadius: 3, background: "hsl(var(--card2))", overflow: "hidden" }}>
-          <div style={{ height: "100%", width: `${Math.min(100, (seated / table.capacity) * 100)}%`, background: overCapacity ? "hsl(var(--error))" : "hsl(var(--p))", transition: "width 0.2s ease" }} />
-        </div>
-        {overCapacity && (
-          <div style={{ color: "hsl(var(--error))", fontSize: "0.72rem", marginTop: "0.4rem", fontWeight: 700 }}>
-            ⚠️ Excedida em {seated - table.capacity} lugar(es)
+      {!collapsed && (
+        <>
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.78rem", marginBottom: "0.4rem" }}>
+              <span style={{ fontWeight: 600, color: overCapacity ? "hsl(var(--error))" : "hsl(var(--fg2))" }}>Ocupação</span>
+              <span style={{ color: overCapacity ? "hsl(var(--error))" : "hsl(var(--fg2))", fontWeight: overCapacity ? 700 : 500 }}>
+                {seated} / {table.capacity}
+              </span>
+            </div>
+            <div style={{ height: 6, borderRadius: 3, background: "hsl(var(--card2))", overflow: "hidden" }}>
+              <div style={{ height: "100%", width: `${Math.min(100, (seated / table.capacity) * 100)}%`, background: overCapacity ? "hsl(var(--error))" : "hsl(var(--p))", transition: "width 0.2s ease" }} />
+            </div>
+            {overCapacity && (
+              <div style={{ color: "hsl(var(--error))", fontSize: "0.72rem", marginTop: "0.4rem", fontWeight: 700 }}>
+                ⚠️ Excedida em {seated - table.capacity} lugar(es)
+              </div>
+            )}
           </div>
-        )}
-      </div>
 
-      <DropZone id={`t:${table.id}`} isEmpty={guestsAtTable.length === 0} emptyLabel="Arraste convidados para aqui">
-        {guestsAtTable.map((g) => <DraggableGuestChip key={g.id} guest={g} />)}
-      </DropZone>
+          <DropZone id={`t:${table.id}`} isEmpty={guestsAtTable.length === 0} emptyLabel="Arraste convidados para aqui">
+            {guestsAtTable.map((g) => <DraggableGuestChip key={g.id} guest={g} />)}
+          </DropZone>
+        </>
+      )}
     </div>
   );
 }
