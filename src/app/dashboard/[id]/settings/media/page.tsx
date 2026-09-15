@@ -7,6 +7,7 @@ import { useSettingsContext } from "../layout";
 import { getTemplate } from "@/lib/templates";
 import PhotoUploadTile from "@/components/dashboard/settings/PhotoUploadTile";
 import PhotoShapePicker, { type PhotoShapeId } from "@/components/dashboard/settings/PhotoShapePicker";
+import LyricsEditor from "@/components/dashboard/settings/LyricsEditor";
 
 export default function SettingsMediaPage() {
   const {
@@ -317,6 +318,17 @@ export default function SettingsMediaPage() {
             </button>
           )}
         </div>
+
+        {inv.musicUrl && inv.musicUrl !== "none" && (
+          <div style={{ marginTop: "1.5rem", paddingTop: "1.5rem", borderTop: "1px solid hsl(var(--border))" }}>
+            <label className="label" style={{ marginBottom: "0.75rem", display: "block" }}>Letra da Música (Português & Inglês)</label>
+            <LyricsEditor
+              musicUrl={inv.musicUrl}
+              lyrics={inv.lyrics || []}
+              onChange={next => updateInv({ lyrics: next })}
+            />
+          </div>
+        )}
       </div>
 
       {/* 5. Galeria de Fotos */}
