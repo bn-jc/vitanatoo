@@ -1,0 +1,86 @@
+"use client";
+import { Loader2, X } from "lucide-react";
+import { WhatsAppIcon } from "@/components/dashboard/guests/GuestTableRow";
+
+interface MessageSelectionToolbarProps {
+  count: number;
+  whatsappEligibleCount: number;
+  onSendWhatsApp: () => void;
+  onMarkManual: () => void;
+  markingManual: boolean;
+  onClear: () => void;
+}
+
+/** Bulk actions only cover WhatsApp (a real server-side dispatch that can
+ * genuinely be automated to many recipients) and marking as manually
+ * contacted. SMS stays a single-guest action in the row — it's a native
+ * `sms:` deep link that can only ever target one recipient at a time, so a
+ * "bulk SMS" button would be misleading. */
+export default function MessageSelectionToolbar({
+  count,
+  whatsappEligibleCount,
+  onSendWhatsApp,
+  onMarkManual,
+  markingManual,
+  onClear,
+}: MessageSelectionToolbarProps) {
+  if (count === 0) return null;
+
+  return (
+    <div
+      className="glass"
+      style={{
+        position: "sticky",
+        bottom: "1rem",
+        zIndex: 20,
+        marginTop: "1rem",
+        padding: "0.9rem 1.25rem",
+        borderRadius: "1.25rem",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: "1rem",
+        flexWrap: "wrap",
+        boxShadow: "0 10px 40px rgba(0,0,0,0.15)",
+        border: "1px solid hsl(var(--border))",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+        <span style={{ fontWeight: 700, fontSize: "0.9rem" }}>{count} selecionado{count > 1 ? "s" : ""}</span>
+        <button type="button" onClick={onClear} className="btn btn-ghost" style={{ padding: "0.35rem 0.6rem", fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+          <X size={12} /> Limpar
+        </button>
+      </div>
+      <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
+        <button
+          type="button"
+          onClick={onMarkManual}
+          disabled={markingManual}
+          className="btn btn-ghost"
+          style={{ fontSize: "0.82rem", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "0.4rem" }}
+        >
+          {markingManual && <Loader2 className="spin" size={14} />} Marcar como Contactado
+        </button>
+        <button
+          type="button"
+          onClick={onSendWhatsApp}
+          disabled={whatsappEligibleCount === 0}
+          className="btn"
+          style={{
+            background: "#25D366",
+            color: "white",
+            fontSize: "0.85rem",
+            fontWeight: 700,
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.5rem",
+            opacity: whatsappEligibleCount === 0 ? 0.5 : 1,
+          }}
+          title={whatsappEligibleCount === 0 ? "Nenhum convidado selecionado tem telemóvel" : undefined}
+        >
+          <WhatsAppIcon size={16} /> Enviar por WhatsApp ({whatsappEligibleCount})
+        </button>
+      </div>
+    </div>
+  );
+}

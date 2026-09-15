@@ -74,6 +74,17 @@ describe("POST /api/guests/[id]/notify", () => {
     );
   });
 
+  it("logs a MANUAL channel entry (mark as contacted) without dispatching anything", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "841234567" }));
+    prismaMock.sentMessage.create.mockResolvedValue({} as never);
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: { channel: "MANUAL", message: "hi" } }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(200);
+    expect(sendWhatsAppMock).not.toHaveBeenCalled();
+    expect(prismaMock.sentMessage.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ channel: "MANUAL", status: "SENT" }) })
+    );
+  });
+
   it("falls back to 'n/a' for the recipient when the guest has no phone", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: null }));
     prismaMock.sentMessage.create.mockResolvedValue({} as never);

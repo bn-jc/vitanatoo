@@ -12,12 +12,12 @@ export default function LogsSection() {
   } = useGuestContext();
 
   const [logsSearchTerm, setLogsSearchTerm] = useState("");
-  const [logsChannelFilter, setLogsChannelFilter] = useState<"ALL" | "SMS" | "WHATSAPP">("ALL");
+  const [logsChannelFilter, setLogsChannelFilter] = useState<"ALL" | "SMS" | "WHATSAPP" | "MANUAL">("ALL");
   const [expandedLogIds, setExpandedLogIds] = useState<string[]>([]);
 
   if (!inv) return null;
 
-  const handleResendFromLog = () => {
+  const handleGoToMessages = () => {
     setActiveSection("broadcast");
   };
 
@@ -80,6 +80,21 @@ export default function LogsSection() {
             }}
           >
             WhatsApp
+          </button>
+          <button
+            onClick={() => setLogsChannelFilter("MANUAL")}
+            style={{
+              padding: "0.6rem 1.2rem",
+              borderRadius: "10px",
+              border: logsChannelFilter === "MANUAL" ? "none" : "1px solid hsl(var(--border))",
+              background: logsChannelFilter === "MANUAL" ? "hsl(var(--fg2))" : "transparent",
+              color: logsChannelFilter === "MANUAL" ? "white" : "hsl(var(--fg))",
+              fontSize: "0.85rem",
+              fontWeight: 600,
+              cursor: "pointer"
+            }}
+          >
+            Manual
           </button>
         </div>
       </div>
@@ -148,7 +163,7 @@ export default function LogsSection() {
                       </span>
                     </div>
                     <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-                      {log.channel === "WHATSAPP" ? (
+                      {log.channel === "WHATSAPP" && (
                         <span style={{
                           fontSize: "0.72rem",
                           fontWeight: 700,
@@ -161,7 +176,8 @@ export default function LogsSection() {
                         }}>
                           WhatsApp
                         </span>
-                      ) : (
+                      )}
+                      {log.channel === "SMS" && (
                         <span style={{
                           fontSize: "0.72rem",
                           fontWeight: 700,
@@ -172,6 +188,20 @@ export default function LogsSection() {
                           textTransform: "uppercase"
                         }}>
                           SMS
+                        </span>
+                      )}
+                      {log.channel === "MANUAL" && (
+                        <span style={{
+                          fontSize: "0.72rem",
+                          fontWeight: 700,
+                          background: "hsl(var(--fg2)/0.1)",
+                          color: "hsl(var(--fg2))",
+                          padding: "0.25rem 0.6rem",
+                          borderRadius: "999px",
+                          textTransform: "uppercase",
+                          border: "1px solid hsl(var(--border))"
+                        }}>
+                          Manual
                         </span>
                       )}
 
@@ -247,7 +277,7 @@ export default function LogsSection() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => handleResendFromLog()}
+                      onClick={() => handleGoToMessages()}
                       style={{
                         background: "hsl(var(--p)/0.08)",
                         border: "1px solid hsl(var(--p)/0.2)",
@@ -262,7 +292,7 @@ export default function LogsSection() {
                         gap: "0.3rem"
                       }}
                     >
-                      <Send size={11} /> Reenviar na Fila
+                      <Send size={11} /> Ver em Mensagens
                     </button>
                   </div>
                 </div>

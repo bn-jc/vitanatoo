@@ -6,8 +6,13 @@ export interface RecommendationCategory {
   templates: string[];
 }
 
+/**
+ * Keyed by which template field is being edited (not by list filter) —
+ * editing "the" template is always unambiguous, regardless of which guest
+ * bucket happens to be showing in the Messages tab.
+ */
 export const RECOMMENDATIONS_BY_TYPE: Record<string, RecommendationCategory[]> = {
-  NOT_SENT: [
+  waTemplate: [
     {
       id: "formal",
       label: "Formal",
@@ -59,7 +64,7 @@ export const RECOMMENDATIONS_BY_TYPE: Record<string, RecommendationCategory[]> =
       ],
     },
   ],
-  NUDGE: [
+  nudgeTemplate: [
     {
       id: "formal",
       label: "Formal",
@@ -101,7 +106,7 @@ export const RECOMMENDATIONS_BY_TYPE: Record<string, RecommendationCategory[]> =
       ],
     },
   ],
-  CONFIRMED: [
+  infoTemplate: [
     {
       id: "formal",
       label: "Formal",

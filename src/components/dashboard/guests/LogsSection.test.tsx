@@ -106,12 +106,32 @@ describe("<LogsSection />", () => {
     expect(screen.getByText(/^A+\.\.\.$/)).toBeInTheDocument();
   });
 
-  it("switches to the broadcast section when 'Reenviar na Fila' is clicked", async () => {
+  it("switches to the Messages section when 'Ver em Mensagens' is clicked", async () => {
     const setActiveSection = vi.fn();
     mockContext({ sentMessages: [makeLog()], setActiveSection });
     const user = userEvent.setup();
     render(<LogsSection />);
-    await user.click(screen.getByText("Reenviar na Fila"));
+    await user.click(screen.getByText("Ver em Mensagens"));
     expect(setActiveSection).toHaveBeenCalledWith("broadcast");
+  });
+
+  it("shows a Manual badge for a manually-marked contact", () => {
+    mockContext({ sentMessages: [makeLog({ channel: "MANUAL" })] });
+    render(<LogsSection />);
+    expect(screen.getByText("Manual", { selector: "span" })).toBeInTheDocument();
+  });
+
+  it("filters logs to only Manual entries", async () => {
+    mockContext({
+      sentMessages: [
+        makeLog({ id: "1", channel: "WHATSAPP" }),
+        makeLog({ id: "2", channel: "MANUAL", guest: { name: "Bruno", phone: "842222222" } }),
+      ],
+    });
+    const user = userEvent.setup();
+    render(<LogsSection />);
+    await user.click(screen.getByRole("button", { name: "Manual" }));
+    expect(screen.queryByText("Ana Costa")).not.toBeInTheDocument();
+    expect(screen.getByText("Bruno")).toBeInTheDocument();
   });
 });

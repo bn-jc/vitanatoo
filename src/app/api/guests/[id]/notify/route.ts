@@ -33,7 +33,8 @@ export async function POST(
 
     // Parse payload to determine channel
     const body = await req.json().catch(() => ({}));
-    const channel = body.channel === "SMS" ? "SMS" : "WHATSAPP";
+    const channel =
+      body.channel === "SMS" ? "SMS" : body.channel === "MANUAL" ? "MANUAL" : "WHATSAPP";
     const messageText = body.message || "";
 
     let status = "SENT";
