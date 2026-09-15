@@ -38,8 +38,10 @@ const getGuestByInvitationAndSlugCached = cache(async (invitationId: string, gue
  * Resolves `/{eventSlug}/{guestSlug}` to the invitation and guest it should
  * render. A user can own several invitations (e.g. a two-day wedding), so
  * `eventSlug` always resolves a specific one first; `guestSlug` is then
- * either the literal "preview" (the owner's own unpersonalized view of
- * that invitation) or a real guest's slug, scoped to that invitation.
+ * either the literal "preview" (an unpersonalized view of that invitation,
+ * shareable and viewable by anyone with the link, logged in or not — e.g.
+ * so the owner can send it to the other partner for review before
+ * publishing) or a real guest's slug, scoped to that invitation.
  * Returns null for anything that shouldn't render.
  */
 async function resolveInvite(eventSlug: string, guestSlug: string): Promise<ResolvedInvite | null> {
@@ -49,8 +51,8 @@ async function resolveInvite(eventSlug: string, guestSlug: string): Promise<Reso
   const session = await getSession();
 
   if (guestSlug === "preview") {
-    if (!session || invitation.userId !== session.user.id) return null;
-    return { invitation: toClientInvitation(invitation), isOwner: true };
+    const isOwner = session ? invitation.userId === session.user.id : false;
+    return { invitation: toClientInvitation(invitation), isOwner };
   }
 
   const guest = await getGuestByInvitationAndSlugCached(invitation.id, guestSlug);
@@ -88,7 +90,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
-    // Every real guest link and the owner-only preview are kept out of
+    // Every real guest link and the preview link are kept out of
     // search via a noindex meta tag — there's no static path prefix to
     // block them by in robots.txt, since {eventSlug} is user-chosen text.
     robots: { index: false, follow: false },
