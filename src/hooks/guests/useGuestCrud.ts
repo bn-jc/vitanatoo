@@ -63,6 +63,30 @@ export function useGuestCrud({
     }
   };
 
+  const handleUpdateGuest = async (guestId: string, guestForm: GuestFormValues, onSaved: () => void) => {
+    const existing = guests.find((g) => g.id === guestId);
+    if (!existing) return;
+
+    try {
+      const saved = await saveGuest({
+        ...existing,
+        name: guestForm.name,
+        phone: guestForm.phone,
+        count: guestForm.count,
+        childrenCount: guestForm.childrenCount,
+        tableId: guestForm.tableId || undefined,
+        message: guestForm.message || undefined,
+      });
+      if (saved) {
+        setGuests((prev) => prev.map((g) => (g.id === guestId ? saved : g)));
+        onSaved();
+        onSuccess("Convidado atualizado!");
+      }
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Erro ao atualizar convidado.");
+    }
+  };
+
   const handleToggleStatus = async (gId: string) => {
     const g = guests.find((x) => x.id === gId);
     if (!g) return;
@@ -78,7 +102,7 @@ export function useGuestCrud({
     }
   };
 
-  const handleDeleteGuest = (gId: string) => {
+  const handleDeleteGuest = (gId: string, onDeleted?: () => void) => {
     setConfirmModal({
       show: true,
       title: "Remover Convidado",
@@ -88,6 +112,7 @@ export function useGuestCrud({
         if (ok) {
           setGuests((prev) => prev.filter((g) => g.id !== gId));
           onSuccess("Convidado removido.");
+          onDeleted?.();
         }
       },
     });
@@ -133,6 +158,7 @@ export function useGuestCrud({
 
   return {
     handleAddGuest,
+    handleUpdateGuest,
     handleToggleStatus,
     handleDeleteGuest,
     handleBulkDelete,

@@ -70,6 +70,37 @@ describe("useGuestCrud.handleAddGuest", () => {
   });
 });
 
+describe("useGuestCrud.handleUpdateGuest", () => {
+  it("does nothing if the guest isn't found", async () => {
+    const { result } = setup({ guests: [] });
+    await act(() => result.current.handleUpdateGuest("missing", { name: "Ana", phone: "", count: 1, childrenCount: 0, tableId: "", message: "" }, vi.fn()));
+    expect(saveGuestMock).not.toHaveBeenCalled();
+  });
+
+  it("saves the merged guest, updates state, and reports success", async () => {
+    const saved = makeGuest({ name: "Ana Updated", count: 2 });
+    saveGuestMock.mockResolvedValue(saved);
+    const onSaved = vi.fn();
+    const { result, setGuests, onSuccess } = setup({ guests: [makeGuest()] });
+
+    await act(() => result.current.handleUpdateGuest("g1", { name: "Ana Updated", phone: "841234567", count: 2, childrenCount: 0, tableId: "", message: "" }, onSaved));
+
+    expect(saveGuestMock).toHaveBeenCalledWith(expect.objectContaining({ id: "g1", name: "Ana Updated", count: 2 }));
+    expect(setGuests.mock.calls[0][0]([makeGuest()])).toEqual([saved]);
+    expect(onSaved).toHaveBeenCalled();
+    expect(onSuccess).toHaveBeenCalledWith("Convidado atualizado!");
+  });
+
+  it("reports the error message when saveGuest throws", async () => {
+    saveGuestMock.mockRejectedValue(new Error("network down"));
+    const { result, onError } = setup({ guests: [makeGuest()] });
+
+    await act(() => result.current.handleUpdateGuest("g1", { name: "Ana", phone: "", count: 1, childrenCount: 0, tableId: "", message: "" }, vi.fn()));
+
+    expect(onError).toHaveBeenCalledWith("network down");
+  });
+});
+
 describe("useGuestCrud.handleToggleStatus", () => {
   it("does nothing if the guest isn't found", async () => {
     const { result } = setup({ guests: [] });
@@ -120,6 +151,26 @@ describe("useGuestCrud.handleDeleteGuest", () => {
     const modal = setConfirmModal.mock.calls[0][0] as ConfirmModalState;
     await act(() => modal.onConfirm());
     expect(setGuests).not.toHaveBeenCalled();
+  });
+
+  it("calls the optional onDeleted callback after a successful delete", async () => {
+    deleteGuestMock.mockResolvedValue(true);
+    const onDeleted = vi.fn();
+    const { result, setConfirmModal } = setup({ guests: [makeGuest()] });
+    result.current.handleDeleteGuest("g1", onDeleted);
+    const modal = setConfirmModal.mock.calls[0][0] as ConfirmModalState;
+    await act(() => modal.onConfirm());
+    expect(onDeleted).toHaveBeenCalled();
+  });
+
+  it("does not call onDeleted when deletion fails", async () => {
+    deleteGuestMock.mockResolvedValue(false);
+    const onDeleted = vi.fn();
+    const { result, setConfirmModal } = setup({ guests: [makeGuest()] });
+    result.current.handleDeleteGuest("g1", onDeleted);
+    const modal = setConfirmModal.mock.calls[0][0] as ConfirmModalState;
+    await act(() => modal.onConfirm());
+    expect(onDeleted).not.toHaveBeenCalled();
   });
 });
 

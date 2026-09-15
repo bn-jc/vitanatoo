@@ -133,7 +133,7 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
             </div>
 
             <div style={{ borderTop: "1px solid hsl(var(--border)/0.3)", paddingTop: "0.85rem", marginTop: "auto", display: "flex", justifyContent: "flex-end" }}>
-              <Link href={`/dashboard/${id}/guests?tab=tables`} className="btn btn-ghost" style={{ padding: "0.45rem 1.1rem", fontSize: "0.8rem" }}>
+              <Link href={`/dashboard/${id}/guests?section=tables`} className="btn btn-ghost" style={{ padding: "0.45rem 1.1rem", fontSize: "0.8rem" }}>
                 Organizar Mesas
               </Link>
             </div>
