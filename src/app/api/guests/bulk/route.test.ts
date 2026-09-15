@@ -17,6 +17,7 @@ beforeEach(() => {
     ((cb: (tx: typeof prismaMock) => unknown) => cb(prismaMock)) as unknown as typeof prismaMock.$transaction
   );
   prismaMock.table.findMany.mockResolvedValue([]);
+  prismaMock.guest.findMany.mockResolvedValue([]);
   // No pre-existing slug collisions unless a test says otherwise.
   prismaMock.guest.findUnique.mockResolvedValue(null);
 });
@@ -98,7 +99,7 @@ describe("POST /api/guests/bulk", () => {
     expect(res.status).toBe(200);
     expect(prismaMock.table.create).toHaveBeenCalledWith({ data: { invitationId: "inv1", name: "Mesa 1", capacity: 10 } });
     expect(prismaMock.guest.create).toHaveBeenCalledWith({
-      data: { invitationId: "inv1", name: "Ana", slug: "ana", phone: "841234567", count: 2, status: "PENDING", tableId: "t-new", message: null },
+      data: { invitationId: "inv1", name: "Ana", slug: "ana", phone: "841234567", count: 2, childrenCount: 0, status: "PENDING", tableId: "t-new", message: null },
     });
   });
 
@@ -128,6 +129,90 @@ describe("POST /api/guests/bulk", () => {
     expect(prismaMock.guest.create).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ tableId: null, phone: null }) })
     );
+  });
+
+  it("updates an existing guest matched by ID instead of creating a new one", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    prismaMock.guest.findMany.mockResolvedValue([
+      { id: "g1", invitationId: "inv1", name: "Ana Old", status: "CONFIRMED" } as never,
+    ]);
+    prismaMock.guest.update.mockResolvedValue({ id: "g1", name: "Ana Silva" } as never);
+
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", {
+      method: "POST",
+      body: { invitationId: "inv1", guests: [{ id: "g1", name: "Ana Silva", count: 2 }] },
+    })));
+
+    expect(res.status).toBe(200);
+    expect(prismaMock.guest.create).not.toHaveBeenCalled();
+    expect(prismaMock.guest.update).toHaveBeenCalledWith({
+      where: { id: "g1" },
+      data: { name: "Ana Silva", phone: null, count: 2, childrenCount: 0, status: "CONFIRMED", tableId: null, message: null },
+    });
+    const json = await res.json();
+    expect(json.updatedGuests).toEqual([{ id: "g1", name: "Ana Silva" }]);
+    expect(json.createdGuests).toEqual([]);
+  });
+
+  it("rejects a row whose ID doesn't belong to this invitation", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    prismaMock.guest.findMany.mockResolvedValue([]);
+
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", {
+      method: "POST",
+      body: { invitationId: "inv1", guests: [{ id: "someone-elses-guest", name: "Ana" }] },
+    })));
+
+    expect(res.status).toBe(400);
+    expect(prismaMock.guest.update).not.toHaveBeenCalled();
+  });
+
+  it("clears a guest's table when the update row's table cell is blank", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    prismaMock.guest.findMany.mockResolvedValue([
+      { id: "g1", invitationId: "inv1", name: "Ana", status: "PENDING", tableId: "t-old" } as never,
+    ]);
+    prismaMock.guest.update.mockResolvedValue({ id: "g1" } as never);
+
+    await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", {
+      method: "POST",
+      body: { invitationId: "inv1", guests: [{ id: "g1", name: "Ana", tableName: "" }] },
+    })));
+
+    expect(prismaMock.guest.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ tableId: null }) })
+    );
+  });
+
+  it("leaves an existing guest's status untouched when the update row's status cell is blank", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    prismaMock.guest.findMany.mockResolvedValue([
+      { id: "g1", invitationId: "inv1", name: "Ana", status: "CONFIRMED" } as never,
+    ]);
+    prismaMock.guest.update.mockResolvedValue({ id: "g1" } as never);
+
+    await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", {
+      method: "POST",
+      body: { invitationId: "inv1", guests: [{ id: "g1", name: "Ana" }] },
+    })));
+
+    expect(prismaMock.guest.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: "CONFIRMED" }) })
+    );
+  });
+
+  it("returns 400 for an invalid status on an update row", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    prismaMock.guest.findMany.mockResolvedValue([
+      { id: "g1", invitationId: "inv1", name: "Ana", status: "PENDING" } as never,
+    ]);
+
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", {
+      method: "POST",
+      body: { invitationId: "inv1", guests: [{ id: "g1", name: "Ana", status: "Talvez" }] },
+    })));
+
+    expect(res.status).toBe(400);
   });
 
   it("returns 500 and logs on an unexpected error", async () => {

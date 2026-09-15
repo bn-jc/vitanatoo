@@ -1,6 +1,6 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import * as XLSX from "xlsx";
-import { parseGuestRows, type ParsedGuestRow } from "@/lib/guests/bulkImportParsing";
+import { parseGuestRows, rowsToCsv, buildGuestExportRows, type ParsedGuestRow } from "@/lib/guests/bulkImportParsing";
 import type { Guest, Table } from "@/lib/invitations";
 
 export interface ImportPreview {
@@ -13,14 +13,30 @@ export interface ImportPreview {
 
 interface UseBulkImportParams {
   invitationId: string;
+  guests: Guest[];
+  tables: Table[];
   setGuests: Dispatch<SetStateAction<Guest[]>>;
   setTables: Dispatch<SetStateAction<Table[]>>;
   onSuccess: (message: string) => void;
   onError: (message: string) => void;
 }
 
+function downloadCsv(csv: string, fileName: string) {
+  const blob = new Blob([csv], { type: "text/csv" });
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.setAttribute("hidden", "");
+  a.setAttribute("href", url);
+  a.setAttribute("download", fileName);
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
 export function useBulkImport({
   invitationId,
+  guests,
+  tables,
   setGuests,
   setTables,
   onSuccess,
@@ -94,14 +110,24 @@ export function useBulkImport({
         throw new Error(errData.error || `Erro de rede (status ${res.status})`);
       }
 
-      const { finalGuests, updatedTables } = await res.json();
+      const { createdGuests, updatedGuests, updatedTables } = await res.json();
 
       if (updatedTables) {
         setTables(updatedTables);
       }
-      if (finalGuests) {
-        setGuests((prev) => [...prev, ...finalGuests]);
-        onSuccess(`${finalGuests.length} convidados importados com sucesso!`);
+      if (updatedGuests?.length) {
+        const updatedById = new Map(updatedGuests.map((g: Guest) => [g.id, g]));
+        setGuests((prev) => prev.map((g) => (updatedById.has(g.id) ? (updatedById.get(g.id) as Guest) : g)));
+      }
+      if (createdGuests?.length) {
+        setGuests((prev) => [...prev, ...createdGuests]);
+      }
+      const total = (createdGuests?.length ?? 0) + (updatedGuests?.length ?? 0);
+      if (total > 0) {
+        const parts = [];
+        if (createdGuests?.length) parts.push(`${createdGuests.length} adicionados`);
+        if (updatedGuests?.length) parts.push(`${updatedGuests.length} atualizados`);
+        onSuccess(`Importação concluída: ${parts.join(", ")}.`);
       }
       setImportPreview(null);
     } catch (err: any) {
@@ -112,22 +138,27 @@ export function useBulkImport({
   };
 
   const downloadCSVTemplate = () => {
-    const csv =
-      "Nome,Telefone,Pessoas,Mesa,Mensagem\nJoão Silva,841234567,2,Mesa 1,Estamos muito felizes por partilhar este momento convosco!\nMaria Oliveira,,1,Mesa 2,";
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.setAttribute("hidden", "");
-    a.setAttribute("href", url);
-    a.setAttribute("download", "template_convidados.csv");
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    const csv = rowsToCsv([
+      ["Nome", "Telefone", "Pessoas", "Mesa", "Mensagem"],
+      ["João Silva", "841234567", "2", "Mesa 1", "Estamos muito felizes por partilhar este momento convosco!"],
+      ["Maria Oliveira", "", "1", "Mesa 2", ""],
+    ]);
+    downloadCsv(csv, "template_convidados.csv");
+  };
+
+  const handleExport = () => {
+    if (guests.length === 0) {
+      onError("Ainda não há convidados para exportar.");
+      return;
+    }
+    const csv = rowsToCsv(buildGuestExportRows(guests, tables));
+    downloadCsv(csv, "convidados.csv");
   };
 
   return {
     importPreview,
     setImportPreview,
+    handleExport,
     importing,
     handleBulkUpload,
     handleConfirmImport,

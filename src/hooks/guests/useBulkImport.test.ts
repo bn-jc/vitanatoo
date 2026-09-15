@@ -25,7 +25,7 @@ function makeChangeEvent(file: File | null) {
   return { target } as unknown as React.ChangeEvent<HTMLInputElement>;
 }
 
-function setup() {
+function setup(overrides: { guests?: never[]; tables?: never[] } = {}) {
   const setGuests = vi.fn();
   const setTables = vi.fn();
   const onSuccess = vi.fn();
@@ -34,6 +34,8 @@ function setup() {
   const { result } = renderHook(() =>
     useBulkImport({
       invitationId: "inv1",
+      guests: overrides.guests ?? [],
+      tables: overrides.tables ?? [],
       setGuests,
       setTables,
       onSuccess,
@@ -120,7 +122,7 @@ describe("useBulkImport.handleConfirmImport", () => {
 
     vi.mocked(fetch).mockResolvedValue({
       ok: true,
-      json: async () => ({ finalGuests: [{ id: "g1", name: "Ana" }], updatedTables: [{ id: "t1" }] }),
+      json: async () => ({ createdGuests: [{ id: "g1", name: "Ana" }], updatedGuests: [], updatedTables: [{ id: "t1" }] }),
     } as Response);
 
     await act(() => result.current.handleConfirmImport());
@@ -128,8 +130,27 @@ describe("useBulkImport.handleConfirmImport", () => {
     expect(fetch).toHaveBeenCalledWith("/api/guests/bulk", expect.objectContaining({ method: "POST" }));
     expect(setTables).toHaveBeenCalledWith([{ id: "t1" }]);
     expect(setGuests).toHaveBeenCalledWith(expect.any(Function));
-    expect(onSuccess).toHaveBeenCalledWith("1 convidados importados com sucesso!");
+    expect(onSuccess).toHaveBeenCalledWith("Importação concluída: 1 adicionados.");
     expect(result.current.importPreview).toBeNull();
+  });
+
+  it("merges updated guests back into state by ID and appends created guests", async () => {
+    const { result, setGuests, onSuccess } = setup();
+    act(() => result.current.setImportPreview({ show: true, guests: [{ id: "g1", name: "Ana" } as never], fileName: "x.csv", errors: [], warnings: [] }));
+
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      json: async () => ({ createdGuests: [], updatedGuests: [{ id: "g1", name: "Ana Atualizada" }], updatedTables: [] }),
+    } as Response);
+
+    await act(() => result.current.handleConfirmImport());
+
+    const updater = setGuests.mock.calls[0][0];
+    expect(updater([{ id: "g1", name: "Ana" }, { id: "g2", name: "Bruno" }])).toEqual([
+      { id: "g1", name: "Ana Atualizada" },
+      { id: "g2", name: "Bruno" },
+    ]);
+    expect(onSuccess).toHaveBeenCalledWith("Importação concluída: 1 atualizados.");
   });
 
   it("reports the server's error message on a non-ok response", async () => {
@@ -185,6 +206,38 @@ describe("useBulkImport.downloadCSVTemplate", () => {
     clickSpy.mockRestore();
     appendSpy.mockRestore();
     removeSpy.mockRestore();
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("useBulkImport.handleExport", () => {
+  it("reports an error instead of downloading when there are no guests", () => {
+    const { result, onError } = setup();
+    const createObjectURL = vi.fn();
+    vi.stubGlobal("URL", { ...URL, createObjectURL });
+
+    result.current.handleExport();
+
+    expect(onError).toHaveBeenCalledWith(expect.stringContaining("Ainda não há convidados"));
+    expect(createObjectURL).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("downloads a CSV of the current guests when there are some", () => {
+    const { result } = setup({
+      guests: [{ id: "g1", name: "Ana", count: 1, tableId: "t1", status: "CONFIRMED" } as never],
+      tables: [{ id: "t1", name: "Mesa 1" } as never],
+    });
+    const createObjectURL = vi.fn().mockReturnValue("blob:mock-url");
+    vi.stubGlobal("URL", { ...URL, createObjectURL });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    result.current.handleExport();
+
+    expect(createObjectURL).toHaveBeenCalled();
+    expect(clickSpy).toHaveBeenCalled();
+
+    clickSpy.mockRestore();
     vi.unstubAllGlobals();
   });
 });
