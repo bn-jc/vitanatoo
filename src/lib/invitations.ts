@@ -3,6 +3,13 @@ export interface GalleryImage {
   caption?: string;
 }
 
+export interface LyricLine {
+  /** Playback position, in seconds, at which this line starts. */
+  time: number;
+  pt: string;
+  en: string;
+}
+
 export interface Invitation {
   id: string;
   userId?: string;
@@ -37,6 +44,8 @@ export interface Invitation {
   showProgram: boolean;
   programItems: ProgramItem[];
   musicUrl?: string;
+  /** Synced lyrics (PT/EN) shown while musicUrl plays. Empty when the couple hasn't added any. */
+  lyrics: LyricLine[];
   splashImage?: string;
   showSeating: boolean;
   seatingRevealDate?: string;

@@ -27,11 +27,18 @@ describe("toClientInvitation", () => {
       programItems: null,
       registryItems: undefined,
       registryAccounts: "[]",
+      lyrics: JSON.stringify([{ time: 0, pt: "Olá", en: "Hello" }]),
     });
     expect(client.galleryImages).toEqual([{ url: "a.jpg", caption: "First dance" }, { url: "b.jpg", caption: undefined }]);
     expect(client.programItems).toEqual([]);
     expect(client.registryItems).toEqual([]);
     expect(client.registryAccounts).toEqual([]);
+    expect(client.lyrics).toEqual([{ time: 0, pt: "Olá", en: "Hello" }]);
+  });
+
+  it("defaults lyrics to [] when absent", () => {
+    const client = toClientInvitation({ id: "inv1" });
+    expect(client.lyrics).toEqual([]);
   });
 
   it("wraps legacy plain-string galleryImages entries as {url} objects", () => {
@@ -63,18 +70,21 @@ describe("toDbInvitation", () => {
     const programItems = [{ id: "p1", time: "18:00", title: "Ceremony", location: "Church" }];
     const registryItems = [{ id: "r1", name: "Toaster" }];
     const registryAccounts = [{ id: "a1", type: "MPESA" as const, accountHolder: "Ana", accountNumber: "123" }];
+    const lyrics = [{ time: 12.5, pt: "Olá", en: "Hello" }];
     const db = toDbInvitation({
       galleryImages: [{ url: "a.jpg" }],
       programItems,
       registryItems,
       registryAccounts,
       customColors: { primary: "#fff" },
+      lyrics,
     });
     expect(db.galleryImages).toBe(JSON.stringify([{ url: "a.jpg" }]));
     expect(db.programItems).toBe(JSON.stringify(programItems));
     expect(db.registryItems).toBe(JSON.stringify(registryItems));
     expect(db.registryAccounts).toBe(JSON.stringify(registryAccounts));
     expect(db.customColors).toBe(JSON.stringify({ primary: "#fff" }));
+    expect(db.lyrics).toBe(JSON.stringify(lyrics));
   });
 
   it("persists an explicit empty array rather than dropping the field", () => {

@@ -1,4 +1,4 @@
-import { Invitation, GalleryImage } from "@/lib/invitations";
+import { Invitation, GalleryImage, LyricLine } from "@/lib/invitations";
 
 /** Safe JSON parse — returns fallback instead of throwing on malformed data. */
 function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
@@ -36,6 +36,7 @@ export function toClientInvitation(dbInv: any): Invitation {
     rsvpDeadlineDate: dbInv.rsvpDeadlineDate?.toISOString(),
     galleryImages: normalizeGalleryImages(safeJsonParse<unknown[]>(dbInv.galleryImages, [])),
     programItems: safeJsonParse(dbInv.programItems, []),
+    lyrics: safeJsonParse<LyricLine[]>(dbInv.lyrics, []),
     registryItems: safeJsonParse(dbInv.registryItems, []),
     registryAccounts: safeJsonParse(dbInv.registryAccounts, []),
     customColors: safeJsonParse(dbInv.customColors, undefined),
@@ -52,6 +53,7 @@ export function toDbInvitation(clientInv: Partial<Invitation>): any {
   // Use !== undefined so that empty arrays ([]) are correctly persisted
   if (clientInv.galleryImages !== undefined) dbData.galleryImages = JSON.stringify(clientInv.galleryImages);
   if (clientInv.programItems !== undefined) dbData.programItems = JSON.stringify(clientInv.programItems);
+  if (clientInv.lyrics !== undefined) dbData.lyrics = JSON.stringify(clientInv.lyrics);
   if (clientInv.registryItems !== undefined) dbData.registryItems = JSON.stringify(clientInv.registryItems);
   if (clientInv.registryAccounts !== undefined) dbData.registryAccounts = JSON.stringify(clientInv.registryAccounts);
   if (clientInv.customColors !== undefined) dbData.customColors = clientInv.customColors ? JSON.stringify(clientInv.customColors) : null;

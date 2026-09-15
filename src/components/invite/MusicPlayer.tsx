@@ -1,18 +1,23 @@
 "use client";
 import React, { useRef, useState, useEffect } from 'react';
-import { Music, Play, Pause } from "lucide-react";
+import { Music, Play, Pause, Captions } from "lucide-react";
+import type { LyricLine } from "@/lib/invitations";
+import LyricsOverlay from "./LyricsOverlay";
 
 interface MusicPlayerProps {
   url: string;
   color: string;
   forcePlay: boolean;
+  lyrics?: LyricLine[];
 }
 
-export default function MusicPlayer({ url, color, forcePlay }: MusicPlayerProps) {
+export default function MusicPlayer({ url, color, forcePlay, lyrics }: MusicPlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [manuallyPaused, setManuallyPaused] = useState(false);
+  const [showLyrics, setShowLyrics] = useState(false);
   const isYouTube = url.includes("youtube.com") || url.includes("youtu.be");
+  const hasLyrics = !isYouTube && !!lyrics && lyrics.length > 0;
 
   const toggle = () => {
     if (!audioRef.current) return;
@@ -77,7 +82,7 @@ export default function MusicPlayer({ url, color, forcePlay }: MusicPlayerProps)
           70% { transform: scale(1.05); box-shadow: 0 0 0 15px ${color}00; } 
           100% { transform: scale(1); box-shadow: 0 0 0 0 ${color}00; } 
         }
-        .music-player-wrap { top: 1.5rem; left: 1.5rem; }
+        .music-player-wrap { top: 1.5rem; left: 1.5rem; display: flex; align-items: center; gap: 0.75rem; }
         .music-player-btn {
           transition: all 0.3s ease;
         }
@@ -90,11 +95,17 @@ export default function MusicPlayer({ url, color, forcePlay }: MusicPlayerProps)
         .music-player-trigger:hover {
           transform: scale(1.1);
         }
+        .music-player-lyrics-btn {
+          transition: all 0.3s ease;
+        }
+        .music-player-lyrics-btn:hover {
+          transform: scale(1.1);
+        }
         @media (max-width: 480px) {
           .music-player-wrap { top: 1rem; left: 1rem; }
         }
       `}</style>
-      
+
       {isYouTube ? (
         <a href={url} target="_blank" rel="noopener noreferrer" 
           className="music-player-btn"
@@ -145,6 +156,33 @@ export default function MusicPlayer({ url, color, forcePlay }: MusicPlayerProps)
               )}
             </div>
           </button>
+
+          {hasLyrics && (
+            <button
+              onClick={() => setShowLyrics(true)}
+              className="music-player-lyrics-btn"
+              aria-label="Ver letra da música"
+              style={{
+                width: "2.75rem", height: "2.75rem", borderRadius: "50%",
+                background: "rgba(255,255,255,0.15)", backdropFilter: "blur(12px)",
+                border: `1px solid ${color}40`, color: color,
+                display: "flex", alignItems: "center", justifyContent: "center",
+                cursor: "pointer", boxShadow: `0 15px 35px rgba(0,0,0,0.12)`,
+                touchAction: "manipulation", WebkitTapHighlightColor: "transparent"
+              }}
+            >
+              <Captions size={18} />
+            </button>
+          )}
+
+          {hasLyrics && showLyrics && (
+            <LyricsOverlay
+              lyrics={lyrics!}
+              audioRef={audioRef}
+              color={color}
+              onClose={() => setShowLyrics(false)}
+            />
+          )}
         </>
       )}
     </div>

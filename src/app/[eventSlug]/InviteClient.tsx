@@ -690,7 +690,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
       </div>
 
       {/* Background Music Player */}
-      {isOpened && inv.musicUrl && inv.musicUrl !== "none" && <MusicPlayer url={inv.musicUrl} color={c.primary} forcePlay={isOpened} />}
+      {isOpened && inv.musicUrl && inv.musicUrl !== "none" && <MusicPlayer url={inv.musicUrl} color={c.primary} forcePlay={isOpened} lyrics={inv.lyrics} />}
 
       {/* Seating "reveal" — a floating button/modal, not a scrollable page
           section: nothing to show until a specific guest is identified. */}

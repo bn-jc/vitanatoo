@@ -9,7 +9,7 @@ datasource db {
 model User {
   id        String   @id @default(cuid())
   phone     String   @unique
-  password  String?  // deprecated — kept for backward compat, never read/written
+  password  String?  // bcrypt hash, compared on every phone+password login
   name      String?
   email     String?  // used to deliver password-reset codes (no SMS provider is wired up)
   createdAt DateTime @default(now())
@@ -52,6 +52,7 @@ model Invitation {
   programItems    String? // Store as JSON string
   
   musicUrl        String?
+  lyrics          String? // Store as JSON string: {time:number, pt:string, en:string}[] — synced lyrics for musicUrl
   
   showSeating       Boolean @default(false)
   seatingRevealDate DateTime?
