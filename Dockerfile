@@ -23,10 +23,17 @@ ARG S3_BUCKET_NAME
 ARG S3_REGION
 ARG S3_PUBLIC_URL
 ARG S3_FORCE_PATH_STYLE
+ARG NEXT_PUBLIC_POSTHOG_KEY
+ARG NEXT_PUBLIC_POSTHOG_HOST
 
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy"
 ENV IS_BUILD=true
+# NEXT_PUBLIC_ vars must be real ENV (not just ARG) to be inlined into the
+# client bundle by `next build` below — unlike the server-only vars above,
+# which the running container picks up from docker-compose.yml at runtime.
+ENV NEXT_PUBLIC_POSTHOG_KEY=$NEXT_PUBLIC_POSTHOG_KEY
+ENV NEXT_PUBLIC_POSTHOG_HOST=$NEXT_PUBLIC_POSTHOG_HOST
 # Limit Node.js heap to 1024MB to force aggressive garbage collection during Next build
 ENV NODE_OPTIONS="--max-old-space-size=1024"
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]

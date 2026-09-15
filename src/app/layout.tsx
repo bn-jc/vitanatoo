@@ -40,6 +40,7 @@ export const viewport: Viewport = {
 };
 
 import { ToastProvider } from "@/components/ui/Toast";
+import { PostHogProvider } from "@/components/PostHogProvider";
 
 export default function RootLayout({
   children,
@@ -49,9 +50,11 @@ export default function RootLayout({
   return (
     <html lang="pt" suppressHydrationWarning>
       <body suppressHydrationWarning>
-        <ToastProvider>
-          {children}
-        </ToastProvider>
+        <PostHogProvider>
+          <ToastProvider>
+            {children}
+          </ToastProvider>
+        </PostHogProvider>
       </body>
     </html>
   );

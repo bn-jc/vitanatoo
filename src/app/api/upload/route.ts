@@ -5,6 +5,7 @@ import { s3, STORAGE_BUCKET, getStoragePublicUrl } from "@/lib/storage";
 import { nanoid } from "nanoid";
 import { getSession } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { captureServerException } from "@/lib/posthog-server";
 
 export async function POST(req: NextRequest) {
   try {
@@ -72,6 +73,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ url: fileUrl });
   } catch (error: any) {
     console.error("Upload error:", error);
+    captureServerException(error, undefined, { route: "/api/upload", method: "POST" });
     return NextResponse.json({ error: "Upload failed. Please try again." }, { status: 500 });
   }
 }
@@ -147,6 +149,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ uploadUrl, fileUrl });
   } catch (error) {
     console.error("Presigned URL generation error:", error);
+    captureServerException(error, undefined, { route: "/api/upload", method: "GET" });
     return NextResponse.json({ error: "Falha ao gerar autorização de carregamento." }, { status: 500 });
   }
 }
