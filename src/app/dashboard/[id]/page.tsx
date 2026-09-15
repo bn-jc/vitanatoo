@@ -4,12 +4,11 @@ import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import { Heart, ExternalLink, Settings, Loader2, Users, BookOpen } from "lucide-react";
 import {
-  getInvitation, getInvitations, saveInvitation, getGuests, getMessages,
+  getInvitation, saveInvitation, getGuests, getMessages,
   type Invitation, type Guest, type Message
 } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
 import { getCurrentUser } from "@/lib/users";
-import { formatDateBeautifully } from "@/lib/date-utils";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import ConfirmModal, { type ConfirmModalState } from "@/components/ui/ConfirmModal";
 import DashboardHero from "@/components/dashboard/overview/DashboardHero";
@@ -32,7 +31,6 @@ export default function InvitationDetail() {
   const [showCreatedModal, setShowCreatedModal] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [confirmModal, setConfirmModal] = useState<ConfirmModalState | null>(null);
-  const [allInvitations, setAllInvitations] = useState<Invitation[]>([]);
 
   const handleShare = async () => {
     const inviteUrl = `${window.location.origin}/${inv?.slug}/preview`;
@@ -77,8 +75,6 @@ export default function InvitationDetail() {
       setGuests(guestsData);
       const messagesData = await getMessages(id as string);
       setMessages(messagesData);
-      const invs = await getInvitations();
-      setAllInvitations(invs);
       setLoading(false);
     }
     load();
@@ -132,21 +128,6 @@ export default function InvitationDetail() {
               <div className="brand-icon"><Heart fill="white" color="white" size={16} /></div>
               <span className="brand-name" style={{ fontSize: "1.1rem" }}>{inv.brideName} &amp; {inv.groomName}</span>
             </Link>
-            {allInvitations.length > 1 && (
-              <select
-                className="input"
-                style={{ padding: "0.4rem 0.6rem", fontSize: "0.8rem", width: "auto" }}
-                value={id as string}
-                onChange={e => router.push(`/dashboard/${e.target.value}`)}
-                aria-label="Trocar de convite"
-              >
-                {allInvitations.map(other => (
-                  <option key={other.id} value={other.id}>
-                    {other.brideName} & {other.groomName} — {formatDateBeautifully(other.eventDate)}
-                  </option>
-                ))}
-              </select>
-            )}
           </div>
           <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
             <ThemeToggle />
