@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import InviteClient from "./InviteClient";
-import { DEMO_INVITATIONS } from "@/lib/invitations";
+import { DEMO_INVITATIONS, getFirstName } from "@/lib/invitations";
 import { Suspense } from "react";
 import { Loader2 } from "lucide-react";
 import { notFound } from "next/navigation";
@@ -29,21 +29,24 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!resolved) {
     return {
-      title: "Convite Não Encontrado | Vitana.rsvp",
+      title: "Convite Não Encontrado",
       description: "Este convite de casamento não existe ou foi removido.",
     };
   }
 
   const { invitation: clientInv, indexable } = resolved;
-  const coupleNames = `${clientInv.brideName} & ${clientInv.groomName}`;
-  const title = `Casamento de ${coupleNames} | Vitana.rsvp`;
+  const coupleNames = `${getFirstName(clientInv.groomName)} & ${getFirstName(clientInv.brideName)}`;
+  const title = `Casamento de ${coupleNames}`;
   const description = clientInv.message || `Convidamo-lo a celebrar connosco este dia tão especial. Veja a data, local, mapa de mesas e confirme a sua presença.`;
-  const shareImage = clientInv.splashImage || clientInv.brideImage || clientInv.groomImage || "https://vitanatoo.rsvp/images/default-share.jpg";
+  const shareImage = clientInv.splashImage || clientInv.brideImage || clientInv.groomImage || "https://vitana.rsvp/opengraph-image";
 
   return {
     title,
     description,
     robots: indexable ? undefined : { index: false, follow: false },
+    alternates: {
+      canonical: `https://vitana.rsvp/${eventSlug}`,
+    },
     openGraph: {
       title: `Casamento de ${coupleNames}`,
       description,

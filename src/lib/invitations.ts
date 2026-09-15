@@ -888,6 +888,10 @@ export async function logManualShare(guestId: string, message: string): Promise<
   return logSentMessage(guestId, "MANUAL", message);
 }
 
+export function getFirstName(fullName: string): string {
+  return fullName.trim().split(/\s+/)[0] || fullName;
+}
+
 export function cleanAndFormatPhone(phone: string): string {
   let clean = phone.replace(/\D/g, "");
   if (clean.startsWith("258") && clean.length === 12) {
