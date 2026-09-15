@@ -76,8 +76,29 @@ describe("<TablesSection />", () => {
     });
     render(<TablesSection />);
     expect(screen.getByText("Mesa 1")).toBeInTheDocument();
-    expect(screen.getByText("Capacidade: 4 lugares")).toBeInTheDocument();
+    expect(screen.getByText("3 / 4 lugares")).toBeInTheDocument();
     expect(screen.getByText("3 / 4")).toBeInTheDocument();
+  });
+
+  it("collapses and expands a table, hiding its occupancy bar and guest list", async () => {
+    mockContext({
+      tables: [makeTable({ capacity: 4 })],
+      guests: [makeGuest({ tableId: "t1", count: 2 })],
+    });
+    const user = userEvent.setup();
+    render(<TablesSection />);
+
+    expect(screen.getByText("Ocupação")).toBeInTheDocument();
+    expect(screen.getByText("Ana")).toBeInTheDocument();
+
+    await user.click(screen.getByTitle("Colapsar mesa"));
+    expect(screen.queryByText("Ocupação")).not.toBeInTheDocument();
+    expect(screen.queryByText("Ana")).not.toBeInTheDocument();
+    expect(screen.getByText("2 / 4 lugares")).toBeInTheDocument();
+
+    await user.click(screen.getByTitle("Expandir mesa"));
+    expect(screen.getByText("Ocupação")).toBeInTheDocument();
+    expect(screen.getByText("Ana")).toBeInTheDocument();
   });
 
   it("warns when a table is over capacity", () => {
