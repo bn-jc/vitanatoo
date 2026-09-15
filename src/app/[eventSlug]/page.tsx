@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import InviteClient from "./InviteClient";
+import NoScriptFallback from "@/components/invite/NoScriptFallback";
 import { DEMO_INVITATIONS, getFirstName } from "@/lib/invitations";
 import { Suspense } from "react";
 import { Loader2 } from "lucide-react";
@@ -78,12 +79,15 @@ export default async function DemoInvitePage({ params }: Props) {
   }
 
   return (
-    <Suspense fallback={
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", background: "#0A0A0A" }}>
-        <Loader2 size={36} className="spin" style={{ color: "#E0A96D" }} />
-      </div>
-    }>
-      <InviteClient initialInvitation={resolved.invitation} isOwner={false} />
-    </Suspense>
+    <>
+      <NoScriptFallback invitation={resolved.invitation} />
+      <Suspense fallback={
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", background: "#0A0A0A" }}>
+          <Loader2 size={36} className="spin" style={{ color: "#E0A96D" }} />
+        </div>
+      }>
+        <InviteClient initialInvitation={resolved.invitation} isOwner={false} />
+      </Suspense>
+    </>
   );
 }

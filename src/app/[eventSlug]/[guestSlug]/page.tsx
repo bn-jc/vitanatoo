@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { prisma } from "@/lib/db";
 import { toClientInvitation } from "@/lib/db-utils";
 import InviteClient from "../InviteClient";
+import NoScriptFallback from "@/components/invite/NoScriptFallback";
 import { type Invitation, getFirstName } from "@/lib/invitations";
 import { Suspense, cache } from "react";
 import { Loader2 } from "lucide-react";
@@ -139,12 +140,15 @@ export default async function InvitePage({ params }: Props) {
   }
 
   return (
-    <Suspense fallback={
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", background: "#0A0A0A" }}>
-        <Loader2 size={36} className="spin" style={{ color: "#E0A96D" }} />
-      </div>
-    }>
-      <InviteClient initialInvitation={invitation} guestId={guestId} isOwner={isOwner} />
-    </Suspense>
+    <>
+      <NoScriptFallback invitation={invitation} />
+      <Suspense fallback={
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", background: "#0A0A0A" }}>
+          <Loader2 size={36} className="spin" style={{ color: "#E0A96D" }} />
+        </div>
+      }>
+        <InviteClient initialInvitation={invitation} guestId={guestId} isOwner={isOwner} />
+      </Suspense>
+    </>
   );
 }
