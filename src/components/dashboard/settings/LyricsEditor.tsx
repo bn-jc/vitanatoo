@@ -1,9 +1,10 @@
 "use client";
-import React, { useRef, useState } from "react";
-import { Play, Pause, Plus, Trash2, Clock } from "lucide-react";
-import type { LyricLine } from "@/lib/invitations";
+import React, { useEffect, useRef, useState } from "react";
+import { Play, Pause, Plus, Trash2, Clock, Copy, ChevronDown, Loader2 } from "lucide-react";
+import { getInvitations, type Invitation, type LyricLine } from "@/lib/invitations";
 
 interface LyricsEditorProps {
+  invitationId: string;
   musicUrl: string | null | undefined;
   lyrics: LyricLine[];
   onChange: (lyrics: LyricLine[]) => void;
@@ -29,12 +30,70 @@ function parseTime(value: string): number {
 
 const byTime = (a: LyricLine, b: LyricLine) => a.time - b.time;
 
-export default function LyricsEditor({ musicUrl, lyrics, onChange }: LyricsEditorProps) {
+/**
+ * A time field that only reformats/commits on blur (or Enter), not on every
+ * keystroke. Reformatting the displayed text on each keystroke (from a
+ * controlled `value={formatTime(seconds)}`) fights the cursor as you type;
+ * committing on every keystroke also re-sorts the lyrics list mid-edit,
+ * yanking the row out from under you. `commitOnChange` opts back into the
+ * old live-commit behavior for the new-line draft, where nothing reorders.
+ */
+function TimeInput({
+  seconds,
+  onCommit,
+  ariaLabel,
+  commitOnChange = false,
+}: {
+  seconds: number;
+  onCommit: (seconds: number) => void;
+  ariaLabel: string;
+  commitOnChange?: boolean;
+}) {
+  const [text, setText] = useState(() => formatTime(seconds));
+  const focusedRef = useRef(false);
+
+  useEffect(() => {
+    if (!focusedRef.current) setText(formatTime(seconds));
+  }, [seconds]);
+
+  return (
+    <input
+      type="text"
+      className="input"
+      value={text}
+      aria-label={ariaLabel}
+      onFocus={() => { focusedRef.current = true; }}
+      onChange={e => {
+        setText(e.target.value);
+        if (commitOnChange) onCommit(parseTime(e.target.value));
+      }}
+      onBlur={() => {
+        focusedRef.current = false;
+        if (commitOnChange) {
+          setText(formatTime(seconds));
+        } else {
+          const parsed = parseTime(text);
+          onCommit(parsed);
+          setText(formatTime(parsed));
+        }
+      }}
+      onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
+      style={{ padding: "0.4rem 0.5rem", fontSize: "0.8rem", textAlign: "center" }}
+    />
+  );
+}
+
+export default function LyricsEditor({ invitationId, musicUrl, lyrics, onChange }: LyricsEditorProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [draftTime, setDraftTime] = useState(0);
   const [draftPt, setDraftPt] = useState("");
   const [draftEn, setDraftEn] = useState("");
+
+  const [copyOpen, setCopyOpen] = useState(false);
+  const [copyLoading, setCopyLoading] = useState(false);
+  const [copyOptions, setCopyOptions] = useState<Invitation[] | null>(null);
+  const [copyTarget, setCopyTarget] = useState<Invitation | null>(null);
 
   const canUseMusic = !!musicUrl && musicUrl !== "none";
 
@@ -82,6 +141,26 @@ export default function LyricsEditor({ musicUrl, lyrics, onChange }: LyricsEdito
     updateLine(index, { time: Math.round(audioRef.current.currentTime * 10) / 10 });
   };
 
+  const openCopyMenu = async () => {
+    setCopyOpen(o => !o);
+    if (copyOptions !== null) return;
+    setCopyLoading(true);
+    const all = await getInvitations();
+    setCopyOptions(all.filter(other => other.id !== invitationId && other.lyrics && other.lyrics.length > 0));
+    setCopyLoading(false);
+  };
+
+  const chooseCopySource = (source: Invitation) => {
+    setCopyOpen(false);
+    if (lyrics.length > 0) setCopyTarget(source);
+    else onChange(source.lyrics);
+  };
+
+  const confirmCopy = () => {
+    if (copyTarget) onChange(copyTarget.lyrics);
+    setCopyTarget(null);
+  };
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
       <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>
@@ -90,6 +169,67 @@ export default function LyricsEditor({ musicUrl, lyrics, onChange }: LyricsEdito
         e o &quot;+&quot; entre duas linhas para inserir uma nova no meio. Um botão aparece no convite
         para os convidados verem a letra sincronizada, em Português e Inglês.
       </p>
+
+      <div style={{ position: "relative", alignSelf: "flex-start" }}>
+        <button
+          type="button"
+          onClick={openCopyMenu}
+          className="btn btn-ghost"
+          style={{ display: "flex", alignItems: "center", gap: "0.35rem", padding: "0.4rem 0.75rem", fontSize: "0.75rem" }}
+        >
+          <Copy size={13} /> Copiar de outro convite <ChevronDown size={12} />
+        </button>
+
+        {copyOpen && (
+          <div style={{
+            position: "absolute", top: "calc(100% + 0.4rem)", left: 0, zIndex: 20,
+            minWidth: "240px", maxHeight: "260px", overflowY: "auto",
+            background: "hsl(var(--card))", border: "1px solid hsl(var(--border))",
+            borderRadius: "0.75rem", boxShadow: "0 15px 35px rgba(0,0,0,0.18)",
+          }}>
+            {copyLoading ? (
+              <div style={{ padding: "0.75rem", display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>
+                <Loader2 size={14} className="spin" /> A procurar convites...
+              </div>
+            ) : copyOptions && copyOptions.length > 0 ? (
+              copyOptions.map(other => (
+                <button
+                  key={other.id}
+                  type="button"
+                  onClick={() => chooseCopySource(other)}
+                  style={{ display: "block", width: "100%", textAlign: "left", padding: "0.6rem 0.85rem", fontSize: "0.8rem", background: "none", border: "none", borderBottom: "1px solid hsl(var(--border))", cursor: "pointer" }}
+                >
+                  {other.title}
+                </button>
+              ))
+            ) : (
+              <div style={{ padding: "0.75rem", fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>
+                Nenhum outro convite tem letra guardada.
+              </div>
+            )}
+          </div>
+        )}
+
+        {copyTarget && (
+          <div style={{
+            position: "absolute", top: "calc(100% + 0.4rem)", left: 0, zIndex: 21, minWidth: "260px",
+            background: "hsl(var(--card))", border: "1px solid hsl(var(--border))",
+            borderRadius: "0.75rem", boxShadow: "0 15px 35px rgba(0,0,0,0.18)", padding: "1rem",
+          }}>
+            <p style={{ fontSize: "0.8rem", marginBottom: "0.75rem" }}>
+              Substituir a letra atual pela de &quot;{copyTarget.title}&quot;?
+            </p>
+            <div style={{ display: "flex", gap: "0.5rem" }}>
+              <button type="button" onClick={() => setCopyTarget(null)} className="btn btn-ghost" style={{ flex: 1, padding: "0.4rem", fontSize: "0.75rem" }}>
+                Cancelar
+              </button>
+              <button type="button" onClick={confirmCopy} className="btn btn-primary" style={{ flex: 1, padding: "0.4rem", fontSize: "0.75rem", color: "white" }}>
+                Substituir
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
 
       {canUseMusic && (
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", padding: "0.75rem 1rem", borderRadius: "0.75rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))" }}>
@@ -117,14 +257,7 @@ export default function LyricsEditor({ musicUrl, lyrics, onChange }: LyricsEdito
           {lyrics.map((line, i) => (
             <React.Fragment key={i}>
               <div style={{ display: "grid", gridTemplateColumns: "4.5rem 1fr 1fr auto auto", gap: "0.5rem", alignItems: "center" }}>
-                <input
-                  type="text"
-                  className="input"
-                  value={formatTime(line.time)}
-                  onChange={e => updateLine(i, { time: parseTime(e.target.value) })}
-                  style={{ padding: "0.4rem 0.5rem", fontSize: "0.8rem", textAlign: "center" }}
-                  aria-label="Tempo"
-                />
+                <TimeInput seconds={line.time} onCommit={t => updateLine(i, { time: t })} ariaLabel="Tempo" />
                 <input
                   type="text"
                   className="input"
@@ -168,14 +301,7 @@ export default function LyricsEditor({ musicUrl, lyrics, onChange }: LyricsEdito
       )}
 
       <div style={{ display: "grid", gridTemplateColumns: "4.5rem 1fr 1fr auto", gap: "0.5rem", alignItems: "center" }}>
-        <input
-          type="text"
-          className="input"
-          value={formatTime(draftTime)}
-          onChange={e => setDraftTime(parseTime(e.target.value))}
-          style={{ padding: "0.4rem 0.5rem", fontSize: "0.8rem", textAlign: "center" }}
-          aria-label="Tempo da nova linha"
-        />
+        <TimeInput seconds={draftTime} onCommit={setDraftTime} ariaLabel="Tempo da nova linha" commitOnChange />
         <input
           type="text"
           className="input"
