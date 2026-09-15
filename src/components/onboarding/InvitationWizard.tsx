@@ -214,7 +214,7 @@ export default function InvitationWizard() {
     setLoading(true);
     try {
       const inv = await createInvitation({
-        title: `Casamento de ${form.brideName} & ${form.groomName}`,
+        title: `${form.groomName} & ${form.brideName}`,
         ...form,
         templateId,
         status: 'PUBLISHED',
