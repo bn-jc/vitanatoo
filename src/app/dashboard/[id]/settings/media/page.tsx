@@ -323,6 +323,7 @@ export default function SettingsMediaPage() {
           <div style={{ marginTop: "1.5rem", paddingTop: "1.5rem", borderTop: "1px solid hsl(var(--border))" }}>
             <label className="label" style={{ marginBottom: "0.75rem", display: "block" }}>Letra da Música (Português & Inglês)</label>
             <LyricsEditor
+              invitationId={inv.id}
               musicUrl={inv.musicUrl}
               lyrics={inv.lyrics || []}
               onChange={next => updateInv({ lyrics: next })}
