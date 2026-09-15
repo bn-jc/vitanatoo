@@ -868,6 +868,10 @@ export async function logWhatsAppShare(guestId: string, message: string): Promis
   return logSentMessage(guestId, "WHATSAPP", message);
 }
 
+export function getFirstName(fullName: string): string {
+  return fullName.trim().split(/\s+/)[0] || fullName;
+}
+
 export function cleanAndFormatPhone(phone: string): string {
   let clean = phone.replace(/\D/g, "");
   if (clean.startsWith("258") && clean.length === 12) {
