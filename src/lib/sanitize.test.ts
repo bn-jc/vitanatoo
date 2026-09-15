@@ -33,18 +33,32 @@ describe("sanitizeString", () => {
     expect(sanitizeString("data:text/html,evil")).toBe("text/html,evil");
   });
 
-  it("escapes ampersands before other entities (no double-encoding)", () => {
-    expect(sanitizeString("Tom & Jerry")).toBe("Tom &amp; Jerry");
+  it("leaves ampersands as-is (React escapes on render; re-sanitizing must be idempotent)", () => {
+    expect(sanitizeString("Tom & Jerry")).toBe("Tom & Jerry");
+    // Sanitizing an already-sanitized value must not change it further,
+    // otherwise re-saving a form (which re-sends the already-stored value)
+    // corrupts it a little more on every save.
+    expect(sanitizeString(sanitizeString("Tom & Jerry"))).toBe("Tom & Jerry");
   });
 
-  it("escapes raw angle brackets left after tag stripping", () => {
-    // A lone unmatched "<" (no closing ">") survives tag stripping and
-    // must still be entity-escaped so it can't break out of HTML context.
-    expect(sanitizeString("a < b")).toBe("a &lt; b");
+  it("leaves a lone unmatched angle bracket as-is", () => {
+    // A lone unmatched "<" (no closing ">") survives tag stripping since it
+    // can't form a tag on its own.
+    expect(sanitizeString("a < b")).toBe("a < b");
   });
 
-  it("escapes double quotes", () => {
-    expect(sanitizeString('say "hi"')).toBe("say &quot;hi&quot;");
+  it("leaves double quotes as-is", () => {
+    expect(sanitizeString('say "hi"')).toBe('say "hi"');
+  });
+
+  it("decodes entities left over from data saved by an older, encoding version of this function", () => {
+    // Repeated saves used to compound "&" -> "&amp;" -> "&amp;amp;" -> ...
+    // Decoding on every sanitize call self-heals that the next time such a
+    // value passes through here, however many times it was doubled up.
+    expect(sanitizeString("Casamento &amp; Festa")).toBe("Casamento & Festa");
+    expect(sanitizeString("Casamento &amp;amp; Festa")).toBe("Casamento & Festa");
+    expect(sanitizeString("Casamento &amp;amp;amp; Festa")).toBe("Casamento & Festa");
+    expect(sanitizeString("&lt;b&gt;")).toBe("");
   });
 
   it("handles an empty string", () => {
@@ -63,7 +77,7 @@ describe("sanitizeObject", () => {
   });
 
   it("sanitizes every string inside an array", () => {
-    expect(sanitizeObject(["<b>a</b>", "b & c"])).toEqual(["a", "b &amp; c"]);
+    expect(sanitizeObject(["<b>a</b>", "b & c"])).toEqual(["a", "b & c"]);
   });
 
   it("recursively sanitizes nested object values", () => {
@@ -76,7 +90,7 @@ describe("sanitizeObject", () => {
     };
     expect(sanitizeObject(input)).toEqual({
       name: "alert(1)Ana",
-      nested: { bio: "Tom &amp; Jerry" },
+      nested: { bio: "Tom & Jerry" },
       tags: ["x", "y"],
     });
   });
