@@ -59,7 +59,6 @@ export default function StorySection({ inv, c, f, renderScrollButton }: StorySec
                     color: c.text,
                     opacity: 0.88,
                     margin: 0,
-                    fontStyle: "italic",
                     letterSpacing: "0.02em",
                     textAlign: align,
                   }}
