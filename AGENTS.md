@@ -147,8 +147,10 @@ invitation, no signup funnel, no payments, no admin surface.
      `demo-onyx`, etc. — the public sample invitations);
      `src/app/[eventSlug]/[guestSlug]/page.tsx` resolves a real invitation
      by its slug and then either a real guest or the reserved `preview`
-     guestSlug (the owner's own unpersonalized view of that invitation,
-     auth-gated).
+     guestSlug (an unpersonalized view of that invitation, shareable and
+     viewable by anyone with the link — logged in or not, published or
+     still a draft — so the owner can send it to the other partner or
+     anyone else for review before publishing).
    - `src/components/invite/` — public invitation-facing sections
      (Splash, Guestbook, Registry, RsvpSection, seating chart, etc.),
      composed by `src/app/[eventSlug]/InviteClient.tsx`.
