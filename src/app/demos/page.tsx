@@ -7,6 +7,9 @@ import { getTemplate } from "@/lib/templates";
 export const metadata: Metadata = {
   title: "Exemplos de Convite",
   description: "Veja o Vitana.rsvp em ação: um convite de exemplo, totalmente funcional, para cada template disponível.",
+  alternates: {
+    canonical: "https://vitana.rsvp/demos",
+  },
 };
 
 export default function DemosPage() {

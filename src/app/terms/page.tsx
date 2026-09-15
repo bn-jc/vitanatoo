@@ -6,6 +6,9 @@ import ThemeToggle from "@/components/ui/ThemeToggle";
 export const metadata: Metadata = {
   title: "Termos e Condições de Serviço",
   description: "Consulte os termos e condições oficiais da plataforma Vitana.rsvp. Informações sobre criação antecipada de convites e políticas de privacidade.",
+  alternates: {
+    canonical: "https://vitana.rsvp/terms",
+  },
 };
 
 export default function TermsPage() {
