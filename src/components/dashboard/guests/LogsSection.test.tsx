@@ -115,6 +115,47 @@ describe("<LogsSection />", () => {
     expect(setActiveSection).toHaveBeenCalledWith("broadcast");
   });
 
+  it("paginates logs, 10 per page, with working Anteriores/Seguintes controls", async () => {
+    const logs = Array.from({ length: 15 }, (_, i) =>
+      makeLog({ id: `m${i}`, guest: { name: `Guest ${i}`, phone: "841234567" } })
+    );
+    mockContext({ sentMessages: logs });
+    const user = userEvent.setup();
+    render(<LogsSection />);
+
+    expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
+    expect(screen.getByText("Guest 0")).toBeInTheDocument();
+    expect(screen.queryByText("Guest 10")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Anteriores/ })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: /Seguintes/ }));
+    expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
+    expect(screen.getByText("Guest 10")).toBeInTheDocument();
+    expect(screen.queryByText("Guest 0")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Seguintes/ })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: /Anteriores/ }));
+    expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
+    expect(screen.getByText("Guest 0")).toBeInTheDocument();
+  });
+
+  it("resets to page 1 when the search term changes", async () => {
+    const logs = Array.from({ length: 15 }, (_, i) =>
+      makeLog({ id: `m${i}`, guest: { name: `Guest ${i}`, phone: "841234567" } })
+    );
+    mockContext({ sentMessages: logs });
+    const user = userEvent.setup();
+    render(<LogsSection />);
+
+    await user.click(screen.getByRole("button", { name: /Seguintes/ }));
+    expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
+    expect(screen.queryByText("Guest 0")).not.toBeInTheDocument();
+
+    await user.type(screen.getByPlaceholderText(/Pesquisar por convidado/), "Guest");
+    expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
+    expect(screen.getByText("Guest 0")).toBeInTheDocument();
+  });
+
   it("shows a Manual badge for a manually-marked contact", () => {
     mockContext({ sentMessages: [makeLog({ channel: "MANUAL" })] });
     render(<LogsSection />);
