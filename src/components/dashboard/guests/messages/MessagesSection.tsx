@@ -26,6 +26,8 @@ const CATEGORY_LABEL: Record<string, string> = {
   ALL: "todos",
 };
 
+const PAGE_SIZE = 10;
+
 export default function MessagesSection() {
   const { success, error } = useToast();
   const {
@@ -44,6 +46,18 @@ export default function MessagesSection() {
 
   const { filter, setFilter, searchTerm, setSearchTerm, counts, bucketGuests } = useMessageBuckets(guests);
   const { selectedIds, selectedGuests, isAllSelected, toggle, toggleAll, clear } = useMessageSelection(bucketGuests);
+
+  const [page, setPage] = useState(1);
+  // Reset to page 1 whenever the bucket/search results change, adjusted
+  // during render (not an effect) per https://react.dev/learn/you-might-not-need-an-effect.
+  const [prevBucketGuests, setPrevBucketGuests] = useState(bucketGuests);
+  if (bucketGuests !== prevBucketGuests) {
+    setPrevBucketGuests(bucketGuests);
+    setPage(1);
+  }
+  const totalPages = Math.max(1, Math.ceil(bucketGuests.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageGuests = bucketGuests.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const [showTemplateDrawer, setShowTemplateDrawer] = useState(false);
   const [sendModalGuest, setSendModalGuest] = useState<Guest | null>(null);
@@ -173,7 +187,7 @@ export default function MessagesSection() {
         <>
           <MessageListTable
             eventSlug={eventSlug}
-            guests={bucketGuests}
+            guests={pageGuests}
             selectedIds={selectedIds}
             isAllSelected={isAllSelected}
             onToggle={toggle}
@@ -181,7 +195,7 @@ export default function MessagesSection() {
             onSend={setSendModalGuest}
           />
           <div className="msg-mobile-list-only">
-            {bucketGuests.map((g) => (
+            {pageGuests.map((g) => (
               <MessageListMobileCard
                 key={g.id}
                 eventSlug={eventSlug}
@@ -192,6 +206,54 @@ export default function MessagesSection() {
               />
             ))}
           </div>
+
+          {totalPages > 1 && (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "1rem", marginTop: "0.25rem" }}>
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                style={{
+                  display: "flex", alignItems: "center", gap: "0.35rem",
+                  padding: "0.55rem 1.1rem",
+                  borderRadius: "999px",
+                  border: "1.5px solid hsl(var(--p)/0.2)",
+                  background: "transparent",
+                  color: "hsl(var(--p))",
+                  fontSize: "0.82rem",
+                  fontWeight: 700,
+                  cursor: currentPage === 1 ? "not-allowed" : "pointer",
+                  opacity: currentPage === 1 ? 0.35 : 1,
+                  transition: "opacity 0.2s",
+                }}
+              >
+                ‹ Anteriores
+              </button>
+              <span style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", fontWeight: 600, whiteSpace: "nowrap" }}>
+                Página {currentPage} de {totalPages}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+                style={{
+                  display: "flex", alignItems: "center", gap: "0.35rem",
+                  padding: "0.55rem 1.1rem",
+                  borderRadius: "999px",
+                  border: "1.5px solid hsl(var(--p)/0.2)",
+                  background: "transparent",
+                  color: "hsl(var(--p))",
+                  fontSize: "0.82rem",
+                  fontWeight: 700,
+                  cursor: currentPage === totalPages ? "not-allowed" : "pointer",
+                  opacity: currentPage === totalPages ? 0.35 : 1,
+                  transition: "opacity 0.2s",
+                }}
+              >
+                Seguintes ›
+              </button>
+            </div>
+          )}
         </>
       )}
 
