@@ -14,7 +14,7 @@ import MessagesSection from "@/components/dashboard/guests/messages/MessagesSect
 import SendMessageModal from "@/components/dashboard/guests/messages/SendMessageModal";
 import GuestStatsGrid from "@/components/dashboard/guests/GuestStatsGrid";
 import GuestBulkBar from "@/components/dashboard/guests/GuestBulkBar";
-import GuestFormModal from "@/components/dashboard/guests/GuestFormModal";
+import GuestDrawer from "@/components/dashboard/guests/GuestDrawer";
 import BulkImportModal from "@/components/dashboard/guests/BulkImportModal";
 import GuestTableRow from "@/components/dashboard/guests/GuestTableRow";
 import GuestMobileCard from "@/components/dashboard/guests/GuestMobileCard";
@@ -23,12 +23,13 @@ import { saveGuest, type Guest } from "@/lib/invitations";
 import { useSendMessage } from "@/hooks/guests/useSendMessage";
 import Portal from "@/components/ui/Portal";
 import { useBulkImport } from "@/hooks/guests/useBulkImport";
-import { useGuestCrud } from "@/hooks/guests/useGuestCrud";
+import { useGuestCrud, type GuestFormValues } from "@/hooks/guests/useGuestCrud";
 import { useGuestFilters } from "@/hooks/guests/useGuestFilters";
 
 
 
 export default function GuestListPage() {
+  const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const {
     inv,
@@ -52,6 +53,13 @@ export default function GuestListPage() {
     { key: "broadcast", label: "Mensagens", icon: <MessageSquare size={20} /> },
     { key: "logs", label: "Histórico", icon: <Clock size={20} /> },
   ];
+
+  // Kept in sync with the URL so switching tabs is deep-linkable and works
+  // with the browser back/forward buttons.
+  const handleSectionChange = (key: ActiveSection) => {
+    setActiveSection(key);
+    router.replace(`/dashboard/${id}/guests?section=${key}`, { scroll: false });
+  };
 
   return (
     <div style={{ minHeight: "100vh", background: "hsl(var(--bg))", paddingBottom: "5rem" }}>
@@ -105,7 +113,7 @@ export default function GuestListPage() {
               <button
                 key={item.key}
                 type="button"
-                onClick={() => setActiveSection(item.key)}
+                onClick={() => handleSectionChange(item.key)}
                 className={`segmented-item${isActive ? " active" : ""}`}
               >
                 {item.icon}
@@ -131,7 +139,7 @@ export default function GuestListPage() {
             return (
               <button
                 key={item.key}
-                onClick={() => setActiveSection(item.key)}
+                onClick={() => handleSectionChange(item.key)}
                 className={`bottom-nav-item${isActive ? " active" : ""}`}
               >
                 {item.icon}
@@ -145,9 +153,10 @@ export default function GuestListPage() {
   );
 }
 
+const emptyGuestForm: GuestFormValues = { name: "", phone: "", count: 1, childrenCount: 0, tableId: "", message: "" };
+
 /* ─── Guests Section (inline) ──────────────────────────────────────────────── */
 function GuestsContent() {
-  const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const { success, error } = useToast();
@@ -165,15 +174,19 @@ function GuestsContent() {
     setFilterLoading,
     refreshData,
     loadLogs,
+    loadingLogs,
+    sentMessages,
     waTemplate,
     nudgeTemplate,
     infoTemplate,
   } = useGuestContext();
 
-  const [showGuestForm, setShowGuestForm] = useState(false);
+  // "new" = create mode, a Guest = edit mode, null = closed
+  const [drawerGuest, setDrawerGuest] = useState<Guest | "new" | null>(null);
+  const [savingGuest, setSavingGuest] = useState(false);
   const [sendModalGuest, setSendModalGuest] = useState<Guest | null>(null);
   const { sendOne } = useSendMessage();
-  const [guestForm, setGuestForm] = useState({ name: "", phone: "", count: 1, childrenCount: 0, tableId: "", message: "" });
+  const [guestForm, setGuestForm] = useState<GuestFormValues>(emptyGuestForm);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const {
     searchTerm,
@@ -202,6 +215,7 @@ function GuestsContent() {
 
   const {
     handleAddGuest: submitAddGuest,
+    handleUpdateGuest,
     handleToggleStatus,
     handleDeleteGuest,
     handleBulkDelete,
@@ -224,29 +238,46 @@ function GuestsContent() {
     }
   }, [searchParams, setStatusFilter]);
 
-  // handleOpenCreate opens the new guest form modal
   const handleOpenCreate = () => {
-    setGuestForm({ name: "", phone: "", count: 1, childrenCount: 0, tableId: "", message: "" });
-    setShowGuestForm(true);
+    setGuestForm(emptyGuestForm);
+    setDrawerGuest("new");
   };
 
-  // handleOpenEdit navigates directly to the standalone edit page
   const handleOpenEdit = (guest: Guest) => {
-    router.push(`/dashboard/${id}/guests/${guest.id}`);
-  };
-
-  const handleCloseModal = () => {
-    setShowGuestForm(false);
-    setGuestForm({ name: "", phone: "", count: 1, childrenCount: 0, tableId: "", message: "" });
-  };
-
-  const handleAddGuest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!guestForm.name.trim()) return;
-    await submitAddGuest(guestForm, () => {
-      setGuestForm({ name: "", phone: "", count: 1, childrenCount: 0, tableId: "", message: "" });
-      setShowGuestForm(false);
+    setGuestForm({
+      name: guest.name,
+      phone: guest.phone || "",
+      count: guest.count,
+      childrenCount: guest.childrenCount || 0,
+      tableId: guest.tableId || "",
+      message: guest.message || "",
     });
+    setDrawerGuest(guest);
+    loadLogs();
+  };
+
+  const handleCloseDrawer = () => {
+    setDrawerGuest(null);
+    setGuestForm(emptyGuestForm);
+  };
+
+  const handleSubmitDrawer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!guestForm.name.trim() || !drawerGuest) return;
+    setSavingGuest(true);
+    try {
+      if (drawerGuest === "new") {
+        await submitAddGuest(guestForm, handleCloseDrawer);
+      } else {
+        await handleUpdateGuest(drawerGuest.id, guestForm, handleCloseDrawer);
+      }
+    } finally {
+      setSavingGuest(false);
+    }
+  };
+
+  const handleDrawerDelete = () => {
+    if (drawerGuest && drawerGuest !== "new") handleDeleteGuest(drawerGuest.id, handleCloseDrawer);
   };
 
   const handleSendMessage = async (guest: Guest, channel: "WHATSAPP" | "SMS", message: string) => {
@@ -514,13 +545,21 @@ function GuestsContent() {
           </>
         )}
 
-        <GuestFormModal
-          show={showGuestForm}
+        <GuestDrawer
+          show={drawerGuest !== null}
+          guest={drawerGuest === "new" ? null : drawerGuest}
           guestForm={guestForm}
           setGuestForm={setGuestForm}
           tables={tables}
-          onSubmit={handleAddGuest}
-          onClose={handleCloseModal}
+          saving={savingGuest}
+          onSubmit={handleSubmitDrawer}
+          onClose={handleCloseDrawer}
+          onDelete={handleDrawerDelete}
+          onSendMessage={() => {
+            if (drawerGuest && drawerGuest !== "new") setSendModalGuest(drawerGuest);
+          }}
+          sentMessages={sentMessages}
+          loadingHistory={loadingLogs}
         />
 
         <BulkImportModal

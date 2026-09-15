@@ -1,0 +1,368 @@
+"use client";
+import React, { useState } from "react";
+import { X, User, Phone, Users, UserPlus, Check, Loader2, Trash2, MessageSquare, Eye } from "lucide-react";
+import Portal from "@/components/ui/Portal";
+import { type Table, type SentMessage } from "@/lib/invitations";
+import { getInitials, getNameHue } from "@/lib/guestAvatar";
+import { parseWhatsAppFormat } from "@/lib/parseWhatsAppFormat";
+import type { GuestFormValues } from "@/hooks/guests/useGuestCrud";
+
+interface GuestDrawerGuest {
+  id: string;
+  name: string;
+  openedCount?: number;
+}
+
+interface GuestDrawerProps {
+  show: boolean;
+  /** null/undefined = create mode. A guest object = edit mode. */
+  guest?: GuestDrawerGuest | null;
+  guestForm: GuestFormValues;
+  setGuestForm: React.Dispatch<React.SetStateAction<GuestFormValues>>;
+  tables: Table[];
+  saving?: boolean;
+  onSubmit: (e: React.FormEvent) => void;
+  onClose: () => void;
+  onDelete?: () => void;
+  onSendMessage?: () => void;
+  sentMessages?: SentMessage[];
+  loadingHistory?: boolean;
+}
+
+export default function GuestDrawer({
+  show,
+  guest,
+  guestForm,
+  setGuestForm,
+  tables,
+  saving = false,
+  onSubmit,
+  onClose,
+  onDelete,
+  onSendMessage,
+  sentMessages = [],
+  loadingHistory = false,
+}: GuestDrawerProps) {
+  const isEdit = !!guest;
+  const [activeTab, setActiveTab] = useState<"details" | "history">("details");
+
+  if (!show) return null;
+
+  const guestLogs = guest ? sentMessages.filter((m) => m.guestId === guest.id) : [];
+
+  return (
+    <Portal>
+      <style dangerouslySetInnerHTML={{
+        __html: `
+        @keyframes drawerSlideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        @keyframes drawerFadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .guest-drawer-panel { animation: drawerSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
+        .guest-drawer-backdrop { animation: drawerFadeIn 0.2s ease both; }
+        @media (max-width: 560px) {
+          .guest-drawer-panel { width: 100% !important; max-width: 100% !important; border-radius: 0 !important; }
+        }
+      `}} />
+      <div
+        className="guest-drawer-backdrop"
+        onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+        style={{
+          position: "fixed",
+          inset: 0,
+          background: "rgba(0,0,0,0.5)",
+          backdropFilter: "blur(4px)",
+          zIndex: 300,
+        }}
+      >
+        <div
+          className="guest-drawer-panel"
+          style={{
+            position: "fixed",
+            top: 0,
+            right: 0,
+            height: "100dvh",
+            width: "min(460px, 100vw)",
+            maxWidth: "100vw",
+            background: "hsl(var(--card))",
+            borderLeft: "1px solid hsl(var(--border))",
+            boxShadow: "-20px 0 60px rgba(0,0,0,0.25)",
+            display: "flex",
+            flexDirection: "column",
+          }}
+        >
+          {/* Header */}
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "1rem",
+            padding: "1.5rem",
+            borderBottom: "1px solid hsl(var(--border))",
+            flexShrink: 0,
+          }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.85rem", minWidth: 0 }}>
+              {isEdit ? (
+                <div style={{
+                  width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  fontSize: "0.85rem", fontWeight: 700, color: "white",
+                  background: `linear-gradient(135deg, hsl(${getNameHue(guest!.name)} 65% 55%), hsl(${(getNameHue(guest!.name) + 40) % 360} 70% 60%))`,
+                }}>
+                  {getInitials(guest!.name)}
+                </div>
+              ) : (
+                <div style={{
+                  width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  background: "hsl(var(--p)/0.12)", color: "hsl(var(--p))",
+                }}>
+                  <UserPlus size={18} />
+                </div>
+              )}
+              <div style={{ minWidth: 0 }}>
+                <h2 style={{ fontSize: "1.15rem", fontWeight: 700, fontFamily: "var(--serif)", margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {isEdit ? guest!.name : "Novo Convidado"}
+                </h2>
+                {isEdit && (
+                  <span style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
+                    <Eye size={11} /> {guest!.openedCount ?? 0} visualizações
+                  </span>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fechar"
+              className="btn btn-ghost"
+              style={{ padding: "0.5rem", borderRadius: "50%", width: "2.25rem", height: "2.25rem", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          {/* Tabs (edit mode only) */}
+          {isEdit && (
+            <div style={{ display: "flex", gap: "0.25rem", padding: "0.75rem 1.5rem 0", flexShrink: 0 }}>
+              {(["details", "history"] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setActiveTab(tab)}
+                  style={{
+                    padding: "0.6rem 1rem",
+                    background: "none",
+                    border: "none",
+                    borderBottom: activeTab === tab ? "2px solid hsl(var(--p))" : "2px solid transparent",
+                    color: activeTab === tab ? "hsl(var(--p))" : "hsl(var(--fg2))",
+                    fontWeight: 700,
+                    fontSize: "0.85rem",
+                    cursor: "pointer",
+                  }}
+                >
+                  {tab === "details" ? "Detalhes" : "Histórico"}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Body */}
+          <div style={{ flex: 1, overflowY: "auto", padding: "1.5rem" }}>
+            {activeTab === "details" ? (
+              <form id="guest-drawer-form" onSubmit={onSubmit} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                <div className="field">
+                  <label className="label">Nome do Convidado / Família</label>
+                  <div className="input-wrap">
+                    <User className="input-icon" size={17} />
+                    <input
+                      type="text" required className="input" placeholder="Ex: Família Silva"
+                      value={guestForm.name}
+                      onChange={(e) => setGuestForm((p) => ({ ...p, name: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                <div className="field">
+                  <label className="label">Telemóvel (Opcional)</label>
+                  <div className="input-wrap">
+                    <Phone className="input-icon" size={17} />
+                    <input
+                      type="tel" className="input" placeholder="84 000 0000"
+                      value={guestForm.phone}
+                      onChange={(e) => setGuestForm((p) => ({ ...p, phone: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+                  <div className="field">
+                    <label className="label">Nº de Pessoas</label>
+                    <div className="input-wrap">
+                      <Users className="input-icon" size={17} />
+                      <input
+                        type="number" min="1" className="input"
+                        value={guestForm.count}
+                        onChange={(e) => {
+                          const count = parseInt(e.target.value) || 1;
+                          setGuestForm((p) => ({ ...p, count, childrenCount: Math.min(p.childrenCount, count) }));
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <div className="field">
+                    <label className="label">Nº de Crianças</label>
+                    <div className="input-wrap">
+                      <Users className="input-icon" size={17} />
+                      <input
+                        type="number" min="0" max={guestForm.count} className="input"
+                        value={guestForm.childrenCount}
+                        onChange={(e) => setGuestForm((p) => ({
+                          ...p,
+                          childrenCount: Math.min(Math.max(parseInt(e.target.value) || 0, 0), p.count),
+                        }))}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="field">
+                  <label className="label">Mesa (Opcional)</label>
+                  <div className="input-wrap">
+                    <svg className="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M4 12h16" /><path d="M4 18h16" /><path d="M4 6h16" /><path d="M12 6v12" />
+                    </svg>
+                    <select
+                      className="input"
+                      value={guestForm.tableId}
+                      onChange={(e) => setGuestForm((p) => ({ ...p, tableId: e.target.value }))}
+                    >
+                      <option value="">Sem Mesa</option>
+                      {tables.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                    </select>
+                  </div>
+                  <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0" }}>
+                    Para uma visão geral com arrastar-e-largar, use o separador &quot;Mesas&quot;.
+                  </p>
+                </div>
+
+                <div className="field">
+                  <label className="label">Mensagem Personalizada do Convite (Opcional)</label>
+                  <textarea
+                    className="input"
+                    rows={3}
+                    style={{ borderRadius: "1rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", color: "hsl(var(--fg))", padding: "1rem 1.25rem", fontSize: "0.95rem", lineHeight: 1.45, resize: "vertical" }}
+                    placeholder="Mensagem específica para este convidado. Deixe em branco para usar a mensagem padrão do convite."
+                    value={guestForm.message}
+                    onChange={(e) => setGuestForm((p) => ({ ...p, message: e.target.value }))}
+                  />
+                </div>
+
+                {isEdit && (
+                  <div style={{
+                    marginTop: "0.5rem",
+                    padding: "1.1rem",
+                    borderRadius: "1.1rem",
+                    border: "1px dashed hsl(var(--error) / 0.4)",
+                    background: "hsl(var(--error) / 0.03)",
+                  }}>
+                    <h3 style={{ fontSize: "0.85rem", fontWeight: 700, color: "hsl(var(--error))", margin: "0 0 0.4rem" }}>
+                      Zona de Perigo
+                    </h3>
+                    <p style={{ fontSize: "0.78rem", color: "hsl(var(--fg2) / 0.8)", margin: "0 0 0.85rem", lineHeight: 1.4 }}>
+                      Remove este convidado e todo o histórico associado permanentemente.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={onDelete}
+                      className="btn"
+                      style={{
+                        background: "hsl(var(--error)/0.1)", border: "1px solid hsl(var(--error)/0.3)", color: "hsl(var(--error))",
+                        width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem",
+                        fontSize: "0.85rem", padding: "0.7rem", borderRadius: "999px", fontWeight: 600,
+                      }}
+                    >
+                      <Trash2 size={14} /> Excluir Convidado
+                    </button>
+                  </div>
+                )}
+              </form>
+            ) : (
+              <div>
+                {loadingHistory ? (
+                  <div style={{ display: "flex", justifyContent: "center", padding: "2rem" }}>
+                    <Loader2 size={24} className="spin" style={{ color: "hsl(var(--p))" }} />
+                  </div>
+                ) : guestLogs.length === 0 ? (
+                  <div style={{
+                    padding: "2.5rem 1rem", textAlign: "center", borderRadius: "1rem",
+                    background: "hsl(var(--fg)/0.01)", border: "1px dashed hsl(var(--border))",
+                    color: "hsl(var(--fg2)/0.6)", fontSize: "0.85rem",
+                  }}>
+                    Nenhuma mensagem enviada para este convidado.
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                    {guestLogs.map((log) => {
+                      const date = new Date(log.createdAt);
+                      const isWA = log.channel === "WHATSAPP";
+                      return (
+                        <div key={log.id} style={{ display: "flex", flexDirection: "column", alignItems: isWA ? "flex-end" : "flex-start", width: "100%" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.72rem", color: "hsl(var(--fg2)/0.65)", marginBottom: "0.25rem", padding: "0 0.25rem" }}>
+                            <span>{isWA ? "🟢 WhatsApp" : log.channel === "SMS" ? "🔵 SMS" : "📝 Manual"}</span>
+                            <span>•</span>
+                            <span>{date.toLocaleDateString()} {date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                            {log.status === "SENT" ? (
+                              <span style={{ color: "hsl(145 60% 45%)", fontWeight: 700 }}>✓ Enviada</span>
+                            ) : (
+                              <span style={{ color: "hsl(0 80% 60%)", fontWeight: 700 }}>❌ Falhou</span>
+                            )}
+                          </div>
+                          <div style={{
+                            background: isWA ? "hsl(145 60% 45% / 0.07)" : "hsl(var(--p)/0.06)",
+                            border: isWA ? "1px solid hsl(145 60% 45% / 0.15)" : "1px solid hsl(var(--p)/0.15)",
+                            borderRadius: isWA ? "12px 12px 0 12px" : "12px 12px 12px 0",
+                            padding: "0.85rem 1rem", fontSize: "0.84rem", color: "hsl(var(--fg))",
+                            maxWidth: "85%", lineHeight: 1.45, whiteSpace: "pre-wrap", wordBreak: "break-word",
+                          }}>
+                            {parseWhatsAppFormat(log.message)}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Footer */}
+          <div style={{
+            display: "flex", gap: "0.75rem", padding: "1.25rem 1.5rem",
+            borderTop: "1px solid hsl(var(--border))", flexShrink: 0,
+          }}>
+            {isEdit && onSendMessage && (
+              <button
+                type="button"
+                onClick={onSendMessage}
+                className="btn btn-ghost"
+                style={{ padding: "0.85rem 1rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}
+                title="Enviar Mensagem"
+              >
+                <MessageSquare size={16} />
+              </button>
+            )}
+            <button
+              type="submit"
+              form="guest-drawer-form"
+              disabled={saving || activeTab === "history"}
+              className="btn btn-primary"
+              style={{ color: "white", flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}
+            >
+              {saving ? <Loader2 size={16} className="spin" /> : isEdit ? <Check size={16} /> : <UserPlus size={16} />}
+              <span>{isEdit ? "Salvar Alterações" : "Adicionar Convidado"}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </Portal>
+  );
+}

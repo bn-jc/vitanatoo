@@ -8,12 +8,12 @@ vi.mock("next/navigation", () => ({ useParams: () => ({ id: "inv1" }) }));
 vi.mock("@/components/ui/Toast", () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), toast: vi.fn() }) }));
 vi.mock("@/lib/invitations", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/invitations")>();
-  return { ...actual, saveTable: vi.fn(), deleteTable: vi.fn() };
+  return { ...actual, saveTable: vi.fn(), deleteTable: vi.fn(), saveGuest: vi.fn() };
 });
 
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/layout";
 import { saveTable, deleteTable } from "@/lib/invitations";
-import TablesSection from "./TablesSection";
+import TablesSection, { resolveTableIdFromDropId, seatedCount } from "./TablesSection";
 
 const useGuestContextMock = vi.mocked(useGuestContext);
 const saveTableMock = vi.mocked(saveTable);
@@ -46,6 +46,22 @@ beforeEach(() => {
   deleteTableMock.mockReset();
 });
 
+describe("resolveTableIdFromDropId", () => {
+  it("returns null for the unassigned pool drop id", () => {
+    expect(resolveTableIdFromDropId("unassigned")).toBeNull();
+  });
+  it("extracts the table id for a table drop id", () => {
+    expect(resolveTableIdFromDropId("t:abc123")).toBe("abc123");
+  });
+});
+
+describe("seatedCount", () => {
+  it("sums party sizes of guests assigned to the given table", () => {
+    const guests = [makeGuest({ tableId: "t1", count: 2 }), makeGuest({ id: "g2", tableId: "t1", count: 3 }), makeGuest({ id: "g3", tableId: "t2", count: 5 })];
+    expect(seatedCount("t1", guests)).toBe(5);
+  });
+});
+
 describe("<TablesSection />", () => {
   it("renders nothing without an invitation", () => {
     mockContext({ inv: null });
@@ -70,41 +86,52 @@ describe("<TablesSection />", () => {
       guests: [makeGuest({ tableId: "t1", count: 3 })],
     });
     render(<TablesSection />);
-    expect(screen.getByText(/Capacidade excedida em 1 lugar/)).toBeInTheDocument();
+    expect(screen.getByText(/Excedida em 1 lugar/)).toBeInTheDocument();
   });
 
-  it("expands to show seated guests when the card is clicked", async () => {
+  it("lists guests without a table in the unassigned pool, filtered by search", async () => {
     mockContext({
-      tables: [makeTable()],
-      guests: [makeGuest({ name: "Bruno", tableId: "t1", count: 1 })],
+      guests: [makeGuest({ name: "Ana Silva" }), makeGuest({ id: "g2", name: "Bruno Costa" })],
     });
     const user = userEvent.setup();
     render(<TablesSection />);
-    expect(screen.queryByText("Bruno")).not.toBeInTheDocument();
-    await user.click(screen.getByText("Mesa 1"));
-    expect(screen.getByText("Bruno")).toBeInTheDocument();
+    expect(screen.getByText("Ana Silva")).toBeInTheDocument();
+    expect(screen.getByText("Bruno Costa")).toBeInTheDocument();
+
+    await user.type(screen.getByPlaceholderText("Procurar..."), "ana");
+    expect(screen.getByText("Ana Silva")).toBeInTheDocument();
+    expect(screen.queryByText("Bruno Costa")).not.toBeInTheDocument();
   });
 
-  it("shows an empty message for an expanded table with no guests", async () => {
-    mockContext({ tables: [makeTable()], guests: [] });
-    const user = userEvent.setup();
-    render(<TablesSection />);
-    await user.click(screen.getByText("Mesa 1"));
-    expect(screen.getByText("Nenhum convidado nesta mesa.")).toBeInTheDocument();
-  });
-
-  it("opens the create-table modal and creates a table on submit", async () => {
+  it("opens the inline create-table form and creates a table on submit", async () => {
     const setTables = vi.fn();
     mockContext({ setTables });
     saveTableMock.mockResolvedValue(makeTable({ id: "new1", name: "Mesa Nova" }));
     const user = userEvent.setup();
     render(<TablesSection />);
 
-    await user.click(screen.getByText("Criar Nova Mesa"));
+    await user.click(screen.getByText("Nova Mesa"));
     await user.type(screen.getByPlaceholderText(/Mesa dos Noivos/), "Mesa Nova");
-    await user.click(screen.getByRole("button", { name: /Criar Mesa/ }));
+    await user.click(screen.getByRole("button", { name: "Criar" }));
 
     expect(saveTableMock).toHaveBeenCalledWith(expect.objectContaining({ name: "Mesa Nova", invitationId: "inv1" }));
+    expect(setTables).toHaveBeenCalledWith(expect.any(Function));
+  });
+
+  it("edits a table's name and capacity inline", async () => {
+    const setTables = vi.fn();
+    mockContext({ tables: [makeTable()], setTables });
+    saveTableMock.mockResolvedValue(makeTable({ name: "Mesa VIP", capacity: 6 }));
+    const user = userEvent.setup();
+    render(<TablesSection />);
+
+    await user.click(screen.getByTitle("Editar mesa"));
+    const nameInput = screen.getByDisplayValue("Mesa 1");
+    await user.clear(nameInput);
+    await user.type(nameInput, "Mesa VIP");
+    await user.click(screen.getByTitle("Guardar"));
+
+    expect(saveTableMock).toHaveBeenCalledWith(expect.objectContaining({ name: "Mesa VIP" }));
     expect(setTables).toHaveBeenCalledWith(expect.any(Function));
   });
 
@@ -117,8 +144,7 @@ describe("<TablesSection />", () => {
     const user = userEvent.setup();
     render(<TablesSection />);
 
-    // Delete button is the only icon-only (unnamed) button in this render.
-    await user.click(screen.getByRole("button", { name: "" }));
+    await user.click(screen.getByTitle("Remover mesa"));
 
     const modalArg = setConfirmModal.mock.calls[0][0];
     await modalArg.onConfirm();

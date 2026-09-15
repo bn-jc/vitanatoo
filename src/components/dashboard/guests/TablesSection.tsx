@@ -1,222 +1,407 @@
 "use client";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { Plus, Trash2, ChevronRight, X } from "lucide-react";
+import {
+  DndContext, DragOverlay, useDraggable, useDroppable,
+  PointerSensor, useSensor, useSensors,
+  type DragEndEvent, type DragStartEvent,
+} from "@dnd-kit/core";
+import { Plus, Trash2, X, Check, Pencil, Search, GripVertical, Users as UsersIcon } from "lucide-react";
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/layout";
-import { saveTable, deleteTable, type Table } from "@/lib/invitations";
+import { saveTable, deleteTable, saveGuest, type Table, type Guest } from "@/lib/invitations";
 import { useToast } from "@/components/ui/Toast";
-import Portal from "@/components/ui/Portal";
+import { getInitials, getNameHue } from "@/lib/guestAvatar";
+
+/** dropId -> tableId (null = the unassigned pool). Exported for testing. */
+export function resolveTableIdFromDropId(dropId: string): string | null {
+  return dropId.startsWith("t:") ? dropId.slice(2) : null;
+}
+
+export function seatedCount(tableId: string, guests: Guest[]): number {
+  return guests.filter((g) => g.tableId === tableId).reduce((a, g) => a + g.count, 0);
+}
+
+function GuestChip({ guest, dragging }: { guest: Guest; dragging?: boolean }) {
+  const hue = getNameHue(guest.name);
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "0.6rem",
+        padding: "0.5rem 0.65rem",
+        borderRadius: "0.85rem",
+        background: dragging ? "hsl(var(--card))" : "hsl(var(--card2)/0.6)",
+        border: "1px solid hsl(var(--border))",
+        boxShadow: dragging ? "0 12px 30px rgba(0,0,0,0.18)" : "none",
+        cursor: "grab",
+        touchAction: "none",
+        userSelect: "none",
+      }}
+    >
+      <GripVertical size={13} style={{ color: "hsl(var(--fg2)/0.4)", flexShrink: 0 }} />
+      <div
+        style={{
+          width: 26, height: 26, borderRadius: "50%", flexShrink: 0,
+          display: "flex", alignItems: "center", justifyContent: "center",
+          fontSize: "0.62rem", fontWeight: 700, color: "white",
+          background: `linear-gradient(135deg, hsl(${hue} 65% 55%), hsl(${(hue + 40) % 360} 70% 60%))`,
+        }}
+      >
+        {getInitials(guest.name)}
+      </div>
+      <span style={{ fontSize: "0.85rem", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
+        {guest.name}
+      </span>
+      {guest.count > 1 && (
+        <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "hsl(var(--p))", background: "hsl(var(--p)/0.1)", padding: "0.1rem 0.4rem", borderRadius: "999px", flexShrink: 0 }}>
+          ×{guest.count}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function DraggableGuestChip({ guest }: { guest: Guest }) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: guest.id });
+  return (
+    <div
+      ref={setNodeRef}
+      {...listeners}
+      {...attributes}
+      style={{
+        transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
+        opacity: isDragging ? 0.35 : 1,
+      }}
+    >
+      <GuestChip guest={guest} />
+    </div>
+  );
+}
+
+function DropZone({ id, children, isEmpty, emptyLabel }: { id: string; children: React.ReactNode; isEmpty: boolean; emptyLabel: string }) {
+  const { setNodeRef, isOver } = useDroppable({ id });
+  return (
+    <div
+      ref={setNodeRef}
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: "0.5rem",
+        minHeight: "4rem",
+        borderRadius: "0.85rem",
+        padding: isOver ? "0.4rem" : "0",
+        background: isOver ? "hsl(var(--p)/0.06)" : "transparent",
+        outline: isOver ? "2px dashed hsl(var(--p)/0.4)" : "none",
+        outlineOffset: 2,
+        transition: "background 0.15s ease",
+      }}
+    >
+      {isEmpty ? (
+        <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2)/0.55)", textAlign: "center", padding: "0.75rem", margin: 0 }}>
+          {emptyLabel}
+        </p>
+      ) : children}
+    </div>
+  );
+}
+
+interface TableCardProps {
+  table: Table;
+  guestsAtTable: Guest[];
+  onDelete: () => void;
+  onSave: (patch: { name: string; capacity: number }) => void;
+}
+
+function TableCard({ table, guestsAtTable, onDelete, onSave }: TableCardProps) {
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState({ name: table.name, capacity: table.capacity });
+  const seated = guestsAtTable.reduce((a, g) => a + g.count, 0);
+  const overCapacity = seated > table.capacity;
+
+  const startEdit = () => {
+    setForm({ name: table.name, capacity: table.capacity });
+    setEditing(true);
+  };
+
+  const submitEdit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.name.trim()) return;
+    onSave(form);
+    setEditing(false);
+  };
+
+  return (
+    <div className="glass" style={{ padding: "1.25rem", display: "flex", flexDirection: "column", gap: "1rem" }}>
+      {editing ? (
+        <form onSubmit={submitEdit} style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
+          <input
+            className="input" autoFocus value={form.name}
+            onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+            style={{ fontWeight: 700 }}
+          />
+          <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+            <input
+              className="input" type="number" min={1} value={form.capacity}
+              onChange={(e) => setForm((p) => ({ ...p, capacity: parseInt(e.target.value) || 1 }))}
+              style={{ width: "5rem" }}
+            />
+            <span style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>lugares</span>
+            <div style={{ flex: 1 }} />
+            <button type="button" className="btn btn-ghost" style={{ padding: "0.5rem" }} onClick={() => setEditing(false)} title="Cancelar">
+              <X size={14} />
+            </button>
+            <button type="submit" className="btn btn-primary" style={{ padding: "0.5rem", color: "white" }} title="Guardar">
+              <Check size={14} />
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+          <div>
+            <h3 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "0.2rem" }}>{table.name}</h3>
+            <p style={{ color: "hsl(var(--fg2))", fontSize: "0.8rem", margin: 0 }}>Capacidade: {table.capacity} lugares</p>
+          </div>
+          <div style={{ display: "flex", gap: "0.25rem" }}>
+            <button type="button" className="btn btn-ghost" style={{ padding: "0.45rem" }} onClick={startEdit} title="Editar mesa">
+              <Pencil size={14} />
+            </button>
+            <button type="button" className="btn btn-ghost" style={{ color: "hsl(var(--error))", padding: "0.45rem" }} onClick={onDelete} title="Remover mesa">
+              <Trash2 size={14} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.78rem", marginBottom: "0.4rem" }}>
+          <span style={{ fontWeight: 600, color: overCapacity ? "hsl(var(--error))" : "hsl(var(--fg2))" }}>Ocupação</span>
+          <span style={{ color: overCapacity ? "hsl(var(--error))" : "hsl(var(--fg2))", fontWeight: overCapacity ? 700 : 500 }}>
+            {seated} / {table.capacity}
+          </span>
+        </div>
+        <div style={{ height: 6, borderRadius: 3, background: "hsl(var(--card2))", overflow: "hidden" }}>
+          <div style={{ height: "100%", width: `${Math.min(100, (seated / table.capacity) * 100)}%`, background: overCapacity ? "hsl(var(--error))" : "hsl(var(--p))", transition: "width 0.2s ease" }} />
+        </div>
+        {overCapacity && (
+          <div style={{ color: "hsl(var(--error))", fontSize: "0.72rem", marginTop: "0.4rem", fontWeight: 700 }}>
+            ⚠️ Excedida em {seated - table.capacity} lugar(es)
+          </div>
+        )}
+      </div>
+
+      <DropZone id={`t:${table.id}`} isEmpty={guestsAtTable.length === 0} emptyLabel="Arraste convidados para aqui">
+        {guestsAtTable.map((g) => <DraggableGuestChip key={g.id} guest={g} />)}
+      </DropZone>
+    </div>
+  );
+}
 
 export default function TablesSection() {
   const { id } = useParams<{ id: string }>();
-  const { success } = useToast();
-  const {
-    inv,
-    guests,
-    setGuests,
-    tables,
-    setTables,
-    setConfirmModal,
-  } = useGuestContext();
+  const { success, error, info } = useToast();
+  const { inv, guests, setGuests, tables, setTables, setConfirmModal } = useGuestContext();
 
-  const [expandedTables, setExpandedTables] = useState<string[]>([]);
-  const [showTableForm, setShowTableForm] = useState(false);
-  const [tableForm, setTableForm] = useState({ name: "", capacity: 10 });
+  const [search, setSearch] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [createForm, setCreateForm] = useState({ name: "", capacity: 10 });
+  const [activeGuestId, setActiveGuestId] = useState<string | null>(null);
+
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
+
+  const unassigned = useMemo(
+    () => guests
+      .filter((g) => !g.tableId)
+      .filter((g) => g.name.toLowerCase().includes(search.toLowerCase())),
+    [guests, search]
+  );
+  const activeGuest = useMemo(() => guests.find((g) => g.id === activeGuestId) ?? null, [guests, activeGuestId]);
 
   if (!inv) return null;
 
-  const toggleTableExpand = (tId: string) => {
-    setExpandedTables(prev =>
-      prev.includes(tId) ? prev.filter(x => x !== tId) : [...prev, tId]
-    );
-  };
+  const handleDragStart = (event: DragStartEvent) => setActiveGuestId(String(event.active.id));
 
-  const handleAddTable = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!tableForm.name.trim()) return;
+  const handleDragEnd = async (event: DragEndEvent) => {
+    setActiveGuestId(null);
+    const { active, over } = event;
+    if (!over) return;
 
-    const newTable: Omit<Table, "id"> & { id?: string } = {
-      invitationId: id as string,
-      name: tableForm.name,
-      capacity: tableForm.capacity
-    };
+    const guest = guests.find((g) => g.id === String(active.id));
+    if (!guest) return;
 
-    const saved = await saveTable(newTable as Table);
-    if (saved) {
-      setTables(prev => [...prev, saved]);
-      setTableForm({ name: "", capacity: 10 });
-      setShowTableForm(false);
-      success("Mesa criada!");
+    const newTableId = resolveTableIdFromDropId(String(over.id));
+    const currentTableId = guest.tableId ?? null;
+    if (currentTableId === newTableId) return;
+
+    if (newTableId) {
+      const table = tables.find((t) => t.id === newTableId);
+      if (table) {
+        const projected = seatedCount(newTableId, guests) + guest.count;
+        if (projected > table.capacity) {
+          info(`${table.name} vai ficar com ${projected - table.capacity} lugar(es) a mais que a capacidade.`);
+        }
+      }
+    }
+
+    const previous = guest;
+    setGuests((prev) => prev.map((g) => (g.id === guest.id ? { ...g, tableId: newTableId ?? undefined } : g)));
+
+    const saved = await saveGuest({ ...guest, tableId: newTableId ?? undefined });
+    if (!saved) {
+      setGuests((prev) => prev.map((g) => (g.id === guest.id ? previous : g)));
+      error("Erro ao mover convidado.");
     }
   };
 
-  const handleDeleteTable = (tId: string) => {
+  const handleCreateTable = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!createForm.name.trim()) return;
+    const saved = await saveTable({ invitationId: id as string, name: createForm.name, capacity: createForm.capacity } as Table);
+    if (saved) {
+      setTables((prev) => [...prev, saved]);
+      setCreateForm({ name: "", capacity: 10 });
+      setCreating(false);
+      success("Mesa criada!");
+    } else {
+      error("Erro ao criar mesa.");
+    }
+  };
+
+  const handleSaveTable = async (table: Table, patch: { name: string; capacity: number }) => {
+    const saved = await saveTable({ ...table, ...patch });
+    if (saved) {
+      setTables((prev) => prev.map((t) => (t.id === table.id ? saved : t)));
+      success("Mesa atualizada!");
+    } else {
+      error("Erro ao atualizar mesa.");
+    }
+  };
+
+  const handleDeleteTable = (table: Table) => {
     setConfirmModal({
       show: true,
       title: "Remover Mesa",
-      description: "Tem a certeza que deseja remover esta mesa? Os convidados associados ficarão sem mesa.",
+      description: `Tem a certeza que deseja remover "${table.name}"? Os convidados associados ficarão sem mesa.`,
       onConfirm: async () => {
-        const ok = await deleteTable(tId);
+        const ok = await deleteTable(table.id);
         if (ok) {
-          setTables(prev => prev.filter(t => t.id !== tId));
-          setGuests(prev => prev.map(g => g.tableId === tId ? { ...g, tableId: undefined } : g));
+          setTables((prev) => prev.filter((t) => t.id !== table.id));
+          setGuests((prev) => prev.map((g) => (g.tableId === table.id ? { ...g, tableId: undefined } : g)));
           success("Mesa removida.");
         }
-      }
+      },
     });
   };
 
   return (
-    <>
-      <div className="hide-mobile" style={{ display: "flex", justifyContent: "flex-end", marginBottom: "2rem" }}>
-        <button className="btn btn-primary" style={{ color: "white" }} onClick={() => setShowTableForm(true)}>
-          <Plus size={18} /> Criar Nova Mesa
-        </button>
-      </div>
+    <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "minmax(0, 300px) 1fr",
+          gap: "1.5rem",
+          alignItems: "start",
+        }}
+        className="seating-board-grid"
+      >
+        <style dangerouslySetInnerHTML={{
+          __html: `
+          @media (max-width: 860px) {
+            .seating-board-grid { grid-template-columns: 1fr !important; }
+          }
+        `}} />
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "1.5rem" }}>
-        {tables.map(t => {
-          const seated = guests.filter(g => g.tableId === t.id).reduce((a, g) => a + g.count, 0);
-          const tableGuests = guests.filter(g => g.tableId === t.id);
-          const isExpanded = expandedTables.includes(t.id);
-          return (
-            <div key={t.id} className="glass hover-scale" style={{ padding: "1.5rem", cursor: "pointer" }} onClick={() => toggleTableExpand(t.id)}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "1.5rem" }}>
-                <div>
-                  <h3 style={{ fontSize: "1.25rem", fontWeight: 700, marginBottom: "0.25rem" }}>{t.name}</h3>
-                  <p style={{ color: "hsl(var(--fg2))", fontSize: "0.85rem" }}>Capacidade: {t.capacity} lugares</p>
-                </div>
-                <button className="btn btn-ghost" style={{ color: "hsl(var(--error))", padding: "0.5rem" }} onClick={(e) => { e.stopPropagation(); handleDeleteTable(t.id); }}>
-                  <Trash2 size={16} />
-                </button>
-              </div>
+        {/* Unassigned pool */}
+        <div className="glass" style={{ padding: "1.25rem", position: "sticky", top: "1rem", display: "flex", flexDirection: "column", gap: "1rem" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <h3 style={{ fontSize: "1rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.4rem", margin: 0 }}>
+              <UsersIcon size={16} style={{ color: "hsl(var(--p))" }} /> Sem Mesa
+            </h3>
+            <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "hsl(var(--p))", background: "hsl(var(--p)/0.1)", padding: "0.15rem 0.55rem", borderRadius: "999px" }}>
+              {unassigned.length}
+            </span>
+          </div>
+          <div className="input-wrap">
+            <Search className="input-icon" size={15} />
+            <input
+              className="input" placeholder="Procurar..." value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              style={{ padding: "0.6rem 0.9rem 0.6rem 2.5rem", fontSize: "0.85rem" }}
+            />
+          </div>
+          <DropZone id="unassigned" isEmpty={unassigned.length === 0} emptyLabel={guests.length === 0 ? "Ainda não há convidados." : "🎉 Todos os convidados têm mesa!"}>
+            {unassigned.map((g) => <DraggableGuestChip key={g.id} guest={g} />)}
+          </DropZone>
+        </div>
 
-              <div style={{ marginBottom: "1.5rem" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", marginBottom: "0.5rem" }}>
-                  <span style={{ fontWeight: 600, color: seated > t.capacity ? "hsl(var(--error))" : undefined }}>Ocupação</span>
-                  <span style={{ color: seated > t.capacity ? "hsl(var(--error))" : undefined, fontWeight: seated > t.capacity ? 700 : undefined }}>{seated} / {t.capacity}</span>
-                </div>
-                <div style={{ height: 6, borderRadius: 3, background: "hsl(var(--card2))", overflow: "hidden" }}>
-                  <div style={{ height: "100%", width: `${Math.min(100, (seated / t.capacity) * 100)}%`, background: seated > t.capacity ? "hsl(var(--error))" : "hsl(var(--p))" }} />
-                </div>
-                {seated > t.capacity && (
-                  <div style={{ color: "hsl(var(--error))", fontSize: "0.75rem", marginTop: "0.5rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.25rem" }}>
-                    ⚠️ Capacidade excedida em {seated - t.capacity} lugar(es)!
-                  </div>
-                )}
-              </div>
+        {/* Tables grid */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "1.25rem" }}>
+          {tables.map((t) => (
+            <TableCard
+              key={t.id}
+              table={t}
+              guestsAtTable={guests.filter((g) => g.tableId === t.id)}
+              onDelete={() => handleDeleteTable(t)}
+              onSave={(patch) => handleSaveTable(t, patch)}
+            />
+          ))}
 
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.85rem", color: "hsl(var(--p))", fontWeight: 600, borderTop: "1px dashed hsl(var(--border))", paddingTop: "0.75rem", marginBottom: isExpanded ? "1rem" : 0 }}>
-                <span>Convidados ocupando ({tableGuests.length})</span>
-                <ChevronRight size={16} style={{ transform: isExpanded ? "rotate(90deg)" : "rotate(0deg)", transition: "transform 0.2s ease" }} />
-              </div>
-
-              {isExpanded && (
-                <div className="anim-up" style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                  {tableGuests.map(g => (
-                    <div key={g.id} style={{ display: "flex", justifyContent: "space-between", fontSize: "0.85rem", padding: "0.4rem 0.75rem", background: "hsl(var(--card2)/0.5)", borderRadius: "0.5rem" }}>
-                      <span>{g.name}</span>
-                      <span style={{ fontWeight: 700 }}>{g.count}</span>
-                    </div>
-                  ))}
-                  {tableGuests.length === 0 && <p style={{ fontSize: "0.85rem", color: "hsl(var(--fg2))", textAlign: "center", padding: "1rem" }}>Nenhum convidado nesta mesa.</p>}
+          {/* Create table card */}
+          {creating ? (
+            <div className="glass anim-up" style={{ padding: "1.25rem" }}>
+              <form onSubmit={handleCreateTable} style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+                <input
+                  className="input" autoFocus placeholder="Ex: Mesa dos Noivos"
+                  value={createForm.name}
+                  onChange={(e) => setCreateForm((p) => ({ ...p, name: e.target.value }))}
+                />
+                <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                  <input
+                    className="input" type="number" min={1} value={createForm.capacity}
+                    onChange={(e) => setCreateForm((p) => ({ ...p, capacity: parseInt(e.target.value) || 10 }))}
+                    style={{ width: "5rem" }}
+                  />
+                  <span style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>lugares</span>
                 </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* CREATE TABLE MODAL */}
-      {showTableForm && (
-        <Portal>
-          <div
-            onClick={(e) => {
-              if (e.target === e.currentTarget) {
-                setShowTableForm(false);
-              }
-            }}
-            style={{
-              position: "fixed",
-              inset: 0,
-              background: "rgba(0,0,0,0.75)",
-              backdropFilter: "blur(12px)",
-              zIndex: 300,
-              padding: "2rem 1rem",
-              overflowY: "auto"
-            }}
-          >
-            <div className="auth-card modal-container anim-up" style={{
-              width: "100%",
-              maxWidth: 460,
-              boxSizing: "border-box",
-              background: "linear-gradient(135deg, hsl(var(--card)/0.9), hsl(var(--bg2)/0.9))",
-              border: "1px solid hsl(var(--border))",
-              boxShadow: "0 25px 60px -15px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05)",
-              padding: "2rem",
-              borderRadius: "1.5rem",
-              margin: "2rem auto"
-            }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
-                <h2 style={{ fontSize: "1.4rem", fontWeight: 700, fontFamily: "var(--serif)" }}>Nova Mesa</h2>
-                <button
-                  type="button"
-                  onClick={() => setShowTableForm(false)}
-                  className="btn btn-ghost"
-                  style={{
-                    padding: "0.4rem",
-                    borderRadius: "50%",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    width: "2.25rem",
-                    height: "2.25rem",
-                    transition: "all 0.2s"
-                  }}
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              <form onSubmit={handleAddTable} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-                <div className="field">
-                  <label className="label">Nome da Mesa</label>
-                  <div className="input-wrap">
-                    <svg className="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: "hsl(var(--fg2)/0.7)" }}><path d="M4 12h16"/><path d="M4 18h16"/><path d="M4 6h16"/><path d="M12 6v12"/></svg>
-                    <input type="text" required className="input" placeholder="Ex: Mesa dos Noivos, Mesa 1..." value={tableForm.name} onChange={e => setTableForm(p => ({ ...p, name: e.target.value }))} />
-                  </div>
+                <div style={{ display: "flex", gap: "0.5rem" }}>
+                  <button type="button" className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setCreating(false)}>
+                    Cancelar
+                  </button>
+                  <button type="submit" className="btn btn-primary" style={{ flex: 1, color: "white" }}>
+                    Criar
+                  </button>
                 </div>
-                <div className="field">
-                  <label className="label">Capacidade (Lugares)</label>
-                  <div className="input-wrap">
-                    <svg className="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: "hsl(var(--fg2)/0.7)" }}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                    <input type="number" min="1" className="input" value={tableForm.capacity} onChange={e => setTableForm(p => ({ ...p, capacity: parseInt(e.target.value) || 10 }))} />
-                  </div>
-                </div>
-                <button type="submit" className="btn btn-primary" style={{ color: "white", marginTop: "1.5rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", width: "100%" }}>
-                  <Plus size={16} />
-                  <span>Criar Mesa</span>
-                </button>
               </form>
             </div>
-          </div>
-        </Portal>
-      )}
+          ) : (
+            <button
+              type="button"
+              onClick={() => setCreating(true)}
+              className="glass hover-scale"
+              style={{
+                padding: "1.25rem",
+                minHeight: "10rem",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "0.5rem",
+                border: "1px dashed hsl(var(--border))",
+                color: "hsl(var(--fg2))",
+                cursor: "pointer",
+                background: "transparent",
+              }}
+            >
+              <Plus size={22} />
+              <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>Nova Mesa</span>
+            </button>
+          )}
+        </div>
+      </div>
 
-      {/* Mobile FAB — Create Table */}
-      <Portal>
-        <button
-          onClick={() => {
-            setTableForm({ name: "", capacity: 10 });
-            setShowTableForm(true);
-          }}
-          className="fab"
-          aria-label="Criar Nova Mesa"
-          style={{ color: "white", bottom: "6rem" }}
-        >
-          <Plus size={24} />
-        </button>
-      </Portal>
-    </>
+      <DragOverlay dropAnimation={null}>
+        {activeGuest ? <GuestChip guest={activeGuest} dragging /> : null}
+      </DragOverlay>
+    </DndContext>
   );
 }
