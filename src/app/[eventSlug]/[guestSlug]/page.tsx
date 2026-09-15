@@ -85,7 +85,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const coupleNames = `${getFirstName(clientInv.groomName)} & ${getFirstName(clientInv.brideName)}`;
   const title = `Casamento de ${coupleNames} | Vitana.rsvp`;
   const description = clientInv.message || `Convidamo-lo a celebrar connosco este dia tão especial. Veja a data, local, mapa de mesas e confirme a sua presença.`;
-  const shareImage = clientInv.splashImage || clientInv.brideImage || clientInv.groomImage || "https://vitanatoo.rsvp/images/default-share.jpg";
+  const shareImage = clientInv.splashImage || clientInv.brideImage || clientInv.groomImage || "https://vitana.rsvp/opengraph-image";
 
   return {
     title,

@@ -143,9 +143,9 @@ export default function TemplateEditorDrawer({
           const previewGuestPath = currentGuest?.slug ? `/${eventSlug}/${currentGuest.slug}` : null;
           const previewGuestLink = previewGuestPath
             ? `${
-                typeof window !== "undefined" ? window.location.origin : "vitanatoo.rsvp"
+                typeof window !== "undefined" ? window.location.origin : "vitana.rsvp"
               }${previewGuestPath}`
-            : "vitanatoo.rsvp/convite/exemplo";
+            : "vitana.rsvp/convite/exemplo";
           const previewText = currentTemplate
             .replace(/\{\{nome\}\}/g, previewGuestName)
             .replace(/\{\{link\}\}/g, previewGuestLink);
