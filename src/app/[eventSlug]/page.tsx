@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import InviteClient from "./InviteClient";
-import { DEMO_INVITATIONS } from "@/lib/invitations";
+import { DEMO_INVITATIONS, getFirstName } from "@/lib/invitations";
 import { Suspense } from "react";
 import { Loader2 } from "lucide-react";
 import { notFound } from "next/navigation";
@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const { invitation: clientInv, indexable } = resolved;
-  const coupleNames = `${clientInv.brideName} & ${clientInv.groomName}`;
+  const coupleNames = `${getFirstName(clientInv.groomName)} & ${getFirstName(clientInv.brideName)}`;
   const title = `Casamento de ${coupleNames} | Vitana.rsvp`;
   const description = clientInv.message || `Convidamo-lo a celebrar connosco este dia tão especial. Veja a data, local, mapa de mesas e confirme a sua presença.`;
   const shareImage = clientInv.splashImage || clientInv.brideImage || clientInv.groomImage || "https://vitanatoo.rsvp/images/default-share.jpg";
