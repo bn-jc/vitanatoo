@@ -63,17 +63,13 @@ function GuestChip({ guest, dragging }: { guest: Guest; dragging?: boolean }) {
 }
 
 function DraggableGuestChip({ guest }: { guest: Guest }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: guest.id });
+  // Only fade the source chip while dragging — the DragOverlay below is the
+  // thing that follows the cursor. Also translating this node by `transform`
+  // would move it in parallel with the overlay, producing a duplicate
+  // "ghost" chip trailing the drag.
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: guest.id });
   return (
-    <div
-      ref={setNodeRef}
-      {...listeners}
-      {...attributes}
-      style={{
-        transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
-        opacity: isDragging ? 0.35 : 1,
-      }}
-    >
+    <div ref={setNodeRef} {...listeners} {...attributes} style={{ opacity: isDragging ? 0.35 : 1 }}>
       <GuestChip guest={guest} />
     </div>
   );
