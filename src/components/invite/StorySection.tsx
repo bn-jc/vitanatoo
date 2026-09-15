@@ -2,6 +2,7 @@
 import React from "react";
 import SectionTitle from "./SectionTitle";
 import { type Invitation } from "@/lib/invitations";
+import { renderFormattedText, parseParagraphAlign } from "@/lib/richText";
 
 interface StorySectionProps {
   inv: Invitation;
@@ -44,9 +45,10 @@ export default function StorySection({ inv, c, f, renderScrollButton }: StorySec
           {inv.storyContent
             ?.split("\n")
             .filter(Boolean)
-            .map((para, i, arr) => {
+            .map((line, i, arr) => {
               const isFirst = i === 0;
               const isLast = i === arr.length - 1;
+              const { align, text: para } = parseParagraphAlign(line);
               return (
                 <p
                   key={i}
@@ -59,9 +61,10 @@ export default function StorySection({ inv, c, f, renderScrollButton }: StorySec
                     margin: 0,
                     fontStyle: "italic",
                     letterSpacing: "0.02em",
+                    textAlign: align,
                   }}
                 >
-                  {isFirst && `"`}{para}{isLast && `"`}
+                  {isFirst && `"`}{renderFormattedText(para)}{isLast && `"`}
                 </p>
               );
             })}

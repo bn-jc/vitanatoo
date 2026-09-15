@@ -1,7 +1,8 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
-  Clock, Image as ImgIcon, Layout, History, BookOpen, Plus, Loader2, Camera, Video,
+  Clock, Image as ImgIcon, Layout, History, BookOpen, Plus, Loader2, Camera, Video, Bold, Italic,
+  AlignLeft, AlignCenter, AlignRight,
 } from "lucide-react";
 import { useSettingsContext } from "../layout";
 import Toggle from "@/components/ui/Toggle";
@@ -21,8 +22,43 @@ export default function SettingsSectionsPage() {
   } = useSettingsContext();
 
   const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({});
+  const storyContentRef = useRef<HTMLTextAreaElement>(null);
 
   if (!inv) return null;
+
+  const wrapStoryContentSelection = (marker: string) => {
+    const el = storyContentRef.current;
+    if (!el) return;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const value = inv.storyContent || "";
+    const newValue = value.slice(0, start) + marker + value.slice(start, end) + marker + value.slice(end);
+    updateInv({ storyContent: newValue });
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(start + marker.length, end + marker.length);
+    });
+  };
+
+  const setStoryContentLineAlign = (align: "left" | "center" | "right") => {
+    const el = storyContentRef.current;
+    if (!el) return;
+    const value = inv.storyContent || "";
+    const cursor = el.selectionStart;
+    const lineStart = value.lastIndexOf("\n", cursor - 1) + 1;
+    const lineEndIdx = value.indexOf("\n", cursor);
+    const lineEnd = lineEndIdx === -1 ? value.length : lineEndIdx;
+    const line = value.slice(lineStart, lineEnd);
+    const stripped = line.replace(/^\[(left|center|right)\]\s*/, "");
+    const newLine = align === "left" ? stripped : `[${align}] ${stripped}`;
+    const newValue = value.slice(0, lineStart) + newLine + value.slice(lineEnd);
+    updateInv({ storyContent: newValue });
+    requestAnimationFrame(() => {
+      el.focus();
+      const delta = newLine.length - line.length;
+      el.setSelectionRange(cursor + delta, cursor + delta);
+    });
+  };
 
   const toggleItemExpand = (id: string) => {
     setExpandedItems(prev => ({ ...prev, [id]: !prev[id] }));
@@ -184,7 +220,26 @@ export default function SettingsSectionsPage() {
             </div>
             <div className="field">
               <label className="label">Conteúdo</label>
-              <textarea className="input" rows={6} style={{ borderRadius: "1rem" }} value={inv.storyContent || ""} onChange={e => updateInv({ storyContent: e.target.value })} />
+              <div style={{ display: "flex", gap: "0.4rem", marginBottom: "0.5rem" }}>
+                <button type="button" className="btn btn-ghost" style={{ padding: "0.4rem 0.6rem" }} title="Negrito" onClick={() => wrapStoryContentSelection("**")}>
+                  <Bold size={14} />
+                </button>
+                <button type="button" className="btn btn-ghost" style={{ padding: "0.4rem 0.6rem" }} title="Itálico" onClick={() => wrapStoryContentSelection("*")}>
+                  <Italic size={14} />
+                </button>
+                <span style={{ width: 1, background: "hsl(var(--border))", margin: "0 0.15rem" }} />
+                <button type="button" className="btn btn-ghost" style={{ padding: "0.4rem 0.6rem" }} title="Alinhar à esquerda" onClick={() => setStoryContentLineAlign("left")}>
+                  <AlignLeft size={14} />
+                </button>
+                <button type="button" className="btn btn-ghost" style={{ padding: "0.4rem 0.6rem" }} title="Centralizar" onClick={() => setStoryContentLineAlign("center")}>
+                  <AlignCenter size={14} />
+                </button>
+                <button type="button" className="btn btn-ghost" style={{ padding: "0.4rem 0.6rem" }} title="Alinhar à direita" onClick={() => setStoryContentLineAlign("right")}>
+                  <AlignRight size={14} />
+                </button>
+              </div>
+              <textarea ref={storyContentRef} className="input" rows={6} style={{ borderRadius: "1rem" }} value={inv.storyContent || ""} onChange={e => updateInv({ storyContent: e.target.value })} />
+              <span style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.25rem", display: "block" }}>Selecione um trecho e use Negrito/Itálico. Cada linha (parágrafo) pode ser alinhada individualmente com o cursor nela.</span>
             </div>
             <div className="field">
               <label className="label">Imagem da História</label>
