@@ -14,9 +14,8 @@ import {
 } from "@/lib/invitations";
 import { parseWhatsAppFormat } from "@/lib/parseWhatsAppFormat";
 import { WhatsAppIcon } from "@/components/dashboard/guests/GuestTableRow";
-import BroadcastPhonePreview from "@/components/dashboard/guests/broadcast/BroadcastPhonePreview";
-import { useMessageTemplates } from "@/hooks/guests/useMessageTemplates";
-import { useSharedGuestIds } from "@/hooks/guests/useSharedGuestIds";
+import MessagePhonePreview from "@/components/dashboard/guests/messages/MessagePhonePreview";
+import { DEFAULT_WA_TEMPLATE, DEFAULT_NUDGE_TEMPLATE, DEFAULT_INFO_TEMPLATE } from "@/lib/guests/messageTemplates";
 
 export default function EditGuestPage() {
   const router = useRouter();
@@ -42,8 +41,9 @@ export default function EditGuestPage() {
   const [customMessage, setCustomMessage] = useState("");
   const [modalTemplateType, setModalTemplateType] = useState<'invite' | 'nudge' | 'info'>('invite');
 
-  const { waTemplate, nudgeTemplate, infoTemplate } = useMessageTemplates(id);
-  const { markAsShared } = useSharedGuestIds(id);
+  const waTemplate = inv?.waTemplate || DEFAULT_WA_TEMPLATE;
+  const nudgeTemplate = inv?.nudgeTemplate || DEFAULT_NUDGE_TEMPLATE;
+  const infoTemplate = inv?.infoTemplate || DEFAULT_INFO_TEMPLATE;
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -192,8 +192,6 @@ export default function EditGuestPage() {
       return;
     }
 
-    markAsShared(guest.id);
-
     const logs = await getSentMessages(id);
     setSentMessages(logs);
     success(`Mensagem enviada para ${guestForm.name}!`);
@@ -205,7 +203,6 @@ export default function EditGuestPage() {
 
     setSendingSMS(true);
     openSMSShare({ phone: guestForm.phone || "", message });
-    markAsShared(guest.id);
 
     const ok = await logSentMessage(guest.id, "SMS", message);
     setSendingSMS(false);
@@ -647,7 +644,7 @@ export default function EditGuestPage() {
                   </div>
 
                   <div className="desktop-preview-only">
-                    <BroadcastPhonePreview guestName={guestForm.name} message={customMessage} />
+                    <MessagePhonePreview guestName={guestForm.name} message={customMessage} />
                   </div>
                 </div>
               )}

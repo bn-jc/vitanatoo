@@ -1,25 +1,21 @@
 import type { Guest } from "@/lib/invitations";
-import { resolveTemplateForGuest, type BroadcastFilter } from "@/lib/guests/messageTemplates";
+import { resolveTemplateForGuest, type MessageTemplates } from "@/lib/guests/messageTemplates";
 
 interface ExportMassSendingCsvParams {
   eventSlug: string;
   guests: Guest[];
-  broadcastFilter: BroadcastFilter;
-  waTemplate: string;
-  nudgeTemplate: string;
-  infoTemplate: string;
-  sharedGuestIds: string[];
+  /** Short, filename-safe label describing what's being exported (e.g. the
+   * active bucket or "selecionados") — used only for the download filename. */
+  label: string;
+  templates: MessageTemplates;
 }
 
 /** Returns false (no-op) when there is nothing to export. */
 export function exportMassSendingCsv({
   eventSlug,
   guests,
-  broadcastFilter,
-  waTemplate,
-  nudgeTemplate,
-  infoTemplate,
-  sharedGuestIds,
+  label,
+  templates,
 }: ExportMassSendingCsvParams): boolean {
   if (guests.length === 0) {
     return false;
@@ -34,12 +30,7 @@ export function exportMassSendingCsv({
   guests.forEach((g) => {
     const url = `${origin}/${eventSlug}/${g.slug}`;
 
-    const template = resolveTemplateForGuest(
-      g,
-      broadcastFilter,
-      { waTemplate, nudgeTemplate, infoTemplate },
-      sharedGuestIds
-    );
+    const template = resolveTemplateForGuest(g, templates);
     const finalMsg = template.replace(/\{\{nome\}\}/g, g.name).replace(/\{\{link\}\}/g, url);
 
     const escapedName = `"${g.name.replace(/"/g, '""')}"`;
@@ -55,16 +46,8 @@ export function exportMassSendingCsv({
   const a = document.createElement("a");
   a.href = downloadUrl;
 
-  const filterLabel =
-    broadcastFilter === "NOT_SENT"
-      ? "novos_envios"
-      : broadcastFilter === "NUDGE"
-      ? "lembretes"
-      : broadcastFilter === "CONFIRMED"
-      ? "confirmados"
-      : "todos";
-
-  a.setAttribute("download", `vitana_envio_massa_${filterLabel}.csv`);
+  const safeLabel = label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "convidados";
+  a.setAttribute("download", `vitana_envio_massa_${safeLabel}.csv`);
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

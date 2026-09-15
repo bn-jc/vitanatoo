@@ -92,6 +92,12 @@ model Invitation {
   rsvpDeadlineDate  DateTime?
   notifyGuestOnRsvp Boolean   @default(true) // auto-sends a WhatsApp message to the guest when they confirm/decline via the public RSVP form
 
+  // Guest messaging templates ({{nome}}/{{link}} placeholders). Null means
+  // "use the app default" — see DEFAULT_*_TEMPLATE in src/lib/guests/messageTemplates.ts.
+  waTemplate    String?
+  nudgeTemplate String?
+  infoTemplate  String?
+
   userId        String
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   

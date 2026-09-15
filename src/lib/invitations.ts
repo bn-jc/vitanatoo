@@ -83,6 +83,14 @@ export interface Invitation {
   rsvpDeadlineDate?: string;
   /** Auto-sends a WhatsApp message to the guest when they confirm/decline via the public RSVP form. Defaults to true. */
   notifyGuestOnRsvp?: boolean;
+
+  // Guest messaging templates ({{nome}}/{{link}} placeholders), persisted
+  // server-side so they're consistent across devices/browsers. Null/undefined
+  // means "use the app default" — see DEFAULT_*_TEMPLATE in
+  // src/lib/guests/messageTemplates.ts.
+  waTemplate?: string | null;
+  nudgeTemplate?: string | null;
+  infoTemplate?: string | null;
 }
 
 export interface RegistryItem {
@@ -133,6 +141,11 @@ export interface Guest {
   createdAt?: string;
   openedCount?: number;
   message?: string;
+  /** Outcome of the most recent message attempt to this guest (server-derived
+   * from SentMessage — never client-only state). Null/undefined = never contacted. */
+  lastMessageStatus?: 'SENT' | 'FAILED' | null;
+  lastMessageChannel?: 'SMS' | 'WHATSAPP' | 'MANUAL' | null;
+  lastMessageAt?: string | null;
 }
 
 export interface SentMessage {
@@ -143,7 +156,7 @@ export interface SentMessage {
     phone: string | null;
   };
   invitationId: string;
-  channel: 'SMS' | 'WHATSAPP';
+  channel: 'SMS' | 'WHATSAPP' | 'MANUAL';
   recipient: string;
   message: string;
   status: 'SENT' | 'FAILED';
@@ -868,6 +881,13 @@ export async function logWhatsAppShare(guestId: string, message: string): Promis
   return logSentMessage(guestId, "WHATSAPP", message);
 }
 
+/** Logs a guest as manually contacted (e.g. messaged outside the app)
+ * without dispatching anything — unlike the old client-only "mark as
+ * shared" toggle, this creates a real, auditable SentMessage row. */
+export async function logManualShare(guestId: string, message: string): Promise<boolean> {
+  return logSentMessage(guestId, "MANUAL", message);
+}
+
 export function cleanAndFormatPhone(phone: string): string {
   let clean = phone.replace(/\D/g, "");
   if (clean.startsWith("258") && clean.length === 12) {
@@ -892,7 +912,7 @@ export function openSMSShare({ phone, message }: { phone: string; message: strin
   window.open(smsUrl, "_blank");
 }
 
-export async function logSentMessage(guestId: string, channel: 'SMS' | 'WHATSAPP', message: string): Promise<boolean> {
+export async function logSentMessage(guestId: string, channel: 'SMS' | 'WHATSAPP' | 'MANUAL', message: string): Promise<boolean> {
   try {
     const res = await fetch(`/api/guests/${guestId}/notify`, {
       method: "POST",

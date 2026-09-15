@@ -22,9 +22,24 @@ export async function GET(req: Request) {
 
     const guests = await prisma.guest.findMany({
       where: { invitationId },
-      orderBy: { name: 'asc' }
+      orderBy: { name: 'asc' },
+      include: { sentMessages: { orderBy: { createdAt: 'desc' }, take: 1 } },
     });
-    return NextResponse.json(guests);
+
+    // Contact status is derived from the SentMessage log (the source of
+    // truth for whether/how a guest was actually contacted), not tracked
+    // as separate client-only state.
+    const withContactStatus = guests.map(({ sentMessages, ...guest }) => {
+      const last = sentMessages[0];
+      return {
+        ...guest,
+        lastMessageStatus: last?.status ?? null,
+        lastMessageChannel: last?.channel ?? null,
+        lastMessageAt: last?.createdAt ?? null,
+      };
+    });
+
+    return NextResponse.json(withContactStatus);
   } catch (error) {
     return NextResponse.json({ error: "Error" }, { status: 500 });
   }

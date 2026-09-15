@@ -2,18 +2,18 @@ import { describe, it, expect } from "vitest";
 import { RECOMMENDATIONS_BY_TYPE } from "./whatsapp-templates";
 
 describe("RECOMMENDATIONS_BY_TYPE", () => {
-  it("has an entry for each broadcast category the UI uses", () => {
+  it("has an entry for each template field the editor can edit", () => {
     expect(Object.keys(RECOMMENDATIONS_BY_TYPE).sort()).toEqual(
-      ["CONFIRMED", "NOT_SENT", "NUDGE"].sort()
+      ["infoTemplate", "nudgeTemplate", "waTemplate"].sort()
     );
   });
 
-  it("every category includes at least the four core tones (NOT_SENT additionally has 'romantico')", () => {
-    for (const [category, recs] of Object.entries(RECOMMENDATIONS_BY_TYPE)) {
+  it("every field includes at least the four core tones (waTemplate additionally has 'romantico')", () => {
+    for (const [field, recs] of Object.entries(RECOMMENDATIONS_BY_TYPE)) {
       const ids = recs.map((r) => r.id);
-      expect(ids, `category ${category}`).toEqual(expect.arrayContaining(["casual", "curto", "divertido", "formal"]));
+      expect(ids, `field ${field}`).toEqual(expect.arrayContaining(["casual", "curto", "divertido", "formal"]));
     }
-    expect(RECOMMENDATIONS_BY_TYPE.NOT_SENT.map((r) => r.id)).toContain("romantico");
+    expect(RECOMMENDATIONS_BY_TYPE.waTemplate.map((r) => r.id)).toContain("romantico");
   });
 
   it("every template's {{link}} placeholder is present, and any placeholder used is a known one", () => {

@@ -10,7 +10,8 @@ import ThemeToggle from "@/components/ui/ThemeToggle";
 import { useGuestContext, type ActiveSection } from "./layout";
 import TablesSection from "@/components/dashboard/guests/TablesSection";
 import LogsSection from "@/components/dashboard/guests/LogsSection";
-import BroadcastSection from "@/components/dashboard/guests/BroadcastSection";
+import MessagesSection from "@/components/dashboard/guests/messages/MessagesSection";
+import SendMessageModal from "@/components/dashboard/guests/messages/SendMessageModal";
 import GuestStatsGrid from "@/components/dashboard/guests/GuestStatsGrid";
 import GuestBulkBar from "@/components/dashboard/guests/GuestBulkBar";
 import GuestFormModal from "@/components/dashboard/guests/GuestFormModal";
@@ -18,7 +19,8 @@ import BulkImportModal from "@/components/dashboard/guests/BulkImportModal";
 import GuestTableRow from "@/components/dashboard/guests/GuestTableRow";
 import GuestMobileCard from "@/components/dashboard/guests/GuestMobileCard";
 import { useToast } from "@/components/ui/Toast";
-import { saveGuest, logWhatsAppShare, getMessagePreview, type Guest } from "@/lib/invitations";
+import { saveGuest, type Guest } from "@/lib/invitations";
+import { useSendMessage } from "@/hooks/guests/useSendMessage";
 import Portal from "@/components/ui/Portal";
 import { useBulkImport } from "@/hooks/guests/useBulkImport";
 import { useGuestCrud } from "@/hooks/guests/useGuestCrud";
@@ -40,14 +42,14 @@ export default function GuestListPage() {
   const sectionTitles: Record<ActiveSection, string> = {
     guests: "Convidados",
     tables: "Mesas",
-    broadcast: "Broadcast",
+    broadcast: "Mensagens",
     logs: "Histórico",
   };
 
   const navItems: { key: ActiveSection; label: string; icon: React.ReactNode }[] = [
     { key: "guests", label: "Convidados", icon: <Users size={20} /> },
     { key: "tables", label: "Mesas", icon: <LayoutIcon size={20} /> },
-    { key: "broadcast", label: "Enviar", icon: <MessageSquare size={20} /> },
+    { key: "broadcast", label: "Mensagens", icon: <MessageSquare size={20} /> },
     { key: "logs", label: "Histórico", icon: <Clock size={20} /> },
   ];
 
@@ -116,7 +118,7 @@ export default function GuestListPage() {
         <div className="anim-up">
           {activeSection === "guests" && <GuestsContent />}
           {activeSection === "tables" && <TablesSection />}
-          {activeSection === "broadcast" && <BroadcastSection />}
+          {activeSection === "broadcast" && <MessagesSection />}
           {activeSection === "logs" && <LogsSection />}
         </div>
       </main>
@@ -156,18 +158,21 @@ function GuestsContent() {
     setGuests,
     tables,
     setTables,
-    sharedGuestIds,
     setConfirmModal,
     statusFilter,
     setStatusFilter,
     filterLoading,
     setFilterLoading,
-    markAsShared,
+    refreshData,
     loadLogs,
     waTemplate,
+    nudgeTemplate,
+    infoTemplate,
   } = useGuestContext();
 
   const [showGuestForm, setShowGuestForm] = useState(false);
+  const [sendModalGuest, setSendModalGuest] = useState<Guest | null>(null);
+  const { sendOne } = useSendMessage();
   const [guestForm, setGuestForm] = useState({ name: "", phone: "", count: 1, childrenCount: 0, tableId: "", message: "" });
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const {
@@ -244,18 +249,14 @@ function GuestsContent() {
     });
   };
 
-  const handleWhatsAppShare = async (g: Guest) => {
-    const message = getMessagePreview(waTemplate, g.name, g.slug ?? "", window.location.origin, inv?.slug ?? "");
-    const ok = await logWhatsAppShare(g.id, message);
-
-    if (!ok) {
-      error(`Erro ao enviar mensagem por WhatsApp para ${g.name}.`);
-      return;
+  const handleSendMessage = async (guest: Guest, channel: "WHATSAPP" | "SMS", message: string) => {
+    const ok = await sendOne(guest, channel, message);
+    if (ok) {
+      success(`Mensagem enviada para ${guest.name}!`);
+      await refreshData();
+      await loadLogs();
     }
-
-    markAsShared(g.id);
-    await loadLogs();
-    success(`Mensagem enviada para ${g.name}!`);
+    return ok;
   };
 
   if (!inv) return null;
@@ -445,7 +446,7 @@ function GuestsContent() {
                           tables={tables}
                           isSelected={selectedIds.includes(g.id)}
                           isCopied={copiedId === g.id}
-                          isShared={sharedGuestIds.includes(g.id)}
+                          isShared={g.lastMessageStatus === "SENT"}
                           onSelectToggle={() => toggleSelect(g.id)}
                           onStatusToggle={() => handleToggleStatus(g.id)}
                           onDelete={() => handleDeleteGuest(g.id)}
@@ -463,7 +464,7 @@ function GuestsContent() {
                             setTimeout(() => setCopiedId(null), 2000);
                             success("Link copiado!");
                           }}
-                          onWhatsAppShare={() => handleWhatsAppShare(g)}
+                          onWhatsAppShare={() => setSendModalGuest(g)}
                         />
                       ))}
                     </tbody>
@@ -497,7 +498,7 @@ function GuestsContent() {
                         setTimeout(() => setCopiedId(null), 2000);
                         success("Link copiado!");
                       }}
-                      onWhatsAppShare={() => handleWhatsAppShare(g)}
+                      onWhatsAppShare={() => setSendModalGuest(g)}
                     />
                   ))}
                 </div>
@@ -528,6 +529,16 @@ function GuestsContent() {
           onConfirm={handleConfirmImport}
           onCancel={() => setImportPreview(null)}
         />
+
+        {sendModalGuest && (
+          <SendMessageModal
+            guest={sendModalGuest}
+            eventSlug={inv?.slug ?? ""}
+            templates={{ waTemplate, nudgeTemplate, infoTemplate }}
+            onClose={() => setSendModalGuest(null)}
+            onSend={handleSendMessage}
+          />
+        )}
 
         {/* Mobile FAB — Add Guest */}
         <Portal>

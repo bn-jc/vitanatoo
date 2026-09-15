@@ -9,8 +9,7 @@ import {
 import { useToast } from "@/components/ui/Toast";
 import { getCurrentUser } from "@/lib/users";
 import Portal from "@/components/ui/Portal";
-import { useMessageTemplates } from "@/hooks/guests/useMessageTemplates";
-import { useSharedGuestIds } from "@/hooks/guests/useSharedGuestIds";
+import { useInvitationTemplates } from "@/hooks/guests/useInvitationTemplates";
 
 export type ActiveSection = "guests" | "tables" | "broadcast" | "logs";
 
@@ -23,19 +22,16 @@ interface GuestContextType {
   setTables: React.Dispatch<React.SetStateAction<Table[]>>;
   sentMessages: SentMessage[];
   setSentMessages: React.Dispatch<React.SetStateAction<SentMessage[]>>;
-  sharedGuestIds: string[];
-  setSharedGuestIds: React.Dispatch<React.SetStateAction<string[]>>;
   loading: boolean;
   setLoading: React.Dispatch<React.SetStateAction<boolean>>;
   loadingLogs: boolean;
   setLoadingLogs: React.Dispatch<React.SetStateAction<boolean>>;
 
   waTemplate: string;
-  setWaTemplate: (t: string) => void;
   nudgeTemplate: string;
-  setNudgeTemplate: (t: string) => void;
   infoTemplate: string;
-  setInfoTemplate: (t: string) => void;
+  savingTemplates: boolean;
+  saveTemplates: (patch: Partial<{ waTemplate: string; nudgeTemplate: string; infoTemplate: string }>) => Promise<boolean>;
 
   confirmModal: {
     show: boolean;
@@ -60,8 +56,6 @@ interface GuestContextType {
   activeSection: ActiveSection;
   setActiveSection: (s: ActiveSection) => void;
 
-  markAsShared: (gId: string) => void;
-  unmarkAsShared: (gId: string) => void;
   loadLogs: () => Promise<void>;
   refreshData: () => Promise<void>;
   togglePublish: () => Promise<void>;
@@ -94,12 +88,7 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
   const initialSection = (searchParams.get("section") as ActiveSection) || "guests";
   const [activeSection, setActiveSection] = useState<ActiveSection>(initialSection);
 
-  const { sharedGuestIds, setSharedGuestIds, markAsShared, unmarkAsShared } = useSharedGuestIds(id);
-  const {
-    waTemplate, setWaTemplate,
-    nudgeTemplate, setNudgeTemplate,
-    infoTemplate, setInfoTemplate,
-  } = useMessageTemplates(id);
+  const { templates, saving: savingTemplates, saveTemplates } = useInvitationTemplates(inv, setInv);
 
   const [confirmModal, setConfirmModal] = useState<{
     show: boolean;
@@ -194,11 +183,12 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
   return (
     <GuestContext.Provider value={{
       inv, setInv, guests, setGuests, tables, setTables, sentMessages, setSentMessages,
-      sharedGuestIds, setSharedGuestIds, loading, setLoading, loadingLogs, setLoadingLogs,
-      waTemplate, setWaTemplate, nudgeTemplate, setNudgeTemplate, infoTemplate, setInfoTemplate,
+      loading, setLoading, loadingLogs, setLoadingLogs,
+      waTemplate: templates.waTemplate, nudgeTemplate: templates.nudgeTemplate, infoTemplate: templates.infoTemplate,
+      savingTemplates, saveTemplates,
       confirmModal, setConfirmModal, statusFilter, setStatusFilter, filterLoading, setFilterLoading,
       activeSection, setActiveSection,
-      markAsShared, unmarkAsShared, loadLogs, refreshData, togglePublish
+      loadLogs, refreshData, togglePublish
     }}>
       {children}
 

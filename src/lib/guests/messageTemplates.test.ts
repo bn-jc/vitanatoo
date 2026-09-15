@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  getGuestMessageBucket,
   resolveTemplateForGuest,
-  getTemplateFieldForFilter,
   getTemplateChipInfo,
 } from "./messageTemplates";
 import type { Guest } from "@/lib/invitations";
@@ -19,83 +19,83 @@ function makeGuest(overrides: Partial<Guest> = {}): Guest {
     status: "PENDING",
     count: 1,
     invitationId: "inv1",
+    lastMessageStatus: null,
+    lastMessageChannel: null,
     ...overrides,
   } as Guest;
 }
 
-describe("resolveTemplateForGuest", () => {
-  it("uses waTemplate for NOT_SENT", () => {
-    expect(resolveTemplateForGuest(makeGuest(), "NOT_SENT", templates, [])).toBe("WA");
+describe("getGuestMessageBucket", () => {
+  it("buckets a never-contacted pending guest as NOT_SENT", () => {
+    expect(getGuestMessageBucket(makeGuest())).toBe("NOT_SENT");
   });
 
-  it("uses nudgeTemplate for NUDGE", () => {
-    expect(resolveTemplateForGuest(makeGuest(), "NUDGE", templates, [])).toBe("NUDGE");
+  it("buckets a pending guest with a successful send as NUDGE", () => {
+    const guest = makeGuest({ lastMessageStatus: "SENT" });
+    expect(getGuestMessageBucket(guest)).toBe("NUDGE");
   });
 
-  it("uses infoTemplate for CONFIRMED", () => {
-    expect(resolveTemplateForGuest(makeGuest(), "CONFIRMED", templates, [])).toBe("INFO");
+  it("buckets a confirmed guest as CONFIRMED", () => {
+    const guest = makeGuest({ status: "CONFIRMED" });
+    expect(getGuestMessageBucket(guest)).toBe("CONFIRMED");
   });
 
-  describe("ALL", () => {
-    it("uses infoTemplate for a confirmed guest", () => {
-      const guest = makeGuest({ status: "CONFIRMED" });
-      expect(resolveTemplateForGuest(guest, "ALL", templates, [])).toBe("INFO");
-    });
+  it("buckets any guest whose latest attempt failed as FAILED, even if confirmed", () => {
+    const guest = makeGuest({ status: "CONFIRMED", lastMessageStatus: "FAILED" });
+    expect(getGuestMessageBucket(guest)).toBe("FAILED");
+  });
 
-    it("uses nudgeTemplate for a non-confirmed guest already shared with", () => {
-      const guest = makeGuest({ status: "PENDING" });
-      expect(resolveTemplateForGuest(guest, "ALL", templates, ["g1"])).toBe("NUDGE");
-    });
-
-    it("uses waTemplate for a non-confirmed, not-yet-shared guest", () => {
-      const guest = makeGuest({ status: "PENDING" });
-      expect(resolveTemplateForGuest(guest, "ALL", templates, [])).toBe("WA");
-    });
+  it("buckets a declined guest outside the quick filters", () => {
+    const guest = makeGuest({ status: "DECLINED" });
+    expect(getGuestMessageBucket(guest)).toBe("ALL");
   });
 });
 
-describe("getTemplateFieldForFilter", () => {
-  it("maps NUDGE to nudgeTemplate", () => {
-    expect(getTemplateFieldForFilter("NUDGE")).toBe("nudgeTemplate");
+describe("resolveTemplateForGuest", () => {
+  it("uses waTemplate for a never-contacted pending guest", () => {
+    expect(resolveTemplateForGuest(makeGuest(), templates)).toBe("WA");
   });
 
-  it("maps CONFIRMED to infoTemplate", () => {
-    expect(getTemplateFieldForFilter("CONFIRMED")).toBe("infoTemplate");
+  it("uses nudgeTemplate for a pending guest already contacted", () => {
+    const guest = makeGuest({ lastMessageStatus: "SENT" });
+    expect(resolveTemplateForGuest(guest, templates)).toBe("NUDGE");
   });
 
-  it("maps NOT_SENT and ALL to waTemplate", () => {
-    expect(getTemplateFieldForFilter("NOT_SENT")).toBe("waTemplate");
-    expect(getTemplateFieldForFilter("ALL")).toBe("waTemplate");
+  it("uses infoTemplate for a confirmed guest", () => {
+    const guest = makeGuest({ status: "CONFIRMED" });
+    expect(resolveTemplateForGuest(guest, templates)).toBe("INFO");
+  });
+
+  describe("retrying a failed send", () => {
+    it("uses infoTemplate when the failed guest is confirmed", () => {
+      const guest = makeGuest({ status: "CONFIRMED", lastMessageStatus: "FAILED" });
+      expect(resolveTemplateForGuest(guest, templates)).toBe("INFO");
+    });
+
+    it("uses nudgeTemplate when the failed guest was previously contacted", () => {
+      const guest = makeGuest({ status: "PENDING", lastMessageStatus: "FAILED", lastMessageChannel: "WHATSAPP" });
+      expect(resolveTemplateForGuest(guest, templates)).toBe("NUDGE");
+    });
+
+    it("falls back to waTemplate when the failed guest was never contacted before", () => {
+      const guest = makeGuest({ status: "PENDING", lastMessageStatus: "FAILED", lastMessageChannel: null });
+      expect(resolveTemplateForGuest(guest, templates)).toBe("WA");
+    });
   });
 });
 
 describe("getTemplateChipInfo", () => {
-  it("labels a NUDGE filter as a reminder", () => {
-    expect(getTemplateChipInfo(makeGuest(), "NUDGE", []).label).toContain("Lembrete");
+  it("labels a nudge-bucket guest as a reminder", () => {
+    const guest = makeGuest({ lastMessageStatus: "SENT" });
+    expect(getTemplateChipInfo(guest).label).toContain("Lembrete");
   });
 
-  it("labels a CONFIRMED filter as a confirmed-guest message", () => {
-    expect(getTemplateChipInfo(makeGuest(), "CONFIRMED", []).label).toContain("Confirmados");
+  it("labels a confirmed guest as a confirmed-guest message", () => {
+    const guest = makeGuest({ status: "CONFIRMED" });
+    expect(getTemplateChipInfo(guest).label).toContain("Confirmados");
   });
 
-  it("labels NOT_SENT as the initial invite", () => {
-    expect(getTemplateChipInfo(makeGuest(), "NOT_SENT", []).label).toContain("Convite Inicial");
-  });
-
-  describe("ALL", () => {
-    it("labels a confirmed guest as confirmed", () => {
-      const guest = makeGuest({ status: "CONFIRMED" });
-      expect(getTemplateChipInfo(guest, "ALL", []).label).toContain("Confirmados");
-    });
-
-    it("labels an already-shared, non-confirmed guest as a reminder", () => {
-      const guest = makeGuest({ status: "PENDING" });
-      expect(getTemplateChipInfo(guest, "ALL", ["g1"]).label).toContain("Lembrete");
-    });
-
-    it("labels a not-yet-shared guest as the initial invite", () => {
-      const guest = makeGuest({ status: "PENDING" });
-      expect(getTemplateChipInfo(guest, "ALL", []).label).toContain("Convite Inicial");
-    });
+  it("labels a never-contacted pending guest as the initial invite", () => {
+    expect(getTemplateChipInfo(makeGuest()).label).toContain("Convite Inicial");
   });
 });
