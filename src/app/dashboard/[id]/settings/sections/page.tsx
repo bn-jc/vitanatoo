@@ -196,6 +196,17 @@ export default function SettingsSectionsPage() {
                   : "Opcional. Sem data definida, o mapa fica visível assim que guardar."}
               </p>
             </div>
+            {inv.seatingRevealDate && (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "1.25rem", borderTop: "1px solid hsl(var(--border))" }}>
+                <div style={{ paddingRight: "1rem" }}>
+                  <label className="label" style={{ marginBottom: "0.2rem" }}>Notificar convidados por WhatsApp</label>
+                  <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>
+                    Envia automaticamente uma mensagem de WhatsApp com a mesa ao convidado no dia da revelação.
+                  </p>
+                </div>
+                <Toggle enabled={inv.notifyGuestOnTableReveal !== false} onToggle={v => updateInv({ notifyGuestOnTableReveal: v })} />
+              </div>
+            )}
           </div>
         )}
       </div>

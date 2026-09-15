@@ -92,6 +92,8 @@ export interface Invitation {
   rsvpDeadlineDate?: string;
   /** Auto-sends a WhatsApp message to the guest when they confirm/decline via the public RSVP form. Defaults to true. */
   notifyGuestOnRsvp?: boolean;
+  /** Auto-sends a WhatsApp message with the guest's table once seatingRevealDate arrives (see POST /api/cron/table-reveal). Defaults to true. */
+  notifyGuestOnTableReveal?: boolean;
 
   // Guest messaging templates ({{nome}}/{{link}} placeholders), persisted
   // server-side so they're consistent across devices/browsers. Null/undefined

@@ -92,6 +92,7 @@ model Invitation {
   coupleSubtitle    String    @default("Onde o amor se une para sempre")
   rsvpDeadlineDate  DateTime?
   notifyGuestOnRsvp Boolean   @default(true) // auto-sends a WhatsApp message to the guest when they confirm/decline via the public RSVP form
+  notifyGuestOnTableReveal Boolean @default(true) // auto-sends a WhatsApp message with the guest's table on the day seatingRevealDate arrives (see POST /api/cron/table-reveal)
 
   // Guest messaging templates ({{nome}}/{{link}} placeholders). Null means
   // "use the app default" — see DEFAULT_*_TEMPLATE in src/lib/guests/messageTemplates.ts.
@@ -128,6 +129,7 @@ model Guest {
 
   tableId       String?
   table         Table?      @relation(fields: [tableId], references: [id])
+  tableRevealNotifiedAt DateTime? // set once the automatic table-reveal WhatsApp message has been sent, so the daily reveal check never re-sends it
 
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
