@@ -1,11 +1,16 @@
 import type { Guest } from "@/lib/invitations";
 
+// All three address the guest in the singular ("te"/"tua"), matching the
+// single {{nome}} they're personalized with — the old waTemplate default
+// mixed in plural forms ("vos convidar", "confirmem", "vossa presença") left
+// over from an earlier draft aimed at a whole family, which read as a typo
+// when sent to one guest.
 export const DEFAULT_WA_TEMPLATE =
-  "Olá *{{nome}}*! Temos o prazer de vos convidar para o nosso casamento. Por favor confirmem a vossa presença através do link personalizado: {{link}}";
+  "Olá *{{nome}}*! Temos o prazer de te convidar para o nosso casamento 💍 Confirma a tua presença aqui: {{link}}\n\n— {{casal}}";
 export const DEFAULT_NUDGE_TEMPLATE =
-  "Olá *{{nome}}*! Só para lembrar que o prazo para confirmar a presença no nosso casamento está a terminar. Confirma o RSVP no link: {{link}}";
+  "Olá *{{nome}}*! ⏰ O prazo para confirmares presença no nosso casamento está a terminar — não queremos que fiques de fora! Confirma aqui: {{link}}\n\n— {{casal}}";
 export const DEFAULT_INFO_TEMPLATE =
-  "Olá *{{nome}}*! Obrigado por confirmares a tua presença no nosso casamento. Acede ao link para ver o mapa de mesas e outras novidades: {{link}}";
+  "Olá *{{nome}}*! 🎉 Obrigado por confirmares presença no nosso casamento! Aqui tens o mapa de mesas e outras novidades: {{link}}\n\n— {{casal}}";
 
 /** Every guest bucket shown in the Messages tab. FAILED groups guests whose
  * most recent send attempt failed, regardless of RSVP status, so a failure
@@ -19,6 +24,13 @@ export interface MessageTemplates {
 }
 
 export type TemplateField = keyof MessageTemplates;
+
+/** "Sarah & Michael" sign-off for the {{casal}} placeholder — joins whichever
+ * of the invitation's two names are actually set, so it never renders a
+ * lone " & " when one half is blank (e.g. an old demo invitation). */
+export function formatCoupleNames(brideName?: string | null, groomName?: string | null): string {
+  return [brideName, groomName].filter((n): n is string => !!n && n.trim() !== "").join(" & ");
+}
 
 /**
  * Which bucket a guest currently belongs to, by priority: a failed send

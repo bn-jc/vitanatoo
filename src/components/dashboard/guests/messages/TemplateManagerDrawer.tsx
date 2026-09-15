@@ -2,11 +2,18 @@
 import { useState } from "react";
 import { Loader2, MessageSquare } from "lucide-react";
 import { RECOMMENDATIONS_BY_TYPE } from "@/lib/whatsapp-templates";
-import type { MessageTemplates, TemplateField } from "@/lib/guests/messageTemplates";
+import {
+  DEFAULT_WA_TEMPLATE,
+  DEFAULT_NUDGE_TEMPLATE,
+  DEFAULT_INFO_TEMPLATE,
+  type MessageTemplates,
+  type TemplateField,
+} from "@/lib/guests/messageTemplates";
 import Portal from "@/components/ui/Portal";
 
 interface TemplateManagerDrawerProps {
   eventSlug: string;
+  coupleNames?: string;
   onClose: () => void;
   templates: MessageTemplates;
   saving: boolean;
@@ -18,6 +25,12 @@ const FIELD_TABS: { field: TemplateField; label: string; icon: string }[] = [
   { field: "nudgeTemplate", label: "Lembrete", icon: "⏰" },
   { field: "infoTemplate", label: "Confirmados", icon: "🎉" },
 ];
+
+const DEFAULT_BY_FIELD: MessageTemplates = {
+  waTemplate: DEFAULT_WA_TEMPLATE,
+  nudgeTemplate: DEFAULT_NUDGE_TEMPLATE,
+  infoTemplate: DEFAULT_INFO_TEMPLATE,
+};
 
 /**
  * Editing is always unambiguous here: each of the 3 templates has its own
@@ -31,6 +44,7 @@ const FIELD_TABS: { field: TemplateField; label: string; icon: string }[] = [
  */
 export default function TemplateManagerDrawer({
   eventSlug,
+  coupleNames = "Maria & João",
   onClose,
   templates,
   saving,
@@ -44,6 +58,15 @@ export default function TemplateManagerDrawer({
   const activeTemplate = drafts[activeField];
   const setActiveTemplate = (text: string) => setDrafts((prev) => ({ ...prev, [activeField]: text }));
   const hasChanges = FIELD_TABS.some((t) => drafts[t.field] !== templates[t.field]);
+  const isActiveDefault = activeTemplate === DEFAULT_BY_FIELD[activeField];
+
+  // A missing {{link}} means guests can't actually reach the invitation, so
+  // that check is a hard warning; missing {{nome}}/{{casal}} only cost personalization.
+  const missingLink = !activeTemplate.includes("{{link}}");
+  const softlyMissing = [
+    !activeTemplate.includes("{{nome}}") && "o nome do convidado",
+    !activeTemplate.includes("{{casal}}") && "a assinatura do casal",
+  ].filter((x): x is string => !!x);
 
   const activeRecs = RECOMMENDATIONS_BY_TYPE[activeField] || RECOMMENDATIONS_BY_TYPE.waTemplate;
   const catObj = activeRecs.find((c) => c.id === wizardCategory) || activeRecs[0];
@@ -51,7 +74,10 @@ export default function TemplateManagerDrawer({
   const previewName = "Maria Silva";
   const previewLink =
     typeof window !== "undefined" ? `${window.location.origin}/${eventSlug}/maria-silva` : "vitana.rsvp/convite/exemplo";
-  const previewText = currentSuggestion.replace(/\{\{nome\}\}/g, previewName).replace(/\{\{link\}\}/g, previewLink);
+  const previewText = currentSuggestion
+    .replace(/\{\{nome\}\}/g, previewName)
+    .replace(/\{\{link\}\}/g, previewLink)
+    .replace(/\{\{casal\}\}/g, coupleNames);
 
   const handleSave = async () => {
     const patch: Partial<MessageTemplates> = {};
@@ -199,7 +225,18 @@ export default function TemplateManagerDrawer({
 
           {/* Manual editor */}
           <div className="field" style={{ margin: 0 }}>
-            <label className="label">Texto de {FIELD_TABS.find((t) => t.field === activeField)?.label}</label>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "0.5rem" }}>
+              <label className="label">Texto de {FIELD_TABS.find((t) => t.field === activeField)?.label}</label>
+              {!isActiveDefault && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTemplate(DEFAULT_BY_FIELD[activeField])}
+                  style={{ background: "transparent", border: "none", color: "hsl(var(--fg2))", fontSize: "0.72rem", fontWeight: 600, cursor: "pointer", textDecoration: "underline", padding: 0 }}
+                >
+                  ↺ Restaurar padrão
+                </button>
+              )}
+            </div>
             <textarea
               className="input"
               rows={4}
@@ -208,9 +245,21 @@ export default function TemplateManagerDrawer({
               onChange={(e) => setActiveTemplate(e.target.value)}
             />
           </div>
+
+          {missingLink && (
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.6rem 0.9rem", borderRadius: "0.75rem", background: "hsl(0 70% 50%/0.1)", border: "1px solid hsl(0 70% 50%/0.3)", color: "hsl(0 70% 40%)", fontSize: "0.78rem", fontWeight: 600 }}>
+              ⚠️ Falta o {"{{link}}"} — sem ele os convidados não conseguem aceder ao convite.
+            </div>
+          )}
+          {!missingLink && softlyMissing.length > 0 && (
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.6rem 0.9rem", borderRadius: "0.75rem", background: "hsl(45 90% 50%/0.1)", border: "1px solid hsl(45 90% 50%/0.3)", color: "hsl(45 90% 32%)", fontSize: "0.78rem", fontWeight: 600 }}>
+              💡 Este modelo fica sem {softlyMissing.join(" e ")} — menos pessoal, mas ainda funciona.
+            </div>
+          )}
+
           <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
             <span style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", fontWeight: 500 }}>Inserir:</span>
-            {[{ label: "+ Nome", suffix: " {{nome}}" }, { label: "+ Link", suffix: " {{link}}" }].map(({ label, suffix }) => (
+            {[{ label: "+ Nome", suffix: " {{nome}}" }, { label: "+ Link", suffix: " {{link}}" }, { label: "+ Casal", suffix: " {{casal}}" }].map(({ label, suffix }) => (
               <button
                 key={suffix}
                 type="button"
