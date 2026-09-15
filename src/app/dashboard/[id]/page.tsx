@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
-import { Heart, ExternalLink, Settings, Loader2, Users, BookOpen } from "lucide-react";
+import { Heart, ExternalLink, Settings, Loader2, Users, BookOpen, ArrowLeft } from "lucide-react";
 import {
   getInvitation, saveInvitation, getGuests, getMessages,
   type Invitation, type Guest, type Message
@@ -124,6 +124,10 @@ export default function InvitationDetail() {
       <header className="dash-header">
         <div className="dash-header-inner">
           <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+            <Link href="/dashboard" className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem" }}>
+              <ArrowLeft size={15} /> <span className="hide-mobile">Voltar aos Convites</span><span className="show-mobile-inline-block" style={{ display: "none" }}>Convites</span>
+            </Link>
+            <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
             <Link href="/dashboard" className="brand hide-mobile">
               <div className="brand-icon"><Heart fill="white" color="white" size={16} /></div>
               <span className="brand-name" style={{ fontSize: "1.1rem" }}>{inv.brideName} &amp; {inv.groomName}</span>
