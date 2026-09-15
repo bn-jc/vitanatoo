@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
-import { Play, Pause, Plus, Trash2, Clock, Copy, ChevronDown, Loader2 } from "lucide-react";
+import { Play, Pause, Plus, Trash2, Clock, Copy, ChevronDown, Loader2, ClipboardPaste } from "lucide-react";
 import { getInvitations, type Invitation, type LyricLine } from "@/lib/invitations";
 
 interface LyricsEditorProps {
@@ -29,6 +29,27 @@ function parseTime(value: string): number {
 }
 
 const byTime = (a: LyricLine, b: LyricLine) => a.time - b.time;
+
+/**
+ * Parses pasted lyrics, one line per verse, in "mm:ss - texto" form
+ * (also accepts "[mm:ss] texto", "mm:ss: texto" or "mm:ss.s – texto").
+ * Lines that don't match the pattern (blank lines, a pasted title, etc.)
+ * are silently skipped rather than rejecting the whole paste.
+ */
+function parsePastedLyrics(text: string): LyricLine[] {
+  const lineRe = /^\[?(\d{1,3}:\d{2}(?:[.,]\d+)?)\]?\s*[-–—:]?\s*(.+)$/;
+  const lines: LyricLine[] = [];
+  for (const raw of text.split("\n")) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const match = trimmed.match(lineRe);
+    if (!match) continue;
+    const [, time, pt] = match;
+    if (!pt.trim()) continue;
+    lines.push({ time: parseTime(time.replace(",", ".")), pt: pt.trim(), en: "" });
+  }
+  return lines;
+}
 
 /**
  * A time field that only reformats/commits on blur (or Enter), not on every
@@ -94,6 +115,9 @@ export default function LyricsEditor({ invitationId, musicUrl, lyrics, onChange 
   const [copyLoading, setCopyLoading] = useState(false);
   const [copyOptions, setCopyOptions] = useState<Invitation[] | null>(null);
   const [copyTarget, setCopyTarget] = useState<Invitation | null>(null);
+
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState("");
 
   const canUseMusic = !!musicUrl && musicUrl !== "none";
 
@@ -161,6 +185,15 @@ export default function LyricsEditor({ invitationId, musicUrl, lyrics, onChange 
     setCopyTarget(null);
   };
 
+  const pastedPreview = parsePastedLyrics(pasteText);
+
+  const importPastedLyrics = () => {
+    if (pastedPreview.length === 0) return;
+    onChange([...lyrics, ...pastedPreview].sort(byTime));
+    setPasteText("");
+    setPasteOpen(false);
+  };
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
       <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>
@@ -170,6 +203,7 @@ export default function LyricsEditor({ invitationId, musicUrl, lyrics, onChange 
         para os convidados verem a letra sincronizada, em Português e Inglês.
       </p>
 
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
       <div style={{ position: "relative", alignSelf: "flex-start" }}>
         <button
           type="button"
@@ -229,6 +263,66 @@ export default function LyricsEditor({ invitationId, musicUrl, lyrics, onChange 
             </div>
           </div>
         )}
+      </div>
+
+      <div style={{ position: "relative", alignSelf: "flex-start" }}>
+        <button
+          type="button"
+          onClick={() => setPasteOpen(o => !o)}
+          className="btn btn-ghost"
+          style={{ display: "flex", alignItems: "center", gap: "0.35rem", padding: "0.4rem 0.75rem", fontSize: "0.75rem" }}
+        >
+          <ClipboardPaste size={13} /> Colar letra
+        </button>
+
+        {pasteOpen && (
+          <div style={{
+            position: "absolute", top: "calc(100% + 0.4rem)", left: 0, zIndex: 20, width: "340px",
+            background: "hsl(var(--card))", border: "1px solid hsl(var(--border))",
+            borderRadius: "0.75rem", boxShadow: "0 15px 35px rgba(0,0,0,0.18)", padding: "1rem",
+            display: "flex", flexDirection: "column", gap: "0.6rem",
+          }}>
+            <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>
+              Uma linha por verso, no formato <code>00:00 - Texto</code> (também aceita{" "}
+              <code>[00:00] Texto</code>). Só preenche o Português — a tradução fica para
+              adicionar depois. As linhas são acrescentadas às já existentes.
+            </p>
+            <textarea
+              className="input"
+              rows={8}
+              value={pasteText}
+              onChange={e => setPasteText(e.target.value)}
+              placeholder={"00:00 - Primeira linha\n00:15 - Segunda linha"}
+              aria-label="Letra colada"
+              style={{ padding: "0.5rem 0.6rem", fontSize: "0.8rem", fontFamily: "monospace", resize: "vertical" }}
+            />
+            <span style={{ fontSize: "0.7rem", color: "hsl(var(--fg2))" }}>
+              {pasteText.trim()
+                ? `${pastedPreview.length} linha(s) reconhecida(s)`
+                : ""}
+            </span>
+            <div style={{ display: "flex", gap: "0.5rem" }}>
+              <button
+                type="button"
+                onClick={() => { setPasteOpen(false); setPasteText(""); }}
+                className="btn btn-ghost"
+                style={{ flex: 1, padding: "0.4rem", fontSize: "0.75rem" }}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={importPastedLyrics}
+                disabled={pastedPreview.length === 0}
+                className="btn btn-primary"
+                style={{ flex: 1, padding: "0.4rem", fontSize: "0.75rem", color: "white", opacity: pastedPreview.length === 0 ? 0.5 : 1 }}
+              >
+                Importar
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
       </div>
 
       {canUseMusic && (

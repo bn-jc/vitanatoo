@@ -175,6 +175,78 @@ describe("<LyricsEditor />", () => {
     });
   });
 
+  describe("pasting lyrics with timestamps", () => {
+    it("imports lines in \"mm:ss - texto\" form, appended and sorted by time", () => {
+      const onChange = vi.fn();
+      const lyrics = [{ time: 20, pt: "Existente", en: "Existing" }];
+      render(<LyricsEditor invitationId="inv1" musicUrl="https://example.com/song.mp3" lyrics={lyrics} onChange={onChange} />);
+
+      fireEvent.click(screen.getByText("Colar letra"));
+      fireEvent.change(screen.getByLabelText("Letra colada"), {
+        target: { value: "00:00 - Primeira linha\n00:15 - Segunda linha\n\n1:05 - Terceira linha" },
+      });
+      fireEvent.click(screen.getByText("Importar"));
+
+      expect(onChange).toHaveBeenCalledWith([
+        { time: 0, pt: "Primeira linha", en: "" },
+        { time: 15, pt: "Segunda linha", en: "" },
+        { time: 20, pt: "Existente", en: "Existing" },
+        { time: 65, pt: "Terceira linha", en: "" },
+      ]);
+    });
+
+    it("also accepts bracketed \"[mm:ss] texto\" lines", () => {
+      const onChange = vi.fn();
+      render(<LyricsEditor invitationId="inv1" musicUrl="https://example.com/song.mp3" lyrics={[]} onChange={onChange} />);
+
+      fireEvent.click(screen.getByText("Colar letra"));
+      fireEvent.change(screen.getByLabelText("Letra colada"), {
+        target: { value: "[00:10] Uma linha" },
+      });
+      fireEvent.click(screen.getByText("Importar"));
+
+      expect(onChange).toHaveBeenCalledWith([{ time: 10, pt: "Uma linha", en: "" }]);
+    });
+
+    it("skips unparseable lines instead of failing the whole paste", () => {
+      const onChange = vi.fn();
+      render(<LyricsEditor invitationId="inv1" musicUrl="https://example.com/song.mp3" lyrics={[]} onChange={onChange} />);
+
+      fireEvent.click(screen.getByText("Colar letra"));
+      fireEvent.change(screen.getByLabelText("Letra colada"), {
+        target: { value: "Título da música\n00:00 - Linha válida" },
+      });
+      fireEvent.click(screen.getByText("Importar"));
+
+      expect(onChange).toHaveBeenCalledWith([{ time: 0, pt: "Linha válida", en: "" }]);
+    });
+
+    it("disables the import button when nothing recognizable was pasted", () => {
+      render(<LyricsEditor invitationId="inv1" musicUrl="https://example.com/song.mp3" lyrics={[]} onChange={vi.fn()} />);
+
+      fireEvent.click(screen.getByText("Colar letra"));
+      expect(screen.getByText("Importar")).toBeDisabled();
+
+      fireEvent.change(screen.getByLabelText("Letra colada"), {
+        target: { value: "sem timestamp aqui" },
+      });
+      expect(screen.getByText("Importar")).toBeDisabled();
+    });
+
+    it("clears the textarea and closes the panel after importing", () => {
+      const onChange = vi.fn();
+      render(<LyricsEditor invitationId="inv1" musicUrl="https://example.com/song.mp3" lyrics={[]} onChange={onChange} />);
+
+      fireEvent.click(screen.getByText("Colar letra"));
+      fireEvent.change(screen.getByLabelText("Letra colada"), {
+        target: { value: "00:00 - Linha" },
+      });
+      fireEvent.click(screen.getByText("Importar"));
+
+      expect(screen.queryByLabelText("Letra colada")).not.toBeInTheDocument();
+    });
+  });
+
   describe("copying lyrics from another invitation", () => {
     function makeInvitation(overrides: Partial<Invitation> & { id: string; title: string }): Invitation {
       return {
