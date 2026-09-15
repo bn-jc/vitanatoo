@@ -29,14 +29,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!resolved) {
     return {
-      title: "Convite Não Encontrado | Vitana.rsvp",
+      title: "Convite Não Encontrado",
       description: "Este convite de casamento não existe ou foi removido.",
     };
   }
 
   const { invitation: clientInv, indexable } = resolved;
   const coupleNames = `${getFirstName(clientInv.groomName)} & ${getFirstName(clientInv.brideName)}`;
-  const title = `Casamento de ${coupleNames} | Vitana.rsvp`;
+  const title = `Casamento de ${coupleNames}`;
   const description = clientInv.message || `Convidamo-lo a celebrar connosco este dia tão especial. Veja a data, local, mapa de mesas e confirme a sua presença.`;
   const shareImage = clientInv.splashImage || clientInv.brideImage || clientInv.groomImage || "https://vitanatoo.rsvp/images/default-share.jpg";
 
