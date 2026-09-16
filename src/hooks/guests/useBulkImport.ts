@@ -4,13 +4,18 @@ import {
   parseGuestRows,
   buildGuestExportRows,
   buildTableManagementRows,
+  buildPainelRows,
+  buildInstrucoesRows,
+  GUEST_TEMPLATE_EXAMPLE_ROWS,
+  CONVIDADOS_SHEET_NAME,
+  TABLE_MANAGEMENT_SHEET_NAME,
   TABLE_MANAGEMENT_HEADER_ROW,
   type ParsedGuestRow,
+  type SheetCell,
 } from "@/lib/guests/bulkImportParsing";
 import { addTableOccupancyChart } from "@/lib/guests/addTableOccupancyChart";
+import { forceFullRecalcOnLoad } from "@/lib/guests/forceFullRecalcOnLoad";
 import type { Guest, Table } from "@/lib/invitations";
-
-const TABLE_MANAGEMENT_SHEET_NAME = "Gestão de Mesas";
 
 export interface ImportPreview {
   show: boolean;
@@ -33,11 +38,13 @@ interface UseBulkImportParams {
 
 /** Builds a multi-sheet .xlsx workbook from `sheets` and triggers a download —
  * Excel is what most guests-list owners actually have installed, unlike CSV
- * (which also mangles accented names without a UTF-8 BOM). When `chart` is
+ * (which also mangles accented names without a UTF-8 BOM). Formula cells
+ * (`{f: "..."}`) are always followed by a recalc-on-load pass, since Excel
+ * needs that to compute them on a freshly generated file. When `chart` is
  * given, a native Excel bar chart is injected into that sheet afterwards
- * (SheetJS itself can only write cell data, not charts). */
+ * (SheetJS itself can only write cell data, not charts or calc settings). */
 async function downloadXlsx(
-  sheets: { name: string; rows: (string | number)[][] }[],
+  sheets: { name: string; rows: SheetCell[][] }[],
   fileName: string,
   chart?: { sheetName: string; headerRow: number; tableCount: number }
 ) {
@@ -47,6 +54,7 @@ async function downloadXlsx(
     XLSX.utils.book_append_sheet(workbook, worksheet, name);
   });
   let buffer = XLSX.write(workbook, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
+  buffer = await forceFullRecalcOnLoad(buffer);
   if (chart) {
     buffer = await addTableOccupancyChart(buffer, chart);
   }
@@ -167,17 +175,19 @@ export function useBulkImport({
   };
 
   const downloadTemplate = async () => {
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://vitana.rsvp";
+    const baseUrl = eventSlug ? `${origin}/${eventSlug}` : "";
+    // The current guest list, plus a couple of blank-ID example rows at the
+    // bottom showing the expected format for new entries — Painel/Gestão de
+    // Mesas' formulas need real Convidados data to be meaningful, so a
+    // template with zero real rows would just show a dashboard of zeros.
+    const convidadosRows: SheetCell[][] = [...buildGuestExportRows(guests, tables, baseUrl), ...GUEST_TEMPLATE_EXAMPLE_ROWS];
     await downloadXlsx(
       [
-        {
-          name: "Convidados",
-          rows: [
-            ["Nome", "Telefone", "Pessoas", "Mesa", "Mensagem"],
-            ["João Silva", "841234567", "2", "Mesa 1", "Estamos muito felizes por partilhar este momento convosco!"],
-            ["Maria Oliveira", "", "1", "Mesa 2", ""],
-          ],
-        },
-        { name: TABLE_MANAGEMENT_SHEET_NAME, rows: buildTableManagementRows(guests, tables) },
+        { name: "Instruções", rows: buildInstrucoesRows() },
+        { name: "Painel", rows: buildPainelRows() },
+        { name: CONVIDADOS_SHEET_NAME, rows: convidadosRows },
+        { name: TABLE_MANAGEMENT_SHEET_NAME, rows: buildTableManagementRows(tables) },
       ],
       "template_convidados.xlsx",
       { sheetName: TABLE_MANAGEMENT_SHEET_NAME, headerRow: TABLE_MANAGEMENT_HEADER_ROW, tableCount: tables.length }
@@ -193,8 +203,10 @@ export function useBulkImport({
     const baseUrl = eventSlug ? `${origin}/${eventSlug}` : "";
     await downloadXlsx(
       [
-        { name: "Convidados", rows: buildGuestExportRows(guests, tables, baseUrl) },
-        { name: TABLE_MANAGEMENT_SHEET_NAME, rows: buildTableManagementRows(guests, tables) },
+        { name: "Instruções", rows: buildInstrucoesRows() },
+        { name: "Painel", rows: buildPainelRows() },
+        { name: CONVIDADOS_SHEET_NAME, rows: buildGuestExportRows(guests, tables, baseUrl) },
+        { name: TABLE_MANAGEMENT_SHEET_NAME, rows: buildTableManagementRows(tables) },
       ],
       "convidados.xlsx",
       { sheetName: TABLE_MANAGEMENT_SHEET_NAME, headerRow: TABLE_MANAGEMENT_HEADER_ROW, tableCount: tables.length }

@@ -204,10 +204,11 @@ async function readXlsxBlob(blob: Blob): Promise<XLSX.WorkBook> {
   return XLSX.read(buffer, { type: "array" });
 }
 
-/** Flattens a workbook's first sheet into its cell values, for assertions. */
-async function readXlsxBlobRows(blob: Blob): Promise<string> {
+/** Flattens the downloaded workbook's "Convidados" sheet into its cell
+ * values, for assertions. */
+async function readConvidadosRows(blob: Blob): Promise<string> {
   const workbook = await readXlsxBlob(blob);
-  const sheet = workbook.Sheets[workbook.SheetNames[0]];
+  const sheet = workbook.Sheets["Convidados"];
   const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1 });
   return rows.flat().join("|");
 }
@@ -236,7 +237,7 @@ describe("useBulkImport.downloadTemplate", () => {
     vi.unstubAllGlobals();
   });
 
-  it("includes a 'Gestão de Mesas' tab alongside 'Convidados', reflecting current tables", async () => {
+  it("includes all four sheets, with Convidados carrying the real guest list plus example rows", async () => {
     const { result } = setup({
       guests: [{ id: "g1", name: "Ana", count: 2, tableId: "t1", status: "CONFIRMED" } as never],
       tables: [{ id: "t1", name: "Mesa 1", capacity: 4 } as never],
@@ -252,9 +253,14 @@ describe("useBulkImport.downloadTemplate", () => {
     await act(() => result.current.downloadTemplate());
 
     const workbook = await readXlsxBlob(capturedBlob as Blob);
-    expect(workbook.SheetNames).toEqual(["Convidados", "Gestão de Mesas"]);
-    const reportSheet = XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets["Gestão de Mesas"], { header: 1 });
-    expect(reportSheet.flat()).toContain("Mesa 1");
+    expect(workbook.SheetNames).toEqual(["Instruções", "Painel", "Convidados", "Gestão de Mesas"]);
+
+    const convidados = XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets["Convidados"], { header: 1 });
+    expect(convidados.flat()).toContain("Ana"); // the real guest
+    expect(convidados.flat()).toContain("João Silva"); // the appended example row
+
+    const gestaoDeMesas = XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets["Gestão de Mesas"], { header: 1 });
+    expect(gestaoDeMesas.flat()).toContain("Mesa 1");
 
     clickSpy.mockRestore();
     vi.unstubAllGlobals();
@@ -292,7 +298,7 @@ describe("useBulkImport.handleExport", () => {
     vi.unstubAllGlobals();
   });
 
-  it("includes a 'Gestão de Mesas' tab alongside 'Convidados'", async () => {
+  it("includes all four sheets: Instruções, Painel, Convidados, Gestão de Mesas", async () => {
     const { result } = setup({
       guests: [{ id: "g1", name: "Ana", count: 1, tableId: "t1", status: "CONFIRMED" } as never],
       tables: [{ id: "t1", name: "Mesa 1", capacity: 4 } as never],
@@ -308,9 +314,11 @@ describe("useBulkImport.handleExport", () => {
     await act(() => result.current.handleExport());
 
     const workbook = await readXlsxBlob(capturedBlob as Blob);
-    expect(workbook.SheetNames).toEqual(["Convidados", "Gestão de Mesas"]);
-    const reportSheet = XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets["Gestão de Mesas"], { header: 1 });
-    expect(reportSheet.flat()).toContain("Ana");
+    expect(workbook.SheetNames).toEqual(["Instruções", "Painel", "Convidados", "Gestão de Mesas"]);
+    const convidados = XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets["Convidados"], { header: 1 });
+    expect(convidados.flat()).toContain("Ana");
+    const gestaoDeMesas = XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets["Gestão de Mesas"], { header: 1 });
+    expect(gestaoDeMesas.flat()).toContain("Mesa 1");
 
     clickSpy.mockRestore();
     vi.unstubAllGlobals();
@@ -384,7 +392,7 @@ describe("useBulkImport.handleExport", () => {
 
     await act(() => result.current.handleExport());
 
-    const flat = await readXlsxBlobRows(capturedBlob as Blob);
+    const flat = await readConvidadosRows(capturedBlob as Blob);
     expect(flat).toContain("/sabado/ana");
 
     clickSpy.mockRestore();
