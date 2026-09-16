@@ -191,7 +191,7 @@ export interface ExportableTable {
 }
 
 /**
- * Builds the header + data rows for the "export current guests" CSV
+ * Builds the header + data rows for the "export current guests" Excel
  * download. `baseUrl` is the invite base ("https://vitana.rsvp/{eventSlug}")
  * each guest's slug is appended to for the Link column — pass "" to leave
  * that column blank instead (e.g. no eventSlug available yet).

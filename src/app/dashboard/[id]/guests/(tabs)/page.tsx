@@ -205,7 +205,7 @@ function GuestsContent() {
     importing,
     handleBulkUpload,
     handleConfirmImport,
-    downloadCSVTemplate,
+    downloadTemplate,
   } = useBulkImport({
     invitationId: id as string,
     eventSlug: inv?.slug ?? "",
@@ -399,20 +399,20 @@ function GuestsContent() {
                 <input type="text" placeholder="Procurar convidados..." className="input" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
               </div>
               <div className="guests-buttons-row">
-                <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={downloadCSVTemplate} title="Descarregar template CSV">
+                <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={downloadTemplate} title="Descarregar template Excel">
                   <Download size={16} /> <span className="bulk-btn-text">Template</span>
                 </button>
-                <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={handleExport} title="Exportar convidados atuais para CSV">
+                <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={handleExport} title="Exportar convidados atuais para Excel">
                   <Download size={16} /> <span className="bulk-btn-text">Exportar</span>
                 </button>
                 <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={() => window.open(`/dashboard/${id}/guests/print`, "_blank")} title="Lista para imprimir e usar na porta do evento">
                   <Printer size={16} /> <span className="bulk-btn-text">Lista da Porta</span>
                 </button>
                 <div className="bulk-upload-wrapper hide-mobile" style={{ position: "relative" }}>
-                  <button type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }} title="Importar ficheiro CSV ou Excel">
+                  <button type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }} title="Importar ficheiro Excel ou CSV">
                     <Upload size={16} /> <span className="bulk-btn-text">Importar</span>
                   </button>
-                  <input type="file" accept=".csv, .xls, .xlsx" onChange={handleBulkUpload} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} title="Carregar ficheiro CSV ou Excel" />
+                  <input type="file" accept=".xlsx, .xls, .csv" onChange={handleBulkUpload} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} title="Carregar ficheiro Excel ou CSV" />
                 </div>
                 <button type="button" className="btn btn-primary hide-mobile" style={{ color: "white" }} onClick={handleOpenCreate}>
                   <UserPlus size={18} /> Adicionar Convidado
