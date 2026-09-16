@@ -63,21 +63,21 @@ export function sanitizeObject<T>(obj: T): T {
   if (obj === null || obj === undefined) return obj;
   
   if (typeof obj === 'string') {
-    return sanitizeString(obj) as any;
+    return sanitizeString(obj) as unknown as T;
   }
-  
+
   if (Array.isArray(obj)) {
-    return obj.map(item => sanitizeObject(item)) as any;
+    return obj.map(item => sanitizeObject(item)) as unknown as T;
   }
-  
+
   if (typeof obj === 'object') {
-    const cleaned: any = {};
+    const cleaned: Record<string, unknown> = {};
     for (const key in obj) {
       if (Object.prototype.hasOwnProperty.call(obj, key)) {
         cleaned[key] = sanitizeObject(obj[key]);
       }
     }
-    return cleaned;
+    return cleaned as unknown as T;
   }
   
   return obj;

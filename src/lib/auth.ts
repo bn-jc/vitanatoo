@@ -1,4 +1,4 @@
-import { SignJWT, jwtVerify } from "jose";
+import { SignJWT, jwtVerify, type JWTPayload } from "jose";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -9,7 +9,18 @@ if (process.env.NODE_ENV === "production" && !process.env.JWT_SECRET) {
   console.warn("WARNING: JWT_SECRET is not set. Using default fallback secret.");
 }
 
-export async function encrypt(payload: any) {
+export interface SessionUser {
+  id: string;
+  phone: string;
+  name: string | null;
+}
+
+export interface SessionPayload extends JWTPayload {
+  user: SessionUser;
+  expires: Date | string;
+}
+
+export async function encrypt(payload: SessionPayload) {
   return await new SignJWT(payload)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
@@ -17,11 +28,11 @@ export async function encrypt(payload: any) {
     .sign(SECRET);
 }
 
-export async function decrypt(input: string): Promise<any> {
+export async function decrypt(input: string): Promise<SessionPayload> {
   const { payload } = await jwtVerify(input, SECRET, {
     algorithms: ["HS256"],
   });
-  return payload;
+  return payload as SessionPayload;
 }
 
 export async function login(user: { id: string; phone: string; name: string | null }) {
@@ -51,10 +62,10 @@ export async function logout() {
   }
 }
 
-export async function getSession() {
+export async function getSession(): Promise<SessionPayload | null> {
   if (process.env.VITANA_TEST_SESSION) {
     try {
-      return JSON.parse(process.env.VITANA_TEST_SESSION);
+      return JSON.parse(process.env.VITANA_TEST_SESSION) as SessionPayload;
     } catch {
       return null;
     }
@@ -73,7 +84,7 @@ export async function updateSession(request: NextRequest) {
   const session = request.cookies.get("session")?.value;
   if (!session) return;
 
-  let parsed: any;
+  let parsed: SessionPayload;
   try {
     parsed = await decrypt(session);
   } catch {

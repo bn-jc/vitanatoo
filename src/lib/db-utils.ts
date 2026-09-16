@@ -1,3 +1,4 @@
+import type { Invitation as PrismaInvitation } from "@prisma/client";
 import { Invitation, GalleryImage, LyricLine } from "@/lib/invitations";
 
 /** Safe JSON parse — returns fallback instead of throwing on malformed data. */
@@ -28,7 +29,12 @@ function normalizeGalleryImages(raw: unknown[]): GalleryImage[] {
     .filter((img): img is GalleryImage => img !== null);
 }
 
-export function toClientInvitation(dbInv: any): Invitation {
+export function toClientInvitation(dbInv: PrismaInvitation): Invitation {
+  // Prisma's nullable columns type as `T | null`; the hand-written client
+  // Invitation type uses `T | undefined` for the same optional fields. This
+  // function's whole job is bridging that (plus JSON-parsing the stringified
+  // fields below), so the final shape is asserted once here rather than
+  // reconciling null-vs-undefined field-by-field across the ~60 shared props.
   return {
     ...dbInv,
     eventDate: dbInv.eventDate?.toISOString(),
@@ -40,11 +46,11 @@ export function toClientInvitation(dbInv: any): Invitation {
     registryItems: safeJsonParse(dbInv.registryItems, []),
     registryAccounts: safeJsonParse(dbInv.registryAccounts, []),
     customColors: safeJsonParse(dbInv.customColors, undefined),
-  };
+  } as unknown as Invitation;
 }
 
-export function toDbInvitation(clientInv: Partial<Invitation>): any {
-  const dbData: any = { ...clientInv };
+export function toDbInvitation(clientInv: Partial<Invitation>): Record<string, unknown> {
+  const dbData: Record<string, unknown> = { ...clientInv };
 
   if (clientInv.eventDate) dbData.eventDate = new Date(clientInv.eventDate);
   if (clientInv.seatingRevealDate !== undefined) dbData.seatingRevealDate = clientInv.seatingRevealDate ? new Date(clientInv.seatingRevealDate) : null;

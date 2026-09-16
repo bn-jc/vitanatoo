@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { toClientInvitation, toDbInvitation } from "@/lib/db-utils";
@@ -36,7 +37,7 @@ export async function POST(req: Request) {
       data: {
         ...dbData,
         userId: session.user.id
-      }
+      } as unknown as Prisma.InvitationCreateInput
     });
 
     return NextResponse.json(toClientInvitation(invitation));

@@ -16,7 +16,7 @@ if (dbUrl.startsWith("postgresql://") || dbUrl.startsWith("postgres://")) {
   const { Pool } = require("pg");
   const { PrismaPg } = require("@prisma/adapter-pg");
   const pool = new Pool({ connectionString: dbUrl });
-  pool.on("error", (err: any) => {
+  pool.on("error", (err: Error) => {
     console.error("PostgreSQL connection pool error:", err);
   });
   const adapter = new PrismaPg(pool);

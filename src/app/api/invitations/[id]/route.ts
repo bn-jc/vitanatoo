@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { requireOwnedEntity } from "@/lib/apiAuth";
@@ -85,7 +86,7 @@ export async function PUT(
     if (dbData.eventDate) {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      const eventDateObj = new Date(dbData.eventDate);
+      const eventDateObj = new Date(dbData.eventDate as string | number | Date);
       if (eventDateObj < today) {
         return NextResponse.json({
           error: "A data do evento não pode ser no passado."
@@ -95,7 +96,7 @@ export async function PUT(
     
     const updated = await prisma.invitation.update({
       where: { id },
-      data: dbData
+      data: dbData as Prisma.InvitationUpdateInput
     });
 
     return NextResponse.json(toClientInvitation(updated));
