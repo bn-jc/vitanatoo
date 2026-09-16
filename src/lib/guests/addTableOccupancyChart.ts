@@ -1,4 +1,5 @@
 import JSZip from "jszip";
+import { findWorksheetPath } from "./xlsxZipUtils";
 
 interface AddTableOccupancyChartParams {
   /** Worksheet the chart is anchored to (must already exist in the workbook). */
@@ -10,14 +11,7 @@ interface AddTableOccupancyChartParams {
   tableCount: number;
 }
 
-function attr(tag: string, name: string): string | null {
-  const m = tag.match(new RegExp(`${name}="([^"]*)"`));
-  return m ? m[1] : null;
-}
-
 const CT_TYPES_PATH = "[Content_Types].xml";
-const WORKBOOK_PATH = "xl/workbook.xml";
-const WORKBOOK_RELS_PATH = "xl/_rels/workbook.xml.rels";
 
 /**
  * Post-processes an .xlsx buffer written by SheetJS — which can only write
@@ -37,26 +31,14 @@ export async function addTableOccupancyChart(
 
   const zip = await JSZip.loadAsync(xlsxBuffer);
 
-  const workbookFile = zip.file(WORKBOOK_PATH);
-  const workbookRelsFile = zip.file(WORKBOOK_RELS_PATH);
   const contentTypesFile = zip.file(CT_TYPES_PATH);
-  if (!workbookFile || !workbookRelsFile || !contentTypesFile) return xlsxBuffer;
+  if (!contentTypesFile) return xlsxBuffer;
 
-  const workbookXml = await workbookFile.async("string");
-  const sheetTag = (workbookXml.match(/<sheet\b[^>]*\/>/g) ?? []).find((tag) => attr(tag, "name") === sheetName);
-  const rId = sheetTag && attr(sheetTag, "r:id");
-  if (!rId) return xlsxBuffer;
-
-  const workbookRelsXml = await workbookRelsFile.async("string");
-  const relTag = (workbookRelsXml.match(/<Relationship\b[^>]*\/>/g) ?? []).find((tag) => attr(tag, "Id") === rId);
-  const target = relTag && attr(relTag, "Target");
-  if (!target) return xlsxBuffer;
-
-  const sheetFile = target.split("/").pop() as string;
-  const worksheetPath = `xl/worksheets/${sheetFile}`;
+  const worksheetPath = await findWorksheetPath(zip, sheetName);
+  const worksheetFile = worksheetPath && zip.file(worksheetPath);
+  if (!worksheetPath || !worksheetFile) return xlsxBuffer;
+  const sheetFile = worksheetPath.split("/").pop() as string;
   const worksheetRelsPath = `xl/worksheets/_rels/${sheetFile}.rels`;
-  const worksheetFile = zip.file(worksheetPath);
-  if (!worksheetFile) return xlsxBuffer;
 
   const dataStart = headerRow + 1;
   const dataEnd = headerRow + tableCount;

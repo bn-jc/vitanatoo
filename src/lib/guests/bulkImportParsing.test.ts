@@ -120,7 +120,7 @@ describe("parseGuestRows", () => {
     it("reads ID, Crianças and Status by header name regardless of column order, ignoring the unmapped Link column", () => {
       const result = parseGuestRows([
         GUEST_EXPORT_HEADERS,
-        ["g1", "Ana", "https://vitana.rsvp/sabado/ana", "841234567", "3", "1", "Mesa 1", "Confirmado", "Olá!"],
+        ["g1", "Ana", "841234567", "3", "1", "Mesa 1", "https://vitana.rsvp/sabado/ana", "Confirmado", "Olá!"],
       ]);
       expect(result.errors).toEqual([]);
       expect(result.guests[0]).toMatchObject({
@@ -137,12 +137,12 @@ describe("parseGuestRows", () => {
     });
 
     it("errors on an unrecognized status label", () => {
-      const result = parseGuestRows([GUEST_EXPORT_HEADERS, ["g1", "Ana", "", "", "1", "0", "", "Talvez", ""]]);
+      const result = parseGuestRows([GUEST_EXPORT_HEADERS, ["g1", "Ana", "", "1", "0", "", "", "Talvez", ""]]);
       expect(result.errors[0]).toContain("inválido");
     });
 
     it("errors when children exceed the guest count", () => {
-      const result = parseGuestRows([GUEST_EXPORT_HEADERS, ["g1", "Ana", "", "", "1", "2", "", "Pendente", ""]]);
+      const result = parseGuestRows([GUEST_EXPORT_HEADERS, ["g1", "Ana", "", "1", "2", "", "", "Pendente", ""]]);
       expect(result.errors[0]).toContain("não pode exceder");
     });
   });
@@ -156,7 +156,7 @@ describe("buildGuestExportRows / rowsToCsv", () => {
       "https://vitana.rsvp/sabado"
     );
     expect(rows[0]).toEqual(GUEST_EXPORT_HEADERS);
-    expect(rows[1]).toEqual(["g1", "Ana", "https://vitana.rsvp/sabado/ana", "841234567", 2, 1, "Mesa 1", "Confirmado", "Oi"]);
+    expect(rows[1]).toEqual(["g1", "Ana", "841234567", 2, 1, "Mesa 1", "https://vitana.rsvp/sabado/ana", "Confirmado", "Oi"]);
   });
 
   it("leaves the Link column blank when no baseUrl is given", () => {
@@ -164,7 +164,7 @@ describe("buildGuestExportRows / rowsToCsv", () => {
       [{ id: "g1", name: "Ana", slug: "ana", phone: "", count: 1, status: "PENDING" }],
       []
     );
-    expect(rows[1][2]).toBe("");
+    expect(rows[1][6]).toBe("");
   });
 
   it("round-trips through CSV parsing back into the same guest data", () => {
@@ -196,7 +196,7 @@ describe("buildTableManagementRows", () => {
       ["Lugares Livres", { f: "SUM($D$10:$D$10)" }],
       [
         "Convidados Sem Mesa",
-        { f: 'SUMIFS(Convidados!$E$2:$E$501,Convidados!$G$2:$G$501,"",Convidados!$B$2:$B$501,"<>")' },
+        { f: 'SUMIFS(Convidados!$D$2:$D$501,Convidados!$F$2:$F$501,"",Convidados!$B$2:$B$501,"<>")' },
       ],
       [],
       ["Mesa", "Capacidade", "Ocupados", "Livres", "Ocupação (%)", "Estado"],
@@ -216,7 +216,7 @@ describe("buildTableManagementRows", () => {
       ["Lugares Livres", { f: "SUM($D$10:$D$11)" }],
       [
         "Convidados Sem Mesa",
-        { f: 'SUMIFS(Convidados!$E$2:$E$501,Convidados!$G$2:$G$501,"",Convidados!$B$2:$B$501,"<>")' },
+        { f: 'SUMIFS(Convidados!$D$2:$D$501,Convidados!$F$2:$F$501,"",Convidados!$B$2:$B$501,"<>")' },
       ],
     ]);
 
@@ -224,7 +224,7 @@ describe("buildTableManagementRows", () => {
     expect(rows[9]).toEqual([
       "Mesa 1",
       4,
-      { f: 'IF($A10="","",SUMIF(Convidados!$G$2:$G$501,$A10,Convidados!$E$2:$E$501))' },
+      { f: 'IF($A10="","",SUMIF(Convidados!$F$2:$F$501,$A10,Convidados!$D$2:$D$501))' },
       { f: 'IF($A10="","",$B10-$C10)' },
       { f: 'IF(OR($A10="",N($B10)=0),"",ROUND($C10/$B10*100,0))' },
       {
@@ -235,7 +235,7 @@ describe("buildTableManagementRows", () => {
     ]);
     // Row 11 = Mesa 2, same formula shape shifted down one row.
     expect(rows[10][0]).toBe("Mesa 2");
-    expect(rows[10][2]).toEqual({ f: 'IF($A11="","",SUMIF(Convidados!$G$2:$G$501,$A11,Convidados!$E$2:$E$501))' });
+    expect(rows[10][2]).toEqual({ f: 'IF($A11="","",SUMIF(Convidados!$F$2:$F$501,$A11,Convidados!$D$2:$D$501))' });
   });
 
   it("treats a missing capacity as 0", () => {
@@ -253,9 +253,9 @@ describe("buildPainelRows", () => {
     expect(rows).toContainEqual(["Pendentes", { f: 'COUNTIF(Convidados!$H$2:$H$501,"Pendente")' }]);
     expect(rows).toContainEqual(["Recusados", { f: 'COUNTIF(Convidados!$H$2:$H$501,"Recusado")' }]);
     expect(rows).toContainEqual(["Taxa de resposta (%)", { f: "IFERROR(ROUND((B5+B7)/B4*100,0),0)" }]);
-    expect(rows).toContainEqual(["Pessoas convidadas", { f: "SUM(Convidados!$E$2:$E$501)" }]);
-    expect(rows).toContainEqual(["Pessoas confirmadas", { f: 'SUMIF(Convidados!$H$2:$H$501,"Confirmado",Convidados!$E$2:$E$501)' }]);
-    expect(rows).toContainEqual(["Crianças convidadas", { f: "SUM(Convidados!$F$2:$F$501)" }]);
+    expect(rows).toContainEqual(["Pessoas convidadas", { f: "SUM(Convidados!$D$2:$D$501)" }]);
+    expect(rows).toContainEqual(["Pessoas confirmadas", { f: 'SUMIF(Convidados!$H$2:$H$501,"Confirmado",Convidados!$D$2:$D$501)' }]);
+    expect(rows).toContainEqual(["Crianças convidadas", { f: "SUM(Convidados!$E$2:$E$501)" }]);
     expect(rows).toContainEqual(["Média de pessoas por convite", { f: "IFERROR(B11/B4,0)" }]);
     expect(rows).toContainEqual(["Convidados sem mesa", { f: "'Gestão de Mesas'!$B$7" }]);
   });
