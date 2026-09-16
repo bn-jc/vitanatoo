@@ -9,7 +9,7 @@ import type { Table, SentMessage } from "@/lib/invitations";
 const tables: Table[] = [{ id: "t1", name: "Mesa 1", invitationId: "inv1", capacity: 8 } as Table];
 
 function baseForm(overrides: Partial<GuestFormValues> = {}): GuestFormValues {
-  return { name: "", phone: "", count: 1, childrenCount: 0, tableId: "", message: "", ...overrides };
+  return { name: "", phone: "", count: 1, childrenCount: 0, tableId: "", message: "", slug: "", ...overrides };
 }
 
 function StatefulDrawer({ initial, ...rest }: Omit<React.ComponentProps<typeof GuestDrawer>, "guestForm" | "setGuestForm"> & { initial: GuestFormValues }) {

@@ -274,6 +274,36 @@ describe("PUT /api/guests/[id] — authenticated owner flow", () => {
     const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { name: "Ana" } }), makeParams({ id: "g1" })));
     expect(res.status).toBe(500);
   });
+
+  it("updates the slug to a slugified custom link when it's free", async () => {
+    prismaMock.guest.findUnique
+      .mockResolvedValueOnce(guestWithInvitation({ slug: "convidado-teste" }))
+      .mockResolvedValueOnce(null);
+    prismaMock.guest.update.mockResolvedValue(makeGuest({ slug: "mauro-cumbe" }));
+    await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { slug: "Mauro Cumbe" } }), makeParams({ id: "g1" })));
+    expect(prismaMock.guest.update).toHaveBeenCalledWith({ where: { id: "g1" }, data: { slug: "mauro-cumbe" } });
+  });
+
+  it("returns 400 when the new slug is already used by another guest", async () => {
+    prismaMock.guest.findUnique
+      .mockResolvedValueOnce(guestWithInvitation({ slug: "convidado-teste" }))
+      .mockResolvedValueOnce({ id: "other-guest" } as never);
+    const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { slug: "mauro-cumbe" } }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(400);
+    expect(prismaMock.guest.update).not.toHaveBeenCalled();
+  });
+
+  it("returns 400 when the slug is cleared to an empty string", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation());
+    const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { slug: "  " } }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(400);
+  });
+
+  it("returns 400 for the reserved 'preview' slug", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation());
+    const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { slug: "preview" } }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(400);
+  });
 });
 
 describe("DELETE /api/guests/[id]", () => {

@@ -51,7 +51,7 @@ describe("useGuestCrud.handleAddGuest", () => {
     const onAdded = vi.fn();
     const { result, setGuests, onSuccess } = setup();
 
-    await act(() => result.current.handleAddGuest({ name: "Ana", phone: "841234567", count: 1, childrenCount: 0, tableId: "", message: "" }, onAdded));
+    await act(() => result.current.handleAddGuest({ name: "Ana", phone: "841234567", count: 1, childrenCount: 0, tableId: "", message: "", slug: "" }, onAdded));
 
     expect(saveGuestMock).toHaveBeenCalled();
     expect(setGuests).toHaveBeenCalledWith(expect.any(Function));
@@ -64,7 +64,7 @@ describe("useGuestCrud.handleAddGuest", () => {
     saveGuestMock.mockRejectedValue(new Error("network down"));
     const { result, onError } = setup();
 
-    await act(() => result.current.handleAddGuest({ name: "Ana", phone: "", count: 1, childrenCount: 0, tableId: "", message: "" }, vi.fn()));
+    await act(() => result.current.handleAddGuest({ name: "Ana", phone: "", count: 1, childrenCount: 0, tableId: "", message: "", slug: "" }, vi.fn()));
 
     expect(onError).toHaveBeenCalledWith("network down");
   });
@@ -73,7 +73,7 @@ describe("useGuestCrud.handleAddGuest", () => {
 describe("useGuestCrud.handleUpdateGuest", () => {
   it("does nothing if the guest isn't found", async () => {
     const { result } = setup({ guests: [] });
-    await act(() => result.current.handleUpdateGuest("missing", { name: "Ana", phone: "", count: 1, childrenCount: 0, tableId: "", message: "" }, vi.fn()));
+    await act(() => result.current.handleUpdateGuest("missing", { name: "Ana", phone: "", count: 1, childrenCount: 0, tableId: "", message: "", slug: "" }, vi.fn()));
     expect(saveGuestMock).not.toHaveBeenCalled();
   });
 
@@ -83,7 +83,7 @@ describe("useGuestCrud.handleUpdateGuest", () => {
     const onSaved = vi.fn();
     const { result, setGuests, onSuccess } = setup({ guests: [makeGuest()] });
 
-    await act(() => result.current.handleUpdateGuest("g1", { name: "Ana Updated", phone: "841234567", count: 2, childrenCount: 0, tableId: "", message: "" }, onSaved));
+    await act(() => result.current.handleUpdateGuest("g1", { name: "Ana Updated", phone: "841234567", count: 2, childrenCount: 0, tableId: "", message: "", slug: "" }, onSaved));
 
     expect(saveGuestMock).toHaveBeenCalledWith(expect.objectContaining({ id: "g1", name: "Ana Updated", count: 2 }));
     expect(setGuests.mock.calls[0][0]([makeGuest()])).toEqual([saved]);
@@ -95,7 +95,7 @@ describe("useGuestCrud.handleUpdateGuest", () => {
     saveGuestMock.mockRejectedValue(new Error("network down"));
     const { result, onError } = setup({ guests: [makeGuest()] });
 
-    await act(() => result.current.handleUpdateGuest("g1", { name: "Ana", phone: "", count: 1, childrenCount: 0, tableId: "", message: "" }, vi.fn()));
+    await act(() => result.current.handleUpdateGuest("g1", { name: "Ana", phone: "", count: 1, childrenCount: 0, tableId: "", message: "", slug: "" }, vi.fn()));
 
     expect(onError).toHaveBeenCalledWith("network down");
   });

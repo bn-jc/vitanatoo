@@ -25,7 +25,7 @@ function makeChangeEvent(file: File | null) {
   return { target } as unknown as React.ChangeEvent<HTMLInputElement>;
 }
 
-function setup(overrides: { guests?: never[]; tables?: never[] } = {}) {
+function setup(overrides: { eventSlug?: string; guests?: never[]; tables?: never[] } = {}) {
   const setGuests = vi.fn();
   const setTables = vi.fn();
   const onSuccess = vi.fn();
@@ -34,6 +34,7 @@ function setup(overrides: { guests?: never[]; tables?: never[] } = {}) {
   const { result } = renderHook(() =>
     useBulkImport({
       invitationId: "inv1",
+      eventSlug: overrides.eventSlug ?? "sabado",
       guests: overrides.guests ?? [],
       tables: overrides.tables ?? [],
       setGuests,
@@ -236,6 +237,34 @@ describe("useBulkImport.handleExport", () => {
 
     expect(createObjectURL).toHaveBeenCalled();
     expect(clickSpy).toHaveBeenCalled();
+
+    clickSpy.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it("includes each guest's full invite link, built from the event slug and guest slug", async () => {
+    const { result } = setup({
+      eventSlug: "sabado",
+      guests: [{ id: "g1", name: "Ana", slug: "ana", count: 1, status: "CONFIRMED" } as never],
+      tables: [],
+    });
+    let capturedBlob: Blob | undefined;
+    const createObjectURL = vi.fn((blob: Blob) => {
+      capturedBlob = blob;
+      return "blob:mock-url";
+    });
+    vi.stubGlobal("URL", { ...URL, createObjectURL });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    result.current.handleExport();
+
+    const csvText = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = reject;
+      reader.readAsText(capturedBlob as Blob);
+    });
+    expect(csvText).toContain("/sabado/ana");
 
     clickSpy.mockRestore();
     vi.unstubAllGlobals();

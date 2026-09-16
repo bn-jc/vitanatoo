@@ -16,6 +16,8 @@ export interface GuestFormValues {
   childrenCount: number;
   tableId: string;
   message: string;
+  /** Custom URL slug override. Blank = auto-generate from name (create) / keep existing (edit). */
+  slug: string;
 }
 
 interface UseGuestCrudParams {
@@ -49,6 +51,7 @@ export function useGuestCrud({
       status: "PENDING",
       tableId: guestForm.tableId || undefined,
       message: guestForm.message || undefined,
+      slug: guestForm.slug.trim() || undefined,
     };
 
     try {
@@ -76,6 +79,7 @@ export function useGuestCrud({
         childrenCount: guestForm.childrenCount,
         tableId: guestForm.tableId || undefined,
         message: guestForm.message || undefined,
+        slug: guestForm.slug.trim() || undefined,
       });
       if (saved) {
         setGuests((prev) => prev.map((g) => (g.id === guestId ? saved : g)));

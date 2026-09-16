@@ -1,10 +1,11 @@
 "use client";
 import React, { useState } from "react";
-import { X, User, Phone, Users, UserPlus, Check, Loader2, Trash2, MessageSquare, Eye } from "lucide-react";
+import { X, User, Phone, Users, UserPlus, Check, Loader2, Trash2, MessageSquare, Eye, Link as LinkIcon } from "lucide-react";
 import Portal from "@/components/ui/Portal";
 import { type Table, type SentMessage } from "@/lib/invitations";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import { parseWhatsAppFormat } from "@/lib/parseWhatsAppFormat";
+import { slugifyName } from "@/lib/slug";
 import type { GuestFormValues } from "@/hooks/guests/useGuestCrud";
 
 interface GuestDrawerGuest {
@@ -19,6 +20,8 @@ interface GuestDrawerProps {
   guest?: GuestDrawerGuest | null;
   guestForm: GuestFormValues;
   setGuestForm: React.Dispatch<React.SetStateAction<GuestFormValues>>;
+  /** Invitation's own slug, used to preview the guest's full invite URL. */
+  eventSlug?: string;
   tables: Table[];
   saving?: boolean;
   onSubmit: (e: React.FormEvent) => void;
@@ -34,6 +37,7 @@ export default function GuestDrawer({
   guest,
   guestForm,
   setGuestForm,
+  eventSlug,
   tables,
   saving = false,
   onSubmit,
@@ -191,6 +195,23 @@ export default function GuestDrawer({
                       onChange={(e) => setGuestForm((p) => ({ ...p, phone: e.target.value }))}
                     />
                   </div>
+                </div>
+
+                <div className="field">
+                  <label className="label">Link Personalizado (Opcional)</label>
+                  <div className="input-wrap">
+                    <LinkIcon className="input-icon" size={17} />
+                    <input
+                      type="text" className="input" placeholder="Ex: mauro-cumbe"
+                      value={guestForm.slug}
+                      onChange={(e) => setGuestForm((p) => ({ ...p, slug: e.target.value }))}
+                    />
+                  </div>
+                  <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0", wordBreak: "break-all" }}>
+                    {eventSlug ? `vitana.rsvp/${eventSlug}/` : "/"}
+                    <strong>{slugifyName(guestForm.slug.trim() || guestForm.name, "...")}</strong>
+                    {" — deixe em branco para gerar automaticamente a partir do nome."}
+                  </p>
                 </div>
 
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>

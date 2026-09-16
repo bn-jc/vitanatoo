@@ -18,7 +18,7 @@ export interface ParseGuestRowsResult {
 }
 
 /** Column order used by both the blank template and the "export current guests" file. */
-export const GUEST_EXPORT_HEADERS = ["ID", "Nome", "Telefone", "Pessoas", "Crianças", "Mesa", "Status", "Mensagem"];
+export const GUEST_EXPORT_HEADERS = ["ID", "Nome", "Link", "Telefone", "Pessoas", "Crianças", "Mesa", "Status", "Mensagem"];
 
 const STATUS_LABELS: Record<string, string> = {
   PENDING: "Pendente",
@@ -176,6 +176,7 @@ export function rowsToCsv(rows: (string | number)[][]): string {
 export interface ExportableGuest {
   id: string;
   name: string;
+  slug?: string | null;
   phone?: string | null;
   count: number;
   childrenCount?: number | null;
@@ -189,12 +190,18 @@ export interface ExportableTable {
   name: string;
 }
 
-/** Builds the header + data rows for the "export current guests" CSV download. */
-export function buildGuestExportRows(guests: ExportableGuest[], tables: ExportableTable[]): (string | number)[][] {
+/**
+ * Builds the header + data rows for the "export current guests" CSV
+ * download. `baseUrl` is the invite base ("https://vitana.rsvp/{eventSlug}")
+ * each guest's slug is appended to for the Link column — pass "" to leave
+ * that column blank instead (e.g. no eventSlug available yet).
+ */
+export function buildGuestExportRows(guests: ExportableGuest[], tables: ExportableTable[], baseUrl = ""): (string | number)[][] {
   const tableNameById = new Map(tables.map((t) => [t.id, t.name]));
   const dataRows = guests.map((g) => [
     g.id,
     g.name,
+    g.slug && baseUrl ? `${baseUrl}/${g.slug}` : "",
     g.phone ?? "",
     g.count,
     g.childrenCount ?? 0,
