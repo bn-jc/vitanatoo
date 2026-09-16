@@ -18,7 +18,7 @@ export interface ParseGuestRowsResult {
 }
 
 /** Column order used by both the blank template and the "export current guests" file. */
-export const GUEST_EXPORT_HEADERS = ["ID", "Nome", "Link", "Telefone", "Pessoas", "Crianças", "Mesa", "Status", "Mensagem"];
+export const GUEST_EXPORT_HEADERS = ["ID", "Nome", "Telefone", "Pessoas", "Crianças", "Mesa", "Link", "Status", "Mensagem"];
 
 /** A worksheet cell: a plain value, or `{ f }` for a live Excel formula
  * (written without a cached value — `forceFullRecalcOnLoad` makes Excel
@@ -41,9 +41,9 @@ const CONVIDADOS_DATA_FIRST_ROW = 2;
 const CONVIDADOS_DATA_LAST_ROW = 501;
 const CONVIDADOS_COLUMNS = {
   name: "B",
-  count: "E",
-  childrenCount: "F",
-  table: "G",
+  count: "D",
+  childrenCount: "E",
+  table: "F",
   status: "H",
 } as const;
 
@@ -234,11 +234,11 @@ export function buildGuestExportRows(guests: ExportableGuest[], tables: Exportab
   const dataRows = guests.map((g) => [
     g.id,
     g.name,
-    g.slug && baseUrl ? `${baseUrl}/${g.slug}` : "",
     g.phone ?? "",
     g.count,
     g.childrenCount ?? 0,
     (g.tableId && tableNameById.get(g.tableId)) || "",
+    g.slug && baseUrl ? `${baseUrl}/${g.slug}` : "",
     STATUS_LABELS[g.status] ?? g.status,
     g.message ?? "",
   ]);
@@ -361,6 +361,6 @@ export function buildInstrucoesRows(): SheetCell[][] {
  * showing the expected format for new entries. Blank ID means "create a
  * new guest" on reimport. */
 export const GUEST_TEMPLATE_EXAMPLE_ROWS: SheetCell[][] = [
-  ["", "João Silva", "", "841234567", 2, 0, "Mesa 1", "Pendente", "Estamos muito felizes por partilhar este momento convosco!"],
-  ["", "Maria Oliveira", "", "", 1, 0, "Mesa 2", "Pendente", ""],
+  ["", "João Silva", "841234567", 2, 0, "Mesa 1", "", "Pendente", "Estamos muito felizes por partilhar este momento convosco!"],
+  ["", "Maria Oliveira", "", 1, 0, "Mesa 2", "", "Pendente", ""],
 ];

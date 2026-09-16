@@ -15,7 +15,34 @@ import {
 } from "@/lib/guests/bulkImportParsing";
 import { addTableOccupancyChart } from "@/lib/guests/addTableOccupancyChart";
 import { forceFullRecalcOnLoad } from "@/lib/guests/forceFullRecalcOnLoad";
+import { applyWorkbookFormatting, type SheetFormattingSpec } from "@/lib/guests/applyWorkbookFormatting";
 import type { Guest, Table } from "@/lib/invitations";
+
+/** Builds the title/header/border/column-width formatting shared by both
+ * downloads. `convidadosRowCount` is that sheet's total row count
+ * (including its own header row), which varies between the export (just
+ * the real guests) and the template (real guests + example rows). */
+function buildFormattingSpecs(convidadosRowCount: number, tableCount: number): SheetFormattingSpec[] {
+  return [
+    { sheetName: "Instruções", columnWidths: [100], titleRow: 1, sectionHeaderRows: [9, 14] },
+    { sheetName: "Painel", columnWidths: [30, 16], titleRow: 1, sectionHeaderRows: [3, 10, 16] },
+    {
+      sheetName: CONVIDADOS_SHEET_NAME,
+      columnWidths: [10, 24, 14, 10, 10, 16, 34, 14, 40],
+      tableHeader: { row: 1, cols: 9 },
+      dataGrid: { startRow: 2, endRow: convidadosRowCount, cols: 9 },
+      freezeRows: 1,
+    },
+    {
+      sheetName: TABLE_MANAGEMENT_SHEET_NAME,
+      columnWidths: [20, 12, 12, 10, 14, 16],
+      titleRow: 1,
+      tableHeader: { row: TABLE_MANAGEMENT_HEADER_ROW, cols: 6 },
+      dataGrid: { startRow: TABLE_MANAGEMENT_HEADER_ROW + 1, endRow: TABLE_MANAGEMENT_HEADER_ROW + tableCount, cols: 6 },
+      freezeRows: TABLE_MANAGEMENT_HEADER_ROW,
+    },
+  ];
+}
 
 export interface ImportPreview {
   show: boolean;
@@ -40,12 +67,14 @@ interface UseBulkImportParams {
  * Excel is what most guests-list owners actually have installed, unlike CSV
  * (which also mangles accented names without a UTF-8 BOM). Formula cells
  * (`{f: "..."}`) are always followed by a recalc-on-load pass, since Excel
- * needs that to compute them on a freshly generated file. When `chart` is
- * given, a native Excel bar chart is injected into that sheet afterwards
- * (SheetJS itself can only write cell data, not charts or calc settings). */
+ * needs that to compute them on a freshly generated file. `formatting`
+ * applies title/header/border/column-width styling (SheetJS's free build
+ * can only write cell data, not styles). When `chart` is given, a native
+ * Excel bar chart is injected into that sheet afterwards. */
 async function downloadXlsx(
   sheets: { name: string; rows: SheetCell[][] }[],
   fileName: string,
+  formatting: SheetFormattingSpec[],
   chart?: { sheetName: string; headerRow: number; tableCount: number }
 ) {
   const workbook = XLSX.utils.book_new();
@@ -55,6 +84,7 @@ async function downloadXlsx(
   });
   let buffer = XLSX.write(workbook, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
   buffer = await forceFullRecalcOnLoad(buffer);
+  buffer = await applyWorkbookFormatting(buffer, formatting);
   if (chart) {
     buffer = await addTableOccupancyChart(buffer, chart);
   }
@@ -190,6 +220,7 @@ export function useBulkImport({
         { name: TABLE_MANAGEMENT_SHEET_NAME, rows: buildTableManagementRows(tables) },
       ],
       "template_convidados.xlsx",
+      buildFormattingSpecs(convidadosRows.length, tables.length),
       { sheetName: TABLE_MANAGEMENT_SHEET_NAME, headerRow: TABLE_MANAGEMENT_HEADER_ROW, tableCount: tables.length }
     );
   };
@@ -201,14 +232,16 @@ export function useBulkImport({
     }
     const origin = typeof window !== "undefined" ? window.location.origin : "https://vitana.rsvp";
     const baseUrl = eventSlug ? `${origin}/${eventSlug}` : "";
+    const convidadosRows = buildGuestExportRows(guests, tables, baseUrl);
     await downloadXlsx(
       [
         { name: "Instruções", rows: buildInstrucoesRows() },
         { name: "Painel", rows: buildPainelRows() },
-        { name: CONVIDADOS_SHEET_NAME, rows: buildGuestExportRows(guests, tables, baseUrl) },
+        { name: CONVIDADOS_SHEET_NAME, rows: convidadosRows },
         { name: TABLE_MANAGEMENT_SHEET_NAME, rows: buildTableManagementRows(tables) },
       ],
       "convidados.xlsx",
+      buildFormattingSpecs(convidadosRows.length, tables.length),
       { sheetName: TABLE_MANAGEMENT_SHEET_NAME, headerRow: TABLE_MANAGEMENT_HEADER_ROW, tableCount: tables.length }
     );
   };
