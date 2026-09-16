@@ -4,7 +4,7 @@ import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   Users, Search, Download, Upload, UserPlus, Eye, Check, Copy, Trash2, X, Loader2, Calendar, Phone, User, ExternalLink, Plus,
-  Heart, ArrowLeft, Layout as LayoutIcon, MessageSquare, Clock
+  Heart, ArrowLeft, Layout as LayoutIcon, MessageSquare, Clock, Printer
 } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { useGuestContext, type ActiveSection } from "./layout";
@@ -404,6 +404,9 @@ function GuestsContent() {
                 </button>
                 <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={handleExport} title="Exportar convidados atuais para CSV">
                   <Download size={16} /> <span className="bulk-btn-text">Exportar</span>
+                </button>
+                <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={() => window.open(`/dashboard/${id}/guests/print`, "_blank")} title="Lista para imprimir e usar na porta do evento">
+                  <Printer size={16} /> <span className="bulk-btn-text">Lista da Porta</span>
                 </button>
                 <div className="bulk-upload-wrapper hide-mobile" style={{ position: "relative" }}>
                   <button type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }} title="Importar ficheiro CSV ou Excel">
