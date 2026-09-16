@@ -188,14 +188,19 @@ describe("useBulkImport.handleConfirmImport", () => {
   });
 });
 
-/** Reads a downloaded .xlsx Blob back into its workbook, for assertions. */
-async function readXlsxBlob(blob: Blob): Promise<XLSX.WorkBook> {
-  const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
+/** Reads a Blob into an ArrayBuffer — jsdom's Blob has no `.arrayBuffer()`. */
+async function blobToArrayBuffer(blob: Blob): Promise<ArrayBuffer> {
+  return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as ArrayBuffer);
     reader.onerror = reject;
     reader.readAsArrayBuffer(blob);
   });
+}
+
+/** Reads a downloaded .xlsx Blob back into its workbook, for assertions. */
+async function readXlsxBlob(blob: Blob): Promise<XLSX.WorkBook> {
+  const buffer = await blobToArrayBuffer(blob);
   return XLSX.read(buffer, { type: "array" });
 }
 
@@ -208,7 +213,7 @@ async function readXlsxBlobRows(blob: Blob): Promise<string> {
 }
 
 describe("useBulkImport.downloadTemplate", () => {
-  it("creates a downloadable .xlsx link, clicks it, and cleans it up", () => {
+  it("creates a downloadable .xlsx link, clicks it, and cleans it up", async () => {
     const { result } = setup();
     const createObjectURL = vi.fn().mockReturnValue("blob:mock-url");
     vi.stubGlobal("URL", { ...URL, createObjectURL });
@@ -216,7 +221,7 @@ describe("useBulkImport.downloadTemplate", () => {
     const appendSpy = vi.spyOn(document.body, "appendChild");
     const removeSpy = vi.spyOn(document.body, "removeChild");
 
-    result.current.downloadTemplate();
+    await act(() => result.current.downloadTemplate());
 
     expect(createObjectURL).toHaveBeenCalled();
     const blob = createObjectURL.mock.calls[0][0] as Blob;
@@ -244,7 +249,7 @@ describe("useBulkImport.downloadTemplate", () => {
     vi.stubGlobal("URL", { ...URL, createObjectURL });
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 
-    result.current.downloadTemplate();
+    await act(() => result.current.downloadTemplate());
 
     const workbook = await readXlsxBlob(capturedBlob as Blob);
     expect(workbook.SheetNames).toEqual(["Convidados", "Gestão de Mesas"]);
@@ -257,19 +262,19 @@ describe("useBulkImport.downloadTemplate", () => {
 });
 
 describe("useBulkImport.handleExport", () => {
-  it("reports an error instead of downloading when there are no guests", () => {
+  it("reports an error instead of downloading when there are no guests", async () => {
     const { result, onError } = setup();
     const createObjectURL = vi.fn();
     vi.stubGlobal("URL", { ...URL, createObjectURL });
 
-    result.current.handleExport();
+    await act(() => result.current.handleExport());
 
     expect(onError).toHaveBeenCalledWith(expect.stringContaining("Ainda não há convidados"));
     expect(createObjectURL).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
 
-  it("downloads an .xlsx workbook of the current guests when there are some", () => {
+  it("downloads an .xlsx workbook of the current guests when there are some", async () => {
     const { result } = setup({
       guests: [{ id: "g1", name: "Ana", count: 1, tableId: "t1", status: "CONFIRMED" } as never],
       tables: [{ id: "t1", name: "Mesa 1" } as never],
@@ -278,7 +283,7 @@ describe("useBulkImport.handleExport", () => {
     vi.stubGlobal("URL", { ...URL, createObjectURL });
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 
-    result.current.handleExport();
+    await act(() => result.current.handleExport());
 
     expect(createObjectURL).toHaveBeenCalled();
     expect(clickSpy).toHaveBeenCalled();
@@ -300,12 +305,64 @@ describe("useBulkImport.handleExport", () => {
     vi.stubGlobal("URL", { ...URL, createObjectURL });
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 
-    result.current.handleExport();
+    await act(() => result.current.handleExport());
 
     const workbook = await readXlsxBlob(capturedBlob as Blob);
     expect(workbook.SheetNames).toEqual(["Convidados", "Gestão de Mesas"]);
     const reportSheet = XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets["Gestão de Mesas"], { header: 1 });
     expect(reportSheet.flat()).toContain("Ana");
+
+    clickSpy.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it("embeds a native occupancy chart (drawing + chart parts) in the 'Gestão de Mesas' sheet", async () => {
+    const { result } = setup({
+      guests: [{ id: "g1", name: "Ana", count: 1, tableId: "t1", status: "CONFIRMED" } as never],
+      tables: [{ id: "t1", name: "Mesa 1", capacity: 4 } as never],
+    });
+    let capturedBlob: Blob | undefined;
+    const createObjectURL = vi.fn((blob: Blob) => {
+      capturedBlob = blob;
+      return "blob:mock-url";
+    });
+    vi.stubGlobal("URL", { ...URL, createObjectURL });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    await act(() => result.current.handleExport());
+
+    const JSZip = (await import("jszip")).default;
+    const buffer = await blobToArrayBuffer(capturedBlob as Blob);
+    const zip = await JSZip.loadAsync(buffer);
+    expect(zip.file("xl/charts/chart1.xml")).not.toBeNull();
+    expect(zip.file("xl/drawings/drawing1.xml")).not.toBeNull();
+    const chartXml = await zip.file("xl/charts/chart1.xml")!.async("string");
+    expect(chartXml).toContain("Capacidade vs. Ocupados por Mesa");
+    expect(chartXml).toContain("'Gestão de Mesas'!$A$10:$A$10");
+
+    clickSpy.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it("skips the chart entirely when there are no tables", async () => {
+    const { result } = setup({
+      guests: [{ id: "g1", name: "Ana", count: 1, status: "CONFIRMED" } as never],
+      tables: [],
+    });
+    let capturedBlob: Blob | undefined;
+    const createObjectURL = vi.fn((blob: Blob) => {
+      capturedBlob = blob;
+      return "blob:mock-url";
+    });
+    vi.stubGlobal("URL", { ...URL, createObjectURL });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    await act(() => result.current.handleExport());
+
+    const JSZip = (await import("jszip")).default;
+    const buffer = await blobToArrayBuffer(capturedBlob as Blob);
+    const zip = await JSZip.loadAsync(buffer);
+    expect(zip.file("xl/charts/chart1.xml")).toBeNull();
 
     clickSpy.mockRestore();
     vi.unstubAllGlobals();
@@ -325,7 +382,7 @@ describe("useBulkImport.handleExport", () => {
     vi.stubGlobal("URL", { ...URL, createObjectURL });
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 
-    result.current.handleExport();
+    await act(() => result.current.handleExport());
 
     const flat = await readXlsxBlobRows(capturedBlob as Blob);
     expect(flat).toContain("/sabado/ana");

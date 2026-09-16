@@ -25,6 +25,7 @@
     "better-sqlite3": "^12.10.0",
     "framer-motion": "^12.38.0",
     "jose": "^6.2.3",
+    "jszip": "^3.10.2",
     "lucide-react": "^1.16.0",
     "nanoid": "^5.1.11",
     "next": "16.2.6",
