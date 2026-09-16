@@ -61,33 +61,71 @@ export function getPartySizeText(guest?: Guest | null): string | null {
   return text + ".";
 }
 
-/**
- * Shared plain-text body for all three "add to calendar" links/files: a
- * dressed-up header (couple names, date, location), a warm invite line, the
- * guest's party size (when known), the day's schedule (when the program
- * section is on), and the invite link — so whichever calendar app the guest
- * opens shows a proper little invitation, not just a bare date/location.
- */
-function buildCalendarDetails(inv: Invitation, guest?: Guest | null): string {
-  const lines = [`💍 Casamento de ${inv.brideName} & ${inv.groomName}`];
-  if (inv.eventDate) lines.push(formatDateBeautifully(inv.eventDate));
-  if (inv.location) lines.push(`📍 ${inv.location}`);
+/** "Casamento de {groom} & {bride}" — the calendar event's title/summary. */
+function getCalendarTitle(inv: Invitation): string {
+  return `Casamento de ${inv.groomName} & ${inv.brideName}`;
+}
 
-  lines.push("", "Convidamos-vos com todo o carinho para celebrarmos este dia especial convosco!");
+function getInviteLink(): string {
+  return typeof window !== "undefined" ? window.location.href : "";
+}
+
+/**
+ * The calendar description's content as independent paragraphs (each an
+ * array of lines): a dressed-up header (couple names, date, location), a
+ * warm invite line, the guest's party size (when known), and the day's
+ * schedule (when the program section is on). Kept structural, rather than
+ * one flattened string, so each "add to calendar" builder below can lay out
+ * lines/paragraphs the way its own target actually renders them.
+ */
+function getCalendarParagraphs(inv: Invitation, guest?: Guest | null): string[][] {
+  const header = [`💍 ${getCalendarTitle(inv)}`];
+  if (inv.eventDate) header.push(formatDateBeautifully(inv.eventDate));
+  if (inv.location) header.push(`📍 ${inv.location}`);
+
+  const paragraphs: string[][] = [
+    header,
+    ["Convidamos-vos com todo o carinho para celebrarmos este dia especial convosco!"],
+  ];
 
   const partySizeText = getPartySizeText(guest);
-  if (partySizeText) lines.push("", `👥 ${partySizeText}`);
+  if (partySizeText) paragraphs.push([`👥 ${partySizeText}`]);
 
   if (inv.showProgram && inv.programItems?.length) {
-    lines.push("", "🗓️ Programa do Dia");
+    const program = ["🗓️ Programa do Dia"];
     for (const item of inv.programItems) {
       const label = [item.time, item.title].filter(Boolean).join(" — ");
-      lines.push(item.location ? `${label} (${item.location})` : label);
+      program.push(item.location ? `${label} (${item.location})` : label);
     }
+    paragraphs.push(program);
   }
 
-  lines.push("", `🔗 Ver convite: ${typeof window !== "undefined" ? window.location.href : ""}`);
-  return lines.join("\n");
+  paragraphs.push([`🔗 Ver convite: ${getInviteLink()}`]);
+  return paragraphs;
+}
+
+/**
+ * Plain-text `details` body for Google Calendar's "add event" link — Google
+ * renders bare `\n` line breaks (and auto-links bare URLs) as-is, so
+ * paragraphs are just joined on blank lines.
+ */
+function buildGoogleCalendarDetails(inv: Invitation, guest?: Guest | null): string {
+  return getCalendarParagraphs(inv, guest)
+    .map((p) => p.join("\n"))
+    .join("\n\n");
+}
+
+/**
+ * Plain-text `body` for the Outlook Web compose deeplink — unlike Google,
+ * Outlook's deeplink parser collapses a bare `\n`/`\r\n` and ignores HTML
+ * tags in `body`; it only breaks a line on a CRLF *followed by a space*.
+ * https://learn.microsoft.com/en-us/answers/questions/4553653
+ */
+function buildOutlookCalendarDetails(inv: Invitation, guest?: Guest | null): string {
+  const lineBreak = "\r\n ";
+  return getCalendarParagraphs(inv, guest)
+    .map((p) => p.join(lineBreak))
+    .join(lineBreak + lineBreak);
 }
 
 /** Escapes reserved characters for an RFC 5545 TEXT value (e.g. DESCRIPTION). */
@@ -100,6 +138,18 @@ function escapeIcsText(text: string): string {
 }
 
 /**
+ * RFC 5545 `DESCRIPTION` value for the .ics file — reserved characters
+ * escaped and real newlines encoded as the literal two-character `\n`
+ * escape sequence the spec requires for TEXT values.
+ */
+function buildIcsCalendarDescription(inv: Invitation, guest?: Guest | null): string {
+  const plain = getCalendarParagraphs(inv, guest)
+    .map((p) => p.join("\n"))
+    .join("\n\n");
+  return escapeIcsText(plain);
+}
+
+/**
  * Generates a Google Calendar "add event" URL for the invitation.
  */
 export function getGoogleCalendarUrl(inv: Invitation, guest?: Guest | null): string {
@@ -108,9 +158,9 @@ export function getGoogleCalendarUrl(inv: Invitation, guest?: Guest | null): str
   const startStr = date.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
   const end = new Date(date.getTime() + 6 * 60 * 60 * 1000);
   const endStr = end.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
-  const title = encodeURIComponent(`Casamento de ${inv.brideName} & ${inv.groomName}`);
+  const title = encodeURIComponent(getCalendarTitle(inv));
   const location = encodeURIComponent(inv.location || "");
-  const details = encodeURIComponent(buildCalendarDetails(inv, guest));
+  const details = encodeURIComponent(buildGoogleCalendarDetails(inv, guest));
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${startStr}/${endStr}&details=${details}&location=${location}`;
 }
 
@@ -123,9 +173,9 @@ export function getIcsUrl(inv: Invitation, guest?: Guest | null): string {
   const startStr = date.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
   const end = new Date(date.getTime() + 6 * 60 * 60 * 1000);
   const endStr = end.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
-  const title = `Casamento de ${inv.brideName} & ${inv.groomName}`;
+  const title = getCalendarTitle(inv);
   const location = inv.location || "";
-  const description = escapeIcsText(buildCalendarDetails(inv, guest));
+  const description = buildIcsCalendarDescription(inv, guest);
 
   const icsContent = [
     "BEGIN:VCALENDAR",
@@ -154,8 +204,8 @@ export function getOutlookUrl(inv: Invitation, guest?: Guest | null): string {
   const startStr = date.toISOString().split(".")[0] + "Z";
   const end = new Date(date.getTime() + 6 * 60 * 60 * 1000);
   const endStr = end.toISOString().split(".")[0] + "Z";
-  const title = encodeURIComponent(`Casamento de ${inv.brideName} & ${inv.groomName}`);
+  const title = encodeURIComponent(getCalendarTitle(inv));
   const location = encodeURIComponent(inv.location || "");
-  const details = encodeURIComponent(buildCalendarDetails(inv, guest));
+  const details = encodeURIComponent(buildOutlookCalendarDetails(inv, guest));
   return `https://outlook.live.com/calendar/0/deeplink/compose?path=/calendar/action/compose&rru=addevent&subject=${title}&startdt=${startStr}&enddt=${endStr}&body=${details}&location=${location}`;
 }
