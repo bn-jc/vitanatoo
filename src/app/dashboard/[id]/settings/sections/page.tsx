@@ -4,7 +4,7 @@ import {
   Clock, Image as ImgIcon, Layout, History, BookOpen, Plus, Loader2, Camera, Video, Bold, Italic,
   AlignLeft, AlignCenter, AlignRight,
 } from "lucide-react";
-import { useSettingsContext } from "../layout";
+import { useSettingsContext } from "../SettingsContext";
 import Toggle from "@/components/ui/Toggle";
 import SectionToggle from "@/components/dashboard/SectionToggle";
 import ProgramItemRow from "@/components/dashboard/settings/ProgramItemRow";

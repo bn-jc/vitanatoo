@@ -1,6 +1,6 @@
 "use client";
 import { Smartphone } from "lucide-react";
-import { useSettingsContext } from "@/app/dashboard/[id]/settings/layout";
+import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 
 export default function InvitePreviewPanel() {
   const { inv } = useSettingsContext();

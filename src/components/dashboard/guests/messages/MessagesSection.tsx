@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/layout";
+import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import { useToast } from "@/components/ui/Toast";
 import { getMessagePreview, type Guest } from "@/lib/invitations";
 import { resolveTemplateForGuest, formatCoupleNames } from "@/lib/guests/messageTemplates";

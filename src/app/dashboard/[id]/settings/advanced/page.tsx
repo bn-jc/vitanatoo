@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Heart, Sparkles, Link2, Loader2, Copy, Trash2, AlertTriangle, Plug, RefreshCw, CheckCircle2, XCircle, MinusCircle, MessageCircle, Database, Mail } from "lucide-react";
-import { useSettingsContext } from "../layout";
+import { useSettingsContext } from "../SettingsContext";
 import { getTemplate } from "@/lib/templates";
 import { useToast } from "@/components/ui/Toast";
 import Toggle from "@/components/ui/Toggle";

@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 import { Sparkles, Heart, Type, CalendarPlus } from "lucide-react";
-import { useSettingsContext } from "../layout";
+import { useSettingsContext } from "../SettingsContext";
 import Toggle from "@/components/ui/Toggle";
 import { DEFAULT_CALENDAR_MESSAGE, CALENDAR_MESSAGE_PLACEHOLDERS, CALENDAR_MESSAGE_VARIANTS } from "@/lib/date-utils";
 

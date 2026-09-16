@@ -1,5 +1,5 @@
 "use client";
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { Users, Loader2 } from "lucide-react";
 import {
@@ -10,66 +10,7 @@ import { useToast } from "@/components/ui/Toast";
 import { getCurrentUser } from "@/lib/users";
 import Portal from "@/components/ui/Portal";
 import { useInvitationTemplates } from "@/hooks/guests/useInvitationTemplates";
-
-export type ActiveSection = "guests" | "tables" | "broadcast" | "logs";
-
-interface GuestContextType {
-  inv: Invitation | null;
-  setInv: React.Dispatch<React.SetStateAction<Invitation | null>>;
-  guests: Guest[];
-  setGuests: React.Dispatch<React.SetStateAction<Guest[]>>;
-  tables: Table[];
-  setTables: React.Dispatch<React.SetStateAction<Table[]>>;
-  sentMessages: SentMessage[];
-  setSentMessages: React.Dispatch<React.SetStateAction<SentMessage[]>>;
-  loading: boolean;
-  setLoading: React.Dispatch<React.SetStateAction<boolean>>;
-  loadingLogs: boolean;
-  setLoadingLogs: React.Dispatch<React.SetStateAction<boolean>>;
-
-  waTemplate: string;
-  nudgeTemplate: string;
-  infoTemplate: string;
-  savingTemplates: boolean;
-  saveTemplates: (patch: Partial<{ waTemplate: string; nudgeTemplate: string; infoTemplate: string }>) => Promise<boolean>;
-
-  confirmModal: {
-    show: boolean;
-    title: string;
-    description: string;
-    confirmText?: string;
-    onConfirm: () => void;
-  } | null;
-  setConfirmModal: React.Dispatch<React.SetStateAction<{
-    show: boolean;
-    title: string;
-    description: string;
-    confirmText?: string;
-    onConfirm: () => void;
-  } | null>>;
-
-  statusFilter: string;
-  setStatusFilter: React.Dispatch<React.SetStateAction<string>>;
-  filterLoading: boolean;
-  setFilterLoading: React.Dispatch<React.SetStateAction<boolean>>;
-
-  activeSection: ActiveSection;
-  setActiveSection: (s: ActiveSection) => void;
-
-  loadLogs: () => Promise<void>;
-  refreshData: () => Promise<void>;
-  togglePublish: () => Promise<void>;
-}
-
-const GuestContext = createContext<GuestContextType | null>(null);
-
-export function useGuestContext() {
-  const context = useContext(GuestContext);
-  if (!context) {
-    throw new Error("useGuestContext must be used within a GuestProvider");
-  }
-  return context;
-}
+import { GuestContext, type ActiveSection } from "./GuestContext";
 
 export default function GuestsTabsLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();

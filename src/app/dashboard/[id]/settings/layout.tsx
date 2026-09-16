@@ -1,7 +1,6 @@
 "use client";
-import React, { createContext, useContext, useState } from "react";
+import React, { useState } from "react";
 import { Loader2 } from "lucide-react";
-import type { Invitation, Message as GuestMessage } from "@/lib/invitations";
 import { useToast } from "@/components/ui/Toast";
 import { validateName } from "@/lib/validation";
 import ConfirmModal, { type ConfirmModalState } from "@/components/ui/ConfirmModal";
@@ -13,81 +12,7 @@ import { useSettingsAutosave } from "@/hooks/settings/useSettingsAutosave";
 import SettingsHeader from "@/components/dashboard/settings/SettingsHeader";
 import SettingsTabs from "@/components/dashboard/settings/SettingsTabs";
 import InvitePreviewPanel from "@/components/dashboard/settings/InvitePreviewPanel";
-
-interface SettingsContextType {
-  inv: Invitation | null;
-  setInv: React.Dispatch<React.SetStateAction<Invitation | null>>;
-  updateInv: (updates: Partial<Invitation>) => void;
-  loading: boolean;
-  saveMsg: boolean;
-  setSaveMsg: React.Dispatch<React.SetStateAction<boolean>>;
-  uploading: string | null;
-  setUploading: React.Dispatch<React.SetStateAction<string | null>>;
-  uploadProgress: number | null;
-  setUploadProgress: React.Dispatch<React.SetStateAction<number | null>>;
-  uploadFileIndex: number;
-  setUploadFileIndex: React.Dispatch<React.SetStateAction<number>>;
-  uploadTotalFiles: number;
-  setUploadTotalFiles: React.Dispatch<React.SetStateAction<number>>;
-  confirmModal: ConfirmModalState | null;
-  setConfirmModal: React.Dispatch<React.SetStateAction<ConfirmModalState | null>>;
-  messages: GuestMessage[];
-  setMessages: React.Dispatch<React.SetStateAction<GuestMessage[]>>;
-
-  // Cropping states
-  cropImageSrc: string | null;
-  setCropImageSrc: React.Dispatch<React.SetStateAction<string | null>>;
-  cropOriginalFile: File | null;
-  setCropOriginalFile: React.Dispatch<React.SetStateAction<File | null>>;
-  cropField: string | null;
-  setCropField: React.Dispatch<React.SetStateAction<string | null>>;
-  cropScale: number;
-  setCropScale: React.Dispatch<React.SetStateAction<number>>;
-  cropOffset: { x: number; y: number };
-  setCropOffset: React.Dispatch<React.SetStateAction<{ x: number; y: number }>>;
-  isDragging: boolean;
-  setIsDragging: React.Dispatch<React.SetStateAction<boolean>>;
-  dragStart: { x: number; y: number };
-  setDragStart: React.Dispatch<React.SetStateAction<{ x: number; y: number }>>;
-
-  // Actions
-  handleFileSelect: (e: React.ChangeEvent<HTMLInputElement>, field: string) => void;
-  handleAudioUpload: (e: React.ChangeEvent<HTMLInputElement>, field: string) => Promise<void>;
-  uploadWithProgress: (file: File) => Promise<any>;
-  removeGalleryImage: (idx: number) => void;
-  updateGalleryCaption: (idx: number, caption: string) => void;
-  handleCropAndUpload: () => Promise<void>;
-  handleStart: (clientX: number, clientY: number) => void;
-  handleMove: (clientX: number, clientY: number) => void;
-  handleEnd: () => void;
-  validateName: (name: string, isRequired?: boolean) => string | null;
-
-  // Validation errors
-  brideNameError: string | null;
-  groomNameError: string | null;
-  brideMotherError: string | null;
-  brideFatherError: string | null;
-  groomMotherError: string | null;
-  groomFatherError: string | null;
-
-  showPreview: boolean;
-  setShowPreview: React.Dispatch<React.SetStateAction<boolean>>;
-  showMobileDrawer: boolean;
-  setShowMobileDrawer: React.Dispatch<React.SetStateAction<boolean>>;
-  isDirty: boolean;
-  autoSaveStatus: "idle" | "saving" | "saved" | "error";
-  handleSave: () => Promise<void>;
-}
-
-const SettingsContext = createContext<SettingsContextType | null>(null);
-
-export function useSettingsContext() {
-  const context = useContext(SettingsContext);
-  if (!context) {
-    throw new Error("useSettingsContext must be used within a SettingsProvider");
-  }
-  return context;
-}
+import { SettingsContext } from "./SettingsContext";
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
   const { success, error } = useToast();

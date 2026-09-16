@@ -3,7 +3,7 @@ import React from "react";
 import {
   Camera, Plus, Trash2, Loader2, Music, Check, Palette, Heart, Sparkles, RefreshCw,
 } from "lucide-react";
-import { useSettingsContext } from "../layout";
+import { useSettingsContext } from "../SettingsContext";
 import { getTemplate } from "@/lib/templates";
 import PhotoUploadTile from "@/components/dashboard/settings/PhotoUploadTile";
 import PhotoShapePicker, { type PhotoShapeId } from "@/components/dashboard/settings/PhotoShapePicker";

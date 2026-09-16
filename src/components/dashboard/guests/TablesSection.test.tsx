@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Invitation, Guest, Table } from "@/lib/invitations";
 
-vi.mock("@/app/dashboard/[id]/guests/(tabs)/layout", () => ({ useGuestContext: vi.fn() }));
+vi.mock("@/app/dashboard/[id]/guests/(tabs)/GuestContext", () => ({ useGuestContext: vi.fn() }));
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "inv1" }) }));
 vi.mock("@/components/ui/Toast", () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), toast: vi.fn() }) }));
 vi.mock("@/lib/invitations", async (importOriginal) => {
@@ -11,7 +11,7 @@ vi.mock("@/lib/invitations", async (importOriginal) => {
   return { ...actual, saveTable: vi.fn(), deleteTable: vi.fn(), saveGuest: vi.fn() };
 });
 
-import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/layout";
+import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import { saveTable, deleteTable } from "@/lib/invitations";
 import TablesSection, { resolveTableIdFromDropId, seatedCount } from "./TablesSection";
 

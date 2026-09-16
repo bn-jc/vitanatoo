@@ -7,7 +7,7 @@ import {
   Heart, ArrowLeft, Layout as LayoutIcon, MessageSquare, Clock, Printer
 } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
-import { useGuestContext, type ActiveSection } from "./layout";
+import { useGuestContext, type ActiveSection } from "./GuestContext";
 import TablesSection from "@/components/dashboard/guests/TablesSection";
 import LogsSection from "@/components/dashboard/guests/LogsSection";
 import MessagesSection from "@/components/dashboard/guests/messages/MessagesSection";

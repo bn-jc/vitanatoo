@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Invitation, Guest } from "@/lib/invitations";
 
-vi.mock("@/app/dashboard/[id]/guests/(tabs)/layout", () => ({ useGuestContext: vi.fn() }));
+vi.mock("@/app/dashboard/[id]/guests/(tabs)/GuestContext", () => ({ useGuestContext: vi.fn() }));
 vi.mock("@/components/ui/Toast", () => ({ useToast: vi.fn() }));
 vi.mock("@/lib/exportMassSendingCsv", () => ({ exportMassSendingCsv: vi.fn() }));
 vi.mock("@/lib/invitations", async (importOriginal) => {
@@ -11,7 +11,7 @@ vi.mock("@/lib/invitations", async (importOriginal) => {
   return { ...actual, openSMSShare: vi.fn(), logSentMessage: vi.fn() };
 });
 
-import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/layout";
+import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import { useToast } from "@/components/ui/Toast";
 import { exportMassSendingCsv } from "@/lib/exportMassSendingCsv";
 import { logSentMessage } from "@/lib/invitations";

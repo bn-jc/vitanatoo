@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { Gift, Plus, Trash2, Check } from "lucide-react";
-import { useSettingsContext } from "../layout";
+import { useSettingsContext } from "../SettingsContext";
 import { useToast } from "@/components/ui/Toast";
 import Toggle from "@/components/ui/Toggle";
 import SectionToggle from "@/components/dashboard/SectionToggle";
