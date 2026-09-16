@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/auth";
+import { requireSession } from "@/lib/api-auth";
 import { toClientInvitation, toDbInvitation } from "@/lib/db-utils";
 import { sanitizeObject } from "@/lib/sanitize";
 import { generateUniqueEventSlug } from "@/lib/generateEventSlug";
 
 export async function GET() {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireSession();
+  if ("error" in auth) return auth.error;
+  const { session } = auth;
 
   try {
     const invitations = await prisma.invitation.findMany({
@@ -23,8 +24,9 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireSession();
+  if ("error" in auth) return auth.error;
+  const { session } = auth;
 
   try {
     const rawData = await req.json();

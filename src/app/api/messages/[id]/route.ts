@@ -1,27 +1,22 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/auth";
+import { requireOwnedEntity } from "@/lib/api-auth";
 import { sanitizeObject } from "@/lib/sanitize";
 
 export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
   const { id } = await params;
   const rawData = await req.json();
   const data = sanitizeObject(rawData);
 
   try {
-    const message = await prisma.message.findUnique({
-      where: { id },
-      include: { invitation: true }
-    });
-    if (!message || message.invitation.userId !== session.user.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const owned = await requireOwnedEntity(
+      () => prisma.message.findUnique({ where: { id }, include: { invitation: true } }),
+      (message) => message.invitation.userId
+    );
+    if ("error" in owned) return owned.error;
 
     // Whitelist: only the `approved` field is allowed to be patched via this endpoint
     if (data.approved === undefined) {
@@ -52,19 +47,14 @@ export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
   const { id } = await params;
 
   try {
-    const message = await prisma.message.findUnique({
-      where: { id },
-      include: { invitation: true }
-    });
-    if (!message || message.invitation.userId !== session.user.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const owned = await requireOwnedEntity(
+      () => prisma.message.findUnique({ where: { id }, include: { invitation: true } }),
+      (message) => message.invitation.userId
+    );
+    if ("error" in owned) return owned.error;
 
     // Hard delete the message directly
     await prisma.message.delete({

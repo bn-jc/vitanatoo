@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { requireOwnedEntity } from "@/lib/api-auth";
 import { toClientInvitation, toDbInvitation } from "@/lib/db-utils";
 import { sanitizeObject } from "@/lib/sanitize";
 import { deleteInvitationAssets } from "@/lib/storage";
@@ -51,21 +52,16 @@ export async function PUT(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
   const { id } = await params;
   const rawData = await req.json();
   const data = sanitizeObject(rawData);
 
   try {
-    const invitation = await prisma.invitation.findUnique({
-      where: { id }
-    });
-
-    if (!invitation || invitation.userId !== session.user.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const owned = await requireOwnedEntity(
+      () => prisma.invitation.findUnique({ where: { id } }),
+      (inv) => inv.userId
+    );
+    if ("error" in owned) return owned.error;
 
     if (typeof data.slug === "string") {
       const candidate = slugifyName(data.slug, "convite");
@@ -112,19 +108,15 @@ export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
   const { id } = await params;
 
   try {
-    const invitation = await prisma.invitation.findUnique({
-      where: { id }
-    });
-
-    if (!invitation || invitation.userId !== session.user.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const owned = await requireOwnedEntity(
+      () => prisma.invitation.findUnique({ where: { id } }),
+      (inv) => inv.userId
+    );
+    if ("error" in owned) return owned.error;
+    const { entity: invitation } = owned;
 
     // Delete associated physical file assets from object storage
     await deleteInvitationAssets(invitation);

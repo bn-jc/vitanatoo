@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/auth";
+import { requireSession, requireOwnedEntity } from "@/lib/api-auth";
 import { sanitizeObject } from "@/lib/sanitize";
 
 export async function GET(req: Request) {
@@ -21,8 +21,8 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireSession();
+  if ("error" in auth) return auth.error;
 
   try {
     const rawData = await req.json();
@@ -32,12 +32,11 @@ export async function POST(req: Request) {
     if (!data.invitationId) {
       return NextResponse.json({ error: "Missing invitationId" }, { status: 400 });
     }
-    const invitation = await prisma.invitation.findUnique({
-      where: { id: data.invitationId }
-    });
-    if (!invitation || invitation.userId !== session.user.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const owned = await requireOwnedEntity(
+      () => prisma.invitation.findUnique({ where: { id: data.invitationId } }),
+      (inv) => inv.userId
+    );
+    if ("error" in owned) return owned.error;
 
     const table = await prisma.table.create({ data });
     return NextResponse.json(table);

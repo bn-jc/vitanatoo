@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/auth";
+import { requireOwnedEntity } from "@/lib/api-auth";
 import { toClientInvitation } from "@/lib/db-utils";
 import { sanitizeObject } from "@/lib/sanitize";
 import { generateUniqueEventSlug } from "@/lib/generateEventSlug";
@@ -25,23 +25,22 @@ export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
   const { id } = await params;
 
   try {
-    const source = await prisma.invitation.findUnique({
-      where: { id },
-      include: {
-        guests: true,
-        tables: true,
-      },
-    });
-
-    if (!source || source.userId !== session.user.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const owned = await requireOwnedEntity(
+      () =>
+        prisma.invitation.findUnique({
+          where: { id },
+          include: {
+            guests: true,
+            tables: true,
+          },
+        }),
+      (inv) => inv.userId
+    );
+    if ("error" in owned) return owned.error;
+    const { session, entity: source } = owned;
 
     const rawBody = await req.json().catch(() => ({}));
     const body = sanitizeObject(rawBody);
