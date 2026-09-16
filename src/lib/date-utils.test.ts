@@ -5,8 +5,9 @@ import {
   getGoogleCalendarUrl,
   getIcsUrl,
   getOutlookUrl,
+  getPartySizeText,
 } from "./date-utils";
-import type { Invitation } from "@/lib/invitations";
+import type { Guest, Invitation } from "@/lib/invitations";
 
 const baseInvitation = {
   id: "inv1",
@@ -17,6 +18,21 @@ const baseInvitation = {
 } as unknown as Invitation;
 
 const invitationWithoutDate = { ...baseInvitation, eventDate: undefined } as unknown as Invitation;
+
+const invitationWithProgram = {
+  ...baseInvitation,
+  showProgram: true,
+  programItems: [
+    { id: "p1", time: "16:00", title: "Cerimónia", location: "Igreja Central" },
+    { id: "p2", time: "19:00", title: "Jantar", location: "" },
+  ],
+} as unknown as Invitation;
+
+const guestOfThree = {
+  id: "g1",
+  count: 3,
+  childrenCount: 1,
+} as unknown as Guest;
 
 describe("formatDate", () => {
   it("returns the pt-PT long-form date for a valid date string", () => {
@@ -58,6 +74,25 @@ describe("formatDateBeautifully", () => {
   });
 });
 
+describe("getPartySizeText", () => {
+  it("returns null when there's no guest, or the guest's party is 1", () => {
+    expect(getPartySizeText(null)).toBeNull();
+    expect(getPartySizeText({ id: "g", count: 1 } as unknown as Guest)).toBeNull();
+  });
+
+  it("mentions children separately from adults", () => {
+    expect(getPartySizeText(guestOfThree)).toBe(
+      "Este convite é válido para 3 pessoas (2 adultos e 1 criança)."
+    );
+  });
+
+  it("omits the adults/children breakdown when the whole party is adults", () => {
+    expect(getPartySizeText({ id: "g", count: 2 } as unknown as Guest)).toBe(
+      "Este convite é válido para 2 pessoas."
+    );
+  });
+});
+
 describe("getGoogleCalendarUrl", () => {
   it("returns '#' when there is no event date", () => {
     expect(getGoogleCalendarUrl(invitationWithoutDate)).toBe("#");
@@ -69,6 +104,22 @@ describe("getGoogleCalendarUrl", () => {
     expect(url).toContain(encodeURIComponent("Casamento de Ana & Bruno"));
     expect(url).toContain("dates=20261225T170000Z/20261225T230000Z");
     expect(url).toContain(`location=${encodeURIComponent("Maputo")}`);
+  });
+
+  it("includes the guest's party size and the program schedule in the details when given", () => {
+    const url = getGoogleCalendarUrl(invitationWithProgram, guestOfThree);
+    const details = decodeURIComponent(url.match(/details=([^&]*)/)![1]);
+    expect(details).toContain("Este convite é válido para 3 pessoas (2 adultos e 1 criança).");
+    expect(details).toContain("Programa:");
+    expect(details).toContain("16:00 — Cerimónia (Igreja Central)");
+    expect(details).toContain("19:00 — Jantar");
+  });
+
+  it("omits party size and schedule when no guest is given and the program is off", () => {
+    const url = getGoogleCalendarUrl(baseInvitation);
+    const details = decodeURIComponent(url.match(/details=([^&]*)/)![1]);
+    expect(details).not.toContain("válido para");
+    expect(details).not.toContain("Programa:");
   });
 });
 
@@ -86,6 +137,14 @@ describe("getIcsUrl", () => {
     expect(decoded).toContain("DTSTART:20261225T170000Z");
     expect(decoded).toContain("DTEND:20261225T230000Z");
     expect(decoded).toContain(`UID:${baseInvitation.id}@vitana.rsvp`);
+  });
+
+  it("escapes commas/newlines in the DESCRIPTION and includes party size + schedule", () => {
+    const url = getIcsUrl(invitationWithProgram, guestOfThree);
+    const decoded = decodeURIComponent(url.replace("data:text/calendar;charset=utf-8,", ""));
+    expect(decoded).toContain(
+      "DESCRIPTION:Convidamos-vos ao nosso casamento!\\n\\nEste convite é válido para 3 pessoas (2 adultos e 1 criança).\\n\\nPrograma:\\n16:00 — Cerimónia (Igreja Central)\\n19:00 — Jantar\\n\\nLink do convite: "
+    );
   });
 });
 

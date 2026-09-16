@@ -1,4 +1,4 @@
-import type { Invitation } from "@/lib/invitations";
+import type { Invitation, Guest } from "@/lib/invitations";
 
 /**
  * Formats a date string to a localized Portuguese date string.
@@ -47,9 +47,58 @@ export function formatDateBeautifully(dateStr: string | undefined): string {
 }
 
 /**
+ * "Este convite é válido para 3 pessoas (2 adultos e 1 criança)." — null when
+ * the invite is for a single guest, or when there's no guest context at all
+ * (e.g. the couple's own unpersonalized preview link).
+ */
+export function getPartySizeText(guest?: Guest | null): string | null {
+  if (!guest || !guest.count || guest.count <= 1) return null;
+  const adults = guest.count - (guest.childrenCount || 0);
+  let text = `Este convite é válido para ${guest.count} pessoas`;
+  if (guest.childrenCount && guest.childrenCount > 0) {
+    text += ` (${adults} ${adults === 1 ? "adulto" : "adultos"} e ${guest.childrenCount} ${guest.childrenCount === 1 ? "criança" : "crianças"})`;
+  }
+  return text + ".";
+}
+
+/**
+ * Shared plain-text body for all three "add to calendar" links/files: the
+ * invite blurb, the guest's party size (when known), the day's schedule
+ * (when the program section is on), and the invite link — so whichever
+ * calendar app the guest opens shows the same information the invitation
+ * page does, not just a bare date/location.
+ */
+function buildCalendarDetails(inv: Invitation, guest?: Guest | null): string {
+  const lines = ["Convidamos-vos ao nosso casamento!"];
+
+  const partySizeText = getPartySizeText(guest);
+  if (partySizeText) lines.push("", partySizeText);
+
+  if (inv.showProgram && inv.programItems?.length) {
+    lines.push("", "Programa:");
+    for (const item of inv.programItems) {
+      const label = [item.time, item.title].filter(Boolean).join(" — ");
+      lines.push(item.location ? `${label} (${item.location})` : label);
+    }
+  }
+
+  lines.push("", `Link do convite: ${typeof window !== "undefined" ? window.location.href : ""}`);
+  return lines.join("\n");
+}
+
+/** Escapes reserved characters for an RFC 5545 TEXT value (e.g. DESCRIPTION). */
+function escapeIcsText(text: string): string {
+  return text
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/\n/g, "\\n");
+}
+
+/**
  * Generates a Google Calendar "add event" URL for the invitation.
  */
-export function getGoogleCalendarUrl(inv: Invitation): string {
+export function getGoogleCalendarUrl(inv: Invitation, guest?: Guest | null): string {
   if (!inv.eventDate) return "#";
   const date = new Date(inv.eventDate);
   const startStr = date.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
@@ -57,16 +106,14 @@ export function getGoogleCalendarUrl(inv: Invitation): string {
   const endStr = end.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
   const title = encodeURIComponent(`Casamento de ${inv.brideName} & ${inv.groomName}`);
   const location = encodeURIComponent(inv.location || "");
-  const details = encodeURIComponent(
-    `Convidamos-vos ao nosso casamento! Link: ${typeof window !== "undefined" ? window.location.href : ""}`
-  );
+  const details = encodeURIComponent(buildCalendarDetails(inv, guest));
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${startStr}/${endStr}&details=${details}&location=${location}`;
 }
 
 /**
  * Generates a downloadable .ics calendar file data URI for the invitation.
  */
-export function getIcsUrl(inv: Invitation): string {
+export function getIcsUrl(inv: Invitation, guest?: Guest | null): string {
   if (!inv.eventDate) return "#";
   const date = new Date(inv.eventDate);
   const startStr = date.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
@@ -74,7 +121,7 @@ export function getIcsUrl(inv: Invitation): string {
   const endStr = end.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
   const title = `Casamento de ${inv.brideName} & ${inv.groomName}`;
   const location = inv.location || "";
-  const description = `Convidamos-vos ao nosso casamento! Link do convite: ${typeof window !== "undefined" ? window.location.href : ""}`;
+  const description = escapeIcsText(buildCalendarDetails(inv, guest));
 
   const icsContent = [
     "BEGIN:VCALENDAR",
@@ -97,7 +144,7 @@ export function getIcsUrl(inv: Invitation): string {
 /**
  * Generates an Outlook Web "add event" URL for the invitation.
  */
-export function getOutlookUrl(inv: Invitation): string {
+export function getOutlookUrl(inv: Invitation, guest?: Guest | null): string {
   if (!inv.eventDate) return "#";
   const date = new Date(inv.eventDate);
   const startStr = date.toISOString().split(".")[0] + "Z";
@@ -105,8 +152,6 @@ export function getOutlookUrl(inv: Invitation): string {
   const endStr = end.toISOString().split(".")[0] + "Z";
   const title = encodeURIComponent(`Casamento de ${inv.brideName} & ${inv.groomName}`);
   const location = encodeURIComponent(inv.location || "");
-  const details = encodeURIComponent(
-    `Convidamos-vos ao nosso casamento! Link: ${typeof window !== "undefined" ? window.location.href : ""}`
-  );
+  const details = encodeURIComponent(buildCalendarDetails(inv, guest));
   return `https://outlook.live.com/calendar/0/deeplink/compose?path=/calendar/action/compose&rru=addevent&subject=${title}&startdt=${startStr}&enddt=${endStr}&body=${details}&location=${location}`;
 }
