@@ -1,6 +1,6 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import * as XLSX from "xlsx";
-import { parseGuestRows, rowsToCsv, buildGuestExportRows, type ParsedGuestRow } from "@/lib/guests/bulkImportParsing";
+import { parseGuestRows, buildGuestExportRows, type ParsedGuestRow } from "@/lib/guests/bulkImportParsing";
 import type { Guest, Table } from "@/lib/invitations";
 
 export interface ImportPreview {
@@ -22,8 +22,15 @@ interface UseBulkImportParams {
   onError: (message: string) => void;
 }
 
-function downloadCsv(csv: string, fileName: string) {
-  const blob = new Blob([csv], { type: "text/csv" });
+/** Builds a one-sheet .xlsx workbook from `rows` and triggers a download —
+ * Excel is what most guests-list owners actually have installed, unlike CSV
+ * (which also mangles accented names without a UTF-8 BOM). */
+function downloadXlsx(rows: (string | number)[][], fileName: string, sheetName = "Convidados") {
+  const worksheet = XLSX.utils.aoa_to_sheet(rows);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+  const buffer = XLSX.write(workbook, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
+  const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   const url = window.URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.setAttribute("hidden", "");
@@ -139,13 +146,15 @@ export function useBulkImport({
     }
   };
 
-  const downloadCSVTemplate = () => {
-    const csv = rowsToCsv([
-      ["Nome", "Telefone", "Pessoas", "Mesa", "Mensagem"],
-      ["João Silva", "841234567", "2", "Mesa 1", "Estamos muito felizes por partilhar este momento convosco!"],
-      ["Maria Oliveira", "", "1", "Mesa 2", ""],
-    ]);
-    downloadCsv(csv, "template_convidados.csv");
+  const downloadTemplate = () => {
+    downloadXlsx(
+      [
+        ["Nome", "Telefone", "Pessoas", "Mesa", "Mensagem"],
+        ["João Silva", "841234567", "2", "Mesa 1", "Estamos muito felizes por partilhar este momento convosco!"],
+        ["Maria Oliveira", "", "1", "Mesa 2", ""],
+      ],
+      "template_convidados.xlsx"
+    );
   };
 
   const handleExport = () => {
@@ -155,8 +164,7 @@ export function useBulkImport({
     }
     const origin = typeof window !== "undefined" ? window.location.origin : "https://vitana.rsvp";
     const baseUrl = eventSlug ? `${origin}/${eventSlug}` : "";
-    const csv = rowsToCsv(buildGuestExportRows(guests, tables, baseUrl));
-    downloadCsv(csv, "convidados.csv");
+    downloadXlsx(buildGuestExportRows(guests, tables, baseUrl), "convidados.xlsx");
   };
 
   return {
@@ -166,6 +174,6 @@ export function useBulkImport({
     importing,
     handleBulkUpload,
     handleConfirmImport,
-    downloadCSVTemplate,
+    downloadTemplate,
   };
 }

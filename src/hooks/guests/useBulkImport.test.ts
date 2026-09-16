@@ -188,8 +188,22 @@ describe("useBulkImport.handleConfirmImport", () => {
   });
 });
 
-describe("useBulkImport.downloadCSVTemplate", () => {
-  it("creates a downloadable CSV link, clicks it, and cleans it up", () => {
+/** Reads a downloaded .xlsx Blob back into its flattened cell values, for assertions. */
+async function readXlsxBlobRows(blob: Blob): Promise<string> {
+  const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as ArrayBuffer);
+    reader.onerror = reject;
+    reader.readAsArrayBuffer(blob);
+  });
+  const workbook = XLSX.read(buffer, { type: "array" });
+  const sheet = workbook.Sheets[workbook.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1 });
+  return rows.flat().join("|");
+}
+
+describe("useBulkImport.downloadTemplate", () => {
+  it("creates a downloadable .xlsx link, clicks it, and cleans it up", () => {
     const { result } = setup();
     const createObjectURL = vi.fn().mockReturnValue("blob:mock-url");
     vi.stubGlobal("URL", { ...URL, createObjectURL });
@@ -197,9 +211,11 @@ describe("useBulkImport.downloadCSVTemplate", () => {
     const appendSpy = vi.spyOn(document.body, "appendChild");
     const removeSpy = vi.spyOn(document.body, "removeChild");
 
-    result.current.downloadCSVTemplate();
+    result.current.downloadTemplate();
 
     expect(createObjectURL).toHaveBeenCalled();
+    const blob = createObjectURL.mock.calls[0][0] as Blob;
+    expect(blob.type).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     expect(clickSpy).toHaveBeenCalled();
     expect(appendSpy).toHaveBeenCalled();
     expect(removeSpy).toHaveBeenCalled();
@@ -224,7 +240,7 @@ describe("useBulkImport.handleExport", () => {
     vi.unstubAllGlobals();
   });
 
-  it("downloads a CSV of the current guests when there are some", () => {
+  it("downloads an .xlsx workbook of the current guests when there are some", () => {
     const { result } = setup({
       guests: [{ id: "g1", name: "Ana", count: 1, tableId: "t1", status: "CONFIRMED" } as never],
       tables: [{ id: "t1", name: "Mesa 1" } as never],
@@ -258,13 +274,8 @@ describe("useBulkImport.handleExport", () => {
 
     result.current.handleExport();
 
-    const csvText = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = reject;
-      reader.readAsText(capturedBlob as Blob);
-    });
-    expect(csvText).toContain("/sabado/ana");
+    const flat = await readXlsxBlobRows(capturedBlob as Blob);
+    expect(flat).toContain("/sabado/ana");
 
     clickSpy.mockRestore();
     vi.unstubAllGlobals();
