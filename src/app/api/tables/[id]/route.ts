@@ -1,27 +1,22 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/auth";
+import { requireOwnedEntity } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
 
 export async function PUT(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
   const { id } = await params;
   const rawData = await req.json();
   const data = sanitizeObject(rawData);
 
   try {
-    const table = await prisma.table.findUnique({
-      where: { id },
-      include: { invitation: true }
-    });
-    if (!table || table.invitation.userId !== session.user.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { response } = await requireOwnedEntity(
+      () => prisma.table.findUnique({ where: { id }, include: { invitation: true } }),
+      (table) => table.invitation.userId
+    );
+    if (response) return response;
 
     const tableData: any = {};
 
@@ -54,19 +49,14 @@ export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
   const { id } = await params;
 
   try {
-    const table = await prisma.table.findUnique({
-      where: { id },
-      include: { invitation: true }
-    });
-    if (!table || table.invitation.userId !== session.user.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { response } = await requireOwnedEntity(
+      () => prisma.table.findUnique({ where: { id }, include: { invitation: true } }),
+      (table) => table.invitation.userId
+    );
+    if (response) return response;
 
     // Hard delete the table directly
     await prisma.table.delete({

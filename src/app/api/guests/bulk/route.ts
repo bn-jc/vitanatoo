@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/auth";
+import { requireSession, checkOwnership } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { validateMozambicanPhone } from "@/lib/sms";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 
 export async function POST(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { session, response: sessionError } = await requireSession();
+  if (sessionError) return sessionError;
 
   try {
     const rawData = await req.json();
@@ -25,9 +25,8 @@ export async function POST(req: NextRequest) {
     const invitation = await prisma.invitation.findUnique({
       where: { id: invitationId }
     });
-    if (!invitation || invitation.userId !== session.user.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const ownershipError = checkOwnership(invitation?.userId, session);
+    if (ownershipError) return ownershipError;
 
     // Pre-fetch all tables for this invitation to match them by name
     const dbTables = await prisma.table.findMany({

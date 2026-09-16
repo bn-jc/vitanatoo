@@ -1,25 +1,24 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/auth";
+import { requireSession, checkOwnership } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { validateMozambicanPhone } from "@/lib/sms";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 import { slugifyName, GUEST_RESERVED_SLUGS } from "@/lib/slug";
 
 export async function GET(req: Request) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { session, response: sessionError } = await requireSession();
+  if (sessionError) return sessionError;
 
   const { searchParams } = new URL(req.url);
   const invitationId = searchParams.get("invitationId");
-  
+
   if (!invitationId) return NextResponse.json({ error: "Missing invitationId" }, { status: 400 });
 
   try {
     const invitation = await prisma.invitation.findUnique({ where: { id: invitationId } });
-    if (!invitation || invitation.userId !== session.user.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const ownershipError = checkOwnership(invitation?.userId, session);
+    if (ownershipError) return ownershipError;
 
     const guests = await prisma.guest.findMany({
       where: { invitationId },
@@ -47,13 +46,13 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { session, response: sessionError } = await requireSession();
+  if (sessionError) return sessionError;
 
   try {
     const rawData = await req.json();
     const data = sanitizeObject(rawData);
-    
+
     // Validate ownership of the invitation
     if (!data.invitationId) {
       return NextResponse.json({ error: "Missing invitationId" }, { status: 400 });
@@ -61,9 +60,8 @@ export async function POST(req: Request) {
     const invitation = await prisma.invitation.findUnique({
       where: { id: data.invitationId }
     });
-    if (!invitation || invitation.userId !== session.user.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const ownershipError = checkOwnership(invitation?.userId, session);
+    if (ownershipError) return ownershipError;
 
     // Phone validation and normalization
     if (data.phone !== undefined && data.phone !== null && data.phone !== "") {

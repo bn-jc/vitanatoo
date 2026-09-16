@@ -193,7 +193,7 @@ describe("getOutlookUrl", () => {
 
 describe("CALENDAR_MESSAGE_VARIANTS", () => {
   it("every variant's template uses only placeholders CALENDAR_MESSAGE_PLACEHOLDERS documents", () => {
-    const knownTokens = new Set(CALENDAR_MESSAGE_PLACEHOLDERS.map((p) => p.token));
+    const knownTokens = new Set<string>(CALENDAR_MESSAGE_PLACEHOLDERS.map((p) => p.token));
     for (const variant of CALENDAR_MESSAGE_VARIANTS) {
       const usedTokens = variant.template.match(/\{\{\w+\}\}/g) || [];
       for (const token of usedTokens) {

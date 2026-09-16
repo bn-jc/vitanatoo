@@ -73,7 +73,7 @@ describe("POST /api/auth/login", () => {
     }));
     expect(res.status).toBe(200);
     const json = await res.json();
-    expect(json.user).toEqual({ id: user.id, phone: user.phone, name: user.name, role: user.role });
+    expect(json.user).toEqual({ id: user.id, phone: user.phone, name: user.name });
   });
 
   it("returns 429 after exceeding the rate limit (5 requests/minute per ip)", async () => {

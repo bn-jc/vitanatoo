@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { requireOwnedEntity } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { validateMozambicanPhone } from "@/lib/sms";
 import { sendWhatsApp } from "@/lib/whatsapp";
@@ -247,19 +248,14 @@ export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
   const { id } = await params;
 
   try {
-    const guest = await prisma.guest.findUnique({
-      where: { id },
-      include: { invitation: true }
-    });
-    if (!guest || guest.invitation.userId !== session.user.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { response } = await requireOwnedEntity(
+      () => prisma.guest.findUnique({ where: { id }, include: { invitation: true } }),
+      (guest) => guest.invitation.userId
+    );
+    if (response) return response;
 
     // Hard delete the guest directly
     await prisma.guest.delete({

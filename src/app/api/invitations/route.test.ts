@@ -79,7 +79,7 @@ describe("POST /api/invitations", () => {
 
   it("suffixes the slug when the title collides with another invitation's slug", async () => {
     prismaMock.invitation.findUnique
-      .mockResolvedValueOnce({ id: "other-inv" })
+      .mockResolvedValueOnce({ id: "other-inv" } as never)
       .mockResolvedValueOnce(null);
     prismaMock.invitation.create.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
     await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body })));
