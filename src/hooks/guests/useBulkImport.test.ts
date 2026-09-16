@@ -188,15 +188,20 @@ describe("useBulkImport.handleConfirmImport", () => {
   });
 });
 
-/** Reads a downloaded .xlsx Blob back into its flattened cell values, for assertions. */
-async function readXlsxBlobRows(blob: Blob): Promise<string> {
+/** Reads a downloaded .xlsx Blob back into its workbook, for assertions. */
+async function readXlsxBlob(blob: Blob): Promise<XLSX.WorkBook> {
   const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as ArrayBuffer);
     reader.onerror = reject;
     reader.readAsArrayBuffer(blob);
   });
-  const workbook = XLSX.read(buffer, { type: "array" });
+  return XLSX.read(buffer, { type: "array" });
+}
+
+/** Flattens a workbook's first sheet into its cell values, for assertions. */
+async function readXlsxBlobRows(blob: Blob): Promise<string> {
+  const workbook = await readXlsxBlob(blob);
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1 });
   return rows.flat().join("|");
@@ -223,6 +228,30 @@ describe("useBulkImport.downloadTemplate", () => {
     clickSpy.mockRestore();
     appendSpy.mockRestore();
     removeSpy.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it("includes a 'Gestão de Mesas' tab alongside 'Convidados', reflecting current tables", async () => {
+    const { result } = setup({
+      guests: [{ id: "g1", name: "Ana", count: 2, tableId: "t1", status: "CONFIRMED" } as never],
+      tables: [{ id: "t1", name: "Mesa 1", capacity: 4 } as never],
+    });
+    let capturedBlob: Blob | undefined;
+    const createObjectURL = vi.fn((blob: Blob) => {
+      capturedBlob = blob;
+      return "blob:mock-url";
+    });
+    vi.stubGlobal("URL", { ...URL, createObjectURL });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    result.current.downloadTemplate();
+
+    const workbook = await readXlsxBlob(capturedBlob as Blob);
+    expect(workbook.SheetNames).toEqual(["Convidados", "Gestão de Mesas"]);
+    const reportSheet = XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets["Gestão de Mesas"], { header: 1 });
+    expect(reportSheet.flat()).toContain("Mesa 1");
+
+    clickSpy.mockRestore();
     vi.unstubAllGlobals();
   });
 });
@@ -253,6 +282,30 @@ describe("useBulkImport.handleExport", () => {
 
     expect(createObjectURL).toHaveBeenCalled();
     expect(clickSpy).toHaveBeenCalled();
+
+    clickSpy.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it("includes a 'Gestão de Mesas' tab alongside 'Convidados'", async () => {
+    const { result } = setup({
+      guests: [{ id: "g1", name: "Ana", count: 1, tableId: "t1", status: "CONFIRMED" } as never],
+      tables: [{ id: "t1", name: "Mesa 1", capacity: 4 } as never],
+    });
+    let capturedBlob: Blob | undefined;
+    const createObjectURL = vi.fn((blob: Blob) => {
+      capturedBlob = blob;
+      return "blob:mock-url";
+    });
+    vi.stubGlobal("URL", { ...URL, createObjectURL });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    result.current.handleExport();
+
+    const workbook = await readXlsxBlob(capturedBlob as Blob);
+    expect(workbook.SheetNames).toEqual(["Convidados", "Gestão de Mesas"]);
+    const reportSheet = XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets["Gestão de Mesas"], { header: 1 });
+    expect(reportSheet.flat()).toContain("Ana");
 
     clickSpy.mockRestore();
     vi.unstubAllGlobals();

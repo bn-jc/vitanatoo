@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import * as XLSX from "xlsx";
-import { parseGuestRows, buildGuestExportRows, rowsToCsv, GUEST_EXPORT_HEADERS } from "./bulkImportParsing";
+import { parseGuestRows, buildGuestExportRows, buildTableManagementRows, rowsToCsv, GUEST_EXPORT_HEADERS } from "./bulkImportParsing";
 
 describe("parseGuestRows", () => {
   it("returns no guests/errors for empty input", () => {
@@ -172,5 +172,64 @@ describe("buildGuestExportRows / rowsToCsv", () => {
     const parsed = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1 });
     const result = parseGuestRows(parsed);
     expect(result.guests[0]).toMatchObject({ id: "g1", name: "Ana, a noiva", status: "PENDING" });
+  });
+});
+
+describe("buildTableManagementRows", () => {
+  it("summarizes an empty invitation with zero tables and guests", () => {
+    const rows = buildTableManagementRows([], []);
+    expect(rows).toEqual([
+      ["Gestão de Mesas — Resumo"],
+      [],
+      ["Total de Mesas", 0],
+      ["Capacidade Total", 0],
+      ["Lugares Ocupados", 0],
+      ["Lugares Livres", 0],
+      ["Convidados Sem Mesa", 0],
+      [],
+      ["Mesa", "Capacidade", "Ocupados", "Livres", "Ocupação (%)", "Estado", "Convidados"],
+    ]);
+  });
+
+  it("reports per-table occupancy, seated guest names (with counts), and an unassigned row", () => {
+    const rows = buildTableManagementRows(
+      [
+        { id: "g1", name: "Ana", count: 2, tableId: "t1", status: "CONFIRMED" },
+        { id: "g2", name: "Bruno", count: 1, tableId: "t1", status: "CONFIRMED" },
+        { id: "g3", name: "Carla", count: 1, status: "PENDING" },
+      ],
+      [{ id: "t1", name: "Mesa 1", capacity: 4 }]
+    );
+
+    expect(rows.slice(2, 7)).toEqual([
+      ["Total de Mesas", 1],
+      ["Capacidade Total", 4],
+      ["Lugares Ocupados", 3],
+      ["Lugares Livres", 1],
+      ["Convidados Sem Mesa", 1],
+    ]);
+    expect(rows).toContainEqual(["Mesa 1", 4, 3, 1, 75, "OK", "Ana (x2), Bruno"]);
+    expect(rows).toContainEqual(["Sem Mesa", "", 1, "", "", "", "Carla"]);
+  });
+
+  it("flags a table seated beyond its capacity as Excedida", () => {
+    const rows = buildTableManagementRows(
+      [{ id: "g1", name: "Ana", count: 5, tableId: "t1", status: "CONFIRMED" }],
+      [{ id: "t1", name: "Mesa 1", capacity: 4 }]
+    );
+    expect(rows).toContainEqual(["Mesa 1", 4, 5, -1, 125, "Excedida", "Ana (x5)"]);
+  });
+
+  it("treats a missing capacity as 0 without dividing by zero", () => {
+    const rows = buildTableManagementRows([], [{ id: "t1", name: "Mesa 1" }]);
+    expect(rows).toContainEqual(["Mesa 1", 0, 0, 0, 0, "OK", ""]);
+  });
+
+  it("omits the unassigned row entirely when every guest has a table", () => {
+    const rows = buildTableManagementRows(
+      [{ id: "g1", name: "Ana", count: 1, tableId: "t1", status: "CONFIRMED" }],
+      [{ id: "t1", name: "Mesa 1", capacity: 4 }]
+    );
+    expect(rows.some((r) => r[0] === "Sem Mesa")).toBe(false);
   });
 });

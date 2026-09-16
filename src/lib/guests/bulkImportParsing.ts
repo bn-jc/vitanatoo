@@ -188,6 +188,7 @@ export interface ExportableGuest {
 export interface ExportableTable {
   id: string;
   name: string;
+  capacity?: number;
 }
 
 /**
@@ -210,4 +211,66 @@ export function buildGuestExportRows(guests: ExportableGuest[], tables: Exportab
     g.message ?? "",
   ]);
   return [GUEST_EXPORT_HEADERS, ...dataRows];
+}
+
+/**
+ * Builds a "Gestão de Mesas" report sheet: a summary (tables, capacity,
+ * seated/free seats, unassigned guests) followed by one row per table with
+ * its occupancy and seated guest names, plus a trailing row for guests with
+ * no table. Used alongside `buildGuestExportRows`/the blank template so both
+ * downloaded workbooks carry a table-management dashboard tab.
+ */
+export function buildTableManagementRows(guests: ExportableGuest[], tables: ExportableTable[]): (string | number)[][] {
+  const guestsByTable = new Map<string, ExportableGuest[]>();
+  const unassigned: ExportableGuest[] = [];
+  guests.forEach((g) => {
+    if (g.tableId) {
+      const list = guestsByTable.get(g.tableId) ?? [];
+      list.push(g);
+      guestsByTable.set(g.tableId, list);
+    } else {
+      unassigned.push(g);
+    }
+  });
+
+  const guestLabel = (g: ExportableGuest) => (g.count > 1 ? `${g.name} (x${g.count})` : g.name);
+  const seatedCount = (tableGuests: ExportableGuest[]) => tableGuests.reduce((a, g) => a + g.count, 0);
+
+  const totalCapacity = tables.reduce((a, t) => a + (t.capacity ?? 0), 0);
+  const totalSeated = guests.reduce((a, g) => a + (g.tableId ? g.count : 0), 0);
+  const unassignedCount = seatedCount(unassigned);
+
+  const rows: (string | number)[][] = [
+    ["Gestão de Mesas — Resumo"],
+    [],
+    ["Total de Mesas", tables.length],
+    ["Capacidade Total", totalCapacity],
+    ["Lugares Ocupados", totalSeated],
+    ["Lugares Livres", totalCapacity - totalSeated],
+    ["Convidados Sem Mesa", unassignedCount],
+    [],
+    ["Mesa", "Capacidade", "Ocupados", "Livres", "Ocupação (%)", "Estado", "Convidados"],
+  ];
+
+  tables.forEach((t) => {
+    const tableGuests = guestsByTable.get(t.id) ?? [];
+    const seated = seatedCount(tableGuests);
+    const capacity = t.capacity ?? 0;
+    const occupancy = capacity > 0 ? Math.round((seated / capacity) * 100) : 0;
+    rows.push([
+      t.name,
+      capacity,
+      seated,
+      capacity - seated,
+      occupancy,
+      seated > capacity ? "Excedida" : "OK",
+      tableGuests.map(guestLabel).join(", "),
+    ]);
+  });
+
+  if (unassigned.length > 0) {
+    rows.push(["Sem Mesa", "", unassignedCount, "", "", "", unassigned.map(guestLabel).join(", ")]);
+  }
+
+  return rows;
 }
