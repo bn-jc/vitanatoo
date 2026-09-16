@@ -27,6 +27,18 @@ describe("buildRsvpConfirmedMessage", () => {
     expect(msg).not.toContain(", no dia");
     expect(msg).not.toContain(", em ");
   });
+
+  it("appends the program text when provided", () => {
+    const programText = "🗓️ Programa do Dia\n16:00 — Cerimónia (Igreja Central)";
+    const msg = buildRsvpConfirmedMessage({ ...base, programText });
+    expect(msg).toContain(programText);
+  });
+
+  it("omits the program block when programText is empty or absent", () => {
+    const msg = buildRsvpConfirmedMessage({ ...base, programText: "" });
+    expect(msg).not.toContain("Programa do Dia");
+    expect(buildRsvpConfirmedMessage(base)).not.toContain("Programa do Dia");
+  });
 });
 
 describe("buildRsvpDeclinedMessage", () => {
@@ -35,6 +47,11 @@ describe("buildRsvpDeclinedMessage", () => {
     expect(msg).toContain("Ana");
     expect(msg).toContain("João & Maria");
     expect(msg.toLowerCase()).not.toContain("confirmada");
+  });
+
+  it("never includes the program, even when programText is set", () => {
+    const msg = buildRsvpDeclinedMessage({ ...base, programText: "🗓️ Programa do Dia\n16:00 — Cerimónia" });
+    expect(msg).not.toContain("Programa do Dia");
   });
 });
 

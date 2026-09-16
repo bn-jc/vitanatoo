@@ -6,6 +6,8 @@ import { sanitizeObject } from "@/lib/sanitize";
 import { validateMozambicanPhone } from "@/lib/sms";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { buildRsvpStatusMessage } from "@/lib/rsvp-notifications";
+import { buildProgramText } from "@/lib/date-utils";
+import { toClientInvitation } from "@/lib/db-utils";
 import { logError } from "@/lib/logger";
 import { slugifyName, GUEST_RESERVED_SLUGS } from "@/lib/slug";
 
@@ -133,6 +135,7 @@ export async function PUT(
             groomName: guest.invitation.groomName,
             eventDate: guest.invitation.eventDate,
             location: guest.invitation.location,
+            programText: buildProgramText(toClientInvitation(guest.invitation)),
           });
           const result = await sendWhatsApp({ recipient: guest.phone, message });
           await prisma.sentMessage.create({

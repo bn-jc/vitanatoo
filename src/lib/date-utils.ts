@@ -178,7 +178,7 @@ Prepara a roupa boa — vai haver festa, e não é a mesma coisa sem ti! 🥳
 ];
 
 /** "🗓️ Programa do Dia\n16:00 — Cerimónia (Igreja Central)\n..." — empty when the program section is off. */
-function buildProgramText(inv: Invitation): string {
+export function buildProgramText(inv: Invitation): string {
   if (!inv.showProgram || !inv.programItems?.length) return "";
   const lines = ["🗓️ Programa do Dia"];
   for (const item of inv.programItems) {
