@@ -109,8 +109,11 @@ describe("getGoogleCalendarUrl", () => {
   it("includes the guest's party size and the program schedule in the details when given", () => {
     const url = getGoogleCalendarUrl(invitationWithProgram, guestOfThree);
     const details = decodeURIComponent(url.match(/details=([^&]*)/)![1]);
+    expect(details).toContain("💍 Casamento de Ana & Bruno");
+    expect(details).toContain("Sexta-feira, 25 de Dezembro de 2026");
+    expect(details).toContain("📍 Maputo");
     expect(details).toContain("Este convite é válido para 3 pessoas (2 adultos e 1 criança).");
-    expect(details).toContain("Programa:");
+    expect(details).toContain("🗓️ Programa do Dia");
     expect(details).toContain("16:00 — Cerimónia (Igreja Central)");
     expect(details).toContain("19:00 — Jantar");
   });
@@ -119,7 +122,7 @@ describe("getGoogleCalendarUrl", () => {
     const url = getGoogleCalendarUrl(baseInvitation);
     const details = decodeURIComponent(url.match(/details=([^&]*)/)![1]);
     expect(details).not.toContain("válido para");
-    expect(details).not.toContain("Programa:");
+    expect(details).not.toContain("Programa do Dia");
   });
 });
 
@@ -139,11 +142,11 @@ describe("getIcsUrl", () => {
     expect(decoded).toContain(`UID:${baseInvitation.id}@vitana.rsvp`);
   });
 
-  it("escapes commas/newlines in the DESCRIPTION and includes party size + schedule", () => {
+  it("escapes commas/newlines in the DESCRIPTION and includes the dressed-up header, party size + schedule", () => {
     const url = getIcsUrl(invitationWithProgram, guestOfThree);
     const decoded = decodeURIComponent(url.replace("data:text/calendar;charset=utf-8,", ""));
     expect(decoded).toContain(
-      "DESCRIPTION:Convidamos-vos ao nosso casamento!\\n\\nEste convite é válido para 3 pessoas (2 adultos e 1 criança).\\n\\nPrograma:\\n16:00 — Cerimónia (Igreja Central)\\n19:00 — Jantar\\n\\nLink do convite: "
+      "DESCRIPTION:💍 Casamento de Ana & Bruno\\nSexta-feira\\, 25 de Dezembro de 2026\\n📍 Maputo\\n\\nConvidamos-vos com todo o carinho para celebrarmos este dia especial convosco!\\n\\n👥 Este convite é válido para 3 pessoas (2 adultos e 1 criança).\\n\\n🗓️ Programa do Dia\\n16:00 — Cerimónia (Igreja Central)\\n19:00 — Jantar\\n\\n🔗 Ver convite: "
     );
   });
 });

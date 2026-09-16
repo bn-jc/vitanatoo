@@ -62,27 +62,31 @@ export function getPartySizeText(guest?: Guest | null): string | null {
 }
 
 /**
- * Shared plain-text body for all three "add to calendar" links/files: the
- * invite blurb, the guest's party size (when known), the day's schedule
- * (when the program section is on), and the invite link — so whichever
- * calendar app the guest opens shows the same information the invitation
- * page does, not just a bare date/location.
+ * Shared plain-text body for all three "add to calendar" links/files: a
+ * dressed-up header (couple names, date, location), a warm invite line, the
+ * guest's party size (when known), the day's schedule (when the program
+ * section is on), and the invite link — so whichever calendar app the guest
+ * opens shows a proper little invitation, not just a bare date/location.
  */
 function buildCalendarDetails(inv: Invitation, guest?: Guest | null): string {
-  const lines = ["Convidamos-vos ao nosso casamento!"];
+  const lines = [`💍 Casamento de ${inv.brideName} & ${inv.groomName}`];
+  if (inv.eventDate) lines.push(formatDateBeautifully(inv.eventDate));
+  if (inv.location) lines.push(`📍 ${inv.location}`);
+
+  lines.push("", "Convidamos-vos com todo o carinho para celebrarmos este dia especial convosco!");
 
   const partySizeText = getPartySizeText(guest);
-  if (partySizeText) lines.push("", partySizeText);
+  if (partySizeText) lines.push("", `👥 ${partySizeText}`);
 
   if (inv.showProgram && inv.programItems?.length) {
-    lines.push("", "Programa:");
+    lines.push("", "🗓️ Programa do Dia");
     for (const item of inv.programItems) {
       const label = [item.time, item.title].filter(Boolean).join(" — ");
       lines.push(item.location ? `${label} (${item.location})` : label);
     }
   }
 
-  lines.push("", `Link do convite: ${typeof window !== "undefined" ? window.location.href : ""}`);
+  lines.push("", `🔗 Ver convite: ${typeof window !== "undefined" ? window.location.href : ""}`);
   return lines.join("\n");
 }
 
