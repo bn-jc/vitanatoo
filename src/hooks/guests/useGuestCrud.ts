@@ -42,7 +42,10 @@ export function useGuestCrud({
   onError,
 }: UseGuestCrudParams) {
   const handleAddGuest = async (guestForm: GuestFormValues, onAdded: () => void) => {
-    const newGuest: any = {
+    // saveGuest decides create-vs-update from `!!guest.id` at runtime, so a
+    // new guest is deliberately sent without one despite Guest.id being
+    // required in the type - asserted at the call site below.
+    const newGuest: Omit<Guest, "id"> = {
       invitationId,
       name: guestForm.name,
       phone: guestForm.phone,
@@ -55,14 +58,14 @@ export function useGuestCrud({
     };
 
     try {
-      const saved = await saveGuest(newGuest);
+      const saved = await saveGuest(newGuest as Guest);
       if (saved) {
         setGuests((prev) => [...prev, saved]);
         onAdded();
         onSuccess("Convidado adicionado!");
       }
-    } catch (err: any) {
-      onError(err.message || "Erro ao adicionar convidado.");
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Erro ao adicionar convidado.");
     }
   };
 

@@ -88,8 +88,8 @@ export function useSettingsAutosave({ inv, isDirty, markClean, onSuccess, onErro
       markClean(inv);
       refreshPreviewIframe();
       setTimeout(() => setSaveMsg(false), 2000);
-    } catch (err: any) {
-      onError(err.message || "Erro ao salvar convite");
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Erro ao salvar convite");
     } finally {
       setLoading(false);
     }

@@ -688,7 +688,7 @@ export async function createInvitation(data: Partial<Invitation>): Promise<Invit
       throw new Error(errData.error || `Erro ao criar convite: HTTP ${res.status}`);
     }
     return await res.json();
-  } catch (error: any) {
+  } catch (error) {
     console.error("createInvitation failed:", error);
     throw error;
   }
@@ -717,7 +717,7 @@ export async function cloneInvitation(id: string, options: CloneInvitationOption
       throw new Error(errData.error || `Erro ao duplicar convite: HTTP ${res.status}`);
     }
     return await res.json();
-  } catch (error: any) {
+  } catch (error) {
     console.error("cloneInvitation failed:", error);
     throw error;
   }
@@ -753,7 +753,7 @@ export async function saveGuest(guest: Guest): Promise<Guest | null> {
       throw new Error(errData.error || `Erro ao salvar convidado (status ${res.status})`);
     }
     return await res.json();
-  } catch (err: any) {
+  } catch (err) {
     throw err;
   }
 }
