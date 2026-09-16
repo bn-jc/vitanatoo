@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireOwnedEntity } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
@@ -18,7 +19,7 @@ export async function PUT(
     );
     if (response) return response;
 
-    const tableData: any = {};
+    const tableData: Prisma.TableUpdateInput = {};
 
     if (data.name !== undefined) {
       if (typeof data.name !== "string" || data.name.trim().length < 1 || data.name.trim().length > 100) {
@@ -63,7 +64,7 @@ export async function DELETE(
       where: { id }
     });
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Error" }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Error" }, { status: 500 });
   }
 }

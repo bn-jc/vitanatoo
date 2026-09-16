@@ -37,7 +37,7 @@ export async function GET(
 
     // Only the owner should see who claimed the items
     if (!isOwner && clientInv.registryItems && Array.isArray(clientInv.registryItems)) {
-      clientInv.registryItems = clientInv.registryItems.map((item: any) => {
+      clientInv.registryItems = clientInv.registryItems.map((item) => {
         const { claimedBy, ...publicData } = item;
         void claimedBy;
         return publicData;
@@ -127,7 +127,7 @@ export async function DELETE(
       where: { id }
     });
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Error deleting" }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Error deleting" }, { status: 500 });
   }
 }

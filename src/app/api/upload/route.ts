@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
     const fileUrl = `${getStoragePublicUrl()}/${fileName}`;
 
     return NextResponse.json({ url: fileUrl });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Upload error:", error);
     captureServerException(error, undefined, { route: "/api/upload", method: "POST" });
     return NextResponse.json({ error: "Upload failed. Please try again." }, { status: 500 });

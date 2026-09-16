@@ -78,7 +78,7 @@ export async function POST(
     const clientInv = toClientInvitation(updated);
 
     if (!isOwner && clientInv.registryItems && Array.isArray(clientInv.registryItems)) {
-      clientInv.registryItems = clientInv.registryItems.map((item: any) => {
+      clientInv.registryItems = clientInv.registryItems.map((item) => {
         const { claimedBy, ...publicData } = item;
         void claimedBy;
         return publicData;
