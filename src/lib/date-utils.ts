@@ -61,7 +61,7 @@ export function getPartySizeText(guest?: Guest | null): string | null {
   return text + ".";
 }
 
-/** "Bruno & Ana" — groom first, unlike formatCoupleNames() elsewhere in the app. */
+/** "Bruno & Ana" — groom first, matching formatCoupleNames() elsewhere in the app. */
 function getCoupleNamesGroomFirst(inv: Invitation): string {
   return [inv.groomName, inv.brideName].filter((n): n is string => !!n && n.trim() !== "").join(" & ");
 }

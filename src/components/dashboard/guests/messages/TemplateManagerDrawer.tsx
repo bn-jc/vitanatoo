@@ -44,7 +44,7 @@ const DEFAULT_BY_FIELD: MessageTemplates = {
  */
 export default function TemplateManagerDrawer({
   eventSlug,
-  coupleNames = "Maria & João",
+  coupleNames = "João & Maria",
   onClose,
   templates,
   saving,

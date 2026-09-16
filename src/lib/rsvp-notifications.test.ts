@@ -13,7 +13,7 @@ describe("buildRsvpConfirmedMessage", () => {
   it("greets the guest by name and mentions the couple", () => {
     const msg = buildRsvpConfirmedMessage(base);
     expect(msg).toContain("Ana");
-    expect(msg).toContain("Maria & João");
+    expect(msg).toContain("João & Maria");
   });
 
   it("includes the event date and location when both are set", () => {
@@ -33,7 +33,7 @@ describe("buildRsvpDeclinedMessage", () => {
   it("thanks the guest and mentions the couple without sounding like a confirmation", () => {
     const msg = buildRsvpDeclinedMessage(base);
     expect(msg).toContain("Ana");
-    expect(msg).toContain("Maria & João");
+    expect(msg).toContain("João & Maria");
     expect(msg.toLowerCase()).not.toContain("confirmada");
   });
 });
