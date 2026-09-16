@@ -153,7 +153,7 @@ export default function GuestListPage() {
   );
 }
 
-const emptyGuestForm: GuestFormValues = { name: "", phone: "", count: 1, childrenCount: 0, tableId: "", message: "" };
+const emptyGuestForm: GuestFormValues = { name: "", phone: "", count: 1, childrenCount: 0, tableId: "", message: "", slug: "" };
 
 /* ─── Guests Section (inline) ──────────────────────────────────────────────── */
 function GuestsContent() {
@@ -254,6 +254,7 @@ function GuestsContent() {
       childrenCount: guest.childrenCount || 0,
       tableId: guest.tableId || "",
       message: guest.message || "",
+      slug: guest.slug || "",
     });
     setDrawerGuest(guest);
     loadLogs();
@@ -556,6 +557,7 @@ function GuestsContent() {
           guest={drawerGuest === "new" ? null : drawerGuest}
           guestForm={guestForm}
           setGuestForm={setGuestForm}
+          eventSlug={inv?.slug ?? ""}
           tables={tables}
           saving={savingGuest}
           onSubmit={handleSubmitDrawer}

@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { validateMozambicanPhone } from "@/lib/sms";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
+import { slugifyName, GUEST_RESERVED_SLUGS } from "@/lib/slug";
 
 export async function GET(req: Request) {
   const session = await getSession();
@@ -76,7 +77,23 @@ export async function POST(req: Request) {
     }
 
     if (typeof data.name === "string" && data.name.trim()) {
-      data.slug = await generateUniqueGuestSlug(data.invitationId, data.name);
+      const customSlug = typeof data.slug === "string" ? data.slug.trim() : "";
+      if (customSlug) {
+        const candidate = slugifyName(customSlug);
+        if (GUEST_RESERVED_SLUGS.has(candidate)) {
+          return NextResponse.json({ error: "Este link está reservado. Escolha outro." }, { status: 400 });
+        }
+        const existing = await prisma.guest.findUnique({
+          where: { invitationId_slug: { invitationId: data.invitationId, slug: candidate } },
+          select: { id: true },
+        });
+        if (existing) {
+          return NextResponse.json({ error: "Este link já está em uso por outro convidado." }, { status: 400 });
+        }
+        data.slug = candidate;
+      } else {
+        data.slug = await generateUniqueGuestSlug(data.invitationId, data.name);
+      }
     }
 
     if (data.childrenCount !== undefined) {

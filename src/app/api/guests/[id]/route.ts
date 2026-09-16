@@ -6,6 +6,7 @@ import { validateMozambicanPhone } from "@/lib/sms";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { buildRsvpStatusMessage } from "@/lib/rsvp-notifications";
 import { logError } from "@/lib/logger";
+import { slugifyName, GUEST_RESERVED_SLUGS } from "@/lib/slug";
 
 export async function GET(
   req: Request,
@@ -201,6 +202,27 @@ export async function PUT(
         return NextResponse.json({ error: "Estado de confirmação inválido." }, { status: 400 });
       }
       ownerData.status = data.status;
+    }
+
+    if (data.slug !== undefined) {
+      const customSlug = typeof data.slug === "string" ? data.slug.trim() : "";
+      if (!customSlug) {
+        return NextResponse.json({ error: "O link não pode ficar vazio." }, { status: 400 });
+      }
+      const candidate = slugifyName(customSlug);
+      if (GUEST_RESERVED_SLUGS.has(candidate)) {
+        return NextResponse.json({ error: "Este link está reservado. Escolha outro." }, { status: 400 });
+      }
+      if (candidate !== guest.slug) {
+        const existing = await prisma.guest.findUnique({
+          where: { invitationId_slug: { invitationId: guest.invitationId, slug: candidate } },
+          select: { id: true },
+        });
+        if (existing && existing.id !== id) {
+          return NextResponse.json({ error: "Este link já está em uso por outro convidado." }, { status: 400 });
+        }
+      }
+      ownerData.slug = candidate;
     }
 
     if (data.tableId !== undefined) {
