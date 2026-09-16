@@ -6,6 +6,8 @@ import {
   getIcsUrl,
   getOutlookUrl,
   getPartySizeText,
+  CALENDAR_MESSAGE_VARIANTS,
+  CALENDAR_MESSAGE_PLACEHOLDERS,
 } from "./date-utils";
 import type { Guest, Invitation } from "@/lib/invitations";
 
@@ -114,7 +116,7 @@ describe("getGoogleCalendarUrl", () => {
         "Convidamos-vos com todo o carinho para celebrarmos este dia especial convosco!\n\n" +
         "👥 Este convite é válido para 3 pessoas (2 adultos e 1 criança).\n\n" +
         "🗓️ Programa do Dia\n16:00 — Cerimónia (Igreja Central)\n19:00 — Jantar\n\n" +
-        "🔗 Ver convite: "
+        "🔗 Ver convite:"
     );
   });
 
@@ -123,6 +125,22 @@ describe("getGoogleCalendarUrl", () => {
     const details = decodeURIComponent(url.match(/details=([^&]*)/)![1]);
     expect(details).not.toContain("válido para");
     expect(details).not.toContain("Programa do Dia");
+    // No stray blank paragraphs left behind by the empty {{convidados}}/{{programa}} placeholders.
+    expect(details).not.toMatch(/\n{3,}/);
+  });
+
+  it("uses the owner's custom calendarMessage template instead of the default when set", () => {
+    const inv = { ...baseInvitation, calendarMessage: "Vamos casar! {{casal}} vos espera em {{local}}. {{link}}" } as unknown as Invitation;
+    const url = getGoogleCalendarUrl(inv);
+    const details = decodeURIComponent(url.match(/details=([^&]*)/)![1]);
+    expect(details).toBe("Vamos casar! Bruno & Ana vos espera em Maputo.");
+  });
+
+  it("falls back to the default template when calendarMessage is blank/whitespace-only", () => {
+    const inv = { ...baseInvitation, calendarMessage: "   " } as unknown as Invitation;
+    const url = getGoogleCalendarUrl(inv);
+    const details = decodeURIComponent(url.match(/details=([^&]*)/)![1]);
+    expect(details).toContain("💍 Casamento de Bruno & Ana");
   });
 });
 
@@ -146,7 +164,7 @@ describe("getIcsUrl", () => {
     const url = getIcsUrl(invitationWithProgram, guestOfThree);
     const decoded = decodeURIComponent(url.replace("data:text/calendar;charset=utf-8,", ""));
     expect(decoded).toContain(
-      "DESCRIPTION:💍 Casamento de Bruno & Ana\\nSexta-feira\\, 25 de Dezembro de 2026\\n📍 Maputo\\n\\nConvidamos-vos com todo o carinho para celebrarmos este dia especial convosco!\\n\\n👥 Este convite é válido para 3 pessoas (2 adultos e 1 criança).\\n\\n🗓️ Programa do Dia\\n16:00 — Cerimónia (Igreja Central)\\n19:00 — Jantar\\n\\n🔗 Ver convite: "
+      "DESCRIPTION:💍 Casamento de Bruno & Ana\\nSexta-feira\\, 25 de Dezembro de 2026\\n📍 Maputo\\n\\nConvidamos-vos com todo o carinho para celebrarmos este dia especial convosco!\\n\\n👥 Este convite é válido para 3 pessoas (2 adultos e 1 criança).\\n\\n🗓️ Programa do Dia\\n16:00 — Cerimónia (Igreja Central)\\n19:00 — Jantar\\n\\n🔗 Ver convite:"
     );
   });
 });
@@ -170,5 +188,27 @@ describe("getOutlookUrl", () => {
     expect(details).toContain("💍 Casamento de Bruno & Ana\r\n Sexta-feira, 25 de Dezembro de 2026\r\n 📍 Maputo");
     expect(details).toContain("🗓️ Programa do Dia\r\n 16:00 — Cerimónia (Igreja Central)\r\n 19:00 — Jantar");
     expect(details).not.toMatch(/[^\r]\n/);
+  });
+});
+
+describe("CALENDAR_MESSAGE_VARIANTS", () => {
+  it("every variant's template uses only placeholders CALENDAR_MESSAGE_PLACEHOLDERS documents", () => {
+    const knownTokens = new Set(CALENDAR_MESSAGE_PLACEHOLDERS.map((p) => p.token));
+    for (const variant of CALENDAR_MESSAGE_VARIANTS) {
+      const usedTokens = variant.template.match(/\{\{\w+\}\}/g) || [];
+      for (const token of usedTokens) {
+        expect(knownTokens.has(token), `${variant.id} uses undocumented placeholder ${token}`).toBe(true);
+      }
+    }
+  });
+
+  it("every variant renders cleanly through getGoogleCalendarUrl when selected as the owner's calendarMessage", () => {
+    for (const variant of CALENDAR_MESSAGE_VARIANTS) {
+      const inv = { ...invitationWithProgram, calendarMessage: variant.template } as unknown as Invitation;
+      const url = getGoogleCalendarUrl(inv, guestOfThree);
+      const details = decodeURIComponent(url.match(/details=([^&]*)/)![1]);
+      expect(details).toContain("Bruno & Ana");
+      expect(details).not.toContain("{{");
+    }
   });
 });
