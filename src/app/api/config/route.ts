@@ -7,7 +7,7 @@ export async function GET() {
     const configs = await prisma.platformConfig.findMany({
       where: { key: { in: ["support_email", "support_msisdn"] } }
     });
-    const configMap = configs.reduce((acc: any, c: any) => ({ ...acc, [c.key]: c.value }), {} as Record<string, string>);
+    const configMap = configs.reduce<Record<string, string>>((acc, c) => ({ ...acc, [c.key]: c.value }), {});
     
     return NextResponse.json({
       support_email: configMap.support_email ?? DEFAULT_CONFIG.support_email,
