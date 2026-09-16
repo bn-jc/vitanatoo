@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import SectionTitle from "./SectionTitle";
 import Countdown from "./Countdown";
 import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
-import { getGoogleCalendarUrl, getIcsUrl, getOutlookUrl } from "@/lib/date-utils";
+import { getGoogleCalendarUrl, getIcsUrl, getOutlookUrl, getPartySizeText } from "@/lib/date-utils";
 
 interface RsvpSectionProps {
   inv: Invitation;
@@ -27,16 +27,7 @@ export default function RsvpSection({
 }: RsvpSectionProps) {
   const [loadingStatus, setLoadingStatus] = useState<"CONFIRMED" | "DECLINED" | null>(null);
 
-  const getPartySizeText = () => {
-    if (!guest || !guest.count || guest.count <= 1) return null;
-    const adults = guest.count - (guest.childrenCount || 0);
-    let text = `Este convite é válido para ${guest.count} pessoas`;
-    if (guest.childrenCount && guest.childrenCount > 0) {
-      text += ` (${adults} ${adults === 1 ? "adulto" : "adultos"} e ${guest.childrenCount} ${guest.childrenCount === 1 ? "criança" : "crianças"})`;
-    }
-    return text + ".";
-  };
-  const partySizeText = getPartySizeText();
+  const partySizeText = getPartySizeText(guest);
 
   const handleRsvpClick = async (status: "CONFIRMED" | "DECLINED") => {
     setLoadingStatus(status);
@@ -119,9 +110,9 @@ export default function RsvpSection({
                     </p>
                     <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", maxWidth: 280, margin: "0 auto" }}>
                       {[
-                        { href: getGoogleCalendarUrl(inv), label: "Google / Gmail" },
-                        { href: getIcsUrl(inv), label: "Apple Calendar / iCal", download: `casamento-${inv.brideName}-${inv.groomName}.ics` },
-                        { href: getOutlookUrl(inv), label: "Outlook Web" },
+                        { href: getGoogleCalendarUrl(inv, guest), label: "Google / Gmail" },
+                        { href: getIcsUrl(inv, guest), label: "Apple Calendar / iCal", download: `casamento-${inv.brideName}-${inv.groomName}.ics` },
+                        { href: getOutlookUrl(inv, guest), label: "Outlook Web" },
                       ].map(({ href, label, download }) => (
                         <a
                           key={label}
