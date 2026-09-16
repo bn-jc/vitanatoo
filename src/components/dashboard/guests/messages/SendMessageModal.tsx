@@ -24,7 +24,7 @@ export default function SendMessageModal({ guest, eventSlug, templates, coupleNa
   const template = resolveTemplateForGuest(guest, templates);
   const defaultMessage =
     typeof window !== "undefined"
-      ? getMessagePreview(template, guest.name, guest.slug ?? "", window.location.origin, eventSlug, coupleNames)
+      ? getMessagePreview(template, guest.name, guest.slug ?? "", window.location.origin, eventSlug, coupleNames, guest.count)
       : template;
 
   const [message, setMessage] = useState(defaultMessage);

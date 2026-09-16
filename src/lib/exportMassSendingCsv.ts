@@ -1,5 +1,5 @@
 import type { Guest } from "@/lib/invitations";
-import { resolveTemplateForGuest, type MessageTemplates } from "@/lib/guests/messageTemplates";
+import { resolveTemplateForGuest, pluralizeGreeting, type MessageTemplates } from "@/lib/guests/messageTemplates";
 
 interface ExportMassSendingCsvParams {
   eventSlug: string;
@@ -34,7 +34,8 @@ export function exportMassSendingCsv({
     const url = `${origin}/${eventSlug}/${g.slug}`;
 
     const template = resolveTemplateForGuest(g, templates);
-    const finalMsg = template.replace(/\{\{nome\}\}/g, g.name).replace(/\{\{link\}\}/g, url).replace(/\{\{casal\}\}/g, coupleNames);
+    const filledMsg = template.replace(/\{\{nome\}\}/g, g.name).replace(/\{\{link\}\}/g, url).replace(/\{\{casal\}\}/g, coupleNames);
+    const finalMsg = pluralizeGreeting(filledMsg, g.count);
 
     const escapedName = `"${g.name.replace(/"/g, '""')}"`;
     const escapedPhone = `"${(g.phone || "").replace(/"/g, '""')}"`;
