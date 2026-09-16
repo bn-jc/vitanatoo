@@ -1,4 +1,5 @@
 import React from "react";
+import { type InviteColors } from "@/lib/invitations";
 
 /**
  * Renders a parent name, applying italic "em memória" styling
@@ -6,7 +7,7 @@ import React from "react";
  */
 interface ParentNameProps {
   name: string | null | undefined;
-  colors: any;
+  colors: InviteColors;
 }
 
 export default function ParentName({ name, colors }: ParentNameProps) {

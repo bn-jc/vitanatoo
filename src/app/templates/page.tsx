@@ -98,7 +98,7 @@ function TemplatesContent() {
           {/* Category filters */}
           <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
             {(["Todos", ...CATEGORIES] as const).map(c => (
-              <button key={c} onClick={() => setCat(c as any)}
+              <button key={c} onClick={() => setCat(c)}
                 style={{ padding: "0.6rem 1.25rem", borderRadius: "999px", border: "1px solid", fontFamily: "var(--font)", fontWeight: 600, fontSize: "0.875rem", cursor: "pointer", transition: "all 0.2s",
                   background: cat === c ? "linear-gradient(135deg,hsl(var(--p)),hsl(var(--p2)))" : "hsl(var(--card))",
                   borderColor: cat === c ? "transparent" : "hsl(var(--border))",

@@ -3,7 +3,7 @@ import React, { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Heart, User, Image as Img, ChevronLeft, ChevronRight, Send, Loader2, Plus, Check, Calendar, Music, Trash2, Eye, Upload } from "lucide-react";
 import { createInvitation } from "@/lib/invitations";
-import { TEMPLATES } from "@/lib/templates";
+import { TEMPLATES, type Template } from "@/lib/templates";
 import Link from "next/link";
 import { compressImage } from "@/lib/image";
 import { validateName } from "@/lib/validation";
@@ -55,18 +55,18 @@ export default function InvitationWizard() {
   const [uploadFileIndex, setUploadFileIndex] = useState<number>(0);
   const [uploadTotalFiles, setUploadTotalFiles] = useState<number>(0);
   const [templateId, setTemplateId] = useState("onyx");
-  const [activeTemplates, setActiveTemplates] = useState<any[]>(TEMPLATES);
+  const [activeTemplates, setActiveTemplates] = useState<Template[]>(TEMPLATES);
 
   useEffect(() => {
     async function fetchTemplates() {
       try {
         const res = await fetch("/api/templates");
         if (res.ok) {
-          const data = await res.json();
+          const data = await res.json() as { templates?: Template[] };
           if (data.templates && data.templates.length > 0) {
             setActiveTemplates(data.templates);
             // Default to first active template if current is not in active list
-            if (!data.templates.some((t: any) => t.id === "onyx")) {
+            if (!data.templates.some((t) => t.id === "onyx")) {
               setTemplateId(data.templates[0].id);
             }
           }
@@ -91,7 +91,7 @@ export default function InvitationWizard() {
   });
   const idx = STEPS.indexOf(step);
 
-  const uploadWithProgress = (file: File): Promise<any> => {
+  const uploadWithProgress = (file: File): Promise<{ url: string }> => {
     return new Promise((resolve, reject) => {
       try {
         const formData = new FormData();
@@ -127,7 +127,7 @@ export default function InvitationWizard() {
 
         xhr.onerror = () => reject(new Error("Erro de rede durante o upload. Por favor, verifique a sua ligação."));
         xhr.send(formData);
-      } catch (err: any) {
+      } catch (err) {
         reject(err);
       }
     });
@@ -231,8 +231,8 @@ export default function InvitationWizard() {
       } else {
         setLoading(false);
       }
-    } catch (err: any) {
-      error(err.message || "Erro ao criar convite");
+    } catch (err) {
+      error(err instanceof Error ? err.message : "Erro ao criar convite");
       setLoading(false);
     }
   };

@@ -1,13 +1,13 @@
 "use client";
 import React from "react";
 import SectionTitle from "./SectionTitle";
-import { type Invitation } from "@/lib/invitations";
+import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import { renderFormattedText, parseParagraphAlign } from "@/lib/richText";
 
 interface StorySectionProps {
   inv: Invitation;
-  c: any;
-  f: any;
+  c: InviteColors;
+  f: InviteFonts;
   renderScrollButton: (id: string) => React.ReactNode;
 }
 

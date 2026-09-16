@@ -224,8 +224,8 @@ function LoginForm() {
       if (res.user) {
         router.push("/dashboard");
       }
-    } catch (err: any) {
-      setError(err?.message || "Ocorreu um erro de rede.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Ocorreu um erro de rede.");
     }
     setLoading(false);
   };
@@ -245,8 +245,8 @@ function LoginForm() {
       }
       if (res.maskedEmail) setMaskedEmail(res.maskedEmail);
       setResetStep("otp");
-    } catch (err: any) {
-      setError(err?.message || "Ocorreu um erro de rede.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Ocorreu um erro de rede.");
     }
     setLoading(false);
   };
@@ -284,8 +284,8 @@ function LoginForm() {
       if (res.user) {
         router.push("/dashboard");
       }
-    } catch (err: any) {
-      setError(err?.message || "Ocorreu um erro de rede.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Ocorreu um erro de rede.");
     }
     setLoading(false);
   };

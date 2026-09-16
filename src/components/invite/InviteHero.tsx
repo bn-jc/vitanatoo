@@ -64,7 +64,7 @@ export default function InviteHero({
   const hasPlaceholderImages = isPlaceholderImage(inv.brideImage) && isPlaceholderImage(inv.groomImage);
   const isContainFit = s.photoShape === "original" || (isDefaultNames && hasPlaceholderImages);
 
-  const getImgStyle = () => {
+  const getImgStyle = (): React.CSSProperties => {
     const shape = inv.photoShape || s.photoShape;
     if (shape === "diamond") {
       return { width: "140%", height: "140%", objectFit: "cover", transform: "rotate(-45deg) scale(1.2)" };
@@ -110,7 +110,7 @@ export default function InviteHero({
                 background: isContainFit ? "transparent" : undefined
               }}
             >
-              <img src={inv.groomImage || undefined} style={getImgStyle() as any} alt="" />
+              <img src={inv.groomImage || undefined} style={getImgStyle()} alt="" />
             </div>
           </div>
           {!isDefaultNames && (
@@ -135,7 +135,7 @@ export default function InviteHero({
                 background: isContainFit ? "transparent" : undefined
               }}
             >
-              <img src={inv.brideImage || undefined} style={getImgStyle() as any} alt="" />
+              <img src={inv.brideImage || undefined} style={getImgStyle()} alt="" />
             </div>
           </div>
           {!isDefaultNames && (

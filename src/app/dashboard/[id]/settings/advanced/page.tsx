@@ -86,8 +86,8 @@ export default function SettingsAdvancedPage() {
       success("Convite duplicado com sucesso!");
       setShowCloneModal(false);
       router.push(`/dashboard/${cloned.id}`);
-    } catch (err: any) {
-      error(err.message || "Erro ao duplicar convite");
+    } catch (err) {
+      error(err instanceof Error ? err.message : "Erro ao duplicar convite");
     }
   };
 
@@ -256,11 +256,11 @@ export default function SettingsAdvancedPage() {
           <div className="field">
             <label className="label">Efeito Especial (Overlay)</label>
             <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-              {[
+              {([
                 { id: 'none', label: 'Nenhum 🚫' },
                 { id: 'petals', label: 'Pétalas 🌸' },
                 { id: 'confetti', label: 'Confettis 🎉' }
-              ].map(e => {
+              ] as const).map(e => {
                 const isSelected = (inv.specialEffect || tmpl.styles.specialEffect || 'none') === e.id;
                 return (
                   <button
@@ -278,7 +278,7 @@ export default function SettingsAdvancedPage() {
                       justifyContent: "center",
                       gap: "0.35rem"
                     }}
-                    onClick={() => updateInv({ specialEffect: e.id as any })}
+                    onClick={() => updateInv({ specialEffect: e.id })}
                   >
                     {e.label}
                   </button>

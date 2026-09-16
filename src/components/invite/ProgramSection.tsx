@@ -37,7 +37,7 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
       {inv.programTitle && inv.programTitle.trim() !== "" && (
         <SectionTitle title={inv.programTitle} colors={c} fonts={f} />
       )}
-      <div style={{ display: "flex", flexDirection: "column", gap: "3rem", textAlign: alignment as any, alignItems, width: "100%" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "3rem", textAlign: alignment, alignItems, width: "100%" }}>
         {inv.programItems?.map((item) => (
           <div key={item.id} style={{ display: "flex", flexDirection: "column", alignItems, gap: "0.25rem" }}>
             {item.location && (
