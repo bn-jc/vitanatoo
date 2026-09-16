@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import {
-  Heart, ArrowLeft, Check, Loader2, BookOpen, Trash2, Shield, Eye, Clock, Search
+  ArrowLeft, Loader2, BookOpen, Trash2, Shield, Eye, Clock, Search
 } from "lucide-react";
 import { getInvitation, getMessages, updateMessage, deleteMessage, type Invitation, type Message as GuestMessage } from "@/lib/invitations";
 import ThemeToggle from "@/components/ui/ThemeToggle";
@@ -196,7 +196,7 @@ export default function MessageManagementPage() {
               <div style={{ padding: "4rem 2rem", textAlign: "center", color: "hsl(var(--fg2))", background: "hsl(var(--bg2))", border: "2px dashed hsl(var(--border))", borderRadius: "2rem" }}>
                 <Search size={36} style={{ opacity: 0.4, marginBottom: "1rem", color: "hsl(var(--p))" }} />
                 <h3 style={{ fontWeight: 700, fontSize: "1.25rem", color: "hsl(var(--fg))", marginBottom: "0.5rem" }}>Sem resultados</h3>
-                <p>Nenhuma mensagem corresponde à sua pesquisa "{searchTerm}".</p>
+                <p>Nenhuma mensagem corresponde à sua pesquisa &quot;{searchTerm}&quot;.</p>
               </div>
             )}
             

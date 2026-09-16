@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  Users, Search, Download, Upload, UserPlus, Eye, Check, Copy, Trash2, X, Loader2, Calendar, Phone, User, ExternalLink, Plus,
+  Users, Search, Download, Upload, UserPlus, Loader2, ExternalLink, Plus,
   Heart, ArrowLeft, Layout as LayoutIcon, MessageSquare, Clock, Printer
 } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";

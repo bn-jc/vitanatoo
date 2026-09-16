@@ -265,7 +265,7 @@ export default function SettingsSectionsPage() {
                   </div>
                 ) : inv.storyImage ? (
                   <div style={{ position: "relative", width: "100%", height: "100%" }}>
-                    <img src={inv.storyImage || undefined} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    <img src={inv.storyImage || undefined} alt="Foto da secção Nossa História" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                     <div className="upload-overlay" style={{
                       position: "absolute",
                       inset: 0,

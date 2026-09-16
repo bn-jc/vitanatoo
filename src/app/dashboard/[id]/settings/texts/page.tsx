@@ -64,7 +64,7 @@ export default function SettingsTextsPage() {
 
           {/* Scrollytelling Caminhos */}
           <div style={{ background: "hsl(var(--bg))", borderRadius: "1rem", padding: "1.25rem", border: "1px solid hsl(var(--border))" }}>
-            <h4 style={{ fontWeight: 700, fontSize: "0.95rem", marginBottom: "1rem" }}>3. Seção "Dois Caminhos" (Animação)</h4>
+            <h4 style={{ fontWeight: 700, fontSize: "0.95rem", marginBottom: "1rem" }}>3. Seção &quot;Dois Caminhos&quot; (Animação)</h4>
             <div className="settings-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.25rem" }}>
               <div className="field">
                 <label className="label">Título da Animação</label>

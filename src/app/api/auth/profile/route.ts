@@ -37,7 +37,8 @@ export async function PATCH(request: Request) {
       data: updateData,
     });
 
-    const { password: _, ...userWithoutPassword } = updatedUser;
+    const { password, ...userWithoutPassword } = updatedUser;
+    void password;
     return NextResponse.json({ user: userWithoutPassword });
   } catch (error) {
     logError('Profile update', error);

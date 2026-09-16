@@ -13,7 +13,7 @@ export async function GET() {
       support_email: configMap.support_email ?? DEFAULT_CONFIG.support_email,
       support_msisdn: configMap.support_msisdn ?? DEFAULT_CONFIG.support_msisdn
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json({
       support_email: DEFAULT_CONFIG.support_email,
       support_msisdn: DEFAULT_CONFIG.support_msisdn

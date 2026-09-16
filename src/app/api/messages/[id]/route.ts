@@ -31,7 +31,7 @@ export async function PATCH(
       data: { approved: data.approved }
     });
     return NextResponse.json(updated);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Error" }, { status: 500 });
   }
 }

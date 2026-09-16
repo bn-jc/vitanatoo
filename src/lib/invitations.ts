@@ -909,7 +909,7 @@ export function getFirstName(fullName: string): string {
 }
 
 export function cleanAndFormatPhone(phone: string): string {
-  let clean = phone.replace(/\D/g, "");
+  const clean = phone.replace(/\D/g, "");
   if (clean.startsWith("258") && clean.length === 12) {
     return clean;
   }

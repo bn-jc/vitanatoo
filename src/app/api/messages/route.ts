@@ -36,7 +36,7 @@ export async function GET(req: Request) {
       orderBy: { createdAt: 'desc' }
     });
     return NextResponse.json(messages);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Error" }, { status: 500 });
   }
 }
@@ -80,7 +80,7 @@ export async function POST(req: Request) {
       }
     });
     return NextResponse.json(msg);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Error" }, { status: 500 });
   }
 }

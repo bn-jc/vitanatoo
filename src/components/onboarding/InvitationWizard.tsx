@@ -112,7 +112,7 @@ export default function InvitationWizard() {
             try {
               const data = JSON.parse(xhr.responseText);
               resolve({ url: data.url });
-            } catch (err) {
+            } catch {
               reject(new Error("Erro ao processar resposta do servidor."));
             }
           } else {
@@ -142,7 +142,7 @@ export default function InvitationWizard() {
       return;
     }
 
-    let allowedCount = 10 - photos.length;
+    const allowedCount = 10 - photos.length;
     let filesToUpload = Array.from(files);
     if (filesToUpload.length > allowedCount) {
       error(`Só é possível carregar até 10 fotos no total. Apenas as primeiras ${allowedCount} serão carregadas.`);
@@ -613,7 +613,7 @@ export default function InvitationWizard() {
                       <div key={r} style={{ display: "flex", alignItems: "center", gap: "1rem", opacity: url ? 1 : 0.4 }}>
                         <div style={{ width: 50, height: 50, borderRadius: "0.75rem", overflow: "hidden", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))" }}>
                           {url ? (
-                            r === "video" ? <video src={url} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <img src={url} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                            r === "video" ? <video src={url} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <img src={url} alt={`Pré-visualização: ${r}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                           ) : <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}><Img size={16} /></div>}
                         </div>
                         <div>

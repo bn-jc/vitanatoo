@@ -12,7 +12,6 @@ interface RegistryProps {
   fonts: InviteFonts;
   title?: string;
   predefinedGuestName?: string;
-  isOwner?: boolean;
   guestId?: string;
 }
 
@@ -32,7 +31,7 @@ const typeLabels: Record<string, string> = {
   MKESH: 'M-Kesh'
 };
 
-export default function Registry({ inv, colors, fonts, title = "Lista de Presentes", predefinedGuestName, isOwner = false, guestId }: RegistryProps) {
+export default function Registry({ inv, colors, fonts, title = "Lista de Presentes", predefinedGuestName, guestId }: RegistryProps) {
 
   const c = colors;
   const { success, error } = useToast();

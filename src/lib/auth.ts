@@ -37,7 +37,7 @@ export async function login(user: { id: string; phone: string; name: string | nu
       sameSite: "lax",
       path: "/",
     });
-  } catch (e) {
+  } catch {
     // Gracefully handle calling outside Next.js request context
   }
 }
@@ -46,7 +46,7 @@ export async function logout() {
   try {
     const cookieStore = await cookies();
     cookieStore.set("session", "", { expires: new Date(0) });
-  } catch (e) {
+  } catch {
     // Gracefully handle calling outside Next.js request context
   }
 }
@@ -64,7 +64,7 @@ export async function getSession() {
     const session = cookieStore.get("session")?.value;
     if (!session) return null;
     return await decrypt(session);
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -76,7 +76,7 @@ export async function updateSession(request: NextRequest) {
   let parsed: any;
   try {
     parsed = await decrypt(session);
-  } catch (e) {
+  } catch {
     // Invalid/stale/corrupted cookie (e.g. signed under a rotated
     // JWT_SECRET) — treat as no session rather than crashing the request.
     return;

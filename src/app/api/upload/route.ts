@@ -43,7 +43,6 @@ export async function POST(req: NextRequest) {
     }
 
     // Dynamic File Size Limits
-    const isImage = file.type.toLowerCase().startsWith("image/");
     const isAudio = file.type.toLowerCase().startsWith("audio/");
 
     let maxSize = 10 * 1024 * 1024; // 10MB for images
@@ -122,7 +121,6 @@ export async function GET(req: NextRequest) {
     }
 
     // 2. Size Checks
-    const isImage = contentType.toLowerCase().startsWith("image/");
     const isAudio = contentType.toLowerCase().startsWith("audio/");
 
     let maxSize = 10 * 1024 * 1024; // 10MB

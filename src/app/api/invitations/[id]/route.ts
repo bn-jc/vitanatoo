@@ -38,12 +38,13 @@ export async function GET(
     if (!isOwner && clientInv.registryItems && Array.isArray(clientInv.registryItems)) {
       clientInv.registryItems = clientInv.registryItems.map((item: any) => {
         const { claimedBy, ...publicData } = item;
+        void claimedBy;
         return publicData;
       });
     }
 
     return NextResponse.json(clientInv);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Error" }, { status: 500 });
   }
 }

@@ -35,7 +35,7 @@ function nameToHue(name: string): number {
 }
 
 /** Avatar initials bubble */
-function Avatar({ name, size = 40, colors }: { name: string; size?: number; colors: InviteColors }) {
+function Avatar({ name, size = 40 }: { name: string; size?: number }) {
   const initials = name
     .split(" ")
     .map(w => w[0])
@@ -272,7 +272,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
                   exit={{ scale: 0, opacity: 0 }}
                   transition={{ type: "spring", stiffness: 400, damping: 20 }}
                 >
-                  <Avatar name={author} size={42} colors={c} />
+                  <Avatar name={author} size={42} />
                 </motion.div>
               )}
             </AnimatePresence>
@@ -466,7 +466,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
               whileHover={{ y: -3, boxShadow: `0 12px 32px ${c.primary}12` }}
             >
               <div style={{ display: "flex", gap: "0.85rem", alignItems: "flex-start" }}>
-                <Avatar name={m.author} size={38} colors={c} />
+                <Avatar name={m.author} size={38} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.35rem", gap: "0.75rem" }}>
                     <div style={{ fontWeight: 800, color: c.primary, fontSize: "0.95rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>

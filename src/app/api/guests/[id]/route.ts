@@ -46,7 +46,7 @@ export async function GET(
       tableId: guest.tableId,
       message: guest.message,
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Error loading guest" }, { status: 500 });
   }
 }
@@ -239,7 +239,7 @@ export async function PUT(
       data: ownerData
     });
     return NextResponse.json(updated);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Error" }, { status: 500 });
   }
 }

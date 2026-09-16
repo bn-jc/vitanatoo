@@ -3,7 +3,6 @@ import React, { useState } from "react";
 import { Gift, Plus, Trash2, Check } from "lucide-react";
 import { useSettingsContext } from "../SettingsContext";
 import { useToast } from "@/components/ui/Toast";
-import Toggle from "@/components/ui/Toggle";
 import SectionToggle from "@/components/dashboard/SectionToggle";
 import type { RegistryItem, RegistryAccount } from "@/lib/invitations";
 
@@ -68,6 +67,8 @@ export default function SettingsRegistryPage() {
           const next = inv.registryItems.map((it, idx) => {
             if (idx !== i) return it;
             const { claimed, claimedBy, ...rest } = it as any;
+            void claimed;
+            void claimedBy;
             return rest;
           });
           updateInv({ registryItems: next });

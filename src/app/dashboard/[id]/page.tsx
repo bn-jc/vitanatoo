@@ -42,7 +42,7 @@ export default function InvitationDetail() {
           url: inviteUrl,
         });
         return;
-      } catch (e) {
+      } catch {
         // User dismissed share sheet — fall through to clipboard
       }
     }

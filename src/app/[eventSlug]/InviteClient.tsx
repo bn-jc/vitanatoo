@@ -648,7 +648,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
               {/* Registry */}
               {inv.showRegistry && (
                 <div id="registry" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", padding: "3rem 1.5rem", boxSizing: "border-box" }}>
-                  <Registry inv={inv} colors={c} fonts={f} title={inv.registryTitle || "Lista de Presentes"} predefinedGuestName={guest?.name} isOwner={isOwner} guestId={guestId} />
+                  <Registry inv={inv} colors={c} fonts={f} title={inv.registryTitle || "Lista de Presentes"} predefinedGuestName={guest?.name} guestId={guestId} />
                 </div>
               )}
             </>
