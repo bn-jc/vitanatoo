@@ -61,9 +61,14 @@ export function getPartySizeText(guest?: Guest | null): string | null {
   return text + ".";
 }
 
+/** "Bruno & Ana" — groom first, unlike formatCoupleNames() elsewhere in the app. */
+function getCoupleNamesGroomFirst(inv: Invitation): string {
+  return [inv.groomName, inv.brideName].filter((n): n is string => !!n && n.trim() !== "").join(" & ");
+}
+
 /** "Casamento de {groom} & {bride}" — the calendar event's title/summary. */
 function getCalendarTitle(inv: Invitation): string {
-  return `Casamento de ${inv.groomName} & ${inv.brideName}`;
+  return `Casamento de ${getCoupleNamesGroomFirst(inv)}`;
 }
 
 function getInviteLink(): string {
@@ -71,48 +76,168 @@ function getInviteLink(): string {
 }
 
 /**
- * The calendar description's content as independent paragraphs (each an
- * array of lines): a dressed-up header (couple names, date, location), a
- * warm invite line, the guest's party size (when known), and the day's
- * schedule (when the program section is on). Kept structural, rather than
- * one flattened string, so each "add to calendar" builder below can lay out
- * lines/paragraphs the way its own target actually renders them.
+ * The owner's editable calendar message, with placeholders left as-is for
+ * `{{convidados}}`/`{{programa}}` to stay on their own line — see
+ * DEFAULT_CALENDAR_MESSAGE's placeholder reference below.
  */
-function getCalendarParagraphs(inv: Invitation, guest?: Guest | null): string[][] {
-  const header = [`💍 ${getCalendarTitle(inv)}`];
-  if (inv.eventDate) header.push(formatDateBeautifully(inv.eventDate));
-  if (inv.location) header.push(`📍 ${inv.location}`);
+export const DEFAULT_CALENDAR_MESSAGE = `💍 Casamento de {{casal}}
+{{data}}
+📍 {{local}}
 
-  const paragraphs: string[][] = [
-    header,
-    ["Convidamos-vos com todo o carinho para celebrarmos este dia especial convosco!"],
-  ];
+Convidamos-vos com todo o carinho para celebrarmos este dia especial convosco!
 
-  const partySizeText = getPartySizeText(guest);
-  if (partySizeText) paragraphs.push([`👥 ${partySizeText}`]);
+{{convidados}}
 
-  if (inv.showProgram && inv.programItems?.length) {
-    const program = ["🗓️ Programa do Dia"];
-    for (const item of inv.programItems) {
-      const label = [item.time, item.title].filter(Boolean).join(" — ");
-      program.push(item.location ? `${label} (${item.location})` : label);
-    }
-    paragraphs.push(program);
+{{programa}}
+
+🔗 Ver convite: {{link}}`;
+
+/** Every placeholder DEFAULT_CALENDAR_MESSAGE supports, for the Settings UI. */
+export const CALENDAR_MESSAGE_PLACEHOLDERS = [
+  { token: "{{casal}}", label: "Nomes do casal", example: "Bruno & Ana" },
+  { token: "{{data}}", label: "Data do evento", example: "Sexta-feira, 25 de Dezembro de 2026" },
+  { token: "{{local}}", label: "Local do evento", example: "Maputo" },
+  { token: "{{convidados}}", label: "Número de convidados (do link do convidado)", example: "Este convite é válido para 3 pessoas." },
+  { token: "{{programa}}", label: "Programa do dia", example: "16:00 — Cerimónia (Igreja Central)" },
+  { token: "{{link}}", label: "Link do convite", example: "https://vitana.rsvp/..." },
+] as const;
+
+export interface CalendarMessageVariant {
+  id: string;
+  label: string;
+  icon: string;
+  description: string;
+  template: string;
+}
+
+/**
+ * Ready-made starting points for the Settings > Texts editor, one tap away
+ * from DEFAULT_CALENDAR_MESSAGE's tone — each is a full template using the
+ * same placeholders, not just a different opening line, so switching styles
+ * also reshuffles which details get emphasized.
+ */
+export const CALENDAR_MESSAGE_VARIANTS: CalendarMessageVariant[] = [
+  {
+    id: "caloroso",
+    label: "Caloroso",
+    icon: "😊",
+    description: "Tom acolhedor e simples — o padrão da aplicação.",
+    template: DEFAULT_CALENDAR_MESSAGE,
+  },
+  {
+    id: "formal",
+    label: "Formal",
+    icon: "👔",
+    description: "Tom respeitoso e elegante, ideal para casamentos clássicos.",
+    template: `💍 Casamento de {{casal}}
+{{data}}
+📍 {{local}}
+
+É com grande honra que vos convidamos a celebrar este momento connosco.
+
+{{convidados}}
+
+{{programa}}
+
+🔗 Ver convite: {{link}}`,
+  },
+  {
+    id: "romantico",
+    label: "Romântico",
+    icon: "💕",
+    description: "Foco na história de amor do casal.",
+    template: `💍 {{casal}}
+{{data}}
+📍 {{local}}
+
+O amor uniu-nos, e nada tornaria este dia mais especial do que celebrá-lo convosco.
+
+{{convidados}}
+
+{{programa}}
+
+🔗 Ver convite: {{link}}`,
+  },
+  {
+    id: "divertido",
+    label: "Divertido",
+    icon: "🎉",
+    description: "Tom animado e cheio de energia.",
+    template: `💍 {{casal}} vão casar! 🎉
+{{data}}
+📍 {{local}}
+
+Prepara a roupa boa — vai haver festa, e não é a mesma coisa sem ti! 🥳
+
+{{convidados}}
+
+{{programa}}
+
+🔗 Confirma aqui: {{link}}`,
+  },
+];
+
+/** "🗓️ Programa do Dia\n16:00 — Cerimónia (Igreja Central)\n..." — empty when the program section is off. */
+function buildProgramText(inv: Invitation): string {
+  if (!inv.showProgram || !inv.programItems?.length) return "";
+  const lines = ["🗓️ Programa do Dia"];
+  for (const item of inv.programItems) {
+    const label = [item.time, item.title].filter(Boolean).join(" — ");
+    lines.push(item.location ? `${label} (${item.location})` : label);
   }
+  return lines.join("\n");
+}
 
-  paragraphs.push([`🔗 Ver convite: ${getInviteLink()}`]);
-  return paragraphs;
+function renderCalendarTemplate(template: string, vars: Record<string, string>): string {
+  return template.replace(/\{\{(\w+)\}\}/g, (_match, key: string) => vars[key] ?? "");
+}
+
+/**
+ * Collapses the blank lines/paragraphs a placeholder like `{{convidados}}`
+ * leaves behind when it resolves to "" (no guest, program off, etc.), so the
+ * rendered message never shows stray gaps regardless of where the owner put
+ * the placeholder in their template.
+ */
+function normalizeCalendarText(text: string): string {
+  return text
+    .split(/\n{2,}/)
+    .map((paragraph) =>
+      paragraph
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0)
+        .join("\n")
+    )
+    .filter((paragraph) => paragraph.length > 0)
+    .join("\n\n");
+}
+
+/**
+ * The calendar description's content — the owner's template (or
+ * DEFAULT_CALENDAR_MESSAGE) with placeholders substituted — as plain text,
+ * paragraphs separated by a blank line. Each "add to calendar" builder below
+ * re-lays this out the way its own target actually renders line breaks.
+ */
+function buildCalendarText(inv: Invitation, guest?: Guest | null): string {
+  const template = inv.calendarMessage?.trim() || DEFAULT_CALENDAR_MESSAGE;
+  const partySizeText = getPartySizeText(guest);
+  const vars: Record<string, string> = {
+    casal: getCoupleNamesGroomFirst(inv),
+    data: inv.eventDate ? formatDateBeautifully(inv.eventDate) : "",
+    local: inv.location || "",
+    convidados: partySizeText ? `👥 ${partySizeText}` : "",
+    programa: buildProgramText(inv),
+    link: getInviteLink(),
+  };
+  return normalizeCalendarText(renderCalendarTemplate(template, vars));
 }
 
 /**
  * Plain-text `details` body for Google Calendar's "add event" link — Google
- * renders bare `\n` line breaks (and auto-links bare URLs) as-is, so
- * paragraphs are just joined on blank lines.
+ * renders bare `\n` line breaks (and auto-links bare URLs) as-is.
  */
 function buildGoogleCalendarDetails(inv: Invitation, guest?: Guest | null): string {
-  return getCalendarParagraphs(inv, guest)
-    .map((p) => p.join("\n"))
-    .join("\n\n");
+  return buildCalendarText(inv, guest);
 }
 
 /**
@@ -123,8 +248,9 @@ function buildGoogleCalendarDetails(inv: Invitation, guest?: Guest | null): stri
  */
 function buildOutlookCalendarDetails(inv: Invitation, guest?: Guest | null): string {
   const lineBreak = "\r\n ";
-  return getCalendarParagraphs(inv, guest)
-    .map((p) => p.join(lineBreak))
+  return buildCalendarText(inv, guest)
+    .split("\n\n")
+    .map((paragraph) => paragraph.split("\n").join(lineBreak))
     .join(lineBreak + lineBreak);
 }
 
@@ -143,10 +269,7 @@ function escapeIcsText(text: string): string {
  * escape sequence the spec requires for TEXT values.
  */
 function buildIcsCalendarDescription(inv: Invitation, guest?: Guest | null): string {
-  const plain = getCalendarParagraphs(inv, guest)
-    .map((p) => p.join("\n"))
-    .join("\n\n");
-  return escapeIcsText(plain);
+  return escapeIcsText(buildCalendarText(inv, guest));
 }
 
 /**

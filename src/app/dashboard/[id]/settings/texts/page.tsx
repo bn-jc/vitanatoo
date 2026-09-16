@@ -1,8 +1,9 @@
 "use client";
 import React from "react";
-import { Sparkles, Heart, Type } from "lucide-react";
+import { Sparkles, Heart, Type, CalendarPlus } from "lucide-react";
 import { useSettingsContext } from "../layout";
 import Toggle from "@/components/ui/Toggle";
+import { DEFAULT_CALENDAR_MESSAGE, CALENDAR_MESSAGE_PLACEHOLDERS, CALENDAR_MESSAGE_VARIANTS } from "@/lib/date-utils";
 
 export default function SettingsTextsPage() {
   const {
@@ -158,6 +159,82 @@ export default function SettingsTextsPage() {
             <label className="label">Título: Lista de Presentes</label>
             <input type="text" className="input" placeholder="Ex: Lista de Presentes" value={inv.registryTitle || ""} onChange={e => updateInv({ registryTitle: e.target.value })} />
           </div>
+        </div>
+      </div>
+
+      {/* Calendar message */}
+      <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "0.5rem", marginBottom: "0.5rem" }}>
+          <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", display: "flex", alignItems: "center", gap: "0.5rem", margin: 0 }}>
+            <CalendarPlus size={18} className="grad" /> Mensagem do Calendário
+          </h3>
+          {inv.calendarMessage != null && (
+            <button
+              type="button"
+              onClick={() => updateInv({ calendarMessage: null })}
+              style={{ background: "transparent", border: "none", color: "hsl(var(--fg2))", fontSize: "0.72rem", fontWeight: 600, cursor: "pointer", textDecoration: "underline", padding: 0 }}
+            >
+              ↺ Restaurar padrão
+            </button>
+          )}
+        </div>
+        <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", marginBottom: "1rem" }}>
+          Texto incluído quando um convidado adiciona o casamento ao Google Calendar, Apple Calendar/iCal ou Outlook, depois de confirmar presença.
+        </p>
+        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center", marginBottom: "1rem" }}>
+          <span style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", fontWeight: 500 }}>Estilo:</span>
+          {CALENDAR_MESSAGE_VARIANTS.map((variant) => {
+            const isActive = (inv.calendarMessage ?? DEFAULT_CALENDAR_MESSAGE) === variant.template;
+            return (
+              <button
+                key={variant.id}
+                type="button"
+                title={variant.description}
+                onClick={() => updateInv({ calendarMessage: variant.template })}
+                style={{
+                  padding: "0.4rem 0.8rem", borderRadius: "999px", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer",
+                  border: isActive ? "1.5px solid hsl(var(--p))" : "1px solid hsl(var(--border))",
+                  background: isActive ? "hsl(var(--p)/0.08)" : "hsl(var(--card))",
+                  color: isActive ? "hsl(var(--p))" : "hsl(var(--fg))",
+                  display: "flex", alignItems: "center", gap: "0.35rem",
+                }}
+              >
+                <span>{variant.icon}</span> <span>{variant.label}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="field" style={{ margin: 0 }}>
+          <textarea
+            className="input"
+            rows={9}
+            style={{ borderRadius: "1rem", width: "100%", fontFamily: "var(--font)", resize: "vertical", boxSizing: "border-box" }}
+            value={inv.calendarMessage ?? DEFAULT_CALENDAR_MESSAGE}
+            onChange={e => updateInv({ calendarMessage: e.target.value })}
+          />
+        </div>
+        {!(inv.calendarMessage ?? DEFAULT_CALENDAR_MESSAGE).includes("{{link}}") && (
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.6rem 0.9rem", borderRadius: "0.75rem", background: "hsl(45 90% 50%/0.1)", border: "1px solid hsl(45 90% 50%/0.3)", color: "hsl(45 90% 32%)", fontSize: "0.78rem", fontWeight: 600, marginTop: "0.75rem" }}>
+            💡 Este modelo fica sem {"{{link}}"} — o convidado não terá como voltar ao convite a partir do calendário.
+          </div>
+        )}
+        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center", marginTop: "0.75rem" }}>
+          <span style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", fontWeight: 500 }}>Inserir:</span>
+          {CALENDAR_MESSAGE_PLACEHOLDERS.map(({ token, label }) => (
+            <button
+              key={token}
+              type="button"
+              className="btn btn-ghost"
+              title={label}
+              style={{ padding: "0.4rem 0.8rem", fontSize: "0.75rem", borderRadius: "999px" }}
+              onClick={() => updateInv({ calendarMessage: `${inv.calendarMessage ?? DEFAULT_CALENDAR_MESSAGE} ${token}` })}
+            >
+              {token}
+            </button>
+          ))}
+        </div>
+        <div style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", marginTop: "0.75rem", lineHeight: 1.6 }}>
+          {CALENDAR_MESSAGE_PLACEHOLDERS.map(p => `${p.token} — ${p.label}`).join(" · ")}. {"{{convidados}}"} e {"{{programa}}"} desaparecem automaticamente quando não há dados (ex: convite sem convidado associado, ou secção de programa desligada) — mantenha-os em linhas próprias.
         </div>
       </div>
     </div>

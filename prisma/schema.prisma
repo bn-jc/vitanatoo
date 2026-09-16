@@ -100,6 +100,12 @@ model Invitation {
   nudgeTemplate String?
   infoTemplate  String?
 
+  // "Add to calendar" event description template ({{casal}}/{{data}}/
+  // {{local}}/{{convidados}}/{{programa}}/{{link}} placeholders), rendered
+  // into the Google/Outlook/.ics event description. Null means "use the app
+  // default" — see DEFAULT_CALENDAR_MESSAGE in src/lib/date-utils.ts.
+  calendarMessage String?
+
   userId        String
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   

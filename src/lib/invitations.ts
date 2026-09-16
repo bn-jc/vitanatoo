@@ -102,6 +102,11 @@ export interface Invitation {
   waTemplate?: string | null;
   nudgeTemplate?: string | null;
   infoTemplate?: string | null;
+
+  /** "Add to calendar" event description template ({{casal}}/{{data}}/
+   * {{local}}/{{convidados}}/{{programa}}/{{link}} placeholders). Null means
+   * "use the app default" — see DEFAULT_CALENDAR_MESSAGE in date-utils.ts. */
+  calendarMessage?: string | null;
 }
 
 export interface RegistryItem {
