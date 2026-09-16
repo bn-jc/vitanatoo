@@ -1,6 +1,15 @@
 import { describe, it, expect } from "vitest";
 import * as XLSX from "xlsx";
-import { parseGuestRows, buildGuestExportRows, buildTableManagementRows, rowsToCsv, GUEST_EXPORT_HEADERS } from "./bulkImportParsing";
+import {
+  parseGuestRows,
+  buildGuestExportRows,
+  buildTableManagementRows,
+  buildPainelRows,
+  buildInstrucoesRows,
+  rowsToCsv,
+  GUEST_EXPORT_HEADERS,
+  GUEST_TEMPLATE_EXAMPLE_ROWS,
+} from "./bulkImportParsing";
 
 describe("parseGuestRows", () => {
   it("returns no guests/errors for empty input", () => {
@@ -176,60 +185,110 @@ describe("buildGuestExportRows / rowsToCsv", () => {
 });
 
 describe("buildTableManagementRows", () => {
-  it("summarizes an empty invitation with zero tables and guests", () => {
-    const rows = buildTableManagementRows([], []);
+  it("summarizes zero tables with formulas over an empty (but valid) row-10 range", () => {
+    const rows = buildTableManagementRows([]);
     expect(rows).toEqual([
       ["Gestão de Mesas — Resumo"],
       [],
-      ["Total de Mesas", 0],
-      ["Capacidade Total", 0],
-      ["Lugares Ocupados", 0],
-      ["Lugares Livres", 0],
-      ["Convidados Sem Mesa", 0],
+      ["Total de Mesas", { f: "COUNTA($A$10:$A$10)" }],
+      ["Capacidade Total", { f: "SUM($B$10:$B$10)" }],
+      ["Lugares Ocupados", { f: "SUM($C$10:$C$10)" }],
+      ["Lugares Livres", { f: "SUM($D$10:$D$10)" }],
+      [
+        "Convidados Sem Mesa",
+        { f: 'SUMIFS(Convidados!$E$2:$E$501,Convidados!$G$2:$G$501,"",Convidados!$B$2:$B$501,"<>")' },
+      ],
       [],
-      ["Mesa", "Capacidade", "Ocupados", "Livres", "Ocupação (%)", "Estado", "Convidados"],
+      ["Mesa", "Capacidade", "Ocupados", "Livres", "Ocupação (%)", "Estado"],
     ]);
   });
 
-  it("reports per-table occupancy, seated guest names (with counts), and an unassigned row", () => {
-    const rows = buildTableManagementRows(
-      [
-        { id: "g1", name: "Ana", count: 2, tableId: "t1", status: "CONFIRMED" },
-        { id: "g2", name: "Bruno", count: 1, tableId: "t1", status: "CONFIRMED" },
-        { id: "g3", name: "Carla", count: 1, status: "PENDING" },
-      ],
-      [{ id: "t1", name: "Mesa 1", capacity: 4 }]
-    );
+  it("emits a static Mesa/Capacidade pair and formula cells for every guest-derived column", () => {
+    const rows = buildTableManagementRows([
+      { id: "t1", name: "Mesa 1", capacity: 4 },
+      { id: "t2", name: "Mesa 2", capacity: 6 },
+    ]);
 
     expect(rows.slice(2, 7)).toEqual([
-      ["Total de Mesas", 1],
-      ["Capacidade Total", 4],
-      ["Lugares Ocupados", 3],
-      ["Lugares Livres", 1],
-      ["Convidados Sem Mesa", 1],
+      ["Total de Mesas", { f: "COUNTA($A$10:$A$11)" }],
+      ["Capacidade Total", { f: "SUM($B$10:$B$11)" }],
+      ["Lugares Ocupados", { f: "SUM($C$10:$C$11)" }],
+      ["Lugares Livres", { f: "SUM($D$10:$D$11)" }],
+      [
+        "Convidados Sem Mesa",
+        { f: 'SUMIFS(Convidados!$E$2:$E$501,Convidados!$G$2:$G$501,"",Convidados!$B$2:$B$501,"<>")' },
+      ],
     ]);
-    expect(rows).toContainEqual(["Mesa 1", 4, 3, 1, 75, "OK", "Ana (x2), Bruno"]);
-    expect(rows).toContainEqual(["Sem Mesa", "", 1, "", "", "", "Carla"]);
+
+    // Row 10 = Mesa 1 (first table row after the fixed 9-row header block).
+    expect(rows[9]).toEqual([
+      "Mesa 1",
+      4,
+      { f: 'IF($A10="","",SUMIF(Convidados!$G$2:$G$501,$A10,Convidados!$E$2:$E$501))' },
+      { f: 'IF($A10="","",$B10-$C10)' },
+      { f: 'IF(OR($A10="",N($B10)=0),"",ROUND($C10/$B10*100,0))' },
+      {
+        f:
+          'IF($A10="","",IF(N($B10)=0,"Sem capacidade",IF($C10>$B10,"Excedida",' +
+          'IF($C10=0,"Vazia",IF($C10=$B10,"Cheia",IF($C10/$B10<0.6,"Pouco ocupada","Equilibrada"))))))',
+      },
+    ]);
+    // Row 11 = Mesa 2, same formula shape shifted down one row.
+    expect(rows[10][0]).toBe("Mesa 2");
+    expect(rows[10][2]).toEqual({ f: 'IF($A11="","",SUMIF(Convidados!$G$2:$G$501,$A11,Convidados!$E$2:$E$501))' });
   });
 
-  it("flags a table seated beyond its capacity as Excedida", () => {
-    const rows = buildTableManagementRows(
-      [{ id: "g1", name: "Ana", count: 5, tableId: "t1", status: "CONFIRMED" }],
-      [{ id: "t1", name: "Mesa 1", capacity: 4 }]
-    );
-    expect(rows).toContainEqual(["Mesa 1", 4, 5, -1, 125, "Excedida", "Ana (x5)"]);
+  it("treats a missing capacity as 0", () => {
+    const rows = buildTableManagementRows([{ id: "t1", name: "Mesa 1" }]);
+    expect(rows[9][1]).toBe(0);
+  });
+});
+
+describe("buildPainelRows", () => {
+  it("builds a fixed formula template with no arguments", () => {
+    const rows = buildPainelRows();
+    expect(rows[0]).toEqual(["Painel — Visão Geral"]);
+    expect(rows).toContainEqual(["Convites", { f: 'COUNTIF(Convidados!$B$2:$B$501,"<>")' }]);
+    expect(rows).toContainEqual(["Confirmados", { f: 'COUNTIF(Convidados!$H$2:$H$501,"Confirmado")' }]);
+    expect(rows).toContainEqual(["Pendentes", { f: 'COUNTIF(Convidados!$H$2:$H$501,"Pendente")' }]);
+    expect(rows).toContainEqual(["Recusados", { f: 'COUNTIF(Convidados!$H$2:$H$501,"Recusado")' }]);
+    expect(rows).toContainEqual(["Taxa de resposta (%)", { f: "IFERROR(ROUND((B5+B7)/B4*100,0),0)" }]);
+    expect(rows).toContainEqual(["Pessoas convidadas", { f: "SUM(Convidados!$E$2:$E$501)" }]);
+    expect(rows).toContainEqual(["Pessoas confirmadas", { f: 'SUMIF(Convidados!$H$2:$H$501,"Confirmado",Convidados!$E$2:$E$501)' }]);
+    expect(rows).toContainEqual(["Crianças convidadas", { f: "SUM(Convidados!$F$2:$F$501)" }]);
+    expect(rows).toContainEqual(["Média de pessoas por convite", { f: "IFERROR(B11/B4,0)" }]);
+    expect(rows).toContainEqual(["Convidados sem mesa", { f: "'Gestão de Mesas'!$B$7" }]);
   });
 
-  it("treats a missing capacity as 0 without dividing by zero", () => {
-    const rows = buildTableManagementRows([], [{ id: "t1", name: "Mesa 1" }]);
-    expect(rows).toContainEqual(["Mesa 1", 0, 0, 0, 0, "OK", ""]);
+  it("has the response-rate and average-party-size formulas pointing at the rows their inputs actually sit on", () => {
+    const rows = buildPainelRows();
+    // 1-based row numbers: Convites=4, Confirmados=5, Recusados=7, Pessoas convidadas=11.
+    expect(rows[3][0]).toBe("Convites");
+    expect(rows[4][0]).toBe("Confirmados");
+    expect(rows[6][0]).toBe("Recusados");
+    expect(rows[7]).toEqual(["Taxa de resposta (%)", { f: "IFERROR(ROUND((B5+B7)/B4*100,0),0)" }]);
+    expect(rows[10][0]).toBe("Pessoas convidadas");
+    expect(rows[13]).toEqual(["Média de pessoas por convite", { f: "IFERROR(B11/B4,0)" }]);
   });
+});
 
-  it("omits the unassigned row entirely when every guest has a table", () => {
-    const rows = buildTableManagementRows(
-      [{ id: "g1", name: "Ana", count: 1, tableId: "t1", status: "CONFIRMED" }],
-      [{ id: "t1", name: "Mesa 1", capacity: 4 }]
-    );
-    expect(rows.some((r) => r[0] === "Sem Mesa")).toBe(false);
+describe("buildInstrucoesRows", () => {
+  it("is static text mentioning all four sheet names", () => {
+    const rows = buildInstrucoesRows();
+    const flat = rows.flat().join(" ");
+    expect(flat).toContain("Instruções");
+    expect(flat).toContain("Painel");
+    expect(flat).toContain("Convidados");
+    expect(flat).toContain("Gestão de Mesas");
+    expect(rows.every((r) => r.every((c) => typeof c === "string"))).toBe(true);
+  });
+});
+
+describe("GUEST_TEMPLATE_EXAMPLE_ROWS", () => {
+  it("matches the GUEST_EXPORT_HEADERS column count and leaves ID blank (so reimport creates new guests)", () => {
+    for (const row of GUEST_TEMPLATE_EXAMPLE_ROWS) {
+      expect(row).toHaveLength(GUEST_EXPORT_HEADERS.length);
+      expect(row[0]).toBe("");
+    }
   });
 });

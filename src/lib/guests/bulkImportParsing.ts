@@ -20,6 +20,38 @@ export interface ParseGuestRowsResult {
 /** Column order used by both the blank template and the "export current guests" file. */
 export const GUEST_EXPORT_HEADERS = ["ID", "Nome", "Link", "Telefone", "Pessoas", "Crianças", "Mesa", "Status", "Mensagem"];
 
+/** A worksheet cell: a plain value, or `{ f }` for a live Excel formula
+ * (written without a cached value — `forceFullRecalcOnLoad` makes Excel
+ * compute it on open). */
+export type SheetCell = string | number | { f: string };
+
+/** Sheet name + column layout shared by every formula that reads the guest
+ * list — `Painel` and `Gestão de Mesas` are both built entirely from
+ * formulas over this sheet, so it must exist (and use this exact layout,
+ * matching `GUEST_EXPORT_HEADERS`) in any workbook that includes them. */
+export const CONVIDADOS_SHEET_NAME = "Convidados";
+/** Sheet name for `buildTableManagementRows` — also referenced by `Painel`'s
+ * cross-sheet formula and by the Instruções text, so it lives here as the
+ * single source of truth rather than in each download's caller. */
+export const TABLE_MANAGEMENT_SHEET_NAME = "Gestão de Mesas";
+/** A generous fixed range (matching GUEST_EXPORT_HEADERS' row 1 header),
+ * so formulas keep working if the user adds more guest rows by hand in
+ * Excel later, rather than being tied to today's exact guest count. */
+const CONVIDADOS_DATA_FIRST_ROW = 2;
+const CONVIDADOS_DATA_LAST_ROW = 501;
+const CONVIDADOS_COLUMNS = {
+  name: "B",
+  count: "E",
+  childrenCount: "F",
+  table: "G",
+  status: "H",
+} as const;
+
+/** A `'Convidados'!$COL$2:$COL$501`-style range reference for a Convidados column. */
+function convidadosRange(col: string): string {
+  return `${CONVIDADOS_SHEET_NAME}!$${col}$${CONVIDADOS_DATA_FIRST_ROW}:$${col}$${CONVIDADOS_DATA_LAST_ROW}`;
+}
+
 const STATUS_LABELS: Record<string, string> = {
   PENDING: "Pendente",
   CONFIRMED: "Confirmado",
@@ -215,68 +247,120 @@ export function buildGuestExportRows(guests: ExportableGuest[], tables: Exportab
 
 /** 1-based row of the "Mesa | Capacidade | ..." header within the
  * `buildTableManagementRows` sheet — the 5 summary lines above it are always
- * present, so this stays fixed regardless of guest/table counts. The table
- * data rows that follow (one per table) are what the occupancy chart plots. */
+ * present, so this stays fixed regardless of table count. The table data
+ * rows that follow (one per table) are what the occupancy chart plots. */
 export const TABLE_MANAGEMENT_HEADER_ROW = 9;
 
 /**
- * Builds a "Gestão de Mesas" report sheet: a summary (tables, capacity,
+ * Builds the "Gestão de Mesas" sheet: a summary (tables, capacity,
  * seated/free seats, unassigned guests) followed by one row per table with
- * its occupancy and seated guest names, plus a trailing row for guests with
- * no table. Used alongside `buildGuestExportRows`/the blank template so both
- * downloaded workbooks carry a table-management dashboard tab.
+ * its occupancy. Table name/capacity are static (they're table config, not
+ * guest data), but every seated/occupancy/status figure is a live formula
+ * reading the `Convidados` sheet — matching a table's guest count by its
+ * name in Convidados' "Mesa" column — so the numbers stay correct if guests
+ * are added, moved, or reassigned by editing Convidados directly in Excel.
  */
-export function buildTableManagementRows(guests: ExportableGuest[], tables: ExportableTable[]): (string | number)[][] {
-  const guestsByTable = new Map<string, ExportableGuest[]>();
-  const unassigned: ExportableGuest[] = [];
-  guests.forEach((g) => {
-    if (g.tableId) {
-      const list = guestsByTable.get(g.tableId) ?? [];
-      list.push(g);
-      guestsByTable.set(g.tableId, list);
-    } else {
-      unassigned.push(g);
-    }
-  });
+export function buildTableManagementRows(tables: ExportableTable[]): SheetCell[][] {
+  const tableStartRow = TABLE_MANAGEMENT_HEADER_ROW + 1;
+  const tableEndRow = Math.max(tableStartRow, TABLE_MANAGEMENT_HEADER_ROW + tables.length);
+  const tableRange = (col: string) => `$${col}$${tableStartRow}:$${col}$${tableEndRow}`;
 
-  const guestLabel = (g: ExportableGuest) => (g.count > 1 ? `${g.name} (x${g.count})` : g.name);
-  const seatedCount = (tableGuests: ExportableGuest[]) => tableGuests.reduce((a, g) => a + g.count, 0);
-
-  const totalCapacity = tables.reduce((a, t) => a + (t.capacity ?? 0), 0);
-  const totalSeated = guests.reduce((a, g) => a + (g.tableId ? g.count : 0), 0);
-  const unassignedCount = seatedCount(unassigned);
-
-  const rows: (string | number)[][] = [
+  const rows: SheetCell[][] = [
     ["Gestão de Mesas — Resumo"],
     [],
-    ["Total de Mesas", tables.length],
-    ["Capacidade Total", totalCapacity],
-    ["Lugares Ocupados", totalSeated],
-    ["Lugares Livres", totalCapacity - totalSeated],
-    ["Convidados Sem Mesa", unassignedCount],
+    ["Total de Mesas", { f: `COUNTA(${tableRange("A")})` }],
+    ["Capacidade Total", { f: `SUM(${tableRange("B")})` }],
+    ["Lugares Ocupados", { f: `SUM(${tableRange("C")})` }],
+    ["Lugares Livres", { f: `SUM(${tableRange("D")})` }],
+    [
+      "Convidados Sem Mesa",
+      {
+        f: `SUMIFS(${convidadosRange(CONVIDADOS_COLUMNS.count)},${convidadosRange(CONVIDADOS_COLUMNS.table)},"",${convidadosRange(CONVIDADOS_COLUMNS.name)},"<>")`,
+      },
+    ],
     [],
-    ["Mesa", "Capacidade", "Ocupados", "Livres", "Ocupação (%)", "Estado", "Convidados"],
+    ["Mesa", "Capacidade", "Ocupados", "Livres", "Ocupação (%)", "Estado"],
   ];
 
-  tables.forEach((t) => {
-    const tableGuests = guestsByTable.get(t.id) ?? [];
-    const seated = seatedCount(tableGuests);
-    const capacity = t.capacity ?? 0;
-    const occupancy = capacity > 0 ? Math.round((seated / capacity) * 100) : 0;
+  tables.forEach((t, i) => {
+    const row = tableStartRow + i;
+    const seated = `SUMIF(${convidadosRange(CONVIDADOS_COLUMNS.table)},$A${row},${convidadosRange(CONVIDADOS_COLUMNS.count)})`;
     rows.push([
       t.name,
-      capacity,
-      seated,
-      capacity - seated,
-      occupancy,
-      seated > capacity ? "Excedida" : "OK",
-      tableGuests.map(guestLabel).join(", "),
+      t.capacity ?? 0,
+      { f: `IF($A${row}="","",${seated})` },
+      { f: `IF($A${row}="","",$B${row}-$C${row})` },
+      { f: `IF(OR($A${row}="",N($B${row})=0),"",ROUND($C${row}/$B${row}*100,0))` },
+      {
+        f: `IF($A${row}="","",IF(N($B${row})=0,"Sem capacidade",IF($C${row}>$B${row},"Excedida",IF($C${row}=0,"Vazia",IF($C${row}=$B${row},"Cheia",IF($C${row}/$B${row}<0.6,"Pouco ocupada","Equilibrada"))))))`,
+      },
     ]);
   });
 
-  if (unassigned.length > 0) {
-    rows.push(["Sem Mesa", "", unassignedCount, "", "", "", unassigned.map(guestLabel).join(", ")]);
-  }
-
   return rows;
 }
+
+/**
+ * Builds the "Painel" (dashboard) sheet: RSVP counts/rate and headcount
+ * KPIs, all live formulas over `Convidados` (plus one reference into
+ * `Gestão de Mesas` for the unassigned-guest count, to avoid recomputing
+ * the same figure twice). Takes no arguments — it's a fixed formula
+ * template, not derived from any JS-side data.
+ */
+export function buildPainelRows(): SheetCell[][] {
+  const nome = convidadosRange(CONVIDADOS_COLUMNS.name);
+  const status = convidadosRange(CONVIDADOS_COLUMNS.status);
+  const count = convidadosRange(CONVIDADOS_COLUMNS.count);
+  const children = convidadosRange(CONVIDADOS_COLUMNS.childrenCount);
+
+  return [
+    ["Painel — Visão Geral"],
+    [],
+    ["Respostas (RSVP)"],
+    ["Convites", { f: `COUNTIF(${nome},"<>")` }],
+    ["Confirmados", { f: `COUNTIF(${status},"Confirmado")` }],
+    ["Pendentes", { f: `COUNTIF(${status},"Pendente")` }],
+    ["Recusados", { f: `COUNTIF(${status},"Recusado")` }],
+    ["Taxa de resposta (%)", { f: "IFERROR(ROUND((B5+B7)/B4*100,0),0)" }],
+    [],
+    ["Convidados (pessoas)"],
+    ["Pessoas convidadas", { f: `SUM(${count})` }],
+    ["Pessoas confirmadas", { f: `SUMIF(${status},"Confirmado",${count})` }],
+    ["Crianças convidadas", { f: `SUM(${children})` }],
+    ["Média de pessoas por convite", { f: "IFERROR(B11/B4,0)" }],
+    [],
+    ["Mesas"],
+    ["Convidados sem mesa", { f: `'${TABLE_MANAGEMENT_SHEET_NAME}'!$B$7` }],
+  ];
+}
+
+/** Static how-to-use sheet, always the workbook's first tab. */
+export function buildInstrucoesRows(): SheetCell[][] {
+  return [
+    ["Vitana — Ficheiro de Gestão de Convidados"],
+    [],
+    ["Este ficheiro tem 4 folhas:"],
+    ["• Instruções — esta folha."],
+    ["• Painel — resumo das respostas RSVP e das pessoas confirmadas."],
+    [`• ${CONVIDADOS_SHEET_NAME} — a lista de convidados. Edite aqui para atualizar os números nas outras folhas.`],
+    [`• ${TABLE_MANAGEMENT_SHEET_NAME} — ocupação de cada mesa.`],
+    [],
+    ["Como funciona"],
+    [`As folhas Painel e ${TABLE_MANAGEMENT_SHEET_NAME} usam fórmulas que leem a folha ${CONVIDADOS_SHEET_NAME} — não precisa de editar mais nada.`],
+    [`A coluna "Mesa" em ${CONVIDADOS_SHEET_NAME} tem de corresponder exatamente ao nome da mesa em ${TABLE_MANAGEMENT_SHEET_NAME} para a contagem funcionar.`],
+    ["Se os números não atualizarem sozinhos ao editar, prima F9 (ou Fórmulas > Calcular Agora) para recalcular."],
+    [],
+    ["Reimportar para a aplicação"],
+    [`Pode reimportar a folha ${CONVIDADOS_SHEET_NAME} deste ficheiro na aplicação para atualizar ou adicionar convidados em massa.`],
+    ['A coluna "ID" identifica um convidado existente — deixe em branco para criar um novo.'],
+  ];
+}
+
+/** Example rows appended after the real guest list when building the
+ * downloadable template — same column order as `GUEST_EXPORT_HEADERS`,
+ * showing the expected format for new entries. Blank ID means "create a
+ * new guest" on reimport. */
+export const GUEST_TEMPLATE_EXAMPLE_ROWS: SheetCell[][] = [
+  ["", "João Silva", "", "841234567", 2, 0, "Mesa 1", "Pendente", "Estamos muito felizes por partilhar este momento convosco!"],
+  ["", "Maria Oliveira", "", "", 1, 0, "Mesa 2", "Pendente", ""],
+];
