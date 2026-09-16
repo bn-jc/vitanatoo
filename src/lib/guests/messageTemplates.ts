@@ -25,6 +25,34 @@ export interface MessageTemplates {
 
 export type TemplateField = keyof MessageTemplates;
 
+/** Singular → plural forms of every greeting/salutation word used across the
+ * default templates and the RECOMMENDATIONS_BY_TYPE suggestions, keyed by the
+ * exact singular string (case-sensitive, since it always opens the message).
+ * "Olá"/"Oi"/"Ei"/"Eba" aren't listed — they're invariant interjections with
+ * no plural form in Portuguese. */
+const GREETING_PLURALS: Record<string, string> = {
+  "Querido(a)": "Queridos(as)",
+  "Estimado(a)": "Estimados(as)",
+  "Prezado(a)": "Prezados(as)",
+  "Caro(a)": "Caros(as)",
+};
+
+/**
+ * Swaps a message's opening honorific to its plural form when the invite
+ * covers more than one guest (guest.count > 1, e.g. "Ana + 2 filhos") — so a
+ * party invite reads "Queridos(as) Ana" instead of "Querido(a) Ana". Only the
+ * greeting word itself changes; the rest of the template's grammar (still
+ * addressed to the one named guest) is untouched.
+ */
+export function pluralizeGreeting(message: string, guestCount?: number | null): string {
+  if (!guestCount || guestCount <= 1) return message;
+  let result = message;
+  for (const [singular, plural] of Object.entries(GREETING_PLURALS)) {
+    result = result.replaceAll(singular, plural);
+  }
+  return result;
+}
+
 /** "Michael & Sarah" sign-off for the {{casal}} placeholder — groom first,
  * matching the formal ordering used everywhere else (calendar events, the
  * public invite title). Joins whichever of the invitation's two names are

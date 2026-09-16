@@ -1,3 +1,5 @@
+import { pluralizeGreeting } from "@/lib/guests/messageTemplates";
+
 export interface GalleryImage {
   url: string;
   caption?: string;
@@ -919,9 +921,10 @@ export function cleanAndFormatPhone(phone: string): string {
   return clean;
 }
 
-export function getMessagePreview(template: string, name: string, guestSlug: string, origin: string, eventSlug: string, coupleNames: string = ""): string {
+export function getMessagePreview(template: string, name: string, guestSlug: string, origin: string, eventSlug: string, coupleNames: string = "", guestCount?: number | null): string {
   const url = `${origin}/${eventSlug}/${guestSlug}`;
-  return template.replace(/\{\{nome\}\}/g, name).replace(/\{\{link\}\}/g, url).replace(/\{\{casal\}\}/g, coupleNames);
+  const filled = template.replace(/\{\{nome\}\}/g, name).replace(/\{\{link\}\}/g, url).replace(/\{\{casal\}\}/g, coupleNames);
+  return pluralizeGreeting(filled, guestCount);
 }
 
 export function openSMSShare({ phone, message }: { phone: string; message: string }) {
