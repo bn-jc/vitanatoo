@@ -94,7 +94,7 @@ describe("POST /api/auth/reset-password/verify", () => {
 
     expect(res.status).toBe(200);
     const json = await res.json();
-    expect(json.user).toEqual({ id: updatedUser.id, phone: updatedUser.phone, name: updatedUser.name, role: updatedUser.role });
+    expect(json.user).toEqual({ id: updatedUser.id, phone: updatedUser.phone, name: updatedUser.name });
     expect(prismaMock.user.update).toHaveBeenCalledWith({
       where: { phone: "841234567" },
       data: { password: expect.any(String) },

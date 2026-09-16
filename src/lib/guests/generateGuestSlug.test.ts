@@ -17,15 +17,15 @@ describe("generateUniqueGuestSlug", () => {
 
   it("appends a numeric suffix on a DB collision", async () => {
     prismaMock.guest.findUnique
-      .mockResolvedValueOnce({ id: "existing" })
+      .mockResolvedValueOnce({ id: "existing" } as never)
       .mockResolvedValueOnce(null);
     expect(await generateUniqueGuestSlug(INV_ID, "Ana Silva")).toBe("ana-silva-2");
   });
 
   it("keeps incrementing the suffix past multiple collisions", async () => {
     prismaMock.guest.findUnique
-      .mockResolvedValueOnce({ id: "existing" })
-      .mockResolvedValueOnce({ id: "existing" })
+      .mockResolvedValueOnce({ id: "existing" } as never)
+      .mockResolvedValueOnce({ id: "existing" } as never)
       .mockResolvedValueOnce(null);
     expect(await generateUniqueGuestSlug(INV_ID, "Ana Silva")).toBe("ana-silva-3");
   });
