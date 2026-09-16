@@ -180,18 +180,15 @@ invitation, no signup funnel, no payments, no admin surface.
      A clean `npx tsc --noEmit` is good practice but is NOT what gates
      the production Docker build — `next build` will succeed even with
      type errors present. Don't treat a passing build as proof the
-     types are sound; run `tsc` explicitly.
-   - 12+ API routes each re-implement the same
-     "check session → fetch entity → compare `userId`" ownership check
-     inline rather than sharing a helper.
-   - Several dashboard/settings pages are still large, mixed-concern
-     components (data fetching + form state + business logic + heavy
-     inline JSX in one file) — `src/app/dashboard/[id]/page.tsx`,
-     `settings/layout.tsx`, `settings/page.tsx`, `onboarding/page.tsx`.
-     The guests/broadcast area (`src/hooks/guests/`,
-     `src/components/dashboard/guests/`) was refactored into the
-     hook+component pattern described above; the settings area has not
-     been yet.
+     types are sound; run `tsc` explicitly. This can't simply be flipped
+     to `false`: Next's own type-check (stricter than bare `tsc`) rejects
+     `src/app/dashboard/[id]/guests/(tabs)/layout.tsx` and
+     `settings/layout.tsx` for exporting their `useGuestContext`/
+     `useSettingsContext` hooks directly from a `layout.tsx` file — the
+     established pattern this document itself describes above. Fixing it
+     for real means moving each hook+context out of its layout file into
+     a sibling module and updating every consumer's import (6+ files for
+     `useSettingsContext` alone), not a one-line config change.
 
 6. **Testing & Linting**:
    - `npx tsc --noEmit` — type-check.
