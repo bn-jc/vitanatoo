@@ -213,6 +213,12 @@ export function buildGuestExportRows(guests: ExportableGuest[], tables: Exportab
   return [GUEST_EXPORT_HEADERS, ...dataRows];
 }
 
+/** 1-based row of the "Mesa | Capacidade | ..." header within the
+ * `buildTableManagementRows` sheet — the 5 summary lines above it are always
+ * present, so this stays fixed regardless of guest/table counts. The table
+ * data rows that follow (one per table) are what the occupancy chart plots. */
+export const TABLE_MANAGEMENT_HEADER_ROW = 9;
+
 /**
  * Builds a "Gestão de Mesas" report sheet: a summary (tables, capacity,
  * seated/free seats, unassigned guests) followed by one row per table with

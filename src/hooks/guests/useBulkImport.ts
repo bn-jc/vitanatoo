@@ -1,7 +1,16 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import * as XLSX from "xlsx";
-import { parseGuestRows, buildGuestExportRows, buildTableManagementRows, type ParsedGuestRow } from "@/lib/guests/bulkImportParsing";
+import {
+  parseGuestRows,
+  buildGuestExportRows,
+  buildTableManagementRows,
+  TABLE_MANAGEMENT_HEADER_ROW,
+  type ParsedGuestRow,
+} from "@/lib/guests/bulkImportParsing";
+import { addTableOccupancyChart } from "@/lib/guests/addTableOccupancyChart";
 import type { Guest, Table } from "@/lib/invitations";
+
+const TABLE_MANAGEMENT_SHEET_NAME = "Gestão de Mesas";
 
 export interface ImportPreview {
   show: boolean;
@@ -24,14 +33,23 @@ interface UseBulkImportParams {
 
 /** Builds a multi-sheet .xlsx workbook from `sheets` and triggers a download —
  * Excel is what most guests-list owners actually have installed, unlike CSV
- * (which also mangles accented names without a UTF-8 BOM). */
-function downloadXlsx(sheets: { name: string; rows: (string | number)[][] }[], fileName: string) {
+ * (which also mangles accented names without a UTF-8 BOM). When `chart` is
+ * given, a native Excel bar chart is injected into that sheet afterwards
+ * (SheetJS itself can only write cell data, not charts). */
+async function downloadXlsx(
+  sheets: { name: string; rows: (string | number)[][] }[],
+  fileName: string,
+  chart?: { sheetName: string; headerRow: number; tableCount: number }
+) {
   const workbook = XLSX.utils.book_new();
   sheets.forEach(({ name, rows }) => {
     const worksheet = XLSX.utils.aoa_to_sheet(rows);
     XLSX.utils.book_append_sheet(workbook, worksheet, name);
   });
-  const buffer = XLSX.write(workbook, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
+  let buffer = XLSX.write(workbook, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
+  if (chart) {
+    buffer = await addTableOccupancyChart(buffer, chart);
+  }
   const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   const url = window.URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -148,8 +166,8 @@ export function useBulkImport({
     }
   };
 
-  const downloadTemplate = () => {
-    downloadXlsx(
+  const downloadTemplate = async () => {
+    await downloadXlsx(
       [
         {
           name: "Convidados",
@@ -159,25 +177,27 @@ export function useBulkImport({
             ["Maria Oliveira", "", "1", "Mesa 2", ""],
           ],
         },
-        { name: "Gestão de Mesas", rows: buildTableManagementRows(guests, tables) },
+        { name: TABLE_MANAGEMENT_SHEET_NAME, rows: buildTableManagementRows(guests, tables) },
       ],
-      "template_convidados.xlsx"
+      "template_convidados.xlsx",
+      { sheetName: TABLE_MANAGEMENT_SHEET_NAME, headerRow: TABLE_MANAGEMENT_HEADER_ROW, tableCount: tables.length }
     );
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     if (guests.length === 0) {
       onError("Ainda não há convidados para exportar.");
       return;
     }
     const origin = typeof window !== "undefined" ? window.location.origin : "https://vitana.rsvp";
     const baseUrl = eventSlug ? `${origin}/${eventSlug}` : "";
-    downloadXlsx(
+    await downloadXlsx(
       [
         { name: "Convidados", rows: buildGuestExportRows(guests, tables, baseUrl) },
-        { name: "Gestão de Mesas", rows: buildTableManagementRows(guests, tables) },
+        { name: TABLE_MANAGEMENT_SHEET_NAME, rows: buildTableManagementRows(guests, tables) },
       ],
-      "convidados.xlsx"
+      "convidados.xlsx",
+      { sheetName: TABLE_MANAGEMENT_SHEET_NAME, headerRow: TABLE_MANAGEMENT_HEADER_ROW, tableCount: tables.length }
     );
   };
 
