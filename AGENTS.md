@@ -34,10 +34,16 @@ invitation, no signup funnel, no payments, no admin surface.
      styling convention alongside the inline-style one everything else
      uses.
    - No client-side state management library (Redux/Zustand/etc.) — state
-     is local `useState`/`useContext` per route (see `GuestProvider` in
-     `src/app/dashboard/[id]/guests/(tabs)/layout.tsx` for the pattern:
-     a route-segment layout owns data fetching and exposes it via context
-     to its child pages).
+     is local `useState`/`useContext` per route: a route-segment
+     `layout.tsx` owns data fetching and exposes it via context to its
+     child pages, but the context object and `useXContext()` accessor
+     hook live in a sibling file (e.g. `GuestContext.ts`/
+     `SettingsContext.ts`), not in the layout file itself — Next's typed
+     routes only allow a `layout.tsx` to export a small whitelist of
+     fields (default export, `metadata`, etc.), so a layout can *use* a
+     context but can't export its hook directly. See
+     `src/app/dashboard/[id]/guests/(tabs)/GuestContext.ts` +
+     `(tabs)/layout.tsx` for the pattern.
 
 2. **Authentication (`src/lib/auth.ts`, `src/lib/otp.ts`)**:
    - Login is **phone number + password** (`src/app/api/auth/login/route.ts`
@@ -173,28 +179,17 @@ invitation, no signup funnel, no payments, no admin surface.
      (now just `support_email`/`support_msisdn`, see `config-defaults.ts`)
      but the landing page itself no longer reads it.
 
-5. **Known architectural debt** (do not silently "fix" these as a side
-   effect of unrelated work — they are real but out of scope unless
-   asked):
-   - **`next.config.ts` sets `typescript: { ignoreBuildErrors: true }`.**
-     A clean `npx tsc --noEmit` is good practice but is NOT what gates
-     the production Docker build — `next build` will succeed even with
-     type errors present. Don't treat a passing build as proof the
-     types are sound; run `tsc` explicitly.
-   - 12+ API routes each re-implement the same
-     "check session → fetch entity → compare `userId`" ownership check
-     inline rather than sharing a helper.
-   - Several dashboard/settings pages are still large, mixed-concern
-     components (data fetching + form state + business logic + heavy
-     inline JSX in one file) — `src/app/dashboard/[id]/page.tsx`,
-     `settings/layout.tsx`, `settings/page.tsx`, `onboarding/page.tsx`.
-     The guests/broadcast area (`src/hooks/guests/`,
-     `src/components/dashboard/guests/`) was refactored into the
-     hook+component pattern described above; the settings area has not
-     been yet.
-
-6. **Testing & Linting**:
-   - `npx tsc --noEmit` — type-check.
+5. **Testing & Linting**:
+   - `npx tsc --noEmit` — type-check. `next.config.ts`'s
+     `typescript.ignoreBuildErrors` is `false`, so `next build` also
+     genuinely gates on type errors (not just this). Next's own
+     type-check is stricter than bare `tsc` in one specific way worth
+     knowing: a `layout.tsx`/`page.tsx`/`route.ts` file may only export
+     a small whitelist of fields (default export, `metadata`, etc.) — if
+     a route file needs to export something else (e.g. a context
+     accessor hook), put it in a sibling module instead, per the
+     `GuestContext.ts`/`SettingsContext.ts` pattern above. Don't
+     reintroduce `ignoreBuildErrors: true` to route around this.
    - `npm run lint` — ESLint (flat config, `eslint.config.mjs`); the
      repo currently carries pre-existing lint debt (mostly
      `@typescript-eslint/no-explicit-any` and unused-import warnings) —

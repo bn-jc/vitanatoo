@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { Search, Loader2, Send } from "lucide-react";
-import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/layout";
+import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 
 const PAGE_SIZE = 10;
 

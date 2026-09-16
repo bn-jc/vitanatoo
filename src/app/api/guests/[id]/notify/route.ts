@@ -73,7 +73,7 @@ export async function POST(
     });
 
     return NextResponse.json({ success: true });
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       { error: "Erro interno do servidor ao processar a notificação." },
       { status: 500 }

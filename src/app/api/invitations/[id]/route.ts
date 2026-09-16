@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { requireOwnedEntity } from "@/lib/apiAuth";
@@ -36,14 +37,15 @@ export async function GET(
 
     // Only the owner should see who claimed the items
     if (!isOwner && clientInv.registryItems && Array.isArray(clientInv.registryItems)) {
-      clientInv.registryItems = clientInv.registryItems.map((item: any) => {
+      clientInv.registryItems = clientInv.registryItems.map((item) => {
         const { claimedBy, ...publicData } = item;
+        void claimedBy;
         return publicData;
       });
     }
 
     return NextResponse.json(clientInv);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Error" }, { status: 500 });
   }
 }
@@ -84,7 +86,7 @@ export async function PUT(
     if (dbData.eventDate) {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      const eventDateObj = new Date(dbData.eventDate);
+      const eventDateObj = new Date(dbData.eventDate as string | number | Date);
       if (eventDateObj < today) {
         return NextResponse.json({
           error: "A data do evento não pode ser no passado."
@@ -94,7 +96,7 @@ export async function PUT(
     
     const updated = await prisma.invitation.update({
       where: { id },
-      data: dbData
+      data: dbData as Prisma.InvitationUpdateInput
     });
 
     return NextResponse.json(toClientInvitation(updated));
@@ -125,7 +127,7 @@ export async function DELETE(
       where: { id }
     });
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Error deleting" }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Error deleting" }, { status: 500 });
   }
 }

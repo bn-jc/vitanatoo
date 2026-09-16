@@ -22,9 +22,9 @@ beforeEach(() => {
  * the route returns the source invitation (with guests/tables), while any
  * `{ where: { slug } }` lookup (from generateUniqueEventSlug's collision
  * check) reports the slug as free. */
-function mockSource(overrides: Parameters<typeof makeInvitation>[0] = {}, guests: ReturnType<typeof makeGuest>[] = [], tables: any[] = []) {
+function mockSource(overrides: Parameters<typeof makeInvitation>[0] = {}, guests: ReturnType<typeof makeGuest>[] = [], tables: Record<string, unknown>[] = []) {
   const invitation = { ...makeInvitation({ userId: sessionUser.id, ...overrides }), guests, tables };
-  prismaMock.invitation.findUnique.mockImplementation(((args: any) =>
+  prismaMock.invitation.findUnique.mockImplementation(((args: { where?: { id?: string } }) =>
     Promise.resolve(args?.where?.id !== undefined ? invitation : null)
   ) as never);
   return invitation;
@@ -55,7 +55,7 @@ describe("POST /api/invitations/[id]/clone", () => {
     const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: {} }), makeParams({ id: "inv1" })));
 
     expect(res.status).toBe(200);
-    const createCall = prismaMock.invitation.create.mock.calls[0][0] as any;
+    const createCall = prismaMock.invitation.create.mock.calls[0][0] as unknown as { data: Record<string, unknown> };
     expect(createCall.data.status).toBe("DRAFT");
     expect(createCall.data.title).toBe("Casamento Sábado (Cópia)");
     expect(createCall.data.id).toBeUndefined();
@@ -70,7 +70,7 @@ describe("POST /api/invitations/[id]/clone", () => {
 
     await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: { title: "Domingo" } }), makeParams({ id: "inv1" })));
 
-    const createCall = prismaMock.invitation.create.mock.calls[0][0] as any;
+    const createCall = prismaMock.invitation.create.mock.calls[0][0] as unknown as { data: Record<string, unknown> };
     expect(createCall.data.title).toBe("Domingo");
   });
 
@@ -80,8 +80,8 @@ describe("POST /api/invitations/[id]/clone", () => {
 
     await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: {} }), makeParams({ id: "inv1" })));
 
-    const createCall = prismaMock.invitation.create.mock.calls[0][0] as any;
-    const items = JSON.parse(createCall.data.registryItems);
+    const createCall = prismaMock.invitation.create.mock.calls[0][0] as unknown as { data: Record<string, unknown> };
+    const items = JSON.parse(createCall.data.registryItems as string);
     expect(items[0].claimed).toBe(false);
     expect(items[0].claimedBy).toBeUndefined();
   });

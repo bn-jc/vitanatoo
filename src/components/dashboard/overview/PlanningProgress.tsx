@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ClipboardList } from "lucide-react";
 import type { Invitation, Guest } from "@/lib/invitations";

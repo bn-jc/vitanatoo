@@ -4,7 +4,7 @@ import { useParams, usePathname } from "next/navigation";
 import {
   Heart, ArrowLeft, Save, Check, Loader2, ExternalLink as ExtLink, Eye, EyeOff, Smartphone,
 } from "lucide-react";
-import { useSettingsContext } from "@/app/dashboard/[id]/settings/layout";
+import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 
 function getTabTitle(pathname: string): string {

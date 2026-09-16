@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireOwnedEntity } from "@/lib/apiAuth";
 import { toClientInvitation } from "@/lib/db-utils";
@@ -71,7 +72,7 @@ export async function POST(
         data: {
           ...clonedData,
           userId: session.user.id,
-        } as any,
+        } as unknown as Prisma.InvitationCreateInput,
       });
 
       const tableIdMap = new Map<string, string>();

@@ -31,7 +31,7 @@ export async function POST(
     const session = await getSession();
     const isOwner = session && invitation.userId === session.user.id;
 
-    let registryItems: RegistryItem[] = invitation.registryItems 
+    const registryItems: RegistryItem[] = invitation.registryItems
       ? JSON.parse(invitation.registryItems) 
       : [];
 
@@ -78,8 +78,9 @@ export async function POST(
     const clientInv = toClientInvitation(updated);
 
     if (!isOwner && clientInv.registryItems && Array.isArray(clientInv.registryItems)) {
-      clientInv.registryItems = clientInv.registryItems.map((item: any) => {
+      clientInv.registryItems = clientInv.registryItems.map((item) => {
         const { claimedBy, ...publicData } = item;
+        void claimedBy;
         return publicData;
       });
     }

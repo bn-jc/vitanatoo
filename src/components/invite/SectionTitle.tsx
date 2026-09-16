@@ -1,9 +1,10 @@
 import React from 'react';
+import { type InviteColors, type InviteFonts } from "@/lib/invitations";
 
 interface SectionTitleProps {
   title: string;
-  colors: any;
-  fonts: any;
+  colors: InviteColors;
+  fonts: InviteFonts;
   compact?: boolean;
 }
 

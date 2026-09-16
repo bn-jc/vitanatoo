@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 
-export function logError(context: string, error: any) {
+export function logError(context: string, error: unknown) {
   const timestamp = new Date().toISOString();
   let errorMessage = "";
   let errorStack = "";
@@ -62,7 +62,7 @@ export function initGlobalLogging() {
 
   // Intercept console.error
   const originalConsoleError = console.error;
-  console.error = function (...args: any[]) {
+  console.error = function (...args: unknown[]) {
     // Call original so it goes to stderr/stdout
     originalConsoleError.apply(console, args);
 
@@ -94,7 +94,7 @@ export function initGlobalLogging() {
 
   // Intercept console.warn
   const originalConsoleWarn = console.warn;
-  console.warn = function (...args: any[]) {
+  console.warn = function (...args: unknown[]) {
     originalConsoleWarn.apply(console, args);
 
     try {

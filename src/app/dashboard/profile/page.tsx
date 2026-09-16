@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Heart, User, ArrowLeft, Save, Check, Loader2, Phone, Mail, LogOut } from "lucide-react";
+import { User, ArrowLeft, Save, Check, Loader2, Phone, Mail, LogOut } from "lucide-react";
 import { getCurrentUser, logoutUser, saveUser, type User as UserType } from "@/lib/users";
 import { validateEmail } from "@/lib/validation";
 

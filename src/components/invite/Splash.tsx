@@ -2,7 +2,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Heart } from "lucide-react";
-import { type Invitation } from "@/lib/invitations";
+import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invitations";
 
 interface SplashProps {
   isOpened: boolean;
@@ -10,8 +10,8 @@ interface SplashProps {
   envelopeState: "closed" | "opening" | "open" | "slid-out";
   inv: Invitation;
   theme: "light" | "dark";
-  c: any;
-  f: any;
+  c: InviteColors;
+  f: InviteFonts;
   handleOpenInvite: () => void;
   sanitizeText: (text: string | null | undefined, fallback?: string) => string;
   formatDate: (dateStr: string) => string;

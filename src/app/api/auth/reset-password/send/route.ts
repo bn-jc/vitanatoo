@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
     const otpResult = await sendOtp(cleanPhone, user.email);
     if (!otpResult.success) {
       return NextResponse.json(
-        { error: otpResult.error, waitSeconds: (otpResult as any).waitSeconds },
+        { error: otpResult.error, waitSeconds: otpResult.waitSeconds },
         { status: 429 }
       );
     }

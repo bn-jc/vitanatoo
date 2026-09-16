@@ -63,7 +63,7 @@ export default function CloneInvitationModal({ show, defaultTitle, onClose, onCo
           </div>
 
           <p style={{ fontSize: "0.85rem", color: "hsl(var(--fg2))", marginBottom: "1.5rem", lineHeight: 1.5 }}>
-            Cria um novo convite com o mesmo design, textos e configurações — útil para um casamento em dois dias (ex: "Sábado" e "Domingo"). O novo convite começa como rascunho, com o seu próprio URL.
+            Cria um novo convite com o mesmo design, textos e configurações — útil para um casamento em dois dias (ex: &quot;Sábado&quot; e &quot;Domingo&quot;). O novo convite começa como rascunho, com o seu próprio URL.
           </p>
 
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>

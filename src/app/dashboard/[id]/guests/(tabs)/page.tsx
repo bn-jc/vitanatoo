@@ -3,11 +3,11 @@ import React, { useEffect, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  Users, Search, Download, Upload, UserPlus, Eye, Check, Copy, Trash2, X, Loader2, Calendar, Phone, User, ExternalLink, Plus,
+  Users, Search, Download, Upload, UserPlus, Loader2, ExternalLink, Plus,
   Heart, ArrowLeft, Layout as LayoutIcon, MessageSquare, Clock, Printer
 } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
-import { useGuestContext, type ActiveSection } from "./layout";
+import { useGuestContext, type ActiveSection } from "./GuestContext";
 import TablesSection from "@/components/dashboard/guests/TablesSection";
 import LogsSection from "@/components/dashboard/guests/LogsSection";
 import MessagesSection from "@/components/dashboard/guests/messages/MessagesSection";

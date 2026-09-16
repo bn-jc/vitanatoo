@@ -4,7 +4,7 @@ import {
   Clock, Image as ImgIcon, Layout, History, BookOpen, Plus, Loader2, Camera, Video, Bold, Italic,
   AlignLeft, AlignCenter, AlignRight,
 } from "lucide-react";
-import { useSettingsContext } from "../layout";
+import { useSettingsContext } from "../SettingsContext";
 import Toggle from "@/components/ui/Toggle";
 import SectionToggle from "@/components/dashboard/SectionToggle";
 import ProgramItemRow from "@/components/dashboard/settings/ProgramItemRow";
@@ -106,18 +106,18 @@ export default function SettingsSectionsPage() {
         <div className="field">
           <label className="label">Estilo da Galeria</label>
           <div style={{ display: "flex", gap: "0.5rem" }}>
-            {[
+            {([
               { id: 'grid', label: 'Grelha' },
               { id: 'carousel', label: 'Carrossel' },
               { id: 'masonry', label: 'Mosaico' },
               { id: 'stacked', label: 'Polaroid' }
-            ].map(l => (
+            ] as const).map(l => (
               <button
                 key={l.id}
                 type="button"
                 className={`btn ${(inv.galleryLayout || 'grid') === l.id ? "btn-primary" : "btn-ghost"}`}
                 style={{ flex: 1, padding: "0.5rem", fontSize: "0.8rem", color: (inv.galleryLayout || 'grid') === l.id ? "white" : undefined }}
-                onClick={() => updateInv({ galleryLayout: l.id as any })}
+                onClick={() => updateInv({ galleryLayout: l.id })}
               >
                 {l.label}
               </button>
@@ -265,7 +265,7 @@ export default function SettingsSectionsPage() {
                   </div>
                 ) : inv.storyImage ? (
                   <div style={{ position: "relative", width: "100%", height: "100%" }}>
-                    <img src={inv.storyImage || undefined} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    <img src={inv.storyImage || undefined} alt="Foto da secção Nossa História" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                     <div className="upload-overlay" style={{
                       position: "absolute",
                       inset: 0,
@@ -345,17 +345,17 @@ export default function SettingsSectionsPage() {
             <div className="field" style={{ marginBottom: "1.5rem" }}>
               <label className="label">Alinhamento do Programa</label>
               <div style={{ display: "flex", gap: "0.5rem" }}>
-                {[
+                {([
                   { id: 'left', label: 'Esquerda' },
                   { id: 'center', label: 'Centro' },
                   { id: 'right', label: 'Direita' }
-                ].map(a => (
+                ] as const).map(a => (
                   <button
                     key={a.id}
                     type="button"
                     className={`btn ${(inv.programAlignment || 'center') === a.id ? "btn-primary" : "btn-ghost"}`}
                     style={{ flex: 1, padding: "0.5rem", fontSize: "0.8rem", color: (inv.programAlignment || 'center') === a.id ? "white" : undefined }}
-                    onClick={() => updateInv({ programAlignment: a.id as any })}
+                    onClick={() => updateInv({ programAlignment: a.id })}
                   >
                     {a.label}
                   </button>

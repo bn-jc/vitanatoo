@@ -45,7 +45,7 @@ export async function GET(
     });
 
     return NextResponse.json(sentMessages);
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       { error: "Erro interno ao buscar o histórico de envios." },
       { status: 500 }

@@ -3,7 +3,7 @@ import React from "react";
 import {
   Camera, Plus, Trash2, Loader2, Music, Check, Palette, Heart, Sparkles, RefreshCw,
 } from "lucide-react";
-import { useSettingsContext } from "../layout";
+import { useSettingsContext } from "../SettingsContext";
 import { getTemplate } from "@/lib/templates";
 import PhotoUploadTile from "@/components/dashboard/settings/PhotoUploadTile";
 import PhotoShapePicker, { type PhotoShapeId } from "@/components/dashboard/settings/PhotoShapePicker";
@@ -103,18 +103,18 @@ export default function SettingsMediaPage() {
               <div className="field">
                 <label className="label">Estilo da Entrada (Splash)</label>
                 <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-                  {[
+                  {([
                     { id: 'envelope', label: 'Envelope ✉️' },
                     { id: 'clean', label: 'Limpo ✨' },
                     { id: 'hero', label: 'Capa Foto 📸' },
                     { id: 'gatefold', label: 'Deslizante 🚪' }
-                  ].map(e => (
+                  ] as const).map(e => (
                     <button
                       key={e.id}
                       type="button"
                       className={`btn ${(inv.splashStyle || 'envelope') === e.id ? "btn-primary" : "btn-ghost"}`}
                       style={{ flex: 1, padding: "0.6rem", fontSize: "0.8rem", color: (inv.splashStyle || 'envelope') === e.id ? "white" : undefined }}
-                      onClick={() => updateInv({ splashStyle: e.id as any })}
+                      onClick={() => updateInv({ splashStyle: e.id })}
                     >
                       {e.label}
                     </button>
@@ -125,17 +125,17 @@ export default function SettingsMediaPage() {
               <div className="field">
                 <label className="label">Estilo da Moldura do Convite</label>
                 <div style={{ display: "flex", gap: "0.5rem" }}>
-                  {[
+                  {([
                     { id: 'none', label: 'Nenhuma' },
                     { id: 'thin', label: 'Fina' },
                     { id: 'ornate', label: 'Ornada' }
-                  ].map(b => (
+                  ] as const).map(b => (
                     <button
                       key={b.id}
                       type="button"
                       className={`btn ${(inv.borderStyle || tmpl.styles.borderStyle) === b.id ? "btn-primary" : "btn-ghost"}`}
                       style={{ flex: 1, padding: "0.6rem", fontSize: "0.8rem", color: (inv.borderStyle || tmpl.styles.borderStyle) === b.id ? "white" : undefined }}
-                      onClick={() => updateInv({ borderStyle: b.id as any })}
+                      onClick={() => updateInv({ borderStyle: b.id })}
                     >
                       {b.label}
                     </button>
@@ -350,7 +350,7 @@ export default function SettingsMediaPage() {
           {inv.galleryImages?.map((img, i) => (
             <div key={i} style={{ display: "flex", flexDirection: "column", gap: "0.35rem" }}>
               <div style={{ position: "relative", aspectRatio: "1", borderRadius: "1rem", overflow: "hidden", border: "1px solid hsl(var(--border))" }}>
-                <img src={img.url} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                <img src={img.url} alt={img.caption || "Foto da galeria"} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                 <button type="button" onClick={() => removeGalleryImage(i)} style={{ position: "absolute", top: "0.5rem", right: "0.5rem", background: "rgba(0,0,0,0.5)", color: "white", border: "none", borderRadius: "50%", width: "1.5rem", height: "1.5rem", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   <Trash2 size={12} />
                 </button>
@@ -385,11 +385,11 @@ export default function SettingsMediaPage() {
           <div className="field">
             <label className="label">Efeito Especial (Overlay)</label>
             <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-              {[
+              {([
                 { id: 'none', label: 'Nenhum 🚫' },
                 { id: 'petals', label: 'Pétalas 🌸' },
                 { id: 'confetti', label: 'Confettis 🎉' }
-              ].map(e => {
+              ] as const).map(e => {
                 const isSelected = (inv.specialEffect || tmpl.styles.specialEffect || 'none') === e.id;
                 return (
                   <button
@@ -407,7 +407,7 @@ export default function SettingsMediaPage() {
                       justifyContent: "center",
                       gap: "0.35rem"
                     }}
-                    onClick={() => updateInv({ specialEffect: e.id as any })}
+                    onClick={() => updateInv({ specialEffect: e.id })}
                   >
                     {e.label}
                   </button>

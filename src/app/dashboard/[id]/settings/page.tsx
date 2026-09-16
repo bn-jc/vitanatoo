@@ -4,7 +4,7 @@ import Link from "next/link";
 import {
   Settings, Palette, ChevronDown, ChevronUp, MapPin,
 } from "lucide-react";
-import { useSettingsContext } from "./layout";
+import { useSettingsContext } from "./SettingsContext";
 import { getTemplate } from "@/lib/templates";
 import Toggle from "@/components/ui/Toggle";
 

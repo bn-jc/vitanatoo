@@ -1,9 +1,8 @@
 "use client";
 import React, { useState } from "react";
 import { Gift, Plus, Trash2, Check } from "lucide-react";
-import { useSettingsContext } from "../layout";
+import { useSettingsContext } from "../SettingsContext";
 import { useToast } from "@/components/ui/Toast";
-import Toggle from "@/components/ui/Toggle";
 import SectionToggle from "@/components/dashboard/SectionToggle";
 import type { RegistryItem, RegistryAccount } from "@/lib/invitations";
 
@@ -67,7 +66,9 @@ export default function SettingsRegistryPage() {
           // Update local state to reflect the unclaim
           const next = inv.registryItems.map((it, idx) => {
             if (idx !== i) return it;
-            const { claimed, claimedBy, ...rest } = it as any;
+            const { claimed, claimedBy, ...rest } = it;
+            void claimed;
+            void claimedBy;
             return rest;
           });
           updateInv({ registryItems: next });
@@ -208,7 +209,7 @@ export default function SettingsRegistryPage() {
                       <label className="label">Tipo</label>
                       <select className="input input-plain" value={acc.type} onChange={e => {
                         const next = [...inv.registryAccounts];
-                        next[i].type = e.target.value as any;
+                        next[i].type = e.target.value as RegistryAccount["type"];
                         updateInv({ registryAccounts: next });
                       }}>
                         <option value="MPESA">M-Pesa</option>

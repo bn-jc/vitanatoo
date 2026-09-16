@@ -46,7 +46,7 @@ export async function GET(
       tableId: guest.tableId,
       message: guest.message,
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Error loading guest" }, { status: 500 });
   }
 }
@@ -97,7 +97,7 @@ export async function PUT(
       }
 
       // Restrict update data to only status and count, and validate values
-      const restrictedData: any = {};
+      const restrictedData: { status?: string; count?: number } = {};
       
       if (data.status !== undefined) {
         const allowedStatuses = ["CONFIRMED", "DECLINED", "PENDING"];
@@ -127,7 +127,7 @@ export async function PUT(
 
       if (isNewRsvpDecision && guest.invitation.notifyGuestOnRsvp !== false && guest.phone) {
         try {
-          const message = buildRsvpStatusMessage(restrictedData.status, {
+          const message = buildRsvpStatusMessage(restrictedData.status as "CONFIRMED" | "DECLINED", {
             guestName: guest.name,
             brideName: guest.invitation.brideName,
             groomName: guest.invitation.groomName,
@@ -159,7 +159,20 @@ export async function PUT(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const ownerData: any = {};
+    // A plain scalar shape, not Prisma.Guest(Unchecked)UpdateInput - fields
+    // here are both written (simple assignment) and read back (e.g.
+    // ownerData.count below) for validation, which Prisma's write-op union
+    // types (number | IntFieldUpdateOperationsInput, etc.) don't support.
+    const ownerData: {
+      name?: string;
+      phone?: string | null;
+      count?: number;
+      childrenCount?: number;
+      status?: string;
+      slug?: string;
+      tableId?: string | null;
+      message?: string | null;
+    } = {};
 
     if (data.name !== undefined) {
       if (typeof data.name !== "string" || data.name.trim().length < 2 || data.name.trim().length > 100) {
@@ -239,7 +252,7 @@ export async function PUT(
       data: ownerData
     });
     return NextResponse.json(updated);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Error" }, { status: 500 });
   }
 }
@@ -262,7 +275,7 @@ export async function DELETE(
       where: { id }
     });
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || "Error" }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Error" }, { status: 500 });
   }
 }

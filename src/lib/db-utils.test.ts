@@ -1,14 +1,21 @@
 import { describe, it, expect } from "vitest";
+import type { Invitation as PrismaInvitation } from "@prisma/client";
 import { toClientInvitation, toDbInvitation } from "./db-utils";
+
+/** Test fixtures only ever need to set the handful of fields a given test
+ * exercises, not a full Prisma row - cast once here rather than at every call. */
+function dbRow(partial: Record<string, unknown>): PrismaInvitation {
+  return partial as unknown as PrismaInvitation;
+}
 
 describe("toClientInvitation", () => {
   it("converts Date fields to ISO strings", () => {
-    const dbInv = {
+    const dbInv = dbRow({
       id: "inv1",
       eventDate: new Date("2026-12-25T17:00:00.000Z"),
       seatingRevealDate: new Date("2026-12-01T00:00:00.000Z"),
       rsvpDeadlineDate: new Date("2026-11-01T00:00:00.000Z"),
-    };
+    });
     const client = toClientInvitation(dbInv);
     expect(client.eventDate).toBe("2026-12-25T17:00:00.000Z");
     expect(client.seatingRevealDate).toBe("2026-12-01T00:00:00.000Z");
@@ -16,19 +23,19 @@ describe("toClientInvitation", () => {
   });
 
   it("leaves Date fields undefined when the DB value is null", () => {
-    const client = toClientInvitation({ id: "inv1", rsvpDeadlineDate: null });
+    const client = toClientInvitation(dbRow({ id: "inv1", rsvpDeadlineDate: null }));
     expect(client.rsvpDeadlineDate).toBeUndefined();
   });
 
   it("parses JSON string fields into arrays, defaulting to [] when absent", () => {
-    const client = toClientInvitation({
+    const client = toClientInvitation(dbRow({
       id: "inv1",
       galleryImages: JSON.stringify([{ url: "a.jpg", caption: "First dance" }, { url: "b.jpg" }]),
       programItems: null,
       registryItems: undefined,
       registryAccounts: "[]",
       lyrics: JSON.stringify([{ time: 0, pt: "Olá", en: "Hello" }]),
-    });
+    }));
     expect(client.galleryImages).toEqual([{ url: "a.jpg", caption: "First dance" }, { url: "b.jpg", caption: undefined }]);
     expect(client.programItems).toEqual([]);
     expect(client.registryItems).toEqual([]);
@@ -37,30 +44,30 @@ describe("toClientInvitation", () => {
   });
 
   it("defaults lyrics to [] when absent", () => {
-    const client = toClientInvitation({ id: "inv1" });
+    const client = toClientInvitation(dbRow({ id: "inv1" }));
     expect(client.lyrics).toEqual([]);
   });
 
   it("wraps legacy plain-string galleryImages entries as {url} objects", () => {
-    const client = toClientInvitation({
+    const client = toClientInvitation(dbRow({
       id: "inv1",
       galleryImages: JSON.stringify(["a.jpg", "b.jpg"]),
-    });
+    }));
     expect(client.galleryImages).toEqual([{ url: "a.jpg", caption: undefined }, { url: "b.jpg", caption: undefined }]);
   });
 
   it("falls back to the default value on malformed JSON instead of throwing", () => {
-    const client = toClientInvitation({ id: "inv1", galleryImages: "{not valid json" });
+    const client = toClientInvitation(dbRow({ id: "inv1", galleryImages: "{not valid json" }));
     expect(client.galleryImages).toEqual([]);
   });
 
   it("leaves customColors undefined when absent rather than defaulting to an array", () => {
-    const client = toClientInvitation({ id: "inv1" });
+    const client = toClientInvitation(dbRow({ id: "inv1" }));
     expect(client.customColors).toBeUndefined();
   });
 
   it("passes through unrelated fields unchanged", () => {
-    const client = toClientInvitation({ id: "inv1", title: "My Wedding" });
+    const client = toClientInvitation(dbRow({ id: "inv1", title: "My Wedding" }));
     expect(client.title).toBe("My Wedding");
   });
 });
@@ -100,7 +107,7 @@ describe("toDbInvitation", () => {
   it("converts date-like string fields to Date objects", () => {
     const db = toDbInvitation({ eventDate: "2026-12-25T17:00:00.000Z" });
     expect(db.eventDate).toBeInstanceOf(Date);
-    expect(db.eventDate.toISOString()).toBe("2026-12-25T17:00:00.000Z");
+    expect((db.eventDate as Date).toISOString()).toBe("2026-12-25T17:00:00.000Z");
   });
 
   it("converts an explicit null seatingRevealDate to null (not omitted)", () => {

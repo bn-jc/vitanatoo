@@ -28,7 +28,7 @@ export default function PhotoUploadTile({
         </div>
       ) : (imageUrl || !emptyFallback) ? (
         <div style={{ position: "relative", width: "100%", height: "100%" }}>
-          <img src={imageUrl || undefined} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          <img src={imageUrl || undefined} alt={changeLabel} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           <div className="upload-overlay" style={{
             position: "absolute",
             inset: 0,

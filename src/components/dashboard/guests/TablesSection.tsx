@@ -7,7 +7,7 @@ import {
   type DragEndEvent, type DragStartEvent,
 } from "@dnd-kit/core";
 import { Plus, Trash2, X, Check, Pencil, Search, GripVertical, Users as UsersIcon, ChevronDown } from "lucide-react";
-import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/layout";
+import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import { saveTable, deleteTable, saveGuest, type Table, type Guest } from "@/lib/invitations";
 import { useToast } from "@/components/ui/Toast";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";

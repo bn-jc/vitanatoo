@@ -1,9 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Prisma, Guest, Table } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireSession, checkOwnership } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { validateMozambicanPhone } from "@/lib/sms";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
+
+interface ValidatedGuestRow {
+  id?: string | null;
+  name: string;
+  slug?: string;
+  phone: string | null;
+  count: number;
+  childrenCount: number;
+  status: string;
+  tableName: string | null;
+  message: string | null;
+}
 
 export async function POST(req: NextRequest) {
   const { session, response: sessionError } = await requireSession();
@@ -11,7 +24,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const rawData = await req.json();
-    const { invitationId, guests } = sanitizeObject(rawData) as { invitationId: string; guests: any[] };
+    const { invitationId, guests } = sanitizeObject(rawData) as { invitationId: string; guests: Record<string, unknown>[] };
 
     if (!invitationId) {
       return NextResponse.json({ error: "Missing invitationId" }, { status: 400 });
@@ -32,20 +45,20 @@ export async function POST(req: NextRequest) {
     const dbTables = await prisma.table.findMany({
       where: { invitationId }
     });
-    const tablesMap = new Map<string, any>(dbTables.map((t: any) => [t.name.toLowerCase(), t]));
+    const tablesMap = new Map<string, Table>(dbTables.map((t) => [t.name.toLowerCase(), t]));
 
     // Pre-fetch existing guests for this invitation — a row carrying an `id`
     // is an update (from the export -> edit -> reimport flow), and must be
     // one of this invitation's own guests, never an id borrowed from
     // elsewhere in a hand-edited file.
     const existingGuests = await prisma.guest.findMany({ where: { invitationId } });
-    const existingGuestsById = new Map<string, any>(existingGuests.map((g: any) => [g.id, g]));
+    const existingGuestsById = new Map<string, Guest>(existingGuests.map((g) => [g.id, g]));
 
     const ALLOWED_STATUSES = ["PENDING", "CONFIRMED", "DECLINED"];
 
     // Validate all guest details on the server side first
-    const validatedCreates: any[] = [];
-    const validatedUpdates: any[] = [];
+    const validatedCreates: ValidatedGuestRow[] = [];
+    const validatedUpdates: ValidatedGuestRow[] = [];
     const reservedSlugsThisBatch = new Set<string>();
 
     for (let i = 0; i < guests.length; i++) {
@@ -64,7 +77,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: `Linha ${i + 1}: O nome deve ter entre 2 e 100 caracteres.` }, { status: 400 });
       }
 
-      const count = parseInt(g.count) || 1;
+      const count = parseInt(String(g.count)) || 1;
       if (count < 1 || count > 30) {
         return NextResponse.json({ error: `Linha ${i + 1}: Quantidade de convidados inválida (1-30).` }, { status: 400 });
       }
@@ -114,9 +127,9 @@ export async function POST(req: NextRequest) {
     }
 
     // Commit changes inside a transaction
-    const results = await prisma.$transaction(async (tx: any) => {
-      const createdGuests: any[] = [];
-      const updatedGuests: any[] = [];
+    const results = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      const createdGuests: Guest[] = [];
+      const updatedGuests: Guest[] = [];
       const tablesToCreate = new Set<string>();
 
       // Check which tables need to be created
@@ -169,7 +182,9 @@ export async function POST(req: NextRequest) {
       // never regenerated on rename (stable, already-shared invite links).
       for (const vg of validatedUpdates) {
         const updatedGuest = await tx.guest.update({
-          where: { id: vg.id },
+          // Always set: validatedUpdates rows only exist because `existing`
+          // was found by this exact non-null id, above.
+          where: { id: vg.id as string },
           data: {
             name: vg.name,
             phone: vg.phone,
@@ -187,7 +202,7 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(results);
-  } catch (error: any) {
+  } catch (error) {
     console.error("Bulk upload error:", error);
     return NextResponse.json({ error: "Erro ao processar importação" }, { status: 500 });
   }

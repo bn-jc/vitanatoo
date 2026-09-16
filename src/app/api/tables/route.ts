@@ -15,7 +15,7 @@ export async function GET(req: Request) {
       orderBy: { name: 'asc' }
     });
     return NextResponse.json(tables);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Error" }, { status: 500 });
   }
 }
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
 
     const table = await prisma.table.create({ data });
     return NextResponse.json(table);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Error" }, { status: 500 });
   }
 }

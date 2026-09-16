@@ -40,7 +40,7 @@ export async function GET(req: Request) {
     });
 
     return NextResponse.json(withContactStatus);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Error" }, { status: 500 });
   }
 }
@@ -105,7 +105,7 @@ export async function POST(req: Request) {
 
     const guest = await prisma.guest.create({ data });
     return NextResponse.json(guest);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Error" }, { status: 500 });
   }
 }

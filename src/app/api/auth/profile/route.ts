@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { getSession } from '@/lib/auth';
 import { sanitizeString } from '@/lib/sanitize';
@@ -15,7 +16,7 @@ export async function PATCH(request: Request) {
     const body = await request.json();
     const { name, email } = body;
 
-    const updateData: any = {};
+    const updateData: Prisma.UserUpdateInput = {};
     if (name !== undefined) {
       const cleanName = sanitizeString(String(name));
       if (cleanName.length > 100) {
@@ -37,7 +38,8 @@ export async function PATCH(request: Request) {
       data: updateData,
     });
 
-    const { password: _, ...userWithoutPassword } = updatedUser;
+    const { password, ...userWithoutPassword } = updatedUser;
+    void password;
     return NextResponse.json({ user: userWithoutPassword });
   } catch (error) {
     logError('Profile update', error);

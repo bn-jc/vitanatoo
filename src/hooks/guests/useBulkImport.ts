@@ -139,8 +139,8 @@ export function useBulkImport({
         onSuccess(`Importação concluída: ${parts.join(", ")}.`);
       }
       setImportPreview(null);
-    } catch (err: any) {
-      onError(err.message || "Erro ao importar convidados.");
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Erro ao importar convidados.");
     } finally {
       setImporting(false);
     }

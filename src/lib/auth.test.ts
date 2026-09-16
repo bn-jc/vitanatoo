@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { SignJWT } from "jose";
 import { NextRequest } from "next/server";
-import { encrypt, decrypt, updateSession } from "./auth";
+import { encrypt, decrypt, updateSession, type SessionPayload } from "./auth";
 
 // Scope: only encrypt/decrypt (pure jose JWT round-trip, no next/headers
 // involved). login()/logout()/getSession() touch cookies and the
@@ -9,21 +9,28 @@ import { encrypt, decrypt, updateSession } from "./auth";
 // updateSession() is middleware-facing (takes a NextRequest directly, no
 // next/headers) so it's testable here too.
 
+/** These tests exercise generic JWT round-tripping, not the app's session
+ * shape specifically, so fixtures intentionally omit fields (e.g. expires)
+ * that a real session always has - cast rather than pad every payload. */
+function fakePayload(p: Record<string, unknown>): SessionPayload {
+  return p as unknown as SessionPayload;
+}
+
 describe("encrypt/decrypt round-trip", () => {
   it("decrypts back the same payload fields that were encrypted", async () => {
-    const payload = { user: { id: "u1", phone: "841234567", name: "Ana", role: "USER" } };
+    const payload = fakePayload({ user: { id: "u1", phone: "841234567", name: "Ana", role: "USER" } });
     const token = await encrypt(payload);
     const decrypted = await decrypt(token);
     expect(decrypted.user).toEqual(payload.user);
   });
 
   it("produces a standard three-part JWT string", async () => {
-    const token = await encrypt({ user: { id: "u1" } });
+    const token = await encrypt(fakePayload({ user: { id: "u1" } }));
     expect(token.split(".")).toHaveLength(3);
   });
 
   it("rejects a malformed/tampered token", async () => {
-    const token = await encrypt({ user: { id: "u1" } });
+    const token = await encrypt(fakePayload({ user: { id: "u1" } }));
     const tampered = token.slice(0, -2) + "xx";
     await expect(decrypt(tampered)).rejects.toThrow();
   });
@@ -45,7 +52,7 @@ describe("encrypt/decrypt round-trip", () => {
 
 describe("updateSession", () => {
   it("rolls the session cookie forward for a valid session", async () => {
-    const token = await encrypt({ user: { id: "u1" } });
+    const token = await encrypt(fakePayload({ user: { id: "u1" } }));
     const req = new NextRequest("http://localhost/dashboard", {
       headers: { cookie: `session=${token}` },
     });

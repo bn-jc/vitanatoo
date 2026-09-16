@@ -45,7 +45,7 @@ export function useImageUpload({ inv, updateInv, onSuccess, onError, setConfirmM
     reader.readAsDataURL(file);
   };
 
-  const uploadWithProgress = (file: File): Promise<any> => {
+  const uploadWithProgress = (file: File): Promise<{ url: string }> => {
     return new Promise((resolve, reject) => {
       try {
         const formData = new FormData();
@@ -81,7 +81,7 @@ export function useImageUpload({ inv, updateInv, onSuccess, onError, setConfirmM
 
         xhr.onerror = () => reject(new Error("Erro de rede durante o upload. Por favor, verifique a sua ligação."));
         xhr.send(formData);
-      } catch (err: any) {
+      } catch (err) {
         reject(err);
       }
     });
@@ -108,8 +108,8 @@ export function useImageUpload({ inv, updateInv, onSuccess, onError, setConfirmM
         updateInv({ [field]: data.url });
         onSuccess("Upload concluído!");
       }
-    } catch (err: any) {
-      onError(err.message || "Erro ao carregar ficheiro de áudio");
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Erro ao carregar ficheiro de áudio");
     } finally {
       setUploading(null);
       setUploadProgress(null);
@@ -209,8 +209,8 @@ export function useImageUpload({ inv, updateInv, onSuccess, onError, setConfirmM
               }
               onSuccess("Foto recortada e carregada com sucesso!");
             }
-          } catch (err: any) {
-            onError(err.message || "Erro no upload do recorte.");
+          } catch (err) {
+            onError(err instanceof Error ? err.message : "Erro no upload do recorte.");
           } finally {
             setUploading(null);
             setUploadProgress(null);
@@ -222,8 +222,8 @@ export function useImageUpload({ inv, updateInv, onSuccess, onError, setConfirmM
           }
         }, "image/jpeg", 0.85);
 
-      } catch (err: any) {
-        onError(err.message || "Erro ao processar imagem.");
+      } catch (err) {
+        onError(err instanceof Error ? err.message : "Erro ao processar imagem.");
         setUploading(null);
       }
     };

@@ -92,6 +92,7 @@ export default function ImageCropModal({
             {/* Image */}
             <img
               src={cropImageSrc}
+              alt="Imagem a recortar"
               draggable={false}
               style={{
                 position: "absolute",
