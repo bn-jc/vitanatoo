@@ -98,24 +98,24 @@ describe("getGoogleCalendarUrl", () => {
     expect(getGoogleCalendarUrl(invitationWithoutDate)).toBe("#");
   });
 
-  it("builds a Google Calendar link with the couple's names and a 6-hour window", () => {
+  it("builds a Google Calendar link with the couple's names in groom + bride order and a 6-hour window", () => {
     const url = getGoogleCalendarUrl(baseInvitation);
     expect(url).toContain("https://calendar.google.com/calendar/render?action=TEMPLATE");
-    expect(url).toContain(encodeURIComponent("Casamento de Ana & Bruno"));
+    expect(url).toContain(encodeURIComponent("Casamento de Bruno & Ana"));
     expect(url).toContain("dates=20261225T170000Z/20261225T230000Z");
     expect(url).toContain(`location=${encodeURIComponent("Maputo")}`);
   });
 
-  it("includes the guest's party size and the program schedule in the details when given", () => {
+  it("includes the guest's party size and the program schedule, joined with plain newlines, in the details when given", () => {
     const url = getGoogleCalendarUrl(invitationWithProgram, guestOfThree);
     const details = decodeURIComponent(url.match(/details=([^&]*)/)![1]);
-    expect(details).toContain("💍 Casamento de Ana & Bruno");
-    expect(details).toContain("Sexta-feira, 25 de Dezembro de 2026");
-    expect(details).toContain("📍 Maputo");
-    expect(details).toContain("Este convite é válido para 3 pessoas (2 adultos e 1 criança).");
-    expect(details).toContain("🗓️ Programa do Dia");
-    expect(details).toContain("16:00 — Cerimónia (Igreja Central)");
-    expect(details).toContain("19:00 — Jantar");
+    expect(details).toBe(
+      "💍 Casamento de Bruno & Ana\nSexta-feira, 25 de Dezembro de 2026\n📍 Maputo\n\n" +
+        "Convidamos-vos com todo o carinho para celebrarmos este dia especial convosco!\n\n" +
+        "👥 Este convite é válido para 3 pessoas (2 adultos e 1 criança).\n\n" +
+        "🗓️ Programa do Dia\n16:00 — Cerimónia (Igreja Central)\n19:00 — Jantar\n\n" +
+        "🔗 Ver convite: "
+    );
   });
 
   it("omits party size and schedule when no guest is given and the program is off", () => {
@@ -136,17 +136,17 @@ describe("getIcsUrl", () => {
     expect(url.startsWith("data:text/calendar;charset=utf-8,")).toBe(true);
     const decoded = decodeURIComponent(url.replace("data:text/calendar;charset=utf-8,", ""));
     expect(decoded).toContain("BEGIN:VEVENT");
-    expect(decoded).toContain("SUMMARY:Casamento de Ana & Bruno");
+    expect(decoded).toContain("SUMMARY:Casamento de Bruno & Ana");
     expect(decoded).toContain("DTSTART:20261225T170000Z");
     expect(decoded).toContain("DTEND:20261225T230000Z");
     expect(decoded).toContain(`UID:${baseInvitation.id}@vitana.rsvp`);
   });
 
-  it("escapes commas/newlines in the DESCRIPTION and includes the dressed-up header, party size + schedule", () => {
+  it("RFC 5545-escapes commas/newlines in the DESCRIPTION and includes the dressed-up header, party size + schedule", () => {
     const url = getIcsUrl(invitationWithProgram, guestOfThree);
     const decoded = decodeURIComponent(url.replace("data:text/calendar;charset=utf-8,", ""));
     expect(decoded).toContain(
-      "DESCRIPTION:💍 Casamento de Ana & Bruno\\nSexta-feira\\, 25 de Dezembro de 2026\\n📍 Maputo\\n\\nConvidamos-vos com todo o carinho para celebrarmos este dia especial convosco!\\n\\n👥 Este convite é válido para 3 pessoas (2 adultos e 1 criança).\\n\\n🗓️ Programa do Dia\\n16:00 — Cerimónia (Igreja Central)\\n19:00 — Jantar\\n\\n🔗 Ver convite: "
+      "DESCRIPTION:💍 Casamento de Bruno & Ana\\nSexta-feira\\, 25 de Dezembro de 2026\\n📍 Maputo\\n\\nConvidamos-vos com todo o carinho para celebrarmos este dia especial convosco!\\n\\n👥 Este convite é válido para 3 pessoas (2 adultos e 1 criança).\\n\\n🗓️ Programa do Dia\\n16:00 — Cerimónia (Igreja Central)\\n19:00 — Jantar\\n\\n🔗 Ver convite: "
     );
   });
 });
@@ -156,10 +156,19 @@ describe("getOutlookUrl", () => {
     expect(getOutlookUrl(invitationWithoutDate)).toBe("#");
   });
 
-  it("builds an Outlook deep link with start/end datetimes (unlike the Google/ICS builders, these are not percent-encoded)", () => {
+  it("builds an Outlook deep link with the couple's names in groom + bride order and start/end datetimes (unlike the Google/ICS builders, these are not percent-encoded)", () => {
     const url = getOutlookUrl(baseInvitation);
     expect(url).toContain("https://outlook.live.com/calendar/0/deeplink/compose");
+    expect(url).toContain(encodeURIComponent("Casamento de Bruno & Ana"));
     expect(url).toContain("startdt=2026-12-25T17:00:00Z");
     expect(url).toContain("enddt=2026-12-25T23:00:00Z");
+  });
+
+  it("joins lines with a CRLF + trailing space, since Outlook's deeplink parser collapses a bare newline", () => {
+    const url = getOutlookUrl(invitationWithProgram, guestOfThree);
+    const details = decodeURIComponent(url.match(/body=([^&]*)/)![1]);
+    expect(details).toContain("💍 Casamento de Bruno & Ana\r\n Sexta-feira, 25 de Dezembro de 2026\r\n 📍 Maputo");
+    expect(details).toContain("🗓️ Programa do Dia\r\n 16:00 — Cerimónia (Igreja Central)\r\n 19:00 — Jantar");
+    expect(details).not.toMatch(/[^\r]\n/);
   });
 });
