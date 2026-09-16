@@ -25,11 +25,13 @@ export interface MessageTemplates {
 
 export type TemplateField = keyof MessageTemplates;
 
-/** "Sarah & Michael" sign-off for the {{casal}} placeholder — joins whichever
- * of the invitation's two names are actually set, so it never renders a
- * lone " & " when one half is blank (e.g. an old demo invitation). */
-export function formatCoupleNames(brideName?: string | null, groomName?: string | null): string {
-  return [brideName, groomName].filter((n): n is string => !!n && n.trim() !== "").join(" & ");
+/** "Michael & Sarah" sign-off for the {{casal}} placeholder — groom first,
+ * matching the formal ordering used everywhere else (calendar events, the
+ * public invite title). Joins whichever of the invitation's two names are
+ * actually set, so it never renders a lone " & " when one half is blank
+ * (e.g. an old demo invitation). */
+export function formatCoupleNames(groomName?: string | null, brideName?: string | null): string {
+  return [groomName, brideName].filter((n): n is string => !!n && n.trim() !== "").join(" & ");
 }
 
 /**

@@ -13,7 +13,7 @@ describe("buildTableRevealMessage", () => {
   it("greets the guest by name and mentions the couple", () => {
     const msg = buildTableRevealMessage(base);
     expect(msg).toContain("Ana");
-    expect(msg).toContain("Maria & João");
+    expect(msg).toContain("João & Maria");
   });
 
   it("includes the table name and the link", () => {

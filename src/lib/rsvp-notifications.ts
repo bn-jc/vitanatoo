@@ -19,13 +19,13 @@ function whenAndWhere({ eventDate, location }: RsvpMessageInput): string {
 /** WhatsApp message auto-sent to a guest right after they confirm attendance via the public RSVP form. */
 export function buildRsvpConfirmedMessage(input: RsvpMessageInput): string {
   const { guestName, brideName, groomName } = input;
-  return `Olá ${guestName}! ✅ A tua presença no casamento de *${brideName} & ${groomName}* está confirmada${whenAndWhere(input)}. Estamos muito felizes por celebrar este dia contigo! 💍`;
+  return `Olá ${guestName}! ✅ A tua presença no casamento de *${groomName} & ${brideName}* está confirmada${whenAndWhere(input)}. Estamos muito felizes por celebrar este dia contigo! 💍`;
 }
 
 /** WhatsApp message auto-sent to a guest right after they decline via the public RSVP form. */
 export function buildRsvpDeclinedMessage(input: RsvpMessageInput): string {
   const { guestName, brideName, groomName } = input;
-  return `Olá ${guestName}, obrigado por nos avisares. Lamentamos que não possas estar no casamento de *${brideName} & ${groomName}*${whenAndWhere(input)}, mas ficamos com o teu carinho no coração. 💛`;
+  return `Olá ${guestName}, obrigado por nos avisares. Lamentamos que não possas estar no casamento de *${groomName} & ${brideName}*${whenAndWhere(input)}, mas ficamos com o teu carinho no coração. 💛`;
 }
 
 export function buildRsvpStatusMessage(status: "CONFIRMED" | "DECLINED", input: RsvpMessageInput): string {

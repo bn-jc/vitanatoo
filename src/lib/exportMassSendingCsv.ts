@@ -8,7 +8,7 @@ interface ExportMassSendingCsvParams {
    * active bucket or "selecionados") — used only for the download filename. */
   label: string;
   templates: MessageTemplates;
-  /** "Sarah & Michael", for the {{casal}} placeholder — see formatCoupleNames(). */
+  /** "Michael & Sarah", for the {{casal}} placeholder — see formatCoupleNames(). */
   coupleNames?: string;
 }
 
