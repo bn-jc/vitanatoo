@@ -93,6 +93,16 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => tmpl.category === 'Dark' ? 'dark' : 'light');
 
+  // Once mounted, defer to the device's own light/dark setting (Android, iOS,
+  // and desktop browsers all expose it via prefers-color-scheme) instead of
+  // the template's default category. The button in InviteNavigation still
+  // lets the guest override it manually afterwards.
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mql = window.matchMedia("(prefers-color-scheme: dark)");
+    setTheme(mql.matches ? "dark" : "light");
+  }, []);
+
   useEffect(() => {
     async function load() {
       // Set values based on current initialInvitation if it changes
