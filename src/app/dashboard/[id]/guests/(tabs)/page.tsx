@@ -208,6 +208,7 @@ function GuestsContent() {
     downloadCSVTemplate,
   } = useBulkImport({
     invitationId: id as string,
+    eventSlug: inv?.slug ?? "",
     guests,
     tables,
     setGuests,

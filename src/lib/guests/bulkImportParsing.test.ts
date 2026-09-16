@@ -108,10 +108,10 @@ describe("parseGuestRows", () => {
   });
 
   describe("export -> reimport round trip (ID/Crianças/Status columns)", () => {
-    it("reads ID, Crianças and Status by header name regardless of column order", () => {
+    it("reads ID, Crianças and Status by header name regardless of column order, ignoring the unmapped Link column", () => {
       const result = parseGuestRows([
         GUEST_EXPORT_HEADERS,
-        ["g1", "Ana", "841234567", "3", "1", "Mesa 1", "Confirmado", "Olá!"],
+        ["g1", "Ana", "https://vitana.rsvp/sabado/ana", "841234567", "3", "1", "Mesa 1", "Confirmado", "Olá!"],
       ]);
       expect(result.errors).toEqual([]);
       expect(result.guests[0]).toMatchObject({
@@ -128,12 +128,12 @@ describe("parseGuestRows", () => {
     });
 
     it("errors on an unrecognized status label", () => {
-      const result = parseGuestRows([GUEST_EXPORT_HEADERS, ["g1", "Ana", "", "1", "0", "", "Talvez", ""]]);
+      const result = parseGuestRows([GUEST_EXPORT_HEADERS, ["g1", "Ana", "", "", "1", "0", "", "Talvez", ""]]);
       expect(result.errors[0]).toContain("inválido");
     });
 
     it("errors when children exceed the guest count", () => {
-      const result = parseGuestRows([GUEST_EXPORT_HEADERS, ["g1", "Ana", "", "1", "2", "", "Pendente", ""]]);
+      const result = parseGuestRows([GUEST_EXPORT_HEADERS, ["g1", "Ana", "", "", "1", "2", "", "Pendente", ""]]);
       expect(result.errors[0]).toContain("não pode exceder");
     });
   });
@@ -142,17 +142,27 @@ describe("parseGuestRows", () => {
 describe("buildGuestExportRows / rowsToCsv", () => {
   it("builds a header + one row per guest, resolving table names and status labels", () => {
     const rows = buildGuestExportRows(
-      [{ id: "g1", name: "Ana", phone: "841234567", count: 2, childrenCount: 1, tableId: "t1", status: "CONFIRMED", message: "Oi" }],
-      [{ id: "t1", name: "Mesa 1" }]
+      [{ id: "g1", name: "Ana", slug: "ana", phone: "841234567", count: 2, childrenCount: 1, tableId: "t1", status: "CONFIRMED", message: "Oi" }],
+      [{ id: "t1", name: "Mesa 1" }],
+      "https://vitana.rsvp/sabado"
     );
     expect(rows[0]).toEqual(GUEST_EXPORT_HEADERS);
-    expect(rows[1]).toEqual(["g1", "Ana", "841234567", 2, 1, "Mesa 1", "Confirmado", "Oi"]);
+    expect(rows[1]).toEqual(["g1", "Ana", "https://vitana.rsvp/sabado/ana", "841234567", 2, 1, "Mesa 1", "Confirmado", "Oi"]);
+  });
+
+  it("leaves the Link column blank when no baseUrl is given", () => {
+    const rows = buildGuestExportRows(
+      [{ id: "g1", name: "Ana", slug: "ana", phone: "", count: 1, status: "PENDING" }],
+      []
+    );
+    expect(rows[1][2]).toBe("");
   });
 
   it("round-trips through CSV parsing back into the same guest data", () => {
     const rows = buildGuestExportRows(
-      [{ id: "g1", name: "Ana, a noiva", phone: "", count: 1, childrenCount: 0, tableId: null, status: "PENDING", message: "" }],
-      []
+      [{ id: "g1", name: "Ana, a noiva", slug: "ana", phone: "", count: 1, childrenCount: 0, tableId: null, status: "PENDING", message: "" }],
+      [],
+      "https://vitana.rsvp/sabado"
     );
     const csv = rowsToCsv(rows);
     expect(csv).toContain('"Ana, a noiva"');

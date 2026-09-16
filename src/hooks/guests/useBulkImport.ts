@@ -13,6 +13,7 @@ export interface ImportPreview {
 
 interface UseBulkImportParams {
   invitationId: string;
+  eventSlug: string;
   guests: Guest[];
   tables: Table[];
   setGuests: Dispatch<SetStateAction<Guest[]>>;
@@ -35,6 +36,7 @@ function downloadCsv(csv: string, fileName: string) {
 
 export function useBulkImport({
   invitationId,
+  eventSlug,
   guests,
   tables,
   setGuests,
@@ -151,7 +153,9 @@ export function useBulkImport({
       onError("Ainda não há convidados para exportar.");
       return;
     }
-    const csv = rowsToCsv(buildGuestExportRows(guests, tables));
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://vitana.rsvp";
+    const baseUrl = eventSlug ? `${origin}/${eventSlug}` : "";
+    const csv = rowsToCsv(buildGuestExportRows(guests, tables, baseUrl));
     downloadCsv(csv, "convidados.csv");
   };
 
