@@ -4,19 +4,6 @@
 :root {
   --p: 346 87% 62%;
   --p2: 280 80% 65%;
-  --bg: 230 15% 6%;
-  --bg2: 230 12% 9%;
-  --card: 230 12% 11%;
-  --card2: 230 10% 14%;
-  --border: 230 12% 18%;
-  --fg: 0 0% 96%;
-  --fg2: 0 0% 65%;
-  --r: 1.25rem;
-  --font: 'Outfit', sans-serif;
-  --serif: 'Playfair Display', serif;
-}
-
-:root[data-theme='light'] {
   --bg: 0 0% 100%;
   --bg2: 210 20% 98%;
   --card: 0 0% 100%;
@@ -24,6 +11,19 @@
   --border: 210 20% 90%;
   --fg: 230 15% 10%;
   --fg2: 230 10% 45%;
+  --r: 1.25rem;
+  --font: 'Outfit', sans-serif;
+  --serif: 'Playfair Display', serif;
+}
+
+:root[data-theme='dark'] {
+  --bg: 230 15% 6%;
+  --bg2: 230 12% 9%;
+  --card: 230 12% 11%;
+  --card2: 230 10% 14%;
+  --border: 230 12% 18%;
+  --fg: 0 0% 96%;
+  --fg2: 0 0% 65%;
 }
 
 *, *::before, *::after {
