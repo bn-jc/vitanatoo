@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Heart, ArrowLeft } from "lucide-react";
+import { Heart, ArrowLeft, Copy } from "lucide-react";
 import Link from "next/link";
 import { isDemoInvitationId, type Invitation, type Guest } from "@/lib/invitations";
 import { getTemplate, type Template } from "@/lib/templates";
@@ -29,9 +29,13 @@ interface InviteClientProps {
   initialInvitation: Invitation;
   guestId?: string;
   isOwner?: boolean;
+  /** Set only on a public demo (its DEMO_INVITATIONS key, e.g. "demo-onyx")
+   * — shows a "Use this template" CTA that seeds a new, real invitation
+   * from it. Never set for a real invitation. */
+  demoSlug?: string;
 }
 
-export default function InviteClient({ initialInvitation, guestId, isOwner = false }: InviteClientProps) {
+export default function InviteClient({ initialInvitation, guestId, isOwner = false, demoSlug }: InviteClientProps) {
   const id = initialInvitation.id;
   const [inv, setInv] = useState<Invitation>(initialInvitation);
   const [tmpl, setTmpl] = useState<Template>(() => getTemplate(initialInvitation.templateId || "onyx"));
@@ -344,6 +348,14 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
           <div style={{ position: "fixed", top: "1.5rem", left: "1.5rem", zIndex: 50 }}>
             <Link href={`/dashboard/${id}`} style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", padding: "0.6rem 1.2rem", borderRadius: "999px", background: "rgba(0,0,0,0.3)", backdropFilter: "blur(10px)", border: `1px solid ${c.primary}40`, color: c.text, textDecoration: "none", fontSize: "0.9rem", fontWeight: 600, touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
               <ArrowLeft size={15} /> Início
+            </Link>
+          </div>
+        )}
+
+        {demoSlug && (
+          <div style={{ position: "fixed", top: "1.5rem", right: "1.5rem", zIndex: 50 }}>
+            <Link href={`/dashboard/new/from-demo/${demoSlug}`} style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", padding: "0.6rem 1.2rem", borderRadius: "999px", background: c.primary, color: "#fff", textDecoration: "none", fontSize: "0.9rem", fontWeight: 600, boxShadow: `0 4px 18px ${c.primary}50`, touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
+              <Copy size={15} /> Usar Este Modelo
             </Link>
           </div>
         )}

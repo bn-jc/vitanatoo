@@ -732,6 +732,24 @@ export async function cloneInvitation(id: string, options: CloneInvitationOption
   }
 }
 
+/** Creates a new, real invitation seeded from a public demo (a key of
+ * DEMO_INVITATIONS, e.g. "demo-onyx") — see POST /api/invitations/from-demo/[slug]. */
+export async function cloneDemoInvitation(demoSlug: string): Promise<Invitation | null> {
+  try {
+    const res = await fetch(`/api/invitations/from-demo/${demoSlug}`, {
+      method: "POST",
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || `Erro ao criar convite a partir do modelo: HTTP ${res.status}`);
+    }
+    return await res.json();
+  } catch (error) {
+    console.error("cloneDemoInvitation failed:", error);
+    throw error;
+  }
+}
+
 // ── Guests ───────────────────────────────────────────────────────────────────
 
 export async function getGuests(invitationId: string): Promise<Guest[]> {
