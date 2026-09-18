@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useRef, useEffect, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Heart, Phone, ArrowRight, Loader2,
   AlertCircle, ArrowLeft, RotateCcw,
@@ -185,8 +185,19 @@ function Alert({
 type Mode = "login" | "reset";
 type ResetStep = "phone" | "otp" | "password";
 
+/** Only ever follows a same-origin relative path (e.g. from a "Use this
+ * template" demo link), never an absolute/protocol-relative URL — guards
+ * against `?next=` being used to redirect a freshly authenticated session
+ * off-site. */
+function safeNextPath(raw: string | null): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/dashboard";
+  return raw;
+}
+
 function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const next = safeNextPath(searchParams.get("next"));
 
   const [mode, setMode] = useState<Mode>("login");
   const [resetStep, setResetStep] = useState<ResetStep>("phone");
@@ -222,7 +233,7 @@ function LoginForm() {
         return;
       }
       if (res.user) {
-        router.push("/dashboard");
+        router.push(next);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Ocorreu um erro de rede.");
@@ -282,7 +293,7 @@ function LoginForm() {
         return;
       }
       if (res.user) {
-        router.push("/dashboard");
+        router.push(next);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Ocorreu um erro de rede.");

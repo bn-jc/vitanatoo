@@ -86,7 +86,7 @@ export default async function DemoInvitePage({ params }: Props) {
           <Loader2 size={36} className="spin" style={{ color: "#E0A96D" }} />
         </div>
       }>
-        <InviteClient initialInvitation={resolved.invitation} isOwner={false} />
+        <InviteClient initialInvitation={resolved.invitation} isOwner={false} demoSlug={eventSlug} />
       </Suspense>
     </>
   );
