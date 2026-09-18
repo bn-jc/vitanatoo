@@ -683,7 +683,7 @@ export default function Splash({
                   fontWeight: 600
                 }}
               >
-                {inv.groomName} & {inv.brideName}
+                {inv.brideName} & {inv.groomName}
               </div>
               <div
                 style={{ width: "30px", height: "1px", background: c.primary, opacity: 0.4, margin: "0.75rem 0" }}
