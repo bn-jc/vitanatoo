@@ -46,6 +46,7 @@ export function toClientInvitation(dbInv: PrismaInvitation): Invitation {
     registryItems: safeJsonParse(dbInv.registryItems, []),
     registryAccounts: safeJsonParse(dbInv.registryAccounts, []),
     customColors: safeJsonParse(dbInv.customColors, undefined),
+    countdownRecipientPhones: safeJsonParse<string[]>(dbInv.countdownRecipientPhones, []),
   } as unknown as Invitation;
 }
 
@@ -63,6 +64,7 @@ export function toDbInvitation(clientInv: Partial<Invitation>): Record<string, u
   if (clientInv.registryItems !== undefined) dbData.registryItems = JSON.stringify(clientInv.registryItems);
   if (clientInv.registryAccounts !== undefined) dbData.registryAccounts = JSON.stringify(clientInv.registryAccounts);
   if (clientInv.customColors !== undefined) dbData.customColors = clientInv.customColors ? JSON.stringify(clientInv.customColors) : null;
+  if (clientInv.countdownRecipientPhones !== undefined) dbData.countdownRecipientPhones = JSON.stringify(clientInv.countdownRecipientPhones);
 
   // Remove id from update data
   delete dbData.id;

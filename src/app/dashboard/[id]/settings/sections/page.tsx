@@ -2,12 +2,13 @@
 import React, { useState, useRef } from "react";
 import {
   Clock, Image as ImgIcon, Layout, History, BookOpen, Plus, Loader2, Camera, Video, Bold, Italic,
-  AlignLeft, AlignCenter, AlignRight,
+  AlignLeft, AlignCenter, AlignRight, Heart, Trash2,
 } from "lucide-react";
 import { useSettingsContext } from "../SettingsContext";
 import Toggle from "@/components/ui/Toggle";
 import SectionToggle from "@/components/dashboard/SectionToggle";
 import ProgramItemRow from "@/components/dashboard/settings/ProgramItemRow";
+import { DEFAULT_COUNTDOWN_TEMPLATE, COUNTDOWN_MESSAGE_PLACEHOLDERS } from "@/lib/countdown-notifications";
 
 export default function SettingsSectionsPage() {
   const {
@@ -94,6 +95,104 @@ export default function SettingsSectionsPage() {
         enabled={!!inv.showCountdown}
         onToggle={v => updateInv({ showCountdown: v })}
       />
+
+      {/* Lembrete Diário de Contagem por WhatsApp */}
+      <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1.5rem" }}>
+          <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+            <div className="stat-card" style={{ padding: "0.75rem", borderRadius: "0.75rem" }}><Heart size={20} className="grad" /></div>
+            <div>
+              <h4 style={{ fontWeight: 700 }}>Lembrete Diário por WhatsApp</h4>
+              <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>Todos os dias, envia a contagem decrescente para vocês os dois — uma pequena mensagem de amor até ao grande dia.</p>
+            </div>
+          </div>
+          <Toggle enabled={!!inv.countdownReminderEnabled} onToggle={v => updateInv({ countdownReminderEnabled: v })} />
+        </div>
+        {inv.countdownReminderEnabled && (
+          <div style={{ display: "grid", gap: "1.25rem", borderTop: "1px solid hsl(var(--border))", paddingTop: "1.5rem" }}>
+            <div className="field" style={{ margin: 0 }}>
+              <label className="label">Números para receber o lembrete</label>
+              <div style={{ display: "grid", gap: "0.6rem" }}>
+                {inv.countdownRecipientPhones.map((phone, i) => (
+                  <div key={i} style={{ display: "flex", gap: "0.5rem" }}>
+                    <input
+                      type="tel"
+                      className="input"
+                      style={{ flex: 1 }}
+                      placeholder="Ex: 841234567"
+                      value={phone}
+                      onChange={e => {
+                        const next = [...inv.countdownRecipientPhones];
+                        next[i] = e.target.value;
+                        updateInv({ countdownRecipientPhones: next });
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      style={{ padding: "0.6rem", color: "hsl(var(--error))" }}
+                      onClick={() => updateInv({ countdownRecipientPhones: inv.countdownRecipientPhones.filter((_, idx) => idx !== i) })}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  style={{ border: "2px dashed hsl(var(--border))", borderRadius: "1rem", padding: "0.75rem" }}
+                  onClick={() => updateInv({ countdownRecipientPhones: [...inv.countdownRecipientPhones, ""] })}
+                >
+                  <Plus size={16} /> Adicionar Número
+                </button>
+              </div>
+              <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
+                Normalmente o seu número e o do seu par. Requer o WhatsApp (Evolution API) configurado no servidor.
+              </p>
+            </div>
+
+            <div className="field" style={{ margin: 0 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "0.5rem", marginBottom: "0.5rem" }}>
+                <label className="label" style={{ margin: 0 }}>Mensagem</label>
+                {inv.countdownReminderTemplate != null && (
+                  <button
+                    type="button"
+                    onClick={() => updateInv({ countdownReminderTemplate: null })}
+                    style={{ background: "transparent", border: "none", color: "hsl(var(--fg2))", fontSize: "0.72rem", fontWeight: 600, cursor: "pointer", textDecoration: "underline", padding: 0 }}
+                  >
+                    ↺ Restaurar padrão
+                  </button>
+                )}
+              </div>
+              <textarea
+                className="input"
+                rows={4}
+                style={{ borderRadius: "1rem", width: "100%", fontFamily: "var(--font)", resize: "vertical", boxSizing: "border-box" }}
+                value={inv.countdownReminderTemplate ?? DEFAULT_COUNTDOWN_TEMPLATE}
+                onChange={e => updateInv({ countdownReminderTemplate: e.target.value })}
+              />
+              <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center", marginTop: "0.75rem" }}>
+                <span style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", fontWeight: 500 }}>Inserir:</span>
+                {COUNTDOWN_MESSAGE_PLACEHOLDERS.map(({ token, label }) => (
+                  <button
+                    key={token}
+                    type="button"
+                    className="btn btn-ghost"
+                    title={label}
+                    style={{ padding: "0.4rem 0.8rem", fontSize: "0.75rem", borderRadius: "999px" }}
+                    onClick={() => updateInv({ countdownReminderTemplate: `${inv.countdownReminderTemplate ?? DEFAULT_COUNTDOWN_TEMPLATE} ${token}` })}
+                  >
+                    {token}
+                  </button>
+                ))}
+              </div>
+              <p style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
+                O padrão foi escrito para soar como se fosse enviado por si — sinta-se à vontade para o reescrever à sua maneira.
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Galeria de Fotos Toggle */}
       <SectionToggle

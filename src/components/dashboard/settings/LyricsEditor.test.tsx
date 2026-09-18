@@ -266,6 +266,7 @@ describe("<LyricsEditor />", () => {
         showRegistry: false,
         registryItems: [],
         registryAccounts: [],
+        countdownRecipientPhones: [],
         ...overrides,
       };
     }

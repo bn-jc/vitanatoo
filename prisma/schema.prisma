@@ -94,6 +94,14 @@ model Invitation {
   notifyGuestOnRsvp Boolean   @default(true) // auto-sends a WhatsApp message to the guest when they confirm/decline via the public RSVP form
   notifyGuestOnTableReveal Boolean @default(true) // auto-sends a WhatsApp message with the guest's table on the day seatingRevealDate arrives (see POST /api/cron/table-reveal)
 
+  // Daily "days left" WhatsApp sent to the couple themselves, not a guest
+  // (see POST /api/cron/countdown). countdownRecipientPhones is a JSON
+  // string array (same convention as galleryImages/programItems etc.).
+  countdownReminderEnabled Boolean  @default(false)
+  countdownRecipientPhones String?
+  countdownReminderTemplate String? // null = DEFAULT_COUNTDOWN_TEMPLATE, see src/lib/countdown-notifications.ts
+  countdownLastSentAt      DateTime? // UTC calendar day the daily reminder last went out — stops a same-day cron retry from double-sending
+
   // Guest messaging templates ({{nome}}/{{link}} placeholders). Null means
   // "use the app default" — see DEFAULT_*_TEMPLATE in src/lib/guests/messageTemplates.ts.
   waTemplate    String?

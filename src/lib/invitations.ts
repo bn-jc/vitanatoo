@@ -97,6 +97,13 @@ export interface Invitation {
   /** Auto-sends a WhatsApp message with the guest's table once seatingRevealDate arrives (see POST /api/cron/table-reveal). Defaults to true. */
   notifyGuestOnTableReveal?: boolean;
 
+  /** Daily "days left" WhatsApp sent to the couple themselves, not a guest (see POST /api/cron/countdown). Defaults to false. */
+  countdownReminderEnabled?: boolean;
+  /** Phone numbers (local 9-digit format) to receive the daily countdown — typically the owner and their partner. */
+  countdownRecipientPhones: string[];
+  /** Null means "use the app default" — see DEFAULT_COUNTDOWN_TEMPLATE in src/lib/countdown-notifications.ts. */
+  countdownReminderTemplate?: string | null;
+
   // Guest messaging templates ({{nome}}/{{link}} placeholders), persisted
   // server-side so they're consistent across devices/browsers. Null/undefined
   // means "use the app default" — see DEFAULT_*_TEMPLATE in
