@@ -52,4 +52,29 @@ export function initPostHog() {
   });
 }
 
+/** Per-page context attached to every invite_feature_used event below, so the
+ * owner can see which guest (by name, not a PostHog person/identify — see
+ * initPostHog's person_profiles setting) did what on which invitation. */
+export interface InviteTrackingContext {
+  eventSlug?: string | null;
+  guestSlug?: string | null;
+  guestName?: string | null;
+}
+
+/**
+ * Tracks a named interaction with an invite feature (music, lyrics, theme,
+ * seating, nav, ...). One event with `feature`/`action` properties rather
+ * than a new event name per interaction, so a single PostHog breakdown
+ * answers "who interacted with which feature".
+ */
+export function trackInviteFeature(
+  feature: string,
+  action: string,
+  context?: InviteTrackingContext,
+  extra?: Record<string, unknown>
+) {
+  if (!posthog.__loaded) return;
+  posthog.capture("invite_feature_used", { feature, action, ...context, ...extra });
+}
+
 export { posthog };

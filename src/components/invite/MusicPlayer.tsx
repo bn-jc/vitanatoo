@@ -3,15 +3,17 @@ import React, { useRef, useState, useEffect } from 'react';
 import { Music, Play, Pause, Captions } from "lucide-react";
 import type { LyricLine } from "@/lib/invitations";
 import LyricsOverlay from "./LyricsOverlay";
+import { trackInviteFeature, type InviteTrackingContext } from "@/lib/posthog-client";
 
 interface MusicPlayerProps {
   url: string;
   color: string;
   forcePlay: boolean;
   lyrics?: LyricLine[];
+  tracking?: InviteTrackingContext;
 }
 
-export default function MusicPlayer({ url, color, forcePlay, lyrics }: MusicPlayerProps) {
+export default function MusicPlayer({ url, color, forcePlay, lyrics, tracking }: MusicPlayerProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [manuallyPaused, setManuallyPaused] = useState(false);
@@ -24,9 +26,11 @@ export default function MusicPlayer({ url, color, forcePlay, lyrics }: MusicPlay
     if (playing) {
       audioRef.current.pause();
       setManuallyPaused(true);
+      trackInviteFeature("music", "pause", tracking);
     } else {
       audioRef.current.play().catch(e => console.error("Autoplay blocked", e));
       setManuallyPaused(false);
+      trackInviteFeature("music", "play", tracking);
     }
     setPlaying(!playing);
   };
@@ -159,7 +163,7 @@ export default function MusicPlayer({ url, color, forcePlay, lyrics }: MusicPlay
 
           {hasLyrics && (
             <button
-              onClick={() => setShowLyrics(true)}
+              onClick={() => { setShowLyrics(true); trackInviteFeature("lyrics", "viewed", tracking); }}
               className="music-player-lyrics-btn"
               aria-label="Ver letra da música"
               style={{

@@ -11,6 +11,7 @@ interface NavItem {
 }
 
 import { type InviteColors } from "@/lib/invitations";
+import { trackInviteFeature, type InviteTrackingContext } from "@/lib/posthog-client";
 
 interface InviteNavigationProps {
   isOpened: boolean;
@@ -19,6 +20,7 @@ interface InviteNavigationProps {
   setTheme: (theme: "light" | "dark") => void;
   /** Optional list of rendered section IDs, used to filter nav items */
   activeSections?: string[];
+  tracking?: InviteTrackingContext;
 }
 
 const ALL_NAV_ITEMS: NavItem[] = [
@@ -35,6 +37,7 @@ export default function InviteNavigation({
   theme,
   setTheme,
   activeSections,
+  tracking,
 }: InviteNavigationProps) {
   const [activeSection, setActiveSection] = useState<string>("hero");
   const observerRef = useRef<IntersectionObserver | null>(null);
@@ -77,6 +80,7 @@ export default function InviteNavigation({
   if (!isOpened) return null;
 
   const scrollTo = (sectionId: string) => {
+    trackInviteFeature("nav", "section_clicked", tracking, { section: sectionId });
     if (sectionId === "hero") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
@@ -161,7 +165,11 @@ export default function InviteNavigation({
 
       <div className="invite-theme-toggle" style={{ display: isOpened ? "flex" : "none" }}>
         <button
-          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          onClick={() => {
+            const next = theme === "dark" ? "light" : "dark";
+            setTheme(next);
+            trackInviteFeature("theme", "changed", tracking, { to: next });
+          }}
           className="invite-theme-btn"
           style={{
             width: "3rem",

@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from "framer-motion";
 import { Clock, Table as TableIcon, X } from "lucide-react";
 import { getTables, type Guest, type Table, type InviteColors, type InviteFonts } from "@/lib/invitations";
+import { trackInviteFeature, type InviteTrackingContext } from "@/lib/posthog-client";
 
 interface SeatingRevealButtonProps {
   invitationId: string;
@@ -11,6 +12,7 @@ interface SeatingRevealButtonProps {
   revealDate?: string;
   guest?: Guest | null;
   title?: string;
+  tracking?: InviteTrackingContext;
 }
 
 /** Small helper that calls onEscape when user presses Escape */
@@ -31,7 +33,7 @@ function EscapeHandler({ onEscape }: { onEscape: () => void }) {
  * scroll flow / nav bar. Tapping it opens a modal with the "Em breve"
  * countdown before the reveal date, or the guest's table after it.
  */
-export default function SeatingRevealButton({ invitationId, colors: c, fonts, revealDate, guest, title = "Mapa de Mesas" }: SeatingRevealButtonProps) {
+export default function SeatingRevealButton({ invitationId, colors: c, fonts, revealDate, guest, title = "Mapa de Mesas", tracking }: SeatingRevealButtonProps) {
   const [tables, setTables] = useState<Table[]>([]);
   const [open, setOpen] = useState(false);
 
@@ -55,7 +57,15 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
     <>
       <motion.button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setOpen(true);
+          trackInviteFeature(
+            "table",
+            isRevealed && table ? "viewed" : "opened",
+            { ...tracking, guestSlug: guest.slug, guestName: guest.name },
+            table ? { table: table.name } : undefined
+          );
+        }}
         className="seating-reveal-btn"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
