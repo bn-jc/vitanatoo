@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
-const { captureExceptionMock, PostHogMock } = vi.hoisted(() => {
+const { captureExceptionMock, captureMock, PostHogMock } = vi.hoisted(() => {
   const captureExceptionMock = vi.fn();
-  const PostHogMock = vi.fn().mockImplementation(() => ({ captureException: captureExceptionMock }));
-  return { captureExceptionMock, PostHogMock };
+  const captureMock = vi.fn();
+  const PostHogMock = vi.fn().mockImplementation(() => ({ captureException: captureExceptionMock, capture: captureMock }));
+  return { captureExceptionMock, captureMock, PostHogMock };
 });
 vi.mock("posthog-node", () => ({ PostHog: PostHogMock }));
 
@@ -11,6 +12,7 @@ beforeEach(() => {
   vi.unstubAllEnvs();
   vi.resetModules();
   captureExceptionMock.mockReset();
+  captureMock.mockReset();
   PostHogMock.mockClear();
 });
 
@@ -38,5 +40,30 @@ describe("captureServerException", () => {
 
     expect(PostHogMock).toHaveBeenCalledWith("phc_test", expect.objectContaining({ host: expect.any(String) }));
     expect(captureExceptionMock).toHaveBeenCalledWith(error, "user1", { route: "/api/upload" });
+  });
+});
+
+describe("captureServerEvent", () => {
+  it("no-ops when NEXT_PUBLIC_POSTHOG_KEY isn't set", async () => {
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "");
+    const { captureServerEvent } = await import("./posthog-server");
+
+    captureServerEvent("whatsapp_message_sent", { success: true });
+
+    expect(PostHogMock).not.toHaveBeenCalled();
+    expect(captureMock).not.toHaveBeenCalled();
+  });
+
+  it("forwards the event to PostHog with a default distinctId when configured", async () => {
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test");
+    const { captureServerEvent } = await import("./posthog-server");
+
+    captureServerEvent("whatsapp_message_sent", { success: false, reason: "http_error" });
+
+    expect(captureMock).toHaveBeenCalledWith({
+      distinctId: "vitana-server",
+      event: "whatsapp_message_sent",
+      properties: { success: false, reason: "http_error" },
+    });
   });
 });
