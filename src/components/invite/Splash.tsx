@@ -819,6 +819,7 @@ export default function Splash({
           {/* Instruction tooltip */}
           {envelopeState === "closed" && (
             <motion.div
+              onClick={handleOpenInvite}
               style={{
                 marginTop: "2.5rem",
                 color: inv.splashImage ? "white" : c.text,
@@ -828,7 +829,7 @@ export default function Splash({
                 letterSpacing: "0.15em",
                 opacity: 0.85,
                 whiteSpace: "nowrap",
-                pointerEvents: "none",
+                cursor: "pointer",
                 fontWeight: 700,
                 textShadow: inv.splashImage ? "0 2px 8px rgba(0,0,0,0.5)" : "none"
               }}
