@@ -555,13 +555,15 @@ export default function Splash({
                 />
               </motion.button>
               <div
+                onClick={handleOpenInvite}
                 style={{
                   fontSize: "0.65rem",
                   color: c.primary,
                   letterSpacing: "0.1em",
                   textTransform: "uppercase",
                   marginTop: "1rem",
-                  fontWeight: 700
+                  fontWeight: 700,
+                  cursor: "pointer"
                 }}
               >
                 {sanitizeText(inv.splashButton, "Abrir Convite")}
