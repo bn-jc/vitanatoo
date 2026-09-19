@@ -5,6 +5,7 @@ import Link from "next/link";
 import { isDemoInvitationId, type Invitation, type Guest } from "@/lib/invitations";
 import { getTemplate, type Template } from "@/lib/templates";
 import { formatDate } from "@/lib/date-utils";
+import { posthog } from "@/lib/posthog-client";
 
 // Extracted Components
 import SectionTitle from "@/components/invite/SectionTitle";
@@ -218,12 +219,15 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
         });
         if (!res.ok) {
           setRsvpError("Ocorreu um erro ao guardar a sua confirmação. Por favor, tente novamente.");
+          if (posthog.__loaded) posthog.capture("rsvp_submitted", { status, success: false, eventSlug: inv.slug });
           return;
         }
       } catch {
         setRsvpError("Ocorreu um erro ao guardar a sua confirmação. Por favor, tente novamente.");
+        if (posthog.__loaded) posthog.capture("rsvp_submitted", { status, success: false, eventSlug: inv.slug });
         return;
       }
+      if (posthog.__loaded) posthog.capture("rsvp_submitted", { status, success: true, eventSlug: inv.slug });
     }
     setRsvpStatus(status);
     setRsvpDone(true);
