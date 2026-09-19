@@ -124,8 +124,6 @@ export interface RegistryItem {
   price?: string;
   link?: string;
   image?: string;
-  claimed?: boolean;
-  claimedBy?: string;
 }
 
 export interface RegistryAccount {
@@ -216,8 +214,8 @@ export const DEMO_ID = 'demo-vitana-premium';
 
 /** Any id/slug starting with "demo" is a fixture, never a real invitation
  * (real ones get a cuid() from Prisma, which never starts with "demo") —
- * used to keep guest messages and registry claims scoped to the visitor's
- * own browser session instead of touching the database. */
+ * used to keep guest messages scoped to the visitor's own browser session
+ * instead of touching the database. */
 export function isDemoInvitationId(id: string | null | undefined): boolean {
   return !!id && id.startsWith('demo');
 }
@@ -532,10 +530,10 @@ const DEMO_INVITATIONS_BY_ID: Record<string, Invitation> = Object.fromEntries(
 
 // ── Demo-only session persistence ──────────────────────────────────────────
 // Demo invitations aren't real database rows, and we don't want a stray
-// visitor's test message or registry claim to look like it came from a real
-// guest — so for any demo id, guestbook messages and registry claims are
-// kept in sessionStorage (this browser tab's session only, cleared when it
-// closes) instead of ever reaching the API.
+// visitor's test message to look like it came from a real guest — so for
+// any demo id, guestbook messages are kept in sessionStorage (this browser
+// tab's session only, cleared when it closes) instead of ever reaching the
+// API.
 
 function readDemoSessionValue<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -584,22 +582,6 @@ function addDemoMessage(invitationId: string, author: string, content: string): 
   const existing = readDemoSessionValue<Message[]>(key, []);
   writeDemoSessionValue(key, [msg, ...existing]);
   return msg;
-}
-
-/** itemId -> name of whoever claimed it, for the current session only. */
-export function getDemoRegistryClaims(invitationId: string): Record<string, string> {
-  return readDemoSessionValue<Record<string, string>>(`vitana_demo_registry_${invitationId}`, {});
-}
-
-function setDemoRegistryClaim(invitationId: string, itemId: string, claimedBy: string | null): void {
-  const key = `vitana_demo_registry_${invitationId}`;
-  const claims = readDemoSessionValue<Record<string, string>>(key, {});
-  if (claimedBy) {
-    claims[itemId] = claimedBy;
-  } else {
-    delete claims[itemId];
-  }
-  writeDemoSessionValue(key, claims);
 }
 
 // ── Invitations ──────────────────────────────────────────────────────────────
@@ -877,35 +859,6 @@ export async function deleteTable(id: string): Promise<boolean> {
   } catch { return false; }
 }
 
-export async function claimRegistryItem(invitationId: string, itemId: string, claimedBy: string, guestId?: string): Promise<boolean> {
-  if (isDemoInvitationId(invitationId)) {
-    setDemoRegistryClaim(invitationId, itemId, claimedBy);
-    return true;
-  }
-  try {
-    const res = await fetch(`/api/invitations/${invitationId}/registry/claim`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ itemId, claimedBy, action: "claim", guestId })
-    });
-    return res.ok;
-  } catch { return false; }
-}
-
-export async function unclaimRegistryItem(invitationId: string, itemId: string): Promise<boolean> {
-  if (isDemoInvitationId(invitationId)) {
-    setDemoRegistryClaim(invitationId, itemId, null);
-    return true;
-  }
-  try {
-    const res = await fetch(`/api/invitations/${invitationId}/registry/claim`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ itemId, action: "unclaim" })
-    });
-    return res.ok;
-  } catch { return false; }
-}
 
 
 // ── Outbound logs ─────────────────────────────────────────────────────────────

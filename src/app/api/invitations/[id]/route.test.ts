@@ -47,30 +47,6 @@ describe("GET /api/invitations/[id]", () => {
     expect(res.status).toBe(200);
   });
 
-  it("returns a published invitation publicly, stripping claimedBy from registry items", async () => {
-    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({
-      status: "PUBLISHED",
-      userId: "someone-else",
-      registryItems: JSON.stringify([{ id: "r1", name: "Toaster", claimed: true, claimedBy: "Secret Name" }]),
-    }) as never);
-    const res = await withSession(null, () => GET(new Request("http://localhost/x"), makeParams({ id: "inv1" })));
-    expect(res.status).toBe(200);
-    const json = await res.json();
-    expect(json.registryItems[0].claimedBy).toBeUndefined();
-    expect(json.registryItems[0].claimed).toBe(true);
-  });
-
-  it("keeps claimedBy visible to the owner", async () => {
-    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({
-      status: "PUBLISHED",
-      userId: sessionUser.id,
-      registryItems: JSON.stringify([{ id: "r1", name: "Toaster", claimedBy: "Secret Name" }]),
-    }) as never);
-    const res = await withSession({ user: sessionUser }, () => GET(new Request("http://localhost/x"), makeParams({ id: "inv1" })));
-    const json = await res.json();
-    expect(json.registryItems[0].claimedBy).toBe("Secret Name");
-  });
-
   it("returns 500 on a database error", async () => {
     prismaMock.invitation.findUnique.mockRejectedValue(new Error("db down"));
     const res = await withSession(null, () => GET(new Request("http://localhost/x"), makeParams({ id: "inv1" })));

@@ -32,17 +32,7 @@ export async function GET(
       }
     }
 
-    const isOwner = session && invitation.userId === session.user.id;
     const clientInv = toClientInvitation(invitation);
-
-    // Only the owner should see who claimed the items
-    if (!isOwner && clientInv.registryItems && Array.isArray(clientInv.registryItems)) {
-      clientInv.registryItems = clientInv.registryItems.map((item) => {
-        const { claimedBy, ...publicData } = item;
-        void claimedBy;
-        return publicData;
-      });
-    }
 
     return NextResponse.json(clientInv);
   } catch {

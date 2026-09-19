@@ -74,18 +74,6 @@ describe("POST /api/invitations/[id]/clone", () => {
     expect(createCall.data.title).toBe("Domingo");
   });
 
-  it("clears registry claims on the clone", async () => {
-    mockSource({ registryItems: JSON.stringify([{ id: "r1", name: "Toaster", claimed: true, claimedBy: "Secret" }]) });
-    prismaMock.invitation.create.mockResolvedValue(makeInvitation({ id: "inv-clone" }) as never);
-
-    await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: {} }), makeParams({ id: "inv1" })));
-
-    const createCall = prismaMock.invitation.create.mock.calls[0][0] as unknown as { data: Record<string, unknown> };
-    const items = JSON.parse(createCall.data.registryItems as string);
-    expect(items[0].claimed).toBe(false);
-    expect(items[0].claimedBy).toBeUndefined();
-  });
-
   it("clones guests with a reset status when includeGuests is true", async () => {
     const guest = makeGuest({ name: "Ana Silva", phone: "841111111", count: 3, status: "CONFIRMED", tableId: "t1" });
     mockSource({}, [guest], []);

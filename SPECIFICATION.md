@@ -63,8 +63,8 @@ removed and why the git history still shows traces of it.
    capacity management; guests self-serve search for their table on the
    public invitation.
 5. **Gift Registry** — couple lists gift-fund accounts (bank/mobile-money)
-   and named registry items; guests can "claim" an item so others see it's
-   taken (`src/app/api/invitations/[id]/registry/claim/route.ts`).
+   and named registry items as a wishlist; there is no claiming/reservation
+   mechanic — items are just displayed with an optional store link.
 6. **Guestbook** — public wish/message wall, with optional host
    moderation (`requireMessageModeration` on `Invitation`).
 
