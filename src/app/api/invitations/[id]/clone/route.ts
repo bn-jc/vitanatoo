@@ -6,7 +6,6 @@ import { toClientInvitation } from "@/lib/db-utils";
 import { sanitizeObject } from "@/lib/sanitize";
 import { generateUniqueEventSlug } from "@/lib/generateEventSlug";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
-import type { RegistryItem } from "@/lib/invitations";
 
 // Invitation columns that must never be copied onto the clone — identity,
 // timestamps, and the URL slug (regenerated below so it doesn't collide
@@ -16,9 +15,8 @@ const EXCLUDED_FIELDS = new Set(["id", "slug", "userId", "createdAt", "updatedAt
 /**
  * Duplicates an invitation's design, content, and settings into a brand
  * new invitation (e.g. cloning a "Sábado" wedding invite into a "Domingo"
- * one). Always starts the clone as a DRAFT with a fresh slug and a
- * registry with every claim cleared, since those are specific to the
- * original event. Guests and seating tables are NOT copied by default —
+ * one). Always starts the clone as a DRAFT with a fresh slug. Guests and
+ * seating tables are NOT copied by default —
  * a second day of the same wedding usually has a different guest list —
  * but the caller can opt in via `includeGuests`/`includeTables`.
  */
@@ -59,13 +57,6 @@ export async function POST(
     clonedData.title = newTitle;
     clonedData.status = "DRAFT";
     clonedData.slug = await generateUniqueEventSlug(newTitle);
-
-    if (source.registryItems) {
-      const items: RegistryItem[] = JSON.parse(source.registryItems);
-      clonedData.registryItems = JSON.stringify(
-        items.map((item) => ({ ...item, claimed: false, claimedBy: undefined }))
-      );
-    }
 
     const cloned = await prisma.$transaction(async (tx) => {
       const invitation = await tx.invitation.create({

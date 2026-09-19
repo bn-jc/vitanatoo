@@ -11,8 +11,8 @@ import { DEMO_INVITATIONS } from "@/lib/invitations";
  * (DEMO_INVITATIONS — never real DB rows, see src/lib/invitations.ts) so a
  * visitor who likes a demo can start editing it instead of a blank slate.
  * Mirrors POST /api/invitations/[id]/clone: always starts as a DRAFT with a
- * fresh slug, a cleaned-up title, and an unclaimed registry. Demos have no
- * guests/tables, so unlike that route there's nothing to opt into copying.
+ * fresh slug and a cleaned-up title. Demos have no guests/tables, so unlike
+ * that route there's nothing to opt into copying.
  */
 export async function POST(
   req: Request,
@@ -31,14 +31,7 @@ export async function POST(
     // plain couple-names title instead of carrying the demo branding.
     const newTitle = demo.title.replace(/^.*\bDemo:\s*/, "").trim() || demo.title;
 
-    const dbData = toDbInvitation({
-      ...demo,
-      registryItems: (demo.registryItems || []).map((item) => ({
-        ...item,
-        claimed: false,
-        claimedBy: undefined,
-      })),
-    });
+    const dbData = toDbInvitation(demo);
     dbData.title = newTitle;
     dbData.status = "DRAFT";
     dbData.slug = await generateUniqueEventSlug(newTitle);
