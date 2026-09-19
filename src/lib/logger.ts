@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { captureServerException } from "./posthog-server";
 
 export function logError(context: string, error: unknown) {
   const timestamp = new Date().toISOString();
@@ -34,6 +35,8 @@ export function logError(context: string, error: unknown) {
   } catch (err) {
     console.error("Failed to write to app.log:", err);
   }
+
+  captureServerException(error instanceof Error ? error : new Error(errorMessage), undefined, { context });
 }
 
 export function logInfo(context: string, message: string) {
@@ -89,6 +92,16 @@ export function initGlobalLogging() {
       fs.appendFileSync(logPath, logLine, "utf8");
     } catch (err) {
       originalConsoleError.apply(console, ["Failed to write console.error to app.log:", err]);
+    }
+
+    // Only forward calls that actually carry an Error object to PostHog —
+    // most console.error() call sites pass one (see e.g. src/lib/db.ts,
+    // src/lib/storage.ts, the API routes' catch blocks) — plain string
+    // logging isn't an exception and would just add noise.
+    const errorArg = args.find((arg): arg is Error => arg instanceof Error);
+    if (errorArg) {
+      const label = args.find((arg) => typeof arg === "string");
+      captureServerException(errorArg, undefined, label ? { context: label } : undefined);
     }
   };
 
