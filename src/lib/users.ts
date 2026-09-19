@@ -1,3 +1,5 @@
+import { posthog } from "@/lib/posthog-client";
+
 export interface User {
   id?: string;
   phone: string;
@@ -10,7 +12,16 @@ export async function getCurrentUser(): Promise<User | null> {
     const res = await fetch("/api/auth/me");
     if (!res.ok) return null;
     const data = await res.json();
-    return data.user;
+    const user: User | null = data.user;
+
+    // Identifies the owner's own dashboard sessions so they're distinguishable
+    // from anonymous guest traffic in replay/analytics — no guest PII involved,
+    // this is the app's one owner account. No-ops if PostHog isn't configured.
+    if (user?.id && posthog.__loaded && posthog.get_distinct_id() !== user.id) {
+      posthog.identify(user.id, { name: user.name });
+    }
+
+    return user;
   } catch {
     return null;
   }
@@ -100,6 +111,7 @@ export async function logoutUser(): Promise<void> {
   if (typeof window !== "undefined") {
     localStorage.removeItem("user_phone");
   }
+  if (posthog.__loaded) posthog.reset();
 }
 
 export async function saveUser(user: User): Promise<User | null> {
