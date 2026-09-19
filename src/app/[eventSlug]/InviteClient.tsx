@@ -5,7 +5,7 @@ import Link from "next/link";
 import { isDemoInvitationId, type Invitation, type Guest } from "@/lib/invitations";
 import { getTemplate, type Template } from "@/lib/templates";
 import { formatDate } from "@/lib/date-utils";
-import { posthog } from "@/lib/posthog-client";
+import { posthog, type InviteTrackingContext } from "@/lib/posthog-client";
 
 // Extracted Components
 import SectionTitle from "@/components/invite/SectionTitle";
@@ -138,6 +138,8 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
   }, [initialInvitation, guestId]);
 
   if (!inv || !tmpl) return null;
+
+  const tracking: InviteTrackingContext = { eventSlug: inv.slug, guestSlug: guest?.slug, guestName: guest?.name };
 
   const getColors = () => {
     const base = { ...tmpl.colors };
@@ -330,6 +332,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
         theme={theme}
         setTheme={setTheme}
         activeSections={getOrderedSections()}
+        tracking={tracking}
       />
 
       <Splash
@@ -725,12 +728,12 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
       </div>
 
       {/* Background Music Player */}
-      {isOpened && inv.musicUrl && inv.musicUrl !== "none" && <MusicPlayer url={inv.musicUrl} color={c.primary} forcePlay={isOpened} lyrics={inv.lyrics} />}
+      {isOpened && inv.musicUrl && inv.musicUrl !== "none" && <MusicPlayer url={inv.musicUrl} color={c.primary} forcePlay={isOpened} lyrics={inv.lyrics} tracking={tracking} />}
 
       {/* Seating "reveal" — a floating button/modal, not a scrollable page
           section: nothing to show until a specific guest is identified. */}
       {isOpened && inv.showSeating && (
-        <SeatingRevealButton invitationId={id} colors={c} fonts={f} revealDate={inv.seatingRevealDate} guest={guest} title={inv.seatingTitle || "Mapa de Mesas"} />
+        <SeatingRevealButton invitationId={id} colors={c} fonts={f} revealDate={inv.seatingRevealDate} guest={guest} title={inv.seatingTitle || "Mapa de Mesas"} tracking={tracking} />
       )}
 
       {/* Lightbox Modal */}
