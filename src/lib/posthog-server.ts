@@ -20,3 +20,14 @@ function getClient(): PostHog | null {
 export function captureServerException(error: unknown, distinctId?: string, properties?: Record<string, unknown>) {
   getClient()?.captureException(error, distinctId, properties);
 }
+
+/**
+ * Captures a server-side business event (e.g. a WhatsApp send outcome) that
+ * isn't tied to a particular browser session. Events aren't attributed to a
+ * real person — distinctId defaults to a fixed "vitana-server" id — since
+ * these are system actions (crons, API routes), not something a guest or the
+ * owner did in a session PostHog can otherwise link it to.
+ */
+export function captureServerEvent(event: string, properties?: Record<string, unknown>, distinctId = "vitana-server") {
+  getClient()?.capture({ distinctId, event, properties });
+}

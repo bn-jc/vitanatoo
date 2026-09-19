@@ -1,5 +1,6 @@
 import { logError, logInfo } from "@/lib/logger";
 import { formatPhoneNumber } from "@/lib/sms";
+import { captureServerEvent } from "@/lib/posthog-server";
 
 interface SendWhatsAppParams {
   recipient: string;
@@ -62,6 +63,7 @@ export async function sendWhatsApp({ recipient, message }: SendWhatsAppParams): 
         "Evolution API WhatsApp",
         `Failed to send WhatsApp to ${formattedRecipient}. HTTP ${response.status} | body: ${JSON.stringify(responseBody)}`
       );
+      captureServerEvent("whatsapp_message_sent", { success: false, reason: "http_error", httpStatus: response.status });
       return { success: false, apiStatus: responseBody.status };
     }
 
@@ -70,9 +72,11 @@ export async function sendWhatsApp({ recipient, message }: SendWhatsAppParams): 
       `WhatsApp dispatched to ${formattedRecipient} | messageId: ${responseBody.key.id} | status: ${responseBody.status ?? "n/a"}`
     );
 
+    captureServerEvent("whatsapp_message_sent", { success: true, apiStatus: responseBody.status });
     return { success: true, messageId: responseBody.key.id, apiStatus: responseBody.status };
   } catch (error) {
     logError("Evolution API WhatsApp", `Exception while sending WhatsApp to ${formattedRecipient}: ${error}`);
+    captureServerEvent("whatsapp_message_sent", { success: false, reason: "exception" });
     return { success: false };
   }
 }
