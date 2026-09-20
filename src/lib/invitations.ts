@@ -167,7 +167,7 @@ export interface Guest {
   /** Outcome of the most recent message attempt to this guest (server-derived
    * from SentMessage — never client-only state). Null/undefined = never contacted. */
   lastMessageStatus?: 'SENT' | 'FAILED' | null;
-  lastMessageChannel?: 'SMS' | 'WHATSAPP' | 'MANUAL' | null;
+  lastMessageChannel?: 'WHATSAPP' | 'MANUAL' | null;
   lastMessageAt?: string | null;
 }
 
@@ -179,7 +179,7 @@ export interface SentMessage {
     phone: string | null;
   };
   invitationId: string;
-  channel: 'SMS' | 'WHATSAPP' | 'MANUAL';
+  channel: 'WHATSAPP' | 'MANUAL';
   recipient: string;
   message: string;
   status: 'SENT' | 'FAILED';
@@ -888,32 +888,13 @@ export function getFirstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] || fullName;
 }
 
-export function cleanAndFormatPhone(phone: string): string {
-  const clean = phone.replace(/\D/g, "");
-  if (clean.startsWith("258") && clean.length === 12) {
-    return clean;
-  }
-  if (clean.length === 9 && clean.startsWith("8")) {
-    return `258${clean}`;
-  }
-  return clean;
-}
-
 export function getMessagePreview(template: string, name: string, guestSlug: string, origin: string, eventSlug: string, coupleNames: string = "", guestCount?: number | null): string {
   const url = `${origin}/${eventSlug}/${guestSlug}`;
   const filled = template.replace(/\{\{nome\}\}/g, name).replace(/\{\{link\}\}/g, url).replace(/\{\{casal\}\}/g, coupleNames);
   return pluralizeGreeting(filled, guestCount);
 }
 
-export function openSMSShare({ phone, message }: { phone: string; message: string }) {
-  const cleanPhone = cleanAndFormatPhone(phone);
-  const encodedText = encodeURIComponent(message);
-  const isIos = typeof navigator !== "undefined" && /iPad|iPhone|iPod/.test(navigator.userAgent);
-  const smsUrl = `sms:${cleanPhone}${isIos ? '&' : '?'}body=${encodedText}`;
-  window.open(smsUrl, "_blank");
-}
-
-export async function logSentMessage(guestId: string, channel: 'SMS' | 'WHATSAPP' | 'MANUAL', message: string): Promise<boolean> {
+export async function logSentMessage(guestId: string, channel: 'WHATSAPP' | 'MANUAL', message: string): Promise<boolean> {
   try {
     const res = await fetch(`/api/guests/${guestId}/notify`, {
       method: "POST",

@@ -90,7 +90,7 @@ export default function MessagesSection() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bulkSend.done]);
 
-  const handleSingleSend = async (guest: Guest, channel: "WHATSAPP" | "SMS", message: string) => {
+  const handleSingleSend = async (guest: Guest, channel: "WHATSAPP", message: string) => {
     const ok = await sendOne(guest, channel, message);
     if (ok) {
       success(`Mensagem enviada para ${guest.name}!`);

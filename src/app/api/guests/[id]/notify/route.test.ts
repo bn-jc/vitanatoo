@@ -64,16 +64,6 @@ describe("POST /api/guests/[id]/notify", () => {
     );
   });
 
-  it("logs an SMS channel share when explicitly requested, without calling sendWhatsApp", async () => {
-    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "841234567" }));
-    prismaMock.sentMessage.create.mockResolvedValue({} as never);
-    await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: { channel: "SMS", message: "hi" } }), makeParams({ id: "g1" })));
-    expect(sendWhatsAppMock).not.toHaveBeenCalled();
-    expect(prismaMock.sentMessage.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ channel: "SMS", status: "SENT" }) })
-    );
-  });
-
   it("logs a MANUAL channel entry (mark as contacted) without dispatching anything", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "841234567" }));
     prismaMock.sentMessage.create.mockResolvedValue({} as never);

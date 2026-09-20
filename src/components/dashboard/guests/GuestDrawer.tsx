@@ -328,7 +328,7 @@ export default function GuestDrawer({
                       return (
                         <div key={log.id} style={{ display: "flex", flexDirection: "column", alignItems: isWA ? "flex-end" : "flex-start", width: "100%" }}>
                           <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.72rem", color: "hsl(var(--fg2)/0.65)", marginBottom: "0.25rem", padding: "0 0.25rem" }}>
-                            <span>{isWA ? "🟢 WhatsApp" : log.channel === "SMS" ? "🔵 SMS" : "📝 Manual"}</span>
+                            <span>{isWA ? "🟢 WhatsApp" : "📝 Manual"}</span>
                             <span>•</span>
                             <span>{date.toLocaleDateString()} {date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                             {log.status === "SENT" ? (

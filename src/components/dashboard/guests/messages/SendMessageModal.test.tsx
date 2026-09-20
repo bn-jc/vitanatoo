@@ -56,17 +56,16 @@ describe("<SendMessageModal />", () => {
     render(
       <SendMessageModal guest={makeGuest()} eventSlug="sabado" templates={templates} onClose={onClose} onSend={onSend} />
     );
-    await user.click(screen.getByText("SMS"));
+    await user.click(screen.getByText("WhatsApp"));
     await waitFor(() => expect(screen.getByText(/Erro ao enviar/)).toBeInTheDocument());
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("disables both send buttons when the guest has no phone", () => {
+  it("disables the send button when the guest has no phone", () => {
     render(
       <SendMessageModal guest={makeGuest({ phone: undefined })} eventSlug="sabado" templates={templates} onClose={vi.fn()} onSend={vi.fn()} />
     );
     expect(screen.getByText(/tem telemóvel configurado/i)).toBeInTheDocument();
     expect(screen.getByText("WhatsApp").closest("button")).toBeDisabled();
-    expect(screen.getByText("SMS").closest("button")).toBeDisabled();
   });
 });

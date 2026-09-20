@@ -286,7 +286,7 @@ function GuestsContent() {
     if (drawerGuest && drawerGuest !== "new") handleDeleteGuest(drawerGuest.id, handleCloseDrawer);
   };
 
-  const handleSendMessage = async (guest: Guest, channel: "WHATSAPP" | "SMS", message: string) => {
+  const handleSendMessage = async (guest: Guest, channel: "WHATSAPP", message: string) => {
     const ok = await sendOne(guest, channel, message);
     if (ok) {
       success(`Mensagem enviada para ${guest.name}!`);

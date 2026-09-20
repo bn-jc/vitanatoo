@@ -63,10 +63,9 @@ describe("<LogsSection />", () => {
     expect(screen.getByText("Enviado")).toBeInTheDocument();
   });
 
-  it("shows SMS badge and 'Falhou' for a failed SMS log", () => {
-    mockContext({ sentMessages: [makeLog({ channel: "SMS", status: "FAILED" })] });
+  it("shows 'Falhou' for a failed log", () => {
+    mockContext({ sentMessages: [makeLog({ status: "FAILED" })] });
     render(<LogsSection />);
-    expect(screen.getByText("SMS", { selector: "span" })).toBeInTheDocument();
     expect(screen.getByText("Falhou")).toBeInTheDocument();
   });
 
@@ -74,15 +73,6 @@ describe("<LogsSection />", () => {
     mockContext({ sentMessages: [makeLog({ guest: undefined })] });
     render(<LogsSection />);
     expect(screen.getByText("Convidado Desconhecido")).toBeInTheDocument();
-  });
-
-  it("filters logs by channel", async () => {
-    mockContext({ sentMessages: [makeLog({ id: "1", channel: "WHATSAPP" }), makeLog({ id: "2", channel: "SMS", guest: { name: "Bruno", phone: "842222222" } })] });
-    const user = userEvent.setup();
-    render(<LogsSection />);
-    await user.click(screen.getByRole("button", { name: "SMS" }));
-    expect(screen.queryByText("Ana Costa")).not.toBeInTheDocument();
-    expect(screen.getByText("Bruno")).toBeInTheDocument();
   });
 
   it("filters logs by search term across guest name, recipient, and message", async () => {

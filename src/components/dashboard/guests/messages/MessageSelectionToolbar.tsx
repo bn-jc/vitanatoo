@@ -13,9 +13,7 @@ interface MessageSelectionToolbarProps {
 
 /** Bulk actions only cover WhatsApp (a real server-side dispatch that can
  * genuinely be automated to many recipients) and marking as manually
- * contacted. SMS stays a single-guest action in the row — it's a native
- * `sms:` deep link that can only ever target one recipient at a time, so a
- * "bulk SMS" button would be misleading. */
+ * contacted. */
 export default function MessageSelectionToolbar({
   count,
   whatsappEligibleCount,

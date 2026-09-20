@@ -84,7 +84,7 @@ export default function TermsPage() {
               </p>
               <ul style={{ color: "hsl(var(--fg2))", margin: 0, paddingLeft: "1.25rem", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
                 <li><strong>Uso Aceitável do RSVP e Mural:</strong> As ferramentas de comunicação, mural de felicitações e confirmação de presença (RSVP) destinam-se exclusivamente à gestão do evento de casamento associado. É expressamente proibido o uso destas funcionalidades para o envio de spam, publicidade ou links maliciosos.</li>
-                <li><strong>Envio de Notificações:</strong> Caso utilize as nossas funcionalidades de notificação (como SMS ou e-mails automáticos aos convidados), o utilizador aceita que estes serviços dependem de operadoras parceiras, não sendo a Plataforma responsável por atrasos ou falhas na entrega nas redes de telecomunicações móveis locais.</li>
+                <li><strong>Envio de Notificações:</strong> Caso utilize as nossas funcionalidades de notificação (como WhatsApp ou e-mails automáticos aos convidados), o utilizador aceita que estes serviços dependem de operadoras parceiras, não sendo a Plataforma responsável por atrasos ou falhas na entrega nas redes de telecomunicações móveis locais.</li>
               </ul>
             </section>
 
