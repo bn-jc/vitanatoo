@@ -96,6 +96,8 @@ export interface Invitation {
   notifyGuestOnRsvp?: boolean;
   /** Auto-sends a WhatsApp message with the guest's table once seatingRevealDate arrives (see POST /api/cron/table-reveal). Defaults to true. */
   notifyGuestOnTableReveal?: boolean;
+  /** Auto-sends the nudgeTemplate WhatsApp to still-PENDING guests a few days before rsvpDeadlineDate (see POST /api/cron/rsvp-reminder). Defaults to false. */
+  rsvpReminderEnabled?: boolean;
 
   /** Daily "days left" WhatsApp sent to the couple themselves, not a guest (see POST /api/cron/countdown). Defaults to false. */
   countdownReminderEnabled?: boolean;

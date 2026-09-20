@@ -94,6 +94,11 @@ model Invitation {
   notifyGuestOnRsvp Boolean   @default(true) // auto-sends a WhatsApp message to the guest when they confirm/decline via the public RSVP form
   notifyGuestOnTableReveal Boolean @default(true) // auto-sends a WhatsApp message with the guest's table on the day seatingRevealDate arrives (see POST /api/cron/table-reveal)
 
+  // Auto-sends the nudgeTemplate WhatsApp to still-PENDING guests with a
+  // phone number RSVP_REMINDER_DAYS_BEFORE days before rsvpDeadlineDate (see
+  // POST /api/cron/rsvp-reminder and src/lib/rsvp-reminder-notifications.ts).
+  rsvpReminderEnabled Boolean @default(false)
+
   // Daily "days left" WhatsApp sent to the couple themselves, not a guest
   // (see POST /api/cron/countdown). countdownRecipientPhones is a JSON
   // string array (same convention as galleryImages/programItems etc.).
@@ -144,6 +149,7 @@ model Guest {
   tableId       String?
   table         Table?      @relation(fields: [tableId], references: [id])
   tableRevealNotifiedAt DateTime? // set once the automatic table-reveal WhatsApp message has been sent, so the daily reveal check never re-sends it
+  rsvpReminderNotifiedAt DateTime? // set once the automatic RSVP-reminder WhatsApp message has been sent, so the daily check never re-sends it
 
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt

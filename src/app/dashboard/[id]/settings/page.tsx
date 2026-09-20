@@ -106,6 +106,15 @@ export default function SettingsGeralPage() {
                   </div>
                   <Toggle enabled={inv.notifyGuestOnRsvp !== false} onToggle={v => updateInv({ notifyGuestOnRsvp: v })} />
                 </div>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "1rem", paddingTop: "1rem", borderTop: "1px solid hsl(var(--border))" }}>
+                  <div style={{ paddingRight: "1rem" }}>
+                    <label className="label" style={{ marginBottom: "0.2rem" }}>Lembrete automático de confirmação</label>
+                    <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>
+                      Envia por WhatsApp o modelo de Lembrete (aba Mensagens) 3 dias antes do prazo, aos convidados que ainda não confirmaram.
+                    </p>
+                  </div>
+                  <Toggle enabled={inv.rsvpReminderEnabled === true} onToggle={v => updateInv({ rsvpReminderEnabled: v })} />
+                </div>
               </div>
             )}
           </div>
