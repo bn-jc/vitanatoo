@@ -2,7 +2,6 @@ import type { Guest } from "@/lib/invitations";
 
 const CHANNEL_LABEL: Record<string, string> = {
   WHATSAPP: "WhatsApp",
-  SMS: "SMS",
   MANUAL: "Manual",
 };
 

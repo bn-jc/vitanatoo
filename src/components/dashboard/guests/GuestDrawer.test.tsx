@@ -122,7 +122,7 @@ describe("<GuestDrawer />", () => {
   it("switches to the Histórico tab and lists that guest's sent messages", async () => {
     const sentMessages: SentMessage[] = [
       { id: "m1", guestId: "g1", invitationId: "inv1", channel: "WHATSAPP", recipient: "841234567", message: "Olá!", status: "SENT", createdAt: new Date().toISOString() },
-      { id: "m2", guestId: "g2", invitationId: "inv1", channel: "SMS", recipient: "841234568", message: "Outro convidado", status: "SENT", createdAt: new Date().toISOString() },
+      { id: "m2", guestId: "g2", invitationId: "inv1", channel: "MANUAL", recipient: "841234568", message: "Outro convidado", status: "SENT", createdAt: new Date().toISOString() },
     ];
     const user = userEvent.setup();
     render(

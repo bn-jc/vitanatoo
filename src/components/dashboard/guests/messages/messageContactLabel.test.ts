@@ -25,7 +25,7 @@ describe("getLastContactLabel", () => {
     expect(result.text).toContain("falhou");
   });
 
-  it("labels a manual mark distinctly from WhatsApp/SMS", () => {
+  it("labels a manual mark distinctly from WhatsApp", () => {
     const guest = makeGuest({ lastMessageChannel: "MANUAL", lastMessageStatus: "SENT", lastMessageAt: "2026-03-05T10:00:00Z" });
     expect(getLastContactLabel(guest).text).toContain("Manual");
   });

@@ -14,7 +14,7 @@ export default function LogsSection() {
   } = useGuestContext();
 
   const [logsSearchTerm, setLogsSearchTerm] = useState("");
-  const [logsChannelFilter, setLogsChannelFilter] = useState<"ALL" | "SMS" | "WHATSAPP" | "MANUAL">("ALL");
+  const [logsChannelFilter, setLogsChannelFilter] = useState<"ALL" | "WHATSAPP" | "MANUAL">("ALL");
   const [expandedLogIds, setExpandedLogIds] = useState<string[]>([]);
   const [page, setPage] = useState(1);
 
@@ -62,21 +62,6 @@ export default function LogsSection() {
             }}
           >
             Todos
-          </button>
-          <button
-            onClick={() => setLogsChannelFilter("SMS")}
-            style={{
-              padding: "0.6rem 1.2rem",
-              borderRadius: "10px",
-              border: logsChannelFilter === "SMS" ? "none" : "1px solid hsl(var(--border))",
-              background: logsChannelFilter === "SMS" ? "linear-gradient(135deg, hsl(var(--p)), hsl(var(--p2, var(--s))))" : "transparent",
-              color: logsChannelFilter === "SMS" ? "white" : "hsl(var(--fg))",
-              fontSize: "0.85rem",
-              fontWeight: 600,
-              cursor: "pointer"
-            }}
-          >
-            SMS
           </button>
           <button
             onClick={() => setLogsChannelFilter("WHATSAPP")}
@@ -192,19 +177,6 @@ export default function LogsSection() {
                           border: "1px solid rgba(37, 211, 102, 0.2)"
                         }}>
                           WhatsApp
-                        </span>
-                      )}
-                      {log.channel === "SMS" && (
-                        <span style={{
-                          fontSize: "0.72rem",
-                          fontWeight: 700,
-                          background: "linear-gradient(135deg, hsl(var(--p)), hsl(var(--p2, var(--s))))",
-                          color: "white",
-                          padding: "0.25rem 0.6rem",
-                          borderRadius: "999px",
-                          textTransform: "uppercase"
-                        }}>
-                          SMS
                         </span>
                       )}
                       {log.channel === "MANUAL" && (

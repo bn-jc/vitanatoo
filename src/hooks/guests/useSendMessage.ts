@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { logSentMessage, openSMSShare, type Guest } from "@/lib/invitations";
+import { logSentMessage, type Guest } from "@/lib/invitations";
 
-export type MessageChannel = "WHATSAPP" | "SMS" | "MANUAL";
+export type MessageChannel = "WHATSAPP" | "MANUAL";
 
 /** Single-guest send — used by the row-level "Enviar" action (Messages tab
  * and the Convidados tab alike) so both paths go through the exact same
@@ -12,9 +12,6 @@ export function useSendMessage() {
   const sendOne = async (guest: Guest, channel: MessageChannel, message: string): Promise<boolean> => {
     setSending(true);
     try {
-      if (channel === "SMS") {
-        openSMSShare({ phone: guest.phone || "", message });
-      }
       return await logSentMessage(guest.id, channel, message);
     } finally {
       setSending(false);
@@ -31,9 +28,8 @@ const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Sequential bulk WhatsApp send — the only channel that can genuinely be
- * automated to many recipients (SMS is a native `sms:` deep link and can
- * only ever target one recipient at a time, so it stays a single-guest
- * action). Cancellable mid-run; already-sent guests keep their result.
+ * automated to many recipients. Cancellable mid-run; already-sent guests
+ * keep their result.
  */
 export function useBulkWhatsAppSend() {
   const [statuses, setStatuses] = useState<Record<string, BulkSendStatus>>({});

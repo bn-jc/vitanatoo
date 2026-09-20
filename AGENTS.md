@@ -99,11 +99,12 @@ invitation, no signup funnel, no payments, no admin surface.
      password reset moved to email — don't reintroduce an SMS provider as
      "the fix" for anything; there is currently no product feature that
      needs one.
-   - Guest **broadcast** "SMS" (in the Broadcast tab) was never
-     server-side to begin with — `openSMSShare()` in
-     `src/lib/invitations.ts` just opens an `sms:` deep link on the
-     couple's own device (same pattern as WhatsApp below), so it's
-     unaffected by the above.
+   - Guest **broadcast** SMS (an `openSMSShare()` client-side `sms:` deep
+     link in the Broadcast tab, alongside WhatsApp) has been removed
+     entirely — it was never server-side to begin with, and WhatsApp
+     (server-side, below) covers the same need. `SentMessage.channel` is
+     now only `"WHATSAPP" | "MANUAL"`; don't reintroduce an `"SMS"`
+     channel value or a `sms:` deep-link helper.
    - Guest WhatsApp messages (broadcast tab, single-guest composer) are
      sent **server-side** via a self-hosted **Evolution API** instance
      (`src/lib/whatsapp.ts`'s `sendWhatsApp()`, called from
@@ -116,9 +117,9 @@ invitation, no signup funnel, no payments, no admin surface.
      falls back to mock logging when those env vars are blank, same
      bypass pattern as `sendEmail()` below, so the app works without a
      WhatsApp channel configured at all. The old `wa.me` deep-link approach
-     (`openWhatsAppShare`) was removed; `openSMSShare` (still a
-     client-side `sms:` deep link, unaffected by this) is the only
-     remaining deep-link-based channel.
+     (`openWhatsAppShare`) was removed, and so was the `sms:` deep-link
+     approach (`openSMSShare`) — there is no deep-link-based messaging
+     channel left.
    - Transactional email via **SMTP** (`src/lib/email.ts`, `nodemailer`),
      using whatever mail account the owner configures
      (`SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASSWORD`/`SMTP_FROM`) —

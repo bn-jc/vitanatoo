@@ -211,11 +211,11 @@ model SentMessage {
   invitationId  String
   invitation    Invitation  @relation(fields: [invitationId], references: [id], onDelete: Cascade)
   
-  channel       String      // "SMS" | "WHATSAPP"
+  channel       String      // "WHATSAPP" | "MANUAL"
   recipient     String      // Phone number
   message       String      // Message content
   status        String      @default("SENT") // SENT | FAILED
-  messageId     String?     // Provider message ID (Africa's Talking SMS id / Evolution API WhatsApp key.id)
+  messageId     String?     // Provider message ID (Evolution API WhatsApp key.id)
   createdAt     DateTime    @default(now())
 
   @@index([guestId])

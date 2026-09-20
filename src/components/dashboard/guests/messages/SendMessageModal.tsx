@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Loader2, Send, X } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import type { Guest } from "@/lib/invitations";
 import { getMessagePreview } from "@/lib/invitations";
 import { resolveTemplateForGuest, type MessageTemplates } from "@/lib/guests/messageTemplates";
@@ -14,7 +14,7 @@ interface SendMessageModalProps {
   templates: MessageTemplates;
   coupleNames?: string;
   onClose: () => void;
-  onSend: (guest: Guest, channel: "WHATSAPP" | "SMS", message: string) => Promise<boolean>;
+  onSend: (guest: Guest, channel: "WHATSAPP", message: string) => Promise<boolean>;
 }
 
 /** Single-guest send: always previews the actual, context-aware message
@@ -28,23 +28,23 @@ export default function SendMessageModal({ guest, eventSlug, templates, coupleNa
       : template;
 
   const [message, setMessage] = useState(defaultMessage);
-  const [sendingChannel, setSendingChannel] = useState<"WHATSAPP" | "SMS" | null>(null);
+  const [sending, setSending] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const hasPhone = !!guest.phone;
 
-  const handleSend = async (channel: "WHATSAPP" | "SMS") => {
+  const handleSend = async () => {
     setErrorMsg(null);
-    setSendingChannel(channel);
+    setSending(true);
     try {
-      const ok = await onSend(guest, channel, message);
+      const ok = await onSend(guest, "WHATSAPP", message);
       if (ok) {
         onClose();
       } else {
-        setErrorMsg(`Erro ao enviar mensagem por ${channel === "WHATSAPP" ? "WhatsApp" : "SMS"}.`);
+        setErrorMsg("Erro ao enviar mensagem por WhatsApp.");
       }
     } finally {
-      setSendingChannel(null);
+      setSending(false);
     }
   };
 
@@ -130,8 +130,8 @@ export default function SendMessageModal({ guest, eventSlug, templates, coupleNa
           <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
             <button
               type="button"
-              disabled={!hasPhone || sendingChannel !== null}
-              onClick={() => handleSend("WHATSAPP")}
+              disabled={!hasPhone || sending}
+              onClick={handleSend}
               className="btn"
               style={{
                 flex: 1,
@@ -145,26 +145,8 @@ export default function SendMessageModal({ guest, eventSlug, templates, coupleNa
                 opacity: !hasPhone ? 0.5 : 1,
               }}
             >
-              {sendingChannel === "WHATSAPP" ? <Loader2 className="spin" size={18} /> : <WhatsAppIcon size={18} />}
+              {sending ? <Loader2 className="spin" size={18} /> : <WhatsAppIcon size={18} />}
               WhatsApp
-            </button>
-            <button
-              type="button"
-              disabled={!hasPhone || sendingChannel !== null}
-              onClick={() => handleSend("SMS")}
-              className="btn btn-primary"
-              style={{
-                flex: 1,
-                minWidth: 160,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "0.5rem",
-                opacity: !hasPhone ? 0.5 : 1,
-              }}
-            >
-              {sendingChannel === "SMS" ? <Loader2 className="spin" size={18} /> : <Send size={18} />}
-              SMS
             </button>
           </div>
         </div>

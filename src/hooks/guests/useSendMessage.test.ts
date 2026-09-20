@@ -6,7 +6,7 @@ import type { Guest } from "@/lib/invitations";
 
 vi.mock("@/lib/invitations", async () => {
   const actual = await vi.importActual<typeof import("@/lib/invitations")>("@/lib/invitations");
-  return { ...actual, logSentMessage: vi.fn(), openSMSShare: vi.fn() };
+  return { ...actual, logSentMessage: vi.fn() };
 });
 
 function makeGuest(overrides: Partial<Guest> = {}): Guest {
@@ -14,15 +14,13 @@ function makeGuest(overrides: Partial<Guest> = {}): Guest {
 }
 
 const logSentMessageMock = vi.mocked(invitations.logSentMessage);
-const openSMSShareMock = vi.mocked(invitations.openSMSShare);
 
 beforeEach(() => {
   logSentMessageMock.mockReset().mockResolvedValue(true);
-  openSMSShareMock.mockReset();
 });
 
 describe("useSendMessage", () => {
-  it("logs a WhatsApp send without opening an SMS link", async () => {
+  it("logs a WhatsApp send", async () => {
     const { result } = renderHook(() => useSendMessage());
     const guest = makeGuest();
     let ok: boolean = false;
@@ -31,25 +29,13 @@ describe("useSendMessage", () => {
     });
     expect(ok).toBe(true);
     expect(logSentMessageMock).toHaveBeenCalledWith("g1", "WHATSAPP", "olá");
-    expect(openSMSShareMock).not.toHaveBeenCalled();
   });
 
-  it("opens the native SMS composer and logs the SMS send", async () => {
-    const { result } = renderHook(() => useSendMessage());
-    const guest = makeGuest({ phone: "841111111" });
-    await act(async () => {
-      await result.current.sendOne(guest, "SMS", "olá");
-    });
-    expect(openSMSShareMock).toHaveBeenCalledWith({ phone: "841111111", message: "olá" });
-    expect(logSentMessageMock).toHaveBeenCalledWith("g1", "SMS", "olá");
-  });
-
-  it("logs a MANUAL mark-as-contacted without opening any channel", async () => {
+  it("logs a MANUAL mark-as-contacted", async () => {
     const { result } = renderHook(() => useSendMessage());
     await act(async () => {
       await result.current.sendOne(makeGuest(), "MANUAL", "contactado por telefone");
     });
-    expect(openSMSShareMock).not.toHaveBeenCalled();
     expect(logSentMessageMock).toHaveBeenCalledWith("g1", "MANUAL", "contactado por telefone");
   });
 

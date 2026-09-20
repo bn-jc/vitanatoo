@@ -53,10 +53,10 @@ removed and why the git history still shows traces of it.
    unpersonalized preview of that invitation.
 2. **Guest Management Dashboard (`/dashboard/[id]/guests`)** — add/edit/
    delete guests individually or via bulk XLSX/CSV import, assign guests
-   to tables, filter/search/bulk-select, per-guest WhatsApp/SMS sharing.
+   to tables, filter/search/bulk-select, per-guest WhatsApp sharing.
 3. **Broadcast (`/dashboard/[id]/guests` → Broadcast tab)** — a swipeable,
    filterable "work queue" UI for mass-messaging guests (not-yet-invited /
-   needs a nudge / confirmed / all) via WhatsApp deep-links or SMS, with
+   needs a nudge / confirmed / all) via WhatsApp, with
    editable Portuguese message templates and an AI-tone-style
    recommendation wizard (canned copy variants, not a live LLM call).
 4. **Tables & Seating (`/dashboard/[id]/guests` → Tables tab)** — table
@@ -128,7 +128,7 @@ Eight models:
   attempt counting and lockout (`lockedUntil`). Used only by password
   reset now (see §4).
 - **`SentMessage`** — an audit log of broadcast sends (`channel`:
-  `SMS`/`WHATSAPP`, `recipient`, `message`, `status`), used to compute
+  `WHATSAPP`/`MANUAL`, `recipient`, `message`, `status`), used to compute
   "already contacted" state in the Broadcast UI and the Logs tab.
 
 JSON-string columns (`galleryImages`, `programItems`, `registryItems`,

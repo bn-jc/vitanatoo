@@ -8,7 +8,7 @@ vi.mock("@/components/ui/Toast", () => ({ useToast: vi.fn() }));
 vi.mock("@/lib/exportMassSendingCsv", () => ({ exportMassSendingCsv: vi.fn() }));
 vi.mock("@/lib/invitations", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/invitations")>();
-  return { ...actual, openSMSShare: vi.fn(), logSentMessage: vi.fn() };
+  return { ...actual, logSentMessage: vi.fn() };
 });
 
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
