@@ -2,6 +2,10 @@ import fs from "fs";
 import path from "path";
 import { captureServerException } from "./posthog-server";
 
+// Vercel's filesystem is read-only outside /tmp — app.log is a Docker/Coolify
+// convenience only, so skip it there instead of failing on every log call.
+const canWriteLogFile = !process.env.VERCEL;
+
 export function logError(context: string, error: unknown) {
   const timestamp = new Date().toISOString();
   let errorMessage = "";
@@ -29,11 +33,13 @@ export function logError(context: string, error: unknown) {
     console.error(`[${context}] Error:`, error);
   }
 
-  try {
-    const logPath = path.join(process.cwd(), "app.log");
-    fs.appendFileSync(logPath, logLine, "utf8");
-  } catch (err) {
-    console.error("Failed to write to app.log:", err);
+  if (canWriteLogFile) {
+    try {
+      const logPath = path.join(process.cwd(), "app.log");
+      fs.appendFileSync(logPath, logLine, "utf8");
+    } catch (err) {
+      console.error("Failed to write to app.log:", err);
+    }
   }
 
   captureServerException(error instanceof Error ? error : new Error(errorMessage), undefined, { context });
@@ -49,11 +55,13 @@ export function logInfo(context: string, message: string) {
     console.log(`[${context}] Info: ${message}`);
   }
 
-  try {
-    const logPath = path.join(process.cwd(), "app.log");
-    fs.appendFileSync(logPath, logLine, "utf8");
-  } catch (err) {
-    console.error("Failed to write to app.log:", err);
+  if (canWriteLogFile) {
+    try {
+      const logPath = path.join(process.cwd(), "app.log");
+      fs.appendFileSync(logPath, logLine, "utf8");
+    } catch (err) {
+      console.error("Failed to write to app.log:", err);
+    }
   }
 }
 
@@ -87,9 +95,11 @@ export function initGlobalLogging() {
         })
         .join(" ");
 
-      const logLine = `[${timestamp}] [ERROR] [console.error] ${message}\n---\n`;
-      const logPath = path.join(process.cwd(), "app.log");
-      fs.appendFileSync(logPath, logLine, "utf8");
+      if (canWriteLogFile) {
+        const logLine = `[${timestamp}] [ERROR] [console.error] ${message}\n---\n`;
+        const logPath = path.join(process.cwd(), "app.log");
+        fs.appendFileSync(logPath, logLine, "utf8");
+      }
     } catch (err) {
       originalConsoleError.apply(console, ["Failed to write console.error to app.log:", err]);
     }
@@ -125,9 +135,11 @@ export function initGlobalLogging() {
         })
         .join(" ");
 
-      const logLine = `[${timestamp}] [WARN] [console.warn] ${message}\n---\n`;
-      const logPath = path.join(process.cwd(), "app.log");
-      fs.appendFileSync(logPath, logLine, "utf8");
+      if (canWriteLogFile) {
+        const logLine = `[${timestamp}] [WARN] [console.warn] ${message}\n---\n`;
+        const logPath = path.join(process.cwd(), "app.log");
+        fs.appendFileSync(logPath, logLine, "utf8");
+      }
     } catch (err) {
       originalConsoleWarn.apply(console, ["Failed to write console.warn to app.log:", err]);
     }
