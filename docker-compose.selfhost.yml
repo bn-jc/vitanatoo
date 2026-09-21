@@ -1,0 +1,70 @@
+# Example: plain-Docker deployment using the prebuilt image from GitHub
+# Container Registry — no source checkout or `docker build` required. This
+# is what a self-hosting customer (or anyone not using Coolify) runs.
+#
+# Usage:
+#   1. cp .env.example .env and fill in the values (this file reads them
+#      from .env automatically via the ${VAR} references below) — you also
+#      need to set POSTGRES_PASSWORD, which .env.example doesn't list since
+#      it's specific to this bundled-Postgres example.
+#   2. docker compose -f docker-compose.selfhost.yml up -d
+#   3. open http://localhost:3000 and log in with OWNER_PHONE/OWNER_PASSWORD
+#
+# Bundles Postgres (with a persistent named volume) since every deployment
+# needs one. Media storage is NOT bundled — point the S3_* vars at whichever
+# S3-compatible provider you already have (Cloudflare R2, Backblaze B2,
+# DigitalOcean Spaces, self-hosted MinIO, AWS S3...), see AGENTS.md §3.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: vitana-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=vitana
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      - POSTGRES_DB=vitana
+    volumes:
+      - vitana-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vitana"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    image: ghcr.io/bn-jc/vitanatoo:latest
+    container_name: vitana-web
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgresql://vitana:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/vitana
+      - JWT_SECRET=${JWT_SECRET:?set a random JWT_SECRET in .env}
+      - OWNER_PHONE=${OWNER_PHONE}
+      - OWNER_PASSWORD=${OWNER_PASSWORD}
+      - OWNER_NAME=${OWNER_NAME}
+      - OWNER_EMAIL=${OWNER_EMAIL}
+      - S3_ACCESS_KEY_ID=${S3_ACCESS_KEY_ID}
+      - S3_SECRET_ACCESS_KEY=${S3_SECRET_ACCESS_KEY}
+      - S3_ENDPOINT=${S3_ENDPOINT}
+      - S3_BUCKET_NAME=${S3_BUCKET_NAME}
+      - S3_REGION=${S3_REGION}
+      - S3_PUBLIC_URL=${S3_PUBLIC_URL}
+      - S3_FORCE_PATH_STYLE=${S3_FORCE_PATH_STYLE:-false}
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASSWORD=${SMTP_PASSWORD}
+      - SMTP_FROM=${SMTP_FROM}
+      - EVOLUTION_API_URL=${EVOLUTION_API_URL}
+      - EVOLUTION_API_KEY=${EVOLUTION_API_KEY}
+      - EVOLUTION_INSTANCE_NAME=${EVOLUTION_INSTANCE_NAME}
+      - CRON_SECRET=${CRON_SECRET}
+      - APP_URL=${APP_URL}
+
+volumes:
+  vitana-pgdata:
