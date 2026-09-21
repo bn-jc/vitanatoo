@@ -148,3 +148,29 @@ production. `start.sh` pushes the schema to the database
 (`prisma db push --accept-data-loss`, retrying until the DB is reachable)
 before starting the server. Required environment variables are documented
 in `.env.example`. Health check: `GET /api/health`.
+
+### Prebuilt image
+
+`.github/workflows/docker-publish.yml` builds this `Dockerfile` and
+publishes it to GitHub Container Registry whenever a `v*.*.*` tag is
+pushed (or manually via workflow dispatch):
+
+```
+ghcr.io/bn-jc/vitanatoo:latest
+ghcr.io/bn-jc/vitanatoo:<version>   # e.g. 1.2.0, 1.2
+```
+
+This is the image to hand to anyone deploying their own instance —
+including in Coolify, where it's a **Docker Image** resource (pointing
+straight at the tag above) rather than a **Docker Compose**/build
+resource pointing at this repo. It needs no source checkout, only the
+runtime environment variables from `.env.example`
+(`DATABASE_URL`, `JWT_SECRET`, `OWNER_PHONE`/`OWNER_PASSWORD`, S3
+credentials, and the optional WhatsApp/SMTP channels above) — the image
+itself carries no secrets or per-deployment configuration baked in.
+
+To cut a new release: `git tag v1.2.0 && git push origin v1.2.0`. The
+package defaults to private on GHCR the first time it's published — flip
+it to public once under the repo's **Packages** tab (or Package
+settings → Change visibility) so `docker pull` works for self-hosting
+customers without a registry login.
