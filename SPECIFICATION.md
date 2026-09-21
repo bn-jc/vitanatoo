@@ -54,11 +54,13 @@ removed and why the git history still shows traces of it.
 2. **Guest Management Dashboard (`/dashboard/[id]/guests`)** — add/edit/
    delete guests individually or via bulk XLSX/CSV import, assign guests
    to tables, filter/search/bulk-select, per-guest WhatsApp sharing.
-3. **Broadcast (`/dashboard/[id]/guests` → Broadcast tab)** — a swipeable,
-   filterable "work queue" UI for mass-messaging guests (not-yet-invited /
-   needs a nudge / confirmed / all) via WhatsApp, with
-   editable Portuguese message templates and an AI-tone-style
-   recommendation wizard (canned copy variants, not a live LLM call).
+3. **Messages (`/dashboard/[id]/guests` → "Mensagens" tab)** — a
+   searchable, filterable list/table UI for mass-messaging guests
+   (not-sent / needs a nudge / confirmed / failed / all) via WhatsApp,
+   with per-guest and bulk send, editable Portuguese message templates,
+   an AI-tone-style recommendation wizard (canned copy variants, not a
+   live LLM call), and CSV export for manual mass-sending outside the
+   app.
 4. **Tables & Seating (`/dashboard/[id]/guests` → Tables tab)** — table
    capacity management; guests self-serve search for their table on the
    public invitation.
@@ -127,9 +129,9 @@ Eight models:
 - **`OtpVerification`** — phone-keyed OTP codes (bcrypt-hashed), with
   attempt counting and lockout (`lockedUntil`). Used only by password
   reset now (see §4).
-- **`SentMessage`** — an audit log of broadcast sends (`channel`:
+- **`SentMessage`** — an audit log of guest message sends (`channel`:
   `WHATSAPP`/`MANUAL`, `recipient`, `message`, `status`), used to compute
-  "already contacted" state in the Broadcast UI and the Logs tab.
+  "already contacted" state in the Messages tab and the Logs tab.
 
 JSON-string columns (`galleryImages`, `programItems`, `registryItems`,
 `registryAccounts`, `customColors`) are SQLite/Postgres-portable but mean
@@ -193,29 +195,42 @@ just have no UI to set new ones.
 
 ---
 
-## 5. Guest Management & Broadcast
+## 5. Guest Management & Messages
 
 This is the most actively refactored area of the codebase (see §8). Data
 for the whole `/dashboard/[id]/guests` route segment — the invitation,
 guest list, tables, sent-message logs, and message templates — is fetched
 once in `src/app/dashboard/[id]/guests/(tabs)/layout.tsx` and exposed via
-a `GuestProvider`/`useGuestContext()` React context to four sibling tab
-pages (Guests, Tables, Broadcast, Logs), avoiding redundant fetches.
+a `GuestProvider`/`useGuestContext()` React context. Unlike the directory
+name suggests, there aren't four separate route files per tab: a single
+`(tabs)/page.tsx` owns an `activeSection` state (`"guests" | "tables" |
+"broadcast" | "logs"`, kept in sync with a `?section=` query param for
+deep-linking/back-forward) and switches between four section components
+inline — the `"broadcast"` key is a historical name kept internally, the
+UI label is "Mensagens" (Messages).
 
-- **Guests tab** (`(tabs)/page.tsx`): CRUD, bulk XLSX/CSV import
-  (`src/lib/guests/bulkImportParsing.ts` + `src/hooks/guests/
-  useBulkImport.ts`), Mozambique phone-number validation
+- **Guests tab** (`(tabs)/page.tsx`, inline `GuestsContent`): CRUD, bulk
+  XLSX/CSV import (`src/lib/guests/bulkImportParsing.ts` + `src/hooks/
+  guests/useBulkImport.ts`), Mozambique phone-number validation
   (`src/lib/guests/phoneValidation.ts`), filtering/search/bulk-select
   (`src/hooks/guests/useGuestFilters.ts`), add/edit/delete
   (`src/hooks/guests/useGuestCrud.ts`) — no guest-count cap.
-- **Broadcast tab** (`BroadcastSection.tsx` + `src/components/dashboard/
-  guests/broadcast/*` + `src/hooks/guests/{useBroadcastQueue,
-  useAutoAdvance,useSwipeNavigation,useBroadcastSend}.ts`): a queue of
-  guests filtered by outreach status, swipeable (touch) or paginated
-  (buttons), with per-category editable message templates
-  (`RECOMMENDATIONS_BY_TYPE` in `src/lib/whatsapp-templates.ts`), a
-  WhatsApp-mockup live preview, and CSV export of the queue for manual
-  mass-sending outside the app.
+- **Messages tab** (`MessagesSection.tsx` + `src/components/dashboard/
+  guests/messages/*` + `src/hooks/guests/{useMessageBuckets,
+  useMessageSelection,useSendMessage}.ts`): a searchable, filterable
+  list/table (desktop) or card list (mobile) of guests bucketed by
+  outreach status (not-sent / nudge / confirmed / failed / all), with
+  single or bulk selection, per-category editable message templates
+  (`RECOMMENDATIONS_BY_TYPE` in `src/lib/whatsapp-templates.ts` via a
+  `TemplateManagerDrawer`), a WhatsApp-mockup live preview
+  (`MessagePhonePreview.tsx`), bulk WhatsApp send with a progress modal
+  (`BulkSendProgressModal.tsx`, retry-failed support), bulk "mark as
+  contacted manually", and CSV export
+  (`src/lib/exportMassSendingCsv.ts`) of the current bucket/selection for
+  manual mass-sending outside the app. This replaced an earlier
+  swipeable "work queue" card UI (`useBroadcastQueue`/`useAutoAdvance`/
+  `useSwipeNavigation`/`useBroadcastSend` hooks, a `guests/broadcast/`
+  component directory) that no longer exists in the codebase.
 - **Tables tab**: capacity-based table management.
 - **Logs tab**: `SentMessage` audit history.
 
@@ -257,10 +272,12 @@ vitanatoo/
 │   │   │   ├── profile/
 │   │   │   └── [id]/
 │   │   │       ├── page.tsx                  # invitation overview
-│   │   │       ├── messages/                 # guestbook moderation
+│   │   │       ├── messages/                 # guestbook moderation (not the same
+│   │   │       │                             #   "Messages" as the guests/(tabs) tab below)
 │   │   │       ├── guests/
 │   │   │       │   ├── [guestId]/            # single-guest edit + message composer
-│   │   │       │   └── (tabs)/               # Guests/Tables/Broadcast/Logs, see §5
+│   │   │       │   └── (tabs)/               # one page.tsx, 4 sections switched inline:
+│   │   │       │                             #   Guests/Tables/Messages/Logs, see §5
 │   │   │       └── settings/                 # invitation editor (basic info, media,
 │   │   │                                     #   sections, texts, registry, advanced)
 │   │   └── api/                  # route handlers — auth, invitations, guests, tables,
@@ -269,9 +286,9 @@ vitanatoo/
 │   │   ├── invite/                # public-facing invitation sections
 │   │   ├── dashboard/
 │   │   │   └── guests/            # guest-management components (see §5)
-│   │   │       └── broadcast/     # broadcast-tab sub-components
+│   │   │       └── messages/      # Messages-tab sub-components
 │   │   └── ui/                    # generic UI (Toast, Portal, ThemeToggle, ...)
-│   ├── hooks/guests/               # extracted guest/broadcast stateful logic (see §5)
+│   ├── hooks/guests/               # extracted guest/message stateful logic (see §5)
 │   └── lib/                        # client fetch wrappers + server utils (see §2, §4)
 ├── Dockerfile                      # multi-stage, node:22 → node:22-slim
 ├── docker-compose.yml
@@ -299,7 +316,7 @@ the owner sets up only the ones they want during installation. With none
 of them configured, the app still works end-to-end for guest management,
 RSVP, guestbook, and registry. What's lost without each one: without
 Evolution API, server-side WhatsApp sending is a no-op (it logs and
-reports success locally but delivers nothing — the Broadcast tab's CSV
+reports success locally but delivers nothing — the Messages tab's CSV
 export remains available as a manual alternative); without SMTP,
 self-service password reset isn't available (the owner would need to
 change the password directly in the database). Object storage is
@@ -324,7 +341,7 @@ Tracked here so agents don't rediscover it from scratch each session:
   `dashboard/[id]/page.tsx`, `settings/layout.tsx`, `settings/page.tsx`,
   `settings/media/page.tsx`, `onboarding/page.tsx`, `login/page.tsx`,
   `guests/[guestId]/page.tsx` — large files mixing data-fetching, form
-  state, and heavy inline JSX. The guests/broadcast area was refactored
+  state, and heavy inline JSX. The guests/messages area was refactored
   into the `src/hooks/guests/` + `src/components/dashboard/guests/`
   pattern (see §5); apply the same pattern if refactoring these next.
 - **Duplicated small utilities** across some of the above files
