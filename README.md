@@ -160,17 +160,78 @@ ghcr.io/bn-jc/vitanatoo:latest
 ghcr.io/bn-jc/vitanatoo:<version>   # e.g. 1.2.0, 1.2
 ```
 
-This is the image to hand to anyone deploying their own instance —
-including in Coolify, where it's a **Docker Image** resource (pointing
-straight at the tag above) rather than a **Docker Compose**/build
-resource pointing at this repo. It needs no source checkout, only the
-runtime environment variables from `.env.example`
-(`DATABASE_URL`, `JWT_SECRET`, `OWNER_PHONE`/`OWNER_PASSWORD`, S3
-credentials, and the optional WhatsApp/SMTP channels above) — the image
-itself carries no secrets or per-deployment configuration baked in.
+This is the image to hand to anyone deploying their own instance. It
+needs no source checkout, only the runtime environment variables from
+`.env.example` — the image itself carries no secrets or per-deployment
+configuration baked in.
 
 To cut a new release: `git tag v1.2.0 && git push origin v1.2.0`. The
 package defaults to private on GHCR the first time it's published — flip
 it to public once under the repo's **Packages** tab (or Package
 settings → Change visibility) so `docker pull` works for self-hosting
 customers without a registry login.
+
+### Deploying with plain Docker
+
+For anyone not using Coolify — a customer self-hosting on their own VPS,
+for example. Two ways to run the prebuilt image, both without touching
+this repo's source or `Dockerfile`:
+
+**One container, your own existing Postgres:**
+```bash
+docker run -d \
+  --name vitana-web \
+  --restart unless-stopped \
+  -p 3000:3000 \
+  -e DATABASE_URL="postgresql://user:pass@your-db-host:5432/vitana" \
+  -e JWT_SECRET="$(openssl rand -hex 32)" \
+  -e OWNER_PHONE="841234567" \
+  -e OWNER_PASSWORD="choose-a-real-password" \
+  -e S3_ACCESS_KEY_ID="..." \
+  -e S3_SECRET_ACCESS_KEY="..." \
+  -e S3_ENDPOINT="https://<account-id>.r2.cloudflarestorage.com" \
+  -e S3_BUCKET_NAME="vitana" \
+  -e S3_REGION="auto" \
+  -e S3_PUBLIC_URL="https://media.yourdomain.com" \
+  ghcr.io/bn-jc/vitanatoo:latest
+```
+
+**Fully self-contained, with a bundled Postgres** — see
+[`docker-compose.selfhost.yml`](./docker-compose.selfhost.yml) (bundles
+Postgres with a persistent volume; media storage is still your own
+S3-compatible bucket, per [Media storage](#media-storage-required) above):
+```bash
+cp .env.example .env
+# fill in .env, plus POSTGRES_PASSWORD (see the file's own comments)
+docker compose -f docker-compose.selfhost.yml up -d
+```
+Either way, open `http://<host>:3000` and log in with the
+`OWNER_PHONE`/`OWNER_PASSWORD` you set.
+
+### Deploying with Coolify
+
+Two ways to run this in Coolify, depending on whether you're deploying
+from source or from the prebuilt image:
+
+**Docker Image resource (recommended — no source checkout, fastest
+deploys, what a self-hosting customer typically wants):**
+1. New Resource → **Docker Image**.
+2. Image: `ghcr.io/bn-jc/vitanatoo:latest` (or a pinned version tag).
+3. Port: `3000`.
+4. Add the environment variables from `.env.example` under the
+   resource's Environment Variables tab.
+5. Deploy. Coolify picks up the image's built-in
+   `HEALTHCHECK` (`GET /api/health`) automatically.
+
+**Docker Compose resource, building from source** (what this repo's own
+checked-in [`docker-compose.yml`](./docker-compose.yml) is for — useful
+if you're maintaining a fork and want Coolify to build on every push
+instead of pulling a released image):
+1. New Resource → **Docker Compose**, pointing at this repo/branch.
+2. Coolify detects `docker-compose.yml` and builds `Dockerfile` itself
+   on deploy (this is also where the `coolify` external network the
+   compose file references gets created automatically).
+3. Set the same environment variables — Coolify injects them as build
+   args too, which is required for `NEXT_PUBLIC_POSTHOG_KEY`/
+   `NEXT_PUBLIC_POSTHOG_HOST` specifically, since those are inlined at
+   build time (see `.env.example`).
