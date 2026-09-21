@@ -100,12 +100,12 @@ invitation, no signup funnel, no payments, no admin surface.
      "the fix" for anything; there is currently no product feature that
      needs one.
    - Guest **broadcast** SMS (an `openSMSShare()` client-side `sms:` deep
-     link in the Broadcast tab, alongside WhatsApp) has been removed
+     link in the Messages tab, alongside WhatsApp) has been removed
      entirely — it was never server-side to begin with, and WhatsApp
      (server-side, below) covers the same need. `SentMessage.channel` is
      now only `"WHATSAPP" | "MANUAL"`; don't reintroduce an `"SMS"`
      channel value or a `sms:` deep-link helper.
-   - Guest WhatsApp messages (broadcast tab, single-guest composer) are
+   - Guest WhatsApp messages (Messages tab, single-guest composer) are
      sent **server-side** via a self-hosted **Evolution API** instance
      (`src/lib/whatsapp.ts`'s `sendWhatsApp()`, called from
      `POST /api/guests/[id]/notify` when `channel === "WHATSAPP"`) —
@@ -162,14 +162,17 @@ invitation, no signup funnel, no payments, no admin surface.
      (Splash, Guestbook, Registry, RsvpSection, seating chart, etc.),
      composed by `src/app/[eventSlug]/InviteClient.tsx`.
    - `src/components/dashboard/` — authenticated dashboard UI, with
-     `guests/` and `guests/broadcast/` holding the guest-management and
-     mass-messaging components.
+     `guests/` and `guests/messages/` holding the guest-management and
+     mass-messaging components (a searchable/filterable bucketed list UI,
+     not the swipeable "Broadcast" card queue this section used to
+     describe — that UI and its hooks were replaced and no longer
+     exist).
    - `src/hooks/guests/` — extracted stateful logic for the guest/
-     broadcast area (`useBroadcastQueue`, `useAutoAdvance`,
-     `useSwipeNavigation`, `useBroadcastSend`, `useBulkImport`,
-     `useGuestCrud`, `useGuestFilters`). This is the established pattern
-     for pulling business logic out of page components — follow it for
-     new stateful logic rather than growing another god component.
+     messages area (`useMessageBuckets`, `useMessageSelection`,
+     `useSendMessage`, `useBulkImport`, `useGuestCrud`,
+     `useGuestFilters`). This is the established pattern for pulling
+     business logic out of page components — follow it for new stateful
+     logic rather than growing another god component.
    - `src/lib/` — server/client-shared utilities and the client-side data
      API (`invitations.ts`, `users.ts` are `fetch()` wrappers, not direct
      Prisma access — Prisma is only imported from `src/lib/db.ts` and API
