@@ -73,9 +73,24 @@ sitemap entries and email links that point to the marketing site.
    Also in couple mode: `robots.ts` disallows everything and `sitemap.ts`
    returns `[]`. Wedding subdomains shouldn't be indexed at all.
 
-3. **Hide demos/templates/terms in couple mode.** `/demos`, `/templates`,
-   `/demo*` belong on the marketing site. In couple mode, `notFound()` them
-   (or redirect to `https://vitana.rsvp/demos`). Decide per Q2.
+3. **Demos: the same gallery on every instance, but the CTA depends on mode.**
+   Demos aren't database rows. They're the `DEMO_INVITATIONS` constant in
+   `src/lib/invitations.ts`, so every image already contains all of them, and
+   their photos are on a public R2 URL that works from any host. "Usar Este
+   Modelo" (`InviteClient.tsx`) goes to `/dashboard/new/from-demo/[slug]`,
+   which requires a login *on the same host* and creates the copy in *that
+   instance's* DB. So:
+   - **Couple mode:** keep `/demos`, `/templates` and `/demo*` working (with
+     `noindex`), plus the existing clone flow. The couple can browse and copy
+     any demo into a new invitation, or start over with a different one,
+     without contacting you. Link the gallery from the dashboard's "+ Criar Novo Convite"
+     tile, not from the public `/` page.
+   - **Marketing mode** (`demo.vitana.rsvp`): the same pages, but the CTA
+     becomes **"Quero este modelo"**. It opens WhatsApp/email to you with
+     the demo slug pre-filled (e.g. `wa.me/258…?text=Quero o modelo demo-onyx`),
+     because a visitor there has no instance and no login yet. The clone
+     route and `/login` aren't reachable in this mode.
+   - `/terms` stays on the static landing site only.
 
 4. **S3 key prefix per instance.** Uploads go to
    `users/${session.user.id}/…` (`src/app/api/upload/route.ts`). User IDs are
@@ -112,9 +127,12 @@ Goal: zero-runtime, cheap, fast, independent of any couple's container.
   `mailto:`) instead of "Entrar"; link to a live demo.
 - **Demos:** the public demos (`DEMO_INVITATIONS`, `InviteClient`) are
   Next/React and data-driven, so they won't port to static HTML cheaply.
-  Serve them from a **demo instance** at `demo.vitana.rsvp` (the same image,
-  `INSTANCE_MODE=marketing`, no owner login needed). The static site links
-  there.
+  Serve them from a **showroom instance** at `demo.vitana.rsvp` (the same
+  image, `INSTANCE_MODE=marketing`, an empty DB, no owner account). The static
+  site links to `demo.vitana.rsvp/demos`. The CTA there is a sales lead
+  ("Quero este modelo" → WhatsApp), not a copy (see Phase 1 §3).
+  The demos also ship inside every couple's instance for self-service
+  copying after sign-up.
 
 **Option B: `next build` with `output: "export"` of the current landing.**
 Not viable as-is: the app has API routes, `cookies()` and dynamic routes, and
@@ -181,6 +199,11 @@ Steps:
 2. Create the Coolify resource from the pinned image tag and set the env above.
 3. Deploy. `start.sh` runs `prisma db push`, `ensureOwnerCreated()` creates
    the login.
+3b. If the couple picked a demo on the showroom, log in and open
+   `/dashboard/new/from-demo/<slug>`. That creates a DRAFT invitation from
+   it, so the couple's first login already shows the design they chose.
+   (If this becomes routine, automate it with an `INITIAL_DEMO=<slug>` env
+   var read next to `ensureOwnerCreated()`.)
 4. Smoke test: `/api/health`, login, create an invitation via onboarding, upload
    an image, open `/{eventSlug}/preview`.
 5. Hand over credentials. Remove `OWNER_PASSWORD` from env afterwards
@@ -223,8 +246,9 @@ delete the `S3_KEY_PREFIX/` objects, drop the DB.
   personal link" page, (c) the `preview` of the (single) published invitation.
   (c) leaks the invitation to anyone who guesses the subdomain. (b) is the
   recommended middle ground.
-- **Q2 – Demos:** a dedicated `demo.vitana.rsvp` instance (recommended), or
-  keep `/demos` available on every couple's instance?
+- **Q2 – Demos:** ~~open~~ decided: both. `demo.vitana.rsvp` is the public
+  showroom, where the CTA is a sales lead. Every couple instance keeps the
+  gallery and the copy flow for the owner (Phase 1 §3).
 - **Q3 – WhatsApp sender:** each couple pairs their own number, or everything
   goes out from one Vitana number?
 - **Q4 – Custom domains:** will some customers want `anaejoao.com` instead of
