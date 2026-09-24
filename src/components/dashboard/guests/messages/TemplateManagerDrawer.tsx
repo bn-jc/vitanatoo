@@ -73,7 +73,7 @@ export default function TemplateManagerDrawer({
   const currentSuggestion = catObj.templates[wizardTemplateIndex] || catObj.templates[0];
   const previewName = "Maria Silva";
   const previewLink =
-    typeof window !== "undefined" ? `${window.location.origin}/${eventSlug}/maria-silva` : "vitana.rsvp/convite/exemplo";
+    typeof window !== "undefined" ? `${window.location.origin}/${eventSlug}/maria-silva` : `/${eventSlug}/maria-silva`;
   const previewText = currentSuggestion
     .replace(/\{\{nome\}\}/g, previewName)
     .replace(/\{\{link\}\}/g, previewLink)

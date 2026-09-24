@@ -93,7 +93,7 @@ export default function SettingsAdvancedPage() {
 
   const tmpl = getTemplate(inv.templateId || "onyx");
   const slugChanged = slugInput !== (inv.slug ?? "");
-  const previewOrigin = typeof window !== "undefined" ? window.location.origin : "https://vitana.rsvp";
+  const previewOrigin = typeof window !== "undefined" ? window.location.origin : "";
 
   const handleSaveSlug = async () => {
     setSavingSlug(true);

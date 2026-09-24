@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { initGlobalLogging } from "./logger";
+import { isMarketingInstance } from "./instance-mode";
 
 // Initialize global logging interceptors to write all console errors/warnings to app.log inside the docker container
 initGlobalLogging();
@@ -153,7 +154,12 @@ async function ensureGuestSlugsBackfilled() {
   }
 }
 
-ensureOwnerCreated();
-ensureInvitationSlugsBackfilled();
-ensureGuestSlugsBackfilled();
+// The marketing instance (vitana.rsvp) has no database at all — see
+// src/lib/instance-mode.ts. Next preloads every route module at startup, so
+// this file still gets imported there; don't let that fire boot-time queries.
+if (!isMarketingInstance()) {
+  ensureOwnerCreated();
+  ensureInvitationSlugsBackfilled();
+  ensureGuestSlugsBackfilled();
+}
 

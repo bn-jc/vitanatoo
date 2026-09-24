@@ -25,7 +25,7 @@ export function exportMassSendingCsv({
   }
 
   const origin =
-    typeof window !== "undefined" ? window.location.origin : "https://vitana.rsvp";
+    typeof window !== "undefined" ? window.location.origin : "";
 
   let csvContent = "﻿";
   csvContent += "Nome,Telefone,Link do Convite,Mensagem\n";

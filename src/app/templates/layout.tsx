@@ -4,7 +4,7 @@ export const metadata: Metadata = {
   title: "Templates de Convite",
   description: "Explore os templates de convite de casamento digital disponíveis no Vitana.rsvp.",
   alternates: {
-    canonical: "https://vitana.rsvp/templates",
+    canonical: "/templates",
   },
 };
 

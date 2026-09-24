@@ -45,6 +45,40 @@ invitation, no signup funnel, no payments, no admin surface.
      `src/app/dashboard/[id]/guests/(tabs)/GuestContext.ts` +
      `(tabs)/layout.tsx` for the pattern.
 
+1a. **Deployment model — one image, one container per couple**
+   (`docs/PLAN-per-customer-deployments.md`):
+   - The same published image runs as the brand site on `vitana.rsvp` and
+     as each couple's own instance on `<couple>.vitana.rsvp`, each couple
+     with its own database and secrets. It's still single-tenant code —
+     no `tenantId` anywhere; don't add one.
+   - `INSTANCE_MODE` (`src/lib/instance-mode.ts`, read at runtime):
+     `couple` (the default) is the full app, whose `/` is only a static
+     "use your personal link" page (`src/components/instance/
+     PersonalLinkPage.tsx`, never touches the DB, never shows invitation
+     details), with nothing indexed. `marketing` is the brand site: the
+     landing page (`src/components/marketing/MarketingLanding.tsx`),
+     `/demos`, `/templates`, `/demo*` and `/terms` only. Every other path
+     404s in `src/proxy.ts` (list in `src/lib/instance-routes.ts`), and it
+     runs with **no database** (`start.sh` skips `prisma db push`). Keep
+     every page reachable in marketing mode free of Prisma/`@/lib/db`
+     imports.
+   - Demo "Usar Este Modelo" copies the demo into the owner's instance in
+     couple mode, but becomes "Quero este modelo" (a WhatsApp/email to us,
+     `SALES_WHATSAPP`/`SALES_EMAIL`) in marketing mode. Client components
+     read the mode via `useInstance()` (`src/lib/InstanceContext.tsx`),
+     which the root layout fills in.
+   - **Nothing per-instance may be baked in at build time.** Use
+     `getSiteUrl()` (`APP_URL`) for this instance's own absolute URLs and
+     `VITANA_URL` for brand links (`src/lib/site-url.ts`), never a
+     hardcoded `https://vitana.rsvp`. PostHog is configured at runtime
+     (`POSTHOG_KEY`/`POSTHOG_HOST`, `src/lib/posthog-config.ts`), passed
+     down by the root layout, and proxied by the `src/app/ingest/[...path]`
+     route handler rather than `next.config.ts` rewrites, which are
+     frozen at build. Don't add new `NEXT_PUBLIC_*` config. The root
+     layout is `force-dynamic` for the same reason.
+   - Uploads go under the optional `S3_KEY_PREFIX` (`buildUploadKey()` in
+     `src/lib/storage.ts`) so couples can share a bucket.
+
 2. **Authentication (`src/lib/auth.ts`, `src/lib/otp.ts`)**:
    - Login is **phone number + password** (`src/app/api/auth/login/route.ts`
      bcrypt-compares against `User.password`). OTP (delivered by email,
@@ -56,11 +90,12 @@ invitation, no signup funnel, no payments, no admin surface.
      schema.
    - Sessions are a JWT (via `jose`) in an `httpOnly` cookie, 30-day
      expiry, read per-request with `getSession()` — auth *enforcement*
-     (redirecting unauthenticated users) is NOT done in middleware; every
+     (redirecting unauthenticated users) is NOT done in the proxy; every
      API route and server component that needs auth calls `getSession()`
-     itself. There IS a `src/middleware.ts`, but its only job is rolling
-     the session cookie's 30-day expiry forward on activity
-     (`updateSession()`) — it does not gate access to any route.
+     itself. There IS a `src/proxy.ts` (Next 16's rename of
+     `middleware.ts`, Node.js runtime), with two jobs: rolling the session
+     cookie's 30-day expiry forward on activity (`updateSession()`), and
+     instance-mode path gating (see §1a) — it never redirects to login.
    - There is no signup flow and no admin role. `User` has no `role`
      column — every logged-in user is the one owner. The owner can create
      **more than one invitation** (e.g. a two-day wedding: "Sábado" and
@@ -177,11 +212,13 @@ invitation, no signup funnel, no payments, no admin surface.
      API (`invitations.ts`, `users.ts` are `fetch()` wrappers, not direct
      Prisma access — Prisma is only imported from `src/lib/db.ts` and API
      route handlers).
-   - `src/app/page.tsx` (the public landing page) is a static branded
-     page — hero/branding and a login link for the owner, no pricing or
-     signup funnel. `PlatformConfig` still exists as a generic KV table
-     (now just `support_email`/`support_msisdn`, see `config-defaults.ts`)
-     but the landing page itself no longer reads it.
+   - `src/app/page.tsx` depends on `INSTANCE_MODE` (§1a): the brand
+     site's landing page (hero, features, FAQ and a contact CTA; no login
+     link, pricing or signup funnel) in marketing mode, or the minimal
+     personal-link page in couple mode. `PlatformConfig` still exists as a
+     generic KV table (now just `support_email`/`support_msisdn`, see
+     `config-defaults.ts`), but neither version of the page reads it (the
+     marketing instance has no DB).
 
 5. **Testing & Linting**:
    - `npx tsc --noEmit` — type-check. `next.config.ts`'s

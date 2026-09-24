@@ -31,12 +31,14 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-06-15T09:00:00Z"));
   process.env.CRON_SECRET = "test-secret";
+  process.env.APP_URL = "https://vitana.rsvp";
   sendWhatsAppMock.mockReset().mockResolvedValue({ success: true, messageId: "wamid.1", apiStatus: "PENDING" });
 });
 
 afterEach(() => {
   vi.useRealTimers();
   delete process.env.CRON_SECRET;
+  delete process.env.APP_URL;
 });
 
 describe("POST /api/cron/table-reveal", () => {
@@ -48,6 +50,7 @@ describe("POST /api/cron/table-reveal", () => {
 
   it("returns 500 when CRON_SECRET isn't configured", async () => {
     delete process.env.CRON_SECRET;
+  delete process.env.APP_URL;
     const res = await callRoute();
     expect(res.status).toBe(500);
   });

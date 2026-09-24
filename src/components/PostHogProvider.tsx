@@ -2,7 +2,7 @@
 
 import { useEffect, Suspense } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { initPostHog, posthog } from "@/lib/posthog-client";
+import { initPostHog, posthog, type PostHogClientConfig } from "@/lib/posthog-client";
 
 function PostHogPageview() {
   const pathname = usePathname();
@@ -17,10 +17,11 @@ function PostHogPageview() {
   return null;
 }
 
-export function PostHogProvider({ children }: { children: React.ReactNode }) {
+export function PostHogProvider({ config, children }: { config: PostHogClientConfig; children: React.ReactNode }) {
+  const { key, host } = config;
   useEffect(() => {
-    initPostHog();
-  }, []);
+    initPostHog({ key, host });
+  }, [key, host]);
 
   return (
     <>

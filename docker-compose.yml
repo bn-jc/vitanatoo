@@ -5,9 +5,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        - NEXT_PUBLIC_POSTHOG_KEY=${NEXT_PUBLIC_POSTHOG_KEY}
-        - NEXT_PUBLIC_POSTHOG_HOST=${NEXT_PUBLIC_POSTHOG_HOST}
     container_name: vitana-web
     restart: always
     ports:
@@ -16,8 +13,6 @@ services:
       - NODE_ENV=production
       - PORT=3000
       - DATABASE_URL=${DATABASE_URL}
-      - NEXT_PUBLIC_POSTHOG_KEY=${NEXT_PUBLIC_POSTHOG_KEY}
-      - NEXT_PUBLIC_POSTHOG_HOST=${NEXT_PUBLIC_POSTHOG_HOST}
       - JWT_SECRET=${JWT_SECRET}
       - OWNER_PHONE=${OWNER_PHONE}
       - OWNER_PASSWORD=${OWNER_PASSWORD}
@@ -30,6 +25,7 @@ services:
       - S3_REGION=${S3_REGION}
       - S3_PUBLIC_URL=${S3_PUBLIC_URL}
       - S3_FORCE_PATH_STYLE=${S3_FORCE_PATH_STYLE}
+      - S3_KEY_PREFIX=${S3_KEY_PREFIX}
       - SMTP_HOST=${SMTP_HOST}
       - SMTP_PORT=${SMTP_PORT}
       - SMTP_USER=${SMTP_USER}
@@ -40,6 +36,15 @@ services:
       - EVOLUTION_INSTANCE_NAME=${EVOLUTION_INSTANCE_NAME}
       - CRON_SECRET=${CRON_SECRET}
       - APP_URL=${APP_URL}
+      - INSTANCE_MODE=${INSTANCE_MODE:-couple}
+      - SALES_WHATSAPP=${SALES_WHATSAPP}
+      - SALES_EMAIL=${SALES_EMAIL}
+      - POSTHOG_KEY=${POSTHOG_KEY}
+      - POSTHOG_HOST=${POSTHOG_HOST}
+      # Legacy names, still honoured at runtime (see src/lib/posthog-config.ts)
+      # so an existing deployment's PostHog env keeps working unchanged.
+      - NEXT_PUBLIC_POSTHOG_KEY=${NEXT_PUBLIC_POSTHOG_KEY}
+      - NEXT_PUBLIC_POSTHOG_HOST=${NEXT_PUBLIC_POSTHOG_HOST}
     networks:
       - coolify
 

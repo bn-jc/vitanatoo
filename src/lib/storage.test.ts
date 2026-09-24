@@ -12,6 +12,7 @@ import {
   STORAGE_BUCKET,
   getStoragePublicUrl,
   getStorageKey,
+  buildUploadKey,
   getGalleryImageUrl,
   deleteStorageAsset,
   deleteInvitationAssets,
@@ -36,6 +37,24 @@ describe("getStoragePublicUrl", () => {
 
   it("leaves a URL without a trailing slash unchanged", () => {
     expect(getStoragePublicUrl()).toBe("https://cdn.example.com");
+  });
+});
+
+describe("buildUploadKey", () => {
+  it("is users/{userId}/{id}.{ext} with no S3_KEY_PREFIX", () => {
+    vi.stubEnv("S3_KEY_PREFIX", "");
+    expect(buildUploadKey("u1", "abc", "jpg")).toBe("users/u1/abc.jpg");
+  });
+
+  it("prepends S3_KEY_PREFIX, adding a missing trailing slash and stripping leading ones", () => {
+    vi.stubEnv("S3_KEY_PREFIX", "/ana-joao");
+    expect(buildUploadKey("u1", "abc", "jpg")).toBe("ana-joao/users/u1/abc.jpg");
+  });
+
+  it("round-trips through getStorageKey so prefixed media can still be deleted", () => {
+    vi.stubEnv("S3_KEY_PREFIX", "ana-joao/");
+    const key = buildUploadKey("u1", "abc", "jpg");
+    expect(getStorageKey(`${getStoragePublicUrl()}/${key}`)).toBe("ana-joao/users/u1/abc.jpg");
   });
 });
 

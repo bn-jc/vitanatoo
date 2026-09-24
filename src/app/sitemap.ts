@@ -1,7 +1,15 @@
 import type { MetadataRoute } from "next";
+import { getInstanceMode } from "@/lib/instance-mode";
+import { getSiteUrl } from "@/lib/site-url";
+
+// Per-deployment (APP_URL/INSTANCE_MODE are runtime env), never prerendered.
+export const dynamic = "force-dynamic";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = "https://vitana.rsvp";
+  // Couple instances aren't indexed at all (see robots.ts).
+  if (getInstanceMode() === "couple") return [];
+
+  const base = getSiteUrl();
   const now = new Date();
 
   return [

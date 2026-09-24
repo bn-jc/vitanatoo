@@ -1,6 +1,8 @@
 # Plan: marketing instance on `vitana.rsvp` + one container per couple on `<couple>.vitana.rsvp`
 
-Status: **draft**. Nothing here is implemented yet.
+Status: **Phase 1 implemented** (host-agnostic app + `INSTANCE_MODE`;
+see "Phase 1 implementation notes" below). Phases 2–5 are infrastructure and
+operations work that hasn't started yet.
 
 ## Target topology
 
@@ -199,6 +201,33 @@ manual run in each mode:
 
 ---
 
+### Phase 1 implementation notes (deviations from the text above)
+
+- **`src/middleware.ts` → `src/proxy.ts`.** Next 16 deprecated the
+  `middleware` convention. `proxy.ts` always runs on the Node.js runtime,
+  which is what lets it read `INSTANCE_MODE` per request. The path lists
+  live in `src/lib/instance-routes.ts`.
+- **No-DB guarantee.** Next 16 preloads *every* route module at server
+  start, so `src/lib/db.ts` gets imported even on the marketing instance.
+  A test on page imports wouldn't stop that. Instead, `db.ts` skips its
+  boot-time queries (`ensureOwnerCreated()`, slug backfills) when
+  `INSTANCE_MODE=marketing`. Verified on a production build: it boots with
+  no `DATABASE_URL`, logs no DB errors and creates no DB file.
+- **Everything is rendered per request** (`force-dynamic` in the root
+  layout, `robots.ts` and `sitemap.ts`), since the output depends on
+  runtime env.
+- **Canonical/OG URLs** are relative, resolved against
+  `metadataBase = getSiteUrl()`.
+- **`/demos` on a couple instance:** its logo links to `/dashboard`
+  instead of `/`.
+- **`"ingest"` is reserved** as an event slug, since the PostHog proxy
+  route now lives at `/ingest/*`.
+- **PostHog backward compatibility:** `docker-compose.yml` still passes
+  `NEXT_PUBLIC_POSTHOG_*`, now as runtime env only (no build args), and
+  they're honoured as fallbacks.
+
+---
+
 ## Phase 2: Marketing instance on `vitana.rsvp`
 
 Goal: the apex runs the **same image** as every couple, in marketing mode,
@@ -364,7 +393,7 @@ couple's Evolution instance (this unpairs their phone).
 
 ## Suggested order of work
 
-1. Phase 1 (host-agnostic app + `INSTANCE_MODE`): one PR.
+1. ~~Phase 1 (host-agnostic app + `INSTANCE_MODE`): one PR.~~ Done.
 2. Deploy `luyben.vitana.rsvp` from the pinned image. Move your own wedding there.
 3. Phase 2: deploy the marketing instance on `vitana.rsvp`, then point the
    apex DNS at it.

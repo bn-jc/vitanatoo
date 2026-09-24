@@ -3,17 +3,21 @@ import Link from "next/link";
 import { Heart, Sparkles, ArrowRight } from "lucide-react";
 import { DEMO_INVITATIONS } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
+import { getInstanceMode } from "@/lib/instance-mode";
 
 export const metadata: Metadata = {
   title: "Exemplos de Convite",
   description: "Veja o Vitana.rsvp em ação: um convite de exemplo, totalmente funcional, para cada template disponível.",
   alternates: {
-    canonical: "https://vitana.rsvp/demos",
+    canonical: "/demos",
   },
 };
 
 export default function DemosPage() {
   const demos = Object.entries(DEMO_INVITATIONS);
+  // On a couple's instance this gallery is reached from their dashboard (and
+  // "/" there is only the personal-link page), so the brand links back to it.
+  const homeHref = getInstanceMode() === "marketing" ? "/" : "/dashboard";
 
   return (
     <div style={{ minHeight: "100vh", background: "hsl(var(--bg))", color: "hsl(var(--fg))" }}>
@@ -21,7 +25,7 @@ export default function DemosPage() {
 
       <header className="nav">
         <div className="nav-inner">
-          <Link href="/" className="brand">
+          <Link href={homeHref} className="brand">
             <div className="brand-icon"><Heart fill="white" color="white" size={18} /></div>
             <span className="brand-name">Vitana.rsvp</span>
           </Link>
