@@ -223,17 +223,17 @@ export function isDemoInvitationId(id: string | null | undefined): boolean {
 }
 
 const DEMO_GALLERY_IMAGES: GalleryImage[] = [
-  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-1.jpg" },
-  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-3.jpg" },
-  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-6.jpg" },
-  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-splash.jpg" },
-  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-bride.jpg" },
-  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-groom.jpg" }
+  { url: "/demo/demo-gallery-1.jpg" },
+  { url: "/demo/demo-gallery-3.jpg" },
+  { url: "/demo/demo-gallery-6.jpg" },
+  { url: "/demo/demo-splash.jpg" },
+  { url: "/demo/demo-bride.jpg" },
+  { url: "/demo/demo-groom.jpg" }
 ];
-const DEMO_SPLASH_IMAGE = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-splash.jpg";
-const DEMO_BRIDE_IMAGE = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-bride.jpg";
-const DEMO_GROOM_IMAGE = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-groom.jpg";
-const DEMO_MUSIC_URL = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-music.mp3";
+const DEMO_SPLASH_IMAGE = "/demo/demo-splash.jpg";
+const DEMO_BRIDE_IMAGE = "/demo/demo-bride.jpg";
+const DEMO_GROOM_IMAGE = "/demo/demo-groom.jpg";
+const DEMO_MUSIC_URL = "/demo/demo-music.mp3";
 
 /** Shared by every demo: every section switched on — except Video, since
  * there's no real demo video asset to embed — so that any single demo link
