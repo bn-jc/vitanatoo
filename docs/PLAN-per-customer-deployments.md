@@ -1,14 +1,21 @@
-# Plan: static landing on `vitana.rsvp` + one container per couple on `<couple>.vitana.rsvp`
+# Plan: marketing instance on `vitana.rsvp` + one container per couple on `<couple>.vitana.rsvp`
 
 Status: **draft**. Nothing here is implemented yet.
 
 ## Target topology
 
 ```
-vitana.rsvp               → static marketing site (plain HTML/CSS, no Node, no DB)
-luyben.vitana.rsvp        → vitanatoo image, own Postgres DB, own secrets   (our wedding)
-<customer>.vitana.rsvp    → same image, same tag, own Postgres DB, own secrets
+vitana.rsvp               → vitanatoo image, INSTANCE_MODE=marketing, no DB
+                            (landing + /demos + /templates + /terms)
+luyben.vitana.rsvp        → same image, INSTANCE_MODE=couple, own Postgres DB,
+                            own secrets   (our wedding)
+<customer>.vitana.rsvp    → same image, same tag, INSTANCE_MODE=couple,
+                            own Postgres DB, own secrets
 ```
+
+One image, two modes. The landing page, demos and templates already exist in
+the app, so nothing is duplicated: a new template shows up on the public site and
+in every couple's instance from the same release.
 
 Every couple gets a **separate deployment of the same image**, not a row in a
 shared database. That keeps the single-tenant app (see AGENTS.md) as it is:
@@ -62,10 +69,34 @@ sitemap entries and email links that point to the marketing site.
    - Tests that assert `https://vitana.rsvp/...` set `APP_URL` in the test
      instead.
 
-2. **Instance root `/` behaviour.** On a couple's subdomain the marketing page
-   makes no sense. Add an env flag `INSTANCE_MODE=couple` (the default,
-   `marketing`, keeps today's behaviour for local dev and for anyone
-   self-hosting). In couple mode, `src/app/page.tsx`:
+2. **`INSTANCE_MODE` flag: `marketing` | `couple`.** Add
+   `src/lib/instance-mode.ts` (`getInstanceMode()`, `isMarketing()`,
+   `isCouple()`). Default is `couple`, because that's what every deployment
+   except the apex runs, and it's the safe default: it never shows sales copy
+   or a WhatsApp-to-Vitana CTA on someone's wedding site. Local dev sets
+   `INSTANCE_MODE=marketing` in `.env` when working on the landing.
+
+   **Marketing mode** (`vitana.rsvp`) serves only the public pages:
+   - `/` (landing), `/demos`, `/templates`, `/demo*`, `/terms`,
+     `/opengraph-image`, `/robots.txt`, `/sitemap.xml`, `/api/health`.
+   - Everything else returns 404 from `src/middleware.ts` in this mode:
+     `/login`, `/dashboard/**`, `/onboarding`, `/{eventSlug}/{guestSlug}`
+     (real invitations), and every `/api/**` route except `/api/health`.
+     Gating it in one place (middleware) is simpler than touching every
+     route, and it means the apex can't accidentally become a working owner
+     login backed by no database.
+   - **No database.** None of the public pages above import Prisma (the
+     demos are the `DEMO_INVITATIONS` constant). `start.sh` skips the
+     `prisma db push` retry loop when `INSTANCE_MODE=marketing` (otherwise it
+     waits about 2 minutes for a DB that doesn't exist). Nothing on these pages
+     imports `src/lib/db.ts`, so `ensureOwnerCreated()` never runs. Add a test
+     that fails if that changes.
+   - The "Entrar" nav link becomes a **contact CTA** (WhatsApp/`mailto:`).
+     The FAQ copy is rewritten for prospective customers (drop "this
+     installation was configured by the couple themselves, not open to other
+     clients").
+
+   **Couple mode** (`<couple>.vitana.rsvp`), `src/app/page.tsx`:
    - if exactly one **published** invitation exists → redirect to a neutral
      page for it (see open question Q1). Guests always arrive with a
      personal link, so `/` only needs to be tasteful, not functional.
@@ -85,12 +116,15 @@ sitemap entries and email links that point to the marketing site.
      any demo into a new invitation, or start over with a different one,
      without contacting you. Link the gallery from the dashboard's "+ Criar Novo Convite"
      tile, not from the public `/` page.
-   - **Marketing mode** (`demo.vitana.rsvp`): the same pages, but the CTA
+   - **Marketing mode** (`vitana.rsvp`): the same pages, but the CTA
      becomes **"Quero este modelo"**. It opens WhatsApp/email to you with
      the demo slug pre-filled (e.g. `wa.me/258…?text=Quero o modelo demo-onyx`),
      because a visitor there has no instance and no login yet. The clone
-     route and `/login` aren't reachable in this mode.
-   - `/terms` stays on the static landing site only.
+     route and `/login` are 404 in this mode (see §2).
+   - The contact number/email for these CTAs come from env
+     (`SALES_WHATSAPP`, `SALES_EMAIL`), not `PlatformConfig`, because the
+     marketing instance has no DB.
+   - `/terms`: marketing mode only (404 in couple mode).
 
 4. **S3 key prefix per instance.** Uploads go to
    `users/${session.user.id}/…` (`src/app/api/upload/route.ts`). User IDs are
@@ -101,47 +135,53 @@ sitemap entries and email links that point to the marketing site.
    `getStorageKey()` in `src/lib/storage.ts` still resolves keys correctly
    (it strips `S3_PUBLIC_URL`, so a prefix inside the key is fine).
 
-5. **Docs.** Add `INSTANCE_MODE` and `S3_KEY_PREFIX` to `.env.example`,
+5. **Docs.** Add `INSTANCE_MODE`, `SALES_WHATSAPP`/`SALES_EMAIL` and `S3_KEY_PREFIX` to `.env.example`,
    both compose files and AGENTS.md. Update the landing-page FAQ copy that
    says "vitana.rsvp/nome-do-convidado" (it's already stale: links are
    two-level).
 
 Verification: `npx tsc --noEmit`, `npm run lint`, `npm run test`, plus a
-manual run with `APP_URL=http://luyben.localhost:3000 INSTANCE_MODE=couple`
-to check `<head>` canonical/OG tags and `/robots.txt`.
+manual run in each mode:
+- `APP_URL=http://luyben.localhost:3000 INSTANCE_MODE=couple`: check
+  `<head>` canonical/OG tags, `/robots.txt` disallows everything, the demo
+  clone flow works when logged in.
+- `APP_URL=http://localhost:3000 INSTANCE_MODE=marketing` with **no
+  `DATABASE_URL`**: the container starts immediately, the landing, demos and
+  templates render, the CTA opens WhatsApp, and `/login`, `/dashboard`,
+  `/api/guests` and `/sabado/x` all return 404.
 
 ---
 
-## Phase 2: Static landing site for `vitana.rsvp`
+## Phase 2: Marketing instance on `vitana.rsvp`
 
-Goal: zero-runtime, cheap, fast, independent of any couple's container.
+Goal: the apex runs the **same image** as every couple, in marketing mode,
+so the landing, demos and templates are one codebase.
 
-**Option A (recommended): separate static site, separate repo or `landing/` folder.**
-- Hand-port `src/app/page.tsx` (hero, features, FAQ) to plain HTML/CSS,
-  or a tiny Astro project if you want components. It's about 190 lines of
-  JSX and some CSS from `globals.css`.
-- Host on **Cloudflare Pages** (free, same DNS provider, see Phase 3). Vercel
-  or GitHub Pages also work.
-- Content changes for a sales page: drop the "self-hosted, not open to other
-  clients" framing in the FAQ; add a **contact CTA** (WhatsApp link /
-  `mailto:`) instead of "Entrar"; link to a live demo.
-- **Demos:** the public demos (`DEMO_INVITATIONS`, `InviteClient`) are
-  Next/React and data-driven, so they won't port to static HTML cheaply.
-  Serve them from a **showroom instance** at `demo.vitana.rsvp` (the same
-  image, `INSTANCE_MODE=marketing`, an empty DB, no owner account). The static
-  site links to `demo.vitana.rsvp/demos`. The CTA there is a sales lead
-  ("Quero este modelo" → WhatsApp), not a copy (see Phase 1 §3).
-  The demos also ship inside every couple's instance for self-service
-  copying after sign-up.
+1. Coolify resource `vitana-marketing`: image
+   `ghcr.io/bn-jc/vitanatoo:<pinned version>`, domain `https://vitana.rsvp`
+   (+ `https://www.vitana.rsvp` redirecting to the apex).
+2. Env: `INSTANCE_MODE=marketing`, `APP_URL=https://vitana.rsvp`,
+   `SALES_WHATSAPP`, `SALES_EMAIL`, PostHog keys. **No** `DATABASE_URL`,
+   `JWT_SECRET`, `OWNER_*`, `S3_*` credentials, SMTP, Evolution or cron.
+   If a secret isn't there, it can't leak from the public-facing container.
+3. `robots.ts`/`sitemap.ts` in marketing mode list the landing, `/demos`,
+   `/templates`, `/demo` and `/terms` (today's behaviour, just built from
+   `APP_URL` instead of hardcoded).
+4. Upgrade it like any other instance (Phase 5), usually first, because it
+   has no data to lose and it's where new templates are shown to customers.
 
-**Option B: `next build` with `output: "export"` of the current landing.**
-Not viable as-is: the app has API routes, `cookies()` and dynamic routes, and
-a static export would need a separate Next config/entry point. More moving
-parts than Option A for a single page.
+Trade-offs accepted versus a static site:
+- The landing is down if the VPS is down. Mitigation: uptime monitor on
+  `https://vitana.rsvp/api/health`. If it ever matters, put Cloudflare in front
+  with "Always Online"/cache rules for `/`, `/demos` and `/templates`.
+- One more small Node container (about 150 MB RAM, no DB).
 
-After Phase 2, the landing page in the app (`src/app/page.tsx`) matters only
-for `INSTANCE_MODE=marketing` (local dev, demo instance, and third parties who
-self-host).
+Not chosen:
+- **Hand-ported static HTML landing on Cloudflare Pages + `demo.vitana.rsvp`.**
+  It needs a second copy of the landing to keep in sync, and the demos end up
+  on a different host from the landing.
+- **`next build` with `output: "export"`.** It doesn't work with the app's API
+  routes, `cookies()` and dynamic routes without a separate Next entry point.
 
 ---
 
@@ -151,11 +191,13 @@ Assumed stack: the Coolify server you already use (`docker-compose.yml` joins
 the `coolify` network).
 
 1. **DNS** (Cloudflare recommended):
-   - `vitana.rsvp` apex → Cloudflare Pages (CNAME flattening).
-   - `*.vitana.rsvp` wildcard A/AAAA → the Coolify VPS IP.
-     With a wildcard, adding a customer needs no DNS change.
-   - Explicit records override the wildcard, so `www`, `demo`, etc. can
-     point elsewhere if needed.
+   - `vitana.rsvp` apex A/AAAA → the Coolify VPS IP (the marketing instance).
+   - `*.vitana.rsvp` wildcard A/AAAA → the same VPS IP.
+     With a wildcard, adding a customer needs no DNS change. Traefik routes
+     each hostname to its container. An unknown subdomain gets Traefik's
+     404. Optionally make that a redirect to `https://vitana.rsvp`.
+   - Explicit records override the wildcard if something (e.g. `mail`)
+     ever needs to live elsewhere.
 2. **TLS:** Coolify's Traefik issues per-host Let's Encrypt certs
    automatically (HTTP-01), which is fine for tens of subdomains. If you
    proxy through Cloudflare (orange cloud), use Full (strict) mode and
@@ -199,7 +241,7 @@ Steps:
 2. Create the Coolify resource from the pinned image tag and set the env above.
 3. Deploy. `start.sh` runs `prisma db push`, `ensureOwnerCreated()` creates
    the login.
-3b. If the couple picked a demo on the showroom, log in and open
+3b. If the couple picked a demo on `vitana.rsvp` ("Quero este modelo"), log in and open
    `/dashboard/new/from-demo/<slug>`. That creates a DRAFT invitation from
    it, so the couple's first login already shows the design they chose.
    (If this becomes routine, automate it with an `INITIAL_DEMO=<slug>` env
@@ -230,7 +272,7 @@ delete the `S3_KEY_PREFIX/` objects, drop the DB.
   is already referenced by the runtime `prisma.config.js`).
 - **Backups:** nightly `pg_dump` per DB to the S3 bucket (Coolify has
   scheduled DB backups built in). Test a restore once.
-- **Monitoring:** uptime check on each `https://<couple>.vitana.rsvp/api/health`
+- **Monitoring:** uptime check on `https://vitana.rsvp/api/health` and each `https://<couple>.vitana.rsvp/api/health`
   (Uptime Kuma or similar). PostHog: one project, with an `instance`
   property/super-property set from `APP_URL` so events can be filtered per couple.
 - **Resource sizing:** watch RAM per container. If the VPS gets tight, the
@@ -246,9 +288,9 @@ delete the `S3_KEY_PREFIX/` objects, drop the DB.
   personal link" page, (c) the `preview` of the (single) published invitation.
   (c) leaks the invitation to anyone who guesses the subdomain. (b) is the
   recommended middle ground.
-- **Q2 – Demos:** ~~open~~ decided: both. `demo.vitana.rsvp` is the public
-  showroom, where the CTA is a sales lead. Every couple instance keeps the
-  gallery and the copy flow for the owner (Phase 1 §3).
+- **Q2 – Demos:** decided. They're on both: on `vitana.rsvp` itself (marketing
+  mode, where the CTA is a sales lead) and in every couple instance (the
+  owner's copy flow). See Phase 1 §3 and Phase 2.
 - **Q3 – WhatsApp sender:** each couple pairs their own number, or everything
   goes out from one Vitana number?
 - **Q4 – Custom domains:** will some customers want `anaejoao.com` instead of
@@ -260,6 +302,7 @@ delete the `S3_KEY_PREFIX/` objects, drop the DB.
 
 1. Phase 1 (host-agnostic app + `INSTANCE_MODE`): one PR.
 2. Deploy `luyben.vitana.rsvp` from the pinned image. Move your own wedding there.
-3. Phase 2 static landing on `vitana.rsvp` + `demo.vitana.rsvp`.
+3. Phase 2: deploy the marketing instance on `vitana.rsvp`, then point the
+   apex DNS at it.
 4. Switch `db push` → `migrate deploy` (Phase 5): **before** customer #1.
 5. First customer by hand using the Phase 4 runbook, then script it.
