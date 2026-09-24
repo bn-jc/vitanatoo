@@ -98,21 +98,20 @@ sitemap entries and email links that point to the marketing site.
 
    **Couple mode** (`<couple>.vitana.rsvp`): `src/app/page.tsx` renders a
    minimal **"use your personal link" page** (decided, Q1). No redirect.
-   It shows exactly three things:
+   It shows exactly two things:
    - **Vitana branding** (logo + "Vitana.rsvp", same look as the landing nav).
-   - **The couple's names**: `brideName & groomName` from the most recently
-     updated **published** invitation. If nothing is published yet, the
-     names are left out and only the branding and message show. A draft's
-     names never appear.
    - **The message** (pt), e.g. *"Este convite é pessoal. Use o link que
      recebeu por WhatsApp para abrir o seu convite."*
 
-   Nothing more: no date, venue, photos, program, RSVP, login link or
-   invitation preview. Guests who guess the subdomain learn only whose
-   wedding it is. The owner goes to `/login` directly (bookmark it; the
-   dashboard handover message includes the URL). Page metadata follows
-   the same rule: title `Ana & João · Vitana.rsvp`, the generic Vitana OG
-   image, `noindex`.
+   Nothing more: no couple names, date, venue, photos, program, RSVP,
+   login link or invitation preview. An instance can hold several
+   invitations (e.g. "Sábado" + "Domingo", each with its own names/title),
+   so there is no single invitation this page could represent. The page is
+   therefore **fully static and never queries the DB**: it's identical on
+   every couple instance, and a guest who guesses the subdomain learns
+   nothing beyond "a Vitana wedding lives here". The owner goes to `/login`
+   directly (include that URL in the handover message). Page metadata is
+   generic too: title `Vitana.rsvp`, the generic Vitana OG image, `noindex`.
    Also in couple mode: `robots.ts` disallows everything and `sitemap.ts`
    returns `[]`. Wedding subdomains shouldn't be indexed at all.
 
@@ -302,7 +301,7 @@ Steps:
 3c. If the couple wants WhatsApp: create their Evolution instance, have them
    scan the QR code with their phone (in person or on a call), and set the
    `EVOLUTION_*` env. Send one test message from the Messages tab.
-4. Smoke test: `/` shows branding + names + "use your personal link" only,
+4. Smoke test: `/` shows only the branding and the "use your personal link" message,
    `/api/health`, login, create an invitation via onboarding, upload
    an image, open `/{eventSlug}/preview`.
 5. Hand over credentials. Remove `OWNER_PASSWORD` from env afterwards
@@ -342,9 +341,9 @@ couple's Evolution instance (this unpairs their phone).
 
 ## Open questions
 
-- **Q1 – Bare `https://<couple>.vitana.rsvp/`:** decided. Vitana branding,
-  the couple's names (from a published invitation only), and a "use your
-  personal link" message. Nothing more. See Phase 1 §2.
+- **Q1 – Bare `https://<couple>.vitana.rsvp/`:** decided. Vitana branding
+  and a "use your personal link" message only. No couple names, because an
+  instance can have several invitations. Static, no DB access. See Phase 1 §2.
 - **Q2 – Demos:** decided. They're on both: on `vitana.rsvp` itself (marketing
   mode, where the CTA is a sales lead) and in every couple instance (the
   owner's copy flow). See Phase 1 §3 and Phase 2.
