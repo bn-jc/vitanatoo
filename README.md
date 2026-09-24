@@ -234,3 +234,8 @@ instead of pulling a released image):
 3. Set the same environment variables. They're all read at runtime
    (PostHog included, via `POSTHOG_KEY`/`POSTHOG_HOST`), so nothing needs
    to be passed as a build arg (see `.env.example`).
+4. Set the resource's domain (e.g. `https://luyben.vitana.rsvp:3000`,
+   where `:3000` is the container port Traefik forwards to, not a host
+   port). The compose file deliberately publishes no host port and sets no
+   `container_name`, so the marketing instance and every couple instance
+   can run from it on the same server without clashing on port 3000.

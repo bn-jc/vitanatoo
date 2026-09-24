@@ -5,10 +5,16 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: vitana-web
+    # No host port and no fixed container_name: several instances of this
+    # file run side by side on one Coolify server (vitana.rsvp,
+    # luyben.vitana.rsvp, <couple>.vitana.rsvp), and a published "3000:3000"
+    # or a shared container name makes every instance after the first fail
+    # to start. Coolify's Traefik routes each domain to its own container
+    # over the `coolify` network on the internal port, so 3000 only needs
+    # to be exposed there, never bound on the host.
     restart: always
-    ports:
-      - "3000:3000"
+    expose:
+      - "3000"
     environment:
       - NODE_ENV=production
       - PORT=3000
