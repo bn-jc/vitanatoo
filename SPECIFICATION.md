@@ -184,11 +184,13 @@ just have no UI to set new ones.
 - `getSession()` decrypts and returns the cookie payload
   (`{ user, expires }`); every API route and server component that needs
   the current user calls `getSession()` itself and checks `session.user`
-  — there is no route-level auth gate in middleware. `src/middleware.ts`
-  *does* exist, but its only job is rolling the session cookie's 30-day
-  expiry forward on every non-excluded request (`updateSession()` in
-  `src/lib/auth.ts`) so activity resets the clock; it does not redirect
-  unauthenticated users or protect any route.
+  — there is no route-level auth gate in the proxy. `src/proxy.ts`
+  (Next 16's rename of `middleware.ts`) *does* exist. It rolls the session
+  cookie's 30-day expiry forward on each request (`updateSession()` in
+  `src/lib/auth.ts`, skipped for `/api/auth/*`) so activity resets the
+  clock, and it 404s paths that don't exist in the current
+  `INSTANCE_MODE` (`src/lib/instance-routes.ts`). It does not redirect
+  unauthenticated users or protect any owner route.
 - A `VITANA_TEST_SESSION` env var lets `getSession()` return a fixed,
   JSON-encoded session — an escape hatch for local/test scripting, not
   used in production.

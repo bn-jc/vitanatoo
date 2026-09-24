@@ -18,13 +18,6 @@ const getLocalIPs = (): string[] => {
   return ips;
 };
 
-// PostHog reverse proxy — routes browser requests through our own domain
-// (avoids ad blockers stripping session recording/analytics). Derived from
-// NEXT_PUBLIC_POSTHOG_HOST so it follows whichever PostHog Cloud region (or
-// self-hosted instance) the owner configures; defaults to US Cloud.
-const posthogIngestHost = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
-const posthogAssetsHost = posthogIngestHost.replace(".i.posthog.com", "-assets.i.posthog.com");
-
 const nextConfig: NextConfig = {
   output: "standalone",
   serverExternalPackages: ["@prisma/client"],
@@ -43,12 +36,8 @@ const nextConfig: NextConfig = {
     cpus: 1,
     workerThreads: false,
   },
-  async rewrites() {
-    return [
-      { source: "/ingest/static/:path*", destination: `${posthogAssetsHost}/static/:path*` },
-      { source: "/ingest/:path*", destination: `${posthogIngestHost}/:path*` },
-    ];
-  },
+  // The PostHog /ingest reverse proxy lives in src/app/ingest/[...path]/route.ts
+  // (resolved per request, since each instance may use its own PostHog host).
   skipTrailingSlashRedirect: true,
 };
 

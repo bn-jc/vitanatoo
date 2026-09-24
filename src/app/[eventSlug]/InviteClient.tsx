@@ -6,6 +6,8 @@ import { isDemoInvitationId, type Invitation, type Guest } from "@/lib/invitatio
 import { getTemplate, type Template } from "@/lib/templates";
 import { formatDate } from "@/lib/date-utils";
 import { posthog, type InviteTrackingContext } from "@/lib/posthog-client";
+import { useInstance } from "@/lib/InstanceContext";
+import { buildSalesContactUrl } from "@/lib/instance-mode";
 
 // Extracted Components
 import SectionTitle from "@/components/invite/SectionTitle";
@@ -40,6 +42,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
   const id = initialInvitation.id;
   const [inv, setInv] = useState<Invitation>(initialInvitation);
   const [tmpl, setTmpl] = useState<Template>(() => getTemplate(initialInvitation.templateId || "onyx"));
+  const instance = useInstance();
   const [guest, setGuest] = useState<Guest | null>(null);
   const [rsvpDone, setRsvpDone] = useState(false);
   const [rsvpStatus, setRsvpStatus] = useState<'CONFIRMED' | 'DECLINED' | null>(null);
@@ -359,13 +362,30 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
           </div>
         )}
 
-        {demoSlug && (
-          <div style={{ position: "fixed", top: "1.5rem", right: "1.5rem", zIndex: 50 }}>
-            <Link href={`/dashboard/new/from-demo/${demoSlug}`} style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", padding: "0.6rem 1.2rem", borderRadius: "999px", background: c.primary, color: "#fff", textDecoration: "none", fontSize: "0.9rem", fontWeight: 600, boxShadow: `0 4px 18px ${c.primary}50`, touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
-              <Copy size={15} /> Usar Este Modelo
-            </Link>
-          </div>
-        )}
+        {demoSlug && (() => {
+          // On a couple's own instance the owner copies the demo straight
+          // into a new draft invitation; on the brand site (no owner, no DB)
+          // the same button asks us for this model instead.
+          const style: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "0.5rem", padding: "0.6rem 1.2rem", borderRadius: "999px", background: c.primary, color: "#fff", textDecoration: "none", fontSize: "0.9rem", fontWeight: 600, boxShadow: `0 4px 18px ${c.primary}50`, touchAction: "manipulation", WebkitTapHighlightColor: "transparent" };
+          if (instance.mode === "marketing") {
+            const href = buildSalesContactUrl(instance.sales, `Olá! Gostaria do modelo ${tmpl.name} (${demoSlug}) para o nosso casamento.`);
+            if (!href) return null;
+            return (
+              <div style={{ position: "fixed", top: "1.5rem", right: "1.5rem", zIndex: 50 }}>
+                <a href={href} target="_blank" rel="noopener noreferrer" style={style}>
+                  <Heart size={15} /> Quero Este Modelo
+                </a>
+              </div>
+            );
+          }
+          return (
+            <div style={{ position: "fixed", top: "1.5rem", right: "1.5rem", zIndex: 50 }}>
+              <Link href={`/dashboard/new/from-demo/${demoSlug}`} style={style}>
+                <Copy size={15} /> Usar Este Modelo
+              </Link>
+            </div>
+          );
+        })()}
 
         <div style={{ position: "fixed", top: 0, left: "50%", transform: "translateX(-50%)", width: 600, height: 600, background: `radial-gradient(circle, ${c.primary}15, transparent 70%)`, borderRadius: "50%", pointerEvents: "none", zIndex: 0 }} />
 

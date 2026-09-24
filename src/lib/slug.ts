@@ -25,7 +25,7 @@ import { DEMO_INVITATIONS } from "./invitations";
 export const RESERVED_SLUGS = new Set([
   "api", "dashboard", "favicon.ico", "invite", "login", "onboarding",
   "opengraph-image", "robots.txt", "sitemap.xml", "templates", "terms",
-  "demos", "preview", "_next",
+  "demos", "preview", "_next", "ingest",
   ...Object.keys(DEMO_INVITATIONS),
 ]);
 

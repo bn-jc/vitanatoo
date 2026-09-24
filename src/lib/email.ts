@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { prisma } from "./db";
+import { VITANA_URL } from "@/lib/site-url";
 
 interface SendEmailParams {
   to: string;
@@ -192,7 +193,7 @@ export async function notifyAdmins(
                 ${htmlContent}
               </div>
               <div class="footer">
-                Este é um email automático enviado pela plataforma <a href="https://vitana.rsvp">Vitana RSVP</a>.<br>
+                Este é um email automático enviado pela plataforma <a href="${VITANA_URL}">Vitana RSVP</a>.<br>
                 © ${new Date().getFullYear()} Vitana. Todos os direitos reservados.
               </div>
             </div>

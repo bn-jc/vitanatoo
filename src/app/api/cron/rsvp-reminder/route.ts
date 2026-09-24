@@ -5,6 +5,7 @@ import { getMessagePreview } from "@/lib/invitations";
 import { DEFAULT_NUDGE_TEMPLATE, formatCoupleNames } from "@/lib/guests/messageTemplates";
 import { computeReminderTriggerDate } from "@/lib/rsvp-reminder-notifications";
 import { logError, logInfo } from "@/lib/logger";
+import { getSiteUrl } from "@/lib/site-url";
 
 function isSameUtcDay(a: Date, b: Date): boolean {
   return (
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest) {
   }
 
   const now = new Date();
-  const appUrl = (process.env.APP_URL || "https://vitana.rsvp").replace(/\/$/, "");
+  const appUrl = getSiteUrl();
 
   const invitations = await prisma.invitation.findMany({
     where: {

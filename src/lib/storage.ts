@@ -37,6 +37,19 @@ export function getStoragePublicUrl(): string {
 }
 
 /**
+ * Object key for a new upload: `[S3_KEY_PREFIX]users/{userId}/{id}.{ext}`.
+ * `S3_KEY_PREFIX` (e.g. "ana-joao/") is optional and lets several couples'
+ * instances share one bucket while keeping each couple's media under its own
+ * folder — so offboarding a couple is "delete that prefix". A missing
+ * trailing slash is added; leading slashes are stripped.
+ */
+export function buildUploadKey(userId: string, id: string, extension: string): string {
+  const rawPrefix = (process.env.S3_KEY_PREFIX || "").trim().replace(/^\/+/, "");
+  const prefix = rawPrefix && !rawPrefix.endsWith("/") ? `${rawPrefix}/` : rawPrefix;
+  return `${prefix}users/${userId}/${id}.${extension}`;
+}
+
+/**
  * Extracts the S3 object key from a public storage URL.
  */
 export function getStorageKey(url: string | null | undefined): string | null {

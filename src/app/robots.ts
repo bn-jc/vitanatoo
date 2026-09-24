@@ -1,21 +1,27 @@
 import type { MetadataRoute } from "next";
+import { getInstanceMode } from "@/lib/instance-mode";
+import { getSiteUrl } from "@/lib/site-url";
+
+// Per-deployment (APP_URL/INSTANCE_MODE are runtime env), never prerendered.
+export const dynamic = "force-dynamic";
 
 export default function robots(): MetadataRoute.Robots {
+  // A couple's wedding instance is private end to end — nothing to index.
+  if (getInstanceMode() === "couple") {
+    return { rules: [{ userAgent: "*", disallow: "/" }] };
+  }
+
+  const base = getSiteUrl();
   return {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/demo", "/demos"],
-        // Real guest invite links and the owner's preview
-        // (`/{eventSlug}/{guestSlug}`, `/{eventSlug}/preview`) are private
-        // — reachable only via the direct link shared with that guest, or
-        // by the owner. `eventSlug` is arbitrary owner-chosen text, so
-        // there's no static path prefix to disallow them by; they're kept
-        // out of search via a per-page noindex meta tag instead — see
-        // src/app/[eventSlug]/[guestSlug]/page.tsx.
+        allow: ["/", "/demo", "/demos", "/templates"],
+        // The brand site has no owner/guest surface (src/proxy.ts 404s it),
+        // but keep crawlers off those paths explicitly anyway.
         disallow: ["/dashboard", "/api", "/onboarding", "/login"],
       },
     ],
-    sitemap: "https://vitana.rsvp/sitemap.xml",
+    sitemap: `${base}/sitemap.xml`,
   };
 }

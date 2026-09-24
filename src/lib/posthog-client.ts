@@ -22,20 +22,28 @@ function redactNetworkRequest(req: CapturedNetworkRequest): CapturedNetworkReque
   return req;
 }
 
+/** Runtime PostHog settings, read on the server by getPostHogConfig()
+ * (src/lib/posthog-config.ts) and handed down by the root layout. */
+export interface PostHogClientConfig {
+  key: string | null;
+  host: string;
+}
+
 /**
  * Client-side PostHog init — session recording, console logs, and network
- * capture. Optional: no-ops (posthog-js just never initializes) when
- * NEXT_PUBLIC_POSTHOG_KEY isn't set, same bypass pattern as
- * sendEmail()/sendWhatsApp(). Must be a NEXT_PUBLIC_ var since it's inlined
- * into the client bundle at build time (see Dockerfile).
+ * capture. Optional: no-ops (posthog-js just never initializes) when no key
+ * is configured, same bypass pattern as sendEmail()/sendWhatsApp(). The key
+ * arrives as an argument (read per request on the server), not from a
+ * build-time NEXT_PUBLIC_ var, so every couple's instance of the same image
+ * can report to its own PostHog project.
  */
-export function initPostHog() {
-  const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+export function initPostHog(config: PostHogClientConfig) {
+  const { key, host } = config;
   if (!key || posthog.__loaded) return;
 
   posthog.init(key, {
     api_host: "/ingest",
-    ui_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
+    ui_host: host,
     person_profiles: "identified_only",
     capture_pageview: false, // captured manually on App Router route changes
     capture_exceptions: true,

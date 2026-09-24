@@ -1,0 +1,35 @@
+import { DEMO_INVITATIONS } from "@/lib/invitations";
+
+/**
+ * Which paths exist in each instance mode — enforced by src/proxy.ts. See
+ * src/lib/instance-mode.ts for what the modes are.
+ */
+
+function normalize(pathname: string): string {
+  return pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+}
+
+const MARKETING_EXACT_PATHS = new Set([
+  "/", "/demos", "/templates", "/terms",
+  "/robots.txt", "/sitemap.xml", "/opengraph-image", "/favicon.ico",
+  "/api/health",
+]);
+
+const MARKETING_PREFIXES = ["/_next/", "/ingest/"];
+
+/** Whether `pathname` exists on the marketing instance (vitana.rsvp). */
+export function isMarketingPath(pathname: string): boolean {
+  const path = normalize(pathname);
+  if (MARKETING_EXACT_PATHS.has(path)) return true;
+  if (MARKETING_PREFIXES.some((prefix) => path.startsWith(prefix))) return true;
+  // The public demo invitations live at /{demoSlug} (e.g. /demo-onyx).
+  const segments = path.split("/").filter(Boolean);
+  return segments.length === 1 && Object.hasOwn(DEMO_INVITATIONS, segments[0]);
+}
+
+const COUPLE_BLOCKED_PATHS = new Set(["/terms"]);
+
+/** Brand-site-only pages that don't exist on a couple's instance. */
+export function isCoupleBlockedPath(pathname: string): boolean {
+  return COUPLE_BLOCKED_PATHS.has(normalize(pathname));
+}

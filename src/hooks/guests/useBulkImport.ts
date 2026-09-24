@@ -205,7 +205,7 @@ export function useBulkImport({
   };
 
   const downloadTemplate = async () => {
-    const origin = typeof window !== "undefined" ? window.location.origin : "https://vitana.rsvp";
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
     const baseUrl = eventSlug ? `${origin}/${eventSlug}` : "";
     // The current guest list, plus a couple of blank-ID example rows at the
     // bottom showing the expected format for new entries — Painel/Gestão de
@@ -230,7 +230,7 @@ export function useBulkImport({
       onError("Ainda não há convidados para exportar.");
       return;
     }
-    const origin = typeof window !== "undefined" ? window.location.origin : "https://vitana.rsvp";
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
     const baseUrl = eventSlug ? `${origin}/${eventSlug}` : "";
     const convidadosRows = buildGuestExportRows(guests, tables, baseUrl);
     await downloadXlsx(

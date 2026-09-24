@@ -146,10 +146,7 @@ with any Docker/Docker-Compose host. The build stage switches
 `prisma generate`, so the same schema serves both local dev and
 production. `start.sh` pushes the schema to the database
 (`prisma db push --accept-data-loss`, retrying until the DB is reachable)
-before starting the server. If `DATABASE_URL` is unset it skips that step
-and starts straight away — a database-free deploy that serves only the
-landing page and the built-in demo invitations (login, the dashboard and
-real guest links need a database). Required environment variables are documented
+before starting the server. Required environment variables are documented
 in `.env.example`. Health check: `GET /api/health`.
 
 ### Prebuilt image
@@ -234,7 +231,6 @@ instead of pulling a released image):
 2. Coolify detects `docker-compose.yml` and builds `Dockerfile` itself
    on deploy (this is also where the `coolify` external network the
    compose file references gets created automatically).
-3. Set the same environment variables — Coolify injects them as build
-   args too, which is required for `NEXT_PUBLIC_POSTHOG_KEY`/
-   `NEXT_PUBLIC_POSTHOG_HOST` specifically, since those are inlined at
-   build time (see `.env.example`).
+3. Set the same environment variables. They're all read at runtime
+   (PostHog included, via `POSTHOG_KEY`/`POSTHOG_HOST`), so nothing needs
+   to be passed as a build arg (see `.env.example`).

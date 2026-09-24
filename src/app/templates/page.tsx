@@ -5,6 +5,8 @@ import { Heart, Search, ArrowLeft, ArrowRight, Check, Sparkles, X, Maximize2, Ca
 import { TEMPLATES, CATEGORIES, type Category, type Template } from "@/lib/templates";
 import { getInvitation, saveInvitation } from "@/lib/invitations";
 import Link from "next/link";
+import { useInstance } from "@/lib/InstanceContext";
+import { buildSalesContactUrl } from "@/lib/instance-mode";
 
 export default function TemplatesPage() {
   return (
@@ -24,6 +26,11 @@ function TemplatesContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const invId = searchParams.get("invId");
+  const instance = useInstance();
+  const isMarketing = instance.mode === "marketing";
+  // Marketing mode with no SALES_WHATSAPP/SALES_EMAIL configured: nothing to choose into.
+  const canChoose = !isMarketing || buildSalesContactUrl(instance.sales, "") !== null;
+  const chooseLabel = isMarketing ? "Quero este Modelo" : "Usar este Template";
   const [search, setSearch] = useState("");
   const [cat, setCat] = useState<Category | "Todos">("Todos");
   const [selected, setSelected] = useState<string | null>(null);
@@ -37,6 +44,14 @@ function TemplatesContent() {
 
   const choose = async () => {
     if (!selected) return;
+
+    // Brand site (vitana.rsvp): no owner/dashboard here — ask us for it.
+    if (isMarketing) {
+      const name = TEMPLATES.find((t) => t.id === selected)?.name ?? selected;
+      const href = buildSalesContactUrl(instance.sales, `Olá! Gostaria do modelo ${name} para o nosso casamento.`);
+      if (href) window.open(href, "_blank", "noopener,noreferrer");
+      return;
+    }
     
     if (invId) {
       const inv = await getInvitation(invId);
@@ -59,12 +74,12 @@ function TemplatesContent() {
       {/* Header */}
       <header className="nav">
         <div className="nav-inner">
-          <Link href={invId ? `/dashboard/${invId}` : "/dashboard"} className="btn btn-ghost" style={{ textDecoration: "none" }}>
+          <Link href={isMarketing ? "/" : invId ? `/dashboard/${invId}` : "/dashboard"} className="btn btn-ghost" style={{ textDecoration: "none" }}>
             <ArrowLeft size={16} /> Voltar
           </Link>
-          {selected && (
+          {selected && canChoose && (
             <button className="btn btn-primary" style={{ color: "white" }} onClick={choose}>
-              Usar este Template <ArrowRight size={18} />
+              {chooseLabel} <ArrowRight size={18} />
             </button>
           )}
         </div>
@@ -268,9 +283,11 @@ function TemplatesContent() {
                   <span style={{ color: "hsl(var(--fg2))", fontSize: "0.875rem" }}>{t.category}</span>
                 </div>
               </div>
-              <button className="btn btn-primary" style={{ color: "white", padding: "0.65rem 1.75rem" }} onClick={choose}>
-                Usar este Template <ArrowRight size={16} />
-              </button>
+              {canChoose && (
+                <button className="btn btn-primary" style={{ color: "white", padding: "0.65rem 1.75rem" }} onClick={choose}>
+                  {chooseLabel} <ArrowRight size={16} />
+                </button>
+              )}
             </div>
           );
         })()}

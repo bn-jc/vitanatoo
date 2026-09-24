@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { s3, STORAGE_BUCKET, getStoragePublicUrl } from "@/lib/storage";
+import { s3, STORAGE_BUCKET, getStoragePublicUrl, buildUploadKey } from "@/lib/storage";
 import { nanoid } from "nanoid";
 import { getSession } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    const fileName = `users/${session.user.id}/${nanoid()}.${fileExtension}`;
+    const fileName = buildUploadKey(session.user.id, nanoid(), fileExtension);
 
     const command = new PutObjectCommand({
       Bucket: STORAGE_BUCKET,
@@ -132,7 +132,7 @@ export async function GET(req: NextRequest) {
     }
 
     // 3. Generate Key & Presigned URL
-    const key = `users/${session.user.id}/${nanoid()}.${fileExtension}`;
+    const key = buildUploadKey(session.user.id, nanoid(), fileExtension);
     const command = new PutObjectCommand({
       Bucket: STORAGE_BUCKET,
       Key: key,
