@@ -98,10 +98,16 @@ sitemap entries and email links that point to the marketing site.
 
    **Couple mode** (`<couple>.vitana.rsvp`): `src/app/page.tsx` renders a
    minimal **"use your personal link" page** (decided, Q1). No redirect.
-   It shows exactly two things:
+   It shows exactly three things:
    - **Vitana branding** (logo + "Vitana.rsvp", same look as the landing nav).
    - **The message** (pt), e.g. *"Este convite é pessoal. Use o link que
      recebeu por WhatsApp para abrir o seu convite."*
+   - **A link to `https://vitana.rsvp`** (e.g. "Criado com Vitana.rsvp").
+     It's a small referral path for guests who like the invitation. This is
+     the brand URL, so it's a constant (`VITANA_URL` in
+     `src/lib/site-url.ts`), **not** `APP_URL`, which on a couple instance
+     points at the couple's own subdomain. The email footer link in
+     `src/lib/email.ts` uses the same constant.
 
    Nothing more: no couple names, date, venue, photos, program, RSVP,
    login link or invitation preview. An instance can hold several
@@ -301,7 +307,8 @@ Steps:
 3c. If the couple wants WhatsApp: create their Evolution instance, have them
    scan the QR code with their phone (in person or on a call), and set the
    `EVOLUTION_*` env. Send one test message from the Messages tab.
-4. Smoke test: `/` shows only the branding and the "use your personal link" message,
+4. Smoke test: `/` shows only the branding, the "use your personal link"
+   message and the link to `https://vitana.rsvp`,
    `/api/health`, login, create an invitation via onboarding, upload
    an image, open `/{eventSlug}/preview`.
 5. Hand over credentials. Remove `OWNER_PASSWORD` from env afterwards
@@ -341,8 +348,8 @@ couple's Evolution instance (this unpairs their phone).
 
 ## Open questions
 
-- **Q1 – Bare `https://<couple>.vitana.rsvp/`:** decided. Vitana branding
-  and a "use your personal link" message only. No couple names, because an
+- **Q1 – Bare `https://<couple>.vitana.rsvp/`:** decided. Vitana branding,
+  a "use your personal link" message and a link to `https://vitana.rsvp` only. No couple names, because an
   instance can have several invitations. Static, no DB access. See Phase 1 §2.
 - **Q2 – Demos:** decided. They're on both: on `vitana.rsvp` itself (marketing
   mode, where the CTA is a sales lead) and in every couple instance (the
