@@ -96,11 +96,23 @@ sitemap entries and email links that point to the marketing site.
      installation was configured by the couple themselves, not open to other
      clients").
 
-   **Couple mode** (`<couple>.vitana.rsvp`), `src/app/page.tsx`:
-   - if exactly one **published** invitation exists → redirect to a neutral
-     page for it (see open question Q1). Guests always arrive with a
-     personal link, so `/` only needs to be tasteful, not functional.
-   - otherwise → redirect to `/login`.
+   **Couple mode** (`<couple>.vitana.rsvp`): `src/app/page.tsx` renders a
+   minimal **"use your personal link" page** (decided, Q1). No redirect.
+   It shows exactly three things:
+   - **Vitana branding** (logo + "Vitana.rsvp", same look as the landing nav).
+   - **The couple's names**: `brideName & groomName` from the most recently
+     updated **published** invitation. If nothing is published yet, the
+     names are left out and only the branding and message show. A draft's
+     names never appear.
+   - **The message** (pt), e.g. *"Este convite é pessoal. Use o link que
+     recebeu por WhatsApp para abrir o seu convite."*
+
+   Nothing more: no date, venue, photos, program, RSVP, login link or
+   invitation preview. Guests who guess the subdomain learn only whose
+   wedding it is. The owner goes to `/login` directly (bookmark it; the
+   dashboard handover message includes the URL). Page metadata follows
+   the same rule: title `Ana & João · Vitana.rsvp`, the generic Vitana OG
+   image, `noindex`.
    Also in couple mode: `robots.ts` disallows everything and `sitemap.ts`
    returns `[]`. Wedding subdomains shouldn't be indexed at all.
 
@@ -135,7 +147,37 @@ sitemap entries and email links that point to the marketing site.
    `getStorageKey()` in `src/lib/storage.ts` still resolves keys correctly
    (it strips `S3_PUBLIC_URL`, so a prefix inside the key is fine).
 
-5. **Docs.** Add `INSTANCE_MODE`, `SALES_WHATSAPP`/`SALES_EMAIL` and `S3_KEY_PREFIX` to `.env.example`,
+5. **Runtime (not build-time) PostHog config.** Each couple has their own
+   PostHog project (Q3), but every instance runs the *same* image, and today
+   PostHog config is baked in at build time:
+   - `src/lib/posthog-client.ts` reads `process.env.NEXT_PUBLIC_POSTHOG_KEY`.
+     `next build` inlines `NEXT_PUBLIC_*` into the client bundle, so the
+     key in the GHCR image is whatever the CI build had.
+   - The `/ingest` reverse proxy is a `rewrites()` entry in `next.config.ts`
+     derived from `NEXT_PUBLIC_POSTHOG_HOST`. Rewrites are frozen into the
+     standalone build's routes manifest, so they're also build-time.
+
+   Change:
+   - New runtime env `POSTHOG_KEY` / `POSTHOG_HOST`, falling back to the old
+     `NEXT_PUBLIC_*` names so existing deployments keep working.
+   - The root `layout.tsx` (a server component) reads them per request and
+     passes `{ key, host }` as props to the client PostHog provider.
+     `initPostHog()` takes them as arguments instead of reading
+     `process.env`. When the key is empty it's a no-op, as today.
+   - Replace the `/ingest` rewrites with a route handler
+     (`src/app/ingest/[...path]/route.ts`) that proxies to the runtime host
+     (and the `-assets` host for `/ingest/static/*`). This keeps the
+     ad-blocker-avoidance behaviour.
+   - `src/lib/posthog-server.ts` switches to the same runtime vars.
+   - Drop the PostHog `ARG`/`ENV` lines from the Dockerfile and the
+     `build.args` in `docker-compose.yml`, so the published image contains
+     no one's key.
+
+   WhatsApp (`EVOLUTION_*`) and email (`SMTP_*`) are already read at
+   runtime from `process.env` on the server, so per-instance values work
+   without code changes.
+
+6. **Docs.** Add `INSTANCE_MODE`, `SALES_WHATSAPP`/`SALES_EMAIL` `S3_KEY_PREFIX` and `POSTHOG_KEY`/`POSTHOG_HOST` to `.env.example`,
    both compose files and AGENTS.md. Update the landing-page FAQ copy that
    says "vitana.rsvp/nome-do-convidado" (it's already stale: links are
    two-level).
@@ -212,9 +254,19 @@ the `coolify` network).
    HTTP-triggered with `CRON_SECRET`. Use Coolify's scheduled tasks
    per resource, or one external scheduler that loops over the instance list.
    Each instance gets its own `CRON_SECRET`.
-6. **WhatsApp:** one shared Evolution API server, **one Evolution instance per
-   couple** (`EVOLUTION_INSTANCE_NAME=luyben`) if each couple sends from their
-   own number. Otherwise use a shared "Vitana" sender number (see Q3).
+6. **Per-couple channels (decided, Q3):** every couple brings their own
+   WhatsApp number, email account and PostHog project. Nothing is shared
+   between couples, and nothing goes out under a "Vitana" sender.
+   - **WhatsApp:** their own number, QR-paired to an Evolution API instance.
+     As a convenience you can run *one* Evolution API server and create one
+     Evolution instance per couple (`EVOLUTION_INSTANCE_NAME=ana-joao`, each with
+     its own instance-level API key where the Evolution version supports it).
+     A couple that already runs their own Evolution server just gives you
+     its URL/key.
+   - **Email:** their own SMTP account (e.g. Gmail + app password), so
+     password-reset emails come from an address they own.
+   - **PostHog:** their own project key (needs Phase 1 §5).
+   All three stay optional per instance, as today: blank means mock/no-op.
 
 ---
 
@@ -233,8 +285,9 @@ API) once it has been run by hand 2–3 times.
 | `CRON_SECRET` | `openssl rand -hex 32` | unique per instance |
 | `OWNER_PHONE` / `OWNER_PASSWORD` / `OWNER_NAME` / `OWNER_EMAIL` | couple's details | temp password, ask them to change it |
 | `S3_*` | shared bucket | `S3_KEY_PREFIX=ana-joao/` |
-| `SMTP_*` | shared `no-reply@vitana.rsvp` | |
-| `EVOLUTION_*` | shared server, own instance name | optional |
+| `EVOLUTION_API_URL` / `_KEY` / `_INSTANCE_NAME` | couple's own number, paired during onboarding | optional; blank = mock |
+| `SMTP_*` | couple's own mail account | optional; blank = no password reset |
+| `POSTHOG_KEY` / `POSTHOG_HOST` | couple's own PostHog project | optional; blank = no analytics |
 
 Steps:
 1. Create DB + role.
@@ -246,7 +299,11 @@ Steps:
    it, so the couple's first login already shows the design they chose.
    (If this becomes routine, automate it with an `INITIAL_DEMO=<slug>` env
    var read next to `ensureOwnerCreated()`.)
-4. Smoke test: `/api/health`, login, create an invitation via onboarding, upload
+3c. If the couple wants WhatsApp: create their Evolution instance, have them
+   scan the QR code with their phone (in person or on a call), and set the
+   `EVOLUTION_*` env. Send one test message from the Messages tab.
+4. Smoke test: `/` shows branding + names + "use your personal link" only,
+   `/api/health`, login, create an invitation via onboarding, upload
    an image, open `/{eventSlug}/preview`.
 5. Hand over credentials. Remove `OWNER_PASSWORD` from env afterwards
    (it's only read while the `User` table is empty).
@@ -254,7 +311,8 @@ Steps:
 
 **Offboarding** (e.g. 3 months after the wedding): `pg_dump` → archive,
 optionally export guest list/photos for the couple, stop the container,
-delete the `S3_KEY_PREFIX/` objects, drop the DB.
+delete the `S3_KEY_PREFIX/` objects, drop the DB, log out and delete the
+couple's Evolution instance (this unpairs their phone).
 
 ---
 
@@ -273,8 +331,9 @@ delete the `S3_KEY_PREFIX/` objects, drop the DB.
 - **Backups:** nightly `pg_dump` per DB to the S3 bucket (Coolify has
   scheduled DB backups built in). Test a restore once.
 - **Monitoring:** uptime check on `https://vitana.rsvp/api/health` and each `https://<couple>.vitana.rsvp/api/health`
-  (Uptime Kuma or similar). PostHog: one project, with an `instance`
-  property/super-property set from `APP_URL` so events can be filtered per couple.
+  (Uptime Kuma or similar). Analytics are per couple (their own PostHog
+  project). Your own visibility is the marketing instance's PostHog, plus
+  uptime checks.
 - **Resource sizing:** watch RAM per container. If the VPS gets tight, the
   first lever is a shared Postgres server rather than per-couple Postgres
   containers.
@@ -283,16 +342,15 @@ delete the `S3_KEY_PREFIX/` objects, drop the DB.
 
 ## Open questions
 
-- **Q1 – What should guests see at the bare `https://<couple>.vitana.rsvp/`?**
-  (a) redirect to `/login`, (b) a small "this is Ana & João's wedding, use your
-  personal link" page, (c) the `preview` of the (single) published invitation.
-  (c) leaks the invitation to anyone who guesses the subdomain. (b) is the
-  recommended middle ground.
+- **Q1 – Bare `https://<couple>.vitana.rsvp/`:** decided. Vitana branding,
+  the couple's names (from a published invitation only), and a "use your
+  personal link" message. Nothing more. See Phase 1 §2.
 - **Q2 – Demos:** decided. They're on both: on `vitana.rsvp` itself (marketing
   mode, where the CTA is a sales lead) and in every couple instance (the
   owner's copy flow). See Phase 1 §3 and Phase 2.
-- **Q3 – WhatsApp sender:** each couple pairs their own number, or everything
-  goes out from one Vitana number?
+- **Q3 – Messaging/analytics accounts:** decided. Each couple sets their own
+  WhatsApp number, SMTP email and PostHog project. See Phase 3 §6 and
+  Phase 1 §5 (PostHog must move to runtime config first).
 - **Q4 – Custom domains:** will some customers want `anaejoao.com` instead of
   a subdomain? It works with this design (add a domain to their Coolify resource +
   set `APP_URL`), but it affects pricing/runbook.
