@@ -43,6 +43,19 @@ describe("captureServerException", () => {
   });
 });
 
+describe("runtime config", () => {
+  it("uses the runtime POSTHOG_KEY/POSTHOG_HOST (per-instance, not build-time)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "");
+    vi.stubEnv("POSTHOG_KEY", "phc_couple");
+    vi.stubEnv("POSTHOG_HOST", "https://eu.i.posthog.com");
+    const { captureServerException } = await import("./posthog-server");
+
+    captureServerException(new Error("boom"));
+
+    expect(PostHogMock).toHaveBeenCalledWith("phc_couple", expect.objectContaining({ host: "https://eu.i.posthog.com" }));
+  });
+});
+
 describe("captureServerEvent", () => {
   it("no-ops when NEXT_PUBLIC_POSTHOG_KEY isn't set", async () => {
     vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "");

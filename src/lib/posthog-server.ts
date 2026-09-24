@@ -1,19 +1,18 @@
 import { PostHog } from "posthog-node";
+import { getPostHogConfig } from "@/lib/posthog-config";
 
 let client: PostHog | null | undefined;
 
 /**
  * Server-side PostHog client for capturing exceptions from API routes (e.g.
  * the /api/upload catch blocks) so they show up in PostHog alongside the
- * session that triggered them. Optional: no-ops when NEXT_PUBLIC_POSTHOG_KEY
- * isn't set, same bypass pattern as sendEmail()/sendWhatsApp().
+ * session that triggered them. Optional: no-ops when no PostHog key is
+ * configured (see getPostHogConfig()), same bypass pattern as sendEmail()/sendWhatsApp().
  */
 function getClient(): PostHog | null {
   if (client !== undefined) return client;
-  const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
-  client = key
-    ? new PostHog(key, { host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.posthog.com" })
-    : null;
+  const { key, host } = getPostHogConfig();
+  client = key ? new PostHog(key, { host }) : null;
   return client;
 }
 

@@ -3,7 +3,8 @@ import { NextRequest } from "next/server";
 import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
-vi.mock("@/lib/storage", () => ({
+vi.mock("@/lib/storage", async (importOriginal) => ({
+  buildUploadKey: (await importOriginal<typeof import("@/lib/storage")>()).buildUploadKey,
   s3: { send: vi.fn().mockResolvedValue({}) },
   STORAGE_BUCKET: "test-bucket",
   getStoragePublicUrl: vi.fn().mockReturnValue("https://cdn.example.com"),
@@ -76,6 +77,18 @@ describe("POST /api/upload", () => {
     const json = await res.json();
     expect(json.url).toBe(`https://cdn.example.com/users/${sessionUser.id}/fixed-id.jpg`);
     expect(s3SendMock).toHaveBeenCalled();
+  });
+
+  it("stores the object under S3_KEY_PREFIX when one is set", async () => {
+    vi.stubEnv("S3_KEY_PREFIX", "ana-joao/");
+    try {
+      const file = new File([new Uint8Array(1024)], "photo.jpg", { type: "image/jpeg" });
+      const res = await withSession({ user: sessionUser }, () => POST(makeUploadRequest(file, { "x-forwarded-for": uniqueIp() })));
+      const json = await res.json();
+      expect(json.url).toBe(`https://cdn.example.com/ana-joao/users/${sessionUser.id}/fixed-id.jpg`);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("returns 500 and logs on an unexpected error", async () => {

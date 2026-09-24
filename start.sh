@@ -1,6 +1,14 @@
 #!/bin/sh
 set -e
 
+# The marketing instance (vitana.rsvp: landing, demos, templates) has no
+# database at all — see src/lib/instance-mode.ts. Skip straight to the app
+# instead of waiting ~2 minutes on a DB that will never come up.
+if [ "$(echo "${INSTANCE_MODE:-}" | tr '[:upper:]' '[:lower:]')" = "marketing" ]; then
+  echo "=== INSTANCE_MODE=marketing: no database, starting Next.js Web App ==="
+  exec node server.js
+fi
+
 echo "=== Preparing Database ==="
 echo "Waiting for database to become reachable and running prisma db push..."
 

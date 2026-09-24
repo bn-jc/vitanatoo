@@ -1,0 +1,55 @@
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { buildSalesContactUrl, getInstanceMode, getSalesContact, isMarketingInstance } from "./instance-mode";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("getInstanceMode", () => {
+  it("defaults to couple when INSTANCE_MODE is unset", () => {
+    vi.stubEnv("INSTANCE_MODE", "");
+    expect(getInstanceMode()).toBe("couple");
+    expect(isMarketingInstance()).toBe(false);
+  });
+
+  it("recognises marketing, case- and whitespace-insensitively", () => {
+    vi.stubEnv("INSTANCE_MODE", " Marketing ");
+    expect(getInstanceMode()).toBe("marketing");
+    expect(isMarketingInstance()).toBe(true);
+  });
+
+  it("treats unknown values as couple (the safe default)", () => {
+    vi.stubEnv("INSTANCE_MODE", "sales");
+    expect(getInstanceMode()).toBe("couple");
+  });
+});
+
+describe("getSalesContact", () => {
+  it("keeps only digits of SALES_WHATSAPP", () => {
+    vi.stubEnv("SALES_WHATSAPP", "+258 84 123 4567");
+    vi.stubEnv("SALES_EMAIL", " ola@vitana.rsvp ");
+    expect(getSalesContact()).toEqual({ whatsapp: "258841234567", email: "ola@vitana.rsvp" });
+  });
+
+  it("returns nulls when unset", () => {
+    vi.stubEnv("SALES_WHATSAPP", "");
+    vi.stubEnv("SALES_EMAIL", "");
+    expect(getSalesContact()).toEqual({ whatsapp: null, email: null });
+  });
+});
+
+describe("buildSalesContactUrl", () => {
+  it("prefers WhatsApp, with the message pre-filled", () => {
+    const url = buildSalesContactUrl({ whatsapp: "258841234567", email: "ola@vitana.rsvp" }, "Quero o modelo Onyx");
+    expect(url).toBe("https://wa.me/258841234567?text=Quero%20o%20modelo%20Onyx");
+  });
+
+  it("falls back to mailto: when only an email is configured", () => {
+    const url = buildSalesContactUrl({ whatsapp: null, email: "ola@vitana.rsvp" }, "Olá");
+    expect(url).toBe("mailto:ola@vitana.rsvp?subject=Vitana.rsvp&body=Ol%C3%A1");
+  });
+
+  it("returns null when no contact is configured", () => {
+    expect(buildSalesContactUrl({ whatsapp: null, email: null }, "Olá")).toBeNull();
+  });
+});
