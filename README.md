@@ -146,7 +146,10 @@ with any Docker/Docker-Compose host. The build stage switches
 `prisma generate`, so the same schema serves both local dev and
 production. `start.sh` pushes the schema to the database
 (`prisma db push --accept-data-loss`, retrying until the DB is reachable)
-before starting the server. Required environment variables are documented
+before starting the server. If `DATABASE_URL` is unset it skips that step
+and starts straight away — a database-free deploy that serves only the
+landing page and the built-in demo invitations (login, the dashboard and
+real guest links need a database). Required environment variables are documented
 in `.env.example`. Health check: `GET /api/health`.
 
 ### Prebuilt image

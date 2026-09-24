@@ -1,6 +1,15 @@
 #!/bin/sh
 set -e
 
+# No DATABASE_URL = database-free deploy (e.g. a marketing instance serving
+# only the landing page and the built-in demo invitations). Skip the
+# db push retry loop below, which would otherwise delay startup ~2 minutes
+# and outlast the Docker health check.
+if [ -z "$DATABASE_URL" ]; then
+  echo "=== DATABASE_URL not set — skipping database setup (database-free mode) ==="
+  exec node server.js
+fi
+
 echo "=== Preparing Database ==="
 echo "Waiting for database to become reachable and running prisma db push..."
 
