@@ -85,4 +85,17 @@ export function trackInviteFeature(
   posthog.capture("invite_feature_used", { feature, action, ...context, ...extra });
 }
 
+/** Which "talk to us" button on the brand site was clicked. */
+export type SalesContactPlacement = "nav" | "hero" | "demo" | "templates";
+
+/**
+ * Tracks a click on one of the brand site's sales CTAs (the WhatsApp/email
+ * links built by buildSalesContactUrl) — the last step of the marketing
+ * funnel: visit → demo opened → sales_contact_clicked.
+ */
+export function trackSalesContact(placement: SalesContactPlacement, extra?: Record<string, unknown>) {
+  if (!posthog.__loaded) return;
+  posthog.capture("sales_contact_clicked", { placement, ...extra });
+}
+
 export { posthog };

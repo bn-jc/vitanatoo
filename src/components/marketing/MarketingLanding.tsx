@@ -4,6 +4,7 @@ import { Heart, Sparkles, Users, Send, ArrowRight, MessageCircle, Volume2, Gift,
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import FAQSection from "@/components/marketing/FAQSection";
 import Reveal from "@/components/marketing/Reveal";
+import SalesContactLink from "@/components/marketing/SalesContactLink";
 
 const faqs = [
   {
@@ -59,9 +60,9 @@ export default function MarketingLanding({ siteUrl, contactUrl }: { siteUrl: str
             {contactUrl && (
               <>
                 <div className="nav-divider" />
-                <a href={contactUrl} target="_blank" rel="noopener noreferrer" className="nav-cta">
+                <SalesContactLink href={contactUrl} placement="nav" className="nav-cta">
                   Contacto
-                </a>
+                </SalesContactLink>
               </>
             )}
           </div>
@@ -84,9 +85,9 @@ export default function MarketingLanding({ siteUrl, contactUrl }: { siteUrl: str
           </p>
           <div className="hero-cta-row" style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>
             {contactUrl && (
-              <a href={contactUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ fontSize: "1.05rem", padding: "1rem 2rem", color: "white" }}>
+              <SalesContactLink href={contactUrl} placement="hero" className="btn btn-primary" style={{ fontSize: "1.05rem", padding: "1rem 2rem", color: "white" }}>
                 Fale Connosco <ArrowRight size={18} />
-              </a>
+              </SalesContactLink>
             )}
             <Link href="/demos" className="btn btn-ghost" style={{ fontSize: "1rem", display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
               Ver exemplos <ArrowRight size={16} />
