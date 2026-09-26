@@ -1,3 +1,5 @@
+import type { TemplatePattern } from './templatePatterns';
+
 export type Category = 'Clássico' | 'Moderno' | 'Minimalista' | 'Dark' | 'Vintage';
 
 export const CATEGORIES: Category[] = ['Clássico', 'Moderno', 'Minimalista', 'Dark', 'Vintage'];
@@ -25,6 +27,9 @@ export interface Template {
     layout: 'centered';
     borderStyle: 'none' | 'thin' | 'ornate';
     specialEffect?: 'petals' | 'confetti' | 'none';
+    /** Faint decorative background tile, drawn in the invitation's colors
+     * (see templatePatterns.ts). */
+    pattern?: TemplatePattern;
   };
 }
 
@@ -199,6 +204,32 @@ export const TEMPLATES: Template[] = [
       layout: 'centered',
       borderStyle: 'none',
       specialEffect: 'confetti'
+    }
+  },
+  {
+    id: 'capulana',
+    name: 'Capulana Viva',
+    category: 'Moderno',
+    tag: 'Moçambique',
+    colors: {
+      primary: '#B8452A', // Terracotta Red
+      secondary: '#E0A526', // Saffron
+      bg: '#FBF4E8', // Warm Cream
+      card: '#FFFFFF',
+      text: '#2A1810', // Deep Cocoa
+      muted: '#8A6A55', // Clay
+      accent: '#F3DDB8' // Sand
+    },
+    fonts: {
+      heading: 'Playfair Display',
+      body: 'Outfit'
+    },
+    styles: {
+      photoShape: 'diamond',
+      layout: 'centered',
+      borderStyle: 'ornate',
+      specialEffect: 'confetti',
+      pattern: 'capulana'
     }
   }
 ];

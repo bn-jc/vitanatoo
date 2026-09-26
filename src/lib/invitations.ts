@@ -521,6 +521,43 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     coupleTitle: 'Duas Correntes, Um Só Mar',
     coupleSubtitle: 'Onde a aventura encontra o para sempre',
   } as Invitation,
+
+  "demo-capulana": {
+    ...DEMO_BASE,
+    id: 'demo-capulana',
+    title: 'Capulana Viva Demo: Anabela & Edson',
+    brideName: 'Anabela',
+    groomName: 'Edson',
+    brideMother: 'Lurdes Mondlane',
+    brideFather: 'Alberto Mondlane',
+    groomMother: 'Graça Macuácua',
+    groomFather: 'Fernando Macuácua',
+    eventDate: '2027-05-22T14:00:00.000Z',
+    location: 'Maputo, Moçambique',
+    templateId: 'capulana',
+    galleryLayout: 'stacked',
+    storyTitle: 'A Nossa Capulana',
+    storyContent: 'Conhecemo-nos no casamento de uma prima, entre marrabenta e muita alegria. As nossas famílias já se conheciam; faltava só nós percebermos que era para sempre.',
+    programItems: [
+      { id: '1', time: '14:00', title: 'Cerimónia Religiosa', location: 'Catedral de Maputo' },
+      { id: '2', time: '16:30', title: 'Sessão de Fotos', location: 'Jardim Tunduru' },
+      { id: '3', time: '19:00', title: "Copo d'Água", location: 'Salão Polana' }
+    ],
+    registryItems: [
+      { id: 'r1', name: 'Conjunto de Panelas' },
+      { id: 'r2', name: 'Jogo de Lençóis' },
+      { id: 'r3', name: 'Contribuição para a Casa Nova' },
+    ],
+    registryAccounts: [
+      { id: 'a1', type: 'MPESA', accountHolder: 'Anabela Mondlane', accountNumber: '842217064' },
+      { id: 'a2', type: 'EMOLA', accountHolder: 'Anabela Mondlane', accountNumber: '866160371' },
+      { id: 'a3', type: 'MKESH', accountHolder: 'Edson Macuácua', accountNumber: '826160371' },
+    ],
+    specialEffect: 'confetti',
+    splashStyle: 'hero',
+    coupleTitle: 'Duas Famílias, Um Só Pano',
+    coupleSubtitle: 'Tecidos juntos pelo amor',
+  } as Invitation,
 };
 
 /** Backward-compatible single-demo export — the original "/demo" content. */
