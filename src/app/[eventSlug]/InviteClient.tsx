@@ -4,6 +4,7 @@ import { Heart, ArrowLeft, Copy } from "lucide-react";
 import Link from "next/link";
 import { isDemoInvitationId, type Invitation, type Guest } from "@/lib/invitations";
 import { getTemplate, type Template } from "@/lib/templates";
+import { patternBackground } from "@/lib/templatePatterns";
 import { formatDate } from "@/lib/date-utils";
 import { posthog, trackSalesContact, type InviteTrackingContext } from "@/lib/posthog-client";
 import { useInstance } from "@/lib/InstanceContext";
@@ -325,7 +326,9 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
       backgroundColor: c.bg,
       color: c.text,
       fontFamily: `'${f.body}', sans-serif`,
-      backgroundImage: inv.templateId === 'vitana' ? `url("https://www.transparenttextures.com/patterns/natural-paper.png")` : 'none',
+      backgroundImage: tmpl.styles.pattern
+        ? patternBackground(tmpl.styles.pattern, c)
+        : inv.templateId === 'vitana' ? `url("https://www.transparenttextures.com/patterns/natural-paper.png")` : 'none',
       backgroundAttachment: "fixed"
     }}>
       {(inv.specialEffect || tmpl.styles.specialEffect) && (inv.specialEffect !== 'none') && <SpecialEffects type={inv.specialEffect || tmpl.styles.specialEffect || 'none'} color={c.primary} />}

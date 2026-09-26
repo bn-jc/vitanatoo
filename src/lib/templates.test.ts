@@ -20,7 +20,7 @@ describe("TEMPLATES catalog", () => {
 
 describe("getTemplate", () => {
   it("returns the matching template by id", () => {
-    expect(getTemplate("onyx").name).toBe("Onyx Royale");
+    expect(getTemplate("onyx").name).toBe("Mpingo Real");
   });
 
   it("falls back to the first template for an unknown id", () => {

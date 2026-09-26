@@ -1,3 +1,5 @@
+import type { TemplatePattern } from './templatePatterns';
+
 export type Category = 'Clássico' | 'Moderno' | 'Minimalista' | 'Dark' | 'Vintage';
 
 export const CATEGORIES: Category[] = ['Clássico', 'Moderno', 'Minimalista', 'Dark', 'Vintage'];
@@ -25,15 +27,18 @@ export interface Template {
     layout: 'centered';
     borderStyle: 'none' | 'thin' | 'ornate';
     specialEffect?: 'petals' | 'confetti' | 'none';
+    /** Faint decorative background tile, drawn in the invitation's colors
+     * (see templatePatterns.ts). */
+    pattern?: TemplatePattern;
   };
 }
 
 export const TEMPLATES: Template[] = [
   {
     id: 'vitana',
-    name: 'Vitana Premium',
+    name: 'Polana Dourada',
     category: 'Moderno',
-    tag: 'Signature',
+    tag: 'Assinatura',
     colors: {
       primary: '#A9784B', // Honey Gold
       secondary: '#D9A566', // Warm Caramel
@@ -56,7 +61,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'onyx',
-    name: 'Onyx Royale',
+    name: 'Mpingo Real',
     category: 'Dark',
     tag: 'Premium',
     colors: {
@@ -81,9 +86,9 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'bazaruto',
-    name: 'Bazaruto Sun',
+    name: 'Bazaruto Sol',
     category: 'Moderno',
-    tag: 'Sunny',
+    tag: 'Solar',
     colors: {
       primary: '#DC5A2E', // Vivid Terracotta
       secondary: '#0E7C82', // Deep Marine Teal
@@ -106,7 +111,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'sakura',
-    name: 'Sakura Soft',
+    name: 'Jacarandá',
     category: 'Clássico',
     colors: {
       primary: '#C77B8F', // Elegant Dusty Sakura Rose
@@ -130,7 +135,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'minimal',
-    name: 'Nordic Clean',
+    name: 'Makonde',
     category: 'Minimalista',
     colors: {
       primary: '#20242A', // Nordic Graphite
@@ -154,7 +159,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'emerald',
-    name: 'Emerald Garden',
+    name: 'Gorongosa',
     category: 'Vintage',
     colors: {
       primary: '#2F5A42', // Deep Bottle Green
@@ -178,9 +183,9 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'tofo',
-    name: 'Tofo Azure',
+    name: 'Tofo Azul',
     category: 'Moderno',
-    tag: 'Fresh',
+    tag: 'Fresco',
     colors: {
       primary: '#0B6B8C', // Deep Crystalline Turquoise
       secondary: '#6FB8D1', // Lagoon Sky Blue
@@ -199,6 +204,32 @@ export const TEMPLATES: Template[] = [
       layout: 'centered',
       borderStyle: 'none',
       specialEffect: 'confetti'
+    }
+  },
+  {
+    id: 'capulana',
+    name: 'Capulana Viva',
+    category: 'Moderno',
+    tag: 'Moçambique',
+    colors: {
+      primary: '#B8452A', // Terracotta Red
+      secondary: '#E0A526', // Saffron
+      bg: '#FBF4E8', // Warm Cream
+      card: '#FFFFFF',
+      text: '#2A1810', // Deep Cocoa
+      muted: '#8A6A55', // Clay
+      accent: '#F3DDB8' // Sand
+    },
+    fonts: {
+      heading: 'Playfair Display',
+      body: 'Outfit'
+    },
+    styles: {
+      photoShape: 'diamond',
+      layout: 'centered',
+      borderStyle: 'ornate',
+      specialEffect: 'confetti',
+      pattern: 'capulana'
     }
   }
 ];
