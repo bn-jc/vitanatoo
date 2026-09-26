@@ -15,10 +15,10 @@
  * working.
  */
 
-import { DEMO_INVITATIONS } from "./invitations";
+import { DEMO_INVITATIONS, DEMO_SLUG_REDIRECTS } from "./invitations";
 
 /** Top-level route segments this app already owns, plus every demo slug
- * in DEMO_INVITATIONS — a generated/edited event slug must never collide
+ * in DEMO_INVITATIONS (and every old one in DEMO_SLUG_REDIRECTS) — a generated/edited event slug must never collide
  * with one of these, or that invitation would be unreachable (shadowed by
  * the static route, or by the demo special-case handling in
  * [eventSlug]/page.tsx). */
@@ -27,6 +27,7 @@ export const RESERVED_SLUGS = new Set([
   "opengraph-image", "robots.txt", "sitemap.xml", "templates", "terms",
   "demos", "preview", "_next", "ingest",
   ...Object.keys(DEMO_INVITATIONS),
+  ...Object.keys(DEMO_SLUG_REDIRECTS),
 ]);
 
 /** A guest slug is the second path segment (`/{eventSlug}/{guestSlug}`),

@@ -34,7 +34,7 @@ interface InviteClientProps {
   initialInvitation: Invitation;
   guestId?: string;
   isOwner?: boolean;
-  /** Set only on a public demo (its DEMO_INVITATIONS key, e.g. "demo-onyx")
+  /** Set only on a public demo (its DEMO_INVITATIONS key, e.g. "demo-mpingo")
    * — shows a "Use this template" CTA that seeds a new, real invitation
    * from it. Never set for a real invitation. */
   demoSlug?: string;

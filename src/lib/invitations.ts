@@ -306,9 +306,9 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     coupleSubtitle: 'Onde o amor se une para sempre',
   } as Invitation,
 
-  "demo-onyx": {
+  "demo-mpingo": {
     ...DEMO_BASE,
-    id: 'demo-onyx',
+    id: 'demo-mpingo',
     title: 'Mpingo Real Demo: Yolanda & Dércio',
     brideName: 'Yolanda',
     groomName: 'Dércio',
@@ -378,9 +378,9 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     coupleSubtitle: 'Onde o sol e o mar se encontram para sempre',
   } as Invitation,
 
-  "demo-sakura": {
+  "demo-jacaranda": {
     ...DEMO_BASE,
-    id: 'demo-sakura',
+    id: 'demo-jacaranda',
     title: 'Jacarandá Demo: Celeste & Paulino',
     brideName: 'Celeste',
     groomName: 'Paulino',
@@ -414,9 +414,9 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     coupleSubtitle: 'Onde a delicadeza se torna eternidade',
   } as Invitation,
 
-  "demo-minimal": {
+  "demo-makonde": {
     ...DEMO_BASE,
-    id: 'demo-minimal',
+    id: 'demo-makonde',
     title: 'Makonde Demo: Nádia & Ivan',
     brideName: 'Nádia',
     groomName: 'Ivan',
@@ -450,9 +450,9 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     coupleSubtitle: 'Onde o essencial é tudo o que importa',
   } as Invitation,
 
-  "demo-emerald": {
+  "demo-gorongosa": {
     ...DEMO_BASE,
-    id: 'demo-emerald',
+    id: 'demo-gorongosa',
     title: 'Gorongosa Demo: Lígia & Rafael',
     brideName: 'Lígia',
     groomName: 'Rafael',
@@ -559,6 +559,26 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     coupleSubtitle: 'Tecidos juntos pelo amor',
   } as Invitation,
 };
+
+/**
+ * Old demo URLs → the slug each one lives at now. The demos were renamed
+ * (e.g. Onyx Royale → Mpingo Real) and their slugs followed; the old ones
+ * permanently redirect (src/app/[eventSlug]/page.tsx) so links already
+ * shared keep working. "demo-polana" is a name-matching alias for the
+ * flagship "/demo", which stays canonical.
+ */
+export const DEMO_SLUG_REDIRECTS: Record<string, string> = {
+  "demo-onyx": "demo-mpingo",
+  "demo-sakura": "demo-jacaranda",
+  "demo-minimal": "demo-makonde",
+  "demo-emerald": "demo-gorongosa",
+  "demo-polana": "demo",
+};
+
+/** The DEMO_INVITATIONS key for `slug`, following DEMO_SLUG_REDIRECTS. */
+export function canonicalDemoSlug(slug: string): string {
+  return Object.hasOwn(DEMO_SLUG_REDIRECTS, slug) ? DEMO_SLUG_REDIRECTS[slug] : slug;
+}
 
 /** Backward-compatible single-demo export — the original "/demo" content. */
 export const DEMO_INVITATION: Invitation = DEMO_INVITATIONS.demo;

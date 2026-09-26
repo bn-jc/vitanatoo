@@ -1,10 +1,10 @@
 import { Metadata } from "next";
 import InviteClient from "./InviteClient";
 import NoScriptFallback from "@/components/invite/NoScriptFallback";
-import { DEMO_INVITATIONS, getFirstName } from "@/lib/invitations";
+import { DEMO_INVITATIONS, DEMO_SLUG_REDIRECTS, getFirstName } from "@/lib/invitations";
 import { Suspense } from "react";
 import { Loader2 } from "lucide-react";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
 interface Props {
   params: Promise<{ eventSlug: string }>;
@@ -13,7 +13,7 @@ interface Props {
 /**
  * A real invitation is always reached at `/{eventSlug}/{guestSlug}` (see
  * [guestSlug]/page.tsx) — this bare top-level route only ever renders one
- * of the public demos (`demo`, `demo-onyx`, etc., all in DEMO_INVITATIONS),
+ * of the public demos (`demo`, `demo-mpingo`, etc., all in DEMO_INVITATIONS),
  * so the showcase templates work without needing a guest slug. Anything
  * else 404s here.
  */
@@ -72,6 +72,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function DemoInvitePage({ params }: Props) {
   const { eventSlug } = await params;
+  // A demo's old, pre-rename URL (e.g. /demo-onyx) → its current one.
+  if (Object.hasOwn(DEMO_SLUG_REDIRECTS, eventSlug)) permanentRedirect(`/${DEMO_SLUG_REDIRECTS[eventSlug]}`);
   const resolved = resolveDemo(eventSlug);
 
   if (!resolved) {
