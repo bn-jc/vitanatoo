@@ -39,7 +39,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const coupleNames = `${getFirstName(clientInv.groomName)} & ${getFirstName(clientInv.brideName)}`;
   const title = `Casamento de ${coupleNames}`;
   const description = clientInv.message || `Convidamo-lo a celebrar connosco este dia tão especial. Veja a data, local, mapa de mesas e confirme a sua presença.`;
-  const shareImage = clientInv.splashImage || clientInv.brideImage || clientInv.groomImage || "/opengraph-image";
+  // Each demo's own generated card (src/app/og/[slug]/route.tsx): couple,
+  // date, venue and template colors — not the photo every demo shares.
+  const shareImage = `/og/${eventSlug}`;
 
   return {
     title,

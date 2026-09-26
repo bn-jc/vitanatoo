@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Heart, Sparkles, ArrowRight } from "lucide-react";
-import { DEMO_INVITATIONS } from "@/lib/invitations";
+import { DEMO_INVITATIONS, getFirstName } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
+import { LAYOUTS } from "@/lib/layouts";
+import { formatDate } from "@/lib/date-utils";
+import TemplateMiniPreview from "@/components/templates/TemplateMiniPreview";
 import { getInstanceMode } from "@/lib/instance-mode";
 
 export const metadata: Metadata = {
@@ -55,29 +58,18 @@ export default function DemosPage() {
                 style={{ display: "block", textDecoration: "none", color: "inherit", borderRadius: "1.5rem", overflow: "hidden", border: "2px solid hsl(var(--border))", transition: "transform 0.2s, box-shadow 0.2s" }}
                 className="demo-card"
               >
-                <div style={{ height: 220, background: tmpl.colors.bg, padding: "1.25rem", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0.5rem", position: "relative", overflow: "hidden" }}>
-                  <div style={{ position: "absolute", width: 200, height: 200, borderRadius: "50%", background: tmpl.colors.primary, opacity: 0.08, top: -60, right: -60 }} />
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.25rem" }}>
-                    <div style={{ width: 44, height: 54, borderRadius: "0.75rem", background: `${tmpl.colors.primary}30`, border: `2px solid ${tmpl.colors.primary}50`, transform: "rotate(-4deg)" }} />
-                    <div style={{ width: 28, height: 28, borderRadius: "50%", background: tmpl.colors.primary, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                      <Heart fill="white" color="white" size={12} />
-                    </div>
-                    <div style={{ width: 44, height: 54, borderRadius: "0.75rem", background: `${tmpl.colors.secondary}30`, border: `2px solid ${tmpl.colors.secondary}50`, transform: "rotate(4deg)" }} />
-                  </div>
-                  <div style={{ fontFamily: tmpl.fonts.heading, color: tmpl.colors.text, fontSize: "1.3rem", fontWeight: 700, textAlign: "center", lineHeight: 1.1 }}>
-                    {inv.eventTitle || "Casamento"}
-                  </div>
-                  <div style={{ fontFamily: tmpl.fonts.body, color: tmpl.colors.primary, fontSize: "0.75rem", fontWeight: 700 }}>
-                    {inv.brideName} &amp; {inv.groomName}
-                  </div>
-                  <div style={{ marginTop: "0.5rem", padding: "0.4rem 1rem", background: tmpl.colors.primary, color: "white", borderRadius: "999px", fontSize: "0.6rem", fontWeight: 800, display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-                    Ver Convite <ArrowRight size={11} />
-                  </div>
+                <div style={{ height: 220, position: "relative", overflow: "hidden" }}>
+                  <TemplateMiniPreview
+                    template={tmpl}
+                    names={`${getFirstName(inv.groomName)} & ${getFirstName(inv.brideName)}`}
+                    date={formatDate(inv.eventDate)}
+                    title={inv.eventTitle || "Casamento"}
+                  />
                 </div>
                 <div style={{ background: "hsl(var(--card))", padding: "0.875rem 1rem", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>{tmpl.name}</div>
-                    <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>{tmpl.category}</div>
+                    <div style={{ fontWeight: 700, fontSize: "0.9rem", display: "flex", alignItems: "center", gap: "0.35rem" }}>{tmpl.name} <ArrowRight size={13} /></div>
+                    <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>{tmpl.category} · Layout {LAYOUTS.find((l) => l.id === tmpl.styles.layout)?.label}</div>
                   </div>
                   <div style={{ display: "flex", gap: "0.3rem" }}>
                     {[tmpl.colors.primary, tmpl.colors.secondary, tmpl.colors.accent].map((c, i) => (

@@ -25,7 +25,7 @@ import { DEMO_INVITATIONS, DEMO_SLUG_REDIRECTS } from "./invitations";
 export const RESERVED_SLUGS = new Set([
   "api", "dashboard", "favicon.ico", "invite", "login", "onboarding",
   "opengraph-image", "robots.txt", "sitemap.xml", "templates", "terms",
-  "demos", "preview", "_next", "ingest",
+  "demos", "preview", "_next", "ingest", "og",
   ...Object.keys(DEMO_INVITATIONS),
   ...Object.keys(DEMO_SLUG_REDIRECTS),
 ]);
