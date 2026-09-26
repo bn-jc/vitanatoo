@@ -9,8 +9,11 @@ export function useMessageSelection(visibleGuests: Guest[]) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   useEffect(() => {
+    // Keep the existing array when it's already empty: a fresh `[]` is a new
+    // state value, which re-renders, and if the caller passes a new (but
+    // equal) array each render, the effect fires again, forever.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSelectedIds([]);
+    setSelectedIds((prev) => (prev.length === 0 ? prev : []));
   }, [visibleGuests]);
 
   const isAllSelected = visibleGuests.length > 0 && visibleGuests.every((g) => selectedIds.includes(g.id));

@@ -130,7 +130,7 @@ describe("<OnboardingPage />", () => {
     const payload = createInvitationMock.mock.calls[0][0];
     expect(payload.brideName).toBe("Sofia");
     expect(payload.groomName).toBe("Marco");
-    expect(payload.title).toBe("Casamento de Sofia & Marco");
+    expect(payload.title).toBe("Marco & Sofia");
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/dashboard/inv-new?created=true"));
   });
 
