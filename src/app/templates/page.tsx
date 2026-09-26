@@ -8,6 +8,8 @@ import Link from "next/link";
 import { useInstance } from "@/lib/InstanceContext";
 import { buildSalesContactUrl } from "@/lib/instance-mode";
 import { trackSalesContact } from "@/lib/posthog-client";
+import { LAYOUTS } from "@/lib/layouts";
+import TemplateMiniPreview from "@/components/templates/TemplateMiniPreview";
 
 export default function TemplatesPage() {
   return (
@@ -323,35 +325,9 @@ function TemplateCard({ template: t, selected, onSelect, onPreview }: { template
         </div>
       )}
 
-      {/* Preview canvas */}
-      <div style={{ height: 220, background: t.colors.bg, padding: "1.25rem", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0.5rem", position: "relative", overflow: "hidden" }}>
-        {/* Background accent */}
-        <div style={{ position: "absolute", width: 200, height: 200, borderRadius: "50%", background: t.colors.primary, opacity: 0.08, top: -60, right: -60 }} />
-
-        {/* Mock photo circles */}
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.25rem" }}>
-          <div style={{ width: 44, height: 54, borderRadius: "0.75rem", background: `${t.colors.primary}30`, border: `2px solid ${t.colors.primary}50`, transform: "rotate(-4deg)" }} />
-          <div style={{ width: 28, height: 28, borderRadius: "50%", background: t.colors.primary, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            <Heart fill="white" color="white" size={12} />
-          </div>
-          <div style={{ width: 44, height: 54, borderRadius: "0.75rem", background: `${t.colors.secondary}30`, border: `2px solid ${t.colors.secondary}50`, transform: "rotate(4deg)" }} />
-        </div>
-
-        {/* Mock title */}
-        <div style={{ fontFamily: t.fonts.heading, color: t.colors.text, fontSize: "1.3rem", fontWeight: 700, textAlign: "center", lineHeight: 1.1 }}>
-          Casamento
-        </div>
-        <div style={{ fontFamily: t.fonts.body, color: t.colors.primary, fontSize: "0.75rem", fontWeight: 700 }}>
-          Sheila & Nélson
-        </div>
-        <div style={{ fontFamily: t.fonts.body, color: t.colors.muted, fontSize: "0.65rem" }}>
-          19 Dezembro 2026
-        </div>
-
-        {/* Mock RSVP button */}
-        <div style={{ marginTop: "0.5rem", padding: "0.4rem 1rem", background: t.colors.primary, color: "white", borderRadius: "999px", fontSize: "0.6rem", fontWeight: 800, boxShadow: `0 8px 16px ${t.colors.primary}30` }}>
-          Confirmar Presença
-        </div>
+      {/* Preview canvas: a miniature of the template's opening screen */}
+      <div style={{ height: 220, position: "relative", overflow: "hidden" }}>
+        <TemplateMiniPreview template={t} names="Nélson & Sheila" date="19 Dezembro 2026" />
 
         {/* Mobile-visible Preview Button */}
         <button
@@ -396,7 +372,7 @@ function TemplateCard({ template: t, selected, onSelect, onPreview }: { template
       <div style={{ background: "hsl(var(--card))", padding: "0.875rem 1rem", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div>
           <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>{t.name}</div>
-          <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>{t.category}</div>
+          <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>{t.category} · Layout {LAYOUTS.find((l) => l.id === t.styles.layout)?.label}</div>
         </div>
         <div style={{ display: "flex", gap: "0.3rem" }}>
           {[t.colors.primary, t.colors.secondary, t.colors.accent].map((c, i) => (

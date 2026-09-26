@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Heart, User, Image as Img, ChevronLeft, ChevronRight, Send, Loader2, Plus, Check, Calendar, Music, Trash2, Eye, Upload } from "lucide-react";
 import { createInvitation } from "@/lib/invitations";
 import { TEMPLATES, type Template } from "@/lib/templates";
+import TemplateMiniPreview from "@/components/templates/TemplateMiniPreview";
 import Link from "next/link";
 import { compressImage } from "@/lib/image";
 import { validateName } from "@/lib/validation";
@@ -365,8 +366,8 @@ export default function InvitationWizard() {
                   {activeTemplates.map(t => (
                     <button key={t.id} onClick={() => setTemplateId(t.id)}
                       style={{ position: "relative", border: `2px solid ${templateId === t.id ? t.colors.primary : "hsl(var(--border))"}`, borderRadius: "1rem", overflow: "hidden", cursor: "pointer", padding: 0, background: "none", transition: "all 0.2s", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
-                      <div style={{ height: 60, background: t.colors.bg, display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
-                        <div style={{ width: 30, height: 30, borderRadius: "50%", background: `linear-gradient(135deg, ${t.colors.primary}, ${t.colors.secondary})`, opacity: 0.9 }} />
+                      <div style={{ height: 64, position: "relative", overflow: "hidden" }}>
+                        <TemplateMiniPreview template={t} names="" date="" scale={0.36} />
                         {templateId === t.id && (
                           <div style={{ position: "absolute", top: "0.3rem", right: "0.3rem", width: "1rem", height: "1rem", borderRadius: "50%", background: t.colors.primary, display: "flex", alignItems: "center", justifyContent: "center" }}>
                             <Check size={10} color="white" />
@@ -381,12 +382,12 @@ export default function InvitationWizard() {
               <div className="glass" style={{ padding: "1.5rem", display: "flex", flexDirection: "column", gap: "1rem", border: `1px solid hsl(var(--p)/0.2)` }}>
                 <h4 style={{ fontSize: "0.8rem", fontWeight: 800, textTransform: "uppercase", color: "hsl(var(--fg2))", display: "flex", alignItems: "center", gap: "0.5rem" }}><Eye size={14} /> Pré-visualização</h4>
                 <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "1rem" }}>
-                  <div style={{ width: "100%", aspectRatio: "4/5", borderRadius: "1rem", background: previewTemplate.colors.bg, border: `1px solid ${previewTemplate.colors.primary}20`, padding: "1rem", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0.5rem", position: "relative", overflow: "hidden" }}>
-                    <div style={{ width: "60%", height: "2px", background: previewTemplate.colors.primary, opacity: 0.3 }} />
-                    <div style={{ width: 40, height: 40, borderRadius: previewTemplate.styles.photoShape === 'circle' ? '50%' : previewTemplate.styles.photoShape === 'diamond' ? '0' : '0.5rem', transform: previewTemplate.styles.photoShape === 'diamond' ? 'rotate(45deg)' : 'none', background: `linear-gradient(135deg, ${previewTemplate.colors.primary}40, ${previewTemplate.colors.secondary}20)`, border: `1px solid ${previewTemplate.colors.primary}40`, marginBottom: "0.5rem" }} />
-                    <div style={{ fontFamily: previewTemplate.fonts.heading, fontSize: "1rem", fontWeight: 700, color: previewTemplate.colors.text, textAlign: "center" }}>{form.brideName || "Noiva"} &amp; {form.groomName || "Noivo"}</div>
-                    <div style={{ fontSize: "0.5rem", color: previewTemplate.colors.muted, textTransform: "uppercase", letterSpacing: "0.1em", textAlign: "center" }}>{formatEventDate(form.eventDate)}</div>
-                    <div style={{ width: "40%", height: "1px", background: previewTemplate.colors.primary, opacity: 0.2 }} />
+                  <div style={{ width: "100%", aspectRatio: "4/5", borderRadius: "1rem", border: `1px solid ${previewTemplate.colors.primary}20`, position: "relative", overflow: "hidden" }}>
+                    <TemplateMiniPreview
+                      template={previewTemplate}
+                      names={`${form.brideName || "Noiva"} & ${form.groomName || "Noivo"}`}
+                      date={formatEventDate(form.eventDate)}
+                    />
                   </div>
                 </div>
               </div>

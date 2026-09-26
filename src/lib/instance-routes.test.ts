@@ -8,6 +8,7 @@ describe("isMarketingPath", () => {
     "/demo", "/demo-mpingo", "/demo-capulana",
     // old, pre-rename slugs must get through to their redirect
     "/demo-onyx", "/demo-polana",
+    "/og/demo", "/og/demo-mpingo",
   ])("allows %s", (path) => {
     expect(isMarketingPath(path)).toBe(true);
   });
@@ -17,6 +18,7 @@ describe("isMarketingPath", () => {
     "/api/auth/login", "/api/guests/1", "/api/upload", "/api/cron/countdown",
     "/sabado", "/sabado/ana-silva", "/sabado/preview", "/demo/ana-silva",
     "/constructor", "/__proto__",
+    "/og/sabado", "/og/demo-nope", "/og/demo/extra",
   ])("blocks %s", (path) => {
     expect(isMarketingPath(path)).toBe(false);
   });

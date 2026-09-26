@@ -22,6 +22,9 @@ export function isMarketingPath(pathname: string): boolean {
   const path = normalize(pathname);
   if (MARKETING_EXACT_PATHS.has(path)) return true;
   if (MARKETING_PREFIXES.some((prefix) => path.startsWith(prefix))) return true;
+  // Each demo's share image: /og/{demoSlug} (src/app/og/[slug]/route.tsx).
+  const og = path.match(/^\/og\/([^/]+)$/);
+  if (og) return Object.hasOwn(DEMO_INVITATIONS, og[1]) || Object.hasOwn(DEMO_SLUG_REDIRECTS, og[1]);
   // The public demo invitations live at /{demoSlug} (e.g. /demo-mpingo);
   // their old slugs (e.g. /demo-onyx) must get through too, to redirect.
   const segments = path.split("/").filter(Boolean);
