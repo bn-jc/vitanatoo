@@ -5,7 +5,9 @@ describe("isMarketingPath", () => {
   it.each([
     "/", "/demos", "/demos/", "/templates", "/terms", "/robots.txt", "/sitemap.xml",
     "/opengraph-image", "/api/health", "/_next/static/chunks/app.js", "/ingest/e/",
-    "/demo", "/demo-onyx",
+    "/demo", "/demo-mpingo", "/demo-capulana",
+    // old, pre-rename slugs must get through to their redirect
+    "/demo-onyx", "/demo-polana",
   ])("allows %s", (path) => {
     expect(isMarketingPath(path)).toBe(true);
   });

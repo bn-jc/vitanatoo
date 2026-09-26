@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { toClientInvitation, toDbInvitation } from "@/lib/db-utils";
 import { generateUniqueEventSlug } from "@/lib/generateEventSlug";
-import { DEMO_INVITATIONS } from "@/lib/invitations";
+import { DEMO_INVITATIONS, canonicalDemoSlug } from "@/lib/invitations";
 
 /**
  * Seeds a brand new, real invitation from one of the public demo templates
@@ -22,7 +22,7 @@ export async function POST(
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { slug } = await params;
-  const demo = DEMO_INVITATIONS[slug];
+  const demo = DEMO_INVITATIONS[canonicalDemoSlug(slug)];
   if (!demo) return NextResponse.json({ error: "Modelo não encontrado" }, { status: 404 });
 
   try {

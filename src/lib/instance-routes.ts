@@ -1,4 +1,4 @@
-import { DEMO_INVITATIONS } from "@/lib/invitations";
+import { DEMO_INVITATIONS, DEMO_SLUG_REDIRECTS } from "@/lib/invitations";
 
 /**
  * Which paths exist in each instance mode — enforced by src/proxy.ts. See
@@ -22,9 +22,11 @@ export function isMarketingPath(pathname: string): boolean {
   const path = normalize(pathname);
   if (MARKETING_EXACT_PATHS.has(path)) return true;
   if (MARKETING_PREFIXES.some((prefix) => path.startsWith(prefix))) return true;
-  // The public demo invitations live at /{demoSlug} (e.g. /demo-onyx).
+  // The public demo invitations live at /{demoSlug} (e.g. /demo-mpingo);
+  // their old slugs (e.g. /demo-onyx) must get through too, to redirect.
   const segments = path.split("/").filter(Boolean);
-  return segments.length === 1 && Object.hasOwn(DEMO_INVITATIONS, segments[0]);
+  return segments.length === 1
+    && (Object.hasOwn(DEMO_INVITATIONS, segments[0]) || Object.hasOwn(DEMO_SLUG_REDIRECTS, segments[0]));
 }
 
 const COUPLE_BLOCKED_PATHS = new Set(["/terms"]);
