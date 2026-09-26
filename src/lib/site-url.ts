@@ -17,3 +17,20 @@ export function getSiteUrl(): string {
   const url = process.env.APP_URL?.trim();
   return (url || "http://localhost:3000").replace(/\/+$/, "");
 }
+
+/** Where a "made with Vitana" link sits: a couple's real invitation, or a
+ * public sample invitation (whose clicks shouldn't count as referrals). */
+export type VitanaReferralSource = "invite" | "demo";
+
+/**
+ * A brand-site link tagged with standard UTM params, so the marketing
+ * instance's PostHog attributes the visit (posthog-js reads `utm_*` off the
+ * landing URL by itself) and the landing page can tailor its contact CTA.
+ * `campaign` names the referring couple — their instance's hostname, e.g.
+ * `ana-joao.vitana.rsvp`.
+ */
+export function buildVitanaReferralUrl(source: VitanaReferralSource, campaign?: string | null): string {
+  const params = new URLSearchParams({ utm_source: source, utm_medium: "referral" });
+  if (campaign) params.set("utm_campaign", campaign);
+  return `${VITANA_URL}/?${params}`;
+}
