@@ -26,7 +26,7 @@ export async function POST(
   if (!demo) return NextResponse.json({ error: "Modelo não encontrado" }, { status: 404 });
 
   try {
-    // Demo titles read like "Onyx Royale Demo: Elena & Daniel" — drop the
+    // Demo titles read like "Mpingo Real Demo: Yolanda & Dércio" — drop the
     // template/"Demo:" prefix so the owner's new invitation starts with a
     // plain couple-names title instead of carrying the demo branding.
     const newTitle = demo.title.replace(/^.*\bDemo:\s*/, "").trim() || demo.title;

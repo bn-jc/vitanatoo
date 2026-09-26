@@ -273,7 +273,7 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
   demo: {
     ...DEMO_BASE,
     id: DEMO_ID,
-    title: 'Vitana Premium Demo: Sheila & Nélson',
+    title: 'Polana Dourada Demo: Sheila & Nélson',
     brideName: 'Sheila',
     groomName: 'Nélson',
     brideMother: 'Rosa Tembe',
@@ -309,7 +309,7 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
   "demo-onyx": {
     ...DEMO_BASE,
     id: 'demo-onyx',
-    title: 'Onyx Royale Demo: Yolanda & Dércio',
+    title: 'Mpingo Real Demo: Yolanda & Dércio',
     brideName: 'Yolanda',
     groomName: 'Dércio',
     brideMother: 'Isabel Sitoe',
@@ -345,7 +345,7 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
   "demo-bazaruto": {
     ...DEMO_BASE,
     id: 'demo-bazaruto',
-    title: 'Bazaruto Sun Demo: Amina & Hélder',
+    title: 'Bazaruto Sol Demo: Amina & Hélder',
     brideName: 'Amina',
     groomName: 'Hélder',
     brideMother: 'Fátima Guambe',
@@ -381,7 +381,7 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
   "demo-sakura": {
     ...DEMO_BASE,
     id: 'demo-sakura',
-    title: 'Sakura Soft Demo: Celeste & Paulino',
+    title: 'Jacarandá Demo: Celeste & Paulino',
     brideName: 'Celeste',
     groomName: 'Paulino',
     brideMother: 'Graça Bila',
@@ -417,7 +417,7 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
   "demo-minimal": {
     ...DEMO_BASE,
     id: 'demo-minimal',
-    title: 'Nordic Clean Demo: Nádia & Ivan',
+    title: 'Makonde Demo: Nádia & Ivan',
     brideName: 'Nádia',
     groomName: 'Ivan',
     brideMother: 'Sofia Zandamela',
@@ -453,7 +453,7 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
   "demo-emerald": {
     ...DEMO_BASE,
     id: 'demo-emerald',
-    title: 'Emerald Garden Demo: Lígia & Rafael',
+    title: 'Gorongosa Demo: Lígia & Rafael',
     brideName: 'Lígia',
     groomName: 'Rafael',
     brideMother: 'Cristina Uamusse',
@@ -489,7 +489,7 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
   "demo-tofo": {
     ...DEMO_BASE,
     id: 'demo-tofo',
-    title: 'Tofo Azure Demo: Yara & Edmilson',
+    title: 'Tofo Azul Demo: Yara & Edmilson',
     brideName: 'Yara',
     groomName: 'Edmilson',
     brideMother: 'Sandra Cossa',

@@ -36,9 +36,9 @@ export interface Template {
 export const TEMPLATES: Template[] = [
   {
     id: 'vitana',
-    name: 'Vitana Premium',
+    name: 'Polana Dourada',
     category: 'Moderno',
-    tag: 'Signature',
+    tag: 'Assinatura',
     colors: {
       primary: '#A9784B', // Honey Gold
       secondary: '#D9A566', // Warm Caramel
@@ -61,7 +61,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'onyx',
-    name: 'Onyx Royale',
+    name: 'Mpingo Real',
     category: 'Dark',
     tag: 'Premium',
     colors: {
@@ -86,9 +86,9 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'bazaruto',
-    name: 'Bazaruto Sun',
+    name: 'Bazaruto Sol',
     category: 'Moderno',
-    tag: 'Sunny',
+    tag: 'Solar',
     colors: {
       primary: '#DC5A2E', // Vivid Terracotta
       secondary: '#0E7C82', // Deep Marine Teal
@@ -111,7 +111,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'sakura',
-    name: 'Sakura Soft',
+    name: 'Jacarandá',
     category: 'Clássico',
     colors: {
       primary: '#C77B8F', // Elegant Dusty Sakura Rose
@@ -135,7 +135,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'minimal',
-    name: 'Nordic Clean',
+    name: 'Makonde',
     category: 'Minimalista',
     colors: {
       primary: '#20242A', // Nordic Graphite
@@ -159,7 +159,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'emerald',
-    name: 'Emerald Garden',
+    name: 'Gorongosa',
     category: 'Vintage',
     colors: {
       primary: '#2F5A42', // Deep Bottle Green
@@ -183,9 +183,9 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'tofo',
-    name: 'Tofo Azure',
+    name: 'Tofo Azul',
     category: 'Moderno',
-    tag: 'Fresh',
+    tag: 'Fresco',
     colors: {
       primary: '#0B6B8C', // Deep Crystalline Turquoise
       secondary: '#6FB8D1', // Lagoon Sky Blue
