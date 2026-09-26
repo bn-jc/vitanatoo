@@ -7,6 +7,7 @@ import { getInvitation, saveInvitation } from "@/lib/invitations";
 import Link from "next/link";
 import { useInstance } from "@/lib/InstanceContext";
 import { buildSalesContactUrl } from "@/lib/instance-mode";
+import { trackSalesContact } from "@/lib/posthog-client";
 
 export default function TemplatesPage() {
   return (
@@ -49,7 +50,10 @@ function TemplatesContent() {
     if (isMarketing) {
       const name = TEMPLATES.find((t) => t.id === selected)?.name ?? selected;
       const href = buildSalesContactUrl(instance.sales, `Olá! Gostaria do modelo ${name} para o nosso casamento.`);
-      if (href) window.open(href, "_blank", "noopener,noreferrer");
+      if (href) {
+        trackSalesContact("templates", { templateId: selected });
+        window.open(href, "_blank", "noopener,noreferrer");
+      }
       return;
     }
     

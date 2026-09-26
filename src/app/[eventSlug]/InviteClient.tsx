@@ -5,7 +5,7 @@ import Link from "next/link";
 import { isDemoInvitationId, type Invitation, type Guest } from "@/lib/invitations";
 import { getTemplate, type Template } from "@/lib/templates";
 import { formatDate } from "@/lib/date-utils";
-import { posthog, type InviteTrackingContext } from "@/lib/posthog-client";
+import { posthog, trackSalesContact, type InviteTrackingContext } from "@/lib/posthog-client";
 import { useInstance } from "@/lib/InstanceContext";
 import { buildSalesContactUrl } from "@/lib/instance-mode";
 
@@ -373,7 +373,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
             if (!href) return null;
             return (
               <div style={{ position: "fixed", top: "1.5rem", right: "1.5rem", zIndex: 50 }}>
-                <a href={href} target="_blank" rel="noopener noreferrer" style={style}>
+                <a href={href} target="_blank" rel="noopener noreferrer" style={style} onClick={() => trackSalesContact("demo", { demoSlug, templateId: tmpl.id })}>
                   <Heart size={15} /> Quero Este Modelo
                 </a>
               </div>
