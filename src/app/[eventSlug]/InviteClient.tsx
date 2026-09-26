@@ -22,11 +22,13 @@ import Splash from "@/components/invite/Splash";
 import InviteNavigation from "@/components/invite/InviteNavigation";
 import GalleryLightbox from "@/components/invite/GalleryLightbox";
 import InviteHero from "@/components/invite/InviteHero";
-import ParentName from "@/components/invite/ParentName";
 import StorySection from "@/components/invite/StorySection";
 import ProgramSection from "@/components/invite/ProgramSection";
 import RsvpSection from "@/components/invite/RsvpSection";
 import InviteFooter from "@/components/invite/InviteFooter";
+import WelcomeHeader from "@/components/invite/WelcomeHeader";
+import { InviteLayoutContext } from "@/components/invite/InviteLayoutContext";
+import { resolveLayout } from "@/lib/layouts";
 import "./invite.css";
 
 
@@ -180,6 +182,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
   const hasBrideParents = !!(inv.brideMother || inv.brideFather);
   const hasGroomParents = !!(inv.groomMother || inv.groomFather);
   const hasParentsDisplay = (inv.showParents !== false) && (hasBrideParents || hasGroomParents);
+  const layout = resolveLayout(inv.layout, tmpl.styles.layout);
 
   const isRsvpDeadlinePassed = () => {
     if (!inv) return false;
@@ -313,7 +316,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
   // ── Main Layout ──────────────────────────────────────────────────────────
 
   return (
-    <>
+    <InviteLayoutContext.Provider value={layout}>
       {/* Decorative fonts used only on the invite page — loaded here to avoid polluting global CSS */}
       <link
         rel="stylesheet"
@@ -401,98 +404,17 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
         }}>
 
           {/* Welcome Header */}
-          <div style={{
-            minHeight: "100vh",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            alignItems: "center",
-            padding: "4rem 1.5rem 6rem",
-            boxSizing: "border-box",
-            position: "relative",
-            width: "100%",
-            textAlign: "center"
-          }}>
-            {guest && (
-              <div style={{ display: "inline-block", padding: "0.5rem 1.5rem", borderRadius: "999px", background: `${c.primary}15`, border: `1px solid ${c.primary}30`, color: c.primary, fontWeight: 700, fontSize: "0.9rem" }}>
-                Olá, {guest.name}!
-              </div>
-            )}
-
-            <div style={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              width: "100%",
-              margin: "auto 0"
-            }}>
-              {hasParentsDisplay && (
-                <div style={{ marginBottom: "3rem", display: "flex", flexDirection: "column", alignItems: "center", gap: "0.75rem", opacity: 0.95, width: "100%" }}>
-                  <p style={{ fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.15em", color: c.primary, margin: "0 0 0.5rem 0", fontWeight: 700 }}>
-                    {inv.parentsText || "Com a bênção de Deus"}
-                  </p>
-                  {/* Parents grid: groom | bride columns (Mozambican convention),
-                      fathers row first, then mothers */}
-                  <div className="parent-blessings-grid" style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: "0.5rem 1.5rem",
-                    width: "100%",
-                    maxWidth: "560px",
-                    margin: "0 auto",
-                    color: c.text,
-                    fontFamily: `'${f.heading}', serif`,
-                    fontSize: "clamp(0.82rem, 3.2vw, 1.1rem)",
-                    fontWeight: 600,
-                    lineHeight: 1.35,
-                    textAlign: "center",
-                  }}>
-                    {/* Row 1: fathers (only rendered when at least one exists) */}
-                    {(inv.groomFather || inv.brideFather) && (
-                      <>
-                        <div><ParentName name={inv.groomFather} colors={c} /></div>
-                        <div><ParentName name={inv.brideFather} colors={c} /></div>
-                      </>
-                    )}
-                    {/* Row 2: mothers */}
-                    <div><ParentName name={inv.groomMother} colors={c} /></div>
-                    <div><ParentName name={inv.brideMother} colors={c} /></div>
-                  </div>
-                </div>
-              )}
-
-              {inv.welcomeText && inv.welcomeText.trim() !== "" && (
-                <p style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.4em", color: c.muted, marginBottom: "2rem" }}>{sanitizeText(inv.welcomeText)}</p>
-              )}
-              {inv.eventTitle && inv.eventTitle.trim() !== "" && (
-                <>
-                  <h1 style={{ fontFamily: `'Alex Brush', 'Great Vibes', cursive`, fontSize: "clamp(3.8rem, 11vw, 6.5rem)", fontWeight: 400, lineHeight: 1.1, margin: "0.5rem 0 1rem", color: c.primary }}>{inv.eventTitle}</h1>
-                  {hasParentsDisplay && (
-                    <p style={{ fontSize: "1.1rem", fontWeight: 600, fontStyle: "italic", color: c.muted, marginTop: "0.5rem", letterSpacing: "0.1em" }}>dos seus filhos</p>
-                  )}
-                </>
-              )}
-            </div>
-
-            <button
-              onClick={scrollToHero}
-              aria-label="Ver os noivos"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                opacity: 0.5,
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                color: c.primary,
-                padding: 0,
-                marginTop: "auto",
-                paddingTop: "2rem"
-              }}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ animation: "float 2s infinite" }}><polyline points="6 9 12 15 18 9"></polyline></svg>
-            </button>
-          </div>
+          <WelcomeHeader
+            inv={inv}
+            layout={layout}
+            c={c}
+            f={f}
+            guest={guest}
+            hasParentsDisplay={hasParentsDisplay}
+            welcomeText={sanitizeText(inv.welcomeText)}
+            formatDate={formatDate}
+            onScrollNext={scrollToHero}
+          />
 
           {/* ── Sections ── */}
           <>
@@ -737,6 +659,6 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
       </svg>
 
     </div>
-    </>
+    </InviteLayoutContext.Provider>
   );
 }

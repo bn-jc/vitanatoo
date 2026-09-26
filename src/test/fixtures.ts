@@ -54,7 +54,7 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
     registryAccounts: null,
     customColors: null,
     photoShape: "square",
-    layout: "centered",
+    layout: "classic",
     borderStyle: "thin",
     programAlignment: "center",
     specialEffect: "none",

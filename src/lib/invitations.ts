@@ -1,5 +1,7 @@
 import { pluralizeGreeting } from "@/lib/guests/messageTemplates";
 
+import type { InviteLayout } from './layouts';
+
 export interface GalleryImage {
   url: string;
   caption?: string;
@@ -65,7 +67,9 @@ export interface Invitation {
     muted?: string;
   };
   photoShape?: 'arch' | 'diamond' | 'circle' | 'square' | 'polaroid' | 'squircle' | 'heart' | 'original';
-  layout?: 'centered';
+  /** 'centered' is the legacy DB default and means "use the template's
+   * layout"; see resolveLayout() in src/lib/layouts.ts. */
+  layout?: 'centered' | InviteLayout;
   borderStyle?: 'none' | 'thin' | 'ornate';
   programAlignment?: 'left' | 'center' | 'right';
   requireMessageModeration?: boolean;

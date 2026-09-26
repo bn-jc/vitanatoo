@@ -1,0 +1,27 @@
+/**
+ * Page layouts an invitation can use — how the opening screen and the
+ * section titles look (see WelcomeHeader.tsx and SectionTitle.tsx).
+ *
+ * - classic: centered text over the page background, a script title.
+ * - editorial: a full-bleed cover photo with the couple's names set large
+ *   over it, like a magazine cover; tracked, uppercase section titles.
+ * - card: the opening screen as a printed invitation card (double border,
+ *   corner ornaments, date and venue inside); ornamental section dividers.
+ */
+export type InviteLayout = 'classic' | 'editorial' | 'card';
+
+export const LAYOUTS: { id: InviteLayout; label: string; description: string }[] = [
+  { id: 'classic', label: 'Clássico', description: 'Texto centrado e título manuscrito' },
+  { id: 'editorial', label: 'Editorial', description: 'Foto de capa em ecrã inteiro, como uma revista' },
+  { id: 'card', label: 'Cartão', description: 'Um cartão de convite impresso, com moldura' },
+];
+
+/**
+ * The layout an invitation actually renders with. `Invitation.layout` is a
+ * database column that has always defaulted to "centered" — a value no one
+ * ever chose — so "centered" (or nothing) means "whatever the template
+ * uses", and only an explicit layout id overrides the template.
+ */
+export function resolveLayout(invitationLayout: string | null | undefined, templateLayout: InviteLayout): InviteLayout {
+  return LAYOUTS.some((l) => l.id === invitationLayout) ? (invitationLayout as InviteLayout) : templateLayout;
+}
