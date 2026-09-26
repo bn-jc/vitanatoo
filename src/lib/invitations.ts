@@ -626,7 +626,7 @@ export async function deleteInvitation(id: string): Promise<boolean> {
 
 export async function createInvitation(data: Partial<Invitation>): Promise<Invitation | null> {
   const payload = {
-    title: `Casamento de ${data.brideName || 'Noiva'} & ${data.groomName || 'Noivo'}`,
+    title: `${data.groomName || 'Noivo'} & ${data.brideName || 'Noiva'}`,
     brideName: 'Noiva',
     groomName: 'Noivo',
     brideFather: '',
