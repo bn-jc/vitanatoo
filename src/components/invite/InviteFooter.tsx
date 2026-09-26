@@ -32,7 +32,9 @@ export default function InviteFooter({ colors: c, source, tracking }: InviteFoot
   return (
     <footer style={{
       marginTop: "3rem",
-      padding: "3rem 1.5rem 4rem",
+      // Bottom padding clears the fixed floating nav (.invite-nav: ~1.5rem
+      // offset + ~4.5rem tall) so the last lines aren't hidden behind it.
+      padding: "3rem 1.5rem calc(8.5rem + env(safe-area-inset-bottom, 0px))",
       borderTop: `1px solid ${c.primary}15`,
       textAlign: "center",
       color: c.muted,
