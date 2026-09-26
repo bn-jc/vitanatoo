@@ -108,11 +108,11 @@ export default function MarketingLanding({ siteUrl, contactUrl }: { siteUrl: str
               </div>
             </div>
             <div className="inv-body">
-              <p className="inv-eyebrow">Convidam vos ao</p>
+              <p className="inv-eyebrow">Convidam-vos para o</p>
               <h3 className="inv-title">Casamento</h3>
               <p style={{ fontSize: "0.75rem", fontStyle: "italic", opacity: 0.7, margin: "0.25rem 0 0.75rem" }}>dos seus filhos</p>
-              <div className="inv-names">Sofia &amp; Marco</div>
-              <div className="inv-date">28 de Junho, 2025 · Maputo</div>
+              <div className="inv-names">Sheila &amp; Nélson</div>
+              <div className="inv-date">19 de Dezembro, 2026 · Maputo</div>
               <button className="inv-btn">Confirmar Presença</button>
             </div>
           </Link>

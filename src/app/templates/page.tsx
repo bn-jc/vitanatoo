@@ -184,13 +184,13 @@ function TemplatesContent() {
                     <div style={{ width: 100, height: 100, borderRadius: previewTemplate.styles.photoShape === 'circle' ? '50%' : '2rem', background: `linear-gradient(135deg, ${previewTemplate.colors.primary}40, ${previewTemplate.colors.secondary}20)`, border: `2px solid ${previewTemplate.colors.primary}30`, margin: "0 auto 1.5rem", display: "flex", alignItems: "center", justifyContent: "center" }}>
                       <Heart fill={previewTemplate.colors.primary} color={previewTemplate.colors.primary} size={32} style={{ opacity: 0.5 }} />
                     </div>
-                    <h2 style={{ fontFamily: previewTemplate.fonts.heading, fontSize: "clamp(2rem, 8vw, 3rem)", fontWeight: 700, marginBottom: "0.5rem", whiteSpace: "normal", wordBreak: "break-word", lineHeight: 1.2 }}>Sofia &amp; Marco</h2>
-                    <div style={{ fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "0.2em", color: previewTemplate.colors.primary, fontWeight: 800 }}>28 de Junho, 2025</div>
+                    <h2 style={{ fontFamily: previewTemplate.fonts.heading, fontSize: "clamp(2rem, 8vw, 3rem)", fontWeight: 700, marginBottom: "0.5rem", whiteSpace: "normal", wordBreak: "break-word", lineHeight: 1.2 }}>Sheila &amp; Nélson</h2>
+                    <div style={{ fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "0.2em", color: previewTemplate.colors.primary, fontWeight: 800 }}>19 de Dezembro, 2026</div>
                   </div>
 
                   {/* Mock Intro */}
                   <div style={{ textAlign: "center", color: previewTemplate.colors.muted, fontSize: "clamp(0.95rem, 4.5vw, 1.15rem)", fontStyle: "italic", lineHeight: 1.6, marginBottom: "2.5rem" }}>
-                    &ldquo;O nosso amor é a nossa maior aventura. Convidamos-vos a celebrar connosco o início deste novo capítulo.&rdquo;
+                    &ldquo;O nosso amor é a nossa maior aventura. Convidamo-vos a celebrar connosco o início deste novo capítulo.&rdquo;
                   </div>
 
                   {/* Mock Info */}
@@ -342,10 +342,10 @@ function TemplateCard({ template: t, selected, onSelect, onPreview }: { template
           Casamento
         </div>
         <div style={{ fontFamily: t.fonts.body, color: t.colors.primary, fontSize: "0.75rem", fontWeight: 700 }}>
-          Sofia & Marco
+          Sheila & Nélson
         </div>
         <div style={{ fontFamily: t.fonts.body, color: t.colors.muted, fontSize: "0.65rem" }}>
-          28 Junho 2025
+          19 Dezembro 2026
         </div>
 
         {/* Mock RSVP button */}
