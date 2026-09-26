@@ -8,6 +8,7 @@ import { getTemplate } from "@/lib/templates";
 import PhotoUploadTile from "@/components/dashboard/settings/PhotoUploadTile";
 import PhotoShapePicker, { type PhotoShapeId } from "@/components/dashboard/settings/PhotoShapePicker";
 import LyricsEditor from "@/components/dashboard/settings/LyricsEditor";
+import LayoutPicker from "@/components/dashboard/settings/LayoutPicker";
 
 export default function SettingsMediaPage() {
   const {
@@ -73,6 +74,15 @@ export default function SettingsMediaPage() {
               onChange={(shape: PhotoShapeId) => updateInv({ photoShape: shape })}
               primaryColor={inv.customColors?.primary || tmpl.colors.primary}
               secondaryColor={inv.customColors?.secondary || tmpl.colors.secondary}
+            />
+          </div>
+          <div className="field" style={{ gridColumn: "1/-1" }}>
+            <label className="label">Layout da Página</label>
+            <LayoutPicker
+              value={inv.layout}
+              templateLayout={tmpl.styles.layout}
+              onChange={(layout) => updateInv({ layout })}
+              primaryColor={inv.customColors?.primary || tmpl.colors.primary}
             />
           </div>
         </div>

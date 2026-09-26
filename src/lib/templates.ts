@@ -1,4 +1,5 @@
 import type { TemplatePattern } from './templatePatterns';
+import type { InviteLayout } from './layouts';
 
 export type Category = 'Clássico' | 'Moderno' | 'Minimalista' | 'Dark' | 'Vintage';
 
@@ -24,7 +25,7 @@ export interface Template {
   };
   styles: {
     photoShape: 'arch' | 'diamond' | 'circle' | 'square' | 'polaroid' | 'squircle' | 'heart';
-    layout: 'centered';
+    layout: InviteLayout;
     borderStyle: 'none' | 'thin' | 'ornate';
     specialEffect?: 'petals' | 'confetti' | 'none';
     /** Faint decorative background tile, drawn in the invitation's colors
@@ -54,7 +55,7 @@ export const TEMPLATES: Template[] = [
     },
     styles: {
       photoShape: 'arch',
-      layout: 'centered',
+      layout: 'classic',
       borderStyle: 'thin',
       specialEffect: 'petals'
     }
@@ -79,7 +80,7 @@ export const TEMPLATES: Template[] = [
     },
     styles: {
       photoShape: 'diamond',
-      layout: 'centered',
+      layout: 'card',
       borderStyle: 'ornate',
       specialEffect: 'none'
     }
@@ -104,7 +105,7 @@ export const TEMPLATES: Template[] = [
     },
     styles: {
       photoShape: 'polaroid',
-      layout: 'centered',
+      layout: 'classic',
       borderStyle: 'none',
       specialEffect: 'confetti'
     }
@@ -128,7 +129,7 @@ export const TEMPLATES: Template[] = [
     },
     styles: {
       photoShape: 'heart',
-      layout: 'centered',
+      layout: 'card',
       borderStyle: 'thin',
       specialEffect: 'petals'
     }
@@ -152,7 +153,7 @@ export const TEMPLATES: Template[] = [
     },
     styles: {
       photoShape: 'square',
-      layout: 'centered',
+      layout: 'editorial',
       borderStyle: 'none',
       specialEffect: 'none'
     }
@@ -176,7 +177,7 @@ export const TEMPLATES: Template[] = [
     },
     styles: {
       photoShape: 'squircle',
-      layout: 'centered',
+      layout: 'card',
       borderStyle: 'ornate',
       specialEffect: 'petals'
     }
@@ -201,7 +202,7 @@ export const TEMPLATES: Template[] = [
     },
     styles: {
       photoShape: 'circle',
-      layout: 'centered',
+      layout: 'editorial',
       borderStyle: 'none',
       specialEffect: 'confetti'
     }
@@ -226,7 +227,7 @@ export const TEMPLATES: Template[] = [
     },
     styles: {
       photoShape: 'diamond',
-      layout: 'centered',
+      layout: 'classic',
       borderStyle: 'ornate',
       specialEffect: 'confetti',
       pattern: 'capulana'
