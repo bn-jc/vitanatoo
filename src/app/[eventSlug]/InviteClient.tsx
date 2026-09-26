@@ -25,6 +25,7 @@ import ParentName from "@/components/invite/ParentName";
 import StorySection from "@/components/invite/StorySection";
 import ProgramSection from "@/components/invite/ProgramSection";
 import RsvpSection from "@/components/invite/RsvpSection";
+import InviteFooter from "@/components/invite/InviteFooter";
 import "./invite.css";
 
 
@@ -704,47 +705,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
 
         </main>
 
-        <footer style={{
-          marginTop: "3rem",
-          padding: "3rem 1.5rem 4rem",
-          borderTop: `1px solid ${c.primary}15`,
-          textAlign: "center",
-          color: c.muted,
-          fontSize: "0.8rem",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          gap: "1.25rem"
-        }}>
-          <div style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: "2.5rem",
-            height: "2.5rem",
-            borderRadius: "50%",
-            background: `${c.primary}08`,
-            border: `1px solid ${c.primary}15`
-          }}>
-            <Heart size={14} color={c.primary} fill={c.primary} style={{ animation: "pulse 2s infinite" }} />
-          </div>
-          <div style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "0.35rem",
-            letterSpacing: "0.08em",
-            textTransform: "uppercase",
-            fontSize: "0.72rem",
-            fontWeight: 600
-          }}>
-            <div style={{ color: c.text }}>
-              © {new Date().getFullYear()} <span style={{ color: c.primary, fontWeight: 800 }}>Vitana.rsvp</span>
-            </div>
-            <div style={{ color: c.muted, fontSize: "0.65rem", fontWeight: 500, letterSpacing: "0.06em" }}>
-              Feito com ❤ em Moçambique
-            </div>
-          </div>
-        </footer>
+        <InviteFooter colors={c} source={demoSlug ? "demo" : "invite"} tracking={tracking} />
       </div>
 
       {/* Background Music Player */}

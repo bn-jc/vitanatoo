@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import MarketingLanding from "@/components/marketing/MarketingLanding";
 import PersonalLinkPage from "@/components/instance/PersonalLinkPage";
-import { buildSalesContactUrl, getInstanceMode, getSalesContact } from "@/lib/instance-mode";
+import { buildSalesContactUrl, getInstanceMode, getLandingContactMessage, getSalesContact } from "@/lib/instance-mode";
 import { getSiteUrl } from "@/lib/site-url";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -16,9 +16,11 @@ export async function generateMetadata(): Promise<Metadata> {
  * site's landing page on vitana.rsvp, or the minimal "use your personal
  * link" page on a couple's instance.
  */
-export default function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (getInstanceMode() === "couple") return <PersonalLinkPage />;
 
-  const contactUrl = buildSalesContactUrl(getSalesContact(), "Olá! Gostaria de saber mais sobre o Vitana.rsvp para o nosso casamento.");
+  const { utm_source } = await searchParams;
+  const source = typeof utm_source === "string" ? utm_source : null;
+  const contactUrl = buildSalesContactUrl(getSalesContact(), getLandingContactMessage(source));
   return <MarketingLanding siteUrl={getSiteUrl()} contactUrl={contactUrl} />;
 }

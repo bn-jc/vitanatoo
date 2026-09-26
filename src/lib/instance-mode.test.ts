@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { buildSalesContactUrl, getInstanceMode, getSalesContact, isMarketingInstance } from "./instance-mode";
+import { buildSalesContactUrl, getInstanceMode, getLandingContactMessage, getSalesContact, isMarketingInstance } from "./instance-mode";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -51,5 +51,17 @@ describe("buildSalesContactUrl", () => {
 
   it("returns null when no contact is configured", () => {
     expect(buildSalesContactUrl({ whatsapp: null, email: null }, "Olá")).toBeNull();
+  });
+});
+
+describe("getLandingContactMessage", () => {
+  it("mentions the invitation when the visitor came from one", () => {
+    expect(getLandingContactMessage("invite")).toMatch(/Vi um convite feito com o Vitana\.rsvp/);
+  });
+
+  it("uses the generic greeting otherwise", () => {
+    const generic = "Olá! Gostaria de saber mais sobre o Vitana.rsvp para o nosso casamento.";
+    expect(getLandingContactMessage()).toBe(generic);
+    expect(getLandingContactMessage("demo")).toBe(generic);
   });
 });
