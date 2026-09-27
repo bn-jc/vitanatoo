@@ -1,10 +1,19 @@
 name: Publish Docker image
 
+# Build the image once here, on GitHub's runners, instead of on the Coolify
+# server for every instance (20+ minutes there). Every push to main publishes
+# :main and :sha-<short>; a v*.*.* tag also publishes the version and :latest.
 on:
   push:
+    branches:
+      - main
     tags:
       - "v*.*.*"
   workflow_dispatch:
+
+concurrency:
+  group: docker-publish-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -35,7 +44,9 @@ jobs:
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest
+            type=raw,value=latest,enable=${{ github.ref_type == 'tag' }}
+            type=ref,event=branch
+            type=sha
 
       - name: Build and push
         uses: docker/build-push-action@v6

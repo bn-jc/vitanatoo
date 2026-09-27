@@ -3,8 +3,11 @@ FROM node:22 AS builder
 WORKDIR /app
 
 # Install dependencies first (leverage Docker caching)
+# The npm cache mount keeps downloaded tarballs between builds, so a
+# package-lock change only fetches what actually changed.
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --no-audit --no-fund
 
 # Copy source code and build the application
 COPY . .
@@ -30,10 +33,13 @@ ENV IS_BUILD=true
 # Nothing instance-specific is baked into the build: PostHog, APP_URL,
 # INSTANCE_MODE etc. are all read at runtime, so one published image serves
 # vitana.rsvp and every <couple>.vitana.rsvp (see src/lib/instance-mode.ts).
-# Limit Node.js heap to 1024MB to force aggressive garbage collection during Next build
-ENV NODE_OPTIONS="--max-old-space-size=1024"
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-RUN npm run build
+# Turbopack (build:turbo), not webpack: about 2.5x faster on the same machine.
+# `npm run build` stays on webpack only for local Windows builds, where
+# Turbopack has no native bindings. The .next/cache mount carries Next's
+# build cache over to the next image build.
+RUN --mount=type=cache,target=/app/.next/cache \
+    npm run build:turbo
 
 # Stage 2: Production runner stage
 FROM node:22-slim AS runner
@@ -45,7 +51,8 @@ ENV HOSTNAME="0.0.0.0"
 
 # Install openssl (required for Prisma), ca-certificates (required for secure S3 outbound requests), curl (for health checks), and global prisma CLI (for startup db push)
 RUN apt-get update && apt-get install -y openssl ca-certificates curl && rm -rf /var/lib/apt/lists/*
-RUN npm install -g prisma@7.8.0 && npm cache clean --force
+RUN --mount=type=cache,target=/root/.npm \
+    npm install -g --no-audit --no-fund prisma@7.8.0
 
 # Copy built standalone files, public assets, static assets, and prisma folder
 COPY --from=builder /app/public ./public

@@ -1,4 +1,3 @@
-// trigger rebuild
 import type { NextConfig } from "next";
 import { networkInterfaces } from "os";
 
@@ -29,12 +28,6 @@ const nextConfig: NextConfig = {
   },
   typescript: {
     ignoreBuildErrors: false,
-  },
-  experimental: {
-    webpackBuildWorker: false,
-    webpackMemoryOptimizations: true,
-    cpus: 1,
-    workerThreads: false,
   },
   // The PostHog /ingest reverse proxy lives in src/app/ingest/[...path]/route.ts
   // (resolved per request, since each instance may use its own PostHog host).

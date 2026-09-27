@@ -16,7 +16,12 @@ invitation, no signup funnel, no payments, no admin surface.
 
 1. **Architecture & Tech Stack**:
    - **Next.js 16 (App Router) + React 19 + TypeScript**, deployed as a
-     standalone Node server (Docker/Coolify).
+     standalone Node server (Docker/Coolify). The Docker image builds with
+     Turbopack (`npm run build:turbo`, ~2.5x faster); `npm run build` stays
+     on webpack for local Windows builds, where Turbopack has no native
+     bindings. `.github/workflows/docker-publish.yml` publishes the image to
+     GHCR on every push to `main` (`:main`, `:sha-*`) and on `v*.*.*` tags,
+     so servers can pull it instead of building it themselves.
    - Data layer: **Prisma 7** — SQLite in local dev, PostgreSQL in
      production (the Dockerfile rewrites `prisma/schema.prisma`'s
      `provider` at build time). Do NOT hand-write SQL migrations outside
