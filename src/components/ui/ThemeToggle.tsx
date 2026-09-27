@@ -1,27 +1,60 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useSyncExternalStore } from "react";
 import { Sun, Moon } from "lucide-react";
 
+type Theme = "dark" | "light";
+const STORAGE_KEY = "theme";
+const THEME_CHANGE_EVENT = "vitana:theme-change";
+
+// The dashboard theme, read as an external store. A toggle on this page sets
+// pageTheme (so it applies even where localStorage can't be written, e.g.
+// private mode) and announces it with THEME_CHANGE_EVENT, keeping every
+// ThemeToggle in sync; a change saved in another tab arrives as a "storage"
+// event and takes over again.
+let pageTheme: Theme | null = null;
+
+function subscribe(onChange: () => void) {
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== STORAGE_KEY) return;
+    pageTheme = null;
+    onChange();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(THEME_CHANGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(THEME_CHANGE_EVENT, onChange);
+  };
+}
+function getSavedTheme(): Theme {
+  if (pageTheme) return pageTheme;
+  try {
+    return localStorage.getItem(STORAGE_KEY) === "dark" ? "dark" : "light";
+  } catch {
+    return "light";
+  }
+}
+// Unknown on the server (no localStorage) — renders the placeholder.
+const getServerTheme = (): Theme | null => null;
+
 export default function ThemeToggle() {
-  const [mounted, setMounted] = useState(false);
-  const [theme, setTheme] = useState<"dark" | "light">("light");
+  const theme = useSyncExternalStore(subscribe, getSavedTheme, getServerTheme);
+  const mounted = theme !== null;
 
   useEffect(() => {
-    setMounted(true);
-    const saved = localStorage.getItem("theme") as "dark" | "light";
-    if (saved) {
-      setTheme(saved);
-      document.documentElement.setAttribute("data-theme", saved);
-    } else {
-      document.documentElement.setAttribute("data-theme", "light");
-    }
-  }, []);
+    if (theme) document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
 
   const toggle = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    localStorage.setItem("theme", next);
+    const next: Theme = theme === "dark" ? "light" : "dark";
+    pageTheme = next;
+    try {
+      localStorage.setItem(STORAGE_KEY, next);
+    } catch {
+      // Storage unavailable (e.g. private mode): the change still applies to this page.
+    }
     document.documentElement.setAttribute("data-theme", next);
+    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   };
 
   if (!mounted) {

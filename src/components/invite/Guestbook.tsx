@@ -76,7 +76,10 @@ const PAGE_SIZE = 5;
 export default function Guestbook({ invitationId, colors, fonts, predefinedAuthor, title = "Felicitações", guestId }: GuestbookProps) {
   const c = colors;
   const [msgs, setMsgs] = useState<Message[]>([]);
-  const [author, setAuthor] = useState("");
+  // What the guest typed, if anything; until then their own name (known
+  // once InviteClient has loaded the guest) fills the field.
+  const [typedAuthor, setAuthor] = useState<string | null>(null);
+  const author = typedAuthor ?? predefinedAuthor ?? "";
   const [content, setContent] = useState("");
   const [sending, setSending] = useState(false);
   const [status, setStatus] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
@@ -84,17 +87,13 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
   const [contentFocused, setContentFocused] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [page, setPage] = useState(1);
-  const newMsgRef = useRef<string | null>(null);
+  const [newMsgId, setNewMsgId] = useState<string | null>(null);
   const listTopRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const scrollToListTop = () => {
     listTopRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
   };
-
-  useEffect(() => {
-    if (predefinedAuthor) setAuthor(predefinedAuthor);
-  }, [predefinedAuthor]);
 
   useEffect(() => {
     async function load() {
@@ -136,7 +135,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
         setTimeout(() => setSubmitSuccess(false), 2200);
         if (m.approved) {
           setMsgs(prev => [m, ...prev]);
-          newMsgRef.current = m.id;
+          setNewMsgId(m.id);
           setPage(1);
           setTimeout(scrollToListTop, 400);
           setStatus({ message: "Mensagem publicada com sucesso no mural! 💌", type: 'success' });
@@ -146,7 +145,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
             type: 'info'
           });
         }
-        if (!predefinedAuthor) setAuthor("");
+        if (!predefinedAuthor) setAuthor(null);
         setContent("");
       } else {
         setStatus({ message: "Ocorreu um erro ao enviar a sua mensagem. Por favor, tente novamente.", type: 'error' });
@@ -442,11 +441,11 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
               exit={{ opacity: 0, scale: 0.96 }}
               transition={{ duration: 0.4, ease: "easeOut" }}
               style={{
-                background: m.id === newMsgRef.current ? `${c.primary}08` : `${c.card}CC`,
+                background: m.id === newMsgId ? `${c.primary}08` : `${c.card}CC`,
                 padding: "1.4rem 1.5rem",
                 borderRadius: "1.5rem",
-                border: m.id === newMsgRef.current ? `1.5px solid ${c.primary}40` : `1px solid ${c.primary}10`,
-                boxShadow: m.id === newMsgRef.current ? `0 8px 32px ${c.primary}10` : "none",
+                border: m.id === newMsgId ? `1.5px solid ${c.primary}40` : `1px solid ${c.primary}10`,
+                boxShadow: m.id === newMsgId ? `0 8px 32px ${c.primary}10` : "none",
                 transition: "box-shadow 0.3s, border-color 0.3s",
                 cursor: "default",
               }}
