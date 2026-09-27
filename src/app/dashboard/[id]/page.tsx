@@ -11,6 +11,7 @@ import { getTemplate } from "@/lib/templates";
 import { getCurrentUser } from "@/lib/users";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import ConfirmModal, { type ConfirmModalState } from "@/components/ui/ConfirmModal";
+import { useToast } from "@/components/ui/Toast";
 import DashboardHero from "@/components/dashboard/overview/DashboardHero";
 import CoupleShowcase from "@/components/dashboard/overview/CoupleShowcase";
 import CountdownCard from "@/components/dashboard/overview/CountdownCard";
@@ -28,9 +29,13 @@ export default function InvitationDetail() {
   const [guests, setGuests] = useState<Guest[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showCreatedModal, setShowCreatedModal] = useState(false);
+  // The wizard lands here with ?created=true; read it once at mount.
+  const [showCreatedModal, setShowCreatedModal] = useState(
+    () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("created") === "true"
+  );
   const [copiedLink, setCopiedLink] = useState(false);
   const [confirmModal, setConfirmModal] = useState<ConfirmModalState | null>(null);
+  const { error } = useToast();
 
   const handleShare = async () => {
     const inviteUrl = `${window.location.origin}/${inv?.slug}/preview`;
@@ -50,15 +55,6 @@ export default function InvitationDetail() {
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
   };
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("created") === "true") {
-        setShowCreatedModal(true);
-      }
-    }
-  }, []);
 
   useEffect(() => {
     async function load() {
@@ -110,7 +106,11 @@ export default function InvitationDetail() {
         : "Tem a certeza que deseja publicar o convite e torná-lo visível para todos os convidados?",
       onConfirm: async () => {
         const updated: Invitation = { ...inv, status: isPublished ? "DRAFT" : "PUBLISHED" };
-        await saveInvitation(updated);
+        const saved = await saveInvitation(updated);
+        if (!saved) {
+          error(isPublished ? "Não foi possível passar o convite a rascunho." : "Não foi possível publicar o convite.");
+          return;
+        }
         setInv(updated);
       }
     });

@@ -1,0 +1,96 @@
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+
+const pushMock = vi.fn();
+const errorMock = vi.fn();
+// Stable across renders, like Next's real router — the page's load effect
+// depends on it and would otherwise re-fetch (and reset state) every render.
+const router = { push: pushMock };
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+  useParams: () => ({ id: "inv1" }),
+}));
+
+vi.mock("@/components/ui/Toast", () => ({
+  useToast: () => ({ success: vi.fn(), error: errorMock, info: vi.fn(), toast: vi.fn() }),
+}));
+
+vi.mock("@/components/ui/ThemeToggle", () => ({ default: () => null }));
+
+vi.mock("@/lib/users", () => ({ getCurrentUser: vi.fn() }));
+
+vi.mock("@/lib/invitations", () => ({
+  getInvitation: vi.fn(),
+  saveInvitation: vi.fn(),
+  getGuests: vi.fn(),
+  getMessages: vi.fn(),
+}));
+
+import { getCurrentUser } from "@/lib/users";
+import { getInvitation, saveInvitation, getGuests, getMessages } from "@/lib/invitations";
+import InvitationDetail from "./page";
+
+const saveInvitationMock = vi.mocked(saveInvitation);
+
+const draft = {
+  id: "inv1",
+  userId: "u1",
+  slug: "sabado",
+  brideName: "Ana",
+  groomName: "João",
+  eventDate: "2027-05-01T15:00:00.000Z",
+  status: "DRAFT",
+  templateId: "onyx",
+  showGuestbook: false,
+  showCountdown: false,
+  showSeating: false,
+};
+
+beforeEach(() => {
+  pushMock.mockReset();
+  errorMock.mockReset();
+  window.history.replaceState(null, "", "/dashboard/inv1");
+  vi.mocked(getCurrentUser).mockReset().mockResolvedValue({ id: "u1", phone: "841234567", name: "Casal" } as never);
+  vi.mocked(getInvitation).mockReset().mockResolvedValue({ ...draft } as never);
+  vi.mocked(getGuests).mockReset().mockResolvedValue([]);
+  vi.mocked(getMessages).mockReset().mockResolvedValue([]);
+  saveInvitationMock.mockReset();
+});
+
+async function publish() {
+  render(<InvitationDetail />);
+  fireEvent.click(await screen.findByRole("button", { name: "Publicar" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+}
+
+describe("<InvitationDetail /> publish toggle", () => {
+  it("shows the invitation as published once the save succeeds", async () => {
+    saveInvitationMock.mockResolvedValue({ ...draft, status: "PUBLISHED" } as never);
+    await publish();
+    await waitFor(() => expect(screen.getByRole("button", { name: "✓ Publicado" })).toBeInTheDocument());
+    expect(errorMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps it a draft and shows an error when the save fails", async () => {
+    saveInvitationMock.mockResolvedValue(null);
+    await publish();
+    await waitFor(() => expect(errorMock).toHaveBeenCalledWith("Não foi possível publicar o convite."));
+    expect(screen.getByRole("button", { name: "Publicar" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "✓ Publicado" })).not.toBeInTheDocument();
+  });
+});
+
+describe("<InvitationDetail /> created modal", () => {
+  it("opens the 'invitation created' modal when landing with ?created=true", async () => {
+    window.history.replaceState(null, "", "/dashboard/inv1?created=true");
+    render(<InvitationDetail />);
+    expect(await screen.findByText("Convite Criado com Sucesso! 🎉")).toBeInTheDocument();
+  });
+
+  it("doesn't open it otherwise", async () => {
+    render(<InvitationDetail />);
+    await screen.findByRole("button", { name: "Publicar" });
+    expect(screen.queryByText("Convite Criado com Sucesso! 🎉")).not.toBeInTheDocument();
+  });
+});
