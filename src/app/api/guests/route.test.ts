@@ -57,6 +57,16 @@ describe("GET /api/guests", () => {
     expect(body[1].sentMessages).toBeUndefined();
   });
 
+  it("reports a successful WhatsApp send stored with Evolution's PENDING status as SENT", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    prismaMock.guest.findMany.mockResolvedValue([
+      { ...makeGuest({ name: "Carla" }), sentMessages: [{ id: "m2", status: "PENDING", channel: "WHATSAPP", createdAt: new Date("2026-02-01T00:00:00Z") }] },
+    ] as never);
+    const res = await withSession({ user: sessionUser }, () => GET(new Request("http://localhost/api/guests?invitationId=inv1")));
+    const body = await res.json();
+    expect(body[0].lastMessageStatus).toBe("SENT");
+  });
+
   it("returns 500 on a database error", async () => {
     prismaMock.invitation.findUnique.mockRejectedValue(new Error("db down"));
     const res = await withSession({ user: sessionUser }, () => GET(new Request("http://localhost/api/guests?invitationId=inv1")));

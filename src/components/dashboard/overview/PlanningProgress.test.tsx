@@ -44,3 +44,34 @@ describe("<PlanningProgress /> RSVP deadline", () => {
     expect(screen.queryByText(/encerrado/)).not.toBeInTheDocument();
   });
 });
+
+describe("<PlanningProgress /> invites", () => {
+  const g = (id: string, status: Guest["status"], lastMessageStatus: Guest["lastMessageStatus"] = null) =>
+    ({ id, name: id, status, count: 1, lastMessageStatus }) as Guest;
+
+  it("counts guests not yet messaged and links to the Messages tab", () => {
+    render(
+      <PlanningProgress
+        id="inv1"
+        inv={inv()}
+        guests={[g("a", "PENDING"), g("b", "PENDING"), g("c", "PENDING", "SENT"), g("d", "CONFIRMED")]}
+      />,
+    );
+    expect(screen.getByText("2/4 enviados")).toBeInTheDocument();
+    expect(screen.getByText("2 convidados ainda não receberam o convite.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Enviar convites" })).toHaveAttribute("href", "/dashboard/inv1/guests?section=broadcast");
+  });
+
+  it("calls out failed sends", () => {
+    render(<PlanningProgress id="inv1" inv={inv()} guests={[g("a", "PENDING", "FAILED"), g("b", "PENDING", "SENT")]} />);
+    expect(screen.getByText("1/2 enviados")).toBeInTheDocument();
+    expect(screen.getByText("1 envio falhou.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver mensagens" })).toBeInTheDocument();
+  });
+
+  it("says everyone has been invited, with no link, when nothing is left", () => {
+    render(<PlanningProgress id="inv1" inv={inv()} guests={[g("a", "PENDING", "SENT"), g("b", "DECLINED")]} />);
+    expect(screen.getByText("Todos os convidados já receberam o convite.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Enviar convites|Ver mensagens/ })).not.toBeInTheDocument();
+  });
+});
