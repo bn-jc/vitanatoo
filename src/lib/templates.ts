@@ -80,7 +80,7 @@ export const TEMPLATES: Template[] = [
     },
     styles: {
       photoShape: 'diamond',
-      layout: 'card',
+      layout: 'classic',
       borderStyle: 'ornate',
       specialEffect: 'none'
     }
