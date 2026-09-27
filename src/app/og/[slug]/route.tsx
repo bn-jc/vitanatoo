@@ -1,9 +1,22 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { DEMO_INVITATIONS, canonicalDemoSlug, getFirstName } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
 import { formatDate } from "@/lib/date-utils";
 
 const size = { width: 1200, height: 630 };
+
+/** Playfair Display Bold (Latin subset, OFL — see PlayfairDisplay-OFL.txt),
+ * the invitations' heading font, so names in the preview match the invite.
+ * Bundled in public/ rather than fetched: a couple's instance may have no
+ * outbound internet, and the Dockerfile copies public/ into the image.
+ * Loaded once per process. */
+let headingFont: Promise<Buffer> | null = null;
+function loadHeadingFont(): Promise<Buffer> {
+  headingFont ??= readFile(join(process.cwd(), "public/fonts/PlayfairDisplay-Bold-latin.woff"));
+  return headingFont;
+}
 
 /**
  * Share image for a public demo (`/og/demo-mpingo`), used as its
@@ -31,7 +44,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
       <div style={{ display: "flex", fontSize: 26, letterSpacing: 10, textTransform: "uppercase", color: accent, marginBottom: 28 }}>
         {inv.eventTitle || "Casamento"}
       </div>
-      <div style={{ display: "flex", fontSize: names.length > 18 ? 88 : 108, fontWeight: 700, color: fg, lineHeight: 1.05, letterSpacing: -2 }}>
+      <div style={{ display: "flex", fontFamily: "Playfair Display", fontSize: names.length > 18 ? 88 : 108, fontWeight: 700, color: fg, lineHeight: 1.1, letterSpacing: -1 }}>
         {names}
       </div>
       <div style={{ display: "flex", width: 90, height: 3, background: accent, margin: "36px 0 30px" }} />
@@ -61,6 +74,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
         </div>
       </div>
     ),
-    { ...size }
+    {
+      ...size,
+      fonts: [{ name: "Playfair Display", data: await loadHeadingFont(), weight: 700, style: "normal" }],
+    }
   );
 }
