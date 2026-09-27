@@ -3,8 +3,7 @@ import Link from "next/link";
 import { ClipboardList, CalendarClock } from "lucide-react";
 import type { Invitation, Guest } from "@/lib/invitations";
 import { getGuestMessageBucket } from "@/lib/guests/messageTemplates";
-import { getRsvpDeadline, daysUntil, DEFAULT_RSVP_DAYS_BEFORE_EVENT } from "@/lib/rsvp-deadline";
-import { formatDate } from "@/lib/date-utils";
+import { getRsvpDeadline, daysUntil, formatRsvpDeadline, isRsvpDeadlineToday, DEFAULT_RSVP_DAYS_BEFORE_EVENT } from "@/lib/rsvp-deadline";
 
 const RING_RADIUS = 36;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -71,6 +70,7 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
   const deadline = getRsvpDeadline(inv);
   const daysLeft = deadline ? daysUntil(deadline.date) : null;
   const deadlineClosed = daysLeft === 0;
+  const deadlineToday = deadline ? isRsvpDeadlineToday(deadline.date) : false;
 
   // Invites: counted per guest entry (one invite each), using the Messages
   // tab's own buckets so the numbers match what the owner sees there.
@@ -128,11 +128,11 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
                   <CalendarClock size={15} style={{ color: deadlineClosed ? "hsl(0 80% 60%)" : "hsl(var(--p))", flexShrink: 0 }} />
                   <span>
                     {deadlineClosed ? (
-                      <>RSVP encerrado a <strong style={{ color: "hsl(var(--fg))" }}>{formatDate(deadline.date.toISOString())}</strong></>
+                      <>RSVP encerrado a <strong style={{ color: "hsl(var(--fg))" }}>{formatRsvpDeadline(deadline.date)}</strong></>
                     ) : (
                       <>
-                        Prazo: <strong style={{ color: "hsl(var(--fg))" }}>{formatDate(deadline.date.toISOString())}</strong>
-                        {" · "}{daysLeft === 1 ? "falta 1 dia" : `faltam ${daysLeft} dias`}
+                        Prazo: <strong style={{ color: "hsl(var(--fg))" }}>{formatRsvpDeadline(deadline.date)}</strong>
+                        {" · "}{deadlineToday ? "hoje é o último dia" : daysLeft === 1 ? "falta 1 dia" : `faltam ${daysLeft} dias`}
                       </>
                     )}
                     {deadline.isDefault && (

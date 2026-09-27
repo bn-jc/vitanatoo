@@ -29,7 +29,7 @@ import InviteFooter from "@/components/invite/InviteFooter";
 import WelcomeHeader from "@/components/invite/WelcomeHeader";
 import { InviteLayoutContext } from "@/components/invite/InviteLayoutContext";
 import { resolveLayout } from "@/lib/layouts";
-import { getRsvpDeadline, isRsvpDeadlinePassed as isInvitationRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
+import { getRsvpDeadline, formatRsvpDeadline, isRsvpDeadlinePassed as isInvitationRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
 import "./invite.css";
 
 
@@ -195,7 +195,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
     if (!inv) return "";
     const deadline = getRsvpDeadline(inv);
     if (!deadline) return "";
-    return deadline.date.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' });
+    return formatRsvpDeadline(deadline.date);
   };
 
   const handleRSVP = async (status: 'CONFIRMED' | 'DECLINED') => {
