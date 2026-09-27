@@ -2,9 +2,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Heart, Plus, ChevronRight } from "lucide-react";
+import { Heart, Plus, ChevronRight, User, LogOut } from "lucide-react";
 import { getInvitations, type Invitation } from "@/lib/invitations";
-import { getCurrentUser } from "@/lib/users";
+import { getCurrentUser, logoutUser } from "@/lib/users";
 import { formatDateBeautifully } from "@/lib/date-utils";
 
 /**
@@ -37,6 +37,11 @@ export default function DashboardHome() {
     load();
   }, [router]);
 
+  const logout = async () => {
+    await logoutUser();
+    router.push("/login");
+  };
+
   if (!invitations) {
     return (
       <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "1.5rem", background: "hsl(var(--bg))" }}>
@@ -51,9 +56,19 @@ export default function DashboardHome() {
   return (
     <div style={{ minHeight: "100vh", background: "hsl(var(--bg))", padding: "2rem 1.25rem" }}>
       <div style={{ maxWidth: 640, margin: "0 auto" }}>
-        <h1 style={{ fontFamily: "var(--serif)", fontSize: "1.6rem", fontWeight: 700, margin: "0 0 1.5rem" }}>
-          Os Seus Convites
-        </h1>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap", marginBottom: "1.5rem" }}>
+          <h1 style={{ fontFamily: "var(--serif)", fontSize: "1.6rem", fontWeight: 700, margin: 0 }}>
+            Os Seus Convites
+          </h1>
+          <div style={{ display: "flex", gap: "0.5rem" }}>
+            <Link href="/dashboard/profile" className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem" }}>
+              <User size={15} /> Conta
+            </Link>
+            <button type="button" className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem" }} onClick={logout}>
+              <LogOut size={15} /> Sair
+            </button>
+          </div>
+        </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
           {invitations.map(inv => (

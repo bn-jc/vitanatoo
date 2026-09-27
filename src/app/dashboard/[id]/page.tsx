@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
-import { Heart, ExternalLink, Settings, Loader2, Users, BookOpen, ArrowLeft } from "lucide-react";
+import { Heart, ExternalLink, Settings, Loader2, Users, BookOpen, ArrowLeft, User } from "lucide-react";
 import {
   getInvitation, saveInvitation, getGuests, getMessages,
   type Invitation, type Guest, type Message
@@ -135,6 +135,9 @@ export default function InvitationDetail() {
           </div>
           <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
             <ThemeToggle />
+            <Link href="/dashboard/profile" className="btn btn-ghost" style={{ padding: "0.5rem 0.75rem", fontSize: "0.875rem" }} title="Conta e terminar sessão" aria-label="Conta e terminar sessão">
+              <User size={15} />
+            </Link>
             <div style={{ width: 1, height: 20, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
             <button
               className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}
