@@ -93,16 +93,12 @@ function Editorial({ t, names, date, title }: PartProps) {
 
 function Card({ t, names, date, title }: PartProps) {
   const c = t.colors;
-  const corner = (pos: React.CSSProperties) => <span style={{ position: "absolute", color: c.primary, fontSize: 7, lineHeight: 1, ...pos }}>✦</span>;
   return (
-    <div style={{ width: 170, background: c.card, border: `1px solid ${c.primary}40`, borderRadius: 2, padding: 4, boxShadow: `0 12px 24px -12px ${c.text}55` }}>
-      <div style={{ position: "relative", border: `2px double ${c.primary}80`, padding: "14px 8px 12px", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center" }}>
-        {corner({ top: 3, left: 4 })}{corner({ top: 3, right: 4 })}{corner({ bottom: 3, left: 4 })}{corner({ bottom: 3, right: 4 })}
-        <div style={{ fontFamily: `'${t.fonts.heading}', serif`, fontStyle: "italic", color: c.primary, fontSize: 22, lineHeight: 1.05 }}>{title}</div>
-        <div style={{ fontFamily: `'${t.fonts.heading}', serif`, color: c.text, fontSize: 12, fontWeight: 700 }}>{names}</div>
-        <div style={{ width: 24, height: 1, background: `${c.primary}70`, margin: "3px 0" }} />
-        <div style={{ fontFamily: `'${t.fonts.body}', sans-serif`, color: c.muted, fontSize: 7, letterSpacing: "0.2em", textTransform: "uppercase" }}>{date}</div>
-      </div>
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center" }}>
+      <div style={{ fontFamily: `'${t.fonts.heading}', serif`, fontStyle: "italic", color: c.primary, fontSize: 26, lineHeight: 1.05 }}>{title}</div>
+      <div style={{ fontFamily: `'${t.fonts.heading}', serif`, color: c.text, fontSize: 14, fontWeight: 700, marginTop: 2 }}>{names}</div>
+      <div style={{ width: 24, height: 1, background: `${c.primary}70`, margin: "4px 0" }} />
+      <div style={{ fontFamily: `'${t.fonts.body}', sans-serif`, color: c.muted, fontSize: 8, letterSpacing: "0.2em", textTransform: "uppercase" }}>{date}</div>
     </div>
   );
 }

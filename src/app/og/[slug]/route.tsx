@@ -20,7 +20,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   const t = getTemplate(inv.templateId || "vitana");
   const c = t.colors;
   const editorial = t.styles.layout === "editorial";
-  const card = t.styles.layout === "card";
   const names = `${getFirstName(inv.groomName)} & ${getFirstName(inv.brideName)}`;
   const details = [formatDate(inv.eventDate), inv.location].filter(Boolean).join("  ·  ");
   const fg = editorial ? "#FFFFFF" : c.text;
@@ -56,16 +55,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
           background: editorial ? `linear-gradient(160deg, ${c.primary}, ${c.text})` : c.bg,
         }}
       >
-        {card ? (
-          <div style={{ display: "flex", background: c.card, border: `2px solid ${c.primary}55`, padding: 14, boxShadow: `0 30px 60px -20px ${c.text}55` }}>
-            {/* A "double" border as two nested single ones — the renderer (satori) has no `double` style. */}
-            <div style={{ display: "flex", border: `2px solid ${c.primary}90`, padding: 6 }}>
-              <div style={{ display: "flex", border: `2px solid ${c.primary}90`, padding: "52px 86px" }}>{content}</div>
-            </div>
-          </div>
-        ) : (
-          content
-        )}
+        {content}
         <div style={{ position: "absolute", bottom: 34, display: "flex", fontSize: 22, color: soft, letterSpacing: 2 }}>
           Vitana.rsvp · {t.name}
         </div>
