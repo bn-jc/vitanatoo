@@ -10,6 +10,7 @@ import { buildProgramText } from "@/lib/date-utils";
 import { toClientInvitation } from "@/lib/db-utils";
 import { logError } from "@/lib/logger";
 import { slugifyName, GUEST_RESERVED_SLUGS } from "@/lib/slug";
+import { isRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
 
 export async function GET(
   req: Request,
@@ -82,16 +83,7 @@ export async function PUT(
         return NextResponse.json({ error: "Unauthorized field update" }, { status: 401 });
       }
 
-      // Check RSVP Deadline
-      let deadline: Date | null = null;
-      if (guest.invitation.rsvpDeadlineDate) {
-        deadline = new Date(guest.invitation.rsvpDeadlineDate);
-      } else if (guest.invitation.eventDate) {
-        const eventDate = new Date(guest.invitation.eventDate);
-        deadline = new Date(eventDate.getTime() - 7 * 24 * 60 * 60 * 1000);
-      }
-
-      if (deadline && new Date() > deadline) {
+      if (isRsvpDeadlinePassed(guest.invitation)) {
         return NextResponse.json({ 
           error: "RSVP_DEADLINE_PASSED", 
           message: "O período de confirmação de presença (RSVP) já encerrou." 

@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { ClipboardList } from "lucide-react";
+import { ClipboardList, CalendarClock } from "lucide-react";
 import type { Invitation, Guest } from "@/lib/invitations";
+import { getRsvpDeadline, daysUntil, DEFAULT_RSVP_DAYS_BEFORE_EVENT } from "@/lib/rsvp-deadline";
+import { formatDate } from "@/lib/date-utils";
 
 interface PlanningProgressProps {
   inv: Invitation;
@@ -11,10 +13,15 @@ interface PlanningProgressProps {
 export default function PlanningProgress({ inv, guests, id }: PlanningProgressProps) {
   const totalGuests = guests.reduce((a, g) => a + g.count, 0);
   const confirmed = guests.filter(g => g.status === "CONFIRMED").reduce((a, g) => a + g.count, 0);
+  const pending = guests.filter(g => g.status === "PENDING").reduce((a, g) => a + g.count, 0);
   const engagementScore = totalGuests > 0 ? Math.round((confirmed / totalGuests) * 100) : 0;
   const rsvpDesc = totalGuests === 0
     ? "Ainda sem convidados adicionados."
     : `${confirmed} de ${totalGuests} convidados confirmaram presença.`;
+
+  const deadline = getRsvpDeadline(inv);
+  const daysLeft = deadline ? daysUntil(deadline.date) : null;
+  const deadlineClosed = daysLeft === 0;
 
   // RSVP Circle Progress SVG math
   const radius = 36;
@@ -81,6 +88,36 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
               </p>
             </div>
           </div>
+
+          {(deadline || pending > 0) && (
+            <div style={{ borderTop: "1px solid hsl(var(--border)/0.3)", paddingTop: "0.85rem", marginTop: "auto", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem 1rem" }}>
+              {deadline && (
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>
+                  <CalendarClock size={15} style={{ color: deadlineClosed ? "hsl(0 80% 60%)" : "hsl(var(--p))", flexShrink: 0 }} />
+                  <span>
+                    {deadlineClosed ? (
+                      <>RSVP encerrado a <strong style={{ color: "hsl(var(--fg))" }}>{formatDate(deadline.date.toISOString())}</strong></>
+                    ) : (
+                      <>
+                        Prazo: <strong style={{ color: "hsl(var(--fg))" }}>{formatDate(deadline.date.toISOString())}</strong>
+                        {" · "}{daysLeft === 1 ? "falta 1 dia" : `faltam ${daysLeft} dias`}
+                      </>
+                    )}
+                    {deadline.isDefault && (
+                      <span title="Pode definir outro prazo em Configurações > Geral"> ({DEFAULT_RSVP_DAYS_BEFORE_EVENT} dias antes do casamento)</span>
+                    )}
+                  </span>
+                </div>
+              )}
+              {pending > 0 && (
+                <Link href={`/dashboard/${id}/guests?filter=PENDING`} className="btn btn-ghost" style={{ padding: "0.45rem 1.1rem", fontSize: "0.8rem" }}>
+                  {deadlineClosed
+                    ? `${pending} sem resposta`
+                    : `${pending} ${pending === 1 ? "pendente" : "pendentes"}`}
+                </Link>
+              )}
+            </div>
+          )}
         </div>
 
         {/* 2. Seating Card */}

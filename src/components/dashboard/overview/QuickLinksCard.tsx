@@ -3,6 +3,7 @@ import { Users, BookOpen, Settings, ChevronRight } from "lucide-react";
 
 interface QuickLinksCardProps {
   id: string;
+  className?: string;
 }
 
 const LINKS = [
@@ -11,9 +12,9 @@ const LINKS = [
   { href: "settings", icon: Settings, label: "Configurações" },
 ];
 
-export default function QuickLinksCard({ id }: QuickLinksCardProps) {
+export default function QuickLinksCard({ id, className }: QuickLinksCardProps) {
   return (
-    <div className="quick-links-card glass">
+    <div className={`quick-links-card glass${className ? ` ${className}` : ""}`}>
       {LINKS.map(({ href, icon: Icon, label }) => (
         <Link key={href} href={`/dashboard/${id}/${href}`} className="quick-links-item">
           <Icon size={17} />
