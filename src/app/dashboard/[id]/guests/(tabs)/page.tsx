@@ -69,16 +69,19 @@ export default function GuestListPage() {
       {/* Compact Header */}
       <header className="dash-header">
         <div className="dash-header-inner">
-          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+          {/* minWidth: 0 down this side lets the couple's names shrink into
+              their ellipsis on narrow screens instead of pushing the action
+              buttons past the viewport. */}
+          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", minWidth: 0 }}>
             <Link href={`/dashboard/${id}`} className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem", textDecoration: "none" }}>
               <ArrowLeft size={15} /> <span className="hide-mobile">Voltar</span>
             </Link>
             <div style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", minWidth: 0 }}>
               <div style={{ width: 28, height: 28, borderRadius: "50%", background: "linear-gradient(135deg, hsl(var(--p)), hsl(var(--p2, var(--s))))", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                 <Heart fill="white" color="white" size={12} />
               </div>
-              <span style={{ fontFamily: "var(--serif)", fontWeight: 700, fontSize: "0.95rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "140px" }}>
+              <span className="hide-mobile" style={{ fontFamily: "var(--serif)", fontWeight: 700, fontSize: "0.95rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "140px" }}>
                 {inv.brideName} & {inv.groomName}
               </span>
             </div>
@@ -88,7 +91,7 @@ export default function GuestListPage() {
             {sectionTitles[activeSection]}
           </h2>
 
-          <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+          <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexShrink: 0 }}>
             <ThemeToggle />
             <button
               type="button"
