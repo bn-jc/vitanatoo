@@ -10,8 +10,8 @@ import { getCurrentUser } from "@/lib/users";
 import { getInvitations } from "@/lib/invitations";
 import DashboardHome from "./page";
 
-const inv = (id: string, guestStats?: { total: number; confirmed: number; pending: number }) =>
-  ({ id, brideName: "Ana", groomName: "João", status: "PUBLISHED", eventDate: "2026-11-14T15:00:00.000Z", guestStats });
+const inv = (id: string, guestStats?: { total: number; confirmed: number; pending: number }, title = "") =>
+  ({ id, title, brideName: "Ana", groomName: "João", status: "PUBLISHED", eventDate: "2026-11-14T15:00:00.000Z", guestStats });
 
 beforeEach(() => {
   vi.mocked(getCurrentUser).mockReset().mockResolvedValue({ id: "u1", phone: "841234567", name: "Casal" } as never);
@@ -34,5 +34,17 @@ describe("<DashboardHome /> invitation list", () => {
     vi.mocked(getInvitations).mockResolvedValue([inv("sat", { total: 0, confirmed: 0, pending: 0 })] as never);
     render(<DashboardHome />);
     expect(await screen.findByText("Ainda sem convidados")).toBeInTheDocument();
+  });
+
+  it("heads each invitation with its own title, falling back to the couple's names", async () => {
+    vi.mocked(getInvitations).mockResolvedValue([
+      inv("sat", undefined, "Sábado"),
+      inv("sun", undefined, "Domingo"),
+      inv("untitled", undefined, "  "),
+    ] as never);
+    render(<DashboardHome />);
+    expect(await screen.findByText("Sábado")).toBeInTheDocument();
+    expect(screen.getByText("Domingo")).toBeInTheDocument();
+    expect(screen.getByText("Ana & João")).toBeInTheDocument();
   });
 });

@@ -90,7 +90,7 @@ export default function DashboardHome() {
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.3rem" }}>
                   <span style={{ fontFamily: "var(--serif)", fontWeight: 700, fontSize: "1.1rem" }}>
-                    {inv.brideName} & {inv.groomName}
+                    {inv.title?.trim() || `${inv.brideName} & ${inv.groomName}`}
                   </span>
                   <span style={{
                     fontSize: "0.65rem", fontWeight: 700, padding: "0.15rem 0.5rem", borderRadius: "999px",
