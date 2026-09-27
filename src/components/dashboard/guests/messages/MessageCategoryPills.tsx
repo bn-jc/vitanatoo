@@ -16,10 +16,21 @@ const CATS: { id: MessageFilter; label: string; icon: string; color: string }[] 
   { id: "ALL", label: "Todos", icon: "📋", color: "hsl(200 85% 50%)" },
 ];
 
+/** "hsl(346 87% 62%)" → "hsl(346 87% 62% / 0.19)" (CATS colors are space-separated hsl()). */
+function withAlpha(hsl: string, alpha: number): string {
+  return hsl.replace(/\)$/, ` / ${alpha})`);
+}
+
 export default function MessageCategoryPills({ counts, filter, onFilterChange }: MessageCategoryPillsProps) {
   return (
     <div
-      style={{ display: "flex", gap: "0.65rem", overflowX: "auto", paddingBottom: "0.25rem" }}
+      // A scroll container clips its children's shadows, so pad the row
+      // enough for the active pill's (8px offset + 24px blur) and cancel
+      // the padding with negative margins so the layout doesn't move.
+      style={{
+        display: "flex", gap: "0.65rem", overflowX: "auto",
+        padding: "0.5rem 0.75rem 2.25rem", margin: "-0.5rem -0.75rem -2rem",
+      }}
       className="no-scrollbar"
     >
       {CATS.map((cat) => {
@@ -46,7 +57,7 @@ export default function MessageCategoryPills({ counts, filter, onFilterChange }:
               borderRadius: "1.1rem",
               cursor: "pointer",
               transition: "all 0.22s cubic-bezier(0.4,0,0.2,1)",
-              boxShadow: isActive ? `0 8px 24px ${cat.color}30` : "none",
+              boxShadow: isActive ? `0 8px 24px ${withAlpha(cat.color, 0.19)}` : "none",
               color: isActive ? "white" : "hsl(var(--fg))",
               textAlign: "left",
             }}
