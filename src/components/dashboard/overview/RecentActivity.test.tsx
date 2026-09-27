@@ -67,4 +67,21 @@ describe("<RecentActivity />", () => {
     render(<RecentActivity guests={[guest("a", "CONFIRMED", null)]} messages={[]} />);
     expect(screen.getByText(/Ainda sem atividade/)).toBeInTheDocument();
   });
+
+  it("links to the Mural when the guestbook is on, counting every message awaiting approval", () => {
+    // 8 messages, only the newest 6 are listed; 2 unapproved, one of them outside the list.
+    const msgs = Array.from({ length: 8 }, (_, i) => message(String(i), `2026-09-2${i}T10:00:00.000Z`, i !== 0 && i !== 7));
+    render(<RecentActivity guests={[]} messages={msgs} requireMessageModeration muralHref="/dashboard/inv1/messages" />);
+    const link = screen.getByRole("link", { name: /Ver Mural/ });
+    expect(link).toHaveAttribute("href", "/dashboard/inv1/messages");
+    expect(link).toHaveTextContent("2 por aprovar");
+  });
+
+  it("has no Mural link when the guestbook is off, and no count without moderation", () => {
+    const msgs = [message("m", "2026-10-01T11:00:00.000Z", false)];
+    const { rerender } = render(<RecentActivity guests={[]} messages={msgs} requireMessageModeration />);
+    expect(screen.queryByRole("link", { name: /Ver Mural/ })).not.toBeInTheDocument();
+    rerender(<RecentActivity guests={[]} messages={msgs} muralHref="/dashboard/inv1/messages" />);
+    expect(screen.getByRole("link", { name: "Ver Mural" })).toBeInTheDocument();
+  });
 });

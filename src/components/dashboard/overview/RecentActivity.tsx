@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Activity, CheckCircle2, XCircle, MessageSquare } from "lucide-react";
 import type { Guest, Message } from "@/lib/invitations";
 import { formatRelativeTime } from "@/lib/date-utils";
@@ -12,6 +13,10 @@ interface RecentActivityProps {
   guests: Guest[];
   messages: Message[];
   requireMessageModeration?: boolean;
+  /** The Mural page, when the guestbook is on: shown as a "Ver Mural" link
+   * that also counts every message awaiting approval (not just the ones in
+   * this short list). */
+  muralHref?: string;
 }
 
 /**
@@ -28,16 +33,24 @@ export function getRecentActivity(guests: Guest[], messages: Message[], limit = 
     .slice(0, limit);
 }
 
-export default function RecentActivity({ guests, messages, requireMessageModeration }: RecentActivityProps) {
+export default function RecentActivity({ guests, messages, requireMessageModeration, muralHref }: RecentActivityProps) {
   const items = getRecentActivity(guests, messages);
+  const awaitingApproval = requireMessageModeration ? messages.filter(m => !m.approved).length : 0;
 
   return (
     <div className="recent-activity glass">
-      <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "1.25rem" }}>
+      {/* Wraps on narrow phones, dropping the Mural link below the title. */}
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.6rem", marginBottom: "1.25rem" }}>
         <Activity size={19} style={{ color: "hsl(var(--p))" }} />
-        <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", fontWeight: 700, margin: 0 }}>
+        <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", fontWeight: 700, margin: 0, whiteSpace: "nowrap" }}>
           Atividade Recente
         </h3>
+        {muralHref && (
+          <Link href={muralHref} className="btn btn-ghost" style={{ marginLeft: "auto", padding: "0.4rem 0.95rem", fontSize: "0.78rem", whiteSpace: "nowrap" }}>
+            Ver Mural
+            {awaitingApproval > 0 && <span className="recent-activity-badge">{awaitingApproval} por aprovar</span>}
+          </Link>
+        )}
       </div>
 
       {items.length === 0 ? (
