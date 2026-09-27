@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
               channel: "WHATSAPP",
               recipient: guest.phone,
               message,
-              status: result.success ? (result.apiStatus || "SENT") : "FAILED",
+              status: result.success ? "SENT" : "FAILED", // provider-agnostic; see src/lib/sent-message-status.ts
               messageId: result.messageId,
             },
           }),

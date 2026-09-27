@@ -36,7 +36,6 @@ export async function POST(
     const channel = body.channel === "MANUAL" ? "MANUAL" : "WHATSAPP";
     const messageText = body.message || "";
 
-    let status = "SENT";
     let messageId: string | undefined;
 
     if (channel === "WHATSAPP") {
@@ -54,7 +53,6 @@ export async function POST(
         });
         return NextResponse.json({ error: "Falha ao enviar mensagem via WhatsApp." }, { status: 502 });
       }
-      status = result.apiStatus || "SENT";
       messageId = result.messageId;
     }
 
@@ -66,7 +64,7 @@ export async function POST(
         channel: channel,
         recipient: guest.phone || "n/a",
         message: messageText,
-        status,
+        status: "SENT", // a failed send returned above with its own FAILED row
         messageId,
       }
     });
