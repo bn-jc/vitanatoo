@@ -39,7 +39,7 @@ function CardHeading({ title, badge }: { title: string; badge: string }) {
       <span style={{ fontSize: "0.68rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>
         {title}
       </span>
-      <span className="badge" style={{ fontSize: "0.65rem", padding: "0.1rem 0.4rem", background: `${RING_COLOR}15`, color: RING_COLOR, fontWeight: 700 }}>
+      <span className="badge" style={{ fontSize: "0.65rem", padding: "0.1rem 0.4rem", background: "hsl(var(--p) / 0.08)", color: RING_COLOR, fontWeight: 700 }}>
         {badge}
       </span>
     </div>
