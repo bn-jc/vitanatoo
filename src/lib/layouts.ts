@@ -5,15 +5,16 @@
  * - classic: centered text over the page background, a script title.
  * - editorial: a full-bleed cover photo with the couple's names set large
  *   over it, like a magazine cover; tracked, uppercase section titles.
- * - card: the opening screen as a printed invitation card (double border,
- *   corner ornaments, date and venue inside); ornamental section dividers.
+ * - card: a printed-invitation style opening screen — the script title,
+ *   the couple, date and venue set together, with no frame around them;
+ *   ornamental section dividers.
  */
 export type InviteLayout = 'classic' | 'editorial' | 'card';
 
 export const LAYOUTS: { id: InviteLayout; label: string; description: string }[] = [
   { id: 'classic', label: 'Clássico', description: 'Texto centrado e título manuscrito' },
   { id: 'editorial', label: 'Editorial', description: 'Foto de capa em ecrã inteiro, como uma revista' },
-  { id: 'card', label: 'Cartão', description: 'Um cartão de convite impresso, com moldura' },
+  { id: 'card', label: 'Cartão', description: 'Como um convite impresso: título, noivos, data e local juntos' },
 ];
 
 /**

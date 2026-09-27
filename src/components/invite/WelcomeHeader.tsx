@@ -224,54 +224,33 @@ function EditorialWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, fo
 }
 
 function CardWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatDate, onScrollNext }: WelcomeHeaderProps) {
-  const corner = (pos: React.CSSProperties) => (
-    <span aria-hidden="true" style={{ position: "absolute", color: c.primary, fontSize: "0.9rem", lineHeight: 1, ...pos }}>✦</span>
-  );
-
   return (
     <div style={{ ...screenStyle, justifyContent: "center", gap: "2rem", padding: "4rem 1rem 5rem" }}>
       <GuestGreeting guest={guest} c={c} />
 
       <div
         className="invite-welcome-card"
-        style={{
-          position: "relative",
-          width: "100%",
-          maxWidth: 560,
-          background: c.card,
-          border: `1px solid ${c.primary}40`,
-          borderRadius: 4,
-          padding: "0.6rem",
-          boxShadow: `0 30px 60px -24px ${c.text}40, 0 2px 6px ${c.text}14`,
-          boxSizing: "border-box",
-        }}
+        style={{ width: "100%", maxWidth: 560, padding: "0 0.5rem", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center" }}
       >
-        <div style={{ position: "relative", border: `3px double ${c.primary}70`, padding: "3rem 1.5rem 2.5rem", display: "flex", flexDirection: "column", alignItems: "center" }}>
-          {corner({ top: "0.6rem", left: "0.7rem" })}
-          {corner({ top: "0.6rem", right: "0.7rem" })}
-          {corner({ bottom: "0.6rem", left: "0.7rem" })}
-          {corner({ bottom: "0.6rem", right: "0.7rem" })}
+        {hasParentsDisplay && <ParentsBlessing inv={inv} c={c} f={f} textColor={c.text} labelColor={c.primary} marginBottom="2rem" />}
 
-          {hasParentsDisplay && <ParentsBlessing inv={inv} c={c} f={f} textColor={c.text} labelColor={c.primary} marginBottom="2rem" />}
-
-          {welcomeText && (
-            <p style={{ fontSize: "0.7rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.35em", color: c.muted, margin: "0 0 0.75rem" }}>{welcomeText}</p>
-          )}
-          {inv.eventTitle && inv.eventTitle.trim() !== "" && (
-            <h1 style={{ fontFamily: `'Alex Brush', 'Great Vibes', cursive`, fontSize: "clamp(3.2rem, 10vw, 4.8rem)", fontWeight: 400, lineHeight: 1.1, margin: "0 0 0.25rem", color: c.primary }}>{inv.eventTitle}</h1>
-          )}
-          {hasParentsDisplay && (
-            <p style={{ fontSize: "0.95rem", fontStyle: "italic", color: c.muted, margin: "0 0 1.25rem", letterSpacing: "0.08em" }}>dos seus filhos</p>
-          )}
-          <p style={{ fontFamily: `'${f.heading}', serif`, fontSize: "clamp(1.6rem, 6vw, 2.2rem)", fontWeight: 600, color: c.text, margin: "0.25rem 0 1.5rem" }}>
-            {coupleNames(inv)}
-          </p>
-          <div aria-hidden="true" style={{ width: 64, height: 1, background: `${c.primary}60`, marginBottom: "1.25rem" }} />
-          <p style={{ fontSize: "0.75rem", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.25em", color: c.muted, margin: 0, lineHeight: 1.9 }}>
-            {formatDate(inv.eventDate || "")}
-            {inv.location && <><br />{inv.location}</>}
-          </p>
-        </div>
+        {welcomeText && (
+          <p style={{ fontSize: "0.7rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.35em", color: c.muted, margin: "0 0 0.75rem" }}>{welcomeText}</p>
+        )}
+        {inv.eventTitle && inv.eventTitle.trim() !== "" && (
+          <h1 style={{ fontFamily: `'Alex Brush', 'Great Vibes', cursive`, fontSize: "clamp(3.2rem, 10vw, 4.8rem)", fontWeight: 400, lineHeight: 1.1, margin: "0 0 0.25rem", color: c.primary }}>{inv.eventTitle}</h1>
+        )}
+        {hasParentsDisplay && (
+          <p style={{ fontSize: "0.95rem", fontStyle: "italic", color: c.muted, margin: "0 0 1.25rem", letterSpacing: "0.08em" }}>dos seus filhos</p>
+        )}
+        <p style={{ fontFamily: `'${f.heading}', serif`, fontSize: "clamp(1.6rem, 6vw, 2.2rem)", fontWeight: 600, color: c.text, margin: "0.25rem 0 1.5rem" }}>
+          {coupleNames(inv)}
+        </p>
+        <div aria-hidden="true" style={{ width: 64, height: 1, background: `${c.primary}60`, marginBottom: "1.25rem" }} />
+        <p style={{ fontSize: "0.75rem", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.25em", color: c.muted, margin: 0, lineHeight: 1.9 }}>
+          {formatDate(inv.eventDate || "")}
+          {inv.location && <><br />{inv.location}</>}
+        </p>
       </div>
 
       <ScrollButton color={c.primary} onClick={onScrollNext} />
