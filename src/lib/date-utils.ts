@@ -332,3 +332,17 @@ export function getOutlookUrl(inv: Invitation, guest?: Guest | null): string {
   const details = encodeURIComponent(buildOutlookCalendarDetails(inv, guest));
   return `https://outlook.live.com/calendar/0/deeplink/compose?path=/calendar/action/compose&rru=addevent&subject=${title}&startdt=${startStr}&enddt=${endStr}&body=${details}&location=${location}`;
 }
+
+/** A relative time in Portuguese, e.g. "há 5 min", "há 2h", "ontem"; a short date beyond a week. */
+export function formatRelativeTime(dateStr: string, now: number = Date.now()): string {
+  const diff = now - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "agora mesmo";
+  if (mins < 60) return `há ${mins} min`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `há ${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "ontem";
+  if (days < 7) return `há ${days} dias`;
+  return new Date(dateStr).toLocaleDateString("pt-PT", { day: "numeric", month: "short" });
+}

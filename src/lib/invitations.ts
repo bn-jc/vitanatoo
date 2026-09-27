@@ -175,6 +175,8 @@ export interface Guest {
   lastMessageStatus?: 'SENT' | 'FAILED' | null;
   lastMessageChannel?: 'WHATSAPP' | 'MANUAL' | null;
   lastMessageAt?: string | null;
+  /** When the guest last confirmed/declined on their own invite (never set by owner edits). */
+  respondedAt?: string | null;
 }
 
 export interface SentMessage {

@@ -130,7 +130,29 @@ describe("PUT /api/guests/[id] — public (unauthenticated) RSVP flow", () => {
     prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED", count: 3 }));
     const res = await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "CONFIRMED", count: 3 } }), makeParams({ id: "g1" })));
     expect(res.status).toBe(200);
-    expect(prismaMock.guest.update).toHaveBeenCalledWith({ where: { id: "g1" }, data: { status: "CONFIRMED", count: 3 } });
+    expect(prismaMock.guest.update).toHaveBeenCalledWith({
+      where: { id: "g1" },
+      data: { status: "CONFIRMED", count: 3, respondedAt: new Date("2026-06-15T12:00:00Z") },
+    });
+  });
+
+  it("stamps respondedAt when the guest declines", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation());
+    prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "DECLINED" }));
+    await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "DECLINED" } }), makeParams({ id: "g1" })));
+    expect(prismaMock.guest.update).toHaveBeenCalledWith({
+      where: { id: "g1" },
+      data: { status: "DECLINED", respondedAt: new Date("2026-06-15T12:00:00Z") },
+    });
+  });
+
+  it("doesn't stamp respondedAt for a reset to PENDING or a count-only update", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation());
+    prismaMock.guest.update.mockResolvedValue(makeGuest());
+    await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "PENDING" } }), makeParams({ id: "g1" })));
+    await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { count: 2 } }), makeParams({ id: "g1" })));
+    expect(prismaMock.guest.update).toHaveBeenNthCalledWith(1, { where: { id: "g1" }, data: { status: "PENDING" } });
+    expect(prismaMock.guest.update).toHaveBeenNthCalledWith(2, { where: { id: "g1" }, data: { count: 2 } });
   });
 });
 

@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from "framer-motion";
 import { getMessages, addMessage, type Message, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import SectionTitle from "./SectionTitle";
+import { formatRelativeTime } from "@/lib/date-utils";
 
 interface GuestbookProps {
   invitationId: string;
@@ -11,20 +12,6 @@ interface GuestbookProps {
   predefinedAuthor?: string;
   title?: string;
   guestId?: string;
-}
-
-/** Returns a relative time string like "há 2 horas" */
-function relativeTime(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "agora mesmo";
-  if (mins < 60) return `há ${mins} min`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `há ${hours}h`;
-  const days = Math.floor(hours / 24);
-  if (days === 1) return "ontem";
-  if (days < 7) return `há ${days} dias`;
-  return new Date(dateStr).toLocaleDateString("pt-PT", { day: "numeric", month: "short" });
 }
 
 /** Derive a deterministic hue from a string */
@@ -474,7 +461,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
                     </div>
                     {m.createdAt && (
                       <div style={{ fontSize: "0.68rem", color: c.muted, whiteSpace: "nowrap", flexShrink: 0, opacity: 0.8 }}>
-                        {relativeTime(m.createdAt)}
+                        {formatRelativeTime(m.createdAt)}
                       </div>
                     )}
                   </div>

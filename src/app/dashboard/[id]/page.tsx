@@ -17,6 +17,7 @@ import CountdownCard from "@/components/dashboard/overview/CountdownCard";
 import QuickLinksCard from "@/components/dashboard/overview/QuickLinksCard";
 import PlanningProgress from "@/components/dashboard/overview/PlanningProgress";
 import GuestbookWidget from "@/components/dashboard/overview/GuestbookWidget";
+import RecentActivity from "@/components/dashboard/overview/RecentActivity";
 import InvitationCreatedModal from "@/components/dashboard/overview/InvitationCreatedModal";
 
 export default function InvitationDetail() {
@@ -152,6 +153,7 @@ export default function InvitationDetail() {
         <div className="dash-overview-grid">
           <div className="dash-overview-main">
             <PlanningProgress inv={inv} guests={guests} id={id as string} />
+            <RecentActivity guests={guests} messages={messages} requireMessageModeration={inv.requireMessageModeration} />
             {inv.showGuestbook && <GuestbookWidget inv={inv} id={id as string} messages={messages} />}
           </div>
 

@@ -91,7 +91,7 @@ export async function PUT(
       }
 
       // Restrict update data to only status and count, and validate values
-      const restrictedData: { status?: string; count?: number } = {};
+      const restrictedData: { status?: string; count?: number; respondedAt?: Date } = {};
       
       if (data.status !== undefined) {
         const allowedStatuses = ["CONFIRMED", "DECLINED", "PENDING"];
@@ -99,6 +99,9 @@ export async function PUT(
           return NextResponse.json({ error: "Status de confirmação inválido" }, { status: 400 });
         }
         restrictedData.status = data.status;
+        if (data.status === "CONFIRMED" || data.status === "DECLINED") {
+          restrictedData.respondedAt = new Date();
+        }
       }
 
       if (data.count !== undefined) {
