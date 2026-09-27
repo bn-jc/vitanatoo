@@ -6,7 +6,6 @@ import {
   buildTableManagementRows,
   buildPainelRows,
   buildInstrucoesRows,
-  rowsToCsv,
   GUEST_EXPORT_HEADERS,
   GUEST_TEMPLATE_EXAMPLE_ROWS,
 } from "./bulkImportParsing";
@@ -148,7 +147,7 @@ describe("parseGuestRows", () => {
   });
 });
 
-describe("buildGuestExportRows / rowsToCsv", () => {
+describe("buildGuestExportRows", () => {
   it("builds a header + one row per guest, resolving table names and status labels", () => {
     const rows = buildGuestExportRows(
       [{ id: "g1", name: "Ana", slug: "ana", phone: "841234567", count: 2, childrenCount: 1, tableId: "t1", status: "CONFIRMED", message: "Oi" }],
@@ -167,17 +166,13 @@ describe("buildGuestExportRows / rowsToCsv", () => {
     expect(rows[1][6]).toBe("");
   });
 
-  it("round-trips through CSV parsing back into the same guest data", () => {
+  it("round-trips through an exported workbook back into the same guest data", () => {
     const rows = buildGuestExportRows(
       [{ id: "g1", name: "Ana, a noiva", slug: "ana", phone: "", count: 1, childrenCount: 0, tableId: null, status: "PENDING", message: "" }],
       [],
       "https://vitana.rsvp/sabado"
     );
-    const csv = rowsToCsv(rows);
-    expect(csv).toContain('"Ana, a noiva"');
-
-    const workbook = XLSX.read(csv, { type: "string" });
-    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const sheet = XLSX.utils.aoa_to_sheet(rows);
     const parsed = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1 });
     const result = parseGuestRows(parsed);
     expect(result.guests[0]).toMatchObject({ id: "g1", name: "Ana, a noiva", status: "PENDING" });

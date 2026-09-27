@@ -96,20 +96,3 @@ export function resolveTemplateForGuest(guest: Guest, templates: MessageTemplate
   return templates.waTemplate;
 }
 
-export interface TemplateChipInfo {
-  label: string;
-  color: string;
-  bg: string;
-}
-
-/** Display info for the "Modelo: ..." chip shown above a guest's message preview. */
-export function getTemplateChipInfo(guest: Guest): TemplateChipInfo {
-  const bucket = getGuestMessageBucket(guest);
-  if (bucket === "NUDGE" || (bucket === "FAILED" && guest.status === "PENDING" && guest.lastMessageChannel)) {
-    return { label: "⏰ Lembrete de Presença", color: "hsl(45 90% 38%)", bg: "hsl(45 90% 55%/0.1)" };
-  }
-  if (bucket === "CONFIRMED" || (bucket === "FAILED" && guest.status === "CONFIRMED")) {
-    return { label: "🎉 Mensagem de Confirmados", color: "hsl(145 60% 38%)", bg: "hsl(145 60% 50%/0.1)" };
-  }
-  return { label: "📩 Convite Inicial", color: "hsl(var(--p))", bg: "hsl(var(--p)/0.08)" };
-}

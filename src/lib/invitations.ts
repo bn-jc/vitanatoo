@@ -587,7 +587,6 @@ export function canonicalDemoSlug(slug: string): string {
 }
 
 /** Backward-compatible single-demo export — the original "/demo" content. */
-export const DEMO_INVITATION: Invitation = DEMO_INVITATIONS.demo;
 
 const DEMO_INVITATIONS_BY_ID: Record<string, Invitation> = Object.fromEntries(
   Object.values(DEMO_INVITATIONS).map(inv => [inv.id, inv])
@@ -849,14 +848,6 @@ export async function deleteGuest(id: string): Promise<boolean> {
   } catch { return false; }
 }
 
-export async function getGuest(id: string): Promise<Guest | null> {
-  try {
-    const res = await fetch(`/api/guests/${id}`);
-    if (!res.ok) return null;
-    return await res.json();
-  } catch { return null; }
-}
-
 // ── Messages ─────────────────────────────────────────────────────────────────
 
 export async function getMessages(invitationId: string): Promise<Message[]> {
@@ -946,17 +937,6 @@ export async function getSentMessages(invitationId: string): Promise<SentMessage
   } catch {
     return [];
   }
-}
-
-export async function logWhatsAppShare(guestId: string, message: string): Promise<boolean> {
-  return logSentMessage(guestId, "WHATSAPP", message);
-}
-
-/** Logs a guest as manually contacted (e.g. messaged outside the app)
- * without dispatching anything — unlike the old client-only "mark as
- * shared" toggle, this creates a real, auditable SentMessage row. */
-export async function logManualShare(guestId: string, message: string): Promise<boolean> {
-  return logSentMessage(guestId, "MANUAL", message);
 }
 
 export function getFirstName(fullName: string): string {
