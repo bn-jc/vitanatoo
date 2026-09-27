@@ -13,11 +13,9 @@ import ThemeToggle from "@/components/ui/ThemeToggle";
 import ConfirmModal, { type ConfirmModalState } from "@/components/ui/ConfirmModal";
 import { useToast } from "@/components/ui/Toast";
 import DashboardHero from "@/components/dashboard/overview/DashboardHero";
-import CoupleShowcase from "@/components/dashboard/overview/CoupleShowcase";
 import CountdownCard from "@/components/dashboard/overview/CountdownCard";
 import QuickLinksCard from "@/components/dashboard/overview/QuickLinksCard";
 import PlanningProgress from "@/components/dashboard/overview/PlanningProgress";
-import GuestManagementCard from "@/components/dashboard/overview/GuestManagementCard";
 import GuestbookWidget from "@/components/dashboard/overview/GuestbookWidget";
 import InvitationCreatedModal from "@/components/dashboard/overview/InvitationCreatedModal";
 
@@ -140,11 +138,6 @@ export default function InvitationDetail() {
             </Link>
             <div style={{ width: 1, height: 20, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
             <button
-              className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}
-              onClick={() => window.open(`/${inv.slug}/preview`, "_blank")}>
-              <ExternalLink size={15} /> <span className="hide-mobile">Ver Convite</span>
-            </button>
-            <button
               className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem", color: "white", background: inv.status === "PUBLISHED" ? "hsl(145 60% 40%)" : undefined }}
               onClick={togglePublish}>
               {inv.status === "PUBLISHED" ? "✓ Publicado" : "Publicar"}
@@ -159,14 +152,13 @@ export default function InvitationDetail() {
         <div className="dash-overview-grid">
           <div className="dash-overview-main">
             <PlanningProgress inv={inv} guests={guests} id={id as string} />
-            <GuestManagementCard id={id as string} guests={guests} totalGuests={totalGuests} confirmed={confirmed} pending={pending} />
             {inv.showGuestbook && <GuestbookWidget inv={inv} id={id as string} messages={messages} />}
           </div>
 
           <aside className="dash-overview-aside">
-            <CoupleShowcase inv={inv} />
             {inv.showCountdown && inv.eventDate && <CountdownCard eventDate={inv.eventDate} />}
-            <QuickLinksCard id={id as string} />
+            {/* Desktop only: on mobile the bottom nav carries the same links. */}
+            <QuickLinksCard id={id as string} className="hide-mobile" />
           </aside>
         </div>
 

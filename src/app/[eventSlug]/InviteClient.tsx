@@ -29,6 +29,7 @@ import InviteFooter from "@/components/invite/InviteFooter";
 import WelcomeHeader from "@/components/invite/WelcomeHeader";
 import { InviteLayoutContext } from "@/components/invite/InviteLayoutContext";
 import { resolveLayout } from "@/lib/layouts";
+import { getRsvpDeadline, isRsvpDeadlinePassed as isInvitationRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
 import "./invite.css";
 
 
@@ -187,31 +188,14 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
   const isRsvpDeadlinePassed = () => {
     if (!inv) return false;
     if (isDemoInvitationId(inv.id)) return false;
-
-    let deadline: Date | null = null;
-    if (inv.rsvpDeadlineDate) {
-      deadline = new Date(inv.rsvpDeadlineDate);
-    } else if (inv.eventDate) {
-      const eventDate = new Date(inv.eventDate);
-      deadline = new Date(eventDate.getTime() - 7 * 24 * 60 * 60 * 1000);
-    }
-
-    if (!deadline) return false;
-    return new Date() > deadline;
+    return isInvitationRsvpDeadlinePassed(inv);
   };
 
   const getRsvpDeadlineText = () => {
     if (!inv) return "";
-    let deadline: Date | null = null;
-    if (inv.rsvpDeadlineDate) {
-      deadline = new Date(inv.rsvpDeadlineDate);
-    } else if (inv.eventDate) {
-      const eventDate = new Date(inv.eventDate);
-      deadline = new Date(eventDate.getTime() - 7 * 24 * 60 * 60 * 1000);
-    }
-
+    const deadline = getRsvpDeadline(inv);
     if (!deadline) return "";
-    return deadline.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' });
+    return deadline.date.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' });
   };
 
   const handleRSVP = async (status: 'CONFIRMED' | 'DECLINED') => {
