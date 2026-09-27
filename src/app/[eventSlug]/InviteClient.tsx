@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Heart, ArrowLeft, Copy } from "lucide-react";
 import Link from "next/link";
 import { isDemoInvitationId, type Invitation, type Guest } from "@/lib/invitations";
@@ -43,16 +43,36 @@ interface InviteClientProps {
   demoSlug?: string;
 }
 
+/** The invitation with its list fields defaulted, without mutating the prop. */
+function withListDefaults(inv: Invitation): Invitation {
+  return { ...inv, galleryImages: inv.galleryImages ?? [], programItems: inv.programItems ?? [] };
+}
+
+// The device's light/dark setting (Android, iOS and desktop browsers all
+// expose it via prefers-color-scheme), read as an external store so it's
+// available from the first client render without an effect. The server has
+// no device to ask, so its snapshot is null ("unknown").
+const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
+const hasMatchMedia = () => typeof window !== "undefined" && typeof window.matchMedia === "function";
+function subscribeToColorScheme(onChange: () => void) {
+  if (!hasMatchMedia()) return () => {};
+  const mql = window.matchMedia(DARK_SCHEME_QUERY);
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
+}
+const getDevicePrefersDark = () => (hasMatchMedia() ? window.matchMedia(DARK_SCHEME_QUERY).matches : null);
+const getServerPrefersDark = () => null;
+
 export default function InviteClient({ initialInvitation, guestId, isOwner = false, demoSlug }: InviteClientProps) {
   const id = initialInvitation.id;
-  const [inv, setInv] = useState<Invitation>(initialInvitation);
+  const [inv, setInv] = useState<Invitation>(() => withListDefaults(initialInvitation));
   const [tmpl, setTmpl] = useState<Template>(() => getTemplate(initialInvitation.templateId || "onyx"));
   const instance = useInstance();
   const [guest, setGuest] = useState<Guest | null>(null);
   const [rsvpDone, setRsvpDone] = useState(false);
   const [rsvpStatus, setRsvpStatus] = useState<'CONFIRMED' | 'DECLINED' | null>(null);
   const [rsvpError, setRsvpError] = useState<string | null>(null);
-  const [isOpened, setIsOpened] = useState(false);
+  const [openedByGuest, setIsOpened] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const [selectedImg, setSelectedImg] = useState<number | null>(null);
   const [envelopeState, setEnvelopeState] = useState<'closed' | 'opening' | 'open' | 'slid-out'>('closed');
@@ -88,11 +108,9 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
     }, 700);
   };
 
-  useEffect(() => {
-    if (inv?.showSplash === false) {
-      setIsOpened(true);
-    }
-  }, [inv?.showSplash]);
+  // With the splash turned off there's nothing to open: the invitation
+  // starts open.
+  const isOpened = openedByGuest || inv?.showSplash === false;
 
   // Lock scroll while splash is visible
   useEffect(() => {
@@ -104,24 +122,18 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
     return () => { document.body.style.overflow = ''; };
   }, [isOpened]);
 
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => tmpl.category === 'Dark' ? 'dark' : 'light');
-
-  // Once mounted, defer to the device's own light/dark setting (Android, iOS,
-  // and desktop browsers all expose it via prefers-color-scheme) instead of
-  // the template's default category. The button in InviteNavigation still
-  // lets the guest override it manually afterwards.
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const mql = window.matchMedia("(prefers-color-scheme: dark)");
-    setTheme(mql.matches ? "dark" : "light");
-  }, []);
+  // The guest's own choice (the button in InviteNavigation) wins; otherwise
+  // follow the device's light/dark setting; before that's known (on the
+  // server) fall back to the template's default category.
+  const [chosenTheme, setTheme] = useState<'light' | 'dark' | null>(null);
+  const devicePrefersDark = useSyncExternalStore(subscribeToColorScheme, getDevicePrefersDark, getServerPrefersDark);
+  const theme: 'light' | 'dark' =
+    chosenTheme ?? (devicePrefersDark === null ? (tmpl.category === 'Dark' ? 'dark' : 'light') : devicePrefersDark ? 'dark' : 'light');
 
   useEffect(() => {
     async function load() {
       // Set values based on current initialInvitation if it changes
-      if (!initialInvitation.galleryImages) initialInvitation.galleryImages = [];
-      if (!initialInvitation.programItems) initialInvitation.programItems = [];
-      setInv(initialInvitation);
+      setInv(withListDefaults(initialInvitation));
       const t = getTemplate(initialInvitation.templateId || "onyx");
       setTmpl(t);
 

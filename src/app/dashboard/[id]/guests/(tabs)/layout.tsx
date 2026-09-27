@@ -26,8 +26,8 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
   const [loadingLogs, setLoadingLogs] = useState(false);
 
   // Active section — driven by query param or state
-  const initialSection = (searchParams.get("section") as ActiveSection) || "guests";
-  const [activeSection, setActiveSection] = useState<ActiveSection>(initialSection);
+  const [initialSection] = useState<ActiveSection>(() => (searchParams.get("section") as ActiveSection) || "guests");
+  const [activeSection, setActiveSectionState] = useState<ActiveSection>(initialSection);
 
   const { templates, saving: savingTemplates, saveTemplates } = useInvitationTemplates(inv, setInv);
 
@@ -55,6 +55,13 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
     }
   }, [id]);
 
+  // Switching to the logs tab refreshes them — done here, where the switch
+  // happens, rather than in an effect watching activeSection.
+  const setActiveSection = useCallback((section: ActiveSection) => {
+    setActiveSectionState(section);
+    if (section === "logs") loadLogs();
+  }, [loadLogs]);
+
   const refreshData = async () => {
     if (!id) return;
     try {
@@ -78,6 +85,8 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
       if (!data || data.userId !== user.id) { router.push("/dashboard"); return; }
 
       setInv(data);
+      // Opened straight on the logs tab (?section=logs): fetch them now.
+      if (initialSection === "logs") loadLogs();
       const guestsData = await getGuests(id as string);
       const tablesData = await getTables(id as string);
       setGuests(guestsData);
@@ -85,14 +94,7 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
       setLoading(false);
     }
     load();
-  }, [id, router]);
-
-  // Sync logs when switching to logs section
-  useEffect(() => {
-    if (activeSection === "logs") {
-      loadLogs();
-    }
-  }, [activeSection, loadLogs]);
+  }, [id, router, initialSection, loadLogs]);
 
   const togglePublish = async () => {
     if (!inv) return;

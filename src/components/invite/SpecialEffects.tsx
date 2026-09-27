@@ -1,5 +1,6 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useMemo } from "react";
+import { useIsClient } from "@/hooks/useIsClient";
 
 interface Particle {
   id: number;
@@ -14,37 +15,44 @@ interface Particle {
   duration: number;
 }
 
+const PARTICLE_COUNTS = { petals: 15, confetti: 40 };
+
+/** Small seeded PRNG (mulberry32): varied particles, but pure, so they can
+ * be computed during render rather than in a mount effect. */
+function seededRandom(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function makeParticles(type: 'petals' | 'confetti'): Particle[] {
+  const random = seededRandom(type === 'petals' ? 1 : 2);
+  const count = PARTICLE_COUNTS[type] || 20;
+  return Array.from({ length: count }).map((_, i) => ({
+    id: i,
+    x: random() * 100,
+    y: -10,
+    size: type === 'petals' ? random() * 15 + 10 : random() * 8 + 4,
+    rotation: random() * 360,
+    speedX: (random() - 0.5) * 0.3,
+    speedY: random() * 0.5 + 0.2,
+    opacity: random() * 0.5 + 0.3,
+    delay: random() * 10,
+    duration: 10 + random() * 10
+  }));
+}
+
 export default function SpecialEffects({ type, color }: { type: 'petals' | 'confetti' | 'none', color: string }) {
-  const [particles, setParticles] = useState<Particle[]>([]);
-  const [isMounted, setIsMounted] = useState(false);
+  // Decorative and fixed-position: render in the browser only, as before.
+  const isClient = useIsClient();
+  const particles = useMemo(() => (type === 'none' ? [] : makeParticles(type)), [type]);
 
-  useEffect(() => {
-    setIsMounted(true);
-    if (type === 'none') {
-      setParticles([]);
-      return;
-    }
-
-    const counts = { petals: 15, confetti: 40 };
-    const count = counts[type] || 20;
-
-    const newParticles: Particle[] = Array.from({ length: count }).map((_, i) => ({
-      id: i,
-      x: Math.random() * 100,
-      y: -10,
-      size: type === 'petals' ? Math.random() * 15 + 10 : Math.random() * 8 + 4,
-      rotation: Math.random() * 360,
-      speedX: (Math.random() - 0.5) * 0.3,
-      speedY: Math.random() * 0.5 + 0.2,
-      opacity: Math.random() * 0.5 + 0.3,
-      delay: Math.random() * 10,
-      duration: 10 + Math.random() * 10
-    }));
-
-    setParticles(newParticles);
-  }, [type]);
-
-  if (!isMounted || type === 'none' || particles.length === 0) return null;
+  if (!isClient || type === 'none' || particles.length === 0) return null;
 
   const renderParticle = (p: Particle) => {
     const commonStyle: React.CSSProperties = {
