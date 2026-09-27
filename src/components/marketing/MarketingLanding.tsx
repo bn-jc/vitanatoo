@@ -20,6 +20,14 @@ const faqs = [
     a: "Apenas o casal, através do seu painel privado. Cada casal tem a sua própria base de dados, separada da dos outros casais, e os dados não são partilhados com terceiros.",
   },
   {
+    q: "Funciona para casamentos em qualquer parte de Moçambique?",
+    a: "Sim — em Maputo, na Beira, em Nampula ou em qualquer outro lugar. O convite abre no navegador do telemóvel, sem aplicação, e os presentes em dinheiro chegam por M-Pesa, e-Mola ou mKesh.",
+  },
+  {
+    q: "Como é que os convidados recebem o convite?",
+    a: "Cada convidado tem o seu próprio link, que o casal envia por WhatsApp — um a um ou em massa a partir do painel. Ao abrir o link, o convidado vê o convite com o seu nome e confirma a presença ali mesmo.",
+  },
+  {
     q: "Como começamos?",
     a: "Escolham um dos exemplos e falem connosco. Preparamos a vossa instalação com o modelo escolhido e entregamos o acesso ao painel — a partir daí, podem personalizar tudo.",
   },
@@ -81,7 +89,7 @@ export default function MarketingLanding({ siteUrl, contactUrl }: { siteUrl: str
             <span className="grad">do vosso dia</span>
           </h1>
           <p style={{ fontSize: "1.125rem", lineHeight: 1.75, color: "hsl(var(--fg2))", marginBottom: "2.5rem" }}>
-            Um convite digital com link pessoal para cada convidado: confirmação de presença, mapa de mesas, lista de presentes via M-Pesa, e-Mola ou mKesh e envio por WhatsApp. Cada casal tem a sua própria instalação, privada e só vossa.
+            Um convite de casamento digital, feito em Moçambique, com link pessoal para cada convidado: confirmação de presença, mapa de mesas, lista de presentes via M-Pesa, e-Mola ou mKesh e envio por WhatsApp. Cada casal tem a sua própria instalação, privada e só vossa.
           </p>
           <div className="hero-cta-row" style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>
             {contactUrl && (
@@ -170,6 +178,8 @@ export default function MarketingLanding({ siteUrl, contactUrl }: { siteUrl: str
                 name: "Vitana.rsvp",
                 applicationCategory: "LifestyleApplication",
                 operatingSystem: "Web",
+                inLanguage: "pt-MZ",
+                areaServed: { "@type": "Country", name: "Moçambique" },
                 description:
                   "Plataforma de convite de casamento digital, com uma instalação privada por casal, RSVP, mapa de mesas, lista de presentes via M-Pesa/e-Mola/mKesh e envio de mensagens por WhatsApp.",
               },

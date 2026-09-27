@@ -12,8 +12,8 @@ import { getSiteUrl } from "@/lib/site-url";
 // <couple>.vitana.rsvp — so nothing may be prerendered with build-time values.
 export const dynamic = "force-dynamic";
 
-const TITLE = "Vitana.rsvp — Convite de Casamento Digital";
-const DESCRIPTION = "Convite de casamento digital: confirmações RSVP, mapa de mesas e lista de presentes local via M-Pesa, e-Mola e mKesh.";
+const TITLE = "Vitana.rsvp — Convite de Casamento Digital em Moçambique";
+const DESCRIPTION = "Convites de casamento digitais em Moçambique: link pessoal para cada convidado por WhatsApp, confirmação de presença (RSVP), mapa de mesas e presentes via M-Pesa, e-Mola e mKesh.";
 
 export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = getSiteUrl();
@@ -42,11 +42,11 @@ export async function generateMetadata(): Promise<Metadata> {
     twitter: {
       card: "summary_large_image",
       title: TITLE,
-      description: "Convite de casamento digital: confirmações RSVP, mapa de mesas e lista de presentes local.",
+      description: DESCRIPTION,
     },
-    alternates: {
-      canonical: siteUrl,
-    },
+    // No site-wide canonical: one set here is inherited by any page that
+    // doesn't set its own, marking it a duplicate of the home page. Each
+    // indexable page (home, /demos, /templates, /terms, /demo) sets its own.
   };
 }
 
@@ -62,7 +62,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt" suppressHydrationWarning>
+    <html lang="pt-MZ" suppressHydrationWarning>
       <body suppressHydrationWarning>
         <InstanceProvider value={{ mode: getInstanceMode(), sales: getSalesContact() }}>
           <PostHogProvider config={getPostHogConfig()}>

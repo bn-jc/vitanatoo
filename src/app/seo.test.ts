@@ -24,3 +24,26 @@ describe("robots.txt / sitemap.xml", () => {
     expect(urls.every((url) => url.startsWith("https://vitana.rsvp"))).toBe(true);
   });
 });
+
+describe("page metadata", () => {
+  it("the root layout sets no site-wide canonical, and the default title names Moçambique", async () => {
+    vi.stubEnv("INSTANCE_MODE", "marketing");
+    vi.stubEnv("APP_URL", "https://vitana.rsvp");
+    const { generateMetadata } = await import("./layout");
+    const meta = await generateMetadata();
+    expect(meta.alternates).toBeUndefined();
+    expect(String((meta.title as { default: string }).default)).toContain("Moçambique");
+  });
+
+  it("each indexable brand-site page is its own canonical", async () => {
+    vi.stubEnv("INSTANCE_MODE", "marketing");
+    const home = await (await import("./page")).generateMetadata();
+    const demos = (await import("./demos/page")).metadata;
+    const templates = (await import("./templates/layout")).metadata;
+    const terms = (await import("./terms/page")).metadata;
+    expect(home.alternates?.canonical).toBe("/");
+    expect(demos.alternates?.canonical).toBe("/demos");
+    expect(templates.alternates?.canonical).toBe("/templates");
+    expect(terms.alternates?.canonical).toBe("/terms");
+  });
+});
