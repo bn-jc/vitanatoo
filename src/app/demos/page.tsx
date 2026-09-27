@@ -9,8 +9,8 @@ import TemplateMiniPreview from "@/components/templates/TemplateMiniPreview";
 import { getInstanceMode } from "@/lib/instance-mode";
 
 export const metadata: Metadata = {
-  title: "Exemplos de Convite",
-  description: "Veja o Vitana.rsvp em ação: um convite de exemplo, totalmente funcional, para cada template disponível.",
+  title: "Exemplos de Convites de Casamento Digitais",
+  description: "Veja convites de casamento digitais reais em ação: um exemplo completo para cada modelo, com RSVP, mapa de mesas, mural e lista de presentes via M-Pesa e e-Mola.",
   alternates: {
     canonical: "/demos",
   },

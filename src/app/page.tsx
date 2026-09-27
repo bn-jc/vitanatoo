@@ -8,7 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
   // A couple's root page is generic on purpose (see PersonalLinkPage) — the
   // default title/OG from the root layout, never anything invitation-specific.
   if (getInstanceMode() === "couple") return { title: { absolute: "Vitana.rsvp" } };
-  return {};
+  return { alternates: { canonical: "/" } };
 }
 
 /**
