@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Calendar, MapPin, ExternalLink, Share2, Palette } from "lucide-react";
+import { Calendar, MapPin, ExternalLink, Share2, Palette, ImagePlus } from "lucide-react";
 import type { Invitation } from "@/lib/invitations";
 import type { Template } from "@/lib/templates";
 import { formatDateBeautifully } from "@/lib/date-utils";
@@ -27,13 +27,24 @@ interface DashboardHeroProps {
  * one glass footer instead of a separate grid of cards above it.
  */
 export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLink }: DashboardHeroProps) {
+  const primary = inv.customColors?.primary || tmpl.colors.primary;
+  const secondary = inv.customColors?.secondary || tmpl.colors.secondary;
+
   return (
     <div className="dash-hero glow">
       <div className="dash-hero-image">
-        <img
-          src={inv.splashImage || "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=2070"}
-          alt=""
-        />
+        {inv.splashImage ? (
+          <img src={inv.splashImage} alt="" />
+        ) : (
+          // No cover yet: the invitation's own colours, not a stranger's
+          // wedding photo, plus a way to add one.
+          <>
+            <div className="dash-hero-placeholder" style={{ background: `linear-gradient(135deg, ${primary}, ${secondary})` }} />
+            <Link href={`/dashboard/${id}/settings/media`} className="dash-hero-add-cover">
+              <ImagePlus size={14} /> Adicionar foto de capa
+            </Link>
+          </>
+        )}
         <div className="dash-hero-scrim" />
 
         <div className="dash-hero-title">
