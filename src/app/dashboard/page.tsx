@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Heart, Plus, ChevronRight, User, LogOut } from "lucide-react";
-import { getInvitations, type Invitation } from "@/lib/invitations";
+import { getInvitations, type InvitationListItem } from "@/lib/invitations";
 import { getCurrentUser, logoutUser } from "@/lib/users";
 import { formatDateBeautifully } from "@/lib/date-utils";
 
@@ -17,7 +17,7 @@ import { formatDateBeautifully } from "@/lib/date-utils";
  */
 export default function DashboardHome() {
   const router = useRouter();
-  const [invitations, setInvitations] = useState<Invitation[] | null>(null);
+  const [invitations, setInvitations] = useState<InvitationListItem[] | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -103,6 +103,16 @@ export default function DashboardHome() {
                 <p style={{ margin: 0, fontSize: "0.9rem", color: "hsl(var(--fg2))" }}>
                   {formatDateBeautifully(inv.eventDate)}
                 </p>
+                {inv.guestStats && (
+                  <p style={{ margin: "0.3rem 0 0", fontSize: "0.82rem", color: "hsl(var(--fg2))" }}>
+                    {inv.guestStats.total === 0 ? "Ainda sem convidados" : (
+                      <>
+                        <strong style={{ color: "hsl(145 60% 40%)" }}>{inv.guestStats.confirmed}/{inv.guestStats.total} confirmados</strong>
+                        {inv.guestStats.pending > 0 && ` · ${inv.guestStats.pending} ${inv.guestStats.pending === 1 ? "pendente" : "pendentes"}`}
+                      </>
+                    )}
+                  </p>
+                )}
               </div>
               <ChevronRight size={20} style={{ color: "hsl(var(--fg2))", flexShrink: 0 }} />
             </Link>

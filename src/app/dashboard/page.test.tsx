@@ -1,0 +1,38 @@
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+
+const router = { push: vi.fn(), replace: vi.fn() };
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("@/lib/users", () => ({ getCurrentUser: vi.fn(), logoutUser: vi.fn() }));
+vi.mock("@/lib/invitations", () => ({ getInvitations: vi.fn() }));
+
+import { getCurrentUser } from "@/lib/users";
+import { getInvitations } from "@/lib/invitations";
+import DashboardHome from "./page";
+
+const inv = (id: string, guestStats?: { total: number; confirmed: number; pending: number }) =>
+  ({ id, brideName: "Ana", groomName: "João", status: "PUBLISHED", eventDate: "2026-11-14T15:00:00.000Z", guestStats });
+
+beforeEach(() => {
+  vi.mocked(getCurrentUser).mockReset().mockResolvedValue({ id: "u1", phone: "841234567", name: "Casal" } as never);
+});
+
+describe("<DashboardHome /> invitation list", () => {
+  it("shows confirmed/total and pending people for each invitation", async () => {
+    vi.mocked(getInvitations).mockResolvedValue([
+      inv("sat", { total: 16, confirmed: 9, pending: 6 }),
+      inv("sun", { total: 12, confirmed: 0, pending: 1 }),
+    ] as never);
+    render(<DashboardHome />);
+    expect(await screen.findByText("9/16 confirmados")).toBeInTheDocument();
+    expect(screen.getByText(/· 6 pendentes/)).toBeInTheDocument();
+    expect(screen.getByText("0/12 confirmados")).toBeInTheDocument();
+    expect(screen.getByText(/· 1 pendente$/)).toBeInTheDocument();
+  });
+
+  it("says when an invitation has no guests yet", async () => {
+    vi.mocked(getInvitations).mockResolvedValue([inv("sat", { total: 0, confirmed: 0, pending: 0 })] as never);
+    render(<DashboardHome />);
+    expect(await screen.findByText("Ainda sem convidados")).toBeInTheDocument();
+  });
+});

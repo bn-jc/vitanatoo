@@ -651,7 +651,17 @@ function addDemoMessage(invitationId: string, author: string, content: string): 
 
 // ── Invitations ──────────────────────────────────────────────────────────────
 
-export async function getInvitations(): Promise<Invitation[]> {
+/** People counts (sum of Guest.count) for one invitation, as the list endpoint returns them. */
+export interface InvitationGuestStats {
+  total: number;
+  confirmed: number;
+  pending: number;
+}
+
+/** An invitation as GET /api/invitations lists it: read-only, never saved back. */
+export type InvitationListItem = Invitation & { guestStats?: InvitationGuestStats };
+
+export async function getInvitations(): Promise<InvitationListItem[]> {
   try {
     const res = await fetch("/api/invitations");
     if (!res.ok) return [];

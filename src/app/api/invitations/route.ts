@@ -16,7 +16,25 @@ export async function GET() {
       orderBy: { updatedAt: 'desc' },
     });
 
-    return NextResponse.json(invitations.map(toClientInvitation));
+    // People (sum of Guest.count) per invitation and RSVP status, in one
+    // query, for the invitation list's confirmed/pending line.
+    const peopleByStatus = await prisma.guest.groupBy({
+      by: ["invitationId", "status"],
+      where: { invitationId: { in: invitations.map(inv => inv.id) } },
+      _sum: { count: true },
+    });
+
+    return NextResponse.json(invitations.map(inv => {
+      const guestStats = { total: 0, confirmed: 0, pending: 0 };
+      for (const row of peopleByStatus) {
+        if (row.invitationId !== inv.id) continue;
+        const people = row._sum.count ?? 0;
+        guestStats.total += people;
+        if (row.status === "CONFIRMED") guestStats.confirmed += people;
+        if (row.status === "PENDING") guestStats.pending += people;
+      }
+      return { ...toClientInvitation(inv), guestStats };
+    }));
   } catch (error) {
     console.error("Fetch invitations error:", error);
     return NextResponse.json({ error: "Erro ao carregar convites" }, { status: 500 });
