@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { normalizeSendStatus } from "@/lib/sent-message-status";
 
 export async function GET(
   req: NextRequest,
@@ -44,7 +45,7 @@ export async function GET(
       },
     });
 
-    return NextResponse.json(sentMessages);
+    return NextResponse.json(sentMessages.map(m => ({ ...m, status: normalizeSendStatus(m.status) })));
   } catch {
     return NextResponse.json(
       { error: "Erro interno ao buscar o histórico de envios." },

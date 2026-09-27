@@ -5,6 +5,7 @@ import { sanitizeObject } from "@/lib/sanitize";
 import { validateMozambicanPhone } from "@/lib/sms";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 import { slugifyName, GUEST_RESERVED_SLUGS } from "@/lib/slug";
+import { normalizeSendStatus } from "@/lib/sent-message-status";
 
 export async function GET(req: Request) {
   const { session, response: sessionError } = await requireSession();
@@ -33,7 +34,7 @@ export async function GET(req: Request) {
       const last = sentMessages[0];
       return {
         ...guest,
-        lastMessageStatus: last?.status ?? null,
+        lastMessageStatus: last ? normalizeSendStatus(last.status) : null,
         lastMessageChannel: last?.channel ?? null,
         lastMessageAt: last?.createdAt ?? null,
       };

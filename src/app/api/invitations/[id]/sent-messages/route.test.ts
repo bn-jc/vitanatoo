@@ -43,6 +43,18 @@ describe("GET /api/invitations/[id]/sent-messages", () => {
     );
   });
 
+  it("reports provider statuses (e.g. Evolution's PENDING) as SENT and keeps FAILED", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    prismaMock.sentMessage.findMany.mockResolvedValue([
+      { id: "m1", channel: "WHATSAPP", status: "PENDING" },
+      { id: "m2", channel: "WHATSAPP", status: "FAILED" },
+      { id: "m3", channel: "MANUAL", status: "SENT" },
+    ] as never);
+    const res = await withSession({ user: sessionUser }, () => GET(new Request("http://localhost/x") as never, makeParams({ id: "inv1" })));
+    const body = await res.json();
+    expect(body.map((m: { status: string }) => m.status)).toEqual(["SENT", "FAILED", "SENT"]);
+  });
+
   it("returns 500 on a database error", async () => {
     prismaMock.invitation.findUnique.mockRejectedValue(new Error("db down"));
     const res = await withSession({ user: sessionUser }, () => GET(new Request("http://localhost/x") as never, makeParams({ id: "inv1" })));
