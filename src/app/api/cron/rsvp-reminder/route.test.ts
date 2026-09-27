@@ -74,7 +74,7 @@ describe("POST /api/cron/rsvp-reminder", () => {
     });
     expect(prismaMock.sentMessage.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ guestId: "g1", channel: "WHATSAPP", status: "PENDING" }),
+        data: expect.objectContaining({ guestId: "g1", channel: "WHATSAPP", status: "SENT" }),
       })
     );
     expect(prismaMock.guest.update).toHaveBeenCalledWith({

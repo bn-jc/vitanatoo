@@ -49,7 +49,7 @@ describe("POST /api/guests/[id]/notify", () => {
     expect(res.status).toBe(200);
     expect(sendWhatsAppMock).toHaveBeenCalledWith({ recipient: "841234567", message: "hi" });
     expect(prismaMock.sentMessage.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ channel: "WHATSAPP", message: "hi", status: "PENDING", messageId: "wamid.1" }) })
+      expect.objectContaining({ data: expect.objectContaining({ channel: "WHATSAPP", message: "hi", status: "SENT", messageId: "wamid.1" }) })
     );
   });
 

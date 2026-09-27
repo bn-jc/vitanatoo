@@ -184,7 +184,7 @@ describe("PUT /api/guests/[id] — auto WhatsApp notification on RSVP decision",
     expect(sendWhatsAppMock).toHaveBeenCalledTimes(1);
     expect(sendWhatsAppMock.mock.calls[0][0].recipient).toBe("849876543");
     expect(prismaMock.sentMessage.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ channel: "WHATSAPP", recipient: "849876543", status: "PENDING", messageId: "wamid.1" }) })
+      expect.objectContaining({ data: expect.objectContaining({ channel: "WHATSAPP", recipient: "849876543", status: "SENT", messageId: "wamid.1" }) })
     );
   });
 

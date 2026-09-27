@@ -1,8 +1,8 @@
 /**
- * SentMessage.status holds "FAILED" for a failed send, but for a successful
- * WhatsApp send it holds whatever status Evolution API returned (usually
- * "PENDING", i.e. queued for delivery) rather than "SENT". Anything that
- * isn't a failure was sent, so the dashboard reads it through this.
+ * SentMessage.status is "SENT" or "FAILED". Rows written before that was
+ * enforced hold Evolution API's own status for a successful WhatsApp send
+ * (usually "PENDING", i.e. queued for delivery) instead of "SENT"; anything
+ * that isn't a failure was sent, so the dashboard reads status through this.
  */
 export function normalizeSendStatus(status: string): "SENT" | "FAILED" {
   return status === "FAILED" ? "FAILED" : "SENT";
