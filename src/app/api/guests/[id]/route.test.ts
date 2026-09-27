@@ -113,6 +113,24 @@ describe("PUT /api/guests/[id] — public (unauthenticated) RSVP flow", () => {
     expect(res.status).toBe(200);
   });
 
+  it("accepts an RSVP on the deadline day itself — guests are told \"confirme até o dia X\"", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(
+      guestWithInvitation({}, { rsvpDeadlineDate: new Date("2026-06-15T00:00:00Z") }) // today (now = 2026-06-15 14:00 Maputo)
+    );
+    prismaMock.guest.update.mockResolvedValue(makeGuest());
+    const res = await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "CONFIRMED" } }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(200);
+  });
+
+  it("rejects the day after an explicit deadline", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(
+      guestWithInvitation({}, { rsvpDeadlineDate: new Date("2026-06-14T00:00:00Z") }) // yesterday
+    );
+    const res = await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "CONFIRMED" } }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("RSVP_DEADLINE_PASSED");
+  });
+
   it("rejects an invalid status value", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation());
     const res = await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "MAYBE" } }), makeParams({ id: "g1" })));

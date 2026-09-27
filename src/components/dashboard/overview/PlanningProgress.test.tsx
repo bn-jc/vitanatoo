@@ -17,8 +17,14 @@ afterEach(() => vi.useRealTimers());
 describe("<PlanningProgress /> RSVP deadline", () => {
   it("shows an explicit deadline with the days left", () => {
     render(<PlanningProgress id="inv1" inv={inv({ rsvpDeadlineDate: "2027-04-20T00:00:00.000Z" })} guests={[]} />);
-    expect(screen.getByText(/faltam 12 dias/)).toBeInTheDocument();
+    expect(screen.getByText(/faltam 13 dias/)).toBeInTheDocument(); // until the end of 20 April, Maputo
+    expect(screen.getByText("20 de abril de 2027")).toBeInTheDocument();
     expect(screen.queryByText(/dias antes do casamento/)).not.toBeInTheDocument();
+  });
+
+  it("says when today is the last day to answer", () => {
+    render(<PlanningProgress id="inv1" inv={inv({ rsvpDeadlineDate: "2027-04-08T00:00:00.000Z" })} guests={[]} />);
+    expect(screen.getByText(/hoje é o último dia/)).toBeInTheDocument();
   });
 
   it("labels the 7-days-before-the-event default", () => {
