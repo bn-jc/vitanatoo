@@ -121,9 +121,12 @@ export default function InvitationDetail() {
       {/* Header */}
       <header className="dash-header">
         <div className="dash-header-inner">
-          <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-            <Link href="/dashboard" className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem" }}>
-              <ArrowLeft size={15} /> <span className="hide-mobile">Voltar aos Convites</span><span className="show-mobile-inline-block" style={{ display: "none" }}>Convites</span>
+          {/* On phones the back button is just the arrow (like the guest
+              tabs' header), and minWidth: 0 / flexShrink: 0 keep the action
+              buttons on screen instead of pushing them past the viewport. */}
+          <div style={{ display: "flex", alignItems: "center", gap: "1rem", minWidth: 0 }}>
+            <Link href="/dashboard" className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem" }} aria-label="Voltar aos Convites">
+              <ArrowLeft size={15} /> <span className="hide-mobile">Voltar aos Convites</span>
             </Link>
             <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
             <Link href="/dashboard" className="brand hide-mobile">
@@ -131,7 +134,7 @@ export default function InvitationDetail() {
               <span className="brand-name" style={{ fontSize: "1.1rem" }}>{inv.brideName} &amp; {inv.groomName}</span>
             </Link>
           </div>
-          <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+          <div style={{ display: "flex", gap: "0.75rem", alignItems: "center", flexShrink: 0 }}>
             <ThemeToggle />
             <Link href="/dashboard/profile" className="btn btn-ghost" style={{ padding: "0.5rem 0.75rem", fontSize: "0.875rem" }} title="Conta e terminar sessão" aria-label="Conta e terminar sessão">
               <User size={15} />
