@@ -1018,6 +1018,32 @@ input[type="date"].input::-webkit-date-and-time-value {
   height: 100%;
   object-fit: cover;
 }
+.dash-hero-placeholder {
+  width: 100%;
+  height: 100%;
+}
+.dash-hero-add-cover {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.35);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: white;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+.dash-hero-add-cover:hover {
+  background: rgba(0,0,0,0.5);
+}
 .dash-hero-scrim {
   position: absolute;
   inset: 0;
