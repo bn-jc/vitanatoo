@@ -28,11 +28,15 @@ invitation, no signup funnel, no payments, no admin surface.
      No CSS Modules are used. Tailwind is installed and `@import
      "tailwindcss"`'d in `globals.css` (`postcss.config.mjs` is
      configured for it) but there is not a single Tailwind utility class
-     used anywhere in the app's JSX — it's dead weight, apparently an
-     unremoved `create-next-app` scaffold default. Don't start using
-     Tailwind classes; that would begin a second, currently-dormant
-     styling convention alongside the inline-style one everything else
-     uses.
+     used anywhere in the app's JSX. It isn't dead weight, though: the
+     import also brings Tailwind's *preflight* reset (headings inherit
+     font size/weight, lists lose bullets, images are block-level,
+     buttons/inputs inherit font and have no background), which the
+     whole app's look relies on — `globals.css`'s own reset only covers
+     box-sizing/margin/padding. So don't drop the import as "unused"
+     without replacing that reset. Don't start using Tailwind classes
+     either; that would begin a second styling convention alongside the
+     inline-style one everything else uses.
    - No client-side state management library (Redux/Zustand/etc.) — state
      is local `useState`/`useContext` per route: a route-segment
      `layout.tsx` owns data fetching and exposes it via context to its
@@ -216,9 +220,11 @@ invitation, no signup funnel, no payments, no admin surface.
      site's landing page (hero, features, FAQ and a contact CTA; no login
      link, pricing or signup funnel) in marketing mode, or the minimal
      personal-link page in couple mode. `PlatformConfig` still exists as a
-     generic KV table (now just `support_email`/`support_msisdn`, see
-     `config-defaults.ts`), but neither version of the page reads it (the
-     marketing instance has no DB).
+     generic KV table in the schema, but nothing reads or writes it any
+     more (its `/api/config` route, `config-defaults.ts` and the SaaS-era
+     `notifyAdmins()` were removed as unused). It's kept only because
+     dropping the model would make `start.sh`'s `prisma db push
+     --accept-data-loss` delete the table on existing installs.
 
 5. **Testing & Linting**:
    - `npx tsc --noEmit` — type-check. `next.config.ts`'s

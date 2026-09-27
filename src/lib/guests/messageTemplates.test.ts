@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import {
   getGuestMessageBucket,
   resolveTemplateForGuest,
-  getTemplateChipInfo,
   pluralizeGreeting,
 } from "./messageTemplates";
 import type { Guest } from "@/lib/invitations";
@@ -106,21 +105,5 @@ describe("pluralizeGreeting", () => {
 
   it("leaves invariant interjections like 'Olá'/'Oi' unchanged", () => {
     expect(pluralizeGreeting("Olá *Ana*! Oi!", 2)).toBe("Olá *Ana*! Oi!");
-  });
-});
-
-describe("getTemplateChipInfo", () => {
-  it("labels a nudge-bucket guest as a reminder", () => {
-    const guest = makeGuest({ lastMessageStatus: "SENT" });
-    expect(getTemplateChipInfo(guest).label).toContain("Lembrete");
-  });
-
-  it("labels a confirmed guest as a confirmed-guest message", () => {
-    const guest = makeGuest({ status: "CONFIRMED" });
-    expect(getTemplateChipInfo(guest).label).toContain("Confirmados");
-  });
-
-  it("labels a never-contacted pending guest as the initial invite", () => {
-    expect(getTemplateChipInfo(makeGuest()).label).toContain("Convite Inicial");
   });
 });

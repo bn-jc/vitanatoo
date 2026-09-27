@@ -196,15 +196,6 @@ export function parseGuestRows(rows: unknown[][]): ParseGuestRowsResult {
   return { guests: parsedGuests, errors, warnings };
 }
 
-function toCsvCell(value: string | number): string {
-  const str = String(value ?? "");
-  return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
-}
-
-export function rowsToCsv(rows: (string | number)[][]): string {
-  return rows.map((row) => row.map(toCsvCell).join(",")).join("\n");
-}
-
 export interface ExportableGuest {
   id: string;
   name: string;
