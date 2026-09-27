@@ -31,3 +31,17 @@ describe("getTemplate", () => {
     expect(getTemplate("")).toBe(TEMPLATES[0]);
   });
 });
+
+describe("existing templates keep their look", () => {
+  // Invitations that never picked a layout follow their template's (see
+  // resolveLayout), so changing an existing template's layout silently
+  // restyles every live invitation that uses it — which is what #93 did.
+  // New layouts go on new templates; these ids stay classic.
+  const CLASSIC_TEMPLATE_IDS = ["vitana", "onyx", "bazaruto", "sakura", "minimal", "emerald", "tofo", "capulana"];
+
+  it.each(CLASSIC_TEMPLATE_IDS)("%s stays on the classic layout", (id) => {
+    const t = TEMPLATES.find((x) => x.id === id);
+    expect(t, `template "${id}" must not be removed`).toBeDefined();
+    expect(t!.styles.layout).toBe("classic");
+  });
+});

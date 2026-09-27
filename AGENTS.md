@@ -246,6 +246,19 @@ invitation, no signup funnel, no payments, no admin surface.
    - No `pytest`, no Ruff, no `uv` — those belong to a different,
      hypothetical rewrite that does not exist in this repo (see below).
 
+6. **Templates (`src/lib/templates.ts`) are live designs — never restyle an
+   existing one.** Couples' real invitations reference templates by id, and
+   anything the invitation doesn't override (layout, photo shape, border,
+   effect, fonts, colors) comes from the template at render time — e.g.
+   `resolveLayout()` treats an invitation's legacy `layout: "centered"` as
+   "follow the template". So changing an existing template's look silently
+   changes every live invitation that uses it (this happened in #93, which
+   moved existing templates onto new layouts). Enhance existing templates
+   only in ways that don't change how their invitations look (e.g. display
+   names); ship a new look — a new layout, palette or pattern — as a **new
+   template id**. `src/lib/templates.test.ts` pins the existing templates to
+   the classic layout.
+
 ## About the self-hosted rewrite notes
 
 `self-hosted-vitanatoo.md`, `self-hosted-vitanatoo.1.md`,

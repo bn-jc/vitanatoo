@@ -129,7 +129,7 @@ export const TEMPLATES: Template[] = [
     },
     styles: {
       photoShape: 'heart',
-      layout: 'card',
+      layout: 'classic',
       borderStyle: 'thin',
       specialEffect: 'petals'
     }
@@ -153,7 +153,7 @@ export const TEMPLATES: Template[] = [
     },
     styles: {
       photoShape: 'square',
-      layout: 'editorial',
+      layout: 'classic',
       borderStyle: 'none',
       specialEffect: 'none'
     }
@@ -177,7 +177,7 @@ export const TEMPLATES: Template[] = [
     },
     styles: {
       photoShape: 'squircle',
-      layout: 'card',
+      layout: 'classic',
       borderStyle: 'ornate',
       specialEffect: 'petals'
     }
@@ -202,7 +202,7 @@ export const TEMPLATES: Template[] = [
     },
     styles: {
       photoShape: 'circle',
-      layout: 'editorial',
+      layout: 'classic',
       borderStyle: 'none',
       specialEffect: 'confetti'
     }
