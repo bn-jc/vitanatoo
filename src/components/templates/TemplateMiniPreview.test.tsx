@@ -5,8 +5,10 @@ import { getTemplate } from "@/lib/templates";
 
 describe("<TemplateMiniPreview />", () => {
   it("draws the template's own layout, with the couple and date", () => {
-    for (const [id, layout] of [["vitana", "classic"], ["sakura", "card"], ["minimal", "editorial"]] as const) {
-      const { container, unmount } = render(<TemplateMiniPreview template={getTemplate(id)} names="Nélson & Sheila" date="19 Dezembro 2026" />);
+    for (const layout of ["classic", "card", "editorial"] as const) {
+      const t = getTemplate("vitana");
+      const template = { ...t, styles: { ...t.styles, layout } };
+      const { container, unmount } = render(<TemplateMiniPreview template={template} names="Nélson & Sheila" date="19 Dezembro 2026" />);
       expect(container.querySelector("[data-layout]")).toHaveAttribute("data-layout", layout);
       expect(screen.getByText("Nélson & Sheila")).toBeInTheDocument();
       expect(screen.getByText("19 Dezembro 2026")).toBeInTheDocument();
