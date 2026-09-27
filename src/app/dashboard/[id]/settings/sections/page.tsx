@@ -204,7 +204,8 @@ export default function SettingsSectionsPage() {
       >
         <div className="field">
           <label className="label">Estilo da Galeria</label>
-          <div style={{ display: "flex", gap: "0.5rem" }}>
+          {/* Four across where there's room, two by two on small phones. */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(5.5rem, 1fr))", gap: "0.5rem" }}>
             {([
               { id: 'grid', label: 'Grelha' },
               { id: 'carousel', label: 'Carrossel' },
@@ -215,7 +216,7 @@ export default function SettingsSectionsPage() {
                 key={l.id}
                 type="button"
                 className={`btn ${(inv.galleryLayout || 'grid') === l.id ? "btn-primary" : "btn-ghost"}`}
-                style={{ flex: 1, padding: "0.5rem", fontSize: "0.8rem", color: (inv.galleryLayout || 'grid') === l.id ? "white" : undefined }}
+                style={{ padding: "0.5rem", fontSize: "0.8rem", color: (inv.galleryLayout || 'grid') === l.id ? "white" : undefined }}
                 onClick={() => updateInv({ galleryLayout: l.id })}
               >
                 {l.label}
