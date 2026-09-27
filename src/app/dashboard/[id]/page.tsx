@@ -38,7 +38,7 @@ export default function InvitationDetail() {
       try {
         await navigator.share({
           title: `Convite de Casamento — ${inv?.brideName} & ${inv?.groomName}`,
-          text: `Estão convidados para o nosso casamento! Confirme a presença aqui:`,
+          text: `Vejam o nosso convite de casamento:`,
           url: inviteUrl,
         });
         return;
