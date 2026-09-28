@@ -41,9 +41,6 @@ yarn-error.log*
 # (README.md) depend on it being in the repo to copy from.
 !.env.example
 
-# vercel
-.vercel
-
 # typescript
 *.tsbuildinfo
 next-env.d.ts
