@@ -18,6 +18,7 @@ import SendMessageModal from "./SendMessageModal";
 import BulkSendProgressModal from "./BulkSendProgressModal";
 import TemplateManagerDrawer from "./TemplateManagerDrawer";
 import AutoReminderNotice from "./AutoReminderNotice";
+import AutoThankYouNotice from "./AutoThankYouNotice";
 
 const CATEGORY_LABEL: Record<string, string> = {
   NOT_SENT: "não enviados",
@@ -176,6 +177,7 @@ export default function MessagesSection() {
       <MessageCategoryPills counts={counts} filter={filter} onFilterChange={setFilter} />
 
       {filter === "NUDGE" && <AutoReminderNotice inv={inv} />}
+      {filter === "CONFIRMED" && <AutoThankYouNotice inv={inv} guests={guests} />}
 
       <MessageSearchBar
         searchTerm={searchTerm}

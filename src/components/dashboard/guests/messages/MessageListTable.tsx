@@ -4,7 +4,7 @@ import type { Guest } from "@/lib/invitations";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import { getStatusConfig } from "@/components/dashboard/guests/GuestStatusBadge";
 import { WhatsAppIcon } from "@/components/dashboard/guests/GuestTableRow";
-import { getLastContactLabel, getAutoReminderLabel } from "./messageContactLabel";
+import { getLastContactLabel, getAutoReminderLabel, getAutoThankYouLabel } from "./messageContactLabel";
 
 interface MessageListTableProps {
   eventSlug: string;
@@ -47,6 +47,7 @@ export default function MessageListTable({
             const status = getStatusConfig(g.status);
             const contact = getLastContactLabel(g);
             const autoReminder = getAutoReminderLabel(g);
+            const autoThankYou = getAutoThankYouLabel(g);
             return (
               <tr key={g.id} style={{ borderBottom: "1px solid hsl(var(--border))", background: isSelected ? "hsl(var(--p)/0.05)" : "transparent" }}>
                 <td style={{ padding: "1.25rem 1.5rem" }}>
@@ -86,6 +87,9 @@ export default function MessageListTable({
                     </span>
                     {autoReminder && (
                       <span style={{ fontSize: "0.72rem", fontWeight: 600, color: "hsl(40 85% 40%)" }}>{autoReminder}</span>
+                    )}
+                    {autoThankYou && (
+                      <span style={{ fontSize: "0.72rem", fontWeight: 600, color: "hsl(330 60% 50%)" }}>{autoThankYou}</span>
                     )}
                   </div>
                 </td>

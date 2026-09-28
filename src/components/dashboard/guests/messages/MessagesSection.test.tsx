@@ -184,6 +184,20 @@ describe("<MessagesSection />", () => {
     expect(within(screen.getByRole("table")).getByText("⏰ Lembrete automático · 05/03")).toBeInTheDocument();
   });
 
+  it("explains the automatic thank-you on the Confirmados bucket, and marks guests it reached", async () => {
+    mockContext({
+      guests: [
+        makeGuest({ id: "1", name: "Ana", status: "CONFIRMED", lastMessageStatus: "SENT", lastMessageChannel: "WHATSAPP", lastMessageAt: "2026-06-21T10:00:00Z", thankYouNotifiedAt: "2026-06-21T10:00:00Z" }),
+      ],
+    });
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+
+    await user.click(screen.getByText(/Confirmados/));
+    expect(screen.getByRole("note")).toHaveTextContent("O agradecimento automático pós-casamento está desativado");
+    expect(within(screen.getByRole("table")).getByText("💛 Agradecimento automático · 21/06")).toBeInTheDocument();
+  });
+
   it("resets to page 1 when the bucket filter changes", async () => {
     const guests = [
       ...Array.from({ length: 15 }, (_, i) => makeGuest({ id: `p${i}`, name: `Pending ${i}`, status: "PENDING" })),
