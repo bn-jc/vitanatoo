@@ -79,9 +79,13 @@ function findOverflow(page: Page): Promise<Overflow> {
   });
 }
 
+// Retried for a few seconds: entrance animations (a splash sliding in) are
+// briefly off-screen by design. Anything still off-screen then fails.
 async function expectNoOverflow(page: Page) {
-  const overflow = await findOverflow(page);
-  expect(overflow, `sideways overflow on ${page.url()} at ${page.viewportSize()?.width}px`).toEqual({ page: 0, clipped: [], hidden: [] });
+  await expect.poll(() => findOverflow(page), {
+    message: `sideways overflow on ${page.url()} at ${page.viewportSize()?.width}px`,
+    timeout: 5_000,
+  }).toEqual({ page: 0, clipped: [], hidden: [] });
 }
 
 // Demo photos live on R2 and Unsplash. Answer those requests with placeholder
@@ -172,6 +176,14 @@ async function checkLightbox(page: Page) {
 }
 
 test.describe("demo invitations", () => {
+  // The dev server compiles the invitation page on its first visit, which
+  // can briefly disrupt that page; get it out of the way before measuring.
+  test.beforeAll(async ({ browser }) => {
+    const page = await phonePage(browser, 375);
+    await visit(page, "/demo");
+    await page.context().close();
+  });
+
   for (const slug of Object.keys(DEMO_INVITATIONS)) {
     for (const width of WIDTHS) {
       test(`/${slug} at ${width}px`, async ({ browser }) => {
