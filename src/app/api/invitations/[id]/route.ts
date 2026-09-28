@@ -7,6 +7,7 @@ import { toClientInvitation, toDbInvitation } from "@/lib/db-utils";
 import { sanitizeObject } from "@/lib/sanitize";
 import { deleteInvitationAssets } from "@/lib/storage";
 import { slugifyName, RESERVED_SLUGS } from "@/lib/slug";
+import { THANK_YOU_MAX_DAYS_AFTER, isThankYouAudience, isValidThankYouDaysAfter } from "@/lib/thank-you-notifications";
 
 export async function GET(
   req: Request,
@@ -49,7 +50,7 @@ export async function PUT(
   const data = sanitizeObject(rawData);
 
   try {
-    const { response } = await requireOwnedEntity(
+    const { entity: existing, response } = await requireOwnedEntity(
       () => prisma.invitation.findUnique({ where: { id } }),
       (inv) => inv.userId
     );
@@ -71,9 +72,24 @@ export async function PUT(
       data.slug = candidate;
     }
 
+    if (data.thankYouDaysAfter !== undefined && !isValidThankYouDaysAfter(data.thankYouDaysAfter)) {
+      return NextResponse.json({
+        error: `O agradecimento deve ser enviado entre 0 e ${THANK_YOU_MAX_DAYS_AFTER} dias após o casamento.`
+      }, { status: 400 });
+    }
+    if (data.thankYouAudience !== undefined && !isThankYouAudience(data.thankYouAudience)) {
+      return NextResponse.json({ error: "Destinatários do agradecimento inválidos." }, { status: 400 });
+    }
+
     const dbData = toDbInvitation(data);
 
-    if (dbData.eventDate) {
+    // The dashboard saves the whole invitation, eventDate included, so only
+    // reject a past date when it's actually being changed — otherwise nothing
+    // (e.g. the post-wedding thank-you settings) could be saved once the
+    // wedding has happened.
+    const eventDateChanged = dbData.eventDate
+      && new Date(dbData.eventDate as string | number | Date).getTime() !== existing?.eventDate?.getTime();
+    if (eventDateChanged) {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       const eventDateObj = new Date(dbData.eventDate as string | number | Date);

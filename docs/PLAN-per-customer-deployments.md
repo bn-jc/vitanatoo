@@ -284,7 +284,7 @@ the `coolify` network).
    RAM, still isolated). Domain: `https://<couple>.vitana.rsvp`.
 4. **Reserved subdomains:** `www`, `demo`, `app`, `admin`, `api`, `mail`,
    `status`. Never give these to a customer.
-5. **Cron:** `/api/cron/{countdown,rsvp-reminder,table-reveal}` are
+5. **Cron:** `/api/cron/{countdown,rsvp-reminder,table-reveal,thank-you}` are
    HTTP-triggered with `CRON_SECRET`. Use Coolify's scheduled tasks
    per resource, or one external scheduler that loops over the instance list.
    Each instance gets its own `CRON_SECRET`.

@@ -83,6 +83,25 @@ describe("PUT /api/invitations/[id]", () => {
     expect(res.status).toBe(400);
   });
 
+  it("still saves once the wedding has passed when the event date is unchanged", async () => {
+    const eventDate = new Date("2026-06-01T18:00:00Z");
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id, eventDate }) as never);
+    prismaMock.invitation.update.mockResolvedValue(makeInvitation({ userId: sessionUser.id, eventDate, thankYouEnabled: true }) as never);
+    const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", {
+      method: "PUT", body: { eventDate: eventDate.toISOString(), thankYouEnabled: true },
+    }), makeParams({ id: "inv1" })));
+    expect(res.status).toBe(200);
+  });
+
+  it("rejects invalid thank-you settings", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }) as never);
+    for (const bad of [{ thankYouDaysAfter: 31 }, { thankYouDaysAfter: "2" }, { thankYouAudience: "DECLINED" }]) {
+      const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: bad }), makeParams({ id: "inv1" })));
+      expect(res.status).toBe(400);
+    }
+    expect(prismaMock.invitation.update).not.toHaveBeenCalled();
+  });
+
   it("updates and returns the client-shaped invitation on success", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }) as never);
     prismaMock.invitation.update.mockResolvedValue(makeInvitation({ title: "Updated Title" }) as never);
