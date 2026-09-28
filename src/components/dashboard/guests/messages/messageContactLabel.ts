@@ -18,3 +18,10 @@ export function getLastContactLabel(guest: Guest): { text: string; tone: "none" 
   }
   return { text: `${channel} · ${dateLabel}`, tone: "ok" };
 }
+
+/** "⏰ Lembrete automático · 05/03" when the RSVP-reminder cron already WhatsApped this guest, else null. */
+export function getAutoReminderLabel(guest: Guest): string | null {
+  if (!guest.rsvpReminderNotifiedAt) return null;
+  const date = new Date(guest.rsvpReminderNotifiedAt);
+  return `⏰ Lembrete automático · ${date.toLocaleDateString("pt-MZ", { day: "2-digit", month: "2-digit" })}`;
+}

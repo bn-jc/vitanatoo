@@ -177,6 +177,8 @@ export interface Guest {
   lastMessageAt?: string | null;
   /** When the guest last confirmed/declined on their own invite (never set by owner edits). */
   respondedAt?: string | null;
+  /** When the automatic RSVP reminder (POST /api/cron/rsvp-reminder) WhatsApped this guest. Null = never. */
+  rsvpReminderNotifiedAt?: string | null;
 }
 
 export interface SentMessage {

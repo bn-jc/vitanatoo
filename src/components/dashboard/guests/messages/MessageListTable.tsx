@@ -4,7 +4,7 @@ import type { Guest } from "@/lib/invitations";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import { getStatusConfig } from "@/components/dashboard/guests/GuestStatusBadge";
 import { WhatsAppIcon } from "@/components/dashboard/guests/GuestTableRow";
-import { getLastContactLabel } from "./messageContactLabel";
+import { getLastContactLabel, getAutoReminderLabel } from "./messageContactLabel";
 
 interface MessageListTableProps {
   eventSlug: string;
@@ -46,6 +46,7 @@ export default function MessageListTable({
             const isSelected = selectedIds.includes(g.id);
             const status = getStatusConfig(g.status);
             const contact = getLastContactLabel(g);
+            const autoReminder = getAutoReminderLabel(g);
             return (
               <tr key={g.id} style={{ borderBottom: "1px solid hsl(var(--border))", background: isSelected ? "hsl(var(--p)/0.05)" : "transparent" }}>
                 <td style={{ padding: "1.25rem 1.5rem" }}>
@@ -79,9 +80,14 @@ export default function MessageListTable({
                   </span>
                 </td>
                 <td style={{ padding: "1.25rem 1.5rem" }}>
-                  <span style={{ fontSize: "0.82rem", fontWeight: 600, color: contact.tone === "failed" ? "hsl(350 75% 55%)" : contact.tone === "ok" ? "hsl(145 60% 42%)" : "hsl(var(--fg2)/0.7)" }}>
-                    {contact.text}
-                  </span>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
+                    <span style={{ fontSize: "0.82rem", fontWeight: 600, color: contact.tone === "failed" ? "hsl(350 75% 55%)" : contact.tone === "ok" ? "hsl(145 60% 42%)" : "hsl(var(--fg2)/0.7)" }}>
+                      {contact.text}
+                    </span>
+                    {autoReminder && (
+                      <span style={{ fontSize: "0.72rem", fontWeight: 600, color: "hsl(40 85% 40%)" }}>{autoReminder}</span>
+                    )}
+                  </div>
                 </td>
                 <td style={{ padding: "1.25rem 1.5rem", textAlign: "right" }}>
                   <div style={{ display: "flex", gap: "0.4rem", alignItems: "center", justifyContent: "flex-end" }}>

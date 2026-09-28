@@ -17,6 +17,7 @@ import MessageSelectionToolbar from "./MessageSelectionToolbar";
 import SendMessageModal from "./SendMessageModal";
 import BulkSendProgressModal from "./BulkSendProgressModal";
 import TemplateManagerDrawer from "./TemplateManagerDrawer";
+import AutoReminderNotice from "./AutoReminderNotice";
 
 const CATEGORY_LABEL: Record<string, string> = {
   NOT_SENT: "não enviados",
@@ -173,6 +174,8 @@ export default function MessagesSection() {
       />
 
       <MessageCategoryPills counts={counts} filter={filter} onFilterChange={setFilter} />
+
+      {filter === "NUDGE" && <AutoReminderNotice inv={inv} />}
 
       <MessageSearchBar
         searchTerm={searchTerm}

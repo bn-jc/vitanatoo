@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getLastContactLabel } from "./messageContactLabel";
+import { getLastContactLabel, getAutoReminderLabel } from "./messageContactLabel";
 import type { Guest } from "@/lib/invitations";
 
 function makeGuest(overrides: Partial<Guest> = {}): Guest {
@@ -28,5 +28,16 @@ describe("getLastContactLabel", () => {
   it("labels a manual mark distinctly from WhatsApp", () => {
     const guest = makeGuest({ lastMessageChannel: "MANUAL", lastMessageStatus: "SENT", lastMessageAt: "2026-03-05T10:00:00Z" });
     expect(getLastContactLabel(guest).text).toContain("Manual");
+  });
+});
+
+describe("getAutoReminderLabel", () => {
+  it("is null for a guest the automatic reminder never reached", () => {
+    expect(getAutoReminderLabel(makeGuest())).toBeNull();
+    expect(getAutoReminderLabel(makeGuest({ rsvpReminderNotifiedAt: null }))).toBeNull();
+  });
+
+  it("labels a guest the automatic reminder already WhatsApped", () => {
+    expect(getAutoReminderLabel(makeGuest({ rsvpReminderNotifiedAt: "2026-03-05T10:00:00Z" }))).toBe("⏰ Lembrete automático · 05/03");
   });
 });
