@@ -3,14 +3,15 @@ import { renderHook, act } from "@testing-library/react";
 
 vi.mock("@/lib/invitations", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/invitations")>();
-  return { ...actual, saveGuest: vi.fn(), deleteGuest: vi.fn() };
+  return { ...actual, saveGuest: vi.fn(), deleteGuest: vi.fn(), assignGuestGroup: vi.fn() };
 });
 
-import { saveGuest, deleteGuest, type Guest } from "@/lib/invitations";
+import { saveGuest, deleteGuest, assignGuestGroup, type Guest } from "@/lib/invitations";
 import { useGuestCrud, type ConfirmModalState } from "./useGuestCrud";
 
 const saveGuestMock = vi.mocked(saveGuest);
 const deleteGuestMock = vi.mocked(deleteGuest);
+const assignGuestGroupMock = vi.mocked(assignGuestGroup);
 
 function makeGuest(overrides: Partial<Guest> = {}): Guest {
   return { id: "g1", name: "Ana", phone: "841234567", status: "PENDING", count: 1, invitationId: "inv1", ...overrides } as Guest;
@@ -42,6 +43,7 @@ function setup(overrides: { guests?: Guest[]; selectedIds?: string[] } = {}) {
 beforeEach(() => {
   saveGuestMock.mockReset();
   deleteGuestMock.mockReset();
+  assignGuestGroupMock.mockReset();
 });
 
 describe("useGuestCrud.handleAddGuest", () => {
@@ -51,7 +53,7 @@ describe("useGuestCrud.handleAddGuest", () => {
     const onAdded = vi.fn();
     const { result, setGuests, onSuccess } = setup();
 
-    await act(() => result.current.handleAddGuest({ name: "Ana", phone: "841234567", count: 1, childrenCount: 0, tableId: "", message: "", slug: "" }, onAdded));
+    await act(() => result.current.handleAddGuest({ name: "Ana", phone: "841234567", count: 1, childrenCount: 0, tableId: "", groupId: "", message: "", slug: "" }, onAdded));
 
     expect(saveGuestMock).toHaveBeenCalled();
     expect(setGuests).toHaveBeenCalledWith(expect.any(Function));
@@ -64,7 +66,7 @@ describe("useGuestCrud.handleAddGuest", () => {
     saveGuestMock.mockRejectedValue(new Error("network down"));
     const { result, onError } = setup();
 
-    await act(() => result.current.handleAddGuest({ name: "Ana", phone: "", count: 1, childrenCount: 0, tableId: "", message: "", slug: "" }, vi.fn()));
+    await act(() => result.current.handleAddGuest({ name: "Ana", phone: "", count: 1, childrenCount: 0, tableId: "", groupId: "", message: "", slug: "" }, vi.fn()));
 
     expect(onError).toHaveBeenCalledWith("network down");
   });
@@ -73,7 +75,7 @@ describe("useGuestCrud.handleAddGuest", () => {
 describe("useGuestCrud.handleUpdateGuest", () => {
   it("does nothing if the guest isn't found", async () => {
     const { result } = setup({ guests: [] });
-    await act(() => result.current.handleUpdateGuest("missing", { name: "Ana", phone: "", count: 1, childrenCount: 0, tableId: "", message: "", slug: "" }, vi.fn()));
+    await act(() => result.current.handleUpdateGuest("missing", { name: "Ana", phone: "", count: 1, childrenCount: 0, tableId: "", groupId: "", message: "", slug: "" }, vi.fn()));
     expect(saveGuestMock).not.toHaveBeenCalled();
   });
 
@@ -83,7 +85,7 @@ describe("useGuestCrud.handleUpdateGuest", () => {
     const onSaved = vi.fn();
     const { result, setGuests, onSuccess } = setup({ guests: [makeGuest()] });
 
-    await act(() => result.current.handleUpdateGuest("g1", { name: "Ana Updated", phone: "841234567", count: 2, childrenCount: 0, tableId: "", message: "", slug: "" }, onSaved));
+    await act(() => result.current.handleUpdateGuest("g1", { name: "Ana Updated", phone: "841234567", count: 2, childrenCount: 0, tableId: "", groupId: "", message: "", slug: "" }, onSaved));
 
     expect(saveGuestMock).toHaveBeenCalledWith(expect.objectContaining({ id: "g1", name: "Ana Updated", count: 2 }));
     expect(setGuests.mock.calls[0][0]([makeGuest()])).toEqual([saved]);
@@ -91,11 +93,20 @@ describe("useGuestCrud.handleUpdateGuest", () => {
     expect(onSuccess).toHaveBeenCalledWith("Convidado atualizado!");
   });
 
+  it("sends groupId null when the group is cleared, so the server actually removes it", async () => {
+    saveGuestMock.mockResolvedValue(makeGuest());
+    const { result } = setup({ guests: [makeGuest({ groupId: "grp1" })] });
+
+    await act(() => result.current.handleUpdateGuest("g1", { name: "Ana", phone: "", count: 1, childrenCount: 0, tableId: "", groupId: "", message: "", slug: "" }, vi.fn()));
+
+    expect(saveGuestMock).toHaveBeenCalledWith(expect.objectContaining({ groupId: null }));
+  });
+
   it("reports the error message when saveGuest throws", async () => {
     saveGuestMock.mockRejectedValue(new Error("network down"));
     const { result, onError } = setup({ guests: [makeGuest()] });
 
-    await act(() => result.current.handleUpdateGuest("g1", { name: "Ana", phone: "", count: 1, childrenCount: 0, tableId: "", message: "", slug: "" }, vi.fn()));
+    await act(() => result.current.handleUpdateGuest("g1", { name: "Ana", phone: "", count: 1, childrenCount: 0, tableId: "", groupId: "", message: "", slug: "" }, vi.fn()));
 
     expect(onError).toHaveBeenCalledWith("network down");
   });
@@ -220,5 +231,41 @@ describe("useGuestCrud.handleBulkStatus", () => {
     expect(merged.every((g: Guest) => g.status === "CONFIRMED")).toBe(true);
     expect(setSelectedIds).toHaveBeenCalledWith([]);
     expect(onSuccess).toHaveBeenCalledWith("Status atualizado!");
+  });
+});
+
+describe("useGuestCrud.handleBulkGroup", () => {
+  it("assigns the selected guests to the group in one request and clears the selection", async () => {
+    assignGuestGroupMock.mockResolvedValue(2);
+    const guests = [makeGuest({ id: "g1" }), makeGuest({ id: "g2" }), makeGuest({ id: "g3" })];
+    const { result, setGuests, setSelectedIds, onSuccess } = setup({ guests, selectedIds: ["g1", "g2"] });
+
+    await act(() => result.current.handleBulkGroup("grp1", "Amigos"));
+
+    expect(assignGuestGroupMock).toHaveBeenCalledWith("inv1", ["g1", "g2"], "grp1");
+    expect(setGuests.mock.calls[0][0](guests).map((g: Guest) => g.groupId)).toEqual(["grp1", "grp1", undefined]);
+    expect(setSelectedIds).toHaveBeenCalledWith([]);
+    expect(onSuccess).toHaveBeenCalledWith('2 convidados movidos para "Amigos".');
+  });
+
+  it("removes the group when groupId is null", async () => {
+    assignGuestGroupMock.mockResolvedValue(1);
+    const { result, onSuccess } = setup({ guests: [makeGuest({ groupId: "grp1" })], selectedIds: ["g1"] });
+
+    await act(() => result.current.handleBulkGroup(null, ""));
+
+    expect(assignGuestGroupMock).toHaveBeenCalledWith("inv1", ["g1"], null);
+    expect(onSuccess).toHaveBeenCalledWith("1 convidado ficou sem grupo.");
+  });
+
+  it("reports the error and keeps the selection when the request fails", async () => {
+    assignGuestGroupMock.mockRejectedValue(new Error("Grupo inválido."));
+    const { result, setGuests, setSelectedIds, onError } = setup({ guests: [makeGuest()], selectedIds: ["g1"] });
+
+    await act(() => result.current.handleBulkGroup("grp1", "Amigos"));
+
+    expect(onError).toHaveBeenCalledWith("Grupo inválido.");
+    expect(setGuests).not.toHaveBeenCalled();
+    expect(setSelectedIds).not.toHaveBeenCalled();
   });
 });

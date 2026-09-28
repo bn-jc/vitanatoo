@@ -1,9 +1,15 @@
 "use client";
 import React from "react";
 import { Check, Calendar, Trash2, X } from "lucide-react";
+import type { GuestGroup } from "@/lib/invitations";
+import { UNGROUPED_FILTER, UNGROUPED_LABEL } from "@/lib/guests/groups";
 
 interface GuestBulkBarProps {
   selectedCount: number;
+  /** When given (and non-empty), shows a "move to group" picker. */
+  groups?: GuestGroup[];
+  /** groupId null = remove from any group. */
+  onAssignGroup?: (groupId: string | null, groupName: string) => void;
   onConfirmStatus: (status: "CONFIRMED" | "PENDING") => void;
   onDelete: () => void;
   onClear: () => void;
@@ -11,6 +17,8 @@ interface GuestBulkBarProps {
 
 export default function GuestBulkBar({
   selectedCount,
+  groups = [],
+  onAssignGroup,
   onConfirmStatus,
   onDelete,
   onClear,
@@ -37,6 +45,7 @@ export default function GuestBulkBar({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          flexWrap: "wrap",
           gap: "1.5rem",
           boxShadow: "0 25px 60px rgba(0,0,0,0.3)",
           border: `2px solid hsl(var(--p))`,
@@ -50,6 +59,36 @@ export default function GuestBulkBar({
           className="bulk-bar-actions"
           style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}
         >
+          {onAssignGroup && groups.length > 0 && (
+            <select
+              aria-label="Mover para grupo"
+              title="Mover para grupo"
+              className="input"
+              value=""
+              onChange={(e) => {
+                const value = e.target.value;
+                if (!value) return;
+                if (value === UNGROUPED_FILTER) onAssignGroup(null, UNGROUPED_LABEL);
+                else onAssignGroup(value, groups.find((g) => g.id === value)?.name ?? "");
+              }}
+              style={{
+                width: "auto",
+                maxWidth: "9rem",
+                minWidth: 0,
+                padding: "0.45rem 0.75rem",
+                fontSize: "0.85rem",
+                borderRadius: "0.75rem",
+                background: "hsl(var(--bg2))",
+                border: "1px solid hsl(var(--border))",
+              }}
+            >
+              <option value="">Grupo…</option>
+              {groups.map((g) => (
+                <option key={g.id} value={g.id}>{g.name}</option>
+              ))}
+              <option value={UNGROUPED_FILTER}>{UNGROUPED_LABEL}</option>
+            </select>
+          )}
           <button
             type="button"
             className="btn btn-ghost"

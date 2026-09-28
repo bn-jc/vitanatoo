@@ -3,8 +3,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { Users, Loader2 } from "lucide-react";
 import {
-  getInvitation, saveInvitation, getGuests, getTables, getSentMessages,
-  type Invitation, type Guest, type Table, type SentMessage
+  getInvitation, saveInvitation, getGuests, getTables, getGuestGroups, getSentMessages,
+  type Invitation, type Guest, type Table, type GuestGroup, type SentMessage
 } from "@/lib/invitations";
 import { useToast } from "@/components/ui/Toast";
 import { getCurrentUser } from "@/lib/users";
@@ -21,6 +21,7 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
   const [inv, setInv] = useState<Invitation | null>(null);
   const [guests, setGuests] = useState<Guest[]>([]);
   const [tables, setTables] = useState<Table[]>([]);
+  const [groups, setGroups] = useState<GuestGroup[]>([]);
   const [sentMessages, setSentMessages] = useState<SentMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingLogs, setLoadingLogs] = useState(false);
@@ -40,6 +41,7 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
   } | null>(null);
 
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [groupFilter, setGroupFilter] = useState<string>("ALL");
   const [filterLoading, setFilterLoading] = useState(false);
 
   const loadLogs = useCallback(async () => {
@@ -65,10 +67,12 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
   const refreshData = async () => {
     if (!id) return;
     try {
-      const guestsData = await getGuests(id as string);
-      const tablesData = await getTables(id as string);
+      const [guestsData, tablesData, groupsData] = await Promise.all([
+        getGuests(id as string), getTables(id as string), getGuestGroups(id as string),
+      ]);
       setGuests(guestsData);
       setTables(tablesData);
+      setGroups(groupsData);
     } catch (e) {
       console.error("Error refreshing data", e);
     }
@@ -87,10 +91,12 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
       setInv(data);
       // Opened straight on the logs tab (?section=logs): fetch them now.
       if (initialSection === "logs") loadLogs();
-      const guestsData = await getGuests(id as string);
-      const tablesData = await getTables(id as string);
+      const [guestsData, tablesData, groupsData] = await Promise.all([
+        getGuests(id as string), getTables(id as string), getGuestGroups(id as string),
+      ]);
       setGuests(guestsData);
       setTables(tablesData);
+      setGroups(groupsData);
       setLoading(false);
     }
     load();
@@ -125,11 +131,11 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
 
   return (
     <GuestContext.Provider value={{
-      inv, setInv, guests, setGuests, tables, setTables, sentMessages, setSentMessages,
+      inv, setInv, guests, setGuests, tables, setTables, groups, setGroups, sentMessages, setSentMessages,
       loading, setLoading, loadingLogs, setLoadingLogs,
       waTemplate: templates.waTemplate, nudgeTemplate: templates.nudgeTemplate, infoTemplate: templates.infoTemplate,
       savingTemplates, saveTemplates,
-      confirmModal, setConfirmModal, statusFilter, setStatusFilter, filterLoading, setFilterLoading,
+      confirmModal, setConfirmModal, statusFilter, setStatusFilter, groupFilter, setGroupFilter, filterLoading, setFilterLoading,
       activeSection, setActiveSection,
       loadLogs, refreshData, togglePublish
     }}>

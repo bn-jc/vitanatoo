@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
-import { saveGuest, deleteGuest, type Guest } from "@/lib/invitations";
+import { saveGuest, deleteGuest, assignGuestGroup, type Guest } from "@/lib/invitations";
 
 export interface ConfirmModalState {
   show: boolean;
@@ -15,6 +15,8 @@ export interface GuestFormValues {
   count: number;
   childrenCount: number;
   tableId: string;
+  /** Guest group id; blank = no group. */
+  groupId: string;
   message: string;
   /** Custom URL slug override. Blank = auto-generate from name (create) / keep existing (edit). */
   slug: string;
@@ -53,6 +55,7 @@ export function useGuestCrud({
       childrenCount: guestForm.childrenCount,
       status: "PENDING",
       tableId: guestForm.tableId || undefined,
+      groupId: guestForm.groupId || null,
       message: guestForm.message || undefined,
       slug: guestForm.slug.trim() || undefined,
     };
@@ -81,6 +84,8 @@ export function useGuestCrud({
         count: guestForm.count,
         childrenCount: guestForm.childrenCount,
         tableId: guestForm.tableId || undefined,
+        // null (not undefined) so choosing "Sem grupo" actually clears it.
+        groupId: guestForm.groupId || null,
         message: guestForm.message || undefined,
         slug: guestForm.slug.trim() || undefined,
       });
@@ -163,6 +168,24 @@ export function useGuestCrud({
     onSuccess("Status atualizado!");
   };
 
+  /** Moves the selected guests into `groupId` (null = no group) in one request. */
+  const handleBulkGroup = async (groupId: string | null, groupName: string) => {
+    if (selectedIds.length === 0) return;
+    const ids = selectedIds;
+    try {
+      await assignGuestGroup(invitationId, ids, groupId);
+      setGuests((prev) => prev.map((g) => (ids.includes(g.id) ? { ...g, groupId } : g)));
+      setSelectedIds([]);
+      const n = ids.length;
+      const who = n === 1 ? "1 convidado" : `${n} convidados`;
+      onSuccess(groupId
+        ? `${who} ${n === 1 ? "movido" : "movidos"} para "${groupName}".`
+        : `${who} ${n === 1 ? "ficou" : "ficaram"} sem grupo.`);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Erro ao mudar o grupo.");
+    }
+  };
+
   return {
     handleAddGuest,
     handleUpdateGuest,
@@ -170,5 +193,6 @@ export function useGuestCrud({
     handleDeleteGuest,
     handleBulkDelete,
     handleBulkStatus,
+    handleBulkGroup,
   };
 }

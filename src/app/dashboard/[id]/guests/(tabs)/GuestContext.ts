@@ -1,5 +1,5 @@
 import { createContext, useContext, type Dispatch, type SetStateAction } from "react";
-import type { Invitation, Guest, Table, SentMessage } from "@/lib/invitations";
+import type { Invitation, Guest, Table, GuestGroup, SentMessage } from "@/lib/invitations";
 
 export type ActiveSection = "guests" | "tables" | "broadcast" | "logs";
 
@@ -10,6 +10,8 @@ interface GuestContextType {
   setGuests: Dispatch<SetStateAction<Guest[]>>;
   tables: Table[];
   setTables: Dispatch<SetStateAction<Table[]>>;
+  groups: GuestGroup[];
+  setGroups: Dispatch<SetStateAction<GuestGroup[]>>;
   sentMessages: SentMessage[];
   setSentMessages: Dispatch<SetStateAction<SentMessage[]>>;
   loading: boolean;
@@ -40,6 +42,9 @@ interface GuestContextType {
 
   statusFilter: string;
   setStatusFilter: Dispatch<SetStateAction<string>>;
+  /** "ALL", UNGROUPED_FILTER, or a group id — see src/lib/guests/groups.ts. */
+  groupFilter: string;
+  setGroupFilter: Dispatch<SetStateAction<string>>;
   filterLoading: boolean;
   setFilterLoading: Dispatch<SetStateAction<boolean>>;
 

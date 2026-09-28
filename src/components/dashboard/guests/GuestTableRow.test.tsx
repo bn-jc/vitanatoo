@@ -43,6 +43,17 @@ describe("<GuestTableRow />", () => {
     expect(screen.getByText("👥 ×3")).toBeInTheDocument();
   });
 
+  it("shows the guest's group name when they have one", () => {
+    renderRow({ groupName: "Família da Noiva" });
+    expect(screen.getByText("Família da Noiva")).toBeInTheDocument();
+    expect(screen.getByTitle("Grupo: Família da Noiva")).toBeInTheDocument();
+  });
+
+  it("shows no group chip for an ungrouped guest", () => {
+    renderRow();
+    expect(screen.queryByTitle(/^Grupo:/)).not.toBeInTheDocument();
+  });
+
   it("shows a fallback for a missing phone", () => {
     renderRow({ g: makeGuest({ phone: undefined }) });
     expect(screen.getByText("Sem contacto")).toBeInTheDocument();

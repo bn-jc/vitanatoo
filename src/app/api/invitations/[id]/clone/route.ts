@@ -18,7 +18,9 @@ const EXCLUDED_FIELDS = new Set(["id", "slug", "userId", "createdAt", "updatedAt
  * one). Always starts the clone as a DRAFT with a fresh slug. Guests and
  * seating tables are NOT copied by default —
  * a second day of the same wedding usually has a different guest list —
- * but the caller can opt in via `includeGuests`/`includeTables`.
+ * but the caller can opt in via `includeGuests`/`includeTables`. Guest
+ * groups come along with the guests (a guest is still "Família da Noiva"
+ * on the second day).
  */
 export async function POST(
   req: Request,
@@ -33,6 +35,7 @@ export async function POST(
         include: {
           guests: true,
           tables: true,
+          guestGroups: true,
         },
       }),
       (inv) => inv.userId
@@ -49,7 +52,7 @@ export async function POST(
 
     const clonedData: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(source)) {
-      if (EXCLUDED_FIELDS.has(key) || key === "guests" || key === "tables") continue;
+      if (EXCLUDED_FIELDS.has(key) || key === "guests" || key === "tables" || key === "guestGroups") continue;
       clonedData[key] = value;
     }
 
@@ -81,6 +84,14 @@ export async function POST(
       }
 
       if (includeGuests) {
+        const groupIdMap = new Map<string, string>();
+        for (const group of source.guestGroups) {
+          const newGroup = await tx.guestGroup.create({
+            data: { name: group.name, invitationId: invitation.id },
+          });
+          groupIdMap.set(group.id, newGroup.id);
+        }
+
         const takenSlugs = new Set<string>();
         for (const guest of source.guests) {
           const slug = guest.slug
@@ -97,6 +108,7 @@ export async function POST(
               status: "PENDING",
               invitationId: invitation.id,
               tableId: includeTables ? tableIdMap.get(guest.tableId ?? "") ?? null : null,
+              groupId: groupIdMap.get(guest.groupId ?? "") ?? null,
             },
           });
         }

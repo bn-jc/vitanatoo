@@ -134,6 +134,7 @@ model Invitation {
   guests        Guest[]
   messages      Message[]
   tables        Table[]
+  guestGroups   GuestGroup[]
   sentMessages  SentMessage[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -157,6 +158,9 @@ model Guest {
 
   tableId       String?
   table         Table?      @relation(fields: [tableId], references: [id])
+
+  groupId       String?     // which of the invitation's guest groups (e.g. "Família da Noiva") this guest belongs to; one per guest, so every guest lands on exactly one printed group list
+  group         GuestGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
   tableRevealNotifiedAt DateTime? // set once the automatic table-reveal WhatsApp message has been sent, so the daily reveal check never re-sends it
   rsvpReminderNotifiedAt DateTime? // set once the automatic RSVP-reminder WhatsApp message has been sent, so the daily check never re-sends it
   thankYouNotifiedAt     DateTime? // set once the automatic post-wedding thank-you WhatsApp message has been sent, so the daily check never re-sends it
@@ -169,7 +173,27 @@ model Guest {
 
   @@index([invitationId])
   @@index([tableId])
+  @@index([groupId])
   @@unique([invitationId, slug])
+}
+
+// A named group of guests ("Família da Noiva", "Amigos", ...), defined per
+// invitation by the owner. Used to filter the guest list, break down the
+// headcount and print one list per group. Deleting a group leaves its guests
+// ungrouped rather than deleting them.
+model GuestGroup {
+  id            String      @id @default(cuid())
+  name          String
+
+  invitationId  String
+  invitation    Invitation  @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+
+  guests        Guest[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([invitationId])
+  @@unique([invitationId, name])
 }
 
 model Message {

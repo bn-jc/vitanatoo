@@ -5,11 +5,14 @@ import { type Guest, type Table } from "@/lib/invitations";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import GuestStatusBadge from "./GuestStatusBadge";
 import GuestActionButtons from "./GuestActionButtons";
+import GuestGroupChip from "./GuestGroupChip";
 
 interface GuestMobileCardProps {
   eventSlug: string;
   g: Guest;
   tables: Table[];
+  /** Name of the guest's group, if any. */
+  groupName?: string;
   isSelected: boolean;
   isCopied: boolean;
   onSelectToggle: () => void;
@@ -25,6 +28,7 @@ export default function GuestMobileCard({
   eventSlug,
   g,
   tables,
+  groupName,
   isSelected,
   isCopied,
   onSelectToggle,
@@ -140,6 +144,7 @@ export default function GuestMobileCard({
                   👥 ×{g.count}
                 </span>
               )}
+              {groupName && <GuestGroupChip name={groupName} />}
             </div>
             {g.phone && (
               <span

@@ -296,6 +296,38 @@ describe("PUT /api/guests/[id] — authenticated owner flow", () => {
     expect(prismaMock.guest.update).toHaveBeenCalledWith({ where: { id: "g1" }, data: { tableId: null } });
   });
 
+  it("moves the guest into one of the invitation's own groups", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ invitationId: "inv1" }));
+    prismaMock.guestGroup.findUnique.mockResolvedValue({ id: "grp1", name: "Amigos", invitationId: "inv1" } as never);
+    prismaMock.guest.update.mockResolvedValue(makeGuest());
+    const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { groupId: "grp1" } }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(200);
+    expect(prismaMock.guest.update).toHaveBeenCalledWith({ where: { id: "g1" }, data: { groupId: "grp1" } });
+  });
+
+  it("rejects a group that belongs to another invitation", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ invitationId: "inv1" }));
+    prismaMock.guestGroup.findUnique.mockResolvedValue({ id: "grp1", name: "Amigos", invitationId: "other-inv" } as never);
+    const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { groupId: "grp1" } }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(400);
+    expect(prismaMock.guest.update).not.toHaveBeenCalled();
+  });
+
+  it("clears the group when groupId is null", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ groupId: "grp1" }));
+    prismaMock.guest.update.mockResolvedValue(makeGuest());
+    await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { groupId: null } }), makeParams({ id: "g1" })));
+    expect(prismaMock.guestGroup.findUnique).not.toHaveBeenCalled();
+    expect(prismaMock.guest.update).toHaveBeenCalledWith({ where: { id: "g1" }, data: { groupId: null } });
+  });
+
+  it("rejects groupId from a public (unauthenticated) request", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation());
+    const res = await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { groupId: "grp1" } }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(401);
+    expect(prismaMock.guest.update).not.toHaveBeenCalled();
+  });
+
   it("updates name, phone, count, status, tableId, and message together", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation());
     prismaMock.guest.update.mockResolvedValue(makeGuest());
