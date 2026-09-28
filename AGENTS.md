@@ -2,12 +2,10 @@
 
 > [!IMPORTANT]
 > **Mandatory Specification Blueprint:**
-> All AI assistants, coding subagents, and pair programming agents working on this codebase MUST strictly read, follow, and adhere to the master technical blueprint defined in **[`SPECIFICATION.md`](file:///c:/Users/bench/Workspace/github.com/bn-jc/vitanatoo/SPECIFICATION.md)**.
+> All AI assistants, coding subagents, and pair programming agents working on this codebase MUST strictly read, follow, and adhere to the master technical blueprint defined in **[`SPECIFICATION.md`](./SPECIFICATION.md)**.
 
-This document previously described a from-scratch Python/FastAPI/htmx
-rewrite ("Vitana Self-Hosted") that was never built. It has been rewritten
-to describe the actual, live product: **Vitana.rsvp**, a Next.js app built
-for one couple's own wedding invitation. It was originally built as a
+This document describes the actual, live product: **Vitana.rsvp**, a
+Next.js app built for one couple's own wedding invitation. It was originally built as a
 multi-tenant SaaS (self-serve signup, paid tiers, an admin panel) and was
 later stripped down to single-tenant: one owner logs in to manage the one
 invitation, no signup funnel, no payments, no admin surface.
@@ -260,8 +258,7 @@ invitation, no signup funnel, no payments, no admin surface.
    - For manual/UI verification: `npm run dev -- --webpack` (Turbopack
      has no native bindings on Windows x64 — it silently falls back to
      WASM and currently errors out; the webpack flag is required there).
-   - No `pytest`, no Ruff, no `uv` — those belong to a different,
-     hypothetical rewrite that does not exist in this repo (see below).
+   - There is no Python in this repo: no `pytest`, Ruff or `uv`.
 
 6. **Templates (`src/lib/templates.ts`) are live designs — never restyle an
    existing one.** Couples' real invitations reference templates by id, and
@@ -275,12 +272,3 @@ invitation, no signup funnel, no payments, no admin surface.
    names); ship a new look — a new layout, palette or pattern — as a **new
    template id**. `src/lib/templates.test.ts` pins the existing templates to
    the classic layout.
-
-## About the self-hosted rewrite notes
-
-`self-hosted-vitanatoo.md`, `self-hosted-vitanatoo.1.md`,
-`self-hosted-vitanatoo.2.md` describe an unbuilt, hypothetical
-Python/FastAPI/htmx/SQLite rewrite. They are exploratory notes for a
-possible future direction, not a description of this repository. Do not
-treat them as authoritative for how the current app is built, and do not
-assume any file, function, or route they mention exists in this codebase.
