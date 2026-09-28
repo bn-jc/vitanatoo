@@ -3,7 +3,7 @@ import type { Prisma, Guest, Table } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireSession, checkOwnership } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
-import { validateMozambicanPhone } from "@/lib/sms";
+import { validateMozambicanPhone } from "@/lib/phone";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 
 interface ValidatedGuestRow {

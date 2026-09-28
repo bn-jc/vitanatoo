@@ -210,7 +210,7 @@ UI label is "Mensagens" (Messages).
 - **Guests tab** (`(tabs)/page.tsx`, inline `GuestsContent`): CRUD, bulk
   XLSX/CSV import (`src/lib/guests/bulkImportParsing.ts` + `src/hooks/
   guests/useBulkImport.ts`), Mozambique phone-number validation
-  (`src/lib/guests/phoneValidation.ts`), filtering/search/bulk-select
+  (`src/lib/phone.ts`, shared with the API routes), filtering/search/bulk-select
   (`src/hooks/guests/useGuestFilters.ts`), add/edit/delete
   (`src/hooks/guests/useGuestCrud.ts`) — no guest-count cap.
 - **Messages tab** (`MessagesSection.tsx` + `src/components/dashboard/

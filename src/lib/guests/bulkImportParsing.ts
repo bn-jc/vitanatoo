@@ -1,4 +1,4 @@
-import { validateMZPhoneClient } from "@/lib/guests/phoneValidation";
+import { validateMozambicanPhone } from "@/lib/phone";
 
 export interface ParsedGuestRow {
   id?: string;
@@ -155,9 +155,9 @@ export function parseGuestRows(rows: unknown[][]): ParseGuestRowsResult {
     }
 
     if (phone) {
-      const phoneErr = validateMZPhoneClient(phone);
-      if (phoneErr) {
-        errors.push(`Linha ${lineNum} (${name}): ${phoneErr}`);
+      const phoneResult = validateMozambicanPhone(phone);
+      if (!phoneResult.valid) {
+        errors.push(`Linha ${lineNum} (${name}): ${phoneResult.error}`);
       }
     }
 

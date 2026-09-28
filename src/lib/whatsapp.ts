@@ -1,5 +1,5 @@
 import { logError, logInfo } from "@/lib/logger";
-import { formatPhoneNumber } from "@/lib/sms";
+import { formatPhoneNumber } from "@/lib/phone";
 import { captureServerEvent } from "@/lib/posthog-server";
 
 interface SendWhatsAppParams {
