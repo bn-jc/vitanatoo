@@ -115,6 +115,7 @@ export function makeGuest(overrides: Partial<Guest> = {}): Guest {
     message: null,
     invitationId: nextId("inv"),
     tableId: null,
+    groupId: null,
     tableRevealNotifiedAt: null,
     rsvpReminderNotifiedAt: null,
     thankYouNotifiedAt: null,

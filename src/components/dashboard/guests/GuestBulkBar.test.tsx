@@ -40,4 +40,23 @@ describe("<GuestBulkBar />", () => {
     await user.click(screen.getByTitle("Limpar seleção"));
     expect(onClear).toHaveBeenCalled();
   });
+  it("moves the selection into a group, or out of any group, from the group picker", async () => {
+    const onAssignGroup = vi.fn();
+    const user = userEvent.setup();
+    const groups = [{ id: "grp1", name: "Amigos", invitationId: "inv1" }];
+    render(<GuestBulkBar selectedCount={2} groups={groups} onAssignGroup={onAssignGroup} onConfirmStatus={vi.fn()} onDelete={vi.fn()} onClear={vi.fn()} />);
+
+    const select = screen.getByLabelText("Mover para grupo") as HTMLSelectElement;
+    await user.selectOptions(select, "grp1");
+    expect(onAssignGroup).toHaveBeenLastCalledWith("grp1", "Amigos");
+    expect(select.value).toBe("");
+
+    await user.selectOptions(select, "Sem grupo");
+    expect(onAssignGroup).toHaveBeenLastCalledWith(null, "Sem grupo");
+  });
+
+  it("hides the group picker when there are no groups", () => {
+    render(<GuestBulkBar selectedCount={2} groups={[]} onAssignGroup={vi.fn()} onConfirmStatus={vi.fn()} onDelete={vi.fn()} onClear={vi.fn()} />);
+    expect(screen.queryByLabelText("Mover para grupo")).not.toBeInTheDocument();
+  });
 });

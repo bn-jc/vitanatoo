@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import type { Guest } from "@/lib/invitations";
+import { matchesGroupFilter } from "@/lib/guests/groups";
 
 interface UseGuestFiltersParams {
   guests: Guest[];
   statusFilter: string;
+  /** "ALL" (default), UNGROUPED_FILTER, or a group id. */
+  groupFilter?: string;
 }
 
-export function useGuestFilters({ guests, statusFilter }: UseGuestFiltersParams) {
+export function useGuestFilters({ guests, statusFilter, groupFilter = "ALL" }: UseGuestFiltersParams) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
@@ -14,7 +17,7 @@ export function useGuestFilters({ guests, statusFilter }: UseGuestFiltersParams)
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSelectedIds([]);
-  }, [searchTerm, statusFilter]);
+  }, [searchTerm, statusFilter, groupFilter]);
 
   const filteredGuests = guests
     .filter((g) => {
@@ -23,6 +26,7 @@ export function useGuestFilters({ guests, statusFilter }: UseGuestFiltersParams)
       if (statusFilter === "DECLINED") return g.status === "DECLINED";
       return true;
     })
+    .filter((g) => matchesGroupFilter(g, groupFilter))
     .filter(
       (g) =>
         g.name.toLowerCase().includes(searchTerm.toLowerCase()) || g.phone?.includes(searchTerm)

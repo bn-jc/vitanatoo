@@ -117,6 +117,23 @@ describe("POST /api/guests", () => {
     expect(createCall.data.phone).toBeNull();
   });
 
+  it("creates the guest in one of the invitation's own groups", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    prismaMock.guestGroup.findUnique.mockResolvedValue({ id: "grp1", name: "Amigos", invitationId: "inv1" } as never);
+    prismaMock.guest.create.mockResolvedValue(makeGuest({ groupId: "grp1" }));
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body: { ...body, groupId: "grp1" } })));
+    expect(res.status).toBe(200);
+    expect(prismaMock.guest.create.mock.calls[0][0].data.groupId).toBe("grp1");
+  });
+
+  it("returns 400 for a group from another invitation", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    prismaMock.guestGroup.findUnique.mockResolvedValue({ id: "grp1", name: "Amigos", invitationId: "other-inv" } as never);
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body: { ...body, groupId: "grp1" } })));
+    expect(res.status).toBe(400);
+    expect(prismaMock.guest.create).not.toHaveBeenCalled();
+  });
+
   it("sanitizes the guest name to strip HTML/script content", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
     prismaMock.guest.create.mockResolvedValue(makeGuest());

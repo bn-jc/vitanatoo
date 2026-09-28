@@ -22,8 +22,8 @@ beforeEach(() => {
  * the route returns the source invitation (with guests/tables), while any
  * `{ where: { slug } }` lookup (from generateUniqueEventSlug's collision
  * check) reports the slug as free. */
-function mockSource(overrides: Parameters<typeof makeInvitation>[0] = {}, guests: ReturnType<typeof makeGuest>[] = [], tables: Record<string, unknown>[] = []) {
-  const invitation = { ...makeInvitation({ userId: sessionUser.id, ...overrides }), guests, tables };
+function mockSource(overrides: Parameters<typeof makeInvitation>[0] = {}, guests: ReturnType<typeof makeGuest>[] = [], tables: Record<string, unknown>[] = [], guestGroups: Record<string, unknown>[] = []) {
+  const invitation = { ...makeInvitation({ userId: sessionUser.id, ...overrides }), guests, tables, guestGroups };
   prismaMock.invitation.findUnique.mockImplementation(((args: { where?: { id?: string } }) =>
     Promise.resolve(args?.where?.id !== undefined ? invitation : null)
   ) as never);
@@ -91,8 +91,36 @@ describe("POST /api/invitations/[id]/clone", () => {
         status: "PENDING",
         invitationId: "inv-clone",
         tableId: null,
+        groupId: null,
       },
     });
+  });
+
+  it("clones guest groups with the guests and keeps each guest in its (new) group", async () => {
+    const group = { id: "grp1", name: "Família da Noiva", invitationId: "inv1" };
+    const guest = makeGuest({ groupId: "grp1" });
+    mockSource({}, [guest], [], [group]);
+    prismaMock.invitation.create.mockResolvedValue(makeInvitation({ id: "inv-clone" }) as never);
+    prismaMock.guestGroup.create.mockResolvedValue({ id: "grp-clone", name: "Família da Noiva", invitationId: "inv-clone" } as never);
+    prismaMock.guest.create.mockResolvedValue({ id: "guest-clone" } as never);
+
+    await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: { includeGuests: true } }), makeParams({ id: "inv1" })));
+
+    expect(prismaMock.guestGroup.create).toHaveBeenCalledWith({ data: { name: "Família da Noiva", invitationId: "inv-clone" } });
+    expect(prismaMock.guest.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ groupId: "grp-clone" }) })
+    );
+  });
+
+  it("doesn't copy guest groups when guests aren't copied", async () => {
+    mockSource({}, [], [], [{ id: "grp1", name: "Amigos", invitationId: "inv1" }]);
+    prismaMock.invitation.create.mockResolvedValue(makeInvitation({ id: "inv-clone" }) as never);
+
+    await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: {} }), makeParams({ id: "inv1" })));
+
+    expect(prismaMock.guestGroup.create).not.toHaveBeenCalled();
+    const createCall = prismaMock.invitation.create.mock.calls[0][0] as unknown as { data: Record<string, unknown> };
+    expect(createCall.data.guestGroups).toBeUndefined();
   });
 
   it("clones tables and reassigns cloned guests to the new table ids when both are included", async () => {

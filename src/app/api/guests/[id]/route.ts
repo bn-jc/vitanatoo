@@ -169,6 +169,7 @@ export async function PUT(
       status?: string;
       slug?: string;
       tableId?: string | null;
+      groupId?: string | null;
       message?: string | null;
     } = {};
 
@@ -239,6 +240,17 @@ export async function PUT(
 
     if (data.tableId !== undefined) {
       ownerData.tableId = data.tableId || null;
+    }
+
+    if (data.groupId !== undefined) {
+      const groupId = data.groupId ? String(data.groupId) : null;
+      if (groupId) {
+        const group = await prisma.guestGroup.findUnique({ where: { id: groupId } });
+        if (!group || group.invitationId !== guest.invitationId) {
+          return NextResponse.json({ error: "Grupo inválido." }, { status: 400 });
+        }
+      }
+      ownerData.groupId = groupId;
     }
 
     if (data.message !== undefined) {

@@ -104,6 +104,15 @@ export async function POST(req: Request) {
       data.childrenCount = childrenCountNum;
     }
 
+    if (data.groupId) {
+      const group = await prisma.guestGroup.findUnique({ where: { id: String(data.groupId) } });
+      if (!group || group.invitationId !== data.invitationId) {
+        return NextResponse.json({ error: "Grupo inválido." }, { status: 400 });
+      }
+    } else {
+      data.groupId = null;
+    }
+
     const guest = await prisma.guest.create({ data });
     return NextResponse.json(guest);
   } catch {

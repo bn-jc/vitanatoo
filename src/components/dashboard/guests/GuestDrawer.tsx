@@ -1,8 +1,9 @@
 "use client";
 import React, { useState } from "react";
-import { X, User, Phone, Users, UserPlus, Check, Loader2, Trash2, MessageSquare, Eye, Link as LinkIcon } from "lucide-react";
+import { X, User, Phone, Users, UserPlus, Check, Loader2, Trash2, MessageSquare, Eye, Link as LinkIcon, Tag } from "lucide-react";
 import Portal from "@/components/ui/Portal";
-import { type Table, type SentMessage } from "@/lib/invitations";
+import { type Table, type GuestGroup, type SentMessage } from "@/lib/invitations";
+import { UNGROUPED_LABEL } from "@/lib/guests/groups";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import { parseWhatsAppFormat } from "@/lib/parseWhatsAppFormat";
 import { slugifyName } from "@/lib/slug";
@@ -23,6 +24,10 @@ interface GuestDrawerProps {
   /** Invitation's own slug, used to preview the guest's full invite URL. */
   eventSlug?: string;
   tables: Table[];
+  /** The invitation's guest groups, for the "Grupo" picker. */
+  groups?: GuestGroup[];
+  /** Opens the group manager, from the hint shown when there are no groups yet. */
+  onManageGroups?: () => void;
   saving?: boolean;
   onSubmit: (e: React.FormEvent) => void;
   onClose: () => void;
@@ -39,6 +44,8 @@ export default function GuestDrawer({
   setGuestForm,
   eventSlug,
   tables,
+  groups = [],
+  onManageGroups,
   saving = false,
   onSubmit,
   onClose,
@@ -243,6 +250,36 @@ export default function GuestDrawer({
                       />
                     </div>
                   </div>
+                </div>
+
+                <div className="field">
+                  <label className="label" htmlFor="guest-drawer-group">Grupo (Opcional)</label>
+                  <div className="input-wrap">
+                    <Tag className="input-icon" size={17} />
+                    <select
+                      id="guest-drawer-group"
+                      className="input"
+                      value={guestForm.groupId}
+                      onChange={(e) => setGuestForm((p) => ({ ...p, groupId: e.target.value }))}
+                    >
+                      <option value="">{UNGROUPED_LABEL}</option>
+                      {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                    </select>
+                  </div>
+                  {groups.length === 0 && (
+                    <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0" }}>
+                      Ainda não há grupos (ex.: Família da Noiva, Amigos).{" "}
+                      {onManageGroups && (
+                        <button
+                          type="button"
+                          onClick={onManageGroups}
+                          style={{ background: "none", border: "none", padding: 0, color: "hsl(var(--p))", fontWeight: 700, cursor: "pointer", fontSize: "inherit" }}
+                        >
+                          Criar grupos
+                        </button>
+                      )}
+                    </p>
+                  )}
                 </div>
 
                 <div className="field">

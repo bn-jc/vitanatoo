@@ -16,6 +16,8 @@ import GuestStatsGrid from "@/components/dashboard/guests/GuestStatsGrid";
 import GuestBulkBar from "@/components/dashboard/guests/GuestBulkBar";
 import GuestDrawer from "@/components/dashboard/guests/GuestDrawer";
 import BulkImportModal from "@/components/dashboard/guests/BulkImportModal";
+import GuestGroupFilter from "@/components/dashboard/guests/GuestGroupFilter";
+import GuestGroupsModal from "@/components/dashboard/guests/GuestGroupsModal";
 import GuestTableRow from "@/components/dashboard/guests/GuestTableRow";
 import GuestMobileCard from "@/components/dashboard/guests/GuestMobileCard";
 import { useToast } from "@/components/ui/Toast";
@@ -26,6 +28,7 @@ import Portal from "@/components/ui/Portal";
 import { useBulkImport } from "@/hooks/guests/useBulkImport";
 import { useGuestCrud, type GuestFormValues } from "@/hooks/guests/useGuestCrud";
 import { useGuestFilters } from "@/hooks/guests/useGuestFilters";
+import { useGuestGroups } from "@/hooks/guests/useGuestGroups";
 
 
 
@@ -157,7 +160,7 @@ export default function GuestListPage() {
   );
 }
 
-const emptyGuestForm: GuestFormValues = { name: "", phone: "", count: 1, childrenCount: 0, tableId: "", message: "", slug: "" };
+const emptyGuestForm: GuestFormValues = { name: "", phone: "", count: 1, childrenCount: 0, tableId: "", groupId: "", message: "", slug: "" };
 
 /* ─── Guests Section (inline) ──────────────────────────────────────────────── */
 function GuestsContent() {
@@ -171,9 +174,13 @@ function GuestsContent() {
     setGuests,
     tables,
     setTables,
+    groups,
+    setGroups,
     setConfirmModal,
     statusFilter,
     setStatusFilter,
+    groupFilter,
+    setGroupFilter,
     filterLoading,
     setFilterLoading,
     refreshData,
@@ -192,6 +199,7 @@ function GuestsContent() {
   const { sendOne } = useSendMessage();
   const [guestForm, setGuestForm] = useState<GuestFormValues>(emptyGuestForm);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [showGroupsModal, setShowGroupsModal] = useState(false);
   const {
     searchTerm,
     setSearchTerm,
@@ -201,7 +209,7 @@ function GuestsContent() {
     isAllFilteredSelected,
     toggleSelect,
     toggleSelectAll,
-  } = useGuestFilters({ guests, statusFilter });
+  } = useGuestFilters({ guests, statusFilter, groupFilter });
   const {
     importPreview,
     setImportPreview,
@@ -228,6 +236,7 @@ function GuestsContent() {
     handleDeleteGuest,
     handleBulkDelete,
     handleBulkStatus,
+    handleBulkGroup,
   } = useGuestCrud({
     invitationId: id as string,
     guests,
@@ -239,6 +248,21 @@ function GuestsContent() {
     onError: error,
   });
 
+  const { handleCreateGroup, handleRenameGroup, handleDeleteGroup } = useGuestGroups({
+    invitationId: id as string,
+    guests,
+    setGuests,
+    setGroups,
+    groupFilter,
+    setGroupFilter,
+    setConfirmModal,
+    onSuccess: success,
+    onError: error,
+  });
+
+  const groupNameById = new Map(groups.map((g) => [g.id, g.name]));
+  const groupNameOf = (g: Guest) => (g.groupId ? groupNameById.get(g.groupId) : undefined);
+
   useEffect(() => {
     const filterParam = searchParams.get("filter");
     if (filterParam) {
@@ -247,7 +271,8 @@ function GuestsContent() {
   }, [searchParams, setStatusFilter]);
 
   const handleOpenCreate = () => {
-    setGuestForm(emptyGuestForm);
+    // While viewing one group, a new guest starts out in that group.
+    setGuestForm({ ...emptyGuestForm, groupId: groupNameById.has(groupFilter) ? groupFilter : "" });
     setDrawerGuest("new");
   };
 
@@ -258,6 +283,7 @@ function GuestsContent() {
       count: guest.count,
       childrenCount: guest.childrenCount || 0,
       tableId: guest.tableId || "",
+      groupId: guest.groupId || "",
       message: guest.message || "",
       slug: guest.slug || "",
     });
@@ -302,6 +328,10 @@ function GuestsContent() {
   if (!inv) return null;
 
   const coupleNames = formatCoupleNames(inv.groomName, inv.brideName);
+  // The door list opens on whatever group is being viewed (it can be changed there).
+  const printUrl = groupFilter === "ALL"
+    ? `/dashboard/${id}/guests/print`
+    : `/dashboard/${id}/guests/print?groups=${encodeURIComponent(groupFilter)}`;
 
   return (
     <>
@@ -310,6 +340,14 @@ function GuestsContent() {
         statusFilter={statusFilter}
         setStatusFilter={setStatusFilter}
         setFilterLoading={setFilterLoading}
+      />
+
+      <GuestGroupFilter
+        guests={guests}
+        groups={groups}
+        groupFilter={groupFilter}
+        setGroupFilter={setGroupFilter}
+        onManageGroups={() => setShowGroupsModal(true)}
       />
 
       <div className="anim-up">
@@ -411,7 +449,7 @@ function GuestsContent() {
                 <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={handleExport} title="Exportar convidados atuais para Excel">
                   <Download size={16} /> <span className="bulk-btn-text">Exportar</span>
                 </button>
-                <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={() => window.open(`/dashboard/${id}/guests/print`, "_blank")} title="Lista para imprimir e usar na porta do evento">
+                <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={() => window.open(printUrl, "_blank")} title="Lista para imprimir e usar na porta do evento">
                   <Printer size={16} /> <span className="bulk-btn-text">Lista da Porta</span>
                 </button>
                 <div className="bulk-upload-wrapper hide-mobile" style={{ position: "relative" }}>
@@ -492,6 +530,7 @@ function GuestsContent() {
                           eventSlug={inv?.slug ?? ""}
                           g={g}
                           tables={tables}
+                          groupName={groupNameOf(g)}
                           isSelected={selectedIds.includes(g.id)}
                           isCopied={copiedId === g.id}
                           isShared={g.lastMessageStatus === "SENT"}
@@ -527,6 +566,7 @@ function GuestsContent() {
                       eventSlug={inv?.slug ?? ""}
                       g={g}
                       tables={tables}
+                      groupName={groupNameOf(g)}
                       isSelected={selectedIds.includes(g.id)}
                       isCopied={copiedId === g.id}
                       onSelectToggle={() => toggleSelect(g.id)}
@@ -553,6 +593,8 @@ function GuestsContent() {
 
                 <GuestBulkBar
                   selectedCount={selectedIds.length}
+                  groups={groups}
+                  onAssignGroup={handleBulkGroup}
                   onConfirmStatus={handleBulkStatus}
                   onDelete={handleBulkDelete}
                   onClear={() => setSelectedIds([])}
@@ -569,6 +611,8 @@ function GuestsContent() {
           setGuestForm={setGuestForm}
           eventSlug={inv?.slug ?? ""}
           tables={tables}
+          groups={groups}
+          onManageGroups={() => setShowGroupsModal(true)}
           saving={savingGuest}
           onSubmit={handleSubmitDrawer}
           onClose={handleCloseDrawer}
@@ -578,6 +622,16 @@ function GuestsContent() {
           }}
           sentMessages={sentMessages}
           loadingHistory={loadingLogs}
+        />
+
+        <GuestGroupsModal
+          show={showGroupsModal}
+          groups={groups}
+          guests={guests}
+          onCreate={handleCreateGroup}
+          onRename={handleRenameGroup}
+          onDelete={handleDeleteGroup}
+          onClose={() => setShowGroupsModal(false)}
         />
 
         <BulkImportModal

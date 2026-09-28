@@ -176,6 +176,8 @@ export interface Guest {
   childrenCount?: number;
   status: 'PENDING' | 'CONFIRMED' | 'DECLINED';
   tableId?: string;
+  /** Which of the invitation's guest groups this guest belongs to. Null/undefined = no group. */
+  groupId?: string | null;
   createdAt?: string;
   openedCount?: number;
   message?: string;
@@ -213,6 +215,13 @@ export interface Table {
   invitationId: string;
   name: string;
   capacity: number;
+}
+
+/** An owner-defined group of guests ("Família da Noiva", "Amigos", ...) — see src/lib/guests/groups.ts. */
+export interface GuestGroup {
+  id: string;
+  invitationId: string;
+  name: string;
 }
 
 export interface InviteColors {
@@ -939,6 +948,51 @@ export async function deleteTable(id: string): Promise<boolean> {
 }
 
 
+
+// ── Guest groups ─────────────────────────────────────────────────────────────
+
+export async function getGuestGroups(invitationId: string): Promise<GuestGroup[]> {
+  if (isDemoInvitationId(invitationId)) return [];
+  try {
+    const res = await fetch(`/api/groups?invitationId=${invitationId}`);
+    if (!res.ok) return [];
+    return await res.json();
+  } catch { return []; }
+}
+
+async function groupRequest<T>(url: string, method: string, body?: unknown): Promise<T> {
+  const res = await fetch(url, {
+    method,
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData.error || `Erro ao guardar grupo (status ${res.status})`);
+  }
+  return await res.json();
+}
+
+/** Throws with the server's message (e.g. a duplicate name) on failure. */
+export function createGuestGroup(invitationId: string, name: string): Promise<GuestGroup> {
+  return groupRequest("/api/groups", "POST", { invitationId, name });
+}
+
+/** Throws with the server's message (e.g. a duplicate name) on failure. */
+export function renameGuestGroup(id: string, name: string): Promise<GuestGroup> {
+  return groupRequest(`/api/groups/${id}`, "PUT", { name });
+}
+
+/** Deletes the group; its guests stay, ungrouped. */
+export async function deleteGuestGroup(id: string): Promise<void> {
+  await groupRequest(`/api/groups/${id}`, "DELETE");
+}
+
+/** Puts every guest in `guestIds` into `groupId` (null = no group). Returns how many were updated. */
+export async function assignGuestGroup(invitationId: string, guestIds: string[], groupId: string | null): Promise<number> {
+  const { updated } = await groupRequest<{ updated: number }>("/api/groups/assign", "POST", { invitationId, guestIds, groupId });
+  return updated;
+}
 
 // ── Outbound logs ─────────────────────────────────────────────────────────────
 

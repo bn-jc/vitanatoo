@@ -5,6 +5,7 @@ import { type Guest, type Table } from "@/lib/invitations";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import GuestStatusBadge from "./GuestStatusBadge";
 import GuestActionButtons from "./GuestActionButtons";
+import GuestGroupChip from "./GuestGroupChip";
 
 export const WhatsAppIcon = ({ size = 18 }: { size?: number }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor">
@@ -17,6 +18,8 @@ interface GuestTableRowProps {
   eventSlug: string;
   g: Guest;
   tables: Table[];
+  /** Name of the guest's group, if any. */
+  groupName?: string;
   isSelected: boolean;
   isCopied: boolean;
   isShared: boolean;
@@ -33,6 +36,7 @@ export default function GuestTableRow({
   eventSlug,
   g,
   tables,
+  groupName,
   isSelected,
   isCopied,
   isShared,
@@ -103,7 +107,7 @@ export default function GuestTableRow({
             {getInitials(g.name)}
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.35rem 0.5rem", flexWrap: "wrap" }}>
               <span style={{ fontWeight: 600 }}>{g.name}</span>
               {g.count > 1 && (
                 <span
@@ -120,6 +124,7 @@ export default function GuestTableRow({
                   👥 ×{g.count}
                 </span>
               )}
+              {groupName && <GuestGroupChip name={groupName} />}
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", fontSize: "0.78rem", color: "hsl(var(--fg2))" }}>
               <span>{g.phone || "Sem contacto"}</span>

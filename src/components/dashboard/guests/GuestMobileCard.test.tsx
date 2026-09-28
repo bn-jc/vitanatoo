@@ -31,6 +31,11 @@ describe("<GuestMobileCard />", () => {
     expect(screen.getByText("841234567")).toBeInTheDocument();
   });
 
+  it("shows the guest's group name when they have one", () => {
+    render(<GuestMobileCard {...baseProps} g={makeGuest()} groupName="Amigos do Noivo" />);
+    expect(screen.getByTitle("Grupo: Amigos do Noivo")).toHaveTextContent("Amigos do Noivo");
+  });
+
   it("omits the phone line entirely when the guest has none", () => {
     render(<GuestMobileCard {...baseProps} g={makeGuest({ phone: undefined })} />);
     expect(screen.queryByText("841234567")).not.toBeInTheDocument();

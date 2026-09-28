@@ -4,12 +4,12 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import GuestDrawer from "./GuestDrawer";
 import type { GuestFormValues } from "@/hooks/guests/useGuestCrud";
-import type { Table, SentMessage } from "@/lib/invitations";
+import type { Table, GuestGroup, SentMessage } from "@/lib/invitations";
 
 const tables: Table[] = [{ id: "t1", name: "Mesa 1", invitationId: "inv1", capacity: 8 } as Table];
 
 function baseForm(overrides: Partial<GuestFormValues> = {}): GuestFormValues {
-  return { name: "", phone: "", count: 1, childrenCount: 0, tableId: "", message: "", slug: "", ...overrides };
+  return { name: "", phone: "", count: 1, childrenCount: 0, tableId: "", groupId: "", message: "", slug: "", ...overrides };
 }
 
 function StatefulDrawer({ initial, ...rest }: Omit<React.ComponentProps<typeof GuestDrawer>, "guestForm" | "setGuestForm"> & { initial: GuestFormValues }) {
@@ -98,6 +98,29 @@ describe("<GuestDrawer />", () => {
     render(<GuestDrawer show guestForm={baseForm()} setGuestForm={vi.fn()} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
     const select = screen.getByDisplayValue("Sem Mesa") as HTMLSelectElement;
     expect(Array.from(select.options).map((o) => o.textContent)).toEqual(["Sem Mesa", "Mesa 1"]);
+  });
+
+  it("lets the owner pick one of the invitation's groups, or none", async () => {
+    const groups: GuestGroup[] = [
+      { id: "grp1", name: "Família da Noiva", invitationId: "inv1" },
+      { id: "grp2", name: "Amigos", invitationId: "inv1" },
+    ];
+    const user = userEvent.setup();
+    render(<StatefulDrawer show initial={baseForm()} tables={tables} groups={groups} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    const select = screen.getByLabelText("Grupo (Opcional)") as HTMLSelectElement;
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(["Sem grupo", "Família da Noiva", "Amigos"]);
+
+    await user.selectOptions(select, "grp2");
+    expect(select.value).toBe("grp2");
+    expect(screen.queryByText("Criar grupos")).not.toBeInTheDocument();
+  });
+
+  it("offers to create groups when the invitation has none yet", async () => {
+    const onManageGroups = vi.fn();
+    const user = userEvent.setup();
+    render(<GuestDrawer show guestForm={baseForm()} setGuestForm={vi.fn()} tables={tables} onManageGroups={onManageGroups} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    await user.click(screen.getByText("Criar grupos"));
+    expect(onManageGroups).toHaveBeenCalled();
   });
 
   it("calls onDelete from the danger zone button", async () => {

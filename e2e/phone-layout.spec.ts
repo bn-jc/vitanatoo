@@ -269,9 +269,19 @@ test.describe("owner's invitation", () => {
     expect(created.ok(), "create the test invitation").toBe(true);
     ({ id: invitationId, slug: eventSlug } = await created.json());
 
+    // Guest groups, one with a long name: shown as filter pills and as a
+    // chip next to the guest's name, and as choices on the door list.
+    const groupIds: string[] = [];
+    for (const name of ["Família e Amigos Próximos da Noiva Desde a Infância", "Trabalho"]) {
+      const group = await api.post("/api/groups", { data: { invitationId, name } });
+      expect(group.ok(), `add group ${name}`).toBe(true);
+      groupIds.push((await group.json()).id);
+    }
+
     for (const [i, name] of [LONG_NAME, "Ana", "Família Cossa Tembe Nhantumbo"].entries()) {
       const guest = await api.post("/api/guests", {
-        data: { invitationId, name, phone: `84100000${i}`, count: 2 },
+        // The last guest stays ungrouped, so "Sem grupo" shows up too.
+        data: { invitationId, name, phone: `84100000${i}`, count: 2, groupId: groupIds[i] ?? null },
       });
       expect(guest.ok(), `add guest ${name}`).toBe(true);
       const { id, slug } = await guest.json();
@@ -316,6 +326,7 @@ test.describe("owner's invitation", () => {
       "/dashboard/profile",
       `/dashboard/${invitationId}`,
       `/dashboard/${invitationId}/guests`,
+      `/dashboard/${invitationId}/guests/print`,
       `/dashboard/${invitationId}/guests/print-tables`,
       `/dashboard/${invitationId}/messages`,
       `/dashboard/${invitationId}/settings`,
