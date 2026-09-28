@@ -19,7 +19,7 @@ a, button, input[type="button"], input[type="submit"], .btn, .icon-btn, .clickab
 }
 
 /* Native feel active states */
-.invite-nav-btn:active, .rsvp-cal-btn:active, .rsvp-change-btn:active, .music-player:active, .carousel-card:active {
+.invite-nav-btn:active, .rsvp-cal-btn:active, .rsvp-change-btn:active, .carousel-card:active {
   transform: scale(0.97);
   opacity: 0.95;
   transition: transform 0.08s ease, opacity 0.08s ease;
@@ -34,23 +34,13 @@ body::-webkit-scrollbar {
 }
 
 .invite-main > div:not(.invite-sections),
-.invite-main > section,
-.invite-sections > div,
-.invite-sections > section {
+.invite-main > section {
   scroll-snap-align: start;
   scroll-snap-stop: always;
   margin: 0 auto !important;
 }
-.invite-sections > div,
-.invite-sections > section {
-  padding: 2.25rem 1.5rem !important;
-}
 
 /* ── Keyframes ── */
-@keyframes fadeIn {
-  from { opacity: 0; transform: translate(-50%, -10px); }
-  to   { opacity: 1; transform: translate(-50%, 0);     }
-}
 @keyframes fade-in {
   from { opacity: 0; }
   to   { opacity: 1; }
@@ -64,13 +54,6 @@ body::-webkit-scrollbar {
 /* ── Global Invite Layout ── */
 .invite-main {
   padding: 0;
-}
-.invite-sections {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0;
-  width: 100%;
 }
 
 /* ── Hero ── */
@@ -160,9 +143,6 @@ body::-webkit-scrollbar {
   display: flex;
   align-items: center;
   gap: 1.5rem;
-}
-.couple-row.couple-row-diamond {
-  gap: 3rem;
 }
 .couple-photo-item {
   text-align: center;
@@ -269,7 +249,6 @@ body::-webkit-scrollbar {
   gap: 2rem;
   padding: 2rem 0;
 }
-
 
 /* ── RSVP ── */
 .rsvp-card {
@@ -417,7 +396,6 @@ body::-webkit-scrollbar {
   border-color: var(--map-btn-primary);
 }
 
-
 /* ── Floating Nav ── */
 .invite-nav {
   position: fixed;
@@ -480,20 +458,11 @@ body::-webkit-scrollbar {
 /* ── Section Title ── */
 .section-title { margin-bottom: 2rem; }
 
-.splash-title { font-size: 3.5rem; }
-
 /* ═══════════════════════════════════════
    MOBILE: ≤ 480px (phones)
 ═══════════════════════════════════════ */
 @media (max-width: 480px) {
   .invite-main { padding: 0 !important; }
-  .invite-sections { gap: 0 !important; }
-  .invite-sections > div,
-  .invite-sections > section {
-    padding: 1.25rem 1rem !important;
-  }
-
-  .splash-title { font-size: 2rem !important; }
 
   .couple-row {
     flex-direction: row;
@@ -502,9 +471,6 @@ body::-webkit-scrollbar {
     gap: 0.5rem !important;
     width: 100%;
     position: relative;
-  }
-  .couple-row.couple-row-diamond {
-    gap: 1rem !important;
   }
   .couple-row.couple-row-stacked {
     flex-direction: column !important;
@@ -600,9 +566,6 @@ body::-webkit-scrollbar {
 ═══════════════════════════════════════ */
 @media (min-width: 481px) and (max-width: 768px) {
   .invite-main     { padding: 0 !important; }
-  .invite-sections { gap: 0 !important; }
-
-  .splash-title     { font-size: 2.5rem !important; }
   .couple-row {
     flex-direction: row;
     justify-content: center;
@@ -611,7 +574,6 @@ body::-webkit-scrollbar {
     width: 100%;
     position: relative;
   }
-  .couple-row.couple-row-diamond { gap: 2rem !important; }
   .couple-row.couple-row-stacked {
     flex-direction: column !important;
     gap: 0.75rem !important;

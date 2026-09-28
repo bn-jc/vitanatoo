@@ -6,11 +6,7 @@ state in Postgres/SQLite via Prisma, no separate backend service.
 (prod) / SQLite (dev) · jose (JWT) · SMTP email (nodemailer) · S3-compatible object storage · Docker
 · Coolify. (No SMS provider is currently configured — see §4.)
 
-This document describes the codebase as it actually exists. It replaces an
-earlier version of this file that specified an unbuilt, hypothetical
-Python/FastAPI/htmx rewrite — that content is preserved only as
-exploratory notes in `self-hosted-vitanatoo*.md` and does not describe
-this repository.
+This document describes the codebase as it actually exists.
 
 ---
 
