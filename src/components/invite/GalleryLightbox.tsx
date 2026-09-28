@@ -1,5 +1,5 @@
 "use client";
-import React from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import { ArrowLeft, ChevronRight, X } from "lucide-react";
 import type { GalleryImage } from "@/lib/invitations";
 
@@ -9,15 +9,73 @@ interface GalleryLightboxProps {
   galleryImages: GalleryImage[];
 }
 
+// A horizontal swipe at least this long, and clearly more sideways than
+// up or down, moves to the next or previous photo.
+const SWIPE_MIN_PX = 50;
+
 export default function GalleryLightbox({
   selectedImg,
   setSelectedImg,
   galleryImages
 }: GalleryLightboxProps) {
-  if (selectedImg === null || !galleryImages || galleryImages.length === 0) return null;
+  const isOpen = selectedImg !== null && !!galleryImages && galleryImages.length > 0;
+  const count = galleryImages?.length ?? 0;
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+
+  const close = useCallback(() => setSelectedImg(null), [setSelectedImg]);
+  const showPrev = useCallback(() => setSelectedImg(prev => (prev !== null && prev > 0 ? prev - 1 : count - 1)), [setSelectedImg, count]);
+  const showNext = useCallback(() => setSelectedImg(prev => (prev !== null && prev < count - 1 ? prev + 1 : 0)), [setSelectedImg, count]);
+
+  // While open: focus starts on the close button, Escape closes, the arrow
+  // keys move between photos and Tab stays inside. Closing hands focus back
+  // to whatever opened it (the gallery photo).
+  useEffect(() => {
+    if (!isOpen) return;
+    const opener = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.preventDefault(); close(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); showPrev(); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); showNext(); }
+      else if (e.key === "Tab" && dialogRef.current) {
+        const buttons = [...dialogRef.current.querySelectorAll("button")];
+        const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        e.preventDefault();
+        buttons[(i + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length]?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      opener?.focus?.({ preventScroll: true });
+    };
+  }, [isOpen, close, showPrev, showNext]);
+
+  if (!isOpen) return null;
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start || e.touches.length > 0) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (dx < 0) showNext(); else showPrev();
+  };
 
   return (
     <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Galeria de fotos"
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
       style={{
         position: "fixed",
         inset: 0,
@@ -30,12 +88,13 @@ export default function GalleryLightbox({
         padding: "2rem",
         animation: "fade-in 0.3s ease-out"
       }}
-      onClick={() => setSelectedImg(null)}
+      onClick={close}
     >
       {/* Close button */}
       <button
+        ref={closeRef}
         aria-label="Fechar"
-        onClick={() => setSelectedImg(null)}
+        onClick={close}
         style={{
           position: "absolute",
           top: "1rem",
@@ -77,7 +136,7 @@ export default function GalleryLightbox({
           aria-label="Foto anterior"
           onClick={(e) => {
             e.stopPropagation();
-            setSelectedImg(prev => (prev !== null && prev > 0 ? prev - 1 : galleryImages.length - 1));
+            showPrev();
           }}
           style={{
             pointerEvents: "auto",
@@ -102,7 +161,7 @@ export default function GalleryLightbox({
           aria-label="Foto seguinte"
           onClick={(e) => {
             e.stopPropagation();
-            setSelectedImg(prev => (prev !== null && prev < galleryImages.length - 1 ? prev + 1 : 0));
+            showNext();
           }}
           style={{
             pointerEvents: "auto",
@@ -127,7 +186,7 @@ export default function GalleryLightbox({
 
       <div style={{ maxWidth: "90vw", maxHeight: "90vh", position: "relative" }} onClick={e => e.stopPropagation()}>
         <img
-          src={galleryImages[selectedImg].url}
+          src={galleryImages[selectedImg!].url}
           style={{
             width: "100%",
             height: "100%",
@@ -135,7 +194,7 @@ export default function GalleryLightbox({
             borderRadius: "1rem",
             boxShadow: "0 30px 60px rgba(0,0,0,0.5)"
           }}
-          alt={galleryImages[selectedImg].caption || ""}
+          alt={galleryImages[selectedImg!].caption || ""}
         />
         <div
           style={{
@@ -147,13 +206,13 @@ export default function GalleryLightbox({
             color: "white"
           }}
         >
-          {galleryImages[selectedImg].caption && (
+          {galleryImages[selectedImg!].caption && (
             <div style={{ fontSize: "0.95rem", marginBottom: "0.25rem" }}>
-              {galleryImages[selectedImg].caption}
+              {galleryImages[selectedImg!].caption}
             </div>
           )}
-          <div style={{ fontSize: "0.9rem", opacity: 0.7 }}>
-            {selectedImg + 1} / {galleryImages.length}
+          <div style={{ fontSize: "0.9rem", opacity: 0.7 }} aria-live="polite">
+            {selectedImg! + 1} / {galleryImages.length}
           </div>
         </div>
       </div>

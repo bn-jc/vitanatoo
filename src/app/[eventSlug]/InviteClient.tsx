@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { Heart, ArrowLeft, Copy } from "lucide-react";
 import Link from "next/link";
 import { isDemoInvitationId, type Invitation, type Guest } from "@/lib/invitations";
@@ -75,6 +75,17 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
   const [openedByGuest, setIsOpened] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const [selectedImg, setSelectedImg] = useState<number | null>(null);
+  // Gallery photos open the lightbox, so they behave as buttons: reachable
+  // with Tab, named for screen readers, opened with Enter or Space too.
+  const galleryPhotoProps = (i: number) => ({
+    role: "button" as const,
+    tabIndex: 0,
+    "aria-label": inv?.galleryImages?.[i]?.caption || `Ver foto ${i + 1}`,
+    onClick: () => setSelectedImg(i),
+    onKeyDown: (e: KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelectedImg(i); }
+    },
+  });
   const [envelopeState, setEnvelopeState] = useState<'closed' | 'opening' | 'open' | 'slid-out'>('closed');
 
   const sanitizeText = (text: string | null | undefined, fallback: string = ""): string => {
@@ -454,7 +465,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                       {inv.galleryImages.map((img, i) => (
                         <div
                           key={i}
-                          onClick={() => setSelectedImg(i)}
+                          {...galleryPhotoProps(i)}
                           className="gallery-grid-item"
                           style={{ position: "relative", aspectRatio: "1", borderRadius: "1.5rem", overflow: "hidden", border: `1px solid ${c.primary}10`, cursor: "zoom-in" }}
                         >
@@ -475,7 +486,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                         {inv.galleryImages.map((img, i) => (
                           <div
                             key={i}
-                            onClick={() => setSelectedImg(i)}
+                            {...galleryPhotoProps(i)}
                             className="carousel-card"
                             style={{ position: "relative" }}
                           >
@@ -499,7 +510,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                       {inv.galleryImages.map((img, i) => (
                         <div
                           key={i}
-                          onClick={() => setSelectedImg(i)}
+                          {...galleryPhotoProps(i)}
                           style={{
                             position: "relative",
                             marginBottom: "1.5rem",
@@ -526,7 +537,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
                       {inv.galleryImages.map((img, i) => (
                         <div
                           key={i}
-                          onClick={() => setSelectedImg(i)}
+                          {...galleryPhotoProps(i)}
                           className="polaroid-card"
                         >
                           <div style={{ width: "100%", height: "85%", overflow: "hidden", marginBottom: "0.5rem" }}>
