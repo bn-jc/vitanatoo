@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import { useState } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import GalleryLightbox from "./GalleryLightbox";
@@ -69,5 +70,78 @@ describe("<GalleryLightbox />", () => {
     const photo = screen.getByAltText("").parentElement!;
     expect(Number(arrows.style.zIndex)).toBeGreaterThan(0);
     expect(photo.style.zIndex).toBe("");
+  });
+});
+
+// The lightbox as the invitation uses it: it owns which photo is open, with
+// a gallery photo to open it from (and hand focus back to).
+function Gallery({ start = 0 }: { start?: number }) {
+  const [selected, setSelected] = useState<number | null>(null);
+  return (
+    <>
+      <div role="button" tabIndex={0} aria-label="Ver foto" onClick={() => setSelected(start)} />
+      <GalleryLightbox selectedImg={selected} setSelectedImg={setSelected} galleryImages={images} />
+    </>
+  );
+}
+
+async function openGallery(start = 0) {
+  const user = userEvent.setup();
+  render(<Gallery start={start} />);
+  const opener = screen.getByRole("button", { name: "Ver foto" });
+  opener.focus();
+  fireEvent.click(opener);
+  return { user, opener };
+}
+
+const swipe = (from: number, to: number, dy = 0) => {
+  const dialog = screen.getByRole("dialog");
+  fireEvent.touchStart(dialog, { touches: [{ clientX: from, clientY: 300 }] });
+  fireEvent.touchEnd(dialog, { touches: [], changedTouches: [{ clientX: to, clientY: 300 + dy }] });
+};
+
+describe("<GalleryLightbox /> on phones and keyboards", () => {
+  it("is a named dialog that starts with focus on the close button", async () => {
+    await openGallery();
+    expect(screen.getByRole("dialog", { name: "Galeria de fotos" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fechar" })).toHaveFocus();
+  });
+
+  it("moves between photos with a sideways swipe, both ways, wrapping around", async () => {
+    await openGallery();
+    swipe(300, 100); // finger moves left: next photo
+    expect(screen.getByText("2 / 3")).toBeInTheDocument();
+    swipe(100, 300); // finger moves right: previous photo
+    swipe(100, 300);
+    expect(screen.getByText("3 / 3")).toBeInTheDocument();
+  });
+
+  it("ignores short swipes and mostly-vertical ones", async () => {
+    await openGallery();
+    swipe(300, 270); // 30px: too short
+    swipe(300, 200, 150); // more up/down than sideways
+    expect(screen.getByText("1 / 3")).toBeInTheDocument();
+  });
+
+  it("moves with the arrow keys and closes with Escape, handing focus back", async () => {
+    const { user, opener } = await openGallery();
+    await user.keyboard("{ArrowRight}{ArrowRight}");
+    expect(screen.getByText("3 / 3")).toBeInTheDocument();
+    await user.keyboard("{ArrowLeft}");
+    expect(screen.getByText("2 / 3")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
+  });
+
+  it("keeps Tab inside the dialog while it's open", async () => {
+    const { user } = await openGallery();
+    await user.tab(); // close -> previous
+    expect(screen.getByRole("button", { name: "Foto anterior" })).toHaveFocus();
+    await user.tab(); // -> next
+    await user.tab(); // wraps -> close
+    expect(screen.getByRole("button", { name: "Fechar" })).toHaveFocus();
+    await user.tab({ shift: true }); // wraps backwards -> next
+    expect(screen.getByRole("button", { name: "Foto seguinte" })).toHaveFocus();
   });
 });

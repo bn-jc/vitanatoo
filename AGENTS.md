@@ -258,7 +258,9 @@ invitation, no signup funnel, no payments, no admin surface.
      splash's zooming background, is ignored). Demo photos are answered in
      the browser with placeholder images, so galleries render without the
      network; it also opens each gallery's lightbox, steps to the next
-     photo and closes it. Run it for any layout/CSS change; add new
+     photo with the arrow and with a swipe, closes it, then reopens it
+     from the keyboard (Enter on a photo, Escape to close, focus back on
+     the photo). Run it for any layout/CSS change; add new
      dashboard pages to its list.
    - For manual/UI verification: `npm run dev -- --webpack` (Turbopack
      has no native bindings on Windows x64 — it silently falls back to

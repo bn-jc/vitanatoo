@@ -167,19 +167,23 @@ async function checkInvitation(page: Page, path: string) {
 
 // Taps the first gallery photo, then checks the lightbox fits, steps to the
 // next photo and closes.
+// Opens the first gallery photo's lightbox, checks it fits and works: the
+// next arrow (tappable, nothing on top), a sideways swipe, the close button;
+// then opens it again from the keyboard and closes it with Escape.
 async function checkLightbox(page: Page) {
-  const photo = page.locator("#gallery img").first();
+  const photo = page.locator("#gallery [role=button]").first();
   if (!(await photo.count())) return;
   // Dispatched rather than tapped: the stacked ("polaroid") gallery overlaps
   // its photos on purpose, and a real tap waits for one to be uncovered.
   await photo.dispatchEvent("click");
-  const lightbox = page.locator('div[style*="z-index: 10000"]');
+  const lightbox = page.getByRole("dialog", { name: "Galeria de fotos" });
   await expect(lightbox, "tapping a gallery photo opens the lightbox").toBeVisible();
   await expect(lightbox.locator("img")).toHaveJSProperty("complete", true);
   await expectNoOverflow(page);
   const close = lightbox.getByRole("button", { name: "Fechar" });
   const next = lightbox.getByRole("button", { name: "Foto seguinte" });
-  const firstSrc = await lightbox.locator("img").getAttribute("src");
+  const counter = lightbox.getByText(/^\d+ \/ \d+$/);
+  const total = Number((await counter.innerText()).split("/")[1]);
   // A guest must be able to tap the arrow: nothing may sit on top of it for
   // more than a moment. If something does, the failure names it.
   await expect.poll(() => next.evaluate(button => {
@@ -190,12 +194,26 @@ async function checkLightbox(page: Page) {
     return `covered by <${top.tagName.toLowerCase()}> "${(top.textContent || "").trim().slice(0, 40)}" style="${s.slice(0, 100)}"`;
   }), { message: "the next-photo arrow can be tapped", timeout: 5_000 }).toBe("arrow on top");
   await next.click({ timeout: 15_000 });
-  if ((await page.locator("#gallery img").count()) > 1) {
-    await expect(lightbox.locator("img"), "the next button moves on").not.toHaveAttribute("src", firstSrc!);
-  }
+  if (total > 1) await expect(counter, "the next button moves on").toHaveText(`2 / ${total}`);
   await expectNoOverflow(page);
+  // A finger swiping right to left across the photo: on to the next one.
+  await lightbox.evaluate(dialog => {
+    const at = (x: number) => new Touch({ identifier: 1, target: dialog, clientX: x, clientY: 400 });
+    dialog.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [at(280)], changedTouches: [at(280)] }));
+    dialog.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [at(60)] }));
+  });
+  if (total > 2) await expect(counter, "swiping left moves on").toHaveText(`3 / ${total}`);
   await close.click({ timeout: 15_000 });
   await expect(lightbox, "the close button closes it").toBeHidden();
+
+  // Keyboard: the photo opens with Enter, Escape closes, focus comes back.
+  await photo.focus();
+  await page.keyboard.press("Enter");
+  await expect(lightbox, "Enter on a gallery photo opens the lightbox").toBeVisible();
+  await expect(close, "focus moves into the lightbox").toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(lightbox, "Escape closes it").toBeHidden();
+  await expect(photo, "focus returns to the photo").toBeFocused();
 }
 
 test.describe("demo invitations", () => {
