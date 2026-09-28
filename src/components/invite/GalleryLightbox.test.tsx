@@ -37,7 +37,7 @@ describe("<GalleryLightbox />", () => {
     expect(setSelectedImg).toHaveBeenCalledWith(null);
 
     setSelectedImg.mockClear();
-    await user.click(screen.getAllByRole("button")[0]); // close button (first in DOM order)
+    await user.click(screen.getByRole("button", { name: "Fechar" }));
     expect(setSelectedImg).toHaveBeenCalledWith(null);
   });
 
@@ -51,15 +51,23 @@ describe("<GalleryLightbox />", () => {
   it("computes next/prev indices correctly, including wraparound", () => {
     const setSelectedImg = vi.fn();
     render(<GalleryLightbox selectedImg={2} setSelectedImg={setSelectedImg} galleryImages={images} />);
-    const buttons = screen.getAllByRole("button");
-    // buttons: [close, prev, next]
-    fireEvent.click(buttons[2]); // next, from last index -> wraps to 0
+    fireEvent.click(screen.getByRole("button", { name: "Foto seguinte" })); // from last index -> wraps to 0
     const nextUpdater = setSelectedImg.mock.calls[0][0] as (prev: number | null) => number;
     expect(nextUpdater(2)).toBe(0);
 
-    fireEvent.click(buttons[1]); // prev, from index 2 -> 1
+    fireEvent.click(screen.getByRole("button", { name: "Foto anterior" })); // from index 2 -> 1
     const prevUpdater = setSelectedImg.mock.calls[1][0] as (prev: number | null) => number;
     expect(prevUpdater(2)).toBe(1);
     expect(prevUpdater(0)).toBe(2); // wraps backward from 0 to last
+  });
+
+  it("keeps the arrows above the photo, which covers them on a phone otherwise", () => {
+    render(<GalleryLightbox selectedImg={0} setSelectedImg={vi.fn()} galleryImages={images} />);
+    // jsdom can't hit-test, so check the stacking order the fix relies on:
+    // the arrows' layer is stacked, and the photo's (later in the DOM) isn't.
+    const arrows = screen.getByRole("button", { name: "Foto seguinte" }).parentElement!;
+    const photo = screen.getByAltText("").parentElement!;
+    expect(Number(arrows.style.zIndex)).toBeGreaterThan(0);
+    expect(photo.style.zIndex).toBe("");
   });
 });

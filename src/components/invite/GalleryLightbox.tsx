@@ -34,6 +34,7 @@ export default function GalleryLightbox({
     >
       {/* Close button */}
       <button
+        aria-label="Fechar"
         onClick={() => setSelectedImg(null)}
         style={{
           position: "absolute",
@@ -58,11 +59,13 @@ export default function GalleryLightbox({
         <X size={28} />
       </button>
 
-      {/* Navigation */}
+      {/* Navigation: above the photo, which on a phone is as wide as the
+          screen and would otherwise cover both arrows. */}
       <div
         style={{
           position: "absolute",
           inset: 0,
+          zIndex: 10001,
           pointerEvents: "none",
           display: "flex",
           alignItems: "center",
@@ -71,6 +74,7 @@ export default function GalleryLightbox({
         }}
       >
         <button
+          aria-label="Foto anterior"
           onClick={(e) => {
             e.stopPropagation();
             setSelectedImg(prev => (prev !== null && prev > 0 ? prev - 1 : galleryImages.length - 1));
@@ -95,6 +99,7 @@ export default function GalleryLightbox({
           <ArrowLeft size={24} />
         </button>
         <button
+          aria-label="Foto seguinte"
           onClick={(e) => {
             e.stopPropagation();
             setSelectedImg(prev => (prev !== null && prev < galleryImages.length - 1 ? prev + 1 : 0));

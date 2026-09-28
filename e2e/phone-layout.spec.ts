@@ -1,4 +1,4 @@
-import { test, expect, type Browser, type Page } from "@playwright/test";
+import { test, expect, type Browser, type Frame, type Page } from "@playwright/test";
 import { DEMO_INVITATIONS } from "@/lib/invitations";
 import { E2E_OWNER } from "./owner";
 
@@ -11,12 +11,14 @@ const LAYOUTS = ["classic", "editorial", "card"];
 // Long, unbroken names are what usually push a row past the screen edge.
 const LONG_NAME = "Maria Fernanda Albuquerque dos Santos Machava";
 
-type Overflow = { page: number; clipped: string[] };
+type Overflow = { page: number; clipped: string[]; hidden: string[] };
 
-// Two kinds of overflow: the page itself scrolling sideways, and text or
-// controls cut off at the screen edge. Invitations hide horizontal overflow
-// on their root (InviteClient), so there the second kind is the only sign.
-// Images aren't checked: cropped, full-bleed backgrounds are intentional.
+// Three kinds of overflow: the page itself scrolling sideways; text or
+// controls cut off at the screen edge; and anything (photos included) that a
+// page-wide box hides past its right edge. Invitations hide horizontal
+// overflow on their root (InviteClient), so there only the last two show.
+// Content hanging off the left edge isn't counted by scrollWidth, which is
+// how the splash's intentionally oversized background photo stays out.
 function findOverflow(page: Page): Promise<Overflow> {
   return page.evaluate(() => {
     // Not innerWidth: a phone zooms out to fit a page that's too wide, and
@@ -57,17 +59,48 @@ function findOverflow(page: Page): Promise<Overflow> {
         clipped.push(describe(el, (el as HTMLElement).innerText || el.getAttribute("placeholder") || ""));
       }
     }
-    return { page: document.documentElement.scrollWidth - vw, clipped: [...new Set(clipped)] };
+
+    const hidden: string[] = [];
+    for (const box of document.querySelectorAll("body *")) {
+      const cs = getComputedStyle(box);
+      if (!/hidden|clip/.test(cs.overflowX) || box.clientWidth < vw - 1 || !shown(box)) continue;
+      const over = box.scrollWidth - box.clientWidth;
+      if (over <= 1) continue;
+      // Content only: photos, video and text. Decoration (falling petals,
+      // glows, the splash's oversized zooming background) bleeds on purpose.
+      const right = box.getBoundingClientRect().right;
+      const ownText = (el: Element) => [...el.childNodes].some(c => c.nodeType === Node.TEXT_NODE && c.textContent!.trim());
+      const culprits = [...box.querySelectorAll("*")].filter(el =>
+        (/^(IMG|VIDEO)$/.test(el.tagName) || ownText(el)) &&
+        el.getBoundingClientRect().right > right + 1 && shown(el) && !clippedOnPurpose(el));
+      if (culprits.length) hidden.push(`${over}px hidden: ${culprits.slice(0, 2).map(el => describe(el, el.getAttribute("alt") || el.textContent || "")).join(", ")}`);
+    }
+    return { page: document.documentElement.scrollWidth - vw, clipped: [...new Set(clipped)], hidden };
   });
 }
 
+// Retried for a few seconds: entrance animations (a splash sliding in) are
+// briefly off-screen by design. Anything still off-screen then fails.
 async function expectNoOverflow(page: Page) {
-  const overflow = await findOverflow(page);
-  expect(overflow, `sideways overflow on ${page.url()} at ${page.viewportSize()?.width}px`).toEqual({ page: 0, clipped: [] });
+  await expect.poll(() => findOverflow(page), {
+    message: `sideways overflow on ${page.url()} at ${page.viewportSize()?.width}px`,
+    timeout: 5_000,
+  }).toEqual({ page: 0, clipped: [], hidden: [] });
+}
+
+// Demo photos live on R2 and Unsplash. Answer those requests with placeholder
+// photos, in the browser, so galleries render with real shapes without the
+// network (and the lightbox has something to open).
+const PHOTO_HOSTS = /^https:\/\/(pub-[a-z0-9]+\.r2\.dev|images\.unsplash\.com)\//;
+const PHOTO_SHAPES = [[1200, 800], [800, 1200], [1000, 1000]];
+function placeholderPhoto(url: string) {
+  const [w, h] = PHOTO_SHAPES[[...url].reduce((a, ch) => a + ch.charCodeAt(0), 0) % PHOTO_SHAPES.length];
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#b9a58a"/></svg>`;
 }
 
 async function phonePage(browser: Browser, width: number, storageState?: string) {
   const context = await browser.newContext({ viewport: { width, height: 740 }, isMobile: true, hasTouch: true, storageState });
+  await context.route(PHOTO_HOSTS, route => route.fulfill({ contentType: "image/svg+xml", body: placeholderPhoto(route.request().url()) }));
   return context.newPage();
 }
 
@@ -95,13 +128,27 @@ async function openInvitation(page: Page) {
 }
 
 // The dev server compiles a route on its first visit and can reload the page
-// once it's done, aborting that first navigation.
+// once it's done, aborting that first navigation. It also reloads a page
+// about 1.5s after it loads, even when already compiled, which would put an
+// opened invitation back on its splash mid-test. So a visit ends only once
+// the page has gone 2s without navigating.
 async function visit(page: Page, path: string) {
+  let navigations = 0;
+  const count = (frame: Frame) => { if (frame === page.mainFrame()) navigations++; };
+  page.on("framenavigated", count);
   try {
     await page.goto(path, { waitUntil: "networkidle" });
   } catch {
     await page.goto(path, { waitUntil: "networkidle" });
   }
+  for (let quietFor = 0, seen = navigations; quietFor < 2_000; ) {
+    await page.waitForTimeout(250);
+    if (navigations === seen) { quietFor += 250; continue; }
+    seen = navigations;
+    quietFor = 0;
+    await page.waitForLoadState("networkidle");
+  }
+  page.off("framenavigated", count);
 }
 
 async function checkInvitation(page: Page, path: string) {
@@ -115,9 +162,51 @@ async function checkInvitation(page: Page, path: string) {
     await page.waitForTimeout(1000);
     await expectNoOverflow(page);
   }
+  await checkLightbox(page);
+}
+
+// Taps the first gallery photo, then checks the lightbox fits, steps to the
+// next photo and closes.
+async function checkLightbox(page: Page) {
+  const photo = page.locator("#gallery img").first();
+  if (!(await photo.count())) return;
+  // Dispatched rather than tapped: the stacked ("polaroid") gallery overlaps
+  // its photos on purpose, and a real tap waits for one to be uncovered.
+  await photo.dispatchEvent("click");
+  const lightbox = page.locator('div[style*="z-index: 10000"]');
+  await expect(lightbox, "tapping a gallery photo opens the lightbox").toBeVisible();
+  await expect(lightbox.locator("img")).toHaveJSProperty("complete", true);
+  await expectNoOverflow(page);
+  const close = lightbox.getByRole("button", { name: "Fechar" });
+  const next = lightbox.getByRole("button", { name: "Foto seguinte" });
+  const firstSrc = await lightbox.locator("img").getAttribute("src");
+  // A guest must be able to tap the arrow: nothing may sit on top of it for
+  // more than a moment. If something does, the failure names it.
+  await expect.poll(() => next.evaluate(button => {
+    const r = button.getBoundingClientRect();
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (!top || button.contains(top)) return "arrow on top";
+    const s = top.getAttribute("style") || "";
+    return `covered by <${top.tagName.toLowerCase()}> "${(top.textContent || "").trim().slice(0, 40)}" style="${s.slice(0, 100)}"`;
+  }), { message: "the next-photo arrow can be tapped", timeout: 5_000 }).toBe("arrow on top");
+  await next.click({ timeout: 15_000 });
+  if ((await page.locator("#gallery img").count()) > 1) {
+    await expect(lightbox.locator("img"), "the next button moves on").not.toHaveAttribute("src", firstSrc!);
+  }
+  await expectNoOverflow(page);
+  await close.click({ timeout: 15_000 });
+  await expect(lightbox, "the close button closes it").toBeHidden();
 }
 
 test.describe("demo invitations", () => {
+  // The dev server compiles the invitation page on its first visit, which
+  // can briefly disrupt that page; get it out of the way before measuring.
+  test.beforeAll(async ({ browser }) => {
+    const page = await phonePage(browser, 375);
+    await visit(page, "/demo");
+    await page.context().close();
+  });
+
   for (const slug of Object.keys(DEMO_INVITATIONS)) {
     for (const width of WIDTHS) {
       test(`/${slug} at ${width}px`, async ({ browser }) => {
