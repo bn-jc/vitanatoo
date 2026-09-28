@@ -458,7 +458,7 @@ function GuestsContent() {
                 <p style={{ color: "hsl(var(--fg2))", maxWidth: "480px", margin: 0, fontSize: "0.9rem", lineHeight: 1.6 }}>
                   Adicione os seus convidados para poder partilhar os links personalizados, gerir a mesa de cada um e acompanhar as confirmações.
                 </p>
-                <button type="button" className="btn btn-primary" style={{ color: "white", padding: "0.75rem 2rem", marginTop: "0.5rem" }} onClick={handleOpenCreate}>
+                <button type="button" className="btn btn-primary" style={{ color: "white", padding: "0.75rem 2rem", marginTop: "0.5rem", maxWidth: "100%", whiteSpace: "normal" }} onClick={handleOpenCreate}>
                   <UserPlus size={18} /> Adicionar Primeiro Convidado
                 </button>
               </div>
