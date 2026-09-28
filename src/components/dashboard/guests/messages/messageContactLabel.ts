@@ -25,3 +25,10 @@ export function getAutoReminderLabel(guest: Guest): string | null {
   const date = new Date(guest.rsvpReminderNotifiedAt);
   return `⏰ Lembrete automático · ${date.toLocaleDateString("pt-MZ", { day: "2-digit", month: "2-digit" })}`;
 }
+
+/** "💛 Agradecimento automático · 21/06" when the thank-you cron already WhatsApped this guest, else null. */
+export function getAutoThankYouLabel(guest: Guest): string | null {
+  if (!guest.thankYouNotifiedAt) return null;
+  const date = new Date(guest.thankYouNotifiedAt);
+  return `💛 Agradecimento automático · ${date.toLocaleDateString("pt-MZ", { day: "2-digit", month: "2-digit" })}`;
+}

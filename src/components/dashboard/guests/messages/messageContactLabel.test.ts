@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getLastContactLabel, getAutoReminderLabel } from "./messageContactLabel";
+import { getLastContactLabel, getAutoReminderLabel, getAutoThankYouLabel } from "./messageContactLabel";
 import type { Guest } from "@/lib/invitations";
 
 function makeGuest(overrides: Partial<Guest> = {}): Guest {
@@ -39,5 +39,15 @@ describe("getAutoReminderLabel", () => {
 
   it("labels a guest the automatic reminder already WhatsApped", () => {
     expect(getAutoReminderLabel(makeGuest({ rsvpReminderNotifiedAt: "2026-03-05T10:00:00Z" }))).toBe("⏰ Lembrete automático · 05/03");
+  });
+});
+
+describe("getAutoThankYouLabel", () => {
+  it("is null for a guest the automatic thank-you never reached", () => {
+    expect(getAutoThankYouLabel(makeGuest())).toBeNull();
+  });
+
+  it("labels a guest the automatic thank-you already WhatsApped", () => {
+    expect(getAutoThankYouLabel(makeGuest({ thankYouNotifiedAt: "2026-06-21T10:00:00Z" }))).toBe("💛 Agradecimento automático · 21/06");
   });
 });

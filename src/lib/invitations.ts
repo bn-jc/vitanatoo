@@ -188,6 +188,8 @@ export interface Guest {
   respondedAt?: string | null;
   /** When the automatic RSVP reminder (POST /api/cron/rsvp-reminder) WhatsApped this guest. Null = never. */
   rsvpReminderNotifiedAt?: string | null;
+  /** When the automatic post-wedding thank-you (POST /api/cron/thank-you) WhatsApped this guest. Null = never. */
+  thankYouNotifiedAt?: string | null;
 }
 
 export interface SentMessage {

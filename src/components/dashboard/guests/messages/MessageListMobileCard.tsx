@@ -4,7 +4,7 @@ import type { Guest } from "@/lib/invitations";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import { getStatusConfig } from "@/components/dashboard/guests/GuestStatusBadge";
 import { WhatsAppIcon } from "@/components/dashboard/guests/GuestTableRow";
-import { getLastContactLabel, getAutoReminderLabel } from "./messageContactLabel";
+import { getLastContactLabel, getAutoReminderLabel, getAutoThankYouLabel } from "./messageContactLabel";
 
 interface MessageListMobileCardProps {
   eventSlug: string;
@@ -18,6 +18,7 @@ export default function MessageListMobileCard({ eventSlug, guest: g, isSelected,
   const status = getStatusConfig(g.status);
   const contact = getLastContactLabel(g);
   const autoReminder = getAutoReminderLabel(g);
+  const autoThankYou = getAutoThankYouLabel(g);
 
   return (
     <div
@@ -62,6 +63,9 @@ export default function MessageListMobileCard({ eventSlug, guest: g, isSelected,
           </span>
           {autoReminder && (
             <span style={{ fontSize: "0.7rem", fontWeight: 600, color: "hsl(40 85% 40%)" }}>{autoReminder}</span>
+          )}
+          {autoThankYou && (
+            <span style={{ fontSize: "0.7rem", fontWeight: 600, color: "hsl(330 60% 50%)" }}>{autoThankYou}</span>
           )}
         </div>
         <div style={{ display: "flex", gap: "0.4rem" }}>
