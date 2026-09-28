@@ -110,6 +110,15 @@ export interface Invitation {
   /** Null means "use the app default" — see DEFAULT_COUNTDOWN_TEMPLATE in src/lib/countdown-notifications.ts. */
   countdownReminderTemplate?: string | null;
 
+  /** Post-wedding thank-you WhatsApp to guests (see POST /api/cron/thank-you). Defaults to false. */
+  thankYouEnabled?: boolean;
+  /** Days after eventDate the thank-you goes out (0–30). Defaults to 1. */
+  thankYouDaysAfter?: number;
+  /** "CONFIRMED" | "RESPONDED" | "ALL" — see src/lib/thank-you-notifications.ts. Defaults to "CONFIRMED". */
+  thankYouAudience?: string;
+  /** Null means "use the app default" — see DEFAULT_THANK_YOU_TEMPLATE. */
+  thankYouTemplate?: string | null;
+
   // Guest messaging templates ({{nome}}/{{link}} placeholders), persisted
   // server-side so they're consistent across devices/browsers. Null/undefined
   // means "use the app default" — see DEFAULT_*_TEMPLATE in

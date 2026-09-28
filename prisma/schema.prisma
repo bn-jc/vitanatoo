@@ -107,6 +107,15 @@ model Invitation {
   countdownReminderTemplate String? // null = DEFAULT_COUNTDOWN_TEMPLATE, see src/lib/countdown-notifications.ts
   countdownLastSentAt      DateTime? // UTC calendar day the daily reminder last went out — stops a same-day cron retry from double-sending
 
+  // Post-wedding thank-you WhatsApp to guests, thankYouDaysAfter days after
+  // eventDate (see POST /api/cron/thank-you and
+  // src/lib/thank-you-notifications.ts). thankYouAudience is CONFIRMED,
+  // RESPONDED (confirmed + declined) or ALL.
+  thankYouEnabled   Boolean @default(false)
+  thankYouDaysAfter Int     @default(1)
+  thankYouAudience  String  @default("CONFIRMED")
+  thankYouTemplate  String? // null = DEFAULT_THANK_YOU_TEMPLATE
+
   // Guest messaging templates ({{nome}}/{{link}} placeholders). Null means
   // "use the app default" — see DEFAULT_*_TEMPLATE in src/lib/guests/messageTemplates.ts.
   waTemplate    String?
@@ -150,6 +159,7 @@ model Guest {
   table         Table?      @relation(fields: [tableId], references: [id])
   tableRevealNotifiedAt DateTime? // set once the automatic table-reveal WhatsApp message has been sent, so the daily reveal check never re-sends it
   rsvpReminderNotifiedAt DateTime? // set once the automatic RSVP-reminder WhatsApp message has been sent, so the daily check never re-sends it
+  thankYouNotifiedAt     DateTime? // set once the automatic post-wedding thank-you WhatsApp message has been sent, so the daily check never re-sends it
   respondedAt   DateTime?   // last time the guest themselves confirmed or declined on their invite (public RSVP only — owner edits never touch it); drives the dashboard's recent activity
 
   createdAt     DateTime    @default(now())

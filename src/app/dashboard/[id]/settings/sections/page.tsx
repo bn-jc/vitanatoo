@@ -8,6 +8,7 @@ import { useSettingsContext } from "../SettingsContext";
 import Toggle from "@/components/ui/Toggle";
 import SectionToggle from "@/components/dashboard/SectionToggle";
 import ProgramItemRow from "@/components/dashboard/settings/ProgramItemRow";
+import ThankYouSettingsCard from "@/components/dashboard/settings/ThankYouSettingsCard";
 import { DEFAULT_COUNTDOWN_TEMPLATE, COUNTDOWN_MESSAGE_PLACEHOLDERS } from "@/lib/countdown-notifications";
 
 export default function SettingsSectionsPage() {
@@ -193,6 +194,9 @@ export default function SettingsSectionsPage() {
           </div>
         )}
       </div>
+
+      {/* Agradecimento Pós-Casamento por WhatsApp */}
+      <ThankYouSettingsCard inv={inv} updateInv={updateInv} />
 
       {/* Galeria de Fotos Toggle */}
       <SectionToggle
