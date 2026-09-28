@@ -6,7 +6,7 @@ import {
   PointerSensor, useSensor, useSensors,
   type DragEndEvent, type DragStartEvent,
 } from "@dnd-kit/core";
-import { Plus, Trash2, X, Check, Pencil, Search, GripVertical, Users as UsersIcon, ChevronDown } from "lucide-react";
+import { Plus, Trash2, X, Check, Pencil, Search, GripVertical, Users as UsersIcon, ChevronDown, Printer } from "lucide-react";
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import { saveTable, deleteTable, saveGuest, type Table, type Guest } from "@/lib/invitations";
 import { useToast } from "@/components/ui/Toast";
@@ -327,6 +327,17 @@ export default function TablesSection() {
 
   return (
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+      {tables.length > 0 && (
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "1rem" }}>
+          <button
+            type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }}
+            onClick={() => window.open(`/dashboard/${id}/guests/print-tables`, "_blank")}
+            title="Folhas com o nome de cada mesa, para dobrar e pôr em cima das mesas"
+          >
+            <Printer size={16} /> Nomes das Mesas
+          </button>
+        </div>
+      )}
       <div
         style={{
           display: "grid",
