@@ -246,6 +246,17 @@ invitation, no signup funnel, no payments, no admin surface.
      (Vitest, two projects: `node` for `src/lib/**`/`src/app/api/**`,
      `jsdom` for `src/hooks/**`/`src/components/**`). Run it alongside
      `tsc`/`lint` as a normal part of verifying changes.
+   - `npm run test:e2e` (Playwright, `e2e/`, `playwright.config.ts`) —
+     checks that nothing is wider than a phone screen (320px and 375px):
+     every demo invitation, a real guest invitation in each layout, and
+     every dashboard page. It starts its own dev server on port 3100
+     against a throwaway SQLite database (`e2e.db`, recreated each run)
+     with a test owner account, and blanks the PostHog/WhatsApp/SMTP/S3
+     env vars so a run never reaches real services. Stop any `npm run dev`
+     first (Next allows one dev server per folder). Invitations hide
+     horizontal overflow on their root, so for them the check looks for
+     text and controls cut off at the screen edge rather than page scroll.
+     Run it for any layout/CSS change; add new dashboard pages to its list.
    - For manual/UI verification: `npm run dev -- --webpack` (Turbopack
      has no native bindings on Windows x64 — it silently falls back to
      WASM and currently errors out; the webpack flag is required there).

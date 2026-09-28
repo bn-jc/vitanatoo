@@ -66,15 +66,19 @@ export default function GuestMobileCard({
         cursor: "pointer",
       }}
     >
+      {/* Wraps when a long name and the status badge don't both fit, moving
+          the badge (which never shrinks) to its own line on the right rather
+          than past the card's edge. */}
       <div
         style={{
           display: "flex",
+          flexWrap: "wrap",
           alignItems: "flex-start",
           justifyContent: "space-between",
-          gap: "0.75rem",
+          gap: "0.5rem 0.75rem",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", minWidth: 0 }}>
           <input
             className="custom-checkbox"
             type="checkbox"
@@ -103,7 +107,7 @@ export default function GuestMobileCard({
           >
             {getInitials(g.name)}
           </div>
-          <div style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
             <div
               style={{
                 display: "flex",
@@ -117,6 +121,7 @@ export default function GuestMobileCard({
                   fontWeight: 700,
                   fontSize: "1rem",
                   color: "hsl(var(--fg))",
+                  overflowWrap: "anywhere",
                 }}
               >
                 {g.name}
@@ -150,7 +155,9 @@ export default function GuestMobileCard({
           </div>
         </div>
 
-        <GuestStatusBadge status={g.status} onClick={onStatusToggle} compact />
+        <div style={{ marginLeft: "auto" }}>
+          <GuestStatusBadge status={g.status} onClick={onStatusToggle} compact />
+        </div>
       </div>
 
       <div

@@ -133,10 +133,12 @@ See `.env.example` for the full list with inline explanations.
 | `npm run test` | Run the Vitest suite once |
 | `npm run test:watch` | Vitest in watch mode |
 | `npm run coverage` | Vitest with coverage report |
+| `npm run test:e2e` | Playwright: checks every page fits a phone screen (stop `npm run dev` first; one-time setup: `npx playwright install chromium`) |
 | `npm run rebuild` | Rebuild the native `better-sqlite3` binary |
 
 Verification loop for a change: `npm run typecheck && npm run lint && npm run test`,
-plus manual testing in the browser for anything UI-facing (see `AGENTS.md`).
+plus manual testing in the browser for anything UI-facing (see `AGENTS.md`), and
+`npm run test:e2e` for layout changes.
 
 ## Deployment
 
