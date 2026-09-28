@@ -1,4 +1,4 @@
-import { test, expect, type Browser, type Page } from "@playwright/test";
+import { test, expect, type Browser, type Frame, type Page } from "@playwright/test";
 import { DEMO_INVITATIONS } from "@/lib/invitations";
 import { E2E_OWNER } from "./owner";
 
@@ -128,13 +128,27 @@ async function openInvitation(page: Page) {
 }
 
 // The dev server compiles a route on its first visit and can reload the page
-// once it's done, aborting that first navigation.
+// once it's done, aborting that first navigation. It also reloads a page
+// about 1.5s after it loads, even when already compiled, which would put an
+// opened invitation back on its splash mid-test. So a visit ends only once
+// the page has gone 2s without navigating.
 async function visit(page: Page, path: string) {
+  let navigations = 0;
+  const count = (frame: Frame) => { if (frame === page.mainFrame()) navigations++; };
+  page.on("framenavigated", count);
   try {
     await page.goto(path, { waitUntil: "networkidle" });
   } catch {
     await page.goto(path, { waitUntil: "networkidle" });
   }
+  for (let quietFor = 0, seen = navigations; quietFor < 2_000; ) {
+    await page.waitForTimeout(250);
+    if (navigations === seen) { quietFor += 250; continue; }
+    seen = navigations;
+    quietFor = 0;
+    await page.waitForLoadState("networkidle");
+  }
+  page.off("framenavigated", count);
 }
 
 async function checkInvitation(page: Page, path: string) {
@@ -166,6 +180,15 @@ async function checkLightbox(page: Page) {
   const close = lightbox.getByRole("button", { name: "Fechar" });
   const next = lightbox.getByRole("button", { name: "Foto seguinte" });
   const firstSrc = await lightbox.locator("img").getAttribute("src");
+  // A guest must be able to tap the arrow: nothing may sit on top of it for
+  // more than a moment. If something does, the failure names it.
+  await expect.poll(() => next.evaluate(button => {
+    const r = button.getBoundingClientRect();
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (!top || button.contains(top)) return "arrow on top";
+    const s = top.getAttribute("style") || "";
+    return `covered by <${top.tagName.toLowerCase()}> "${(top.textContent || "").trim().slice(0, 40)}" style="${s.slice(0, 100)}"`;
+  }), { message: "the next-photo arrow can be tapped", timeout: 5_000 }).toBe("arrow on top");
   await next.click({ timeout: 15_000 });
   if ((await page.locator("#gallery img").count()) > 1) {
     await expect(lightbox.locator("img"), "the next button moves on").not.toHaveAttribute("src", firstSrc!);
