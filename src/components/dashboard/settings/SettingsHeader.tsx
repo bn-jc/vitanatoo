@@ -36,9 +36,12 @@ export default function SettingsHeader() {
   return (
     <header className="dash-header">
       <div className="dash-header-inner">
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-          <Link href={`/dashboard/${id}`} className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem", textDecoration: "none" }}>
-            <ArrowLeft size={15} /> <span className="hide-mobile">Painel do Convite</span><span className="show-mobile-inline-block" style={{ display: "none" }}>Voltar</span>
+        {/* On phones: arrow-only back button, no divider and a narrower save
+            button, plus minWidth: 0 / flexShrink: 0 so the actions stay on
+            screen (same approach as the overview and guest tabs' headers). */}
+        <div style={{ display: "flex", alignItems: "center", gap: "1rem", minWidth: 0 }}>
+          <Link href={`/dashboard/${id}`} className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem", textDecoration: "none" }} aria-label="Painel do Convite">
+            <ArrowLeft size={15} /> <span className="hide-mobile">Painel do Convite</span>
           </Link>
           <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
           <Link href="/dashboard" className="brand hide-mobile" style={{ textDecoration: "none" }}>
@@ -51,9 +54,9 @@ export default function SettingsHeader() {
           Configurações - {getTabTitle(pathname)}
         </h2>
 
-        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexShrink: 0 }}>
           <ThemeToggle />
-          <div style={{ width: 1, height: 20, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
+          <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
           <button
             type="button"
             className="icon-btn hide-mobile"
@@ -83,8 +86,8 @@ export default function SettingsHeader() {
             <ExtLink size={15} /> <span className="hide-mobile">Ver Convite</span>
           </button>
           <button
-            className={`btn btn-primary ${isDirty ? "btn-dirty" : ""}`}
-            style={{ padding: "0.5rem 1.5rem", fontSize: "0.875rem", color: "white" }}
+            className={`btn btn-primary settings-save-btn ${isDirty ? "btn-dirty" : ""}`}
+            style={{ fontSize: "0.875rem", color: "white" }}
             onClick={handleSave}
             disabled={loading || autoSaveStatus === "saving"}
           >

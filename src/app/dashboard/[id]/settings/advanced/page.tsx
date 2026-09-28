@@ -21,18 +21,21 @@ function IntegrationRow({ icon, label, status }: { icon: React.ReactNode; label:
   } else {
     indicator = (
       <span style={{ display: "flex", alignItems: "center", gap: "0.35rem", color: "hsl(0 80% 55%)" }} title={status.detail}>
-        <XCircle size={14} /> Erro{status.detail ? `: ${status.detail}` : ""}
+        <XCircle size={14} style={{ flexShrink: 0 }} />
+        {/* Provider errors can be long unbroken strings (hostnames, codes). */}
+        <span style={{ overflowWrap: "anywhere" }}>Erro{status.detail ? `: ${status.detail}` : ""}</span>
       </span>
     );
   }
 
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0.6rem 0", borderBottom: "1px solid hsl(var(--border)/0.5)" }}>
+    // Wraps on the narrowest phones, dropping the status below the label.
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.25rem 0.75rem", padding: "0.6rem 0", borderBottom: "1px solid hsl(var(--border)/0.5)" }}>
       <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
         {icon}
         <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>{label}</span>
       </div>
-      <div style={{ fontSize: "0.82rem" }}>{indicator}</div>
+      <div style={{ fontSize: "0.82rem", minWidth: 0 }}>{indicator}</div>
     </div>
   );
 }

@@ -1362,11 +1362,22 @@ input[type="date"].input::-webkit-date-and-time-value {
   display: none !important;
 }
 .preview-collapsed .settings-layout-grid {
-  grid-template-columns: 1fr !important;
+  grid-template-columns: minmax(0, 1fr) !important;
 }
+
+/* Settings header save button: narrower padding on phones. */
+.settings-save-btn { padding: 0.5rem 1.5rem; }
 
 /* ── RESPONSIVE ── */
 @media (max-width: 768px) {
+  .settings-save-btn { padding: 0.5rem 0.9rem; }
+  /* Settings section cards: let them shrink with the page (as grid items
+     they otherwise size to their content and push the page past the
+     viewport) and trim the 2rem padding they set inline. */
+  .settings-layout-grid .auth-card {
+    min-width: 0;
+    padding: 1.25rem !important;
+  }
   .auth-card { padding: 1.5rem; }
   .hide-mobile { display: none !important; }
   .show-mobile-inline-block { display: inline-block !important; }
@@ -1498,8 +1509,11 @@ input[type="date"].input::-webkit-date-and-time-value {
 
 /* ── SETTINGS LAYOUT RESPONSIVE ── */
 @media (max-width: 992px) {
+  /* minmax(0, 1fr), not 1fr: a 1fr track won't shrink below its widest
+     unbreakable child, which pushed whole settings pages past the
+     viewport on phones. */
   .settings-layout-grid {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: minmax(0, 1fr) !important;
   }
   .simulator-column {
     display: none !important;
@@ -1521,7 +1535,7 @@ input[type="date"].input::-webkit-date-and-time-value {
     text-decoration: none;
   }
   .settings-grid {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: minmax(0, 1fr) !important;
     gap: 1.25rem !important;
   }
   .program-item-grid {

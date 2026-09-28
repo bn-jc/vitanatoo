@@ -87,7 +87,8 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
         <main className="dash-main" style={{ maxWidth: "1280px" }}>
           <SettingsTabs />
           <div className="settings-layout-grid" style={{ display: "grid", gridTemplateColumns: "1.2fr 0.8fr", gap: "2rem" }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
+            {/* minWidth: 0 lets this grid item shrink with its column on phones. */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "2rem", minWidth: 0 }}>
               {children}
             </div>
             <InvitePreviewPanel />
