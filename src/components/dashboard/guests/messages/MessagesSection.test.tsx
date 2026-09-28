@@ -169,6 +169,21 @@ describe("<MessagesSection />", () => {
     expect(screen.getByText("Página 1 de 3")).toBeInTheDocument();
   });
 
+  it("explains the automatic reminder on the Lembretes bucket only, and marks guests it reached", async () => {
+    mockContext({
+      guests: [
+        makeGuest({ id: "1", name: "Ana", lastMessageStatus: "SENT", lastMessageChannel: "WHATSAPP", lastMessageAt: "2026-03-05T10:00:00Z", rsvpReminderNotifiedAt: "2026-03-05T10:00:00Z" }),
+      ],
+    });
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+
+    await user.click(screen.getByText("⏰ Lembretes"));
+    expect(screen.getByRole("note")).toHaveTextContent("O lembrete automático está desativado");
+    expect(within(screen.getByRole("table")).getByText("⏰ Lembrete automático · 05/03")).toBeInTheDocument();
+  });
+
   it("resets to page 1 when the bucket filter changes", async () => {
     const guests = [
       ...Array.from({ length: 15 }, (_, i) => makeGuest({ id: `p${i}`, name: `Pending ${i}`, status: "PENDING" })),
