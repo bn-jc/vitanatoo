@@ -1,0 +1,46 @@
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import Splash from "./Splash";
+import { DEMO_INVITATIONS, type Invitation } from "@/lib/invitations";
+
+const colors = { primary: "#C9A96E", secondary: "#000000", bg: "#FFFFFF", card: "#F5F5F5", text: "#111111", muted: "#666666" };
+const fonts = { heading: "Playfair Display", body: "Inter" };
+const envelope: Invitation = { ...DEMO_INVITATIONS.demo, splashStyle: "envelope", splashButton: undefined };
+
+function renderSplash(inv: Invitation, handleOpenInvite = vi.fn()) {
+  render(
+    <Splash
+      isOpened={false}
+      isClosing={false}
+      envelopeState="closed"
+      inv={inv}
+      theme="light"
+      c={colors}
+      f={fonts}
+      handleOpenInvite={handleOpenInvite}
+      sanitizeText={(text, fallback = "") => text?.trim() || fallback}
+      formatDate={d => d}
+    />
+  );
+  return handleOpenInvite;
+}
+
+describe("<Splash /> envelope", () => {
+  it("names the wax seal, whose only content is an icon, for screen readers", () => {
+    const open = renderSplash(envelope);
+    fireEvent.click(screen.getByRole("button", { name: "Abrir convite" }));
+    expect(open).toHaveBeenCalledOnce();
+  });
+
+  it("uses the couple's own hint text as the seal's name when they set one", () => {
+    renderSplash({ ...envelope, splashButton: "Toque no lacre" });
+    expect(screen.getByRole("button", { name: "Toque no lacre" })).toBeInTheDocument();
+  });
+
+  it("keeps a keyboard focus ring (no inline outline: none)", () => {
+    renderSplash(envelope);
+    const seal = screen.getByRole("button", { name: "Abrir convite" });
+    expect(seal).toHaveClass("splash-open-btn");
+    expect(seal.style.outline).toBe("");
+  });
+});

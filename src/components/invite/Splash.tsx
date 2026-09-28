@@ -205,6 +205,7 @@ export default function Splash({
           </motion.div>
 
           <motion.button
+            className="splash-open-btn"
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1.2, duration: 1 }}
@@ -222,7 +223,6 @@ export default function Splash({
               cursor: "pointer",
               fontWeight: 700,
               boxShadow: `0 10px 25px ${c.primary}40`,
-              outline: "none"
             }}
             whileHover={{ scale: 1.05, boxShadow: `0 15px 30px ${c.primary}60` }}
             whileTap={{ scale: 0.97 }}
@@ -352,6 +352,7 @@ export default function Splash({
             </div>
 
             <motion.button
+              className="splash-open-btn"
               onClick={handleOpenInvite}
               style={{
                 fontFamily: `'${f.body}', sans-serif`,
@@ -366,7 +367,6 @@ export default function Splash({
                 cursor: "pointer",
                 fontWeight: 700,
                 boxShadow: "0 10px 20px rgba(0,0,0,0.3)",
-                outline: "none"
               }}
               whileHover={{
                 scale: 1.05,
@@ -527,6 +527,7 @@ export default function Splash({
               </div>
 
               <motion.button
+                className="splash-open-btn"
                 onClick={handleOpenInvite}
                 style={{
                   position: "relative",
@@ -542,7 +543,6 @@ export default function Splash({
                   justifyContent: "center",
                   boxShadow:
                     "0 10px 25px rgba(0,0,0,0.25), inset 0 2px 4px rgba(255,255,255,0.4), inset 0 -3px 6px rgba(0,0,0,0.4)",
-                  outline: "none"
                 }}
                 whileHover={{ scale: 1.08 }}
                 whileTap={{ scale: 0.94 }}
@@ -774,6 +774,10 @@ export default function Splash({
 
             {/* Golden Wax Seal Button */}
             <motion.button
+              className="splash-open-btn"
+              // Only an icon inside: name it for screen readers, using the
+              // couple's own hint text (shown under the seal) when they set one.
+              aria-label={sanitizeText(inv.splashButton, "Abrir convite")}
               onClick={handleOpenInvite}
               style={{
                 position: "absolute",
@@ -785,6 +789,7 @@ export default function Splash({
                 background:
                   "radial-gradient(circle at 35% 35%, #ffeaa7 0%, #d4af37 40%, #aa7c11 75%, #8b6508 100%)",
                 border: "none",
+                color: "#8b6508", // the focus ring's colour
                 cursor: "pointer",
                 display: "flex",
                 alignItems: "center",
@@ -793,7 +798,6 @@ export default function Splash({
                   "0 10px 25px rgba(0,0,0,0.35), inset 0 2px 4px rgba(255,255,255,0.4), inset 0 -3px 6px rgba(0,0,0,0.4)",
                 zIndex: 5,
                 transform: "translate(-50%, -50%)",
-                outline: "none"
               }}
               whileHover={{ scale: 1.06 }}
               whileTap={{ scale: 0.95 }}

@@ -2027,3 +2027,10 @@ input[type="date"].input::-webkit-date-and-time-value {
 .copy-btn:hover { color: hsl(var(--p)); background: hsl(var(--border)/0.3); }
 .copy-btn.copied { color: hsl(145 60% 50%) !important; }
 
+
+/* The invitation splash's open button (every splash style). Keyboard focus
+   only: :focus-visible never shows for a tap or a mouse click. */
+.splash-open-btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
