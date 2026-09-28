@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireSession, checkOwnership } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
-import { validateMozambicanPhone } from "@/lib/sms";
+import { validateMozambicanPhone } from "@/lib/phone";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 import { slugifyName, GUEST_RESERVED_SLUGS } from "@/lib/slug";
 import { normalizeSendStatus } from "@/lib/sent-message-status";

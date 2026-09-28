@@ -126,16 +126,16 @@ invitation, no signup funnel, no payments, no admin surface.
 
 3. **Messaging & Media**:
    - **There is no SMS integration.** `src/lib/sms.ts` (despite the
-     filename) only holds phone-number validation/formatting
-     (`validateMozambicanPhone`, `formatPhoneNumber`) and the bcrypt OTP
-     hash helpers (`hashOtpCode`/`verifyOtpCode`) — genuinely SMS-agnostic
-     utilities used elsewhere (phone input validation throughout the
-     dashboard, `sendWhatsApp()`'s number formatting, `otp.ts`'s code
-     hashing). The Africa's Talking `sendSMS()` implementation that used
-     to live here was removed outright (not just unconfigured) once
-     password reset moved to email — don't reintroduce an SMS provider as
-     "the fix" for anything; there is currently no product feature that
-     needs one.
+     filename) only holds the bcrypt OTP hash helpers (`hashOtpCode`/
+     `verifyOtpCode`, used by `otp.ts`). Phone-number validation/formatting
+     (`validateMozambicanPhone`, `formatPhoneNumber`) lives in
+     `src/lib/phone.ts`, the one copy shared by the API routes,
+     `sendWhatsApp()` and the client-side bulk import (kept apart from
+     `sms.ts` so client bundles don't pull in bcryptjs). The Africa's
+     Talking `sendSMS()` implementation that used to live in `sms.ts` was
+     removed outright (not just unconfigured) once password reset moved to
+     email — don't reintroduce an SMS provider as "the fix" for anything;
+     there is currently no product feature that needs one.
    - Guest **broadcast** SMS (an `openSMSShare()` client-side `sms:` deep
      link in the Messages tab, alongside WhatsApp) has been removed
      entirely — it was never server-side to begin with, and WhatsApp

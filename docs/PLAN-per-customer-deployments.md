@@ -361,8 +361,9 @@ couple's Evolution instance (this unpairs their phone).
   That's acceptable for one instance you control, but **dangerous across
   many customer DBs**: a column rename silently drops data in every
   instance. Before the first paying customer, switch to
-  `prisma migrate deploy` with committed migrations (`prisma/migrations`
-  is already referenced by the runtime `prisma.config.js`).
+  `prisma migrate deploy` with committed migrations: generate a fresh
+  PostgreSQL baseline into `prisma/migrations` (none is committed today)
+  and point the runtime `prisma.config.js` in the Dockerfile at it.
 - **Backups:** nightly `pg_dump` per DB to the S3 bucket (Coolify has
   scheduled DB backups built in). Test a restore once.
 - **Monitoring:** uptime check on `https://vitana.rsvp/api/health` and each `https://<couple>.vitana.rsvp/api/health`

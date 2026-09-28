@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { requireOwnedEntity } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
-import { validateMozambicanPhone } from "@/lib/sms";
+import { validateMozambicanPhone } from "@/lib/phone";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { buildRsvpStatusMessage } from "@/lib/rsvp-notifications";
 import { buildProgramText } from "@/lib/date-utils";

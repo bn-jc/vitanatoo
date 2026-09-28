@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { verifyOtpCode, validateMozambicanPhone } from "@/lib/sms";
+import { verifyOtpCode } from "@/lib/sms";
+import { validateMozambicanPhone } from "@/lib/phone";
 import { logError } from "@/lib/logger";
 import { login } from "@/lib/auth";
 import bcrypt from "bcryptjs";

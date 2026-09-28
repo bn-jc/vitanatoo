@@ -210,7 +210,7 @@ UI label is "Mensagens" (Messages).
 - **Guests tab** (`(tabs)/page.tsx`, inline `GuestsContent`): CRUD, bulk
   XLSX/CSV import (`src/lib/guests/bulkImportParsing.ts` + `src/hooks/
   guests/useBulkImport.ts`), Mozambique phone-number validation
-  (`src/lib/guests/phoneValidation.ts`), filtering/search/bulk-select
+  (`src/lib/phone.ts`, shared with the API routes), filtering/search/bulk-select
   (`src/hooks/guests/useGuestFilters.ts`), add/edit/delete
   (`src/hooks/guests/useGuestCrud.ts`) — no guest-count cap.
 - **Messages tab** (`MessagesSection.tsx` + `src/components/dashboard/
@@ -246,8 +246,7 @@ since fixing it is a behavior change, not a refactor).
 ```
 vitanatoo/
 ├── prisma/
-│   ├── schema.prisma            # sqlite (dev) / postgresql (prod, via Docker sed)
-│   └── migrations/
+│   └── schema.prisma            # sqlite (dev) / postgresql (prod, via Docker sed)
 ├── src/
 │   ├── app/
 │   │   ├── page.tsx              # trimmed public landing page — static branding,
@@ -348,15 +347,15 @@ Tracked here so agents don't rediscover it from scratch each session:
 - **No section-registry pattern** in `InviteClient.tsx` — section
   inclusion/order is an if/else waterfall over `Invitation` boolean
   flags, not data-driven.
-- **Migrations exist but aren't actually applied at deploy time**:
-  `prisma/migrations/` has real migration files, but `start.sh` runs
-  `prisma db push --accept-data-loss` on every boot instead of
-  `prisma migrate deploy` — schema drift is pushed directly rather than
-  tracked through the migration history. Worth knowing before assuming
-  the migrations folder reflects what's actually run in production.
+- **No migration history**: `start.sh` runs `prisma db push
+  --accept-data-loss` on every boot — schema changes are pushed directly,
+  not tracked through migrations. There is no `prisma/migrations/` folder
+  (the old one was SQLite-only, stale and never applied, so it was
+  removed); adopting `prisma migrate deploy` means generating a fresh
+  PostgreSQL baseline.
 - **The multi-tenant-to-single-tenant conversion removed the payment/tier
   system, the admin panel, and the signup flow at the application layer
-  only** — the git history, old migration files, and some variable/prop
+  only** — the git history and some variable/prop
   names in code comments elsewhere may still reference `isPaid`, `tier`,
   or "grace period." Don't assume those concepts still exist just because
   a comment or commit message mentions them; the schema and code in this
