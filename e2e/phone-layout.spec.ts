@@ -285,6 +285,12 @@ test.describe("owner's invitation", () => {
       }
     }
 
+    // A long table name, for the printable table cards.
+    const table = await api.post("/api/tables", {
+      data: { invitationId, name: "Mesa dos Padrinhos e Madrinhas de Casamento", capacity: 10 },
+    });
+    expect(table.ok(), "add a table").toBe(true);
+
     await api.storageState({ path: auth });
     await api.dispose();
   });
@@ -310,6 +316,7 @@ test.describe("owner's invitation", () => {
       "/dashboard/profile",
       `/dashboard/${invitationId}`,
       `/dashboard/${invitationId}/guests`,
+      `/dashboard/${invitationId}/guests/print-tables`,
       `/dashboard/${invitationId}/messages`,
       `/dashboard/${invitationId}/settings`,
       `/dashboard/${invitationId}/settings/media`,

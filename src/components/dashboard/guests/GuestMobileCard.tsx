@@ -176,6 +176,7 @@ export default function GuestMobileCard({
             alignItems: "center",
             gap: "0.5rem",
             flexWrap: "wrap",
+            minWidth: 0,
           }}
         >
           <span
@@ -206,6 +207,9 @@ export default function GuestMobileCard({
               padding: "0.25rem 0.5rem",
               height: "auto",
               width: "auto",
+              // A long table name would otherwise widen the card past the screen.
+              maxWidth: "100%",
+              minWidth: 0,
               fontSize: "0.75rem",
               borderRadius: "0.5rem",
               background: "hsl(var(--bg2))",
