@@ -29,12 +29,12 @@ function cardStyle(inv: Invitation): CardStyle {
   };
 }
 
-/** Smaller type for longer names, so they still fit on two or three lines. */
+/** Smaller type for longer names, so they still fit on one or two lines. */
 function nameSize(name: string): string {
-  if (name.length > 40) return "5.5cqw";
-  if (name.length > 26) return "7cqw";
-  if (name.length > 14) return "8.5cqw";
-  return "10.5cqw";
+  if (name.length > 40) return "4.2cqw";
+  if (name.length > 26) return "5cqw";
+  if (name.length > 14) return "6.2cqw";
+  return "7.5cqw";
 }
 
 function formatCardDate(date?: string): string {
@@ -47,7 +47,7 @@ function formatCardDate(date?: string): string {
 /** Line — diamond — line, the divider under the table's name. */
 function Divider({ color }: { color: string }) {
   return (
-    <svg viewBox="0 0 120 12" style={{ width: "34cqw", height: "auto", display: "block" }} aria-hidden="true">
+    <svg viewBox="0 0 120 12" style={{ width: "26cqw", height: "auto", display: "block" }} aria-hidden="true">
       <line x1="0" y1="6" x2="48" y2="6" stroke={color} strokeWidth="0.6" />
       <circle cx="51" cy="6" r="1" fill={color} />
       <path d="M60 1 65 6 60 11 55 6Z" fill="none" stroke={color} strokeWidth="0.8" />
@@ -62,32 +62,32 @@ function Divider({ color }: { color: string }) {
 function Corner({ color, style }: { color: string; style: React.CSSProperties }) {
   return (
     <div aria-hidden="true" style={{
-      position: "absolute", width: "2.4cqw", height: "2.4cqw", background: "#fff",
-      border: `0.3cqw solid ${color}`, transform: "translate(-50%, -50%) rotate(45deg)", ...style,
+      position: "absolute", width: "1.8cqw", height: "1.8cqw", background: "#fff",
+      border: `0.25cqw solid ${color}`, transform: "translate(-50%, -50%) rotate(45deg)", ...style,
     }} />
   );
 }
 
-/** One half of a folded table card. */
+/** One sloping side of the folded card (a quarter of the sheet). */
 function CardFace({ table, inv, s, flipped }: { table: Table; inv: Invitation; s: CardStyle; flipped?: boolean }) {
   const date = formatCardDate(inv.eventDate);
   const modernHeading = s.heading === "Outfit";
   return (
     <div style={{
-      position: "relative", flex: 1, display: "flex", alignItems: "center", justifyContent: "center",
+      position: "relative", flex: "1 1 0", minHeight: 0, display: "flex", alignItems: "center", justifyContent: "center",
       transform: flipped ? "rotate(180deg)" : undefined,
     }}>
       {/* Double frame */}
-      <div aria-hidden="true" style={{ position: "absolute", inset: "5cqw", border: `0.35cqw solid ${s.primary}` }} />
-      <div aria-hidden="true" style={{ position: "absolute", inset: "6.4cqw", border: `0.15cqw solid ${s.secondary}` }} />
-      <Corner color={s.primary} style={{ left: "5cqw", top: "5cqw" }} />
-      <Corner color={s.primary} style={{ left: "calc(100% - 5cqw)", top: "5cqw" }} />
-      <Corner color={s.primary} style={{ left: "5cqw", top: "calc(100% - 5cqw)" }} />
-      <Corner color={s.primary} style={{ left: "calc(100% - 5cqw)", top: "calc(100% - 5cqw)" }} />
+      <div aria-hidden="true" style={{ position: "absolute", inset: "4.2cqw", border: `0.3cqw solid ${s.primary}` }} />
+      <div aria-hidden="true" style={{ position: "absolute", inset: "5.2cqw", border: `0.12cqw solid ${s.secondary}` }} />
+      <Corner color={s.primary} style={{ left: "4.2cqw", top: "4.2cqw" }} />
+      <Corner color={s.primary} style={{ left: "calc(100% - 4.2cqw)", top: "4.2cqw" }} />
+      <Corner color={s.primary} style={{ left: "4.2cqw", top: "calc(100% - 4.2cqw)" }} />
+      <Corner color={s.primary} style={{ left: "calc(100% - 4.2cqw)", top: "calc(100% - 4.2cqw)" }} />
 
       <div style={{
         position: "relative", display: "flex", flexDirection: "column", alignItems: "center",
-        gap: "2.2cqw", padding: "0 12cqw", textAlign: "center",
+        gap: "1.1cqw", padding: "0 9cqw", textAlign: "center",
       }}>
         <div style={{
           fontFamily: `'${s.heading}', serif`, fontSize: nameSize(table.name), color: s.text, lineHeight: 1.15,
@@ -99,17 +99,34 @@ function CardFace({ table, inv, s, flipped }: { table: Table; inv: Invitation; s
           {table.name}
         </div>
         <Divider color={s.primary} />
-        <div style={{ fontFamily: "'Great Vibes', cursive", fontSize: "6.4cqw", color: s.primary, lineHeight: 1.2 }}>
+        <div style={{ fontFamily: "'Great Vibes', cursive", fontSize: "4.4cqw", color: s.primary, lineHeight: 1.15 }}>
           {inv.brideName} & {inv.groomName}
         </div>
         {date && (
-          <div style={{ fontSize: "1.7cqw", color: s.muted, textTransform: "uppercase", letterSpacing: "0.3em" }}>
+          <div style={{ fontSize: "1.45cqw", color: s.muted, textTransform: "uppercase", letterSpacing: "0.3em" }}>
             {date}
           </div>
         )}
       </div>
     </div>
   );
+}
+
+/** The base and the tuck-in flap: hidden once folded, so they only carry a
+ * faint hint of what they're for. */
+function HiddenPanel({ label }: { label: string }) {
+  return (
+    <div style={{
+      flex: "1 1 0", minHeight: 0, display: "flex", alignItems: "center", justifyContent: "center",
+      fontSize: "1.5cqw", color: "#bbb", letterSpacing: "0.2em", textTransform: "uppercase",
+    }}>
+      {label}
+    </div>
+  );
+}
+
+function Fold() {
+  return <div aria-hidden="true" style={{ borderTop: "1px dashed #ccc", height: 0 }} />;
 }
 
 export default function PrintTableCardsPage() {
@@ -187,7 +204,7 @@ export default function PrintTableCardsPage() {
       </div>
 
       <p className="no-print" style={{ maxWidth: 560, margin: "1.5rem auto 0", padding: "0 1.5rem", color: "#555", fontSize: "0.9rem", textAlign: "center" }}>
-        Uma folha A4 por mesa, nas cores do seu convite. Dobre ao meio pela linha tracejada para a folha ficar em pé em cima da mesa, com o nome visível dos dois lados.
+        Uma folha A4 por mesa, nas cores do seu convite. Dobre pelas 3 linhas tracejadas (ao meio, e depois cada metade ao meio) e encaixe a aba por dentro: fica um triângulo em pé na mesa, com os detalhes da mesa dos dois lados.
       </p>
 
       {tables.length === 0 ? (
@@ -205,10 +222,16 @@ export default function PrintTableCardsPage() {
                 boxShadow: "0 6px 24px rgba(0,0,0,0.08)",
               }}
             >
-              {/* Upside down, so it reads the right way round from the other side once folded. */}
+              {/* Folded into a triangle standing on the base, the two sides
+                  meet at the top: the first reads the right way round only
+                  upside down on the sheet. */}
               <CardFace table={t} inv={inv} s={s} flipped />
-              <div aria-hidden="true" style={{ borderTop: "1px dashed #ccc" }} />
+              <Fold />
               <CardFace table={t} inv={inv} s={s} />
+              <Fold />
+              <HiddenPanel label="Base" />
+              <Fold />
+              <HiddenPanel label="Aba — encaixa por dentro" />
             </div>
           ))}
         </div>
