@@ -4,7 +4,7 @@ import type { Guest } from "@/lib/invitations";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import { getStatusConfig } from "@/components/dashboard/guests/GuestStatusBadge";
 import { WhatsAppIcon } from "@/components/dashboard/guests/GuestTableRow";
-import { getLastContactLabel } from "./messageContactLabel";
+import { getLastContactLabel, getAutoReminderLabel } from "./messageContactLabel";
 
 interface MessageListMobileCardProps {
   eventSlug: string;
@@ -17,6 +17,7 @@ interface MessageListMobileCardProps {
 export default function MessageListMobileCard({ eventSlug, guest: g, isSelected, onToggle, onSend }: MessageListMobileCardProps) {
   const status = getStatusConfig(g.status);
   const contact = getLastContactLabel(g);
+  const autoReminder = getAutoReminderLabel(g);
 
   return (
     <div
@@ -55,9 +56,14 @@ export default function MessageListMobileCard({ eventSlug, guest: g, isSelected,
       </div>
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", borderTop: "1px solid hsl(var(--border)/0.5)", paddingTop: "0.65rem" }}>
-        <span style={{ fontSize: "0.78rem", fontWeight: 600, color: contact.tone === "failed" ? "hsl(350 75% 55%)" : contact.tone === "ok" ? "hsl(145 60% 42%)" : "hsl(var(--fg2)/0.7)" }}>
-          {contact.text}
-        </span>
+        <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem", minWidth: 0 }}>
+          <span style={{ fontSize: "0.78rem", fontWeight: 600, color: contact.tone === "failed" ? "hsl(350 75% 55%)" : contact.tone === "ok" ? "hsl(145 60% 42%)" : "hsl(var(--fg2)/0.7)" }}>
+            {contact.text}
+          </span>
+          {autoReminder && (
+            <span style={{ fontSize: "0.7rem", fontWeight: 600, color: "hsl(40 85% 40%)" }}>{autoReminder}</span>
+          )}
+        </div>
         <div style={{ display: "flex", gap: "0.4rem" }}>
           <a href={`/${eventSlug}/${g.slug}`} target="_blank" rel="noreferrer" className="btn btn-ghost" style={{ padding: "0.4rem", borderRadius: "0.5rem", border: "1px solid hsl(var(--border))", display: "flex", alignItems: "center" }}>
             <ExternalLink size={13} />
