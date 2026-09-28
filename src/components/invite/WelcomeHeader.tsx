@@ -184,7 +184,6 @@ function EditorialWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, fo
       }}
     >
       {cover && (
-        // eslint-disable-next-line @next/next/no-img-element -- a remote, per-couple URL, like every other invite image
         <img
           ref={coverRef}
           className="invite-welcome-cover"

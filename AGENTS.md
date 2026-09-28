@@ -253,8 +253,13 @@ invitation, no signup funnel, no payments, no admin surface.
      env vars so a run never reaches real services. Stop any `npm run dev`
      first (Next allows one dev server per folder). Invitations hide
      horizontal overflow on their root, so for them the check looks for
-     text and controls cut off at the screen edge rather than page scroll.
-     Run it for any layout/CSS change; add new dashboard pages to its list.
+     text, controls and photos cut off at the screen edge rather than page
+     scroll (decoration that bleeds on purpose, like falling petals or the
+     splash's zooming background, is ignored). Demo photos are answered in
+     the browser with placeholder images, so galleries render without the
+     network; it also opens each gallery's lightbox, steps to the next
+     photo and closes it. Run it for any layout/CSS change; add new
+     dashboard pages to its list.
    - For manual/UI verification: `npm run dev -- --webpack` (Turbopack
      has no native bindings on Windows x64 — it silently falls back to
      WASM and currently errors out; the webpack flag is required there).

@@ -570,7 +570,7 @@ export default function InvitationWizard() {
                         {p.type === "video" ? (
                           <video src={p.url} style={{ width: "100%", height: "100%", objectFit: "cover" }} muted />
                         ) : (
-                          <img src={p.url} style={{ width: "100%", height: "100%", objectFit: "cover" }} alt="" />
+                          <img src={p.url} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover" }} alt="" />
                         )}
                         <button onClick={() => removePhoto(i)} style={{ position: "absolute", top: "0.5rem", right: "0.5rem", background: "rgba(0,0,0,0.5)", color: "white", border: "none", borderRadius: "50%", width: "2rem", height: "2rem", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}><Trash2 size={12} /></button>
                         <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "0.5rem", background: "linear-gradient(transparent, rgba(0,0,0,0.8))", display: "flex", gap: "0.25rem", flexWrap: "wrap" }}>
