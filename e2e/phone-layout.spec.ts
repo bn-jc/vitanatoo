@@ -33,9 +33,10 @@ function findOverflow(page: Page): Promise<Overflow> {
       return true;
     };
     // Scrollers (tab bars, carousels) and boxes narrower than the page that
-    // clip their own content are cutting it off on purpose.
+    // clip their own content are cutting it off on purpose, including the
+    // element itself (one line of text ending in an ellipsis).
     const clippedOnPurpose = (el: Element) => {
-      for (let q = el.parentElement; q && q !== document.body; q = q.parentElement) {
+      for (let q: Element | null = el; q && q !== document.body; q = q.parentElement) {
         const cs = getComputedStyle(q);
         if (/auto|scroll/.test(cs.overflowX)) return true;
         if (/hidden|clip/.test(cs.overflowX) && q.getBoundingClientRect().width < vw - 1) return true;
