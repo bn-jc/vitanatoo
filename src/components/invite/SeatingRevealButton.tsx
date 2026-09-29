@@ -153,9 +153,11 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
                     <Clock size={32} />
                   </div>
                   <h3 id="seating-reveal-title" style={{ fontFamily: `'${fonts.heading}', serif`, fontSize: "1.4rem", marginBottom: "0.5rem", color: c.primary }}>{title}</h3>
-                  <p style={{ color: c.muted, margin: 0 }}>
-                    O mapa de mesas será revelado no dia<br />
-                    <strong>{new Date(revealDate!).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })}</strong>.
+                  <p style={{ color: c.muted, margin: 0, lineHeight: 1.6 }}>
+                    Olá {guest.name}, os noivos ainda estão a preparar, com todo o carinho, o seu lugar especial.
+                    A sua mesa será revelada no dia{" "}
+                    <strong style={{ color: c.text }}>{new Date(revealDate!).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })}</strong>.
+                    Até lá, guarde a surpresa!
                   </p>
                 </>
               ) : !table ? (

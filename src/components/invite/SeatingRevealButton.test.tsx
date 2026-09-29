@@ -46,6 +46,7 @@ describe("<SeatingRevealButton />", () => {
     await user.click(screen.getByRole("button", { name: "Mesa em Breve" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("Mapa de Mesas")).toBeInTheDocument();
+    expect(screen.getByText(/Olá Ana, os noivos ainda estão a preparar/)).toBeInTheDocument();
   });
 
   it("opens a modal with a 'still organizing' message when the guest has no assigned table", async () => {
