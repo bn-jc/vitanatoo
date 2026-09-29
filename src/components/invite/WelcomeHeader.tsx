@@ -51,21 +51,44 @@ function ScrollButton({ color, onClick }: { color: string; onClick: () => void }
   );
 }
 
-function GuestGreeting({ guest, c, onImage }: { guest?: Guest | null; c: InviteColors; onImage?: boolean }) {
+/** Addressed like an envelope: a small "Para" label over the guest's name,
+ * set large in the heading font so it reads as the invitation's addressee. */
+function GuestGreeting({ guest, c, f, onImage }: { guest?: Guest | null; c: InviteColors; f: InviteFonts; onImage?: boolean }) {
   if (!guest) return null;
   return (
     <div style={{
-      display: "inline-block",
-      padding: "0.5rem 1.5rem",
-      borderRadius: "999px",
-      background: onImage ? "rgba(255,255,255,0.16)" : `${c.primary}15`,
-      border: onImage ? "1px solid rgba(255,255,255,0.35)" : `1px solid ${c.primary}30`,
-      color: onImage ? "#fff" : c.primary,
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      gap: "0.35rem",
+      maxWidth: "100%",
+      padding: "0.9rem 1.75rem",
+      borderRadius: "1.25rem",
+      background: onImage ? "rgba(255,255,255,0.16)" : `${c.primary}12`,
+      border: onImage ? "1px solid rgba(255,255,255,0.35)" : `1px solid ${c.primary}35`,
       backdropFilter: onImage ? "blur(6px)" : undefined,
-      fontWeight: 700,
-      fontSize: "0.9rem"
+      boxSizing: "border-box",
     }}>
-      Olá, {guest.name}!
+      <span style={{
+        fontSize: "0.7rem",
+        fontWeight: 700,
+        textTransform: "uppercase",
+        letterSpacing: "0.3em",
+        color: onImage ? "rgba(255,255,255,0.82)" : c.muted,
+      }}>
+        Para
+      </span>
+      <span style={{
+        fontFamily: `'${f.heading}', serif`,
+        fontSize: "clamp(1.35rem, 5.5vw, 1.9rem)",
+        fontWeight: 700,
+        lineHeight: 1.2,
+        color: onImage ? "#fff" : c.primary,
+        textShadow: onImage ? "0 1px 12px rgba(0,0,0,0.35)" : undefined,
+        overflowWrap: "anywhere",
+      }}>
+        {guest.name}
+      </span>
     </div>
   );
 }
@@ -123,7 +146,7 @@ const screenStyle: React.CSSProperties = {
 function ClassicWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, onScrollNext }: WelcomeHeaderProps) {
   return (
     <div style={screenStyle}>
-      <GuestGreeting guest={guest} c={c} />
+      <GuestGreeting guest={guest} c={c} f={f} />
 
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", margin: "auto 0" }}>
         {hasParentsDisplay && <ParentsBlessing inv={inv} c={c} f={f} textColor={c.text} labelColor={c.primary} marginBottom="3rem" />}
@@ -195,7 +218,7 @@ function EditorialWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, fo
       )}
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: 0, background: "linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.12) 35%, rgba(0,0,0,0.7) 100%)" }} />
       <div style={{ position: "absolute", top: "4rem", left: 0, right: 0, zIndex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: "2rem", padding: "0 1.5rem" }}>
-        <GuestGreeting guest={guest} c={c} onImage />
+        <GuestGreeting guest={guest} c={c} f={f} onImage />
         {hasParentsDisplay && <ParentsBlessing inv={inv} c={c} f={f} textColor={white} labelColor={soft} marginBottom="0" />}
       </div>
 
@@ -225,7 +248,7 @@ function EditorialWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, fo
 function CardWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatDate, onScrollNext }: WelcomeHeaderProps) {
   return (
     <div style={{ ...screenStyle, justifyContent: "center", gap: "2rem", padding: "4rem 1rem 5rem" }}>
-      <GuestGreeting guest={guest} c={c} />
+      <GuestGreeting guest={guest} c={c} f={f} />
 
       <div
         className="invite-welcome-card"

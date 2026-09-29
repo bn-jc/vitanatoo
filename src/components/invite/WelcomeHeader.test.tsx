@@ -39,8 +39,9 @@ describe("<WelcomeHeader />", () => {
     expect(card).toHaveTextContent("Fortaleza de Maputo");
   });
 
-  it("greets the guest by name", () => {
+  it("addresses the invitation to the guest by name", () => {
     render(<WelcomeHeader {...base} layout="card" guest={{ id: "g1", name: "Maria" } as never} />);
-    expect(screen.getByText("Olá, Maria!")).toBeInTheDocument();
+    expect(screen.getByText("Para")).toBeInTheDocument();
+    expect(screen.getByText("Maria")).toBeInTheDocument();
   });
 });
