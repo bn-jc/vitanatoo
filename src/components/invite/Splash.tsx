@@ -15,6 +15,9 @@ interface SplashProps {
   handleOpenInvite: () => void;
   sanitizeText: (text: string | null | undefined, fallback?: string) => string;
   formatDate: (dateStr: string) => string;
+  /** The guest this invite was sent to; the envelope is addressed to them.
+   * Absent on the unpersonalized preview and the demos. */
+  guestName?: string | null;
 }
 
 export default function Splash({
@@ -27,7 +30,8 @@ export default function Splash({
   f,
   handleOpenInvite,
   sanitizeText,
-  formatDate
+  formatDate,
+  guestName
 }: SplashProps) {
   if (isOpened || inv.showSplash === false) return null;
 
@@ -719,6 +723,49 @@ export default function Splash({
                 zIndex: 3
               }}
             />
+
+            {/* Addressee, written on the front of the envelope under the seal */}
+            {guestName?.trim() && (
+              <motion.div
+                data-testid="envelope-addressee"
+                style={{
+                  position: "absolute",
+                  left: "10%",
+                  right: "10%",
+                  bottom: "7%",
+                  zIndex: 4,
+                  pointerEvents: "none",
+                  textAlign: "center",
+                  fontFamily: `'${f.heading}', serif`,
+                  fontSize: "clamp(0.85rem, 3.6vw, 1.1rem)",
+                  fontWeight: 600,
+                  lineHeight: 1.25,
+                  color: c.primary,
+                  // One line: the solid strip under the envelope's V is
+                  // shallow on a phone. The welcome header shows it in full.
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis"
+                }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.6, ease: "easeOut" }}
+              >
+                <span
+                  style={{
+                    fontFamily: `'${f.body}', sans-serif`,
+                    fontSize: "0.6rem",
+                    fontWeight: 700,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.25em",
+                    color: c.muted
+                  }}
+                >
+                  Para
+                </span>{" "}
+                {guestName.trim()}
+              </motion.div>
+            )}
 
             {/* Envelope Top Flap (Rotating) */}
             <motion.div

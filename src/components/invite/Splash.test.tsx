@@ -7,7 +7,7 @@ const colors = { primary: "#C9A96E", secondary: "#000000", bg: "#FFFFFF", card: 
 const fonts = { heading: "Playfair Display", body: "Inter" };
 const envelope: Invitation = { ...DEMO_INVITATIONS.demo, splashStyle: "envelope", splashButton: undefined };
 
-function renderSplash(inv: Invitation, handleOpenInvite = vi.fn()) {
+function renderSplash(inv: Invitation, handleOpenInvite = vi.fn(), guestName?: string) {
   render(
     <Splash
       isOpened={false}
@@ -20,6 +20,7 @@ function renderSplash(inv: Invitation, handleOpenInvite = vi.fn()) {
       handleOpenInvite={handleOpenInvite}
       sanitizeText={(text, fallback = "") => text?.trim() || fallback}
       formatDate={d => d}
+      guestName={guestName}
     />
   );
   return handleOpenInvite;
@@ -42,5 +43,15 @@ describe("<Splash /> envelope", () => {
     const seal = screen.getByRole("button", { name: "Abrir convite" });
     expect(seal).toHaveClass("splash-open-btn");
     expect(seal.style.outline).toBe("");
+  });
+
+  it("addresses the envelope to the guest", () => {
+    renderSplash(envelope, vi.fn(), "Ana e João Silva");
+    expect(screen.getByTestId("envelope-addressee")).toHaveTextContent("Para Ana e João Silva");
+  });
+
+  it("leaves the envelope unaddressed without a guest (preview, demos)", () => {
+    renderSplash(envelope);
+    expect(screen.queryByTestId("envelope-addressee")).not.toBeInTheDocument();
   });
 });

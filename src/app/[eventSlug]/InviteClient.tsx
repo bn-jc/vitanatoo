@@ -363,6 +363,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
         handleOpenInvite={handleOpenInvite}
         sanitizeText={sanitizeText}
         formatDate={formatDate}
+        guestName={guest?.name}
       />
 
       {/* Main Content */}
