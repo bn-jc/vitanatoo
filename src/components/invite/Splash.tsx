@@ -34,6 +34,7 @@ export default function Splash({
   guestName
 }: SplashProps) {
   if (isOpened || inv.showSplash === false) return null;
+  const addressee = guestName?.trim() || "";
 
   return (
     <div
@@ -201,12 +202,26 @@ export default function Splash({
               letterSpacing: "0.12em",
               fontWeight: 500,
               textTransform: "uppercase",
-              marginBottom: "3rem",
+              marginBottom: addressee ? "1.5rem" : "3rem",
               textShadow: inv.splashImage ? "0 2px 8px rgba(0,0,0,0.5)" : "none"
             }}
           >
             {formatDate(inv.eventDate || "")}
           </motion.div>
+
+          {addressee && (
+            <SplashAddressee
+              name={addressee}
+              f={f}
+              labelColor={inv.splashImage ? "rgba(255,255,255,0.8)" : c.muted}
+              nameColor={inv.splashImage ? "#ffffff" : c.primary}
+              style={{
+                marginBottom: "2rem",
+                fontSize: "clamp(1.1rem, 4.5vw, 1.4rem)",
+                textShadow: inv.splashImage ? "0 2px 8px rgba(0,0,0,0.5)" : "none"
+              }}
+            />
+          )}
 
           <motion.button
             className="splash-open-btn"
@@ -348,12 +363,26 @@ export default function Splash({
                 letterSpacing: "0.15em",
                 fontWeight: 500,
                 textTransform: "uppercase",
-                marginBottom: "3rem",
+                marginBottom: addressee ? "2rem" : "3rem",
                 textShadow: "0 2px 6px rgba(0,0,0,0.5)"
               }}
             >
               {formatDate(inv.eventDate || "")}
             </div>
+
+            {addressee && (
+              <SplashAddressee
+                name={addressee}
+                f={f}
+                labelColor="rgba(243,225,201,0.8)"
+                nameColor="#ffffff"
+                style={{
+                  marginBottom: "2.5rem",
+                  fontSize: "clamp(1.1rem, 4.5vw, 1.35rem)",
+                  textShadow: "0 2px 10px rgba(0,0,0,0.5)"
+                }}
+              />
+            )}
 
             <motion.button
               className="splash-open-btn"
@@ -524,11 +553,21 @@ export default function Splash({
                   letterSpacing: "0.08em",
                   fontWeight: 600,
                   textTransform: "uppercase",
-                  marginBottom: "2rem"
+                  marginBottom: addressee ? "1.25rem" : "2rem"
                 }}
               >
                 {formatDate(inv.eventDate || "")}
               </div>
+
+              {addressee && (
+                <SplashAddressee
+                  name={addressee}
+                  f={f}
+                  labelColor={c.muted}
+                  nameColor={c.primary}
+                  style={{ marginBottom: "1.75rem", fontSize: "clamp(1rem, 4vw, 1.25rem)" }}
+                />
+              )}
 
               <motion.button
                 className="splash-open-btn"
@@ -725,9 +764,15 @@ export default function Splash({
             />
 
             {/* Addressee, written on the front of the envelope under the seal */}
-            {guestName?.trim() && (
-              <motion.div
-                data-testid="envelope-addressee"
+            {addressee && (
+              <SplashAddressee
+                name={addressee}
+                f={f}
+                labelColor={c.muted}
+                nameColor={c.primary}
+                // One line: the solid strip under the envelope's V is shallow
+                // on a phone. The welcome header shows the name in full.
+                singleLine
                 style={{
                   position: "absolute",
                   left: "10%",
@@ -735,36 +780,9 @@ export default function Splash({
                   bottom: "7%",
                   zIndex: 4,
                   pointerEvents: "none",
-                  textAlign: "center",
-                  fontFamily: `'${f.heading}', serif`,
-                  fontSize: "clamp(0.85rem, 3.6vw, 1.1rem)",
-                  fontWeight: 600,
-                  lineHeight: 1.25,
-                  color: c.primary,
-                  // One line: the solid strip under the envelope's V is
-                  // shallow on a phone. The welcome header shows it in full.
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis"
+                  fontSize: "clamp(0.85rem, 3.6vw, 1.1rem)"
                 }}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.6, ease: "easeOut" }}
-              >
-                <span
-                  style={{
-                    fontFamily: `'${f.body}', sans-serif`,
-                    fontSize: "0.6rem",
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.25em",
-                    color: c.muted
-                  }}
-                >
-                  Para
-                </span>{" "}
-                {guestName.trim()}
-              </motion.div>
+              />
             )}
 
             {/* Envelope Top Flap (Rotating) */}
@@ -899,5 +917,68 @@ export default function Splash({
         </div>
       )}
     </div>
+  );
+}
+
+/** "Para {name}": who this invite was sent to, on every splash style. The
+ * size and position come from `style`; the colours from the splash it sits on. */
+function SplashAddressee({
+  name,
+  f,
+  labelColor,
+  nameColor,
+  singleLine = false,
+  style
+}: {
+  name: string;
+  f: InviteFonts;
+  labelColor: string;
+  nameColor: string;
+  /** One line with an ellipsis, instead of wrapping onto a second line. */
+  singleLine?: boolean;
+  style?: React.CSSProperties;
+}) {
+  return (
+    <motion.div
+      data-testid="splash-addressee"
+      style={{
+        maxWidth: "100%",
+        textAlign: "center",
+        fontFamily: `'${f.heading}', serif`,
+        fontWeight: 600,
+        lineHeight: 1.25,
+        color: nameColor,
+        ...(singleLine
+          ? { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }
+          : // At most two lines: the splash can't scroll, so a very long
+            // name mustn't push the open button off a short phone screen.
+            {
+              overflowWrap: "anywhere",
+              display: "-webkit-box",
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: "vertical",
+              overflow: "hidden"
+            }),
+        ...style
+      }}
+      // Fades in: the guest is fetched after the page renders.
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.6, ease: "easeOut" }}
+    >
+      <span
+        style={{
+          fontFamily: `'${f.body}', sans-serif`,
+          fontSize: "0.6rem",
+          fontWeight: 700,
+          textTransform: "uppercase",
+          letterSpacing: "0.25em",
+          color: labelColor
+        }}
+      >
+        Para
+      </span>{" "}
+      {name}
+    </motion.div>
   );
 }

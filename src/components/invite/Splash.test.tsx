@@ -44,14 +44,18 @@ describe("<Splash /> envelope", () => {
     expect(seal).toHaveClass("splash-open-btn");
     expect(seal.style.outline).toBe("");
   });
+});
 
-  it("addresses the envelope to the guest", () => {
-    renderSplash(envelope, vi.fn(), "Ana e João Silva");
-    expect(screen.getByTestId("envelope-addressee")).toHaveTextContent("Para Ana e João Silva");
-  });
+describe("<Splash /> addressee", () => {
+  for (const splashStyle of ["envelope", "clean", "hero", "gatefold"] as const) {
+    it(`addresses the ${splashStyle} splash to the guest`, () => {
+      renderSplash({ ...envelope, splashStyle }, vi.fn(), "  Ana e João Silva ");
+      expect(screen.getByTestId("splash-addressee")).toHaveTextContent(/^Para Ana e João Silva$/);
+    });
 
-  it("leaves the envelope unaddressed without a guest (preview, demos)", () => {
-    renderSplash(envelope);
-    expect(screen.queryByTestId("envelope-addressee")).not.toBeInTheDocument();
-  });
+    it(`leaves the ${splashStyle} splash unaddressed without a guest (preview, demos)`, () => {
+      renderSplash({ ...envelope, splashStyle }, vi.fn(), "   ");
+      expect(screen.queryByTestId("splash-addressee")).not.toBeInTheDocument();
+    });
+  }
 });
