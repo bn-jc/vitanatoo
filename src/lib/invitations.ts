@@ -53,6 +53,8 @@ export interface Invitation {
   splashImage?: string;
   showSeating: boolean;
   seatingRevealDate?: string;
+  /** Optional extra text shown after the "a sua mesa será revelada no dia…" message, before seatingRevealDate. */
+  seatingRevealNote?: string;
   showRegistry: boolean;
   registryItems: RegistryItem[];
   registryAccounts: RegistryAccount[];

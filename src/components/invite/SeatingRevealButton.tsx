@@ -10,6 +10,8 @@ interface SeatingRevealButtonProps {
   colors: InviteColors;
   fonts: InviteFonts;
   revealDate?: string;
+  /** Extra text shown under the "será revelada no dia…" message before the reveal date. */
+  revealNote?: string;
   guest?: Guest | null;
   title?: string;
   tracking?: InviteTrackingContext;
@@ -33,7 +35,7 @@ function EscapeHandler({ onEscape }: { onEscape: () => void }) {
  * scroll flow / nav bar. Tapping it opens a modal with the "Em breve"
  * countdown before the reveal date, or the guest's table after it.
  */
-export default function SeatingRevealButton({ invitationId, colors: c, fonts, revealDate, guest, title = "Mapa de Mesas", tracking }: SeatingRevealButtonProps) {
+export default function SeatingRevealButton({ invitationId, colors: c, fonts, revealDate, revealNote, guest, title = "Mapa de Mesas", tracking }: SeatingRevealButtonProps) {
   const [tables, setTables] = useState<Table[]>([]);
   const [open, setOpen] = useState(false);
 
@@ -158,6 +160,9 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
                     A sua mesa será revelada no dia{" "}
                     <strong style={{ color: c.text }}>{new Date(revealDate!).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })}</strong>.
                   </p>
+                  {revealNote?.trim() && (
+                    <p style={{ color: c.muted, margin: "0.75rem 0 0", lineHeight: 1.6, whiteSpace: "pre-line" }}>{revealNote.trim()}</p>
+                  )}
                 </>
               ) : !table ? (
                 <>

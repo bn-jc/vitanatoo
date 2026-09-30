@@ -659,7 +659,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
       {/* Seating "reveal" — a floating button/modal, not a scrollable page
           section: nothing to show until a specific guest is identified. */}
       {isOpened && inv.showSeating && (
-        <SeatingRevealButton invitationId={id} colors={c} fonts={f} revealDate={inv.seatingRevealDate} guest={guest} title={inv.seatingTitle || "Mapa de Mesas"} tracking={tracking} />
+        <SeatingRevealButton invitationId={id} colors={c} fonts={f} revealDate={inv.seatingRevealDate} revealNote={inv.seatingRevealNote} guest={guest} title={inv.seatingTitle || "Mapa de Mesas"} tracking={tracking} />
       )}
 
       {/* Lightbox Modal */}

@@ -52,6 +52,13 @@ describe("<SeatingRevealButton />", () => {
     expect(message).not.toHaveTextContent(/surpresa/i);
   });
 
+  it("shows the couple's extra note under the 'coming soon' message", async () => {
+    const user = userEvent.setup();
+    render(<SeatingRevealButton invitationId="inv1" colors={colors} fonts={fonts} revealDate={new Date(Date.now() + 86400000).toISOString()} revealNote="Caso queira presentear, a lista de presentes será partilhada a partir do dia 5 de novembro." guest={makeGuest()} />);
+    await user.click(screen.getByRole("button", { name: "Mesa em Breve" }));
+    expect(screen.getByText(/a lista de presentes será partilhada/)).toBeInTheDocument();
+  });
+
   it("opens a modal with a 'still organizing' message when the guest has no assigned table", async () => {
     getTablesMock.mockResolvedValue([makeTable()]);
     const user = userEvent.setup();

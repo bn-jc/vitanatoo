@@ -301,6 +301,22 @@ export default function SettingsSectionsPage() {
               </p>
             </div>
             {inv.seatingRevealDate && (
+              <div className="field">
+                <label className="label">Nota adicional (opcional)</label>
+                <textarea
+                  className="input"
+                  rows={3}
+                  style={{ borderRadius: "1rem", width: "100%", fontFamily: "var(--font)", resize: "vertical", boxSizing: "border-box" }}
+                  placeholder="Ex: Caso queira presentear, os noivos partilharão a partir do dia 5 de novembro a lista de presentes."
+                  value={inv.seatingRevealNote || ""}
+                  onChange={e => updateInv({ seatingRevealNote: e.target.value })}
+                />
+                <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
+                  Aparece por baixo da mensagem «A sua mesa será revelada no dia…» até à data de revelação.
+                </p>
+              </div>
+            )}
+            {inv.seatingRevealDate && (
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "1.25rem", borderTop: "1px solid hsl(var(--border))" }}>
                 <div style={{ paddingRight: "1rem" }}>
                   <label className="label" style={{ marginBottom: "0.2rem" }}>Notificar convidados por WhatsApp</label>

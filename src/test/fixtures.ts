@@ -49,6 +49,7 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
     lyrics: null,
     showSeating: false,
     seatingRevealDate: null,
+    seatingRevealNote: null,
     showRegistry: false,
     registryItems: null,
     registryAccounts: null,
