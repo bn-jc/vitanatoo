@@ -157,7 +157,6 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
                     Olá {guest.name}, os noivos ainda estão a preparar, com todo o carinho, o seu lugar especial.
                     A sua mesa será revelada no dia{" "}
                     <strong style={{ color: c.text }}>{new Date(revealDate!).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })}</strong>.
-                    Até lá, guarde a surpresa!
                   </p>
                 </>
               ) : !table ? (
