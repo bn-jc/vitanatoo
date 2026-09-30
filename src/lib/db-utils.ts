@@ -1,5 +1,26 @@
-import type { Invitation as PrismaInvitation } from "@prisma/client";
-import { Invitation, GalleryImage, LyricLine } from "@/lib/invitations";
+import type { Invitation as PrismaInvitation, Guest as PrismaGuest } from "@prisma/client";
+import { Invitation, Guest, GalleryImage, LyricLine } from "@/lib/invitations";
+
+/**
+ * The part of a guest record anyone holding that guest's invite link may see:
+ * what the invite shows back to them (name, party size, RSVP status, table,
+ * personal message). Never the phone number or message history. Returned by
+ * the public GET /api/guests/[id] and passed straight into the guest's own
+ * invite page, so both always expose exactly the same fields.
+ */
+export function toPublicGuest(dbGuest: PrismaGuest): Guest {
+  return {
+    id: dbGuest.id,
+    invitationId: dbGuest.invitationId,
+    name: dbGuest.name,
+    status: dbGuest.status as Guest["status"],
+    count: dbGuest.count,
+    childrenCount: dbGuest.childrenCount,
+    createdAt: dbGuest.createdAt.toISOString(),
+    tableId: dbGuest.tableId,
+    message: dbGuest.message,
+  };
+}
 
 /** Safe JSON parse — returns fallback instead of throwing on malformed data. */
 function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {

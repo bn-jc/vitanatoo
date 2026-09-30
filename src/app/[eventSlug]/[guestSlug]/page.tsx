@@ -1,9 +1,9 @@
 import { Metadata } from "next";
 import { prisma } from "@/lib/db";
-import { toClientInvitation } from "@/lib/db-utils";
+import { toClientInvitation, toPublicGuest } from "@/lib/db-utils";
 import InviteClient from "../InviteClient";
 import NoScriptFallback from "@/components/invite/NoScriptFallback";
-import { type Invitation, getFirstName } from "@/lib/invitations";
+import { type Invitation, type Guest, getFirstName } from "@/lib/invitations";
 import { Suspense, cache } from "react";
 import { Loader2 } from "lucide-react";
 import { notFound } from "next/navigation";
@@ -16,6 +16,9 @@ interface Props {
 interface ResolvedInvite {
   invitation: Invitation;
   guestId?: string;
+  /** The guest's public fields, rendered into the page's first HTML so the
+   * splash can greet them without a second request once the page loads. */
+  guest?: Guest;
   isOwner: boolean;
 }
 
@@ -67,6 +70,7 @@ async function resolveInvite(eventSlug: string, guestSlug: string): Promise<Reso
   return {
     invitation: toClientInvitation(invitation),
     guestId: guest.id,
+    guest: toPublicGuest(guest),
     isOwner,
   };
 }
@@ -125,7 +129,7 @@ export default async function InvitePage({ params }: Props) {
     return notFound();
   }
 
-  const { invitation, guestId, isOwner } = resolved;
+  const { invitation, guestId, guest, isOwner } = resolved;
 
   if (guestId) {
     // Await the update inside a try-catch block to prevent unhandled promise rejections crashing serverless workers
@@ -147,7 +151,7 @@ export default async function InvitePage({ params }: Props) {
           <Loader2 size={36} className="spin" style={{ color: "#E0A96D" }} />
         </div>
       }>
-        <InviteClient initialInvitation={invitation} guestId={guestId} isOwner={isOwner} />
+        <InviteClient initialInvitation={invitation} guestId={guestId} initialGuest={guest} isOwner={isOwner} />
       </Suspense>
     </>
   );

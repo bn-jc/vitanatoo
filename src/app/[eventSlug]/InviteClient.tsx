@@ -36,6 +36,10 @@ import "./invite.css";
 interface InviteClientProps {
   initialInvitation: Invitation;
   guestId?: string;
+  /** The guest's public fields (toPublicGuest()), when the server already
+   * has them: the splash greets them from the first frame. Without it the
+   * guest is fetched by guestId after the page loads. */
+  initialGuest?: Guest | null;
   isOwner?: boolean;
   /** Set only on a public demo (its DEMO_INVITATIONS key, e.g. "demo-mpingo")
    * — shows a "Use this template" CTA that seeds a new, real invitation
@@ -63,14 +67,15 @@ function subscribeToColorScheme(onChange: () => void) {
 const getDevicePrefersDark = () => (hasMatchMedia() ? window.matchMedia(DARK_SCHEME_QUERY).matches : null);
 const getServerPrefersDark = () => null;
 
-export default function InviteClient({ initialInvitation, guestId, isOwner = false, demoSlug }: InviteClientProps) {
+export default function InviteClient({ initialInvitation, guestId, initialGuest = null, isOwner = false, demoSlug }: InviteClientProps) {
   const id = initialInvitation.id;
   const [inv, setInv] = useState<Invitation>(() => withListDefaults(initialInvitation));
   const [tmpl, setTmpl] = useState<Template>(() => getTemplate(initialInvitation.templateId || "onyx"));
   const instance = useInstance();
-  const [guest, setGuest] = useState<Guest | null>(null);
-  const [rsvpDone, setRsvpDone] = useState(false);
-  const [rsvpStatus, setRsvpStatus] = useState<'CONFIRMED' | 'DECLINED' | null>(null);
+  const initialResponse = initialGuest?.status === "CONFIRMED" || initialGuest?.status === "DECLINED" ? initialGuest.status : null;
+  const [guest, setGuest] = useState<Guest | null>(initialGuest);
+  const [rsvpDone, setRsvpDone] = useState(initialResponse !== null);
+  const [rsvpStatus, setRsvpStatus] = useState<'CONFIRMED' | 'DECLINED' | null>(initialResponse);
   const [rsvpError, setRsvpError] = useState<string | null>(null);
   const [openedByGuest, setIsOpened] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
@@ -148,25 +153,31 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
       const t = getTemplate(initialInvitation.templateId || "onyx");
       setTmpl(t);
 
+      const applyGuest = (g: Guest) => {
+        setGuest(g);
+        if (g.status === "CONFIRMED" || g.status === "DECLINED") {
+          setRsvpDone(true);
+          setRsvpStatus(g.status as 'CONFIRMED' | 'DECLINED');
+        }
+      };
+
+      // Already in the page when the server resolved the guest's link.
+      if (initialGuest) {
+        applyGuest(initialGuest);
+        return;
+      }
       if (guestId && initialInvitation.id) {
         // Fetch only this specific guest — avoids loading the full list client-side
         try {
           const res = await fetch(`/api/guests/${guestId}`);
-          if (res.ok) {
-            const g: Guest = await res.json();
-            setGuest(g);
-            if (g.status === "CONFIRMED" || g.status === "DECLINED") {
-              setRsvpDone(true);
-              setRsvpStatus(g.status as 'CONFIRMED' | 'DECLINED');
-            }
-          }
+          if (res.ok) applyGuest(await res.json());
         } catch {
           // Guest fetch failed silently — RSVP will still work via the API
         }
       }
     }
     load();
-  }, [initialInvitation, guestId]);
+  }, [initialInvitation, guestId, initialGuest]);
 
   if (!inv || !tmpl) return null;
 
