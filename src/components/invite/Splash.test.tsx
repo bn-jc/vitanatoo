@@ -7,7 +7,7 @@ const colors = { primary: "#C9A96E", secondary: "#000000", bg: "#FFFFFF", card: 
 const fonts = { heading: "Playfair Display", body: "Inter" };
 const envelope: Invitation = { ...DEMO_INVITATIONS.demo, splashStyle: "envelope", splashButton: undefined };
 
-function renderSplash(inv: Invitation, handleOpenInvite = vi.fn(), guestName?: string) {
+function renderSplash(inv: Invitation, handleOpenInvite = vi.fn(), guestName?: string, guestCount?: number) {
   render(
     <Splash
       isOpened={false}
@@ -21,6 +21,7 @@ function renderSplash(inv: Invitation, handleOpenInvite = vi.fn(), guestName?: s
       sanitizeText={(text, fallback = "") => text?.trim() || fallback}
       formatDate={d => d}
       guestName={guestName}
+      guestCount={guestCount}
     />
   );
   return handleOpenInvite;
@@ -58,4 +59,23 @@ describe("<Splash /> addressee", () => {
       expect(screen.queryByTestId("splash-addressee")).not.toBeInTheDocument();
     });
   }
+});
+
+describe("<Splash /> party size", () => {
+  for (const splashStyle of ["envelope", "clean", "hero", "gatefold"] as const) {
+    it(`shows the ${splashStyle} splash's party size for 2 or more`, () => {
+      renderSplash({ ...envelope, splashStyle }, vi.fn(), "Ana e João Silva", 3);
+      expect(screen.getByTestId("splash-party-size")).toHaveTextContent("Válido para 3 pessoas");
+    });
+
+    it(`hides the ${splashStyle} splash's party size for a guest invited alone`, () => {
+      renderSplash({ ...envelope, splashStyle }, vi.fn(), "Ana Silva", 1);
+      expect(screen.queryByTestId("splash-party-size")).not.toBeInTheDocument();
+    });
+  }
+
+  it("shows no party size without a guest name (preview, demos)", () => {
+    renderSplash(envelope, vi.fn(), undefined, 3);
+    expect(screen.queryByTestId("splash-party-size")).not.toBeInTheDocument();
+  });
 });
