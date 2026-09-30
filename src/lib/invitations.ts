@@ -56,6 +56,8 @@ export interface Invitation {
   /** Optional extra text shown after the "a sua mesa será revelada no dia…" message, before seatingRevealDate. */
   seatingRevealNote?: string;
   showRegistry: boolean;
+  /** Before this date guests see an "em breve" message instead of the registry's accounts/items. */
+  registryRevealDate?: string;
   registryItems: RegistryItem[];
   registryAccounts: RegistryAccount[];
   

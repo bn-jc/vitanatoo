@@ -1,9 +1,10 @@
 "use client";
 import React from 'react';
-import { Gift, Copy } from "lucide-react";
+import { Gift, Copy, Clock } from "lucide-react";
 import SectionTitle from "./SectionTitle";
 import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import { useToast } from "../ui/Toast";
+import { isRegistryRevealed } from "@/lib/registry-reveal";
 
 interface RegistryProps {
   inv: Invitation;
@@ -24,6 +25,25 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
   const { success } = useToast();
 
   const items = inv.registryItems || [];
+
+  if (!isRegistryRevealed(inv)) {
+    return (
+      <section style={{ width: "100%", maxWidth: 800 }}>
+        {title && title.trim() !== "" && (
+          <SectionTitle title={title} colors={c} fonts={fonts} />
+        )}
+        <div style={{ background: c.card, padding: "2rem", borderRadius: "2rem", border: `1px solid ${c.primary}15`, textAlign: "center", maxWidth: 480, margin: "0 auto" }}>
+          <div style={{ width: 60, height: 60, borderRadius: "50%", background: `${c.primary}10`, color: c.primary, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1rem" }}>
+            <Clock size={24} />
+          </div>
+          <p style={{ color: c.muted, margin: 0, lineHeight: 1.6 }}>
+            Os noivos partilharão a lista de presentes a partir do dia{" "}
+            <strong style={{ color: c.text }}>{new Date(inv.registryRevealDate!).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })}</strong>.
+          </p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section style={{ width: "100%", maxWidth: 800 }}>

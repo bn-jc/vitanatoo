@@ -280,14 +280,14 @@ export default function SettingsSectionsPage() {
                   className="input"
                   style={{ flex: 1 }}
                   value={inv.seatingRevealDate?.split('T')[0] || ""}
-                  onChange={e => updateInv({ seatingRevealDate: e.target.value || undefined })}
+                  onChange={e => updateInv({ seatingRevealDate: e.target.value })}
                 />
                 {inv.seatingRevealDate && (
                   <button
                     type="button"
                     className="btn btn-ghost"
                     style={{ padding: "0.6rem 1rem", fontSize: "0.8rem", color: "hsl(var(--error))", flexShrink: 0 }}
-                    onClick={() => updateInv({ seatingRevealDate: undefined })}
+                    onClick={() => updateInv({ seatingRevealDate: "" })}
                     title="Remover data — o mapa ficará visível imediatamente"
                   >
                     Remover data
