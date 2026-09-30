@@ -222,7 +222,7 @@ export default function Splash({
               labelColor={inv.splashImage ? "rgba(255,255,255,0.8)" : c.muted}
               nameColor={inv.splashImage ? "#ffffff" : c.primary}
               style={{
-                marginBottom: partySize ? "0.4rem" : "2rem",
+                marginBottom: partySize ? "0.6rem" : "2rem",
                 fontSize: "clamp(1.1rem, 4.5vw, 1.4rem)",
                 textShadow: inv.splashImage ? "0 2px 8px rgba(0,0,0,0.5)" : "none"
               }}
@@ -232,11 +232,9 @@ export default function Splash({
             <SplashPartySize
               text={partySize}
               f={f}
-              color={inv.splashImage ? "rgba(255,255,255,0.85)" : c.muted}
-              style={{
-                marginBottom: "1.75rem",
-                textShadow: inv.splashImage ? "0 2px 8px rgba(0,0,0,0.5)" : "none"
-              }}
+              c={c}
+              onDark={!!inv.splashImage}
+              style={{ marginBottom: "1.5rem" }}
             />
           )}
 
@@ -394,19 +392,14 @@ export default function Splash({
                 labelColor="rgba(243,225,201,0.8)"
                 nameColor="#ffffff"
                 style={{
-                  marginBottom: partySize ? "0.4rem" : "2.5rem",
+                  marginBottom: partySize ? "0.6rem" : "2.5rem",
                   fontSize: "clamp(1.1rem, 4.5vw, 1.35rem)",
                   textShadow: "0 2px 10px rgba(0,0,0,0.5)"
                 }}
               />
             )}
             {partySize && (
-              <SplashPartySize
-                text={partySize}
-                f={f}
-                color="rgba(243,225,201,0.85)"
-                style={{ marginBottom: "2.25rem", textShadow: "0 2px 6px rgba(0,0,0,0.5)" }}
-              />
+              <SplashPartySize text={partySize} f={f} c={c} onDark style={{ marginBottom: "2rem" }} />
             )}
 
             <motion.button
@@ -590,11 +583,11 @@ export default function Splash({
                   f={f}
                   labelColor={c.muted}
                   nameColor={c.primary}
-                  style={{ marginBottom: partySize ? "0.4rem" : "1.75rem", fontSize: "clamp(1rem, 4vw, 1.25rem)" }}
+                  style={{ marginBottom: partySize ? "0.6rem" : "1.75rem", fontSize: "clamp(1rem, 4vw, 1.25rem)" }}
                 />
               )}
               {partySize && (
-                <SplashPartySize text={partySize} f={f} color={c.muted} style={{ marginBottom: "1.5rem" }} />
+                <SplashPartySize text={partySize} f={f} c={c} style={{ marginBottom: "1.5rem" }} />
               )}
 
               <motion.button
@@ -918,11 +911,9 @@ export default function Splash({
             <SplashPartySize
               text={partySize}
               f={f}
-              color={inv.splashImage ? "rgba(255,255,255,0.9)" : c.primary}
-              style={{
-                marginTop: "1.75rem",
-                textShadow: inv.splashImage ? "0 2px 8px rgba(0,0,0,0.5)" : "none"
-              }}
+              c={c}
+              onDark={!!inv.splashImage}
+              style={{ marginTop: "1.75rem" }}
             />
           )}
 
@@ -1024,30 +1015,44 @@ function SplashAddressee({
   );
 }
 
-/** "Válido para 3 pessoas", in the splash's small caps, under the addressee. */
+/** "Válido para 3 pessoas": a small pill under the addressee, in a tint of
+ * the invitation's main colour so it reads apart from the name above it
+ * (translucent white instead on a photo or a dark card). */
 function SplashPartySize({
   text,
   f,
-  color,
+  c,
+  onDark = false,
   style
 }: {
   text: string;
   f: InviteFonts;
-  color: string;
+  c: InviteColors;
+  onDark?: boolean;
   style?: React.CSSProperties;
 }) {
   return (
     <motion.div
       data-testid="splash-party-size"
       style={{
+        width: "fit-content",
+        maxWidth: "100%",
+        marginLeft: "auto",
+        marginRight: "auto",
+        padding: "0.3rem 0.85rem",
+        borderRadius: "999px",
+        boxSizing: "border-box",
+        background: onDark ? "rgba(255,255,255,0.14)" : `${c.primary}14`,
+        border: `1px solid ${onDark ? "rgba(255,255,255,0.4)" : `${c.primary}45`}`,
+        backdropFilter: onDark ? "blur(6px)" : undefined,
+        color: onDark ? "#ffffff" : c.primary,
         fontFamily: `'${f.body}', sans-serif`,
-        fontSize: "0.68rem",
+        fontSize: "0.66rem",
         fontWeight: 700,
         textTransform: "uppercase",
-        letterSpacing: "0.18em",
+        letterSpacing: "0.16em",
         lineHeight: 1.4,
         textAlign: "center",
-        color,
         ...style
       }}
       initial={{ opacity: 0 }}
