@@ -54,6 +54,38 @@ export default function SettingsRegistryPage() {
 
       {inv.showRegistry && (
         <>
+          {/* Reveal date */}
+          <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
+            <div className="field">
+              <label className="label">Data de Revelação</label>
+              <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+                <input
+                  type="date"
+                  className="input"
+                  style={{ flex: 1 }}
+                  value={inv.registryRevealDate?.split('T')[0] || ""}
+                  onChange={e => updateInv({ registryRevealDate: e.target.value })}
+                />
+                {inv.registryRevealDate && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    style={{ padding: "0.6rem 1rem", fontSize: "0.8rem", color: "hsl(var(--error))", flexShrink: 0 }}
+                    onClick={() => updateInv({ registryRevealDate: "" })}
+                    title="Remover data — a lista ficará visível imediatamente"
+                  >
+                    Remover data
+                  </button>
+                )}
+              </div>
+              <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
+                {inv.registryRevealDate
+                  ? `Até ${new Date(inv.registryRevealDate).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })}, os convidados verão apenas uma mensagem a indicar esta data.`
+                  : "Opcional. Sem data definida, a lista fica visível assim que guardar."}
+              </p>
+            </div>
+          </div>
+
           {/* Accounts */}
           <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>

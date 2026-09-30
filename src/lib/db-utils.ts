@@ -60,6 +60,7 @@ export function toClientInvitation(dbInv: PrismaInvitation): Invitation {
     ...dbInv,
     eventDate: dbInv.eventDate?.toISOString(),
     seatingRevealDate: dbInv.seatingRevealDate?.toISOString(),
+    registryRevealDate: dbInv.registryRevealDate?.toISOString(),
     rsvpDeadlineDate: dbInv.rsvpDeadlineDate?.toISOString(),
     galleryImages: normalizeGalleryImages(safeJsonParse<unknown[]>(dbInv.galleryImages, [])),
     programItems: safeJsonParse(dbInv.programItems, []),
@@ -76,6 +77,7 @@ export function toDbInvitation(clientInv: Partial<Invitation>): Record<string, u
 
   if (clientInv.eventDate) dbData.eventDate = new Date(clientInv.eventDate);
   if (clientInv.seatingRevealDate !== undefined) dbData.seatingRevealDate = clientInv.seatingRevealDate ? new Date(clientInv.seatingRevealDate) : null;
+  if (clientInv.registryRevealDate !== undefined) dbData.registryRevealDate = clientInv.registryRevealDate ? new Date(clientInv.registryRevealDate) : null;
   if (clientInv.rsvpDeadlineDate !== undefined) dbData.rsvpDeadlineDate = clientInv.rsvpDeadlineDate ? new Date(clientInv.rsvpDeadlineDate) : null;
 
   // Use !== undefined so that empty arrays ([]) are correctly persisted

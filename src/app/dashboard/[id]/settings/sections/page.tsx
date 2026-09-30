@@ -280,14 +280,14 @@ export default function SettingsSectionsPage() {
                   className="input"
                   style={{ flex: 1 }}
                   value={inv.seatingRevealDate?.split('T')[0] || ""}
-                  onChange={e => updateInv({ seatingRevealDate: e.target.value || undefined })}
+                  onChange={e => updateInv({ seatingRevealDate: e.target.value })}
                 />
                 {inv.seatingRevealDate && (
                   <button
                     type="button"
                     className="btn btn-ghost"
                     style={{ padding: "0.6rem 1rem", fontSize: "0.8rem", color: "hsl(var(--error))", flexShrink: 0 }}
-                    onClick={() => updateInv({ seatingRevealDate: undefined })}
+                    onClick={() => updateInv({ seatingRevealDate: "" })}
                     title="Remover data — o mapa ficará visível imediatamente"
                   >
                     Remover data
@@ -300,6 +300,22 @@ export default function SettingsSectionsPage() {
                   : "Opcional. Sem data definida, o mapa fica visível assim que guardar."}
               </p>
             </div>
+            {inv.seatingRevealDate && (
+              <div className="field">
+                <label className="label">Nota adicional (opcional)</label>
+                <textarea
+                  className="input"
+                  rows={3}
+                  style={{ borderRadius: "1rem", width: "100%", fontFamily: "var(--font)", resize: "vertical", boxSizing: "border-box" }}
+                  placeholder="Ex: Caso queira presentear, os noivos partilharão a partir do dia 5 de novembro a lista de presentes."
+                  value={inv.seatingRevealNote || ""}
+                  onChange={e => updateInv({ seatingRevealNote: e.target.value })}
+                />
+                <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
+                  Aparece por baixo da mensagem «A sua mesa será revelada no dia…» até à data de revelação.
+                </p>
+              </div>
+            )}
             {inv.seatingRevealDate && (
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "1.25rem", borderTop: "1px solid hsl(var(--border))" }}>
                 <div style={{ paddingRight: "1rem" }}>

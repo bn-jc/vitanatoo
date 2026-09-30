@@ -8,6 +8,7 @@ import { Suspense, cache } from "react";
 import { Loader2 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/auth";
+import { hideUnrevealedRegistry } from "@/lib/registry-reveal";
 
 interface Props {
   params: Promise<{ eventSlug: string; guestSlug: string }>;
@@ -56,7 +57,7 @@ async function resolveInvite(eventSlug: string, guestSlug: string): Promise<Reso
 
   if (guestSlug === "preview") {
     const isOwner = session ? invitation.userId === session.user.id : false;
-    return { invitation: toClientInvitation(invitation), isOwner };
+    return { invitation: hideUnrevealedRegistry(toClientInvitation(invitation), isOwner), isOwner };
   }
 
   const guest = await getGuestByInvitationAndSlugCached(invitation.id, guestSlug);
@@ -68,7 +69,7 @@ async function resolveInvite(eventSlug: string, guestSlug: string): Promise<Reso
   if (invitation.status !== "PUBLISHED" && !isOwner) return null;
 
   return {
-    invitation: toClientInvitation(invitation),
+    invitation: hideUnrevealedRegistry(toClientInvitation(invitation), isOwner),
     guestId: guest.id,
     guest: toPublicGuest(guest),
     isOwner,

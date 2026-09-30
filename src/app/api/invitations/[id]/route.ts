@@ -6,6 +6,7 @@ import { requireOwnedEntity } from "@/lib/apiAuth";
 import { toClientInvitation, toDbInvitation } from "@/lib/db-utils";
 import { sanitizeObject } from "@/lib/sanitize";
 import { deleteInvitationAssets } from "@/lib/storage";
+import { hideUnrevealedRegistry } from "@/lib/registry-reveal";
 import { slugifyName, RESERVED_SLUGS } from "@/lib/slug";
 import { THANK_YOU_MAX_DAYS_AFTER, isThankYouAudience, isValidThankYouDaysAfter } from "@/lib/thank-you-notifications";
 
@@ -33,7 +34,8 @@ export async function GET(
       }
     }
 
-    const clientInv = toClientInvitation(invitation);
+    const isOwner = !!session && invitation.userId === session.user.id;
+    const clientInv = hideUnrevealedRegistry(toClientInvitation(invitation), isOwner);
 
     return NextResponse.json(clientInv);
   } catch {

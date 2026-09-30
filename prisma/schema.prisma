@@ -56,8 +56,10 @@ model Invitation {
   
   showSeating       Boolean @default(false)
   seatingRevealDate DateTime?
+  seatingRevealNote String? // optional extra text appended to the guest's "your table will be revealed on…" message before seatingRevealDate (e.g. when the registry will be shared)
   
   showRegistry     Boolean @default(false)
+  registryRevealDate DateTime? // before this date guests see an "em breve" message instead of the accounts/items (stripped server-side, see src/lib/registry-reveal.ts)
   registryItems    String? // Store as JSON string
   registryAccounts String? // Store as JSON string
   
