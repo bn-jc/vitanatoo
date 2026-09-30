@@ -175,12 +175,12 @@ export interface Guest {
   count: number;
   childrenCount?: number;
   status: 'PENDING' | 'CONFIRMED' | 'DECLINED';
-  tableId?: string;
+  tableId?: string | null;
   /** Which of the invitation's guest groups this guest belongs to. Null/undefined = no group. */
   groupId?: string | null;
   createdAt?: string;
   openedCount?: number;
-  message?: string;
+  message?: string | null;
   /** Outcome of the most recent message attempt to this guest (server-derived
    * from SentMessage — never client-only state). Null/undefined = never contacted. */
   lastMessageStatus?: 'SENT' | 'FAILED' | null;

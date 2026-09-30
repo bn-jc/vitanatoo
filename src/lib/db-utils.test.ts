@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import type { Invitation as PrismaInvitation } from "@prisma/client";
-import { toClientInvitation, toDbInvitation } from "./db-utils";
+import { toClientInvitation, toDbInvitation, toPublicGuest } from "./db-utils";
+import { makeGuest } from "@/test/fixtures";
 
 /** Test fixtures only ever need to set the handful of fields a given test
  * exercises, not a full Prisma row - cast once here rather than at every call. */
@@ -124,5 +125,29 @@ describe("toDbInvitation", () => {
     expect(db.id).toBeUndefined();
     expect(db.userId).toBeUndefined();
     expect(db.title).toBe("My Wedding");
+  });
+});
+
+describe("toPublicGuest", () => {
+  it("keeps only what the guest's own invite shows back to them", () => {
+    const guest = makeGuest({ name: "Ana e João", count: 3, childrenCount: 1, status: "CONFIRMED", tableId: "t1", message: "Olá!" });
+    expect(toPublicGuest(guest)).toEqual({
+      id: guest.id,
+      invitationId: guest.invitationId,
+      name: "Ana e João",
+      status: "CONFIRMED",
+      count: 3,
+      childrenCount: 1,
+      createdAt: "2026-01-01T00:00:00.000Z",
+      tableId: "t1",
+      message: "Olá!",
+    });
+  });
+
+  it("never exposes the phone number, slug or message history", () => {
+    const pub = toPublicGuest(makeGuest({ rsvpReminderNotifiedAt: new Date() })) as unknown as Record<string, unknown>;
+    for (const key of ["phone", "slug", "groupId", "openedCount", "rsvpReminderNotifiedAt", "thankYouNotifiedAt", "respondedAt"]) {
+      expect(pub).not.toHaveProperty(key);
+    }
   });
 });

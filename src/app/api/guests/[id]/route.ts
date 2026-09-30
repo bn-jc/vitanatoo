@@ -7,7 +7,7 @@ import { validateMozambicanPhone } from "@/lib/phone";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { buildRsvpStatusMessage } from "@/lib/rsvp-notifications";
 import { buildProgramText } from "@/lib/date-utils";
-import { toClientInvitation } from "@/lib/db-utils";
+import { toClientInvitation, toPublicGuest } from "@/lib/db-utils";
 import { logError } from "@/lib/logger";
 import { slugifyName, GUEST_RESERVED_SLUGS } from "@/lib/slug";
 import { isRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
@@ -38,17 +38,7 @@ export async function GET(
     // This allows guests to load their own RSVP status without exposing the full list.
     // Includes tableId (seating reveal) and message (personalized welcome text) —
     // both are shown back to this same guest by the invite viewer.
-    return NextResponse.json({
-      id: guest.id,
-      invitationId: guest.invitationId,
-      name: guest.name,
-      status: guest.status,
-      count: guest.count,
-      childrenCount: guest.childrenCount,
-      createdAt: guest.createdAt,
-      tableId: guest.tableId,
-      message: guest.message,
-    });
+    return NextResponse.json(toPublicGuest(guest));
   } catch {
     return NextResponse.json({ error: "Error loading guest" }, { status: 500 });
   }

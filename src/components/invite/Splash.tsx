@@ -971,7 +971,7 @@ function SplashAddressee({
   style?: React.CSSProperties;
 }) {
   return (
-    <motion.div
+    <div
       data-testid="splash-addressee"
       style={{
         maxWidth: "100%",
@@ -993,10 +993,6 @@ function SplashAddressee({
             }),
         ...style
       }}
-      // Fades in: the guest is fetched after the page renders.
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.6, ease: "easeOut" }}
     >
       <span
         style={{
@@ -1011,7 +1007,7 @@ function SplashAddressee({
         Para
       </span>{" "}
       {name}
-    </motion.div>
+    </div>
   );
 }
 
@@ -1032,7 +1028,7 @@ function SplashPartySize({
   style?: React.CSSProperties;
 }) {
   return (
-    <motion.div
+    <div
       data-testid="splash-party-size"
       style={{
         width: "fit-content",
@@ -1055,11 +1051,8 @@ function SplashPartySize({
         textAlign: "center",
         ...style
       }}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.6, ease: "easeOut" }}
     >
       {text}
-    </motion.div>
+    </div>
   );
 }
