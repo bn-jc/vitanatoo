@@ -6,6 +6,7 @@ import {
   getIcsUrl,
   getOutlookUrl,
   getPartySizeText,
+  getShortPartySizeText,
   CALENDAR_MESSAGE_VARIANTS,
   CALENDAR_MESSAGE_PLACEHOLDERS,
 } from "./date-utils";
@@ -210,5 +211,17 @@ describe("CALENDAR_MESSAGE_VARIANTS", () => {
       expect(details).toContain("Bruno & Ana");
       expect(details).not.toContain("{{");
     }
+  });
+});
+
+describe("getShortPartySizeText", () => {
+  it("returns null for no count or a party of 1", () => {
+    expect(getShortPartySizeText(undefined)).toBeNull();
+    expect(getShortPartySizeText(0)).toBeNull();
+    expect(getShortPartySizeText(1)).toBeNull();
+  });
+
+  it("gives the party size for 2 or more", () => {
+    expect(getShortPartySizeText(3)).toBe("Válido para 3 pessoas");
   });
 });

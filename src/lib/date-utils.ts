@@ -61,6 +61,13 @@ export function getPartySizeText(guest?: Guest | null): string | null {
   return text + ".";
 }
 
+/** "Válido para 3 pessoas": getPartySizeText()'s short form, for the splash.
+ * Same rule: nothing for a guest invited alone. */
+export function getShortPartySizeText(count?: number | null): string | null {
+  if (!count || count <= 1) return null;
+  return `Válido para ${count} pessoas`;
+}
+
 /** "Bruno & Ana" — groom first, matching formatCoupleNames() elsewhere in the app. */
 function getCoupleNamesGroomFirst(inv: Invitation): string {
   return [inv.groomName, inv.brideName].filter((n): n is string => !!n && n.trim() !== "").join(" & ");

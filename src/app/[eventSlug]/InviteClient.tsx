@@ -364,6 +364,7 @@ export default function InviteClient({ initialInvitation, guestId, isOwner = fal
         sanitizeText={sanitizeText}
         formatDate={formatDate}
         guestName={guest?.name}
+        guestCount={guest?.count}
       />
 
       {/* Main Content */}

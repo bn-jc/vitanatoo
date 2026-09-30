@@ -3,6 +3,7 @@ import React from "react";
 import { motion } from "framer-motion";
 import { Heart } from "lucide-react";
 import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invitations";
+import { getShortPartySizeText } from "@/lib/date-utils";
 
 interface SplashProps {
   isOpened: boolean;
@@ -18,6 +19,8 @@ interface SplashProps {
   /** The guest this invite was sent to; the envelope is addressed to them.
    * Absent on the unpersonalized preview and the demos. */
   guestName?: string | null;
+  /** How many people the guest's invite is for; shown under their name when 2+. */
+  guestCount?: number | null;
 }
 
 export default function Splash({
@@ -31,10 +34,12 @@ export default function Splash({
   handleOpenInvite,
   sanitizeText,
   formatDate,
-  guestName
+  guestName,
+  guestCount
 }: SplashProps) {
   if (isOpened || inv.showSplash === false) return null;
   const addressee = guestName?.trim() || "";
+  const partySize = addressee ? getShortPartySizeText(guestCount) : null;
 
   return (
     <div
@@ -189,7 +194,8 @@ export default function Splash({
             initial={{ width: 0 }}
             animate={{ width: "60px" }}
             transition={{ delay: 0.8, duration: 1 }}
-            style={{ height: "1px", background: c.primary, opacity: 0.4, margin: "2rem auto" }}
+            // Tighter with a guest's name and party size below: the splash can't scroll.
+            style={{ height: "1px", background: c.primary, opacity: 0.4, margin: addressee ? "1.25rem auto" : "2rem auto" }}
           />
 
           <motion.div
@@ -216,8 +222,19 @@ export default function Splash({
               labelColor={inv.splashImage ? "rgba(255,255,255,0.8)" : c.muted}
               nameColor={inv.splashImage ? "#ffffff" : c.primary}
               style={{
-                marginBottom: "2rem",
+                marginBottom: partySize ? "0.4rem" : "2rem",
                 fontSize: "clamp(1.1rem, 4.5vw, 1.4rem)",
+                textShadow: inv.splashImage ? "0 2px 8px rgba(0,0,0,0.5)" : "none"
+              }}
+            />
+          )}
+          {partySize && (
+            <SplashPartySize
+              text={partySize}
+              f={f}
+              color={inv.splashImage ? "rgba(255,255,255,0.85)" : c.muted}
+              style={{
+                marginBottom: "1.75rem",
                 textShadow: inv.splashImage ? "0 2px 8px rgba(0,0,0,0.5)" : "none"
               }}
             />
@@ -377,10 +394,18 @@ export default function Splash({
                 labelColor="rgba(243,225,201,0.8)"
                 nameColor="#ffffff"
                 style={{
-                  marginBottom: "2.5rem",
+                  marginBottom: partySize ? "0.4rem" : "2.5rem",
                   fontSize: "clamp(1.1rem, 4.5vw, 1.35rem)",
                   textShadow: "0 2px 10px rgba(0,0,0,0.5)"
                 }}
+              />
+            )}
+            {partySize && (
+              <SplashPartySize
+                text={partySize}
+                f={f}
+                color="rgba(243,225,201,0.85)"
+                style={{ marginBottom: "2.25rem", textShadow: "0 2px 6px rgba(0,0,0,0.5)" }}
               />
             )}
 
@@ -565,8 +590,11 @@ export default function Splash({
                   f={f}
                   labelColor={c.muted}
                   nameColor={c.primary}
-                  style={{ marginBottom: "1.75rem", fontSize: "clamp(1rem, 4vw, 1.25rem)" }}
+                  style={{ marginBottom: partySize ? "0.4rem" : "1.75rem", fontSize: "clamp(1rem, 4vw, 1.25rem)" }}
                 />
+              )}
+              {partySize && (
+                <SplashPartySize text={partySize} f={f} color={c.muted} style={{ marginBottom: "1.5rem" }} />
               )}
 
               <motion.button
@@ -885,12 +913,25 @@ export default function Splash({
             </motion.button>
           </div>
 
+          {/* No room on the envelope's front for a second line: under it instead */}
+          {partySize && (
+            <SplashPartySize
+              text={partySize}
+              f={f}
+              color={inv.splashImage ? "rgba(255,255,255,0.9)" : c.primary}
+              style={{
+                marginTop: "1.75rem",
+                textShadow: inv.splashImage ? "0 2px 8px rgba(0,0,0,0.5)" : "none"
+              }}
+            />
+          )}
+
           {/* Instruction tooltip */}
           {envelopeState === "closed" && (
             <motion.div
               onClick={handleOpenInvite}
               style={{
-                marginTop: "2.5rem",
+                marginTop: partySize ? "1.25rem" : "2.5rem",
                 color: inv.splashImage ? "white" : c.text,
                 fontFamily: `'${f.body}', sans-serif`,
                 fontSize: "0.72rem",
@@ -979,6 +1020,41 @@ function SplashAddressee({
         Para
       </span>{" "}
       {name}
+    </motion.div>
+  );
+}
+
+/** "Válido para 3 pessoas", in the splash's small caps, under the addressee. */
+function SplashPartySize({
+  text,
+  f,
+  color,
+  style
+}: {
+  text: string;
+  f: InviteFonts;
+  color: string;
+  style?: React.CSSProperties;
+}) {
+  return (
+    <motion.div
+      data-testid="splash-party-size"
+      style={{
+        fontFamily: `'${f.body}', sans-serif`,
+        fontSize: "0.68rem",
+        fontWeight: 700,
+        textTransform: "uppercase",
+        letterSpacing: "0.18em",
+        lineHeight: 1.4,
+        textAlign: "center",
+        color,
+        ...style
+      }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.6, ease: "easeOut" }}
+    >
+      {text}
     </motion.div>
   );
 }
