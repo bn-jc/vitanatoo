@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Clock, Table as TableIcon, X } from "lucide-react";
 import { getTables, type Guest, type Table, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import { trackInviteFeature, type InviteTrackingContext } from "@/lib/posthog-client";
+import { isRegistryRevealed } from "@/lib/registry-reveal";
 
 interface SeatingRevealButtonProps {
   invitationId: string;
@@ -12,6 +13,9 @@ interface SeatingRevealButtonProps {
   revealDate?: string;
   /** Extra text shown under the "será revelada no dia…" message before the reveal date. */
   revealNote?: string;
+  /** Set when the invitation shows a gift registry: the "em breve" message
+   * then adds a line saying when the list will be shared (or that it's out). */
+  registry?: { revealDate?: string };
   guest?: Guest | null;
   title?: string;
   tracking?: InviteTrackingContext;
@@ -35,7 +39,7 @@ function EscapeHandler({ onEscape }: { onEscape: () => void }) {
  * scroll flow / nav bar. Tapping it opens a modal with the "Em breve"
  * countdown before the reveal date, or the guest's table after it.
  */
-export default function SeatingRevealButton({ invitationId, colors: c, fonts, revealDate, revealNote, guest, title = "Mapa de Mesas", tracking }: SeatingRevealButtonProps) {
+export default function SeatingRevealButton({ invitationId, colors: c, fonts, revealDate, revealNote, registry, guest, title = "Mapa de Mesas", tracking }: SeatingRevealButtonProps) {
   const [tables, setTables] = useState<Table[]>([]);
   const [open, setOpen] = useState(false);
 
@@ -54,6 +58,8 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
   if (!guest) return null;
 
   const table = tables.find(t => t.id === guest.tableId);
+  const formatDate = (iso: string) => new Date(iso).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' });
+  const registryOut = registry ? isRegistryRevealed({ registryRevealDate: registry.revealDate }) : false;
 
   return (
     <>
@@ -158,8 +164,32 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
                   <p style={{ color: c.muted, margin: 0, lineHeight: 1.6 }}>
                     Olá {guest.name}, os noivos ainda estão a preparar, com todo o carinho, o seu lugar especial.
                     A sua mesa será revelada no dia{" "}
-                    <strong style={{ color: c.text }}>{new Date(revealDate!).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })}</strong>.
+                    <strong style={{ color: c.text }}>{formatDate(revealDate!)}</strong>.
                   </p>
+                  {registry && (
+                    <p style={{ color: c.muted, margin: "0.75rem 0 0", lineHeight: 1.6 }}>
+                      {registryOut ? (
+                        "Caso queira presentear, a lista de presentes já está disponível."
+                      ) : (
+                        <>
+                          Caso queira presentear, os noivos partilharão a lista de presentes a partir do dia{" "}
+                          <strong style={{ color: c.text }}>{formatDate(registry.revealDate!)}</strong>.
+                        </>
+                      )}
+                    </p>
+                  )}
+                  {registry && registryOut && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpen(false);
+                        document.getElementById("registry")?.scrollIntoView({ behavior: "smooth" });
+                      }}
+                      style={{ marginTop: "1rem", padding: "0.6rem 1.25rem", borderRadius: "999px", background: "transparent", color: c.primary, border: `1px solid ${c.primary}40`, fontSize: "0.85rem", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}
+                    >
+                      Ver Lista de Presentes
+                    </button>
+                  )}
                   {revealNote?.trim() && (
                     <p style={{ color: c.muted, margin: "0.75rem 0 0", lineHeight: 1.6, whiteSpace: "pre-line" }}>{revealNote.trim()}</p>
                   )}

@@ -307,12 +307,12 @@ export default function SettingsSectionsPage() {
                   className="input"
                   rows={3}
                   style={{ borderRadius: "1rem", width: "100%", fontFamily: "var(--font)", resize: "vertical", boxSizing: "border-box" }}
-                  placeholder="Ex: Caso queira presentear, os noivos partilharão a partir do dia 5 de novembro a lista de presentes."
+                  placeholder="Ex: Entretanto, não se esqueça de confirmar a sua presença!"
                   value={inv.seatingRevealNote || ""}
                   onChange={e => updateInv({ seatingRevealNote: e.target.value })}
                 />
                 <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
-                  Aparece por baixo da mensagem «A sua mesa será revelada no dia…» até à data de revelação.
+                  Aparece por baixo da mensagem «A sua mesa será revelada no dia…» até à data de revelação. Com a Lista de Presentes ativa, a mensagem já indica quando a lista fica disponível — não precisa de o escrever aqui.
                 </p>
               </div>
             )}

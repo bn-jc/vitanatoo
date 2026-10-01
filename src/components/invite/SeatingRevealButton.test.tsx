@@ -59,6 +59,37 @@ describe("<SeatingRevealButton />", () => {
     expect(screen.getByText(/a lista de presentes será partilhada/)).toBeInTheDocument();
   });
 
+  it("says when the gift list will be shared, before its reveal date", async () => {
+    const user = userEvent.setup();
+    const future = new Date(Date.now() + 86400000).toISOString();
+    render(<SeatingRevealButton invitationId="inv1" colors={colors} fonts={fonts} revealDate={future} registry={{ revealDate: "2099-11-05T00:00:00.000Z" }} guest={makeGuest()} />);
+    await user.click(screen.getByRole("button", { name: "Mesa em Breve" }));
+    expect(screen.getByText(/partilharão a lista de presentes a partir do dia/)).toHaveTextContent(/2099/);
+    expect(screen.queryByRole("button", { name: "Ver Lista de Presentes" })).not.toBeInTheDocument();
+  });
+
+  it("points to the gift list once it's out, and scrolls there", async () => {
+    const user = userEvent.setup();
+    const target = document.createElement("div");
+    target.id = "registry";
+    target.scrollIntoView = vi.fn();
+    document.body.appendChild(target);
+    render(<SeatingRevealButton invitationId="inv1" colors={colors} fonts={fonts} revealDate={new Date(Date.now() + 86400000).toISOString()} registry={{ revealDate: "2020-01-01T00:00:00.000Z" }} guest={makeGuest()} />);
+    await user.click(screen.getByRole("button", { name: "Mesa em Breve" }));
+    expect(screen.getByText(/a lista de presentes já está disponível/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Ver Lista de Presentes" }));
+    expect(target.scrollIntoView).toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    target.remove();
+  });
+
+  it("says nothing about gifts when the invitation has no gift list", async () => {
+    const user = userEvent.setup();
+    render(<SeatingRevealButton invitationId="inv1" colors={colors} fonts={fonts} revealDate={new Date(Date.now() + 86400000).toISOString()} guest={makeGuest()} />);
+    await user.click(screen.getByRole("button", { name: "Mesa em Breve" }));
+    expect(screen.queryByText(/presentes/)).not.toBeInTheDocument();
+  });
+
   it("opens a modal with a 'still organizing' message when the guest has no assigned table", async () => {
     getTablesMock.mockResolvedValue([makeTable()]);
     const user = userEvent.setup();
