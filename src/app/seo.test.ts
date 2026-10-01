@@ -7,10 +7,19 @@ afterEach(() => {
 });
 
 describe("robots.txt / sitemap.xml", () => {
-  it("disallow everything and list nothing on a couple's instance", () => {
+  it("disallow crawlers and list nothing on a couple's instance, but let user-triggered assistants read invitations", () => {
     vi.stubEnv("INSTANCE_MODE", "couple");
     vi.stubEnv("APP_URL", "https://ana-joao.vitana.rsvp");
-    expect(robots()).toEqual({ rules: [{ userAgent: "*", disallow: "/" }] });
+    expect(robots()).toEqual({
+      rules: [
+        { userAgent: "*", disallow: "/" },
+        {
+          userAgent: ["Claude-User", "ChatGPT-User", "Perplexity-User"],
+          allow: "/",
+          disallow: ["/dashboard", "/api", "/onboarding", "/login"],
+        },
+      ],
+    });
     expect(sitemap()).toEqual([]);
   });
 
