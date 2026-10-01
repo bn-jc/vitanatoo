@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Heart, Home, ArrowLeft } from "lucide-react";
+import { Heart, ArrowLeft } from "lucide-react";
 import { connection } from "next/server";
 import { getInstanceMode } from "@/lib/instance-mode";
 import InviteNotFound from "@/components/instance/InviteNotFound";
@@ -40,10 +40,7 @@ export default async function NotFound() {
 
         {/* Action Buttons */}
         <div style={{ display: "flex", flexDirection: "column", gap: "0.85rem", maxWidth: "320px", margin: "0 auto" }}>
-          <Link href="/dashboard" className="btn btn-primary" style={{ color: "white", justifyContent: "center", padding: "0.9rem", fontSize: "0.95rem" }}>
-            <Home size={18} /> Ir para o Painel
-          </Link>
-          <Link href="/" className="btn btn-ghost" style={{ justifyContent: "center", padding: "0.9rem", fontSize: "0.95rem" }}>
+          <Link href="/" className="btn btn-primary" style={{ color: "white", justifyContent: "center", padding: "0.9rem", fontSize: "0.95rem" }}>
             <ArrowLeft size={18} /> Voltar ao Início
           </Link>
         </div>
