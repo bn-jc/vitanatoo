@@ -14,7 +14,8 @@ interface RsvpSectionProps {
   f: InviteFonts;
   rsvpDone: boolean;
   rsvpStatus: "CONFIRMED" | "DECLINED" | null;
-  /** The server is sending the guest a WhatsApp reply to the RSVP just made. */
+  /** The server is sending the guest a WhatsApp reply to the RSVP just made
+   * (only mentioned to the guest when they confirmed). */
   whatsappReplyComing?: boolean;
   setRsvpDone: (v: boolean) => void;
   handleRSVP: (status: "CONFIRMED" | "DECLINED") => Promise<void>;
@@ -158,12 +159,14 @@ export default function RsvpSection({
                   <p style={{ color: c.muted, marginTop: "1rem" }}>Lamentamos que não possa comparecer. Agradecemos por nos informar!</p>
                 </>
               )}
-              {whatsappReplyComing && (
+              {/* Only for a confirmation: its reply carries the card and the
+                  day's details worth looking for; a decline's is a thank-you. */}
+              {whatsappReplyComing && rsvpStatus === "CONFIRMED" && (
                 <p
                   data-testid="rsvp-whatsapp-note"
                   style={{ marginTop: "1.5rem", fontSize: "0.85rem", lineHeight: 1.5, textAlign: "center", color: c.muted }}
                 >
-                  Vai receber uma {rsvpStatus === "CONFIRMED" ? "confirmação" : "mensagem"} no WhatsApp.
+                  Vai receber uma confirmação no WhatsApp.
                 </p>
               )}
               {isRsvpDeadlinePassed() ? (

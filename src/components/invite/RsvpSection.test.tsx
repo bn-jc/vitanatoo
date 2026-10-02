@@ -111,7 +111,7 @@ describe("<RsvpSection />", () => {
     expect(screen.getByText("Este convite é válido para 4 pessoas (2 adultos e 2 crianças).")).toBeInTheDocument();
   });
 
-  it("tells the guest to expect a WhatsApp message only when one is on its way", () => {
+  it("tells a confirming guest to expect the WhatsApp confirmation, only when one is on its way", () => {
     const { rerender } = render(<RsvpSection {...baseProps({ rsvpDone: true, rsvpStatus: "CONFIRMED" })} />);
     expect(screen.queryByTestId("rsvp-whatsapp-note")).not.toBeInTheDocument();
 
@@ -119,6 +119,6 @@ describe("<RsvpSection />", () => {
     expect(screen.getByTestId("rsvp-whatsapp-note")).toHaveTextContent("Vai receber uma confirmação no WhatsApp.");
 
     rerender(<RsvpSection {...baseProps({ rsvpDone: true, rsvpStatus: "DECLINED", whatsappReplyComing: true })} />);
-    expect(screen.getByTestId("rsvp-whatsapp-note")).toHaveTextContent("Vai receber uma mensagem no WhatsApp.");
+    expect(screen.queryByTestId("rsvp-whatsapp-note")).not.toBeInTheDocument();
   });
 });
