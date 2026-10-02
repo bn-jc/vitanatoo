@@ -216,10 +216,10 @@ function Invitation({ data, palette }: { data: RsvpCardData; palette: Palette })
       {data.parentRows.length > 0 && (
         <div style={{ ...column, marginBottom: 26 }}>
           <div style={{ ...flex, fontFamily: SANS, fontWeight: 600, fontSize: 21, letterSpacing: 6, color: palette.accent }}>{data.parentsText.toUpperCase()}</div>
-          {data.parentRows.map(([left, right], i) => (
+          {data.parentRows.map(([groomSide, brideSide], i) => (
             <div key={i} style={{ ...flex, marginTop: i === 0 ? 16 : 6, fontFamily: heading, fontSize: 29, color: palette.text }}>
-              <ParentCell name={left} palette={palette} />
-              <ParentCell name={right} palette={palette} />
+              <ParentCell name={groomSide} palette={palette} />
+              <ParentCell name={brideSide} palette={palette} />
             </div>
           ))}
         </div>

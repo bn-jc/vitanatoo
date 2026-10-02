@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useRef } from "react";
 import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
-import { formatCoupleFirstNames, inCoupleOrder } from "@/lib/couple-names";
+import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { type InviteLayout } from "@/lib/layouts";
 import ParentName from "./ParentName";
 
@@ -94,13 +94,11 @@ function GuestGreeting({ guest, c, f, onImage }: { guest?: Guest | null; c: Invi
   );
 }
 
-/** Parents grid: groom | bride columns (Mozambican convention) unless the
- * couple put the bride's name first, fathers row first, then mothers. */
+/** Parents grid: groom | bride columns (Mozambican convention), fathers row
+ * first, then mothers. */
 function ParentsBlessing({ inv, c, f, textColor, labelColor, marginBottom }: {
   inv: Invitation; c: InviteColors; f: InviteFonts; textColor: string; labelColor: string; marginBottom: string;
 }) {
-  const [firstFather, secondFather] = inCoupleOrder(inv.groomFather, inv.brideFather, inv.nameOrder);
-  const [firstMother, secondMother] = inCoupleOrder(inv.groomMother, inv.brideMother, inv.nameOrder);
   return (
     <div style={{ marginBottom, display: "flex", flexDirection: "column", alignItems: "center", gap: "0.75rem", opacity: 0.95, width: "100%" }}>
       <p style={{ fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.15em", color: labelColor, margin: "0 0 0.5rem 0", fontWeight: 700 }}>
@@ -122,12 +120,12 @@ function ParentsBlessing({ inv, c, f, textColor, labelColor, marginBottom }: {
       }}>
         {(inv.groomFather || inv.brideFather) && (
           <>
-            <div><ParentName name={firstFather} colors={c} /></div>
-            <div><ParentName name={secondFather} colors={c} /></div>
+            <div><ParentName name={inv.groomFather} colors={c} /></div>
+            <div><ParentName name={inv.brideFather} colors={c} /></div>
           </>
         )}
-        <div><ParentName name={firstMother} colors={c} /></div>
-        <div><ParentName name={secondMother} colors={c} /></div>
+        <div><ParentName name={inv.groomMother} colors={c} /></div>
+        <div><ParentName name={inv.brideMother} colors={c} /></div>
       </div>
     </div>
   );

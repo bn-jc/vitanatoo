@@ -2,7 +2,7 @@ import type { Invitation, InviteColors, ProgramItem } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
 import { resolveInviteColors } from "@/lib/invite-colors";
 import { formatDateBeautifully } from "@/lib/date-utils";
-import { formatCoupleNames, inCoupleOrder } from "@/lib/couple-names";
+import { formatCoupleNames } from "@/lib/couple-names";
 
 /**
  * The personalised image sent with the WhatsApp confirmation when a guest
@@ -105,8 +105,7 @@ export interface RsvpCardData {
   photoShape: CardPhotoShape;
   borderStyle: "none" | "thin" | "ornate";
   parentsText: string;
-  /** [left, right] per row, in the name order (groom side first unless the
-   * couple put the bride first): fathers first, then mothers. Empty
+  /** [groom side, bride side] per row: fathers first, then mothers. Empty
    * when the invite doesn't show parents. */
   parentRows: [string, string][];
   welcomeText: string;
@@ -130,9 +129,8 @@ export function buildRsvpCardData(
   const parentRows: [string, string][] = [];
   const hasParents = !!(inv.brideMother || inv.brideFather || inv.groomMother || inv.groomFather);
   if (inv.showParents !== false && hasParents) {
-    // Each side's parents sit above that side's name, so they follow the name order too.
-    if (inv.groomFather || inv.brideFather) parentRows.push(inCoupleOrder(inv.groomFather || "", inv.brideFather || "", inv.nameOrder));
-    if (inv.groomMother || inv.brideMother) parentRows.push(inCoupleOrder(inv.groomMother || "", inv.brideMother || "", inv.nameOrder));
+    if (inv.groomFather || inv.brideFather) parentRows.push([inv.groomFather || "", inv.brideFather || ""]);
+    if (inv.groomMother || inv.brideMother) parentRows.push([inv.groomMother || "", inv.brideMother || ""]);
   }
 
   return {

@@ -52,7 +52,7 @@ export default function NameOrderPicker({ inv, updateInv }: NameOrderPickerProps
         })}
       </div>
       <p style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", marginTop: "0.35rem" }}>
-        Usada no título do convite (separador do navegador e pré-visualização do link no WhatsApp), no próprio convite e nas mensagens aos convidados.
+        Só muda os textos: o título do convite (separador do navegador e pré-visualização do link no WhatsApp), os nomes escritos no convite e as mensagens aos convidados. As fotos e os nomes dos pais ficam onde estão.
       </p>
     </div>
   );

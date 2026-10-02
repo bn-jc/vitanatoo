@@ -1,7 +1,9 @@
 /**
  * `Invitation.nameOrder`: which of the couple is named first wherever the
  * app writes "A & B" — the invite's title (browser tab and WhatsApp link
- * preview), the invite itself, the WhatsApp messages and the dashboard.
+ * preview), name lines in the invite's text, the WhatsApp messages and the
+ * dashboard. Text only: the invite's layout (photos and the parents'
+ * columns) always stays groom left, bride right.
  * Null (every invitation made before the setting existed) keeps each spot's
  * original order, which is groom first everywhere except a few dashboard
  * labels and the gatefold splash, so nothing changes until the couple picks one.
@@ -14,8 +16,7 @@ export function isNameOrder(value: unknown): value is NameOrder {
 }
 
 /** `[groom, bride]` or `[bride, groom]` per `order`; `fallback` is the spot's
- * own order for an invitation that hasn't chosen one. Also works for
- * anything paired by side (photos, parents). */
+ * own order for an invitation that hasn't chosen one. */
 export function inCoupleOrder<T>(
   groom: T,
   bride: T,
