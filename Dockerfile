@@ -13,17 +13,6 @@ COPY . .
 RUN sed -i 's/provider = "sqlite"/provider = "postgresql"/g' prisma/schema.prisma
 RUN npx prisma generate
 
-# Accept Coolify-injected build args (must be declared to avoid Docker ARG errors)
-ARG DATABASE_URL
-ARG JWT_SECRET
-ARG S3_ACCESS_KEY_ID
-ARG S3_SECRET_ACCESS_KEY
-ARG S3_ENDPOINT
-ARG S3_BUCKET_NAME
-ARG S3_REGION
-ARG S3_PUBLIC_URL
-ARG S3_FORCE_PATH_STYLE
-
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy"
 ENV IS_BUILD=true
