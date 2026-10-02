@@ -2,14 +2,19 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
-vi.mock("@/lib/whatsapp", () => ({ sendWhatsApp: vi.fn() }));
+vi.mock("@/lib/whatsapp", () => ({ sendWhatsApp: vi.fn(), sendWhatsAppImage: vi.fn() }));
+vi.mock("@/lib/rsvp-card-render", () => ({ renderRsvpCard: vi.fn() }));
 
 import { withSession, makeRequest, makeParams } from "@/test/apiTestUtils";
 import { makeInvitation, makeGuest } from "@/test/fixtures";
-import { sendWhatsApp } from "@/lib/whatsapp";
+import { sendWhatsApp, sendWhatsAppImage } from "@/lib/whatsapp";
+import { renderRsvpCard } from "@/lib/rsvp-card-render";
 import { GET, PUT, DELETE } from "./route";
 
 const sendWhatsAppMock = vi.mocked(sendWhatsApp);
+const sendWhatsAppImageMock = vi.mocked(sendWhatsAppImage);
+const renderRsvpCardMock = vi.mocked(renderRsvpCard);
+const CARD_PNG = Buffer.from("card");
 
 const sessionUser = { id: "owner1", phone: "841234567", name: "Ana", role: "USER" };
 
@@ -25,6 +30,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-06-15T12:00:00Z"));
   sendWhatsAppMock.mockReset().mockResolvedValue({ success: true, messageId: "wamid.1", apiStatus: "PENDING" });
+  sendWhatsAppImageMock.mockReset().mockResolvedValue({ success: true, messageId: "wamid.card", apiStatus: "PENDING" });
+  renderRsvpCardMock.mockReset().mockResolvedValue(CARD_PNG);
 });
 
 afterEach(() => {
@@ -175,17 +182,66 @@ describe("PUT /api/guests/[id] — public (unauthenticated) RSVP flow", () => {
 });
 
 describe("PUT /api/guests/[id] — auto WhatsApp notification on RSVP decision", () => {
-  it("sends a WhatsApp confirmation and logs a SentMessage when the guest confirms", async () => {
+  it("sends the guest's confirmation card, captioned with the confirmation text, and logs a SentMessage", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "849876543", status: "PENDING", name: "Augusto Condela e esposa", slug: "augusto" }));
+    prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED", count: 2 }));
+    prismaMock.sentMessage.create.mockResolvedValue({} as never);
+    const res = await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "CONFIRMED" } }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(200);
+
+    expect(renderRsvpCardMock).toHaveBeenCalledTimes(1);
+    expect(renderRsvpCardMock.mock.calls[0][0]).toMatchObject({ style: "framed", guestName: "Augusto Condela e esposa", count: 2 });
+    expect(sendWhatsAppImageMock).toHaveBeenCalledTimes(1);
+    const sent = sendWhatsAppImageMock.mock.calls[0][0];
+    expect(sent).toMatchObject({ recipient: "849876543", image: CARD_PNG, fileName: "convite-augusto.png" });
+    expect(sent.caption).toContain("Augusto");
+    expect(sendWhatsAppMock).not.toHaveBeenCalled();
+    expect(prismaMock.sentMessage.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ channel: "WHATSAPP", recipient: "849876543", message: sent.caption, status: "SENT", messageId: "wamid.card" }) })
+    );
+  });
+
+  it("uses the full-photo card when the couple chose it", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "849876543", status: "PENDING" }, { rsvpCardStyle: "photo" }));
+    prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED" }));
+    prismaMock.sentMessage.create.mockResolvedValue({} as never);
+    await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "CONFIRMED" } }), makeParams({ id: "g1" })));
+    expect(renderRsvpCardMock.mock.calls[0][0]).toMatchObject({ style: "photo" });
+  });
+
+  it("sends only the text when the couple chose 'Só texto'", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "849876543", status: "PENDING" }, { rsvpCardStyle: "none" }));
+    prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED" }));
+    prismaMock.sentMessage.create.mockResolvedValue({} as never);
+    await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "CONFIRMED" } }), makeParams({ id: "g1" })));
+    expect(renderRsvpCardMock).not.toHaveBeenCalled();
+    expect(sendWhatsAppImageMock).not.toHaveBeenCalled();
+    expect(sendWhatsAppMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back to the text when the card can't be drawn", async () => {
+    renderRsvpCardMock.mockRejectedValue(new Error("render failed"));
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "849876543", status: "PENDING" }));
     prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED" }));
     prismaMock.sentMessage.create.mockResolvedValue({} as never);
     const res = await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "CONFIRMED" } }), makeParams({ id: "g1" })));
     expect(res.status).toBe(200);
+    expect(sendWhatsAppImageMock).not.toHaveBeenCalled();
     expect(sendWhatsAppMock).toHaveBeenCalledTimes(1);
-    expect(sendWhatsAppMock.mock.calls[0][0].recipient).toBe("849876543");
     expect(prismaMock.sentMessage.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ channel: "WHATSAPP", recipient: "849876543", status: "SENT", messageId: "wamid.1" }) })
+      expect.objectContaining({ data: expect.objectContaining({ status: "SENT", messageId: "wamid.1" }) })
     );
+  });
+
+  it("falls back to the text when WhatsApp rejects the image", async () => {
+    sendWhatsAppImageMock.mockResolvedValue({ success: false });
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "849876543", status: "PENDING" }));
+    prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED" }));
+    prismaMock.sentMessage.create.mockResolvedValue({} as never);
+    await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "CONFIRMED" } }), makeParams({ id: "g1" })));
+    expect(sendWhatsAppImageMock).toHaveBeenCalledTimes(1);
+    expect(sendWhatsAppMock).toHaveBeenCalledTimes(1);
+    expect(prismaMock.sentMessage.create).toHaveBeenCalledTimes(1);
   });
 
   it("sends a WhatsApp message and logs it when the guest declines", async () => {
@@ -194,6 +250,8 @@ describe("PUT /api/guests/[id] — auto WhatsApp notification on RSVP decision",
     prismaMock.sentMessage.create.mockResolvedValue({} as never);
     await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "DECLINED" } }), makeParams({ id: "g1" })));
     expect(sendWhatsAppMock).toHaveBeenCalledTimes(1);
+    expect(renderRsvpCardMock).not.toHaveBeenCalled();
+    expect(sendWhatsAppImageMock).not.toHaveBeenCalled();
   });
 
   it("does not send when the status is resubmitted unchanged", async () => {
@@ -201,6 +259,7 @@ describe("PUT /api/guests/[id] — auto WhatsApp notification on RSVP decision",
     prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED" }));
     await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "CONFIRMED" } }), makeParams({ id: "g1" })));
     expect(sendWhatsAppMock).not.toHaveBeenCalled();
+    expect(sendWhatsAppImageMock).not.toHaveBeenCalled();
   });
 
   it("does not send when only count changes (no status in the request)", async () => {
@@ -208,6 +267,7 @@ describe("PUT /api/guests/[id] — auto WhatsApp notification on RSVP decision",
     prismaMock.guest.update.mockResolvedValue(makeGuest({ count: 3 }));
     await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { count: 3 } }), makeParams({ id: "g1" })));
     expect(sendWhatsAppMock).not.toHaveBeenCalled();
+    expect(sendWhatsAppImageMock).not.toHaveBeenCalled();
   });
 
   it("does not send when the invitation has notifyGuestOnRsvp disabled", async () => {
@@ -215,6 +275,7 @@ describe("PUT /api/guests/[id] — auto WhatsApp notification on RSVP decision",
     prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED" }));
     await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "CONFIRMED" } }), makeParams({ id: "g1" })));
     expect(sendWhatsAppMock).not.toHaveBeenCalled();
+    expect(sendWhatsAppImageMock).not.toHaveBeenCalled();
   });
 
   it("does not send when the guest has no phone number", async () => {
@@ -222,9 +283,11 @@ describe("PUT /api/guests/[id] — auto WhatsApp notification on RSVP decision",
     prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED" }));
     await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "CONFIRMED" } }), makeParams({ id: "g1" })));
     expect(sendWhatsAppMock).not.toHaveBeenCalled();
+    expect(sendWhatsAppImageMock).not.toHaveBeenCalled();
   });
 
-  it("still returns 200 and logs a FAILED SentMessage when sendWhatsApp fails, without breaking the RSVP update", async () => {
+  it("still returns 200 and logs a FAILED SentMessage when sending fails, without breaking the RSVP update", async () => {
+    sendWhatsAppImageMock.mockResolvedValue({ success: false });
     sendWhatsAppMock.mockResolvedValue({ success: false });
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "849876543", status: "PENDING" }));
     prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED" }));
