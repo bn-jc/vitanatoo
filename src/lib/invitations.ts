@@ -85,6 +85,8 @@ export interface Invitation {
   showParents?: boolean;
   /** Who's named first in "A & B" — see src/lib/couple-names.ts. Null keeps each spot's original order. */
   nameOrder?: NameOrder | null;
+  /** Replaces "Casamento de A & B" as the invite's title (browser tab, WhatsApp link preview). Blank = that default. */
+  shareTitle?: string | null;
 
   brideFather?: string;
   brideMother?: string;

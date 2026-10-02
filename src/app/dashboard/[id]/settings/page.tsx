@@ -9,6 +9,7 @@ import { getTemplate } from "@/lib/templates";
 import Toggle from "@/components/ui/Toggle";
 import RsvpCardPicker from "@/components/dashboard/settings/RsvpCardPicker";
 import NameOrderPicker from "@/components/dashboard/settings/NameOrderPicker";
+import { SHARE_TITLE_MAX_LENGTH, inviteTitle } from "@/lib/couple-names";
 
 export default function SettingsGeralPage() {
   const {
@@ -52,6 +53,21 @@ export default function SettingsGeralPage() {
           </div>
           <div className="field" style={{ gridColumn: "1/-1" }}>
             <NameOrderPicker inv={inv} updateInv={updateInv} />
+          </div>
+          <div className="field" style={{ gridColumn: "1/-1" }}>
+            <label className="label" htmlFor="share-title">Título da partilha</label>
+            <input
+              id="share-title"
+              type="text"
+              className="input"
+              maxLength={SHARE_TITLE_MAX_LENGTH}
+              placeholder={inviteTitle({ ...inv, shareTitle: null })}
+              value={inv.shareTitle || ""}
+              onChange={e => updateInv({ shareTitle: e.target.value })}
+            />
+            <p style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", marginTop: "0.35rem" }}>
+              O título que aparece no separador do navegador e na pré-visualização do link no WhatsApp (ex: &quot;Casamento de Luy &amp; Ben&quot;). Deixem vazio para usar o título acima, em cinzento.
+            </p>
           </div>
           <div className="field" style={{ gridColumn: "1/-1" }}>
             <label className="label">Template Activo</label>

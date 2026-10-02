@@ -124,6 +124,22 @@ describe("PUT /api/invitations/[id]", () => {
     expect(prismaMock.invitation.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ rsvpCardStyle: "photo" }) }));
   });
 
+  it("rejects a share title over the length limit", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }) as never);
+    const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { shareTitle: "x".repeat(101) } }), makeParams({ id: "inv1" })));
+    expect(res.status).toBe(400);
+    expect(prismaMock.invitation.update).not.toHaveBeenCalled();
+  });
+
+  it("saves a trimmed share title, and a blank one as null", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }) as never);
+    prismaMock.invitation.update.mockResolvedValue(makeInvitation() as never);
+    await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { shareTitle: "  Casamento de Luy & Ben " } }), makeParams({ id: "inv1" })));
+    expect(prismaMock.invitation.update).toHaveBeenLastCalledWith(expect.objectContaining({ data: expect.objectContaining({ shareTitle: "Casamento de Luy & Ben" }) }));
+    await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { shareTitle: "   " } }), makeParams({ id: "inv1" })));
+    expect(prismaMock.invitation.update).toHaveBeenLastCalledWith(expect.objectContaining({ data: expect.objectContaining({ shareTitle: null }) }));
+  });
+
   it("updates and returns the client-shaped invitation on success", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }) as never);
     prismaMock.invitation.update.mockResolvedValue(makeInvitation({ title: "Updated Title" }) as never);
