@@ -71,10 +71,10 @@ export function loadCardPhoto(url: string): Promise<string | null> {
 async function fetchPhoto(url: string): Promise<string | null> {
   try {
     const absolute = url.startsWith("/") ? `${getSiteUrl()}${url}` : url;
+    if (!/^https?:\/\//i.test(absolute)) throw new Error("not an http(s) URL");
     const res = await fetch(absolute, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const bytes = Buffer.from(await res.arrayBuffer());
-    if (bytes.length > MAX_PHOTO_BYTES) throw new Error(`too large (${bytes.length} bytes)`);
+    const bytes = await readCapped(res, MAX_PHOTO_BYTES);
     const mime = bytes[0] === 0xff && bytes[1] === 0xd8 ? "image/jpeg"
       : bytes[0] === 0x89 && bytes[1] === 0x50 ? "image/png"
       : null;
@@ -84,6 +84,32 @@ async function fetchPhoto(url: string): Promise<string | null> {
     logError("RSVP Card", `Couldn't load the couple photo (${url}): ${error}`);
     return null;
   }
+}
+
+/** Reads the body, giving up as soon as it passes `max` bytes (checked
+ * against Content-Length first when the server sends one) rather than
+ * buffering an oversized download whole before looking at its size. */
+async function readCapped(res: Response, max: number): Promise<Buffer> {
+  const declared = Number(res.headers.get("content-length"));
+  if (declared > max) {
+    await res.body?.cancel();
+    throw new Error(`too large (${declared} bytes)`);
+  }
+  if (!res.body) return Buffer.alloc(0);
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  const reader = res.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel();
+      throw new Error(`too large (over ${max} bytes)`);
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks);
 }
 
 /** Renders the card to PNG bytes. Throws if rendering fails; callers fall

@@ -11,6 +11,7 @@ import {
 } from "@/lib/thank-you-notifications";
 import { logError, logInfo } from "@/lib/logger";
 import { getSiteUrl } from "@/lib/site-url";
+import { requireCronSecret } from "@/lib/cron-auth";
 
 /**
  * Daily post-wedding thank-you check, meant to be hit once a day by an
@@ -24,13 +25,8 @@ import { getSiteUrl } from "@/lib/site-url";
  * retry never double-sends.
  */
 export async function POST(req: NextRequest) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) {
-    return NextResponse.json({ error: "CRON_SECRET não está configurado." }, { status: 500 });
-  }
-  if (req.headers.get("authorization") !== `Bearer ${secret}`) {
-    return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
-  }
+  const unauthorized = requireCronSecret(req);
+  if (unauthorized) return unauthorized;
 
   const now = new Date();
   const appUrl = getSiteUrl();

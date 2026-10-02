@@ -124,4 +124,30 @@ describe("loadCardPhoto", () => {
     expect(await loadCardPhoto("https://photos.example.com/b.webp")).toBeNull();
     expect(photoRequests).toHaveLength(2);
   });
+
+  it("refuses a photo whose Content-Length is over 12 MB without reading it", async () => {
+    let pulled = false;
+    const body = new ReadableStream({ pull() { pulled = true; } }, { highWaterMark: 0 });
+    stubPhotoServer(() => new Response(body, { headers: { "content-length": String(13 * 1024 * 1024) } }));
+    expect(await loadCardPhoto("https://photos.example.com/huge-declared.jpg")).toBeNull();
+    expect(pulled).toBe(false);
+  });
+
+  it("stops downloading once a photo without a Content-Length passes 12 MB", async () => {
+    const chunk = new Uint8Array(1024 * 1024);
+    chunk[0] = 0xff; chunk[1] = 0xd8;
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) { sent += 1; controller.enqueue(chunk); },
+    });
+    stubPhotoServer(() => new Response(body));
+    expect(await loadCardPhoto("https://photos.example.com/huge-streamed.jpg")).toBeNull();
+    expect(sent).toBeLessThan(20);
+  });
+
+  it("only fetches http(s) URLs", async () => {
+    stubPhotoServer(() => new Response(new Uint8Array([0xff, 0xd8])));
+    expect(await loadCardPhoto("file:///etc/passwd")).toBeNull();
+    expect(photoRequests).toHaveLength(0);
+  });
 });

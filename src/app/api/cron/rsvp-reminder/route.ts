@@ -6,6 +6,7 @@ import { DEFAULT_NUDGE_TEMPLATE, formatCoupleNames } from "@/lib/guests/messageT
 import { computeReminderTriggerDate } from "@/lib/rsvp-reminder-notifications";
 import { logError, logInfo } from "@/lib/logger";
 import { getSiteUrl } from "@/lib/site-url";
+import { requireCronSecret } from "@/lib/cron-auth";
 
 function isSameUtcDay(a: Date, b: Date): boolean {
   return (
@@ -29,13 +30,8 @@ function isSameUtcDay(a: Date, b: Date): boolean {
  * a later run on the same day (or a retry) never double-sends.
  */
 export async function POST(req: NextRequest) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) {
-    return NextResponse.json({ error: "CRON_SECRET não está configurado." }, { status: 500 });
-  }
-  if (req.headers.get("authorization") !== `Bearer ${secret}`) {
-    return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
-  }
+  const unauthorized = requireCronSecret(req);
+  if (unauthorized) return unauthorized;
 
   const now = new Date();
   const appUrl = getSiteUrl();

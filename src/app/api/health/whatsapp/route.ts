@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkWhatsAppStatus } from "@/lib/integrations";
+import { requireCronSecret } from "@/lib/cron-auth";
 
 /**
  * Uptime monitor probe for the Evolution API WhatsApp channel — meant to be
@@ -13,13 +14,8 @@ import { checkWhatsAppStatus } from "@/lib/integrations";
  * left open like GET /api/health.
  */
 export async function GET(req: NextRequest) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) {
-    return NextResponse.json({ error: "CRON_SECRET não está configurado." }, { status: 500 });
-  }
-  if (req.headers.get("authorization") !== `Bearer ${secret}`) {
-    return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
-  }
+  const unauthorized = requireCronSecret(req);
+  if (unauthorized) return unauthorized;
 
   const whatsapp = await checkWhatsAppStatus();
   return NextResponse.json(
