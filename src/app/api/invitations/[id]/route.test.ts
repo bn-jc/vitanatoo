@@ -109,6 +109,13 @@ describe("PUT /api/invitations/[id]", () => {
     expect(prismaMock.invitation.update).not.toHaveBeenCalled();
   });
 
+  it("rejects an unknown confirmation-card theme", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }) as never);
+    const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { rsvpCardTheme: "sepia" } }), makeParams({ id: "inv1" })));
+    expect(res.status).toBe(400);
+    expect(prismaMock.invitation.update).not.toHaveBeenCalled();
+  });
+
   it("saves a valid confirmation-card style", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }) as never);
     prismaMock.invitation.update.mockResolvedValue(makeInvitation({ rsvpCardStyle: "photo" }) as never);

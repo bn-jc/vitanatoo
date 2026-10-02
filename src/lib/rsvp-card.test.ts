@@ -6,6 +6,8 @@ import {
   buildRsvpCardData,
   getCardProgramme,
   isRsvpCardStyle,
+  isRsvpCardTheme,
+  resolveRsvpCardTheme,
   pickCardPhoto,
   resolveRsvpCardStyle,
   splitMemorial,
@@ -30,6 +32,15 @@ describe("rsvpCardStyle", () => {
     expect(resolveRsvpCardStyle(undefined)).toBe("framed");
     expect(resolveRsvpCardStyle("bogus")).toBe("framed");
     expect(resolveRsvpCardStyle("photo")).toBe("photo");
+  });
+});
+
+describe("rsvpCardTheme", () => {
+  it("accepts light and dark, defaulting to light", () => {
+    expect(isRsvpCardTheme("dark")).toBe(true);
+    expect(isRsvpCardTheme("sepia")).toBe(false);
+    expect(resolveRsvpCardTheme(undefined)).toBe("light");
+    expect(resolveRsvpCardTheme("dark")).toBe("dark");
   });
 });
 
@@ -128,6 +139,23 @@ describe("buildRsvpCardData", () => {
     );
     expect(custom).toMatchObject({ photoShape: "circle", borderStyle: "none" });
     expect(custom.colors.primary).toBe("#C5A24A");
+  });
+
+  it("draws a Dark template light by default, as most guests see the invite", () => {
+    const light = buildRsvpCardData(inv({ templateId: "onyx", customColors: null }), { name: "Ana", count: 1 }, "framed");
+    expect(light.colors).toMatchObject({ bg: "#FFFFFF", text: "#000000", primary: "#D4AF37" });
+    const dark = buildRsvpCardData(inv({ templateId: "onyx", customColors: null, rsvpCardTheme: "dark" }), { name: "Ana", count: 1 }, "framed");
+    expect(dark.colors).toMatchObject({ bg: "#0A0A0A", text: "#FFFFFF" });
+  });
+
+  it("draws a light template dark when the couple chose the dark card", () => {
+    const data = buildRsvpCardData(inv({ templateId: "vitana", customColors: null, rsvpCardTheme: "dark" }), { name: "Ana", count: 1 }, "framed");
+    expect(data.colors).toMatchObject({ bg: "#0A0A0A", text: "#FFFFFF", primary: "#A9784B" });
+  });
+
+  it("lets the caller override the saved theme (the Settings preview)", () => {
+    const data = buildRsvpCardData(inv({ templateId: "onyx", customColors: null, rsvpCardTheme: "light" }), { name: "Ana", count: 1 }, "framed", "dark");
+    expect(data.colors.bg).toBe("#0A0A0A");
   });
 
   it("leaves the parents (and 'dos seus filhos') off when the invite hides them", () => {

@@ -1,5 +1,6 @@
 import type { Invitation, InviteColors, ProgramItem } from "@/lib/invitations";
-import { getTemplate, type Template } from "@/lib/templates";
+import { getTemplate } from "@/lib/templates";
+import { resolveInviteColors } from "@/lib/invite-colors";
 import { formatDateBeautifully } from "@/lib/date-utils";
 
 /**
@@ -24,6 +25,23 @@ export function isRsvpCardStyle(value: unknown): value is RsvpCardStyle {
 /** Unknown/missing values fall back to the default, "framed". */
 export function resolveRsvpCardStyle(value: unknown): RsvpCardStyle {
   return isRsvpCardStyle(value) ? value : "framed";
+}
+
+/** `Invitation.rsvpCardTheme`: the framed card's colours. A card is an image,
+ * so it can't follow each guest's light/dark setting the way the invite
+ * does; the couple picks one. "light" (the default) is how most guests see
+ * the invite; "dark" matches its dark mode. (The full-photo card is always
+ * light text on the darkened photo.) */
+export const RSVP_CARD_THEMES = ["light", "dark"] as const;
+export type RsvpCardTheme = (typeof RSVP_CARD_THEMES)[number];
+
+export function isRsvpCardTheme(value: unknown): value is RsvpCardTheme {
+  return typeof value === "string" && (RSVP_CARD_THEMES as readonly string[]).includes(value);
+}
+
+/** Unknown/missing values fall back to the default, "light". */
+export function resolveRsvpCardTheme(value: unknown): RsvpCardTheme {
+  return isRsvpCardTheme(value) ? value : "light";
 }
 
 export type CardPhotoShape = NonNullable<Invitation["photoShape"]>;
@@ -65,19 +83,6 @@ export function pickCardPhoto(inv: Pick<Invitation, "splashImage" | "storyImage"
   return candidates.find((url): url is string => typeof url === "string" && url.trim() !== "") ?? null;
 }
 
-/** Same colour resolution as the invite (InviteClient's getColors), minus the
- * guest's light/dark toggle, which a static image doesn't have. */
-export function getCardColors(inv: Pick<Invitation, "customColors">, tmpl: Template): InviteColors {
-  const base: InviteColors = { ...tmpl.colors };
-  const custom = inv.customColors;
-  if (custom) {
-    for (const key of ["primary", "secondary", "bg", "card", "text", "muted"] as const) {
-      if (custom[key]) base[key] = custom[key]!;
-    }
-  }
-  return base;
-}
-
 /** Splits "Luísa Maposse (em memória)" into the name and its memorial note,
  * the same pattern ParentName uses on the invite. */
 export function splitMemorial(name: string): { name: string; memorial?: string } {
@@ -116,6 +121,8 @@ export function buildRsvpCardData(
   inv: Invitation,
   guest: { name: string; count: number },
   style: Exclude<RsvpCardStyle, "none">,
+  /** Overrides inv.rsvpCardTheme (the Settings preview, before autosave). */
+  theme?: RsvpCardTheme,
 ): RsvpCardData {
   const tmpl = getTemplate(inv.templateId || "vitana");
   const parentRows: [string, string][] = [];
@@ -131,7 +138,7 @@ export function buildRsvpCardData(
     style,
     guestName: guest.name.trim(),
     count: Math.max(1, guest.count || 1),
-    colors: getCardColors(inv, tmpl),
+    colors: resolveInviteColors(inv, tmpl, resolveRsvpCardTheme(theme ?? inv.rsvpCardTheme)),
     headingFont: tmpl.fonts.heading,
     photoUrl: pickCardPhoto(inv),
     photoShape: inv.photoShape || tmpl.styles.photoShape,

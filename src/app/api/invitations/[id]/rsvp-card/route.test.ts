@@ -41,6 +41,14 @@ describe("GET /api/invitations/[id]/rsvp-card", () => {
     expect(renderMock.mock.calls[0][0]).toMatchObject({ style: "photo", guestName: "Nome do Convidado e esposa", count: 2 });
   });
 
+  it("previews the theme in the request, else the saved one", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id, templateId: "onyx", customColors: null, rsvpCardTheme: "light" }) as never);
+    await withSession({ user: sessionUser }, () => get("?theme=dark"));
+    expect(renderMock.mock.calls[0][0].colors.bg).toBe("#0A0A0A");
+    await withSession({ user: sessionUser }, () => get("?theme=bogus"));
+    expect(renderMock.mock.calls[1][0].colors.bg).toBe("#FFFFFF");
+  });
+
   it("defaults to the framed card", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }) as never);
     await withSession({ user: sessionUser }, () => get("?style=whatever"));

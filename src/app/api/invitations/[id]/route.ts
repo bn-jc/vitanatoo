@@ -9,7 +9,7 @@ import { deleteInvitationAssets } from "@/lib/storage";
 import { hideUnrevealedRegistry } from "@/lib/registry-reveal";
 import { slugifyName, RESERVED_SLUGS } from "@/lib/slug";
 import { THANK_YOU_MAX_DAYS_AFTER, isThankYouAudience, isValidThankYouDaysAfter } from "@/lib/thank-you-notifications";
-import { isRsvpCardStyle } from "@/lib/rsvp-card";
+import { isRsvpCardStyle, isRsvpCardTheme } from "@/lib/rsvp-card";
 
 export async function GET(
   req: Request,
@@ -85,6 +85,9 @@ export async function PUT(
     }
     if (data.rsvpCardStyle !== undefined && !isRsvpCardStyle(data.rsvpCardStyle)) {
       return NextResponse.json({ error: "Cartão de confirmação inválido." }, { status: 400 });
+    }
+    if (data.rsvpCardTheme !== undefined && !isRsvpCardTheme(data.rsvpCardTheme)) {
+      return NextResponse.json({ error: "Tema do cartão inválido." }, { status: 400 });
     }
 
     const dbData = toDbInvitation(data);

@@ -1,7 +1,7 @@
 import { pluralizeGreeting } from "@/lib/guests/messageTemplates";
 
 import type { InviteLayout } from './layouts';
-import type { RsvpCardStyle } from './rsvp-card';
+import type { RsvpCardStyle, RsvpCardTheme } from './rsvp-card';
 
 export interface GalleryImage {
   url: string;
@@ -105,6 +105,8 @@ export interface Invitation {
   notifyGuestOnRsvp?: boolean;
   /** Personalised card sent with that WhatsApp when the guest confirms (src/lib/rsvp-card.ts): "framed" (default), "photo" or "none". */
   rsvpCardStyle?: RsvpCardStyle;
+  /** That card's colours, "light" (default) or "dark" — see src/lib/rsvp-card.ts. */
+  rsvpCardTheme?: RsvpCardTheme;
   /** Auto-sends a WhatsApp message with the guest's table once seatingRevealDate arrives (see POST /api/cron/table-reveal). Defaults to true. */
   notifyGuestOnTableReveal?: boolean;
   /** Auto-sends the nudgeTemplate WhatsApp to still-PENDING guests a few days before rsvpDeadlineDate (see POST /api/cron/rsvp-reminder). Defaults to false. */

@@ -1,12 +1,17 @@
 "use client";
 import React, { useState } from "react";
 import type { Invitation } from "@/lib/invitations";
-import { resolveRsvpCardStyle, type RsvpCardStyle } from "@/lib/rsvp-card";
+import { resolveRsvpCardStyle, resolveRsvpCardTheme, type RsvpCardStyle, type RsvpCardTheme } from "@/lib/rsvp-card";
 
 const OPTIONS: { value: RsvpCardStyle; label: string; desc: string }[] = [
   { value: "framed", label: "Moldura", desc: "A vossa foto no formato das fotos do casal" },
   { value: "photo", label: "Foto inteira", desc: "A foto de capa ocupa o cartão todo" },
   { value: "none", label: "Só texto", desc: "Sem imagem, apenas a mensagem" },
+];
+
+const THEMES: { value: RsvpCardTheme; label: string }[] = [
+  { value: "light", label: "Claro" },
+  { value: "dark", label: "Escuro" },
 ];
 
 interface RsvpCardPickerProps {
@@ -21,6 +26,7 @@ interface RsvpCardPickerProps {
  */
 export default function RsvpCardPicker({ inv, updateInv }: RsvpCardPickerProps) {
   const style = resolveRsvpCardStyle(inv.rsvpCardStyle);
+  const theme = resolveRsvpCardTheme(inv.rsvpCardTheme);
   // Bumped on every "Ver"/"Atualizar" so the image is re-requested after
   // other settings (photo, colours, programme) have been autosaved.
   const [previewVersion, setPreviewVersion] = useState<number | null>(null);
@@ -66,6 +72,44 @@ export default function RsvpCardPicker({ inv, updateInv }: RsvpCardPickerProps) 
         })}
       </div>
 
+      {style === "framed" && (
+        <div style={{ marginTop: "0.75rem" }}>
+          <div id="rsvp-card-theme-label" style={{ fontSize: "0.75rem", fontWeight: 700, marginBottom: "0.35rem" }}>Tema do cartão</div>
+          <div role="radiogroup" aria-labelledby="rsvp-card-theme-label" style={{ display: "inline-flex", gap: "0.35rem", padding: "0.25rem", borderRadius: "999px", border: "1px solid hsl(var(--border))", background: "hsl(var(--card2))" }}>
+            {THEMES.map(t => {
+              const selected = theme === t.value;
+              return (
+                <button
+                  key={t.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => {
+                    updateInv({ rsvpCardTheme: t.value });
+                    if (previewVersion !== null) showPreview();
+                  }}
+                  style={{
+                    padding: "0.35rem 1rem",
+                    borderRadius: "999px",
+                    border: "none",
+                    cursor: "pointer",
+                    fontSize: "0.8rem",
+                    fontWeight: 700,
+                    background: selected ? "hsl(var(--p))" : "transparent",
+                    color: selected ? "#fff" : "hsl(var(--fg2))",
+                  }}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+          <p style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", marginTop: "0.35rem" }}>
+            O convite segue o modo claro/escuro do telemóvel de cada convidado; o cartão é uma imagem, por isso escolham um.
+          </p>
+        </div>
+      )}
+
       {style !== "none" && (
         <div style={{ marginTop: "0.75rem" }}>
           <button
@@ -85,7 +129,7 @@ export default function RsvpCardPicker({ inv, updateInv }: RsvpCardPickerProps) 
               )}
               <img
                 key={previewVersion}
-                src={`/api/invitations/${inv.id}/rsvp-card?style=${style}&v=${previewVersion}`}
+                src={`/api/invitations/${inv.id}/rsvp-card?style=${style}&theme=${theme}&v=${previewVersion}`}
                 alt="Pré-visualização do cartão de confirmação"
                 onLoad={() => setPreviewState("ready")}
                 onError={() => setPreviewState("error")}
