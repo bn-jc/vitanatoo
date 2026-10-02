@@ -135,6 +135,7 @@ export async function PUT(
         (restrictedData.status === "CONFIRMED" || restrictedData.status === "DECLINED") &&
         restrictedData.status !== guest.status;
 
+      let whatsappReplyQueued = false;
       if (
         isNewRsvpDecision &&
         guest.invitation.notifyGuestOnRsvp !== false &&
@@ -143,7 +144,9 @@ export async function PUT(
       ) {
         // Drawing the card and the round-trip to Evolution API take seconds;
         // run them after the response so the guest's RSVP button doesn't
-        // wait on (or fail with) the WhatsApp reply.
+        // wait on (or fail with) the WhatsApp reply. The response flags that
+        // one is on its way so the invite can tell the guest to expect it.
+        whatsappReplyQueued = true;
         const phone = guest.phone;
         const status = restrictedData.status as "CONFIRMED" | "DECLINED";
         after(async () => {
@@ -197,7 +200,7 @@ export async function PUT(
         });
       }
 
-      return NextResponse.json(updated);
+      return NextResponse.json(whatsappReplyQueued ? { ...updated, whatsappReply: "SENDING" } : updated);
     }
 
     // Authenticated owner flow: verify ownership, then validate & whitelist allowed fields

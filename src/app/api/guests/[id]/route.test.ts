@@ -221,6 +221,8 @@ describe("PUT /api/guests/[id] — auto WhatsApp notification on RSVP decision",
     expect(renderRsvpCardMock).not.toHaveBeenCalled();
     expect(sendWhatsAppImageMock).not.toHaveBeenCalled();
 
+    expect((await res.json()).whatsappReply).toBe("SENDING");
+
     await runAfterTasks();
     expect(sendWhatsAppImageMock).toHaveBeenCalledTimes(1);
   });
@@ -300,9 +302,10 @@ describe("PUT /api/guests/[id] — auto WhatsApp notification on RSVP decision",
   it("does not send when the status is resubmitted unchanged", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "849876543", status: "CONFIRMED" }));
     prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED" }));
-    await withSession(null, () => putAndNotify(makeRequest("http://localhost/x", { method: "PUT", body: { status: "CONFIRMED" } }), makeParams({ id: "g1" })));
+    const res = await withSession(null, () => putAndNotify(makeRequest("http://localhost/x", { method: "PUT", body: { status: "CONFIRMED" } }), makeParams({ id: "g1" })));
     expect(sendWhatsAppMock).not.toHaveBeenCalled();
     expect(sendWhatsAppImageMock).not.toHaveBeenCalled();
+    expect((await res.json()).whatsappReply).toBeUndefined();
   });
 
   it("stops replying after 3 decisions an hour from the same guest, so a flip-flopping script can't flood them", async () => {
