@@ -83,6 +83,7 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
     coupleSubtitle: "Onde o amor se une para sempre",
     rsvpDeadlineDate: null,
     notifyGuestOnRsvp: true,
+    rsvpCardStyle: "framed",
     notifyGuestOnTableReveal: true,
     rsvpReminderEnabled: false,
     countdownReminderEnabled: false,

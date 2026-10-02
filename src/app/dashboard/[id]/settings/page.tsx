@@ -7,6 +7,7 @@ import {
 import { useSettingsContext } from "./SettingsContext";
 import { getTemplate } from "@/lib/templates";
 import Toggle from "@/components/ui/Toggle";
+import RsvpCardPicker from "@/components/dashboard/settings/RsvpCardPicker";
 
 export default function SettingsGeralPage() {
   const {
@@ -106,6 +107,7 @@ export default function SettingsGeralPage() {
                   </div>
                   <Toggle enabled={inv.notifyGuestOnRsvp !== false} onToggle={v => updateInv({ notifyGuestOnRsvp: v })} />
                 </div>
+                {inv.notifyGuestOnRsvp !== false && <RsvpCardPicker inv={inv} updateInv={updateInv} />}
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "1rem", paddingTop: "1rem", borderTop: "1px solid hsl(var(--border))" }}>
                   <div style={{ paddingRight: "1rem" }}>
                     <label className="label" style={{ marginBottom: "0.2rem" }}>Lembrete automático de confirmação</label>

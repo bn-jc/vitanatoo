@@ -102,6 +102,21 @@ describe("PUT /api/invitations/[id]", () => {
     expect(prismaMock.invitation.update).not.toHaveBeenCalled();
   });
 
+  it("rejects an unknown confirmation-card style", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }) as never);
+    const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { rsvpCardStyle: "poster" } }), makeParams({ id: "inv1" })));
+    expect(res.status).toBe(400);
+    expect(prismaMock.invitation.update).not.toHaveBeenCalled();
+  });
+
+  it("saves a valid confirmation-card style", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }) as never);
+    prismaMock.invitation.update.mockResolvedValue(makeInvitation({ rsvpCardStyle: "photo" }) as never);
+    const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { rsvpCardStyle: "photo" } }), makeParams({ id: "inv1" })));
+    expect(res.status).toBe(200);
+    expect(prismaMock.invitation.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ rsvpCardStyle: "photo" }) }));
+  });
+
   it("updates and returns the client-shaped invitation on success", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }) as never);
     prismaMock.invitation.update.mockResolvedValue(makeInvitation({ title: "Updated Title" }) as never);

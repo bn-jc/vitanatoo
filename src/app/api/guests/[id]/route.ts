@@ -4,7 +4,9 @@ import { getSession } from "@/lib/auth";
 import { requireOwnedEntity } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { validateMozambicanPhone } from "@/lib/phone";
-import { sendWhatsApp } from "@/lib/whatsapp";
+import { sendWhatsApp, sendWhatsAppImage, type WhatsAppResult } from "@/lib/whatsapp";
+import { buildRsvpCardData, resolveRsvpCardStyle } from "@/lib/rsvp-card";
+import { renderRsvpCard } from "@/lib/rsvp-card-render";
 import { buildRsvpStatusMessage } from "@/lib/rsvp-notifications";
 import { buildProgramText } from "@/lib/date-utils";
 import { toClientInvitation, toPublicGuest } from "@/lib/db-utils";
@@ -114,15 +116,38 @@ export async function PUT(
 
       if (isNewRsvpDecision && guest.invitation.notifyGuestOnRsvp !== false && guest.phone) {
         try {
+          const invitation = toClientInvitation(guest.invitation);
           const message = buildRsvpStatusMessage(restrictedData.status as "CONFIRMED" | "DECLINED", {
             guestName: guest.name,
             brideName: guest.invitation.brideName,
             groomName: guest.invitation.groomName,
             eventDate: guest.invitation.eventDate,
             location: guest.invitation.location,
-            programText: buildProgramText(toClientInvitation(guest.invitation)),
+            programText: buildProgramText(invitation),
           });
-          const result = await sendWhatsApp({ recipient: guest.phone, message });
+
+          // A confirmation also gets the guest's personalised card (the text
+          // becomes its caption). Any failure drawing or sending it falls
+          // back to the plain text, so the guest always hears back.
+          let result: WhatsAppResult | null = null;
+          const cardStyle = resolveRsvpCardStyle(guest.invitation.rsvpCardStyle);
+          if (restrictedData.status === "CONFIRMED" && cardStyle !== "none") {
+            try {
+              const image = await renderRsvpCard(buildRsvpCardData(invitation, { name: guest.name, count: updated.count }, cardStyle));
+              result = await sendWhatsAppImage({
+                recipient: guest.phone,
+                image,
+                caption: message,
+                fileName: `convite-${guest.slug || "confirmado"}.png`,
+              });
+            } catch (cardError) {
+              logError("RSVP Card", cardError);
+            }
+          }
+          if (!result?.success) {
+            result = await sendWhatsApp({ recipient: guest.phone, message });
+          }
+
           await prisma.sentMessage.create({
             data: {
               guestId: guest.id,
