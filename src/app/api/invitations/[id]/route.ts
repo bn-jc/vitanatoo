@@ -10,7 +10,7 @@ import { hideUnrevealedRegistry } from "@/lib/registry-reveal";
 import { slugifyName, RESERVED_SLUGS } from "@/lib/slug";
 import { THANK_YOU_MAX_DAYS_AFTER, isThankYouAudience, isValidThankYouDaysAfter } from "@/lib/thank-you-notifications";
 import { isRsvpCardStyle, isRsvpCardTheme } from "@/lib/rsvp-card";
-import { isNameOrder } from "@/lib/couple-names";
+import { SHARE_TITLE_MAX_LENGTH, isNameOrder } from "@/lib/couple-names";
 
 export async function GET(
   req: Request,
@@ -92,6 +92,12 @@ export async function PUT(
     }
     if (data.nameOrder !== undefined && data.nameOrder !== null && !isNameOrder(data.nameOrder)) {
       return NextResponse.json({ error: "Ordem dos nomes inválida." }, { status: 400 });
+    }
+    if (data.shareTitle !== undefined && data.shareTitle !== null) {
+      if (typeof data.shareTitle !== "string" || data.shareTitle.trim().length > SHARE_TITLE_MAX_LENGTH) {
+        return NextResponse.json({ error: `O título da partilha pode ter até ${SHARE_TITLE_MAX_LENGTH} caracteres.` }, { status: 400 });
+      }
+      data.shareTitle = data.shareTitle.trim() || null;
     }
 
     const dbData = toDbInvitation(data);

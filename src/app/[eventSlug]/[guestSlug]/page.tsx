@@ -4,7 +4,7 @@ import { toClientInvitation, toPublicGuest } from "@/lib/db-utils";
 import InviteClient from "../InviteClient";
 import NoScriptFallback from "@/components/invite/NoScriptFallback";
 import { type Invitation, type Guest } from "@/lib/invitations";
-import { formatCoupleFirstNames } from "@/lib/couple-names";
+import { inviteTitle } from "@/lib/couple-names";
 import { Suspense, cache } from "react";
 import { Loader2 } from "lucide-react";
 import { notFound } from "next/navigation";
@@ -89,8 +89,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const { invitation: clientInv } = resolved;
-  const coupleNames = formatCoupleFirstNames(clientInv);
-  const title = `Casamento de ${coupleNames}`;
+  const title = inviteTitle(clientInv);
   const description = clientInv.message || `Convidamo-lo a celebrar connosco este dia tão especial. Veja a data, local, mapa de mesas e confirme a sua presença.`;
   const shareImage = clientInv.splashImage || clientInv.brideImage || clientInv.groomImage || "/opengraph-image";
 

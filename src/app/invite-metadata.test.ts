@@ -9,9 +9,9 @@ import { generateMetadata } from "./[eventSlug]/[guestSlug]/page";
 
 beforeEach(() => resetPrismaMock());
 
-async function titlesFor(nameOrder: string | null) {
+async function titlesFor(nameOrder: string | null, shareTitle: string | null = null) {
   prismaMock.invitation.findUnique.mockResolvedValue(
-    makeInvitation({ slug: "casamento", groomName: "Ben Chambule", brideName: "Luy Matos", nameOrder })
+    makeInvitation({ slug: "casamento", groomName: "Ben Chambule", brideName: "Luy Matos", nameOrder, shareTitle })
   );
   const meta = await generateMetadata({ params: Promise.resolve({ eventSlug: "casamento", guestSlug: "preview" }) });
   return [meta.title, meta.openGraph?.title, meta.twitter?.title];
@@ -24,5 +24,9 @@ describe("guest invite metadata (browser tab + WhatsApp link preview)", () => {
 
   it("names the bride first when the couple chose that", async () => {
     expect(await titlesFor("bride-first")).toEqual(Array(3).fill("Casamento de Luy & Ben"));
+  });
+
+  it("uses the couple's own share title when set", async () => {
+    expect(await titlesFor("bride-first", "Casamento de Luy & Ben 💍")).toEqual(Array(3).fill("Casamento de Luy & Ben 💍"));
   });
 });

@@ -39,6 +39,20 @@ export function formatCoupleNames(
     .join(" & ");
 }
 
+/** Room for a full "Casamento de …" sentence, short enough for a link preview. */
+export const SHARE_TITLE_MAX_LENGTH = 100;
+
+/** The invite's title (browser tab, WhatsApp link preview): the couple's own
+ * `shareTitle` if they set one, else "Casamento de Luy & Ben". */
+export function inviteTitle(inv: {
+  groomName?: string | null;
+  brideName?: string | null;
+  nameOrder?: string | null;
+  shareTitle?: string | null;
+}): string {
+  return inv.shareTitle?.trim() || `Casamento de ${formatCoupleFirstNames(inv)}`;
+}
+
 function firstName(fullName?: string | null): string {
   const trimmed = (fullName ?? "").trim();
   return trimmed.split(/\s+/)[0] || trimmed;

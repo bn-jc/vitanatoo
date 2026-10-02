@@ -64,6 +64,7 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
     splashStyle: "envelope",
     showParents: true,
     nameOrder: null,
+    shareTitle: null,
     requireMessageModeration: false,
     brideFather: null,
     brideMother: null,
