@@ -154,24 +154,26 @@ in `.env.example`. Health check: `GET /api/health`.
 ### Prebuilt image
 
 `.github/workflows/docker-publish.yml` builds this `Dockerfile` and
-publishes it to GitHub Container Registry whenever a `v*.*.*` tag is
-pushed (or manually via workflow dispatch):
+publishes it to GitHub Container Registry on every push to `main` (or
+manually via workflow dispatch):
 
 ```
-ghcr.io/bn-jc/vitanatoo:latest
-ghcr.io/bn-jc/vitanatoo:<version>   # e.g. 1.2.0, 1.2
+ghcr.io/bn-jc/vitanatoo:latest            # tip of main
+ghcr.io/bn-jc/vitanatoo:sha-<commit>      # immutable, e.g. sha-1a2b3c4
 ```
+
+Pushing a `v*.*.*` git tag also publishes `:<version>` tags (e.g. `1.2.0`,
+`1.2`), for if/when versioned releases are cut — nothing requires them.
 
 This is the image to hand to anyone deploying their own instance. It
 needs no source checkout, only the runtime environment variables from
 `.env.example` — the image itself carries no secrets or per-deployment
 configuration baked in.
 
-To cut a new release: `git tag v1.2.0 && git push origin v1.2.0`. The
-package defaults to private on GHCR the first time it's published — flip
-it to public once under the repo's **Packages** tab (or Package
-settings → Change visibility) so `docker pull` works for self-hosting
-customers without a registry login.
+The package defaults to private on GHCR the first time it's published —
+flip it to public once under the repo's **Packages** tab (or Package
+settings → Change visibility) so `docker pull` works without a registry
+login (or give Coolify a GHCR login with a `read:packages` token).
 
 ### Deploying with plain Docker
 
@@ -212,27 +214,29 @@ Either way, open `http://<host>:3000` and log in with the
 
 ### Deploying with Coolify
 
-Two ways to run this in Coolify, depending on whether you're deploying
-from source or from the prebuilt image:
+Two ways to run the prebuilt image in Coolify:
 
 **Docker Image resource (recommended — no source checkout, fastest
 deploys, what a self-hosting customer typically wants):**
 1. New Resource → **Docker Image**.
-2. Image: `ghcr.io/bn-jc/vitanatoo:latest` (or a pinned version tag).
+2. Image: `ghcr.io/bn-jc/vitanatoo:latest` (or a pinned `sha-<commit>` tag).
 3. Port: `3000`.
 4. Add the environment variables from `.env.example` under the
    resource's Environment Variables tab.
 5. Deploy. Coolify picks up the image's built-in
    `HEALTHCHECK` (`GET /api/health`) automatically.
 
-**Docker Compose resource, building from source** (what this repo's own
-checked-in [`docker-compose.yml`](./docker-compose.yml) is for — useful
-if you're maintaining a fork and want Coolify to build on every push
-instead of pulling a released image):
+**Docker Compose resource** (what this repo's own checked-in
+[`docker-compose.yml`](./docker-compose.yml) is for — how our own
+instances run):
 1. New Resource → **Docker Compose**, pointing at this repo/branch.
-2. Coolify detects `docker-compose.yml` and builds `Dockerfile` itself
-   on deploy (this is also where the `coolify` external network the
-   compose file references gets created automatically).
+2. Coolify detects `docker-compose.yml` and pulls
+   `ghcr.io/bn-jc/vitanatoo:${IMAGE_TAG:-latest}` on deploy rather than
+   building from source (this is also where the `coolify` external network
+   the compose file references gets created automatically). Redeploying
+   picks up the newest `main` build; set `IMAGE_TAG=sha-<commit>` on an
+   instance to pin it. A deploy started right after a push may still get
+   the previous image until the publish workflow finishes.
 3. Set the same environment variables. They're all read at runtime
    (PostHog included, via `POSTHOG_KEY`/`POSTHOG_HOST`), so nothing needs
    to be passed as a build arg (see `.env.example`).
