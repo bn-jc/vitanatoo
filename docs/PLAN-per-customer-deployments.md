@@ -288,6 +288,9 @@ the `coolify` network).
    HTTP-triggered with `CRON_SECRET`. Use Coolify's scheduled tasks
    per resource, or one external scheduler that loops over the instance list.
    Each instance gets its own `CRON_SECRET`.
+   `GET /api/health/whatsapp` (same bearer token) is the uptime-monitor probe
+   for the couple's WhatsApp pairing: 200 while Evolution reports the
+   instance `open`, 503 otherwise. Add one Uptime Kuma monitor per instance.
 6. **Per-couple channels (decided, Q3):** every couple brings their own
    WhatsApp number, email account and PostHog project. Nothing is shared
    between couples, and nothing goes out under a "Vitana" sender.
@@ -342,7 +345,8 @@ Steps:
    an image, open `/{eventSlug}/preview`.
 5. Hand over credentials. Remove `OWNER_PASSWORD` from env afterwards
    (it's only read while the `User` table is empty).
-6. Add scheduled cron tasks.
+6. Add scheduled cron tasks, and an Uptime Kuma monitor on
+   `/api/health/whatsapp` if the couple uses WhatsApp.
 
 **Offboarding** (e.g. 3 months after the wedding): `pg_dump` → archive,
 optionally export guest list/photos for the couple, stop the container,

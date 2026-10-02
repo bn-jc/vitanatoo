@@ -16,7 +16,7 @@ export interface IntegrationsStatusResult {
   email: IntegrationStatus;
 }
 
-async function checkWhatsAppStatus(): Promise<IntegrationStatus> {
+export async function checkWhatsAppStatus(): Promise<IntegrationStatus> {
   const apiUrl = process.env.EVOLUTION_API_URL;
   const apiKey = process.env.EVOLUTION_API_KEY;
   const instance = process.env.EVOLUTION_INSTANCE_NAME;
