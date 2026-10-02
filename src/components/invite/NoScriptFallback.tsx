@@ -1,4 +1,5 @@
-import { type Invitation, getFirstName } from "@/lib/invitations";
+import type { Invitation } from "@/lib/invitations";
+import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { formatDate } from "@/lib/date-utils";
 
 interface NoScriptFallbackProps {
@@ -12,7 +13,7 @@ interface NoScriptFallbackProps {
  * still confirm presence.
  */
 export default function NoScriptFallback({ invitation }: NoScriptFallbackProps) {
-  const coupleNames = `${getFirstName(invitation.groomName)} & ${getFirstName(invitation.brideName)}`;
+  const coupleNames = formatCoupleFirstNames(invitation);
 
   return (
     <noscript>

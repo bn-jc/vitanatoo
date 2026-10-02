@@ -53,14 +53,8 @@ export function pluralizeGreeting(message: string, guestCount?: number | null): 
   return result;
 }
 
-/** "Michael & Sarah" sign-off for the {{casal}} placeholder — groom first,
- * matching the formal ordering used everywhere else (calendar events, the
- * public invite title). Joins whichever of the invitation's two names are
- * actually set, so it never renders a lone " & " when one half is blank
- * (e.g. an old demo invitation). */
-export function formatCoupleNames(groomName?: string | null, brideName?: string | null): string {
-  return [groomName, brideName].filter((n): n is string => !!n && n.trim() !== "").join(" & ");
-}
+/** The {{casal}} sign-off — see src/lib/couple-names.ts. */
+export { formatCoupleNames } from "@/lib/couple-names";
 
 /**
  * Which bucket a guest currently belongs to, by priority: a failed send

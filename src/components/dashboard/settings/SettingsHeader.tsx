@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import { formatCoupleNames } from "@/lib/couple-names";
 
 function getTabTitle(pathname: string): string {
   if (pathname.endsWith("/media")) return "Design";
@@ -46,7 +47,7 @@ export default function SettingsHeader() {
           <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
           <Link href="/dashboard" className="brand hide-mobile" style={{ textDecoration: "none" }}>
             <div className="brand-icon"><Heart fill="white" color="white" size={16} /></div>
-            <span className="brand-name" style={{ fontSize: "1.1rem" }}>{inv.brideName} &amp; {inv.groomName}</span>
+            <span className="brand-name" style={{ fontSize: "1.1rem" }}>{formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder, "bride-first")}</span>
           </Link>
         </div>
 

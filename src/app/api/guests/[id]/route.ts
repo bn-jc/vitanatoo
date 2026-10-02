@@ -156,6 +156,7 @@ export async function PUT(
               guestName: guest.name,
               brideName: guest.invitation.brideName,
               groomName: guest.invitation.groomName,
+              nameOrder: guest.invitation.nameOrder,
               eventDate: guest.invitation.eventDate,
               location: guest.invitation.location,
               programText: buildProgramText(invitation),

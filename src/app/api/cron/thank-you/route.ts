@@ -41,6 +41,7 @@ export async function POST(req: NextRequest) {
       slug: true,
       brideName: true,
       groomName: true,
+      nameOrder: true,
       eventDate: true,
       thankYouDaysAfter: true,
       thankYouAudience: true,
@@ -65,7 +66,7 @@ export async function POST(req: NextRequest) {
       select: { id: true, name: true, phone: true, slug: true, count: true },
     });
 
-    const casal = formatCoupleNames(inv.groomName, inv.brideName);
+    const casal = formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder);
     const template = inv.thankYouTemplate?.trim() || DEFAULT_THANK_YOU_TEMPLATE;
 
     for (const guest of guests) {

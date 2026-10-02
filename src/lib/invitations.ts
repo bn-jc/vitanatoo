@@ -2,6 +2,7 @@ import { pluralizeGreeting } from "@/lib/guests/messageTemplates";
 
 import type { InviteLayout } from './layouts';
 import type { RsvpCardStyle, RsvpCardTheme } from './rsvp-card';
+import type { NameOrder } from './couple-names';
 
 export interface GalleryImage {
   url: string;
@@ -82,6 +83,8 @@ export interface Invitation {
   showSplash?: boolean;
   splashStyle?: 'envelope' | 'clean' | 'hero' | 'gatefold';
   showParents?: boolean;
+  /** Who's named first in "A & B" — see src/lib/couple-names.ts. Null keeps each spot's original order. */
+  nameOrder?: NameOrder | null;
 
   brideFather?: string;
   brideMother?: string;

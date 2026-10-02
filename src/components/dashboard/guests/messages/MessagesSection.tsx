@@ -71,7 +71,7 @@ export default function MessagesSection() {
   const bulkSend = useBulkWhatsAppSend();
 
   const eventSlug = inv?.slug ?? "";
-  const coupleNames = formatCoupleNames(inv?.groomName, inv?.brideName);
+  const coupleNames = formatCoupleNames(inv?.groomName, inv?.brideName, inv?.nameOrder);
 
   const resolveMessage = (g: Guest) => {
     const template = resolveTemplateForGuest(g, templates);

@@ -85,7 +85,7 @@ export default function GuestListPage() {
                 <Heart fill="white" color="white" size={12} />
               </div>
               <span className="hide-mobile" style={{ fontFamily: "var(--serif)", fontWeight: 700, fontSize: "0.95rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "140px" }}>
-                {inv.brideName} & {inv.groomName}
+                {formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder, "bride-first")}
               </span>
             </div>
           </div>
@@ -327,7 +327,7 @@ function GuestsContent() {
 
   if (!inv) return null;
 
-  const coupleNames = formatCoupleNames(inv.groomName, inv.brideName);
+  const coupleNames = formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder);
   // The door list opens on whatever group is being viewed (it can be changed there).
   const printUrl = groupFilter === "ALL"
     ? `/dashboard/${id}/guests/print`

@@ -4,6 +4,7 @@ import { Calendar, MapPin, ExternalLink, Share2, Palette, ImagePlus } from "luci
 import type { Invitation } from "@/lib/invitations";
 import type { Template } from "@/lib/templates";
 import { formatDateBeautifully } from "@/lib/date-utils";
+import { formatCoupleNames } from "@/lib/couple-names";
 
 interface StatDef {
   label: string;
@@ -52,7 +53,7 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
             <span className={`dash-hero-status-dot ${inv.status === "PUBLISHED" ? "live" : ""}`} />
             {inv.status === "PUBLISHED" ? "Publicado" : "Rascunho"}
           </div>
-          <h2>{inv.brideName} &amp; {inv.groomName}</h2>
+          <h2>{formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder, "bride-first")}</h2>
           <div className="dash-hero-meta">
             <span><Calendar size={14} /> {formatDateBeautifully(inv.eventDate)}</span>
             {inv.location && <span><MapPin size={14} /> {inv.location}</span>}

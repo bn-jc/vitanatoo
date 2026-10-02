@@ -42,6 +42,7 @@ export async function POST(req: NextRequest) {
       slug: true,
       brideName: true,
       groomName: true,
+      nameOrder: true,
       seatingRevealDate: true,
       guests: {
         where: { tableId: { not: null }, phone: { not: null }, tableRevealNotifiedAt: null },
@@ -71,6 +72,7 @@ export async function POST(req: NextRequest) {
         guestName: guest.name,
         brideName: inv.brideName,
         groomName: inv.groomName,
+        nameOrder: inv.nameOrder,
         tableName: guest.table.name,
         link,
       });

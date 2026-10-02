@@ -1,4 +1,5 @@
 import type { Invitation, Guest } from "@/lib/invitations";
+import { formatCoupleNames } from "@/lib/couple-names";
 
 /**
  * Formats a date string to a localized Portuguese date string.
@@ -68,14 +69,14 @@ export function getShortPartySizeText(count?: number | null): string | null {
   return `Válido para ${count} pessoas`;
 }
 
-/** "Bruno & Ana" — groom first, matching formatCoupleNames() elsewhere in the app. */
-function getCoupleNamesGroomFirst(inv: Invitation): string {
-  return [inv.groomName, inv.brideName].filter((n): n is string => !!n && n.trim() !== "").join(" & ");
+/** "Bruno & Ana", in the invitation's chosen name order. */
+function getCoupleNames(inv: Invitation): string {
+  return formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder);
 }
 
 /** "Casamento de {groom} & {bride}" — the calendar event's title/summary. */
 function getCalendarTitle(inv: Invitation): string {
-  return `Casamento de ${getCoupleNamesGroomFirst(inv)}`;
+  return `Casamento de ${getCoupleNames(inv)}`;
 }
 
 function getInviteLink(): string {
@@ -229,7 +230,7 @@ function buildCalendarText(inv: Invitation, guest?: Guest | null): string {
   const template = inv.calendarMessage?.trim() || DEFAULT_CALENDAR_MESSAGE;
   const partySizeText = getPartySizeText(guest);
   const vars: Record<string, string> = {
-    casal: getCoupleNamesGroomFirst(inv),
+    casal: getCoupleNames(inv),
     data: inv.eventDate ? formatDateBeautifully(inv.eventDate) : "",
     local: inv.location || "",
     convidados: partySizeText ? `👥 ${partySizeText}` : "",

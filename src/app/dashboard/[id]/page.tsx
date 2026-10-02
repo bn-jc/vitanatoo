@@ -18,6 +18,7 @@ import QuickLinksCard from "@/components/dashboard/overview/QuickLinksCard";
 import PlanningProgress from "@/components/dashboard/overview/PlanningProgress";
 import RecentActivity from "@/components/dashboard/overview/RecentActivity";
 import InvitationCreatedModal from "@/components/dashboard/overview/InvitationCreatedModal";
+import { formatCoupleNames } from "@/lib/couple-names";
 
 export default function InvitationDetail() {
   const router = useRouter();
@@ -40,7 +41,7 @@ export default function InvitationDetail() {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `Convite de Casamento — ${inv?.brideName} & ${inv?.groomName}`,
+          title: `Convite de Casamento — ${formatCoupleNames(inv?.groomName, inv?.brideName, inv?.nameOrder, "bride-first")}`,
           text: `Vejam o nosso convite de casamento:`,
           url: inviteUrl,
         });
@@ -131,7 +132,7 @@ export default function InvitationDetail() {
             <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
             <Link href="/dashboard" className="brand hide-mobile">
               <div className="brand-icon"><Heart fill="white" color="white" size={16} /></div>
-              <span className="brand-name" style={{ fontSize: "1.1rem" }}>{inv.brideName} &amp; {inv.groomName}</span>
+              <span className="brand-name" style={{ fontSize: "1.1rem" }}>{formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder, "bride-first")}</span>
             </Link>
           </div>
           <div style={{ display: "flex", gap: "0.75rem", alignItems: "center", flexShrink: 0 }}>

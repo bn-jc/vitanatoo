@@ -3,6 +3,7 @@ import React from "react";
 import { Heart, Calendar, MapPin } from "lucide-react";
 import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
 import { type Template } from "@/lib/templates";
+import { inCoupleOrder } from "@/lib/couple-names";
 
 interface InviteHeroProps {
   inv: Invitation;
@@ -63,6 +64,11 @@ export default function InviteHero({
   // for users who uploaded real photos but haven't changed their placeholder names yet.
   const hasPlaceholderImages = isPlaceholderImage(inv.brideImage) && isPlaceholderImage(inv.groomImage);
   const isContainFit = s.photoShape === "original" || (isDefaultNames && hasPlaceholderImages);
+  const coupleSides = inCoupleOrder(
+    { key: "groom", image: inv.groomImage, name: inv.groomName },
+    { key: "bride", image: inv.brideImage, name: inv.brideName },
+    inv.nameOrder,
+  );
 
   const getImgStyle = (): React.CSSProperties => {
     const shape = inv.photoShape || s.photoShape;
@@ -97,53 +103,38 @@ export default function InviteHero({
         margin: 0
       }}
     >
-      {/* Couple Photos — groom on the left, bride on the right (Mozambican convention) */}
+      {/* Couple Photos — groom on the left, bride on the right (Mozambican
+          convention), unless the couple put the bride's name first */}
       <div className={`couple-row couple-row-${s.photoShape || "default"} ${s.photoShape === "original" ? "couple-row-stacked" : ""}`}>
-        <div className="couple-photo-item">
-          <div className="couple-photo-frame" style={{ filter: isContainFit || s.photoShape === "polaroid" ? "none" : undefined }}>
-            <div
-              className={getPhotoStyleClass()}
-              style={{
-                ...getPhotoStyle(),
-                border: isContainFit || s.photoShape === "heart" ? "none" : getBorder(),
-                boxShadow: isContainFit ? "none" : undefined,
-                background: isContainFit ? "transparent" : undefined
-              }}
-            >
-              <img src={inv.groomImage || undefined} style={getImgStyle()} alt="" />
+        {coupleSides.map((side, i) => (
+          <React.Fragment key={side.key}>
+            {i === 1 && (
+              <div className="couple-heart" style={{ background: c.bg, border: `1px solid ${c.primary}40` }}>
+                <Heart fill={c.primary} color={c.primary} size={24} className="anim-float" />
+              </div>
+            )}
+            <div className="couple-photo-item">
+              <div className="couple-photo-frame" style={{ filter: isContainFit || s.photoShape === "polaroid" ? "none" : undefined }}>
+                <div
+                  className={getPhotoStyleClass()}
+                  style={{
+                    ...getPhotoStyle(),
+                    border: isContainFit || s.photoShape === "heart" ? "none" : getBorder(),
+                    boxShadow: isContainFit ? "none" : undefined,
+                    background: isContainFit ? "transparent" : undefined
+                  }}
+                >
+                  <img src={side.image || undefined} style={getImgStyle()} alt="" />
+                </div>
+              </div>
+              {!isDefaultNames && (
+                <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>
+                  {side.name}
+                </div>
+              )}
             </div>
-          </div>
-          {!isDefaultNames && (
-            <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>
-              {inv.groomName}
-            </div>
-          )}
-        </div>
-
-        <div className="couple-heart" style={{ background: c.bg, border: `1px solid ${c.primary}40` }}>
-          <Heart fill={c.primary} color={c.primary} size={24} className="anim-float" />
-        </div>
-
-        <div className="couple-photo-item">
-          <div className="couple-photo-frame" style={{ filter: isContainFit || s.photoShape === "polaroid" ? "none" : undefined }}>
-            <div
-              className={getPhotoStyleClass()}
-              style={{
-                ...getPhotoStyle(),
-                border: isContainFit || s.photoShape === "heart" ? "none" : getBorder(),
-                boxShadow: isContainFit ? "none" : undefined,
-                background: isContainFit ? "transparent" : undefined
-              }}
-            >
-              <img src={inv.brideImage || undefined} style={getImgStyle()} alt="" />
-            </div>
-          </div>
-          {!isDefaultNames && (
-            <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>
-              {inv.brideName}
-            </div>
-          )}
-        </div>
+          </React.Fragment>
+        ))}
       </div>
 
       {/* Intro Text */}
