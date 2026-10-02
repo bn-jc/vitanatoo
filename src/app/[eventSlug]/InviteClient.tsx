@@ -78,6 +78,8 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
   const [rsvpDone, setRsvpDone] = useState(initialResponse !== null);
   const [rsvpStatus, setRsvpStatus] = useState<'CONFIRMED' | 'DECLINED' | null>(initialResponse);
   const [rsvpError, setRsvpError] = useState<string | null>(null);
+  // Whether the server is sending the guest a WhatsApp reply to this RSVP.
+  const [whatsappReplyComing, setWhatsappReplyComing] = useState(false);
   const [openedByGuest, setIsOpened] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const [selectedImg, setSelectedImg] = useState<number | null>(null);
@@ -214,6 +216,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
 
   const handleRSVP = async (status: 'CONFIRMED' | 'DECLINED') => {
     setRsvpError(null);
+    setWhatsappReplyComing(false);
     if (isRsvpDeadlinePassed()) {
       setRsvpError("O período de confirmação de presença (RSVP) já terminou.");
       return;
@@ -230,6 +233,8 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
           if (posthog.__loaded) posthog.capture("rsvp_submitted", { status, success: false, eventSlug: inv.slug });
           return;
         }
+        const saved = await res.json().catch(() => null);
+        setWhatsappReplyComing(saved?.whatsappReply === "SENDING");
       } catch {
         setRsvpError("Ocorreu um erro ao guardar a sua confirmação. Por favor, tente novamente.");
         if (posthog.__loaded) posthog.capture("rsvp_submitted", { status, success: false, eventSlug: inv.slug });
@@ -605,6 +610,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                 f={f}
                 rsvpDone={rsvpDone}
                 rsvpStatus={rsvpStatus}
+                whatsappReplyComing={whatsappReplyComing}
                 setRsvpDone={setRsvpDone}
                 handleRSVP={handleRSVP}
                 isRsvpDeadlinePassed={isRsvpDeadlinePassed}

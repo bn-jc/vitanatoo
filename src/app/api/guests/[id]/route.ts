@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { requireOwnedEntity } from "@/lib/apiAuth";
@@ -135,62 +135,72 @@ export async function PUT(
         (restrictedData.status === "CONFIRMED" || restrictedData.status === "DECLINED") &&
         restrictedData.status !== guest.status;
 
+      let whatsappReplyQueued = false;
       if (
         isNewRsvpDecision &&
         guest.invitation.notifyGuestOnRsvp !== false &&
         guest.phone &&
         checkRateLimit(guest.id, "rsvp-notify", RSVP_NOTIFICATIONS_PER_GUEST_PER_HOUR, 60 * 60 * 1000)
       ) {
-        try {
-          const invitation = toClientInvitation(guest.invitation);
-          const message = buildRsvpStatusMessage(restrictedData.status as "CONFIRMED" | "DECLINED", {
-            guestName: guest.name,
-            brideName: guest.invitation.brideName,
-            groomName: guest.invitation.groomName,
-            eventDate: guest.invitation.eventDate,
-            location: guest.invitation.location,
-            programText: buildProgramText(invitation),
-          });
+        // Drawing the card and the round-trip to Evolution API take seconds;
+        // run them after the response so the guest's RSVP button doesn't
+        // wait on (or fail with) the WhatsApp reply. The response flags that
+        // one is on its way so the invite can tell the guest to expect it.
+        whatsappReplyQueued = true;
+        const phone = guest.phone;
+        const status = restrictedData.status as "CONFIRMED" | "DECLINED";
+        after(async () => {
+          try {
+            const invitation = toClientInvitation(guest.invitation);
+            const message = buildRsvpStatusMessage(status, {
+              guestName: guest.name,
+              brideName: guest.invitation.brideName,
+              groomName: guest.invitation.groomName,
+              eventDate: guest.invitation.eventDate,
+              location: guest.invitation.location,
+              programText: buildProgramText(invitation),
+            });
 
-          // A confirmation also gets the guest's personalised card (the text
-          // becomes its caption). Any failure drawing or sending it falls
-          // back to the plain text, so the guest always hears back.
-          let result: WhatsAppResult | null = null;
-          const cardStyle = resolveRsvpCardStyle(guest.invitation.rsvpCardStyle);
-          if (restrictedData.status === "CONFIRMED" && cardStyle !== "none") {
-            try {
-              const image = await renderRsvpCard(buildRsvpCardData(invitation, { name: guest.name, count: updated.count }, cardStyle));
-              result = await sendWhatsAppImage({
-                recipient: guest.phone,
-                image,
-                caption: message,
-                fileName: `convite-${guest.slug || "confirmado"}.png`,
-              });
-            } catch (cardError) {
-              logError("RSVP Card", cardError);
+            // A confirmation also gets the guest's personalised card (the text
+            // becomes its caption). Any failure drawing or sending it falls
+            // back to the plain text, so the guest always hears back.
+            let result: WhatsAppResult | null = null;
+            const cardStyle = resolveRsvpCardStyle(guest.invitation.rsvpCardStyle);
+            if (status === "CONFIRMED" && cardStyle !== "none") {
+              try {
+                const image = await renderRsvpCard(buildRsvpCardData(invitation, { name: guest.name, count: updated.count }, cardStyle));
+                result = await sendWhatsAppImage({
+                  recipient: phone,
+                  image,
+                  caption: message,
+                  fileName: `convite-${guest.slug || "confirmado"}.png`,
+                });
+              } catch (cardError) {
+                logError("RSVP Card", cardError);
+              }
             }
-          }
-          if (!result?.success) {
-            result = await sendWhatsApp({ recipient: guest.phone, message });
-          }
+            if (!result?.success) {
+              result = await sendWhatsApp({ recipient: phone, message });
+            }
 
-          await prisma.sentMessage.create({
-            data: {
-              guestId: guest.id,
-              invitationId: guest.invitationId,
-              channel: "WHATSAPP",
-              recipient: guest.phone,
-              message,
-              status: result.success ? "SENT" : "FAILED", // provider-agnostic; see src/lib/sent-message-status.ts
-              messageId: result.messageId,
-            }
-          });
-        } catch (notifyError) {
-          logError("RSVP Auto-Notify", notifyError);
-        }
+            await prisma.sentMessage.create({
+              data: {
+                guestId: guest.id,
+                invitationId: guest.invitationId,
+                channel: "WHATSAPP",
+                recipient: phone,
+                message,
+                status: result.success ? "SENT" : "FAILED", // provider-agnostic; see src/lib/sent-message-status.ts
+                messageId: result.messageId,
+              }
+            });
+          } catch (notifyError) {
+            logError("RSVP Auto-Notify", notifyError);
+          }
+        });
       }
 
-      return NextResponse.json(updated);
+      return NextResponse.json(whatsappReplyQueued ? { ...updated, whatsappReply: "SENDING" } : updated);
     }
 
     // Authenticated owner flow: verify ownership, then validate & whitelist allowed fields
