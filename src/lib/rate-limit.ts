@@ -46,3 +46,8 @@ export function checkRateLimit(
   entry.count += 1;
   return true;
 }
+
+/** Forgets every bucket. For tests, which share this module-level store. */
+export function resetRateLimits(): void {
+  store.clear();
+}

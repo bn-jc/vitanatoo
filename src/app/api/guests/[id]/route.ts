@@ -13,6 +13,16 @@ import { toClientInvitation, toPublicGuest } from "@/lib/db-utils";
 import { logError } from "@/lib/logger";
 import { slugifyName, GUEST_RESERVED_SLUGS } from "@/lib/slug";
 import { isRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
+import { checkRateLimit } from "@/lib/rate-limit";
+
+/** Public RSVP updates allowed per IP per minute — far more than a guest
+ * clicking through the form needs. */
+const PUBLIC_RSVP_UPDATES_PER_MINUTE = 20;
+/** Automatic WhatsApp replies per guest per hour. The PUT is open to anyone
+ * with the guest's link, so without a cap a script flipping CONFIRMED ⇄
+ * DECLINED would flood the guest from the couple's number (and draw a card
+ * each time). A guest who genuinely changes their mind still hears back. */
+const RSVP_NOTIFICATIONS_PER_GUEST_PER_HOUR = 3;
 
 export async function GET(
   req: Request,
@@ -75,6 +85,17 @@ export async function PUT(
         return NextResponse.json({ error: "Unauthorized field update" }, { status: 401 });
       }
 
+      const ip =
+        req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+        req.headers.get("x-real-ip") ||
+        "unknown";
+      if (!checkRateLimit(ip, "guest-rsvp", PUBLIC_RSVP_UPDATES_PER_MINUTE, 60 * 1000)) {
+        return NextResponse.json(
+          { error: "Demasiadas tentativas. Aguarde um momento antes de tentar novamente." },
+          { status: 429 }
+        );
+      }
+
       if (isRsvpDeadlinePassed(guest.invitation)) {
         return NextResponse.json({ 
           error: "RSVP_DEADLINE_PASSED", 
@@ -114,7 +135,12 @@ export async function PUT(
         (restrictedData.status === "CONFIRMED" || restrictedData.status === "DECLINED") &&
         restrictedData.status !== guest.status;
 
-      if (isNewRsvpDecision && guest.invitation.notifyGuestOnRsvp !== false && guest.phone) {
+      if (
+        isNewRsvpDecision &&
+        guest.invitation.notifyGuestOnRsvp !== false &&
+        guest.phone &&
+        checkRateLimit(guest.id, "rsvp-notify", RSVP_NOTIFICATIONS_PER_GUEST_PER_HOUR, 60 * 60 * 1000)
+      ) {
         try {
           const invitation = toClientInvitation(guest.invitation);
           const message = buildRsvpStatusMessage(restrictedData.status as "CONFIRMED" | "DECLINED", {
