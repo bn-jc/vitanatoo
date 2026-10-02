@@ -6,6 +6,7 @@ vi.mock("@/lib/whatsapp", () => ({ sendWhatsApp: vi.fn(), sendWhatsAppImage: vi.
 vi.mock("@/lib/rsvp-card-render", () => ({ renderRsvpCard: vi.fn() }));
 
 import { withSession, makeRequest, makeParams } from "@/test/apiTestUtils";
+import { resetRateLimits } from "@/lib/rate-limit";
 import { makeInvitation, makeGuest } from "@/test/fixtures";
 import { sendWhatsApp, sendWhatsAppImage } from "@/lib/whatsapp";
 import { renderRsvpCard } from "@/lib/rsvp-card-render";
@@ -27,6 +28,7 @@ function guestWithInvitation(guestOverrides = {}, invitationOverrides = {}) {
 
 beforeEach(() => {
   resetPrismaMock();
+  resetRateLimits();
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-06-15T12:00:00Z"));
   sendWhatsAppMock.mockReset().mockResolvedValue({ success: true, messageId: "wamid.1", apiStatus: "PENDING" });
@@ -136,6 +138,15 @@ describe("PUT /api/guests/[id] — public (unauthenticated) RSVP flow", () => {
     const res = await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "CONFIRMED" } }), makeParams({ id: "g1" })));
     expect(res.status).toBe(400);
     expect((await res.json()).error).toBe("RSVP_DEADLINE_PASSED");
+  });
+
+  it("returns 429 once an IP sends more than 20 updates in a minute", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ status: "PENDING" }));
+    prismaMock.guest.update.mockResolvedValue(makeGuest({ count: 2 }));
+    const put = (ip: string) => withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { count: 2 }, headers: { "x-forwarded-for": ip } }), makeParams({ id: "g1" })));
+    for (let i = 0; i < 20; i++) expect((await put("10.1.1.1")).status).toBe(200);
+    expect((await put("10.1.1.1")).status).toBe(429);
+    expect((await put("10.1.1.2")).status).toBe(200);
   });
 
   it("rejects an invalid status value", async () => {
@@ -260,6 +271,26 @@ describe("PUT /api/guests/[id] — auto WhatsApp notification on RSVP decision",
     await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "CONFIRMED" } }), makeParams({ id: "g1" })));
     expect(sendWhatsAppMock).not.toHaveBeenCalled();
     expect(sendWhatsAppImageMock).not.toHaveBeenCalled();
+  });
+
+  it("stops replying after 3 decisions an hour from the same guest, so a flip-flopping script can't flood them", async () => {
+    prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED" }));
+    prismaMock.sentMessage.create.mockResolvedValue({} as never);
+    const flip = (from: string, to: string) => {
+      prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ id: "g1", phone: "849876543", status: from }));
+      return withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: to } }), makeParams({ id: "g1" })));
+    };
+    for (let i = 0; i < 3; i++) await flip(i % 2 ? "CONFIRMED" : "DECLINED", i % 2 ? "DECLINED" : "CONFIRMED");
+    expect(sendWhatsAppImageMock.mock.calls.length + sendWhatsAppMock.mock.calls.length).toBe(3);
+
+    const res = await flip("CONFIRMED", "DECLINED");
+    expect(res.status).toBe(200);
+    expect(prismaMock.guest.update).toHaveBeenCalledTimes(4);
+    expect(sendWhatsAppImageMock.mock.calls.length + sendWhatsAppMock.mock.calls.length).toBe(3);
+
+    vi.advanceTimersByTime(60 * 60 * 1000 + 1);
+    await flip("DECLINED", "CONFIRMED");
+    expect(sendWhatsAppImageMock.mock.calls.length + sendWhatsAppMock.mock.calls.length).toBe(4);
   });
 
   it("does not send when only count changes (no status in the request)", async () => {
