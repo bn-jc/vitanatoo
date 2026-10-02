@@ -30,6 +30,7 @@ import WelcomeHeader from "@/components/invite/WelcomeHeader";
 import { InviteLayoutContext } from "@/components/invite/InviteLayoutContext";
 import { resolveLayout } from "@/lib/layouts";
 import { getRsvpDeadline, formatRsvpDeadline, isRsvpDeadlinePassed as isInvitationRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
+import { resolveInviteColors } from "@/lib/invite-colors";
 import "./invite.css";
 
 
@@ -183,28 +184,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
 
   const tracking: InviteTrackingContext = { eventSlug: inv.slug, guestSlug: guest?.slug, guestName: guest?.name };
 
-  const getColors = () => {
-    const base = { ...tmpl.colors };
-    // Apply custom color overrides
-    if (inv.customColors) {
-      if (inv.customColors.primary) base.primary = inv.customColors.primary;
-      if (inv.customColors.secondary) base.secondary = inv.customColors.secondary;
-      if (inv.customColors.bg) base.bg = inv.customColors.bg;
-      if (inv.customColors.card) base.card = inv.customColors.card;
-      if (inv.customColors.text) base.text = inv.customColors.text;
-      if (inv.customColors.muted) base.muted = inv.customColors.muted;
-    }
-
-    if (theme === 'light' && tmpl.category === 'Dark' && !inv.customColors?.bg) {
-      return { ...base, bg: '#FFFFFF', card: '#F5F5F5', text: '#000000', muted: '#666666' };
-    }
-    if (theme === 'dark' && tmpl.category !== 'Dark' && !inv.customColors?.bg) {
-      return { ...base, bg: '#0A0A0A', card: '#141414', text: '#FFFFFF', muted: '#A0A0A0' };
-    }
-    return base;
-  };
-
-  const c = getColors();
+  const c = resolveInviteColors(inv, tmpl, theme);
   const f = {
     heading: tmpl.fonts.heading,
     body: tmpl.fonts.body

@@ -84,6 +84,7 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
     rsvpDeadlineDate: null,
     notifyGuestOnRsvp: true,
     rsvpCardStyle: "framed",
+    rsvpCardTheme: "light",
     notifyGuestOnTableReveal: true,
     rsvpReminderEnabled: false,
     countdownReminderEnabled: false,

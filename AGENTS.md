@@ -158,8 +158,11 @@ invitation, no signup funnel, no payments, no admin surface.
      confirmation card when they confirm via the public RSVP form: drawn with
      `next/og` from `src/lib/rsvp-card.ts` (what goes on it) +
      `src/lib/rsvp-card-render.tsx` (layout; fonts bundled in `public/fonts`),
-     styled per `Invitation.rsvpCardStyle` (`framed`/`photo`/`none`, chosen in
-     Settings with a preview from `GET /api/invitations/[id]/rsvp-card`). If
+     styled per `Invitation.rsvpCardStyle` (`framed`/`photo`/`none`) and
+     `rsvpCardTheme` (`light`/`dark`: an image can't follow each guest's
+     light/dark mode like the invite does; colours from the same
+     `resolveInviteColors()` as the invite), chosen in Settings with a
+     preview from `GET /api/invitations/[id]/rsvp-card`. If
      the card can't be drawn or sent, the plain text goes instead. The old
      `wa.me` deep-link approach (`openWhatsAppShare`) was removed, and so was the `sms:` deep-link
      approach (`openSMSShare`) — there is no deep-link-based messaging
