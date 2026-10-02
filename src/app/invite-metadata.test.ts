@@ -13,7 +13,7 @@ async function titlesFor(nameOrder: string | null, shareTitle: string | null = n
   prismaMock.invitation.findUnique.mockResolvedValue(
     makeInvitation({ slug: "casamento", groomName: "Ben Chambule", brideName: "Luy Matos", nameOrder, shareTitle })
   );
-  const meta = await generateMetadata({ params: Promise.resolve({ eventSlug: "casamento", guestSlug: "preview" }) });
+  const meta = await generateMetadata({ params: Promise.resolve({ eventSlug: "casamento", guestSlug: "preview-abcdefgh" }) });
   return [meta.title, meta.openGraph?.title, meta.twitter?.title];
 }
 

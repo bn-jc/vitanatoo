@@ -1,54 +1,42 @@
-import { randomInt } from "crypto";
 import { prisma } from "@/lib/db";
-import { slugifyName, GUEST_RESERVED_SLUGS } from "@/lib/slug";
+import { slugifyName } from "@/lib/slug";
+import { randomCode } from "@/lib/random-code";
 
-const SUFFIX_ALPHABET = "abcdefghijklmnopqrstuvwxyz";
-export const GUEST_SLUG_SUFFIX_LENGTH = 8;
-
-/** A random run of lowercase letters, e.g. "yeuejhjs" — what makes a guest's
- * link hard to guess from their name alone. */
-export function randomSlugSuffix(length = GUEST_SLUG_SUFFIX_LENGTH): string {
-  let suffix = "";
-  for (let i = 0; i < length; i++) {
-    suffix += SUFFIX_ALPHABET[randomInt(SUFFIX_ALPHABET.length)];
-  }
-  return suffix;
-}
+const MAX_ATTEMPTS = 10;
 
 /**
- * Generates a slug for a new guest: their slugified name plus a random
- * suffix (e.g. "ana-silva-yeuejhjs"), so a guest's link can't be guessed
- * just by knowing a name on the list. Unique within their invitation
- * (`@@unique([invitationId, slug])` — guest URLs are scoped under their
- * invitation's own slug: `/{eventSlug}/{guestSlug}`); on the (very unlikely)
- * collision it simply draws a new suffix. Since the suffix is always there,
- * the result can never be a reserved second-path-segment literal
- * ("preview").
+ * Generates a slug for a guest: the slugified text plus a random code
+ * (e.g. "ana-silva-yeuejhjs"), so a guest's link can't be guessed by someone
+ * who knows a name on the list. `text` is the guest's name, or the custom
+ * link the owner typed in; either way the code is added. Unique within the
+ * invitation (`@@unique([invitationId, slug])` — guest URLs are scoped under
+ * their invitation's own slug: `/{eventSlug}/{guestSlug}`); on the (very
+ * unlikely) collision it simply draws a new code. Since there's always a
+ * code, the result can never be the reserved "preview" segment.
  *
- * Only auto-generated slugs get a suffix — a custom slug the owner typed in
- * is used as-is (see POST /api/guests), and existing guests keep the slug
- * they already have, so links already shared keep working.
+ * Existing guests keep the slug they already have (it's never regenerated
+ * on rename), so links already shared keep working.
  *
  * `extraTaken` lets bulk import reserve slugs for guests earlier in the
  * same batch before they've been written to the database yet.
  */
 export async function generateUniqueGuestSlug(
   invitationId: string,
-  name: string,
+  text: string,
   extraTaken?: Set<string>
 ): Promise<string> {
-  const base = slugifyName(name);
+  const base = slugifyName(text);
 
-  while (true) {
-    const candidate = `${base}-${randomSlugSuffix()}`;
-    const isReserved = GUEST_RESERVED_SLUGS.has(candidate);
-    const isTakenLocally = extraTaken?.has(candidate) ?? false;
-    const existing = isReserved || isTakenLocally
-      ? true
-      : await prisma.guest.findUnique({ where: { invitationId_slug: { invitationId, slug: candidate } }, select: { id: true } });
+  // A collision is about a 1-in-200-billion chance, so needing more than a
+  // few draws means something is wrong; fail rather than loop forever.
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const candidate = `${base}-${randomCode()}`;
+    const existing = extraTaken?.has(candidate)
+      || await prisma.guest.findUnique({ where: { invitationId_slug: { invitationId, slug: candidate } }, select: { id: true } });
 
     if (!existing) {
       return candidate;
     }
   }
+  throw new Error(`Could not find a free guest link for "${base}"`);
 }

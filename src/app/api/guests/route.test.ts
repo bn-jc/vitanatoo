@@ -188,35 +188,26 @@ describe("POST /api/guests", () => {
     expect(prismaMock.guest.findUnique).toHaveBeenCalledTimes(2);
   });
 
-  it("uses a custom slug when provided, slugified, instead of deriving one from the name", async () => {
+  it("uses a custom link when provided, slugified and with a random code, instead of the name", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
     prismaMock.guest.findUnique.mockResolvedValue(null);
-    prismaMock.guest.create.mockResolvedValue(makeGuest({ name: "Mauro Cumbe e esposa", slug: "mauro-cumbe" }));
+    prismaMock.guest.create.mockResolvedValue(makeGuest({ name: "Mauro Cumbe e esposa" }));
     const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", {
       method: "POST", body: { invitationId: "inv1", name: "Mauro Cumbe e esposa", count: 2, slug: "Mauro Cumbe" },
     })));
     expect(res.status).toBe(200);
     const createCall = prismaMock.guest.create.mock.calls[0][0];
-    expect(createCall.data.slug).toBe("mauro-cumbe");
+    expect(createCall.data.slug).toMatch(/^mauro-cumbe-[a-z]{8}$/);
     expect(createCall.data.name).toBe("Mauro Cumbe e esposa");
   });
 
-  it("returns 400 when the custom slug is already taken by another guest", async () => {
+  it("never creates a guest at the bare 'preview' segment", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
-    prismaMock.guest.findUnique.mockResolvedValue(makeGuest({ slug: "mauro-cumbe" }));
-    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", {
-      method: "POST", body: { ...body, slug: "mauro-cumbe" },
-    })));
-    expect(res.status).toBe(400);
-    expect(prismaMock.guest.create).not.toHaveBeenCalled();
-  });
-
-  it("returns 400 when the custom slug is the reserved 'preview' segment", async () => {
-    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
-    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", {
+    prismaMock.guest.findUnique.mockResolvedValue(null);
+    prismaMock.guest.create.mockResolvedValue(makeGuest());
+    await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", {
       method: "POST", body: { ...body, slug: "preview" },
     })));
-    expect(res.status).toBe(400);
-    expect(prismaMock.guest.create).not.toHaveBeenCalled();
+    expect(prismaMock.guest.create.mock.calls[0][0].data.slug).toMatch(/^preview-[a-z]{8}$/);
   });
 });

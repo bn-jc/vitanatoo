@@ -3,23 +3,12 @@ import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 
-import { generateUniqueGuestSlug, randomSlugSuffix } from "./generateGuestSlug";
+import { generateUniqueGuestSlug } from "./generateGuestSlug";
 
 const INV_ID = "inv-1";
 const SLUG = (base: string) => new RegExp(`^${base}-[a-z]{8}$`);
 
 beforeEach(() => resetPrismaMock());
-
-describe("randomSlugSuffix", () => {
-  it("is 8 lowercase letters", () => {
-    expect(randomSlugSuffix()).toMatch(/^[a-z]{8}$/);
-  });
-
-  it("differs between calls", () => {
-    const suffixes = new Set(Array.from({ length: 20 }, () => randomSlugSuffix()));
-    expect(suffixes.size).toBeGreaterThan(1);
-  });
-});
 
 describe("generateUniqueGuestSlug", () => {
   it("returns the slugified name plus a random suffix", async () => {
@@ -63,10 +52,22 @@ describe("generateUniqueGuestSlug", () => {
     expect(await generateUniqueGuestSlug(INV_ID, "!!!")).toMatch(SLUG("convidado"));
   });
 
+  it("adds the code to a custom link too, slugified", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(null);
+    expect(await generateUniqueGuestSlug(INV_ID, "Mauro Cumbe")).toMatch(SLUG("mauro-cumbe"));
+  });
+
   it("treats slugs already reserved earlier in the same batch as taken", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(null);
     const first = await generateUniqueGuestSlug(INV_ID, "Ana Silva");
     const second = await generateUniqueGuestSlug(INV_ID, "Ana Silva", new Set([first]));
     expect(second).not.toBe(first);
+  });
+});
+
+describe("generateUniqueGuestSlug when every link is taken", () => {
+  it("gives up instead of looping forever", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue({ id: "existing" } as never);
+    await expect(generateUniqueGuestSlug(INV_ID, "Ana Silva")).rejects.toThrow("Could not find a free guest link");
   });
 });

@@ -1,4 +1,5 @@
 "use client";
+import { invitePreviewPath } from "@/lib/preview-link";
 import React, { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
@@ -123,7 +124,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
       <MobilePreviewDrawer
         show={showMobileDrawer}
         onClose={() => setShowMobileDrawer(false)}
-        slug={inv?.slug}
+        previewPath={inv ? invitePreviewPath(inv) : null}
       />
     </SettingsContext.Provider>
   );

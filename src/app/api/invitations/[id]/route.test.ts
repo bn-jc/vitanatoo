@@ -47,6 +47,14 @@ describe("GET /api/invitations/[id]", () => {
     expect(res.status).toBe(200);
   });
 
+  it("hides the preview code from anyone but the owner", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: "owner1", status: "PUBLISHED", previewCode: "yeuejhjs" }));
+    const guestView = await (await withSession(null, () => GET(new Request("http://localhost/x"), makeParams({ id: "inv1" })))).json();
+    expect(guestView.previewCode).toBeNull();
+    const ownerView = await (await withSession({ user: sessionUser }, () => GET(new Request("http://localhost/x"), makeParams({ id: "inv1" })))).json();
+    expect(ownerView.previewCode).toBe("yeuejhjs");
+  });
+
   it("returns 500 on a database error", async () => {
     prismaMock.invitation.findUnique.mockRejectedValue(new Error("db down"));
     const res = await withSession(null, () => GET(new Request("http://localhost/x"), makeParams({ id: "inv1" })));

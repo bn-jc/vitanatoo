@@ -11,7 +11,8 @@ import { buildRsvpStatusMessage } from "@/lib/rsvp-notifications";
 import { buildProgramText } from "@/lib/date-utils";
 import { toClientInvitation, toPublicGuest } from "@/lib/db-utils";
 import { logError } from "@/lib/logger";
-import { slugifyName, GUEST_RESERVED_SLUGS } from "@/lib/slug";
+import { slugifyName } from "@/lib/slug";
+import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 import { isRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
 import { checkRateLimit } from "@/lib/rate-limit";
 
@@ -274,20 +275,12 @@ export async function PUT(
       if (!customSlug) {
         return NextResponse.json({ error: "O link não pode ficar vazio." }, { status: 400 });
       }
-      const candidate = slugifyName(customSlug);
-      if (GUEST_RESERVED_SLUGS.has(candidate)) {
-        return NextResponse.json({ error: "Este link está reservado. Escolha outro." }, { status: 400 });
+      // The edit form sends the current link back unchanged; only a link the
+      // owner actually changed is replaced, and like every guest link it
+      // gets a random code on the end so it can't be guessed.
+      if (slugifyName(customSlug) !== guest.slug) {
+        ownerData.slug = await generateUniqueGuestSlug(guest.invitationId, customSlug);
       }
-      if (candidate !== guest.slug) {
-        const existing = await prisma.guest.findUnique({
-          where: { invitationId_slug: { invitationId: guest.invitationId, slug: candidate } },
-          select: { id: true },
-        });
-        if (existing && existing.id !== id) {
-          return NextResponse.json({ error: "Este link já está em uso por outro convidado." }, { status: 400 });
-        }
-      }
-      ownerData.slug = candidate;
     }
 
     if (data.tableId !== undefined) {

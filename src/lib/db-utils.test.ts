@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import type { Invitation as PrismaInvitation } from "@prisma/client";
-import { toClientInvitation, toDbInvitation, toPublicGuest } from "./db-utils";
+import { toClientInvitation, toDbInvitation, toPublicGuest, hideOwnerOnlyFields } from "./db-utils";
+import type { Invitation } from "@/lib/invitations";
 import { makeGuest } from "@/test/fixtures";
 
 /** Test fixtures only ever need to set the handful of fields a given test
@@ -149,5 +150,26 @@ describe("toPublicGuest", () => {
     for (const key of ["phone", "slug", "groupId", "openedCount", "rsvpReminderNotifiedAt", "thankYouNotifiedAt", "respondedAt"]) {
       expect(pub).not.toHaveProperty(key);
     }
+  });
+});
+
+describe("hideOwnerOnlyFields", () => {
+  const inv = { title: "x", previewCode: "yeuejhjs", countdownRecipientPhones: ["841234567"] } as unknown as Invitation;
+
+  it("hides the preview code and countdown phones from guests", () => {
+    const hidden = hideOwnerOnlyFields(inv, false);
+    expect(hidden.previewCode).toBeNull();
+    expect(hidden.countdownRecipientPhones).toEqual([]);
+    expect(hidden.title).toBe("x");
+  });
+
+  it("leaves the owner's invitation untouched", () => {
+    expect(hideOwnerOnlyFields(inv, true)).toBe(inv);
+  });
+});
+
+describe("toDbInvitation and previewCode", () => {
+  it("never takes the preview code from a request body", () => {
+    expect(toDbInvitation({ title: "x", previewCode: "aaaaaaaa" })).not.toHaveProperty("previewCode");
   });
 });

@@ -188,23 +188,35 @@ invitation, no signup funnel, no payments, no admin surface.
      page, `/login`, `/onboarding`, `/dashboard/**` the owner's
      authenticated dashboard, `/api/**` route handlers). There is no admin
      surface. Guest-facing invite links are two-level, human-readable
-     slugs (`/{eventSlug}/{guestSlug}`, e.g. `/sabado/ana-silva`) — not
+     slugs (`/{eventSlug}/{guestSlug}`, e.g. `/sabado/ana-silva-yeuejhjs`) — not
      `/invite/[id]?g=...` — since the owner can have more than one
      invitation (e.g. a two-day wedding). `eventSlug` is generated once
      from the invitation's title at creation (editable afterwards in
      Settings > Avançado, see `src/lib/generateEventSlug.ts`); `guestSlug`
-     is generated once from the guest's name at creation and unique per
-     invitation, not globally (see `src/lib/slug.ts` and
-     `src/lib/guests/generateGuestSlug.ts`). Neither is ever regenerated on
-     rename, so already-shared links keep working. `src/app/[eventSlug]/
+     is generated once from the guest's name (or a custom link the owner
+     types) at creation, **plus a random 8-letter code** so nobody can open
+     a guest's invitation (and answer for them) just by knowing their name,
+     and is unique per invitation, not globally (see `src/lib/slug.ts`,
+     `src/lib/random-code.ts` and `src/lib/guests/generateGuestSlug.ts`).
+     Every guest link the app makes or changes gets the code; don't add a
+     path that writes a bare-name slug. Guests from before the code existed
+     whose link may already be out (opened, or sent a message) kept their
+     bare-name link — a one-time boot step in `src/lib/db.ts` gave the
+     code to everyone else. Neither slug is ever regenerated on rename, so
+     already-shared links keep working. `src/app/[eventSlug]/
      page.tsx` handles only the reserved demo slugs (`demo`,
      `demo-onyx`, etc. — the public sample invitations);
      `src/app/[eventSlug]/[guestSlug]/page.tsx` resolves a real invitation
-     by its slug and then either a real guest or the reserved `preview`
-     guestSlug (an unpersonalized view of that invitation, shareable and
-     viewable by anyone with the link — logged in or not, published or
-     still a draft — so the owner can send it to the other partner or
-     anyone else for review before publishing).
+     by its slug and then either a real guest or `preview-{previewCode}`
+     (an unpersonalized view of that invitation, shareable and viewable by
+     anyone with the link — logged in or not, published or still a draft —
+     so the owner can send it to the other partner or anyone else for
+     review before publishing). `Invitation.previewCode` is random, so the
+     preview can't be guessed from the event slug; it's owner-only
+     (`hideOwnerOnlyFields()` in `src/lib/db-utils.ts` strips it from
+     everything guests get) and links are built with `invitePreviewPath()`
+     (`src/lib/preview-link.ts`).
+     The old bare `/{eventSlug}/preview` 404s.
    - `src/components/invite/` — public invitation-facing sections
      (Splash, Guestbook, Registry, RsvpSection, seating chart, etc.),
      composed by `src/app/[eventSlug]/InviteClient.tsx`.
@@ -227,12 +239,11 @@ invitation, no signup funnel, no payments, no admin surface.
    - `src/app/page.tsx` depends on `INSTANCE_MODE` (§1a): the brand
      site's landing page (hero, features, FAQ and a contact CTA; no login
      link, pricing or signup funnel) in marketing mode, or the minimal
-     personal-link page in couple mode. `PlatformConfig` still exists as a
-     generic KV table in the schema, but nothing reads or writes it any
-     more (its `/api/config` route, `config-defaults.ts` and the SaaS-era
-     `notifyAdmins()` were removed as unused). It's kept only because
-     dropping the model would make `start.sh`'s `prisma db push
-     --accept-data-loss` delete the table on existing installs.
+     personal-link page in couple mode. `PlatformConfig` is a generic KV
+     table; its old SaaS-era uses (`/api/config`, `config-defaults.ts`,
+     `notifyAdmins()`) were removed, and its only use now is marking
+     one-time boot migrations as done (`migration.guestLinkCodes`, see
+     `src/lib/db.ts`).
 
 5. **Testing & Linting**:
    - `npx tsc --noEmit` — type-check. `next.config.ts`'s

@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { requireOwnedEntity } from "@/lib/apiAuth";
-import { toClientInvitation, toDbInvitation } from "@/lib/db-utils";
+import { toClientInvitation, toDbInvitation, hideOwnerOnlyFields } from "@/lib/db-utils";
 import { sanitizeObject } from "@/lib/sanitize";
 import { deleteInvitationAssets } from "@/lib/storage";
 import { hideUnrevealedRegistry } from "@/lib/registry-reveal";
@@ -37,7 +37,7 @@ export async function GET(
     }
 
     const isOwner = !!session && invitation.userId === session.user.id;
-    const clientInv = hideUnrevealedRegistry(toClientInvitation(invitation), isOwner);
+    const clientInv = hideOwnerOnlyFields(hideUnrevealedRegistry(toClientInvitation(invitation), isOwner), isOwner);
 
     return NextResponse.json(clientInv);
   } catch {

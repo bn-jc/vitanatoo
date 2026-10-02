@@ -32,6 +32,7 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
     templateId: "vitana",
     status: "DRAFT",
     slug: null,
+    previewCode: "abcdefgh",
     showCountdown: true,
     showVideo: false,
     videoUrl: null,

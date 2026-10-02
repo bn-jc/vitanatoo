@@ -1,6 +1,8 @@
 import { Metadata } from "next";
+import type { Invitation as PrismaInvitation } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { toClientInvitation, toPublicGuest } from "@/lib/db-utils";
+import { toClientInvitation, toPublicGuest, hideOwnerOnlyFields } from "@/lib/db-utils";
+import { previewGuestSlug } from "@/lib/preview-link";
 import InviteClient from "../InviteClient";
 import NoScriptFallback from "@/components/invite/NoScriptFallback";
 import { type Invitation, type Guest } from "@/lib/invitations";
@@ -40,14 +42,22 @@ const getGuestByInvitationAndSlugCached = cache(async (invitationId: string, gue
   }
 });
 
+/** The invitation as this viewer may see it: guests get neither the
+ * not-yet-revealed registry nor the owner-only fields. */
+function forViewer(invitation: PrismaInvitation, isOwner: boolean): Invitation {
+  return hideOwnerOnlyFields(hideUnrevealedRegistry(toClientInvitation(invitation), isOwner), isOwner);
+}
+
 /**
  * Resolves `/{eventSlug}/{guestSlug}` to the invitation and guest it should
  * render. A user can own several invitations (e.g. a two-day wedding), so
  * `eventSlug` always resolves a specific one first; `guestSlug` is then
- * either the literal "preview" (an unpersonalized view of that invitation,
- * shareable and viewable by anyone with the link, logged in or not — e.g.
- * so the owner can send it to the other partner for review before
- * publishing) or a real guest's slug, scoped to that invitation.
+ * either "preview-{previewCode}" (an unpersonalized view of that
+ * invitation, shareable and viewable by anyone with the link, logged in or
+ * not — e.g. so the owner can send it to the other partner for review
+ * before publishing; the random code keeps anyone from guessing it, and the
+ * bare "/preview" of older versions no longer works) or a real guest's
+ * slug, scoped to that invitation.
  * Returns null for anything that shouldn't render.
  */
 async function resolveInvite(eventSlug: string, guestSlug: string): Promise<ResolvedInvite | null> {
@@ -56,9 +66,9 @@ async function resolveInvite(eventSlug: string, guestSlug: string): Promise<Reso
 
   const session = await getSession();
 
-  if (guestSlug === "preview") {
+  if (invitation.previewCode && guestSlug === previewGuestSlug(invitation.previewCode)) {
     const isOwner = session ? invitation.userId === session.user.id : false;
-    return { invitation: hideUnrevealedRegistry(toClientInvitation(invitation), isOwner), isOwner };
+    return { invitation: forViewer(invitation, isOwner), isOwner };
   }
 
   const guest = await getGuestByInvitationAndSlugCached(invitation.id, guestSlug);
@@ -70,7 +80,7 @@ async function resolveInvite(eventSlug: string, guestSlug: string): Promise<Reso
   if (invitation.status !== "PUBLISHED" && !isOwner) return null;
 
   return {
-    invitation: hideUnrevealedRegistry(toClientInvitation(invitation), isOwner),
+    invitation: forViewer(invitation, isOwner),
     guestId: guest.id,
     guest: toPublicGuest(guest),
     isOwner,

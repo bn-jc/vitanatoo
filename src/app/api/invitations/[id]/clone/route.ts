@@ -5,12 +5,13 @@ import { requireOwnedEntity } from "@/lib/apiAuth";
 import { toClientInvitation } from "@/lib/db-utils";
 import { sanitizeObject } from "@/lib/sanitize";
 import { generateUniqueEventSlug } from "@/lib/generateEventSlug";
+import { randomCode } from "@/lib/random-code";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 
 // Invitation columns that must never be copied onto the clone — identity,
-// timestamps, and the URL slug (regenerated below so it doesn't collide
-// with the original).
-const EXCLUDED_FIELDS = new Set(["id", "slug", "userId", "createdAt", "updatedAt"]);
+// timestamps, and the URL slug and preview code (regenerated below so they
+// don't collide with, or open, the original).
+const EXCLUDED_FIELDS = new Set(["id", "slug", "previewCode", "userId", "createdAt", "updatedAt"]);
 
 /**
  * Duplicates an invitation's design, content, and settings into a brand
@@ -60,6 +61,7 @@ export async function POST(
     clonedData.title = newTitle;
     clonedData.status = "DRAFT";
     clonedData.slug = await generateUniqueEventSlug(newTitle);
+    clonedData.previewCode = randomCode();
 
     const cloned = await prisma.$transaction(async (tx) => {
       const invitation = await tx.invitation.create({

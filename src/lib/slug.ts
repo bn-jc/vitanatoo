@@ -6,8 +6,9 @@
  * once from the invitation's title when it's created (see
  * generateUniqueEventSlug() in src/lib/generateEventSlug.ts) and is
  * editable afterwards in Settings > Avançado. `Guest.slug` is generated
- * once from the guest's name plus a random suffix ("ana-silva-yeuejhjs") when
- * the guest is created, so links can't be guessed from a name — see
+ * once from the guest's name (or a custom link the owner types) plus a random
+ * code ("ana-silva-yeuejhjs") when the guest is created, so links can't be
+ * guessed from a name — see
  * generateUniqueGuestSlug() in src/lib/guests/generateGuestSlug.ts (the
  * DB-aware half of this, kept server-only since it needs to check for
  * collisions) — and is unique per invitation, not globally, since two
@@ -30,12 +31,6 @@ export const RESERVED_SLUGS = new Set([
   ...Object.keys(DEMO_INVITATIONS),
   ...Object.keys(DEMO_SLUG_REDIRECTS),
 ]);
-
-/** A guest slug is the second path segment (`/{eventSlug}/{guestSlug}`),
- * so it only needs to dodge the one literal that's special-cased at that
- * position — the owner's own "preview" link — not the top-level
- * RESERVED_SLUGS above. */
-export const GUEST_RESERVED_SLUGS = new Set(["preview"]);
 
 const COMBINING_DIACRITICS = /[̀-ͯ]/g;
 

@@ -476,22 +476,33 @@ describe("PUT /api/guests/[id] — authenticated owner flow", () => {
     expect(res.status).toBe(500);
   });
 
-  it("updates the slug to a slugified custom link when it's free", async () => {
+  it("replaces a changed link with the slugified custom text plus a random code", async () => {
     prismaMock.guest.findUnique
       .mockResolvedValueOnce(guestWithInvitation({ slug: "convidado-teste" }))
       .mockResolvedValueOnce(null);
-    prismaMock.guest.update.mockResolvedValue(makeGuest({ slug: "mauro-cumbe" }));
+    prismaMock.guest.update.mockResolvedValue(makeGuest({ slug: "mauro-cumbe-abcdefgh" }));
     await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { slug: "Mauro Cumbe" } }), makeParams({ id: "g1" })));
-    expect(prismaMock.guest.update).toHaveBeenCalledWith({ where: { id: "g1" }, data: { slug: "mauro-cumbe" } });
+    expect(prismaMock.guest.update).toHaveBeenCalledWith({ where: { id: "g1" }, data: { slug: expect.stringMatching(/^mauro-cumbe-[a-z]{8}$/) } });
   });
 
-  it("returns 400 when the new slug is already used by another guest", async () => {
+  it("leaves the link alone when the form sends the current one back", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ slug: "ana-silva-yeuejhjs" }));
+    prismaMock.guest.update.mockResolvedValue(makeGuest({ name: "Ana" }));
+    await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { name: "Ana", slug: "ana-silva-yeuejhjs" } }), makeParams({ id: "g1" })));
+    const updateData = prismaMock.guest.update.mock.calls[0][0].data as Record<string, unknown>;
+    expect(updateData.slug).toBeUndefined();
+    expect(prismaMock.guest.findUnique).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws a new code when the first one is already used by another guest", async () => {
     prismaMock.guest.findUnique
       .mockResolvedValueOnce(guestWithInvitation({ slug: "convidado-teste" }))
-      .mockResolvedValueOnce({ id: "other-guest" } as never);
+      .mockResolvedValueOnce({ id: "other-guest" } as never)
+      .mockResolvedValueOnce(null);
+    prismaMock.guest.update.mockResolvedValue(makeGuest());
     const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { slug: "mauro-cumbe" } }), makeParams({ id: "g1" })));
-    expect(res.status).toBe(400);
-    expect(prismaMock.guest.update).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    expect(prismaMock.guest.update).toHaveBeenCalledWith({ where: { id: "g1" }, data: { slug: expect.stringMatching(/^mauro-cumbe-[a-z]{8}$/) } });
   });
 
   it("returns 400 when the slug is cleared to an empty string", async () => {
@@ -500,10 +511,13 @@ describe("PUT /api/guests/[id] — authenticated owner flow", () => {
     expect(res.status).toBe(400);
   });
 
-  it("returns 400 for the reserved 'preview' slug", async () => {
-    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation());
-    const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { slug: "preview" } }), makeParams({ id: "g1" })));
-    expect(res.status).toBe(400);
+  it("never sets the bare 'preview' segment as a link", async () => {
+    prismaMock.guest.findUnique
+      .mockResolvedValueOnce(guestWithInvitation())
+      .mockResolvedValueOnce(null);
+    prismaMock.guest.update.mockResolvedValue(makeGuest());
+    await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { slug: "preview" } }), makeParams({ id: "g1" })));
+    expect(prismaMock.guest.update).toHaveBeenCalledWith({ where: { id: "g1" }, data: { slug: expect.stringMatching(/^preview-[a-z]{8}$/) } });
   });
 });
 

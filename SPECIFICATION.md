@@ -40,13 +40,15 @@ removed and why the git history still shows traces of it.
    `src/app/[eventSlug]/InviteClient.tsx`, composing the section
    components in `src/components/invite/`. `eventSlug` identifies which
    of the owner's invitations to show (stable, derived from its title at
-   creation, editable afterwards); `guestSlug` is a stable,
-   human-readable slug derived from the guest's name at creation, unique
-   within that invitation — e.g. `/sabado/ana-silva`. This replaces an
-   opaque ID + query param scheme. `/demo` (and its template-showcase
-   variants) is reserved for the public sample invitations; `preview` as
-   the guestSlug (e.g. `/sabado/preview`) is reserved for the owner's own
-   unpersonalized preview of that invitation.
+   creation, editable afterwards); `guestSlug` is a stable slug made at
+   creation from the guest's name (or a custom link) plus a random code,
+   so it can't be guessed, unique within that invitation — e.g.
+   `/sabado/ana-silva-yeuejhjs`. This replaces an opaque ID + query param
+   scheme. `/demo` (and its template-showcase variants) is reserved for
+   the public sample invitations; `preview-{previewCode}` as the guestSlug
+   (e.g. `/sabado/preview-yeuejhjs`, the code random per invitation and
+   owner-only) is the owner's own unpersonalized preview of that
+   invitation.
 2. **Guest Management Dashboard (`/dashboard/[id]/guests`)** — add/edit/
    delete guests individually or via bulk XLSX/CSV import, assign guests
    to tables, filter/search/bulk-select, per-guest WhatsApp sharing.
@@ -119,9 +121,9 @@ Eight models:
   globally, since two different invitations can have same-named guests).
 - **`Message`** — a guestbook entry (`author`, `content`, `approved`).
 - **`Table`** — `name`, `capacity`, has many `Guest`.
-- **`PlatformConfig`** — a generic key/value store, now holding only
-  `support_email`/`support_msisdn`. Defaults live in
-  `src/lib/config-defaults.ts` and are used when a key is unset.
+- **`PlatformConfig`** — a generic key/value store, now only marking
+  one-time boot migrations as done (e.g. `migration.guestLinkCodes`, see
+  `src/lib/db.ts`).
 - **`OtpVerification`** — phone-keyed OTP codes (bcrypt-hashed), with
   attempt counting and lockout (`lockedUntil`). Used only by password
   reset now (see §4).
@@ -260,7 +262,7 @@ vitanatoo/
 │   │   │   │                     #   eventSlug picks the invitation; demo keys handled
 │   │   │   │                     #   at this level, real guests one level deeper
 │   │   │   └── [guestSlug]/      # resolves eventSlug + guestSlug to invitation+guest;
-│   │   │                         #   "preview" reserved for the owner's own view
+│   │   │                         #   "preview-{previewCode}" is the owner's own view
 │   │   ├── dashboard/
 │   │   │   ├── page.tsx          # 0 invitations → /onboarding; 1+ → always shows
 │   │   │   │                     #   the full list (never skips it, even for one)
