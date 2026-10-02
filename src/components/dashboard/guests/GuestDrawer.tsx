@@ -217,7 +217,8 @@ export default function GuestDrawer({
                   <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0", wordBreak: "break-all" }}>
                     {eventSlug ? `${typeof window !== "undefined" ? window.location.host : ""}/${eventSlug}/` : "/"}
                     <strong>{slugifyName(guestForm.slug.trim() || guestForm.name, "...")}</strong>
-                    {" — deixe em branco para gerar automaticamente a partir do nome."}
+                    {!isEdit && !guestForm.slug.trim() && <strong>-xxxxxxxx</strong>}
+                    {" — deixe em branco para gerar automaticamente a partir do nome, com um código aleatório no fim."}
                   </p>
                 </div>
 

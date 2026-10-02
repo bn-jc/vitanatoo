@@ -165,26 +165,27 @@ describe("POST /api/guests", () => {
     expect(createCall.data.childrenCount).toBe(2);
   });
 
-  it("generates a slug from the guest's name", async () => {
+  it("generates a slug from the guest's name plus a random suffix", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
     prismaMock.guest.findUnique.mockResolvedValue(null);
     prismaMock.guest.create.mockResolvedValue(makeGuest({ name: "Ana" }));
     const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body })));
     expect(res.status).toBe(200);
     const createCall = prismaMock.guest.create.mock.calls[0][0];
-    expect(createCall.data.slug).toBe("ana");
+    expect(createCall.data.slug).toMatch(/^ana-[a-z]{8}$/);
   });
 
-  it("appends a numeric suffix when the slug is already taken", async () => {
+  it("draws a new random suffix when the slug is already taken", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
     prismaMock.guest.findUnique
-      .mockResolvedValueOnce(makeGuest({ slug: "ana" }))
+      .mockResolvedValueOnce(makeGuest({ slug: "ana-taken" }))
       .mockResolvedValueOnce(null);
-    prismaMock.guest.create.mockResolvedValue(makeGuest({ name: "Ana", slug: "ana-2" }));
+    prismaMock.guest.create.mockResolvedValue(makeGuest({ name: "Ana" }));
     const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body })));
     expect(res.status).toBe(200);
     const createCall = prismaMock.guest.create.mock.calls[0][0];
-    expect(createCall.data.slug).toBe("ana-2");
+    expect(createCall.data.slug).toMatch(/^ana-[a-z]{8}$/);
+    expect(prismaMock.guest.findUnique).toHaveBeenCalledTimes(2);
   });
 
   it("uses a custom slug when provided, slugified, instead of deriving one from the name", async () => {

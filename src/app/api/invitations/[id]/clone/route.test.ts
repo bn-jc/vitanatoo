@@ -85,7 +85,7 @@ describe("POST /api/invitations/[id]/clone", () => {
     expect(prismaMock.guest.create).toHaveBeenCalledWith({
       data: {
         name: "Ana Silva",
-        slug: "ana-silva",
+        slug: expect.stringMatching(/^ana-silva-[a-z]{8}$/),
         phone: "841111111",
         count: 3,
         status: "PENDING",

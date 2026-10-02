@@ -1,14 +1,33 @@
+import { randomInt } from "crypto";
 import { prisma } from "@/lib/db";
 import { slugifyName, GUEST_RESERVED_SLUGS } from "@/lib/slug";
 
+const SUFFIX_ALPHABET = "abcdefghijklmnopqrstuvwxyz";
+export const GUEST_SLUG_SUFFIX_LENGTH = 8;
+
+/** A random run of lowercase letters, e.g. "yeuejhjs" — what makes a guest's
+ * link hard to guess from their name alone. */
+export function randomSlugSuffix(length = GUEST_SLUG_SUFFIX_LENGTH): string {
+  let suffix = "";
+  for (let i = 0; i < length; i++) {
+    suffix += SUFFIX_ALPHABET[randomInt(SUFFIX_ALPHABET.length)];
+  }
+  return suffix;
+}
+
 /**
- * Generates a slug for a new guest, unique within their invitation
- * (`@@unique([invitationId, slug])` — a different invitation can have a
- * same-named guest without collision, since guest URLs are scoped under
- * their invitation's own slug: `/{eventSlug}/{guestSlug}`) and never
- * colliding with a reserved second-path-segment literal ("preview"). On
- * collision, appends "-2", "-3", etc. — e.g. a second "Ana Silva" within
- * the same invitation gets "ana-silva-2".
+ * Generates a slug for a new guest: their slugified name plus a random
+ * suffix (e.g. "ana-silva-yeuejhjs"), so a guest's link can't be guessed
+ * just by knowing a name on the list. Unique within their invitation
+ * (`@@unique([invitationId, slug])` — guest URLs are scoped under their
+ * invitation's own slug: `/{eventSlug}/{guestSlug}`); on the (very unlikely)
+ * collision it simply draws a new suffix. Since the suffix is always there,
+ * the result can never be a reserved second-path-segment literal
+ * ("preview").
+ *
+ * Only auto-generated slugs get a suffix — a custom slug the owner typed in
+ * is used as-is (see POST /api/guests), and existing guests keep the slug
+ * they already have, so links already shared keep working.
  *
  * `extraTaken` lets bulk import reserve slugs for guests earlier in the
  * same batch before they've been written to the database yet.
@@ -19,10 +38,9 @@ export async function generateUniqueGuestSlug(
   extraTaken?: Set<string>
 ): Promise<string> {
   const base = slugifyName(name);
-  let candidate = base;
-  let suffix = 1;
 
   while (true) {
+    const candidate = `${base}-${randomSlugSuffix()}`;
     const isReserved = GUEST_RESERVED_SLUGS.has(candidate);
     const isTakenLocally = extraTaken?.has(candidate) ?? false;
     const existing = isReserved || isTakenLocally
@@ -32,8 +50,5 @@ export async function generateUniqueGuestSlug(
     if (!existing) {
       return candidate;
     }
-
-    suffix += 1;
-    candidate = `${base}-${suffix}`;
   }
 }

@@ -6,7 +6,8 @@
  * once from the invitation's title when it's created (see
  * generateUniqueEventSlug() in src/lib/generateEventSlug.ts) and is
  * editable afterwards in Settings > Avançado. `Guest.slug` is generated
- * once from the guest's name when the guest is created — see
+ * once from the guest's name plus a random suffix ("ana-silva-yeuejhjs") when
+ * the guest is created, so links can't be guessed from a name — see
  * generateUniqueGuestSlug() in src/lib/guests/generateGuestSlug.ts (the
  * DB-aware half of this, kept server-only since it needs to check for
  * collisions) — and is unique per invitation, not globally, since two
