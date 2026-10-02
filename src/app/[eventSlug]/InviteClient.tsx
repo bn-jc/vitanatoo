@@ -68,6 +68,48 @@ function subscribeToColorScheme(onChange: () => void) {
 const getDevicePrefersDark = () => (hasMatchMedia() ? window.matchMedia(DARK_SCHEME_QUERY).matches : null);
 const getServerPrefersDark = () => null;
 
+// The guest's own light/dark choice (the toggle in InviteNavigation), saved so
+// it survives a reload instead of falling back to the device setting. Read as
+// an external store like the device setting above; pageInviteTheme keeps the
+// choice for this page where localStorage can't be written (e.g. private
+// mode). Separate from the dashboard's "theme" key (ThemeToggle).
+type InviteTheme = "light" | "dark";
+const INVITE_THEME_KEY = "inviteTheme";
+const INVITE_THEME_EVENT = "vitana:invite-theme-change";
+let pageInviteTheme: InviteTheme | null = null;
+function subscribeToSavedTheme(onChange: () => void) {
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== INVITE_THEME_KEY) return;
+    pageInviteTheme = null;
+    onChange();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(INVITE_THEME_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(INVITE_THEME_EVENT, onChange);
+  };
+}
+function getSavedTheme(): InviteTheme | null {
+  if (pageInviteTheme) return pageInviteTheme;
+  try {
+    const saved = localStorage.getItem(INVITE_THEME_KEY);
+    return saved === "dark" || saved === "light" ? saved : null;
+  } catch {
+    return null;
+  }
+}
+const getServerSavedTheme = (): InviteTheme | null => null;
+function saveTheme(next: InviteTheme) {
+  pageInviteTheme = next;
+  try {
+    localStorage.setItem(INVITE_THEME_KEY, next);
+  } catch {
+    // Storage unavailable (e.g. private mode): the choice still applies to this page.
+  }
+  window.dispatchEvent(new Event(INVITE_THEME_EVENT));
+}
+
 export default function InviteClient({ initialInvitation, guestId, initialGuest = null, isOwner = false, demoSlug }: InviteClientProps) {
   const id = initialInvitation.id;
   const [inv, setInv] = useState<Invitation>(() => withListDefaults(initialInvitation));
@@ -141,10 +183,10 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
     return () => { document.body.style.overflow = ''; };
   }, [isOpened]);
 
-  // The guest's own choice (the button in InviteNavigation) wins; otherwise
-  // follow the device's light/dark setting; before that's known (on the
-  // server) fall back to the template's default category.
-  const [chosenTheme, setTheme] = useState<'light' | 'dark' | null>(null);
+  // The guest's own choice (the button in InviteNavigation, remembered across
+  // reloads) wins; otherwise follow the device's light/dark setting; before
+  // that's known (on the server) fall back to the template's default category.
+  const chosenTheme = useSyncExternalStore(subscribeToSavedTheme, getSavedTheme, getServerSavedTheme);
   const devicePrefersDark = useSyncExternalStore(subscribeToColorScheme, getDevicePrefersDark, getServerPrefersDark);
   const theme: 'light' | 'dark' =
     chosenTheme ?? (devicePrefersDark === null ? (tmpl.category === 'Dark' ? 'dark' : 'light') : devicePrefersDark ? 'dark' : 'light');
@@ -343,7 +385,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
         isOpened={isOpened}
         c={c}
         theme={theme}
-        setTheme={setTheme}
+        setTheme={saveTheme}
         activeSections={getOrderedSections()}
         tracking={tracking}
       />
