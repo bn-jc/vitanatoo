@@ -8,6 +8,7 @@ import { useSettingsContext } from "./SettingsContext";
 import { getTemplate } from "@/lib/templates";
 import Toggle from "@/components/ui/Toggle";
 import RsvpCardPicker from "@/components/dashboard/settings/RsvpCardPicker";
+import NameOrderPicker from "@/components/dashboard/settings/NameOrderPicker";
 
 export default function SettingsGeralPage() {
   const {
@@ -36,7 +37,7 @@ export default function SettingsGeralPage() {
         </h3>
         <div className="settings-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
           <div className="field" style={{ gridColumn: "1/-1" }}>
-            <label className="label">Título do Convite (Gestão e Aba do Navegador)</label>
+            <label className="label">Título do Convite (Gestão)</label>
             <input type="text" className="input" value={inv.title || ""} onChange={e => updateInv({ title: e.target.value })} />
           </div>
           <div className="field">
@@ -48,6 +49,9 @@ export default function SettingsGeralPage() {
             <label className="label">Nome do Noivo</label>
             <input type="text" className="input" placeholder="Ex: João" value={inv.groomName || ""} onChange={e => updateInv({ groomName: e.target.value })} />
             {groomNameError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomNameError}</div>}
+          </div>
+          <div className="field" style={{ gridColumn: "1/-1" }}>
+            <NameOrderPicker inv={inv} updateInv={updateInv} />
           </div>
           <div className="field" style={{ gridColumn: "1/-1" }}>
             <label className="label">Template Activo</label>

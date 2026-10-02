@@ -3,7 +3,8 @@ import { prisma } from "@/lib/db";
 import { toClientInvitation, toPublicGuest } from "@/lib/db-utils";
 import InviteClient from "../InviteClient";
 import NoScriptFallback from "@/components/invite/NoScriptFallback";
-import { type Invitation, type Guest, getFirstName } from "@/lib/invitations";
+import { type Invitation, type Guest } from "@/lib/invitations";
+import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { Suspense, cache } from "react";
 import { Loader2 } from "lucide-react";
 import { notFound } from "next/navigation";
@@ -88,7 +89,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const { invitation: clientInv } = resolved;
-  const coupleNames = `${getFirstName(clientInv.groomName)} & ${getFirstName(clientInv.brideName)}`;
+  const coupleNames = formatCoupleFirstNames(clientInv);
   const title = `Casamento de ${coupleNames}`;
   const description = clientInv.message || `Convidamo-lo a celebrar connosco este dia tão especial. Veja a data, local, mapa de mesas e confirme a sua presença.`;
   const shareImage = clientInv.splashImage || clientInv.brideImage || clientInv.groomImage || "/opengraph-image";
@@ -101,7 +102,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     // block them by in robots.txt, since {eventSlug} is user-chosen text.
     robots: { index: false, follow: false },
     openGraph: {
-      title: `Casamento de ${coupleNames}`,
+      title,
       description,
       type: "article",
       images: [
@@ -109,13 +110,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
           url: shareImage,
           width: 1200,
           height: 630,
-          alt: `Casamento de ${coupleNames}`,
+          alt: title,
         }
       ],
     },
     twitter: {
       card: "summary_large_image",
-      title: `Casamento de ${coupleNames}`,
+      title,
       description,
       images: [shareImage],
     }

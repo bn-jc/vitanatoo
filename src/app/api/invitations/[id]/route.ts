@@ -10,6 +10,7 @@ import { hideUnrevealedRegistry } from "@/lib/registry-reveal";
 import { slugifyName, RESERVED_SLUGS } from "@/lib/slug";
 import { THANK_YOU_MAX_DAYS_AFTER, isThankYouAudience, isValidThankYouDaysAfter } from "@/lib/thank-you-notifications";
 import { isRsvpCardStyle, isRsvpCardTheme } from "@/lib/rsvp-card";
+import { isNameOrder } from "@/lib/couple-names";
 
 export async function GET(
   req: Request,
@@ -88,6 +89,9 @@ export async function PUT(
     }
     if (data.rsvpCardTheme !== undefined && !isRsvpCardTheme(data.rsvpCardTheme)) {
       return NextResponse.json({ error: "Tema do cartão inválido." }, { status: 400 });
+    }
+    if (data.nameOrder !== undefined && data.nameOrder !== null && !isNameOrder(data.nameOrder)) {
+      return NextResponse.json({ error: "Ordem dos nomes inválida." }, { status: 400 });
     }
 
     const dbData = toDbInvitation(data);

@@ -35,16 +35,18 @@ function daysPhrase(daysRemaining: number): string {
 export interface CountdownMessageInput {
   brideName: string;
   groomName: string;
+  /** Invitation.nameOrder — who's named first. */
+  nameOrder?: string | null;
   eventDate: Date;
   daysRemaining: number;
   template?: string | null;
 }
 
 /** Renders the daily "days left" WhatsApp sent to the couple (see POST /api/cron/countdown). */
-export function buildCountdownMessage({ brideName, groomName, eventDate, daysRemaining, template }: CountdownMessageInput): string {
+export function buildCountdownMessage({ brideName, groomName, nameOrder, eventDate, daysRemaining, template }: CountdownMessageInput): string {
   const rendered = (template?.trim() || DEFAULT_COUNTDOWN_TEMPLATE)
     .replace(/\{\{dias\}\}/g, daysPhrase(daysRemaining))
     .replace(/\{\{data\}\}/g, formatDateBeautifully(eventDate.toISOString()))
-    .replace(/\{\{casal\}\}/g, formatCoupleNames(groomName, brideName));
+    .replace(/\{\{casal\}\}/g, formatCoupleNames(groomName, brideName, nameOrder));
   return rendered;
 }

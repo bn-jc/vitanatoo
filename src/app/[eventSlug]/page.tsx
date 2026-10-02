@@ -1,7 +1,8 @@
 import { Metadata } from "next";
 import InviteClient from "./InviteClient";
 import NoScriptFallback from "@/components/invite/NoScriptFallback";
-import { DEMO_INVITATIONS, DEMO_SLUG_REDIRECTS, getFirstName } from "@/lib/invitations";
+import { DEMO_INVITATIONS, DEMO_SLUG_REDIRECTS } from "@/lib/invitations";
+import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { Suspense } from "react";
 import { Loader2 } from "lucide-react";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -36,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const { invitation: clientInv, indexable } = resolved;
-  const coupleNames = `${getFirstName(clientInv.groomName)} & ${getFirstName(clientInv.brideName)}`;
+  const coupleNames = formatCoupleFirstNames(clientInv);
   const title = `Casamento de ${coupleNames}`;
   const description = clientInv.message || `Convidamo-lo a celebrar connosco este dia tão especial. Veja a data, local, mapa de mesas e confirme a sua presença.`;
   // Each demo's own generated card (src/app/og/[slug]/route.tsx): couple,
@@ -51,7 +52,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       canonical: `/${eventSlug}`,
     },
     openGraph: {
-      title: `Casamento de ${coupleNames}`,
+      title,
       description,
       type: "article",
       images: [
@@ -59,13 +60,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
           url: shareImage,
           width: 1200,
           height: 630,
-          alt: `Casamento de ${coupleNames}`,
+          alt: title,
         }
       ],
     },
     twitter: {
       card: "summary_large_image",
-      title: `Casamento de ${coupleNames}`,
+      title,
       description,
       images: [shareImage],
     }

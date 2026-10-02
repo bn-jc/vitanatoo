@@ -64,3 +64,11 @@ describe("buildRsvpStatusMessage", () => {
     expect(buildRsvpStatusMessage("DECLINED", base)).toBe(buildRsvpDeclinedMessage(base));
   });
 });
+
+describe("name order", () => {
+  it("puts the bride first in both messages when the couple chose that", () => {
+    const input = { ...base, nameOrder: "bride-first" };
+    expect(buildRsvpConfirmedMessage(input)).toContain("*Maria & João*");
+    expect(buildRsvpDeclinedMessage(input)).toContain("*Maria & João*");
+  });
+});

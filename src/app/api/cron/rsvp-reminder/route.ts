@@ -46,6 +46,7 @@ export async function POST(req: NextRequest) {
       slug: true,
       brideName: true,
       groomName: true,
+      nameOrder: true,
       rsvpDeadlineDate: true,
       nudgeTemplate: true,
       guests: {
@@ -62,7 +63,7 @@ export async function POST(req: NextRequest) {
     if (!inv.rsvpDeadlineDate || !isSameUtcDay(computeReminderTriggerDate(inv.rsvpDeadlineDate), now)) continue;
     if (!inv.slug) continue; // unreachable invitation, nothing to link to
 
-    const casal = formatCoupleNames(inv.groomName, inv.brideName);
+    const casal = formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder);
 
     for (const guest of inv.guests) {
       if (!guest.phone || !guest.slug) continue;

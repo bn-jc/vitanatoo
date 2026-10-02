@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Heart } from "lucide-react";
 import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import { getShortPartySizeText } from "@/lib/date-utils";
+import { formatCoupleNames, inCoupleOrder } from "@/lib/couple-names";
 
 interface SplashProps {
   isOpened: boolean;
@@ -40,6 +41,7 @@ export default function Splash({
   if (isOpened || inv.showSplash === false) return null;
   const addressee = guestName?.trim() || "";
   const partySize = addressee ? getShortPartySizeText(guestCount) : null;
+  const [firstName, secondName] = inCoupleOrder(inv.groomName, inv.brideName, inv.nameOrder);
 
   return (
     <div
@@ -174,7 +176,7 @@ export default function Splash({
               textShadow: inv.splashImage ? "0 4px 12px rgba(0,0,0,0.5)" : "none"
             }}
           >
-            {inv.groomName}{" "}
+            {firstName}{" "}
             <span
               style={{
                 fontFamily: `'${f.body}', sans-serif`,
@@ -187,7 +189,7 @@ export default function Splash({
             >
               &
             </span>{" "}
-            {inv.brideName}
+            {secondName}
           </motion.h1>
 
           <motion.div
@@ -353,7 +355,7 @@ export default function Splash({
                 textShadow: "0 2px 10px rgba(0,0,0,0.5)"
               }}
             >
-              {inv.groomName}{" "}
+              {firstName}{" "}
               <span
                 style={{
                   fontFamily: `'${f.body}', sans-serif`,
@@ -364,7 +366,7 @@ export default function Splash({
               >
                 &
               </span>{" "}
-              {inv.brideName}
+              {secondName}
             </h1>
 
             <div
@@ -559,7 +561,7 @@ export default function Splash({
                   fontWeight: 600
                 }}
               >
-                {inv.groomName} & {inv.brideName}
+                {firstName} & {secondName}
               </div>
               <div
                 style={{ width: "40px", height: "1px", background: c.primary, opacity: 0.4, margin: "1rem 0" }}
@@ -749,7 +751,8 @@ export default function Splash({
                   fontWeight: 600
                 }}
               >
-                {inv.brideName} & {inv.groomName}
+                {/* Bride first here unless the couple chose an order. */}
+                {formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder, "bride-first")}
               </div>
               <div
                 style={{ width: "30px", height: "1px", background: c.primary, opacity: 0.4, margin: "0.75rem 0" }}

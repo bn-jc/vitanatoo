@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useRef } from "react";
-import { type Invitation, type InviteColors, type InviteFonts, type Guest, getFirstName } from "@/lib/invitations";
+import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
+import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { type InviteLayout } from "@/lib/layouts";
 import ParentName from "./ParentName";
 
@@ -169,9 +170,9 @@ function ClassicWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, onSc
   );
 }
 
-/** Groom first, per the Mozambican convention used across the invite. */
+/** Groom first (the Mozambican convention) unless the couple chose otherwise. */
 function coupleNames(inv: Invitation): string {
-  return `${getFirstName(inv.groomName)} & ${getFirstName(inv.brideName)}`;
+  return formatCoupleFirstNames(inv);
 }
 
 function EditorialWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatDate, onScrollNext }: WelcomeHeaderProps) {

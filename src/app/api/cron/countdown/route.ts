@@ -42,6 +42,7 @@ export async function POST(req: NextRequest) {
       id: true,
       brideName: true,
       groomName: true,
+      nameOrder: true,
       eventDate: true,
       countdownRecipientPhones: true,
       countdownReminderTemplate: true,
@@ -69,6 +70,7 @@ export async function POST(req: NextRequest) {
     const message = buildCountdownMessage({
       brideName: inv.brideName,
       groomName: inv.groomName,
+      nameOrder: inv.nameOrder,
       eventDate: inv.eventDate,
       daysRemaining,
       template: inv.countdownReminderTemplate,

@@ -6,6 +6,7 @@ import { Heart, Plus, ChevronRight, User, LogOut } from "lucide-react";
 import { getInvitations, type InvitationListItem } from "@/lib/invitations";
 import { getCurrentUser, logoutUser } from "@/lib/users";
 import { formatDateBeautifully } from "@/lib/date-utils";
+import { formatCoupleNames } from "@/lib/couple-names";
 
 /**
  * A user can own several invitations (e.g. a two-day wedding). With zero,
@@ -90,7 +91,7 @@ export default function DashboardHome() {
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.3rem" }}>
                   <span style={{ fontFamily: "var(--serif)", fontWeight: 700, fontSize: "1.1rem" }}>
-                    {inv.title?.trim() || `${inv.brideName} & ${inv.groomName}`}
+                    {inv.title?.trim() || formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder, "bride-first")}
                   </span>
                   <span style={{
                     fontSize: "0.65rem", fontWeight: 700, padding: "0.15rem 0.5rem", borderRadius: "999px",

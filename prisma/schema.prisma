@@ -73,6 +73,7 @@ model Invitation {
   showSplash      Boolean @default(true)
   splashStyle     String  @default("envelope")
   showParents     Boolean @default(true)
+  nameOrder       String? // who's named first in "A & B" (title, link preview, messages): "groom-first" | "bride-first"; null keeps each spot's original order (src/lib/couple-names.ts)
   requireMessageModeration Boolean @default(false)
 
   brideFather       String?
