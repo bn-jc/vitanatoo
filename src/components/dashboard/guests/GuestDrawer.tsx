@@ -12,6 +12,7 @@ import type { GuestFormValues } from "@/hooks/guests/useGuestCrud";
 interface GuestDrawerGuest {
   id: string;
   name: string;
+  slug?: string | null;
   openedCount?: number;
 }
 
@@ -217,7 +218,10 @@ export default function GuestDrawer({
                   <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0", wordBreak: "break-all" }}>
                     {eventSlug ? `${typeof window !== "undefined" ? window.location.host : ""}/${eventSlug}/` : "/"}
                     <strong>{slugifyName(guestForm.slug.trim() || guestForm.name, "...")}</strong>
-                    {" — deixe em branco para gerar automaticamente a partir do nome."}
+                    {/* Every new or changed link gets a random code on the end
+                        (generateUniqueGuestSlug()), so it can't be guessed. */}
+                    {(!isEdit || slugifyName(guestForm.slug.trim()) !== guest?.slug) && <strong>-xxxxxxxx</strong>}
+                    {" — deixe em branco para gerar a partir do nome. Um código aleatório é adicionado no fim, para que ninguém adivinhe o link."}
                   </p>
                 </div>
 

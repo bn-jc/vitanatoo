@@ -82,8 +82,9 @@ describe("POST /api/guests/bulk", () => {
     })));
 
     const calls = prismaMock.guest.create.mock.calls;
-    expect(calls[0][0].data.slug).toBe("ana-silva");
-    expect(calls[1][0].data.slug).toBe("ana-silva-2");
+    expect(calls[0][0].data.slug).toMatch(/^ana-silva-[a-z]{8}$/);
+    expect(calls[1][0].data.slug).toMatch(/^ana-silva-[a-z]{8}$/);
+    expect(calls[1][0].data.slug).not.toBe(calls[0][0].data.slug);
   });
 
   it("creates a new table when the guest's table name doesn't match an existing one", async () => {
@@ -99,7 +100,7 @@ describe("POST /api/guests/bulk", () => {
     expect(res.status).toBe(200);
     expect(prismaMock.table.create).toHaveBeenCalledWith({ data: { invitationId: "inv1", name: "Mesa 1", capacity: 10 } });
     expect(prismaMock.guest.create).toHaveBeenCalledWith({
-      data: { invitationId: "inv1", name: "Ana", slug: "ana", phone: "841234567", count: 2, childrenCount: 0, status: "PENDING", tableId: "t-new", message: null },
+      data: { invitationId: "inv1", name: "Ana", slug: expect.stringMatching(/^ana-[a-z]{8}$/), phone: "841234567", count: 2, childrenCount: 0, status: "PENDING", tableId: "t-new", message: null },
     });
   });
 

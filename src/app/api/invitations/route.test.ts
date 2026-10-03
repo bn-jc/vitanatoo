@@ -101,6 +101,7 @@ describe("POST /api/invitations", () => {
     const createCall = prismaMock.invitation.create.mock.calls[0][0];
     expect(createCall.data.userId).toBe(sessionUser.id);
     expect(createCall.data.slug).toBe("my-wedding");
+    expect(createCall.data.previewCode).toMatch(/^[a-z]{8}$/);
   });
 
   it("suffixes the slug when the title collides with another invitation's slug", async () => {

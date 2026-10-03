@@ -5,10 +5,11 @@ import Portal from "@/components/ui/Portal";
 interface MobilePreviewDrawerProps {
   show: boolean;
   onClose: () => void;
-  slug: string | null | undefined;
+  /** The invitation's preview page (see invitePreviewPath()). */
+  previewPath: string | null | undefined;
 }
 
-export default function MobilePreviewDrawer({ show, onClose, slug }: MobilePreviewDrawerProps) {
+export default function MobilePreviewDrawer({ show, onClose, previewPath }: MobilePreviewDrawerProps) {
   if (!show) return null;
 
   return (
@@ -79,7 +80,7 @@ export default function MobilePreviewDrawer({ show, onClose, slug }: MobilePrevi
           <div style={{ flex: 1, background: "hsl(var(--bg))", position: "relative" }}>
             <iframe
               id="mobile-preview-iframe"
-              src={`/${slug}/preview`}
+              src={previewPath ?? undefined}
               style={{
                 width: "100%",
                 height: "100%",

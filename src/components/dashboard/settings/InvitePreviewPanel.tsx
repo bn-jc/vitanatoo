@@ -1,4 +1,5 @@
 "use client";
+import { invitePreviewPath } from "@/lib/preview-link";
 import { Smartphone } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 
@@ -65,7 +66,7 @@ export default function InvitePreviewPanel() {
         {/* Iframe */}
         <iframe
           id="preview-iframe"
-          src={`/${inv.slug}/preview`}
+          src={invitePreviewPath(inv)}
           style={{
             width: "100%",
             height: "100%",

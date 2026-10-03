@@ -72,6 +72,17 @@ export function toClientInvitation(dbInv: PrismaInvitation): Invitation {
   } as unknown as Invitation;
 }
 
+/**
+ * Strips what only the owner should see from an invitation sent to anyone
+ * else (the invite page's data and the public GET /api/invitations/[id]):
+ * the preview link's code, which would otherwise let any guest open the
+ * preview, and the countdown recipients' phone numbers.
+ */
+export function hideOwnerOnlyFields(inv: Invitation, isOwner: boolean): Invitation {
+  if (isOwner) return inv;
+  return { ...inv, previewCode: null, countdownRecipientPhones: [] };
+}
+
 export function toDbInvitation(clientInv: Partial<Invitation>): Record<string, unknown> {
   const dbData: Record<string, unknown> = { ...clientInv };
 
@@ -94,6 +105,9 @@ export function toDbInvitation(clientInv: Partial<Invitation>): Record<string, u
   delete dbData.userId;
   delete dbData.createdAt;
   delete dbData.updatedAt;
+  // Set by the server at creation only (see src/lib/random-code.ts), never
+  // taken from a request body.
+  delete dbData.previewCode;
 
   return dbData;
 }

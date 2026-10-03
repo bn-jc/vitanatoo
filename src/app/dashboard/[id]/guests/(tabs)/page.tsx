@@ -1,4 +1,5 @@
 "use client";
+import { invitePreviewPath } from "@/lib/preview-link";
 import React, { useEffect, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -99,7 +100,7 @@ export default function GuestListPage() {
             <button
               type="button"
               className="btn btn-ghost" style={{ padding: "0.4rem 0.75rem", fontSize: "0.8rem" }}
-              onClick={() => window.open(`/${inv.slug}/preview`, "_blank")}>
+              onClick={() => window.open(invitePreviewPath(inv), "_blank")}>
               <ExternalLink size={14} />
             </button>
             <button

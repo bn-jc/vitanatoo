@@ -23,6 +23,9 @@ export interface Invitation {
    * every guest link (`/{slug}/{guestSlug}`). Auto-generated from `title`
    * at creation, editable afterwards in Settings > Avançado. */
   slug?: string | null;
+  /** Random code in the preview link (`/{slug}/preview-{previewCode}`), so
+   * it can't be guessed. Owner-only: never sent to guests. */
+  previewCode?: string | null;
   title: string;
   brideName: string;
   groomName: string;

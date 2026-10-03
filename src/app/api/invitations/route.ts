@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth";
 import { toClientInvitation, toDbInvitation } from "@/lib/db-utils";
 import { sanitizeObject } from "@/lib/sanitize";
 import { generateUniqueEventSlug } from "@/lib/generateEventSlug";
+import { randomCode } from "@/lib/random-code";
 
 export async function GET() {
   const session = await getSession();
@@ -50,6 +51,7 @@ export async function POST(req: Request) {
     const data = sanitizeObject(rawData);
     const dbData = toDbInvitation(data);
     dbData.slug = await generateUniqueEventSlug(data.title || "convite");
+    dbData.previewCode = randomCode();
 
     const invitation = await prisma.invitation.create({
       data: {

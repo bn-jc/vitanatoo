@@ -49,7 +49,7 @@ describe("POST /api/invitations/[id]/clone", () => {
   });
 
   it("creates a DRAFT clone with a fresh slug and no guests/tables by default", async () => {
-    mockSource({ title: "Casamento Sábado", slug: "casamento-sabado", status: "PUBLISHED" }, [makeGuest()], [{ id: "t1", name: "Mesa 1", capacity: 10, invitationId: "inv1" }]);
+    mockSource({ title: "Casamento Sábado", slug: "casamento-sabado", status: "PUBLISHED", previewCode: "original" }, [makeGuest()], [{ id: "t1", name: "Mesa 1", capacity: 10, invitationId: "inv1" }]);
     prismaMock.invitation.create.mockResolvedValue(makeInvitation({ id: "inv-clone", title: "Casamento Sábado (Cópia)", status: "DRAFT" }) as never);
 
     const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: {} }), makeParams({ id: "inv1" })));
@@ -60,6 +60,8 @@ describe("POST /api/invitations/[id]/clone", () => {
     expect(createCall.data.title).toBe("Casamento Sábado (Cópia)");
     expect(createCall.data.id).toBeUndefined();
     expect(createCall.data.slug).not.toBe("casamento-sabado");
+    expect(createCall.data.previewCode).toMatch(/^[a-z]{8}$/);
+    expect(createCall.data.previewCode).not.toBe("original");
     expect(prismaMock.guest.create).not.toHaveBeenCalled();
     expect(prismaMock.table.create).not.toHaveBeenCalled();
   });
@@ -85,7 +87,7 @@ describe("POST /api/invitations/[id]/clone", () => {
     expect(prismaMock.guest.create).toHaveBeenCalledWith({
       data: {
         name: "Ana Silva",
-        slug: "ana-silva",
+        slug: expect.stringMatching(/^ana-silva-[a-z]{8}$/),
         phone: "841111111",
         count: 3,
         status: "PENDING",

@@ -1,4 +1,5 @@
 "use client";
+import { invitePreviewPath } from "@/lib/preview-link";
 import Link from "next/link";
 import { Calendar, MapPin, ExternalLink, Share2, Palette, ImagePlus } from "lucide-react";
 import type { Invitation } from "@/lib/invitations";
@@ -80,7 +81,7 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
           <button type="button" className="btn btn-ghost" onClick={onShare} title="Partilhar convite">
             <Share2 size={15} /> {copiedLink ? "Copiado!" : "Partilhar"}
           </button>
-          <Link href={`/${inv.slug}/preview`} target="_blank" className="btn btn-primary" style={{ color: "white" }}>
+          <Link href={invitePreviewPath(inv)} target="_blank" className="btn btn-primary" style={{ color: "white" }}>
             <ExternalLink size={15} /> Ver Convite
           </Link>
         </div>

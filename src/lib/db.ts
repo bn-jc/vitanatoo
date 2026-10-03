@@ -113,8 +113,8 @@ async function ensureInvitationSlugsBackfilled() {
  * left null by any other path). Runs on every boot but is a no-op once
  * every guest has one — guest-facing invite URLs are
  * `/{eventSlug}/{guestSlug}`, so a guest without one would be unreachable.
- * Uniqueness is scoped per invitation (`@@unique([invitationId, slug])`),
- * so the taken-slug tracking below is too.
+ * Like every guest link, these get a random code on the end (see
+ * generateUniqueGuestSlug()).
  */
 async function ensureGuestSlugsBackfilled() {
   try {
@@ -124,33 +124,81 @@ async function ensureGuestSlugsBackfilled() {
     });
     if (guestsMissingSlug.length === 0) return;
 
-    const { slugifyName, GUEST_RESERVED_SLUGS } = await import("./slug");
-    const guestsWithSlug = await prisma.guest.findMany({
-      where: { slug: { not: null } },
-      select: { slug: true, invitationId: true },
-    });
-    const takenByInvitation = new Map<string, Set<string>>();
-    for (const g of guestsWithSlug) {
-      const set = takenByInvitation.get(g.invitationId) ?? new Set<string>();
-      set.add(g.slug as string);
-      takenByInvitation.set(g.invitationId, set);
-    }
-
+    const { generateUniqueGuestSlug } = await import("./guests/generateGuestSlug");
     for (const guest of guestsMissingSlug) {
-      const taken = takenByInvitation.get(guest.invitationId) ?? new Set<string>();
-      const base = slugifyName(guest.name);
-      let candidate = base;
-      let suffix = 1;
-      while (GUEST_RESERVED_SLUGS.has(candidate) || taken.has(candidate)) {
-        suffix += 1;
-        candidate = `${base}-${suffix}`;
-      }
-      taken.add(candidate);
-      takenByInvitation.set(guest.invitationId, taken);
-      await prisma.guest.update({ where: { id: guest.id }, data: { slug: candidate } });
+      const slug = await generateUniqueGuestSlug(guest.invitationId, guest.name);
+      await prisma.guest.update({ where: { id: guest.id }, data: { slug } });
     }
   } catch (error) {
     console.error("Failed to backfill missing guest slugs:", error);
+  }
+}
+
+/** PlatformConfig key marking that ensureUnsharedGuestLinksHaveCodes() has run. */
+const GUEST_LINK_CODES_MIGRATED_KEY = "migration.guestLinkCodes";
+
+/**
+ * One-time move of existing guests onto unguessable links. Guest links used
+ * to be just the name (`/sabado/ana-silva`), so anyone who knew a name on the
+ * list could open that guest's invitation and answer for them; now they end
+ * in a random code (`/sabado/ana-silva-yeuejhjs`). This gives the code to
+ * every guest whose link can't have been shared through the app yet: never
+ * sent a message (manual, WhatsApp or automatic) and never opened. Guests
+ * whose link may be out there keep it, so nothing already sent breaks. Runs
+ * once per database, recorded in PlatformConfig.
+ */
+async function ensureUnsharedGuestLinksHaveCodes() {
+  try {
+    const done = await prisma.platformConfig.findUnique({ where: { key: GUEST_LINK_CODES_MIGRATED_KEY } });
+    if (done) return;
+
+    const unshared = await prisma.guest.findMany({
+      where: {
+        slug: { not: null }, // guests without a link get one from ensureGuestSlugsBackfilled()
+        openedCount: 0,
+        sentMessages: { none: {} },
+        tableRevealNotifiedAt: null,
+        rsvpReminderNotifiedAt: null,
+        thankYouNotifiedAt: null,
+      },
+      select: { id: true, name: true, slug: true, invitationId: true },
+    });
+
+    const { generateUniqueGuestSlug } = await import("./guests/generateGuestSlug");
+    for (const guest of unshared) {
+      // Keep the readable part (which may be a custom link the owner chose).
+      const slug = await generateUniqueGuestSlug(guest.invitationId, guest.slug as string);
+      await prisma.guest.update({ where: { id: guest.id }, data: { slug } });
+    }
+
+    await prisma.platformConfig.create({
+      data: { key: GUEST_LINK_CODES_MIGRATED_KEY, value: new Date().toISOString() },
+    });
+    if (unshared.length > 0) {
+      console.log(`Added a random code to ${unshared.length} unshared guest link(s).`);
+    }
+  } catch (error) {
+    console.error("Failed to add random codes to unshared guest links:", error);
+  }
+}
+
+/**
+ * Gives every invitation without one a `previewCode`, the random part of
+ * its preview link (`/{slug}/preview-{previewCode}`) — invitations created
+ * before preview links had a code. Runs on every boot; a no-op once every
+ * invitation has one.
+ */
+async function ensurePreviewCodesBackfilled() {
+  try {
+    const missing = await prisma.invitation.findMany({ where: { previewCode: null }, select: { id: true } });
+    if (missing.length === 0) return;
+
+    const { randomCode } = await import("./random-code");
+    for (const inv of missing) {
+      await prisma.invitation.update({ where: { id: inv.id }, data: { previewCode: randomCode() } });
+    }
+  } catch (error) {
+    console.error("Failed to backfill invitation preview codes:", error);
   }
 }
 
@@ -160,6 +208,9 @@ async function ensureGuestSlugsBackfilled() {
 if (!isMarketingInstance()) {
   ensureOwnerCreated();
   ensureInvitationSlugsBackfilled();
-  ensureGuestSlugsBackfilled();
+  ensurePreviewCodesBackfilled();
+  // In order, so a guest whose link is only now being backfilled (already
+  // with a code) doesn't get a second code from the one-time migration.
+  ensureUnsharedGuestLinksHaveCodes().then(ensureGuestSlugsBackfilled);
 }
 

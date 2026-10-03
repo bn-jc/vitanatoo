@@ -1,4 +1,5 @@
 "use client";
+import { invitePreviewPath } from "@/lib/preview-link";
 import React, { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
@@ -37,7 +38,7 @@ export default function InvitationDetail() {
   const { error } = useToast();
 
   const handleShare = async () => {
-    const inviteUrl = `${window.location.origin}/${inv?.slug}/preview`;
+    const inviteUrl = `${window.location.origin}${invitePreviewPath(inv ?? {})}`;
     if (navigator.share) {
       try {
         await navigator.share({
@@ -194,7 +195,7 @@ export default function InvitationDetail() {
         </Link>
         <button
           className="bottom-nav-item"
-          onClick={() => window.open(`/${inv.slug}/preview`, "_blank")}
+          onClick={() => window.open(invitePreviewPath(inv), "_blank")}
           aria-label="Ver convite"
         >
           <ExternalLink size={20} />
