@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
       nudgeTemplate: true,
       guests: {
         where: { status: "PENDING", phone: { not: null }, rsvpReminderNotifiedAt: null },
-        select: { id: true, name: true, phone: true, slug: true, count: true },
+        select: { id: true, name: true, phone: true, slug: true },
       },
     },
   });
@@ -74,8 +74,7 @@ export async function POST(req: NextRequest) {
         guest.slug,
         appUrl,
         inv.slug,
-        casal,
-        guest.count
+        casal
       );
 
       try {

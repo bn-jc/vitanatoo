@@ -1,5 +1,3 @@
-import { pluralizeGreeting } from "@/lib/guests/messageTemplates";
-
 import type { InviteLayout } from './layouts';
 import type { RsvpCardStyle, RsvpCardTheme } from './rsvp-card';
 import type { NameOrder } from './couple-names';
@@ -1027,10 +1025,9 @@ export function getFirstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] || fullName;
 }
 
-export function getMessagePreview(template: string, name: string, guestSlug: string, origin: string, eventSlug: string, coupleNames: string = "", guestCount?: number | null): string {
+export function getMessagePreview(template: string, name: string, guestSlug: string, origin: string, eventSlug: string, coupleNames: string = ""): string {
   const url = `${origin}/${eventSlug}/${guestSlug}`;
-  const filled = template.replace(/\{\{nome\}\}/g, name).replace(/\{\{link\}\}/g, url).replace(/\{\{casal\}\}/g, coupleNames);
-  return pluralizeGreeting(filled, guestCount);
+  return template.replace(/\{\{nome\}\}/g, name).replace(/\{\{link\}\}/g, url).replace(/\{\{casal\}\}/g, coupleNames);
 }
 
 export async function logSentMessage(guestId: string, channel: 'WHATSAPP' | 'MANUAL', message: string): Promise<boolean> {

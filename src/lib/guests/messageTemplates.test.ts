@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import {
   getGuestMessageBucket,
   resolveTemplateForGuest,
-  pluralizeGreeting,
 } from "./messageTemplates";
 import type { Guest } from "@/lib/invitations";
 
@@ -81,29 +80,5 @@ describe("resolveTemplateForGuest", () => {
       const guest = makeGuest({ status: "PENDING", lastMessageStatus: "FAILED", lastMessageChannel: null });
       expect(resolveTemplateForGuest(guest, templates)).toBe("WA");
     });
-  });
-});
-
-describe("pluralizeGreeting", () => {
-  it("leaves a single-guest message untouched", () => {
-    expect(pluralizeGreeting("Querido(a) *Ana*, vem!", 1)).toBe("Querido(a) *Ana*, vem!");
-  });
-
-  it("leaves a message untouched when guestCount is missing", () => {
-    expect(pluralizeGreeting("Querido(a) *Ana*, vem!")).toBe("Querido(a) *Ana*, vem!");
-  });
-
-  it("pluralizes 'Querido(a)' when the invite covers more than one guest", () => {
-    expect(pluralizeGreeting("Querido(a) *Ana*, vem!", 3)).toBe("Queridos(as) *Ana*, vem!");
-  });
-
-  it("pluralizes other honorifics too (Estimado(a), Prezado(a), Caro(a))", () => {
-    expect(pluralizeGreeting("Estimado(a) *Ana*", 2)).toBe("Estimados(as) *Ana*");
-    expect(pluralizeGreeting("Prezado(a) *Ana*", 2)).toBe("Prezados(as) *Ana*");
-    expect(pluralizeGreeting("Caro(a) *Ana*", 2)).toBe("Caros(as) *Ana*");
-  });
-
-  it("leaves invariant interjections like 'Olá'/'Oi' unchanged", () => {
-    expect(pluralizeGreeting("Olá *Ana*! Oi!", 2)).toBe("Olá *Ana*! Oi!");
   });
 });
