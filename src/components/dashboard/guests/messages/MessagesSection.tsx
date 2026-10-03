@@ -76,7 +76,7 @@ export default function MessagesSection() {
   const resolveMessage = (g: Guest) => {
     const template = resolveTemplateForGuest(g, templates);
     const origin = typeof window !== "undefined" ? window.location.origin : "";
-    return getMessagePreview(template, g.name, g.slug ?? "", origin, eventSlug, coupleNames, g.count);
+    return getMessagePreview(template, g.name, g.slug ?? "", origin, eventSlug, coupleNames);
   };
 
   const afterSend = async () => {

@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
         phone: { not: null },
         thankYouNotifiedAt: null,
       },
-      select: { id: true, name: true, phone: true, slug: true, count: true },
+      select: { id: true, name: true, phone: true, slug: true },
     });
 
     const casal = formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder);
@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
     for (const guest of guests) {
       if (!guest.phone || !guest.slug) continue;
 
-      const message = getMessagePreview(template, guest.name, guest.slug, appUrl, inv.slug, casal, guest.count);
+      const message = getMessagePreview(template, guest.name, guest.slug, appUrl, inv.slug, casal);
 
       try {
         const result = await sendWhatsApp({ recipient: guest.phone, message });
