@@ -121,4 +121,21 @@ describe("<RsvpSection />", () => {
     rerender(<RsvpSection {...baseProps({ rsvpDone: true, rsvpStatus: "DECLINED", whatsappReplyComing: true })} />);
     expect(screen.queryByTestId("rsvp-whatsapp-note")).not.toBeInTheDocument();
   });
+
+  it("lets a confirmed guest download their card as a photo or a PDF", () => {
+    const { rerender } = render(<RsvpSection {...baseProps({ guest: makeGuest({ status: "CONFIRMED" }), rsvpDone: true, rsvpStatus: "CONFIRMED" })} />);
+    const links = screen.getByTestId("rsvp-card-download").querySelectorAll("a");
+    expect([...links].map((a) => a.getAttribute("href"))).toEqual([
+      "/api/guests/g1/rsvp-card?format=png",
+      "/api/guests/g1/rsvp-card?format=pdf",
+    ]);
+
+    // Not after declining, not when the couple turned the card off, not without a guest.
+    rerender(<RsvpSection {...baseProps({ guest: makeGuest(), rsvpDone: true, rsvpStatus: "DECLINED" })} />);
+    expect(screen.queryByTestId("rsvp-card-download")).not.toBeInTheDocument();
+    rerender(<RsvpSection {...baseProps({ inv: makeInvitation({ rsvpCardStyle: "none" }), guest: makeGuest(), rsvpDone: true, rsvpStatus: "CONFIRMED" })} />);
+    expect(screen.queryByTestId("rsvp-card-download")).not.toBeInTheDocument();
+    rerender(<RsvpSection {...baseProps({ rsvpDone: true, rsvpStatus: "CONFIRMED" })} />);
+    expect(screen.queryByTestId("rsvp-card-download")).not.toBeInTheDocument();
+  });
 });
