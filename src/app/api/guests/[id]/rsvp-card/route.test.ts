@@ -70,12 +70,20 @@ describe("GET /api/guests/[id]/rsvp-card", () => {
     expect(res.headers.get("Content-Disposition")).toMatch(/^inline; filename="convite-familia-silva-abcdefgh.png"/);
   });
 
-  it("isn't available before the guest confirms", async () => {
+  it("isn't available to a guest before they confirm", async () => {
     mockGuest({ status: "PENDING" });
     expect((await withSession(null, () => get())).status).toBe(409);
     mockGuest({ status: "DECLINED" });
-    expect((await withSession({ user: sessionUser }, () => get())).status).toBe(409);
+    expect((await withSession(null, () => get())).status).toBe(409);
     expect(renderMock).not.toHaveBeenCalled();
+  });
+
+  it("lets the owner print any guest's card, whatever their answer", async () => {
+    for (const status of ["PENDING", "DECLINED"]) {
+      mockGuest({ status });
+      expect((await withSession({ user: sessionUser }, () => get("?format=pdf"))).status).toBe(200);
+    }
+    expect(renderMock).toHaveBeenCalledTimes(2);
   });
 
   it("isn't offered to guests when the couple turned the card off, but the owner gets the framed one", async () => {

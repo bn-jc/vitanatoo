@@ -51,12 +51,14 @@ describe("<GuestDrawer />", () => {
     expect(screen.getByText("Histórico")).toBeInTheDocument();
   });
 
-  it("offers a confirmed guest's card as a photo or a PDF", () => {
+  it("offers any guest's card as a photo or a PDF, noting when they haven't confirmed", () => {
     const props = { show: true, guestForm: baseForm({ name: "Ana Silva" }), setGuestForm: vi.fn(), tables, onSubmit: vi.fn(), onClose: vi.fn() };
     const { rerender } = render(<GuestDrawer {...props} guest={{ id: "g1", name: "Ana Silva", status: "PENDING" }} />);
-    expect(screen.queryByTestId("guest-drawer-card")).not.toBeInTheDocument();
+    expect(screen.getByTestId("guest-drawer-card")).toBeInTheDocument();
+    expect(screen.getByTestId("guest-drawer-card-unconfirmed")).toBeInTheDocument();
 
     rerender(<GuestDrawer {...props} guest={{ id: "g1", name: "Ana Silva", status: "CONFIRMED" }} />);
+    expect(screen.queryByTestId("guest-drawer-card-unconfirmed")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Foto/ })).toHaveAttribute("href", "/api/guests/g1/rsvp-card?format=png");
     expect(screen.getByRole("link", { name: /PDF/ })).toHaveAttribute("href", "/api/guests/g1/rsvp-card?format=pdf");
     expect(screen.getByTestId("rsvp-card-preview")).toHaveAttribute("href", "/api/guests/g1/rsvp-card?format=png&inline=1");

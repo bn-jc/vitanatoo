@@ -19,11 +19,11 @@ const PUBLIC_DOWNLOADS_PER_MINUTE = 10;
  * card centred. `inline=1` shows it in the browser instead of downloading
  * it (the card preview next to the download buttons links there).
  *
- * Open to the owner and to the guest themselves (anyone with the guest's id,
- * the same access as the public RSVP PUT), and only once the guest has
- * confirmed — the card says "Presença confirmada". Guests can't download it
- * when the couple turned the card off ("none"); the owner still can, as the
- * framed card.
+ * The guest themselves (anyone with the guest's id, the same access as the
+ * public RSVP PUT) gets it only once they've confirmed — the card says
+ * "Presença confirmada" — and not when the couple turned the card off
+ * ("none"). The owner can print any guest's card, whatever their answer
+ * (e.g. someone who confirmed by phone), as the framed card if it's off.
  */
 export async function GET(
   req: Request,
@@ -56,7 +56,7 @@ export async function GET(
       }
     }
 
-    if (guest.status !== "CONFIRMED") {
+    if (!isOwner && guest.status !== "CONFIRMED") {
       return NextResponse.json({ error: "O cartão só fica disponível depois de confirmar a presença." }, { status: 409 });
     }
 
