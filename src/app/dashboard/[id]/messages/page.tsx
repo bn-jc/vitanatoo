@@ -4,10 +4,11 @@ import React, { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import {
-  ArrowLeft, Loader2, BookOpen, Trash2, Shield, Eye, Clock, Search
+  Loader2, BookOpen, Trash2, Shield, Eye, Clock, Search
 } from "lucide-react";
 import { getInvitation, getMessages, updateMessage, deleteMessage, type Invitation, type Message as GuestMessage } from "@/lib/invitations";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import InvitationHeader from "@/components/dashboard/InvitationNav";
 import ConfirmModal, { type ConfirmModalState } from "@/components/ui/ConfirmModal";
 import { useToast } from "@/components/ui/Toast";
 
@@ -102,27 +103,17 @@ export default function MessageManagementPage() {
       `}} />
       <div className="mesh-bg" />
 
-      {/* Header */}
-      <header className="dash-header">
-        <div className="dash-header-inner">
-          <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-            <Link href={`/dashboard/${id}`} className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem" }}>
-              <ArrowLeft size={15} /> Voltar
-            </Link>
-            <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
-            <Link href="/dashboard" className="brand hide-mobile">
-              <div className="brand-icon"><BookOpen size={16} color="white" /></div>
-              <span className="brand-name" style={{ fontSize: "1.1rem" }}>Gestão do Mural</span>
-            </Link>
-          </div>
-          <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
-            <ThemeToggle />
-            <Link href={invitePreviewPath(inv ?? {})} target="_blank" className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }} aria-label="Ver o mural no convite" title="Ver o mural no convite">
-              <Eye size={15} /> <span className="hide-mobile">Prever Mural</span>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <InvitationHeader
+        id={id as string}
+        inv={inv}
+        active="mural"
+        actions={<>
+          <ThemeToggle />
+          <Link href={invitePreviewPath(inv ?? {})} target="_blank" className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }} aria-label="Ver o mural no convite" title="Ver o mural no convite">
+            <Eye size={15} /> <span className="hide-mobile">Ver no convite</span>
+          </Link>
+        </>}
+      />
 
       <main className="dash-main" style={{ maxWidth: "800px" }}>
         <div className="auth-card modal-container" style={{ maxWidth: "none", width: "100%", padding: "2.5rem" }}>

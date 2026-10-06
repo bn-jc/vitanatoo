@@ -36,7 +36,7 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
           // wedding photo, plus a way to add one.
           <>
             <div className="dash-hero-placeholder" style={{ background: `linear-gradient(135deg, ${primary}, ${secondary})` }} />
-            <Link href={`/dashboard/${id}/settings/media`} className="dash-hero-add-cover">
+            <Link href={`/dashboard/${id}/settings/media#cover`} className="dash-hero-add-cover">
               <ImagePlus size={14} /> Adicionar foto de capa
             </Link>
           </>

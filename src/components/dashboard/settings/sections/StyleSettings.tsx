@@ -1,0 +1,54 @@
+"use client";
+import React from "react";
+import Link from "next/link";
+import { Palette } from "lucide-react";
+import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
+import SettingsSection from "../SettingsSection";
+import LayoutPicker from "../LayoutPicker";
+import { getTemplate } from "@/lib/templates";
+
+const BORDERS = [{ id: "none", label: "Nenhuma" }, { id: "thin", label: "Fina" }, { id: "ornate", label: "Ornada" }] as const;
+const EFFECTS = [{ id: "none", label: "Nenhum" }, { id: "petals", label: "Pétalas 🌸" }, { id: "confetti", label: "Confettis 🎉" }] as const;
+
+/** The look as a whole: template, page layout, frame and the falling-petals/confetti effect. */
+export default function StyleSettings() {
+  const { inv, updateInv } = useSettingsContext();
+  if (!inv) return null;
+  const tmpl = getTemplate(inv.templateId || "onyx");
+  const border = inv.borderStyle || tmpl.styles.borderStyle;
+  const effect = inv.specialEffect || tmpl.styles.specialEffect || "none";
+  const choice = (on: boolean) => ({ className: `btn ${on ? "btn-primary" : "btn-ghost"}`, style: { flex: 1, padding: "0.6rem", fontSize: "0.8rem", color: on ? "white" : undefined } as React.CSSProperties, "aria-pressed": on });
+
+  return (
+    <SettingsSection id="style" icon={<Palette size={18} />} title="Modelo e estilo" summary={`Modelo ${tmpl.name}`} defaultOpen>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap", padding: "1rem", borderRadius: "1rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+          <div style={{ width: 18, height: 18, borderRadius: "50%", background: `linear-gradient(135deg, ${tmpl.colors.primary}, ${tmpl.colors.secondary})` }} />
+          <div>
+            <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>{tmpl.name}</div>
+            <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>Estilo: {tmpl.category}</div>
+          </div>
+        </div>
+        <Link href={`/templates?invId=${inv.id}`} className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.8rem", color: "hsl(var(--p))", textDecoration: "none" }}>
+          Mudar de modelo
+        </Link>
+      </div>
+      <div className="field">
+        <label className="label">Layout da página</label>
+        <LayoutPicker value={inv.layout} templateLayout={tmpl.styles.layout} onChange={(layout) => updateInv({ layout })} primaryColor={inv.customColors?.primary || tmpl.colors.primary} />
+      </div>
+      <div className="field">
+        <label className="label">Moldura</label>
+        <div style={{ display: "flex", gap: "0.5rem" }}>
+          {BORDERS.map((b) => <button key={b.id} type="button" {...choice(border === b.id)} onClick={() => updateInv({ borderStyle: b.id })}>{b.label}</button>)}
+        </div>
+      </div>
+      <div className="field">
+        <label className="label">Efeito especial</label>
+        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+          {EFFECTS.map((e) => <button key={e.id} type="button" {...choice(effect === e.id)} onClick={() => updateInv({ specialEffect: e.id })}>{e.label}</button>)}
+        </div>
+      </div>
+    </SettingsSection>
+  );
+}

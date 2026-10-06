@@ -1,0 +1,55 @@
+"use client";
+import React from "react";
+import { CalendarCheck } from "lucide-react";
+import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
+import Toggle from "@/components/ui/Toggle";
+import SettingsSection, { SectionHeadingField } from "../SettingsSection";
+import RsvpCardPicker from "../RsvpCardPicker";
+import CalendarMessageEditor from "./CalendarMessageEditor";
+import { formatDate } from "@/lib/date-utils";
+import { getRsvpDeadline, DEFAULT_RSVP_DAYS_BEFORE_EVENT } from "@/lib/rsvp-deadline";
+
+/**
+ * "Confirmar Presença": everything about answering — heading, deadline, the
+ * WhatsApp (and card) a guest gets when they answer, the automatic
+ * reminder, and the text added to their calendar.
+ */
+export default function RsvpSettings() {
+  const { inv, updateInv } = useSettingsContext();
+  if (!inv) return null;
+  const deadline = getRsvpDeadline(inv);
+  const notify = inv.notifyGuestOnRsvp !== false;
+
+  const summary = [
+    deadline && `Até ${formatDate(deadline.date.toISOString())}`,
+    notify && "confirmação por WhatsApp",
+    inv.rsvpReminderEnabled && "lembrete automático",
+  ].filter(Boolean).join(" · ");
+
+  return (
+    <SettingsSection id="rsvp" icon={<CalendarCheck size={18} />} title="Confirmar Presença" previewTarget="rsvp" summary={summary || "Como os convidados respondem."}>
+      <SectionHeadingField value={inv.rsvpTitle} placeholder="Confirmar Presença" onChange={(v) => updateInv({ rsvpTitle: v })} />
+      <div className="field">
+        <label className="label">Prazo para responder</label>
+        <input type="date" className="input" value={inv.rsvpDeadlineDate?.split("T")[0] || ""} onChange={(e) => updateInv({ rsvpDeadlineDate: e.target.value })} />
+        <p className="settings-hint">Depois desta data já não se pode confirmar. Sem data, o prazo é {DEFAULT_RSVP_DAYS_BEFORE_EVENT} dias antes do casamento.</p>
+      </div>
+      <div className="settings-option-row">
+        <div>
+          <label className="label">Mensagem de WhatsApp a quem responde</label>
+          <p className="settings-hint" style={{ margin: 0 }}>Assim que um convidado confirma ou recusa, recebe uma mensagem a agradecer.</p>
+        </div>
+        <Toggle label="Mensagem de WhatsApp a quem responde" enabled={notify} onToggle={(v) => updateInv({ notifyGuestOnRsvp: v })} />
+      </div>
+      {notify && <RsvpCardPicker inv={inv} updateInv={updateInv} />}
+      <div className="settings-option-row">
+        <div>
+          <label className="label">Lembrete automático a quem ainda não respondeu</label>
+          <p className="settings-hint" style={{ margin: 0 }}>Envia por WhatsApp a mensagem «Lembrete» (em Mensagens) 3 dias antes do prazo.</p>
+        </div>
+        <Toggle label="Lembrete automático a quem ainda não respondeu" enabled={inv.rsvpReminderEnabled === true} onToggle={(v) => updateInv({ rsvpReminderEnabled: v })} />
+      </div>
+      <CalendarMessageEditor />
+    </SettingsSection>
+  );
+}

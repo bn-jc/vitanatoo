@@ -3,7 +3,7 @@ import { invitePreviewPath } from "@/lib/preview-link";
 import React, { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
-import { Heart, ExternalLink, Settings, Loader2, Users, BookOpen, ArrowLeft, User, Send, EyeOff } from "lucide-react";
+import { Loader2, User, Send, EyeOff } from "lucide-react";
 import {
   getInvitation, saveInvitation, getGuests, getMessages,
   type Invitation, type Guest, type Message
@@ -11,11 +11,11 @@ import {
 import { getTemplate } from "@/lib/templates";
 import { getCurrentUser } from "@/lib/users";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import InvitationHeader from "@/components/dashboard/InvitationNav";
 import ConfirmModal, { type ConfirmModalState } from "@/components/ui/ConfirmModal";
 import { useToast } from "@/components/ui/Toast";
 import DashboardHero from "@/components/dashboard/overview/DashboardHero";
 import CountdownCard from "@/components/dashboard/overview/CountdownCard";
-import QuickLinksCard from "@/components/dashboard/overview/QuickLinksCard";
 import PlanningProgress from "@/components/dashboard/overview/PlanningProgress";
 import RecentActivity from "@/components/dashboard/overview/RecentActivity";
 import InvitationCreatedModal from "@/components/dashboard/overview/InvitationCreatedModal";
@@ -116,36 +116,23 @@ export default function InvitationDetail() {
     <>
       <div className="mesh-bg" />
 
-      {/* Header */}
-      <header className="dash-header">
-        <div className="dash-header-inner">
-          {/* On phones the back button is just the arrow (like the guest
-              tabs' header), and minWidth: 0 / flexShrink: 0 keep the action
-              buttons on screen instead of pushing them past the viewport. */}
-          <div style={{ display: "flex", alignItems: "center", gap: "1rem", minWidth: 0 }}>
-            <Link href="/dashboard" className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem" }} aria-label="Voltar aos Convites">
-              <ArrowLeft size={15} /> <span className="hide-mobile">Voltar aos Convites</span>
-            </Link>
-            <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
-            <Link href="/dashboard" className="brand hide-mobile">
-              <div className="brand-icon"><Heart fill="white" color="white" size={16} /></div>
-              <span className="brand-name" style={{ fontSize: "1.1rem" }}>{formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder, "bride-first")}</span>
-            </Link>
-          </div>
-          <div style={{ display: "flex", gap: "0.75rem", alignItems: "center", flexShrink: 0 }}>
-            <ThemeToggle />
-            <Link href="/dashboard/profile" className="btn btn-ghost" style={{ padding: "0.5rem 0.75rem", fontSize: "0.875rem" }} title="Conta e terminar sessão" aria-label="Conta e terminar sessão">
-              <User size={15} />
-            </Link>
-            <div style={{ width: 1, height: 20, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
-            <button
-              className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem", color: "white", background: inv.status === "PUBLISHED" ? "hsl(145 60% 40%)" : undefined }}
-              onClick={togglePublish}>
-              {inv.status === "PUBLISHED" ? "✓ Publicado" : "Publicar"}
-            </button>
-          </div>
-        </div>
-      </header>
+      <InvitationHeader
+        id={id as string}
+        inv={inv}
+        active="home"
+        actions={<>
+          <ThemeToggle />
+          <Link href="/dashboard/profile" className="btn btn-ghost" style={{ padding: "0.5rem 0.75rem", fontSize: "0.875rem" }} title="Conta e terminar sessão" aria-label="Conta e terminar sessão">
+            <User size={15} />
+          </Link>
+          <button
+            type="button"
+            className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem", color: "white", background: inv.status === "PUBLISHED" ? "hsl(145 60% 40%)" : undefined }}
+            onClick={togglePublish}>
+            {inv.status === "PUBLISHED" ? "✓ Publicado" : "Publicar"}
+          </button>
+        </>}
+      />
 
       <main className="dash-main">
         <NextStepCard inv={inv} guests={guests} id={id as string} onPublish={togglePublish} />
@@ -164,8 +151,6 @@ export default function InvitationDetail() {
 
           <aside className="dash-overview-aside">
             {inv.showCountdown && inv.eventDate && <CountdownCard eventDate={inv.eventDate} />}
-            {/* Desktop only: on mobile the bottom nav carries the same links. */}
-            <QuickLinksCard id={id as string} className="hide-mobile" />
           </aside>
         </div>
 
@@ -176,29 +161,6 @@ export default function InvitationDetail() {
         <ConfirmModal confirmModal={confirmModal} onCancel={() => setConfirmModal(null)} />
       </main>
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="bottom-nav">
-        <Link href={`/dashboard/${id}/guests`} className="bottom-nav-item">
-          <Users size={20} />
-          <span>Convidados</span>
-        </Link>
-        <Link href={`/dashboard/${id}/messages`} className="bottom-nav-item">
-          <BookOpen size={20} />
-          <span>Mural</span>
-        </Link>
-        <Link href={`/dashboard/${id}/settings`} className="bottom-nav-item">
-          <Settings size={20} />
-          <span>Editar</span>
-        </Link>
-        <button
-          className="bottom-nav-item"
-          onClick={() => window.open(invitePreviewPath(inv), "_blank")}
-          aria-label="Ver convite"
-        >
-          <ExternalLink size={20} />
-          <span>Ver</span>
-        </button>
-      </nav>
     </>
   );
 }

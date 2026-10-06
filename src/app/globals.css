@@ -587,15 +587,6 @@ input[type="date"].input::-webkit-date-and-time-value {
   padding: 3rem;
 }
 
-.section-toggle-card {
-  padding: 1.5rem 2rem;
-}
-@media (max-width: 480px) {
-  .section-toggle-card {
-    padding: 1.25rem 1rem;
-  }
-}
-
 /* ── DASHBOARD HEADER ── */
 .dash-header {
   position: sticky; top: 0; z-index: 50;
@@ -1067,36 +1058,6 @@ input[type="date"].input::-webkit-date-and-time-value {
   font-weight: 600;
 }
 
-/* ── QUICK LINKS CARD (sidebar) ── */
-.quick-links-card {
-  border-radius: 1.5rem;
-  padding: 0.5rem;
-  display: flex;
-  flex-direction: column;
-}
-.quick-links-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.85rem 1rem;
-  border-radius: 1rem;
-  color: hsl(var(--fg));
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 0.9rem;
-  transition: background 0.15s;
-}
-.quick-links-item:hover {
-  background: hsl(var(--card2));
-}
-.quick-links-item span:not(.quick-links-chevron) {
-  flex: 1;
-}
-.quick-links-chevron {
-  color: hsl(var(--fg2));
-  opacity: 0.6;
-}
-
 /* ── PLANNING PROGRESS ── */
 .planning-progress {
   border-radius: 2rem;
@@ -1228,9 +1189,9 @@ input[type="date"].input::-webkit-date-and-time-value {
      column never shrinks below its widest field, so one long row (a
      template name next to a button) would widen the whole card. These win
      over .settings-grid's own rule below, being more specific. Grids that
-     already reflow on their own (auto-fill: the photo-shape, layout and
-     gallery tiles) are left alone, or they'd become one tile per row. */
-  .dash-main .auth-card div[style*="grid-template-columns"]:not([style*="auto-fill"]) {
+     already reflow on their own (auto-fill/auto-fit: photo shapes, layouts,
+     gallery, button choices) are left alone, or they'd become one per row. */
+  .dash-main .auth-card div[style*="grid-template-columns"]:not([style*="auto-fi"]) {
     grid-template-columns: minmax(0, 1fr) !important;
     gap: 1.25rem !important;
   }
@@ -1811,4 +1772,73 @@ input[type="date"].input::-webkit-date-and-time-value {
 @media (max-width: 640px) {
   .msg-search-bar .msg-search-btn-text { display: none; }
   .msg-search-bar > .btn { padding: 0.85rem !important; flex-shrink: 0; }
+}
+
+/* ── SETTINGS SECTION CARDS (one per part of the invitation) ── */
+.settings-section { max-width: none !important; width: 100%; padding: 0 !important; overflow: hidden; scroll-margin-top: 6rem; }
+.settings-section-head { display: flex; align-items: center; gap: 0.75rem; padding: 1.1rem 1.25rem; }
+.settings-section-toggle {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.9rem; padding: 0; border: none; background: none;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.settings-section-toggle:disabled { cursor: default; }
+.settings-section-icon {
+  width: 2.5rem; height: 2.5rem; border-radius: 0.8rem; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  background: hsl(var(--p) / 0.1); color: hsl(var(--p));
+}
+.settings-section.off .settings-section-icon { background: hsl(var(--border) / 0.6); color: hsl(var(--fg2)); }
+.settings-section-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+.settings-section-title { font-weight: 700; font-size: 1rem; }
+.settings-section-summary {
+  font-size: 0.8rem; color: hsl(var(--fg2)); overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere;
+}
+/* Beats the settings grid's own .auth-card padding: the head and body pad themselves. */
+.settings-layout-grid .settings-section, .settings-section { padding: 0 !important; }
+@media (max-width: 480px) {
+  .settings-section-head { padding: 0.95rem 1rem; gap: 0.6rem; }
+  .settings-section-icon { width: 2.1rem; height: 2.1rem; border-radius: 0.65rem; }
+  .settings-section-toggle { gap: 0.7rem; }
+  .settings-section-body { padding: 1.1rem 1rem; }
+  .settings-tabs .segmented-item svg { display: none; }
+}
+.settings-section-chevron { color: hsl(var(--fg2) / 0.6); flex-shrink: 0; transition: transform 0.15s ease; }
+.settings-section.open .settings-section-chevron { transform: rotate(180deg); }
+.settings-section-body { display: grid; gap: 1.25rem; padding: 1.25rem; border-top: 1px solid hsl(var(--border)); }
+.settings-section-body .field { margin: 0; }
+.settings-group-title { margin: 0.5rem 0 -0.75rem 0.25rem; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: hsl(var(--fg2)); }
+.settings-two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1.25rem; }
+.settings-hint { font-size: 0.75rem; color: hsl(var(--fg2)); margin: 0.35rem 0 0; }
+.settings-option-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 1.1rem; border-top: 1px solid hsl(var(--border)); }
+.settings-option-row .label { margin-bottom: 0.2rem; }
+
+/* ── INVITATION NAVIGATION (shared header + phone bottom bar) ── */
+.inv-header-brand { display: flex; align-items: center; gap: 0.6rem; min-width: 0; flex: 0 1 auto; }
+.inv-header-names {
+  font-family: var(--serif); font-weight: 700; font-size: 1rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 14rem;
+}
+.inv-top-nav { display: none; align-items: center; gap: 0.25rem; }
+.inv-top-nav-item {
+  display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.8rem; border-radius: 999px;
+  font-size: 0.875rem; font-weight: 600; color: hsl(var(--fg2)); text-decoration: none; white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.inv-top-nav-item:hover { color: hsl(var(--fg)); background: hsl(var(--border) / 0.4); }
+.inv-top-nav-item.active { color: hsl(var(--p)); background: hsl(var(--p) / 0.1); }
+.inv-header-actions { display: flex; gap: 0.5rem; align-items: center; flex-shrink: 0; }
+@media (min-width: 769px) {
+  .inv-top-nav { display: flex; }
+  /* Three columns, so the menu sits in the same place on every page
+     whatever buttons the page has on the right. */
+  .inv-header-inner { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); }
+  .inv-header-actions { justify-self: end; }
+}
+/* Medium screens: icons only, so the header keeps one row. */
+@media (min-width: 769px) and (max-width: 1199px) {
+  .inv-top-nav-item span { display: none; }
+  .inv-top-nav-item { padding: 0.55rem; }
+}
+@media (max-width: 480px) {
+  .inv-header-names { display: none; }
 }

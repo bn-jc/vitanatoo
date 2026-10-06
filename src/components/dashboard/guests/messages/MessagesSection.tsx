@@ -260,7 +260,7 @@ export default function MessagesSection() {
         <div className="glass msg-notice">
           <AlertTriangle size={18} style={{ color: "hsl(38 92% 50%)", flexShrink: 0 }} />
           <p style={{ margin: 0, flex: 1, minWidth: 200 }}>
-            <strong>O WhatsApp ainda não está ligado.</strong> Para enviar daqui, configure-o (veja Configurações › Avançado). Até lá, use &quot;Exportar&quot; para enviar do seu telemóvel, ou copie o link de cada convidado e marque-o como contactado.
+            <strong>O WhatsApp ainda não está ligado.</strong> Para enviar daqui, configure-o (em Editar › Avançado). Até lá, use &quot;Exportar&quot; para enviar do seu telemóvel, ou copie o link de cada convidado e marque-o como contactado.
           </p>
         </div>
       )}

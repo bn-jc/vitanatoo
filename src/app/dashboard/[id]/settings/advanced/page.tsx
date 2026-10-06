@@ -5,6 +5,8 @@ import { Link2, Loader2, Copy, Trash2, AlertTriangle, Plug, RefreshCw, CheckCirc
 import { useSettingsContext } from "../SettingsContext";
 import { useToast } from "@/components/ui/Toast";
 import CloneInvitationModal from "@/components/dashboard/settings/CloneInvitationModal";
+import ThankYouSettingsCard from "@/components/dashboard/settings/ThankYouSettingsCard";
+import DailyReminderSettings from "@/components/dashboard/settings/sections/DailyReminderSettings";
 import { cloneInvitation, deleteInvitation } from "@/lib/invitations";
 import type { IntegrationsStatusResult, IntegrationStatus } from "@/lib/integrations";
 import { formatCoupleNames } from "@/lib/couple-names";
@@ -147,6 +149,15 @@ export default function SettingsAdvancedPage() {
 
   return (
     <div style={{ display: "grid", gap: "2rem" }}>
+      <div style={{ display: "grid", gap: "1rem" }}>
+        <h2 className="settings-group-title">Mensagens automáticas por WhatsApp</h2>
+        <p className="settings-hint" style={{ margin: "0 0.25rem" }}>
+          As que vão para os convidados quando respondem, e o lembrete antes do prazo, estão em Secções › Confirmar Presença.
+        </p>
+        <DailyReminderSettings />
+        <ThankYouSettingsCard inv={inv} updateInv={updateInv} />
+      </div>
+
       {/* Integrations status */}
       <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
         <div style={{ display: "flex", gap: "1rem", alignItems: "center", justifyContent: "space-between", marginBottom: "1.25rem" }}>
@@ -155,7 +166,7 @@ export default function SettingsAdvancedPage() {
             <div>
               <h4 style={{ fontWeight: 700 }}>Integrações</h4>
               <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>
-                Ligações opcionais configuradas por variáveis de ambiente (WhatsApp, armazenamento, email).
+                Os serviços que o convite usa: WhatsApp (para enviar mensagens), fotos e música, e email (para recuperar a palavra-passe). São configurados no servidor.
               </p>
             </div>
           </div>

@@ -67,7 +67,7 @@ export default function AutoThankYouNotice({ inv, guests }: { inv: Invitation; g
       }}
     >
       <span style={{ flex: "1 1 16rem", minWidth: 0 }}>💛 {text}</span>
-      <Link href={state.kind === "no-date" ? `/dashboard/${inv.id}/settings` : `/dashboard/${inv.id}/settings/sections`} style={{ fontWeight: 700, color: "hsl(var(--p))", whiteSpace: "nowrap" }}>
+      <Link href={state.kind === "no-date" ? `/dashboard/${inv.id}/settings` : `/dashboard/${inv.id}/settings/advanced#thank-you`} style={{ fontWeight: 700, color: "hsl(var(--p))", whiteSpace: "nowrap" }}>
         {action} ›
       </Link>
     </div>

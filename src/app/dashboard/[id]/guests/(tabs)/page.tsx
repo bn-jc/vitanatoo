@@ -1,13 +1,13 @@
 "use client";
 import { invitePreviewPath } from "@/lib/preview-link";
 import React, { useEffect, useState } from "react";
-import { useRouter, useParams, useSearchParams } from "next/navigation";
-import Link from "next/link";
+import { useParams, useSearchParams } from "next/navigation";
 import {
   Users, Search, UserPlus, ExternalLink, Plus,
-  Heart, ArrowLeft, Layout as LayoutIcon, MessageSquare, Clock
+  Layout as LayoutIcon, MessageSquare, Clock
 } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import InvitationHeader from "@/components/dashboard/InvitationNav";
 import { useGuestContext, type ActiveSection } from "./GuestContext";
 import TablesSection from "@/components/dashboard/guests/TablesSection";
 import LogsSection from "@/components/dashboard/guests/LogsSection";
@@ -37,7 +37,6 @@ import { useGuestGroups } from "@/hooks/guests/useGuestGroups";
 
 
 export default function GuestListPage() {
-  const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const {
     inv,
@@ -48,84 +47,56 @@ export default function GuestListPage() {
 
   if (!inv) return null;
 
-  const sectionTitles: Record<ActiveSection, string> = {
-    guests: "Convidados",
-    tables: "Mesas",
-    broadcast: "Mensagens",
-    logs: "Histórico",
-  };
-
-  const navItems: { key: ActiveSection; label: string; icon: React.ReactNode }[] = [
-    { key: "guests", label: "Convidados", icon: <Users size={20} /> },
-    { key: "tables", label: "Mesas", icon: <LayoutIcon size={20} /> },
-    { key: "broadcast", label: "Mensagens", icon: <MessageSquare size={20} /> },
-    { key: "logs", label: "Histórico", icon: <Clock size={20} /> },
-  ];
-
-  // Kept in sync with the URL so switching tabs is deep-linkable and works
-  // with the browser back/forward buttons.
-  const handleSectionChange = (key: ActiveSection) => {
-    setActiveSection(key);
-    router.replace(`/dashboard/${id}/guests?section=${key}`, { scroll: false });
-  };
+  // Two places share this page: Convidados (the list and tables) and
+  // Mensagens (sending and the history), each with its own two tabs.
+  const area = activeSection === "broadcast" || activeSection === "logs" ? "messages" : "guests";
+  const subTabs: { key: ActiveSection; label: string; icon: React.ReactNode }[] = area === "guests"
+    ? [
+        { key: "guests", label: "Lista", icon: <Users size={18} /> },
+        { key: "tables", label: "Mesas", icon: <LayoutIcon size={18} /> },
+      ]
+    : [
+        { key: "broadcast", label: "Enviar", icon: <MessageSquare size={18} /> },
+        { key: "logs", label: "Histórico", icon: <Clock size={18} /> },
+      ];
 
   return (
     <div style={{ minHeight: "100vh", background: "hsl(var(--bg))", paddingBottom: "5rem" }}>
       <div className="mesh-bg" />
 
-      {/* Compact Header */}
-      <header className="dash-header">
-        <div className="dash-header-inner">
-          {/* minWidth: 0 down this side lets the couple's names shrink into
-              their ellipsis on narrow screens instead of pushing the action
-              buttons past the viewport. */}
-          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", minWidth: 0 }}>
-            <Link href={`/dashboard/${id}`} className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem", textDecoration: "none" }}>
-              <ArrowLeft size={15} /> <span className="hide-mobile">Voltar</span>
-            </Link>
-            <div style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", minWidth: 0 }}>
-              <div style={{ width: 28, height: 28, borderRadius: "50%", background: "linear-gradient(135deg, hsl(var(--p)), hsl(var(--p2, var(--s))))", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                <Heart fill="white" color="white" size={12} />
-              </div>
-              <span className="hide-mobile" style={{ fontFamily: "var(--serif)", fontWeight: 700, fontSize: "0.95rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "140px" }}>
-                {formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder, "bride-first")}
-              </span>
-            </div>
-          </div>
-
-          <h2 className="page-title-header hide-mobile" style={{ fontSize: "1.05rem", fontWeight: 700, margin: 0, fontFamily: "var(--serif)" }}>
-            {sectionTitles[activeSection]}
-          </h2>
-
-          <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexShrink: 0 }}>
-            <ThemeToggle />
-            <button
-              type="button"
-              className="btn btn-ghost" style={{ padding: "0.4rem 0.75rem", fontSize: "0.8rem" }}
-              title="Ver convite" aria-label="Ver convite"
-              onClick={() => window.open(invitePreviewPath(inv), "_blank")}>
-              <ExternalLink size={14} />
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary" style={{ padding: "0.4rem 0.85rem", fontSize: "0.8rem", color: "white", background: inv.status === "PUBLISHED" ? "hsl(145 60% 40%)" : undefined }}
-              onClick={togglePublish}>
-              {inv.status === "PUBLISHED" ? "✓ Publicado" : "Publicar"}
-            </button>
-          </div>
-        </div>
-      </header>
+      <InvitationHeader
+        id={id as string}
+        inv={inv}
+        active={area}
+        actions={<>
+          <ThemeToggle />
+          <button
+            type="button"
+            className="btn btn-ghost" style={{ padding: "0.4rem 0.75rem", fontSize: "0.8rem" }}
+            title="Ver convite" aria-label="Ver convite"
+            onClick={() => window.open(invitePreviewPath(inv), "_blank")}>
+            <ExternalLink size={14} />
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary" style={{ padding: "0.4rem 0.85rem", fontSize: "0.8rem", color: "white", background: inv.status === "PUBLISHED" ? "hsl(145 60% 40%)" : undefined }}
+            onClick={togglePublish}>
+            {inv.status === "PUBLISHED" ? "✓ Publicado" : "Publicar"}
+          </button>
+        </>}
+      />
 
       <main className="dash-main" style={{ maxWidth: 1000 }}>
-        <div className="segmented-control hide-mobile">
-          {navItems.map(item => {
+        <div className="segmented-control" role="tablist" aria-label={area === "guests" ? "Convidados" : "Mensagens"}>
+          {subTabs.map(item => {
             const isActive = activeSection === item.key;
             return (
               <button
                 key={item.key}
                 type="button"
-                onClick={() => handleSectionChange(item.key)}
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveSection(item.key)}
                 className={`segmented-item${isActive ? " active" : ""}`}
               >
                 {item.icon}
@@ -142,25 +113,6 @@ export default function GuestListPage() {
           {activeSection === "logs" && <LogsSection />}
         </div>
       </main>
-
-      {/* Bottom Navigation */}
-      <Portal>
-        <nav className="bottom-nav">
-          {navItems.map(item => {
-            const isActive = activeSection === item.key;
-            return (
-              <button
-                key={item.key}
-                onClick={() => handleSectionChange(item.key)}
-                className={`bottom-nav-item${isActive ? " active" : ""}`}
-              >
-                {item.icon}
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-      </Portal>
     </div>
   );
 }
