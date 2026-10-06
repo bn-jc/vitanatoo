@@ -100,6 +100,7 @@ export default function GuestListPage() {
             <button
               type="button"
               className="btn btn-ghost" style={{ padding: "0.4rem 0.75rem", fontSize: "0.8rem" }}
+              title="Ver convite" aria-label="Ver convite"
               onClick={() => window.open(invitePreviewPath(inv), "_blank")}>
               <ExternalLink size={14} />
             </button>
@@ -191,6 +192,7 @@ function GuestsContent() {
     waTemplate,
     nudgeTemplate,
     infoTemplate,
+    togglePublish,
   } = useGuestContext();
 
   // "new" = create mode, a Guest = edit mode, null = closed
@@ -315,6 +317,33 @@ function GuestsContent() {
     if (drawerGuest && drawerGuest !== "new") handleDeleteGuest(drawerGuest.id, handleCloseDrawer);
   };
 
+  const handleTableChange = async (g: Guest, tableId: string) => {
+    try {
+      // null, not undefined (which JSON drops), so "Sem mesa" clears it.
+      const updated = await saveGuest({ ...g, tableId: tableId || null });
+      if (updated) {
+        setGuests(prev => prev.map(x => x.id === g.id ? updated : x));
+        const table = tables.find(t => t.id === tableId);
+        success(table ? `Mesa de ${g.name}: ${table.name}.` : `${g.name} ficou sem mesa.`);
+      }
+    } catch (err) {
+      error(err instanceof Error ? err.message : "Não foi possível mudar a mesa.");
+    }
+  };
+
+  const handleCopyLink = async (g: Guest) => {
+    const url = `${window.location.origin}/${inv?.slug}/${g.slug}`;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      error(`Não foi possível copiar automaticamente. O link é: ${url}`);
+      return;
+    }
+    setCopiedId(g.id);
+    setTimeout(() => setCopiedId(null), 2000);
+    success("Link copiado!");
+  };
+
   const handleSendMessage = async (guest: Guest, channel: "WHATSAPP", message: string) => {
     const ok = await sendOne(guest, channel, message);
     if (ok) {
@@ -427,13 +456,16 @@ function GuestsContent() {
                   <span style={{ fontSize: "1.3rem" }}>⚠️</span>
                   <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem" }}>
                     <h5 style={{ margin: 0, fontWeight: 700, fontSize: "0.9rem", color: "hsl(var(--fg))" }}>
-                      Publicação Necessária
+                      Convite por publicar
                     </h5>
                     <p style={{ margin: 0, fontSize: "0.82rem", color: "hsl(var(--fg2))", lineHeight: 1.4 }}>
-                      Altere o estado do convite para Publicado para poder enviar os convites individuais aos convidados.
+                      O convite ainda é um rascunho: os convidados só o conseguem abrir depois de o publicar.
                     </p>
                   </div>
                 </div>
+                <button type="button" className="btn btn-primary" style={{ color: "white", fontSize: "0.85rem" }} onClick={togglePublish}>
+                  Publicar agora
+                </button>
               </div>
             )}
 
@@ -497,6 +529,17 @@ function GuestsContent() {
                   <UserPlus size={18} /> Adicionar Primeiro Convidado
                 </button>
               </div>
+            ) : filteredGuests.length === 0 ? (
+              <div style={{ textAlign: "center", padding: "3rem 1.5rem", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", marginTop: "1rem", display: "flex", flexDirection: "column", alignItems: "center", gap: "0.85rem" }}>
+                <Search size={28} style={{ color: "hsl(var(--fg2)/0.6)" }} />
+                <p style={{ margin: 0, fontWeight: 700 }}>Nenhum convidado encontrado</p>
+                <p style={{ margin: 0, fontSize: "0.88rem", color: "hsl(var(--fg2))" }}>
+                  {searchTerm.trim() ? `Nenhum convidado corresponde a "${searchTerm.trim()}"` : "Nenhum convidado corresponde"} com os filtros escolhidos.
+                </p>
+                <button type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }} onClick={() => { setSearchTerm(""); setStatusFilter("ALL"); setGroupFilter("ALL"); }}>
+                  Limpar pesquisa e filtros
+                </button>
+              </div>
             ) : (
               <>
                 <div className="glass glass-table-container desktop-table-only" style={{ overflowX: "auto", borderRadius: "1.5rem" }}>
@@ -535,19 +578,8 @@ function GuestsContent() {
                           onStatusToggle={() => handleToggleStatus(g.id)}
                           onDelete={() => handleDeleteGuest(g.id)}
                           onEdit={() => handleOpenEdit(g)}
-                          onTableChange={async (tableId) => {
-                            const updated = await saveGuest({ ...g, tableId: tableId || undefined });
-                            if (updated) {
-                              setGuests(prev => prev.map(x => x.id === g.id ? updated : x));
-                            }
-                          }}
-                          onCopyLink={() => {
-                            const url = `${window.location.origin}/${inv?.slug}/${g.slug}`;
-                            navigator.clipboard.writeText(url);
-                            setCopiedId(g.id);
-                            setTimeout(() => setCopiedId(null), 2000);
-                            success("Link copiado!");
-                          }}
+                          onTableChange={(tableId) => handleTableChange(g, tableId)}
+                          onCopyLink={() => handleCopyLink(g)}
                           onWhatsAppShare={() => setSendModalGuest(g)}
                         />
                       ))}
@@ -570,19 +602,8 @@ function GuestsContent() {
                       onStatusToggle={() => handleToggleStatus(g.id)}
                       onDelete={() => handleDeleteGuest(g.id)}
                       onEdit={() => handleOpenEdit(g)}
-                      onTableChange={async (tableId) => {
-                        const updated = await saveGuest({ ...g, tableId: tableId || undefined });
-                        if (updated) {
-                          setGuests(prev => prev.map(x => x.id === g.id ? updated : x));
-                        }
-                      }}
-                      onCopyLink={() => {
-                        const url = `${window.location.origin}/${inv?.slug}/${g.slug}`;
-                        navigator.clipboard.writeText(url);
-                        setCopiedId(g.id);
-                        setTimeout(() => setCopiedId(null), 2000);
-                        success("Link copiado!");
-                      }}
+                      onTableChange={(tableId) => handleTableChange(g, tableId)}
+                      onCopyLink={() => handleCopyLink(g)}
                       onWhatsAppShare={() => setSendModalGuest(g)}
                     />
                   ))}

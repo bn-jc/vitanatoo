@@ -3,7 +3,7 @@ import { invitePreviewPath } from "@/lib/preview-link";
 import React, { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
-import { Heart, ExternalLink, Settings, Loader2, Users, BookOpen, ArrowLeft, User } from "lucide-react";
+import { Heart, ExternalLink, Settings, Loader2, Users, BookOpen, ArrowLeft, User, Send, EyeOff } from "lucide-react";
 import {
   getInvitation, saveInvitation, getGuests, getMessages,
   type Invitation, type Guest, type Message
@@ -36,7 +36,7 @@ export default function InvitationDetail() {
   );
   const [copiedLink, setCopiedLink] = useState(false);
   const [confirmModal, setConfirmModal] = useState<ConfirmModalState | null>(null);
-  const { error } = useToast();
+  const { success, error } = useToast();
 
   const handleShare = async () => {
     const inviteUrl = `${window.location.origin}${invitePreviewPath(inv ?? {})}`;
@@ -91,18 +91,22 @@ export default function InvitationDetail() {
     const isPublished = inv.status === "PUBLISHED";
     setConfirmModal({
       show: true,
-      title: isPublished ? "Alterar Status do Convite?" : "Publicar Convite?",
+      tone: "primary",
+      icon: isPublished ? EyeOff : Send,
+      title: isPublished ? "Voltar a rascunho?" : "Publicar o convite?",
       description: isPublished
-        ? "Tem a certeza que deseja alterar o status do convite para Rascunho (ocultar do público)?"
-        : "Tem a certeza que deseja publicar o convite e torná-lo visível para todos os convidados?",
+        ? "Os convidados deixam de conseguir abrir o convite até o voltar a publicar. Os links que já enviou continuam iguais."
+        : "Os convidados passam a conseguir abrir o convite pelo link de cada um. Pode voltar a rascunho a qualquer momento.",
+      confirmText: isPublished ? "Voltar a rascunho" : "Publicar",
       onConfirm: async () => {
         const updated: Invitation = { ...inv, status: isPublished ? "DRAFT" : "PUBLISHED" };
         const saved = await saveInvitation(updated);
         if (!saved) {
-          error(isPublished ? "Não foi possível passar o convite a rascunho." : "Não foi possível publicar o convite.");
+          error(isPublished ? "Não foi possível passar o convite a rascunho. Tente novamente." : "Não foi possível publicar o convite. Tente novamente.");
           return;
         }
         setInv(updated);
+        success(isPublished ? "O convite voltou a rascunho." : "Convite publicado! Já pode enviar os links aos convidados.");
       }
     });
   };

@@ -1,0 +1,44 @@
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import ConfirmModal, { type ConfirmModalState } from "./ConfirmModal";
+
+function modal(overrides: Partial<ConfirmModalState> = {}): ConfirmModalState {
+  return { show: true, title: "Remover Mesa", description: "Tem a certeza?", onConfirm: vi.fn(), ...overrides };
+}
+
+describe("<ConfirmModal />", () => {
+  it("renders nothing while closed", () => {
+    const { container } = render(<ConfirmModal confirmModal={modal({ show: false })} onCancel={vi.fn()} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("defaults to a removal: 'Remover', with focus on Cancelar", () => {
+    render(<ConfirmModal confirmModal={modal()} onCancel={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Remover" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancelar" })).toHaveFocus();
+  });
+
+  it("a non-destructive confirmation says 'Confirmar' and focuses it", () => {
+    render(<ConfirmModal confirmModal={modal({ tone: "primary", title: "Publicar o convite?" })} onCancel={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Confirmar" })).toHaveFocus();
+  });
+
+  it("confirms, then closes", () => {
+    const state = modal({ confirmText: "Apagar" });
+    const onCancel = vi.fn();
+    render(<ConfirmModal confirmModal={state} onCancel={onCancel} />);
+    fireEvent.click(screen.getByRole("button", { name: "Apagar" }));
+    expect(state.onConfirm).toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalled();
+  });
+
+  it("closes without confirming on Escape or a click outside", () => {
+    const state = modal();
+    const onCancel = vi.fn();
+    render(<ConfirmModal confirmModal={state} onCancel={onCancel} />);
+    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.click(screen.getByRole("alertdialog").parentElement!);
+    expect(onCancel).toHaveBeenCalledTimes(2);
+    expect(state.onConfirm).not.toHaveBeenCalled();
+  });
+});

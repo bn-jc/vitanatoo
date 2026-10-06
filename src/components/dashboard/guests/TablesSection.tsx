@@ -276,12 +276,14 @@ export default function TablesSection() {
     }
 
     const previous = guest;
-    setGuests((prev) => prev.map((g) => (g.id === guest.id ? { ...g, tableId: newTableId ?? undefined } : g)));
+    setGuests((prev) => prev.map((g) => (g.id === guest.id ? { ...g, tableId: newTableId } : g)));
 
-    const saved = await saveGuest({ ...guest, tableId: newTableId ?? undefined });
+    // null, not undefined (which JSON drops), so dragging a guest back to
+    // "Sem mesa" actually unseats them. saveGuest throws on failure.
+    const saved = await saveGuest({ ...guest, tableId: newTableId }).catch(() => null);
     if (!saved) {
       setGuests((prev) => prev.map((g) => (g.id === guest.id ? previous : g)));
-      error("Erro ao mover convidado.");
+      error(`Não foi possível mover ${guest.name}. Tente novamente.`);
     }
   };
 
@@ -318,8 +320,10 @@ export default function TablesSection() {
         const ok = await deleteTable(table.id);
         if (ok) {
           setTables((prev) => prev.filter((t) => t.id !== table.id));
-          setGuests((prev) => prev.map((g) => (g.tableId === table.id ? { ...g, tableId: undefined } : g)));
+          setGuests((prev) => prev.map((g) => (g.tableId === table.id ? { ...g, tableId: null } : g)));
           success("Mesa removida.");
+        } else {
+          error("Não foi possível remover a mesa. Tente novamente.");
         }
       },
     });

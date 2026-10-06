@@ -1,6 +1,6 @@
 "use client";
 import { invitePreviewPath } from "@/lib/preview-link";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { validateName } from "@/lib/validation";
@@ -9,7 +9,7 @@ import ImageCropModal from "@/components/dashboard/settings/ImageCropModal";
 import MobilePreviewDrawer from "@/components/dashboard/settings/MobilePreviewDrawer";
 import { useImageUpload } from "@/hooks/settings/useImageUpload";
 import { useSettingsInvitation } from "@/hooks/settings/useSettingsInvitation";
-import { useSettingsAutosave } from "@/hooks/settings/useSettingsAutosave";
+import { useSettingsAutosave, invitationNameProblems } from "@/hooks/settings/useSettingsAutosave";
 import SettingsHeader from "@/components/dashboard/settings/SettingsHeader";
 import SettingsTabs from "@/components/dashboard/settings/SettingsTabs";
 import InvitePreviewPanel from "@/components/dashboard/settings/InvitePreviewPanel";
@@ -24,6 +24,16 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   });
 
   const [confirmModal, setConfirmModal] = useState<ConfirmModalState | null>(null);
+
+  // Closing or reloading the tab with changes not yet saved (the auto-save
+  // waits 1.5s, and skips while a name is invalid) asks first.
+  const hasUnsavedChanges = isDirty || loading || autoSaveStatus === "saving";
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasUnsavedChanges]);
   const [showMobileDrawer, setShowMobileDrawer] = useState(false);
   const [showPreview, setShowPreview] = useState<boolean>(() => {
     if (typeof window !== "undefined") {
@@ -66,6 +76,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   const brideFatherError = inv.brideFather ? validateName(inv.brideFather) : null;
   const groomMotherError = inv.groomMother ? validateName(inv.groomMother) : null;
   const groomFatherError = inv.groomFather ? validateName(inv.groomFather) : null;
+  const saveProblems = invitationNameProblems(inv);
 
   return (
     <SettingsContext.Provider value={{
@@ -79,7 +90,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
       handleFileSelect, handleAudioUpload, removeGalleryImage, updateGalleryCaption,
       handleCropAndUpload, handleStart, handleMove, handleEnd, validateName,
       brideNameError, groomNameError, brideMotherError, brideFatherError, groomMotherError, groomFatherError,
-      showPreview, setShowPreview, showMobileDrawer, setShowMobileDrawer, isDirty, autoSaveStatus, handleSave
+      showPreview, setShowPreview, showMobileDrawer, setShowMobileDrawer, isDirty, autoSaveStatus, handleSave, saveProblems
     }}>
       <div className={!showPreview ? "preview-collapsed" : ""} style={{ minHeight: "100vh", background: "hsl(var(--bg))" }}>
         <div className="mesh-bg" />

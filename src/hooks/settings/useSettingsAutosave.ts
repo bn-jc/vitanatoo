@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { saveInvitation, type Invitation } from "@/lib/invitations";
 import { validateName } from "@/lib/validation";
 
@@ -10,86 +10,99 @@ interface UseSettingsAutosaveParams {
   onError: (message: string) => void;
 }
 
+export type AutoSaveStatus = "idle" | "saving" | "saved" | "error";
+
 function refreshPreviewIframe() {
   const iframe = document.getElementById("preview-iframe") as HTMLIFrameElement | null;
   if (iframe) iframe.src = iframe.src;
 }
 
 /**
+ * What's wrong with the couple's and parents' names, in plain words, or an
+ * empty list when they're fine. While anything is listed, nothing is saved
+ * (automatically or by hand).
+ */
+export function invitationNameProblems(inv: Invitation): string[] {
+  const problems: string[] = [];
+  const bnErr = validateName(inv.brideName || "", true);
+  const gnErr = validateName(inv.groomName || "", true);
+  if (bnErr) problems.push(`Nome da Noiva: ${bnErr}`);
+  if (gnErr) problems.push(`Nome do Noivo: ${gnErr}`);
+  const parents = [inv.brideMother, inv.brideFather, inv.groomMother, inv.groomFather];
+  if (parents.some((name) => name && validateName(name))) {
+    problems.push("Os nomes dos pais preenchidos devem ter pelo menos 2 caracteres.");
+  }
+  return problems;
+}
+
+/**
  * Debounced auto-save (1.5s after the last edit, skipped while name fields
  * are invalid) plus the manual "Save" button's handler. Both share the same
  * validation and "mark the in-memory copy clean" bookkeeping.
+ *
+ * A failed save (saveInvitation() returns null rather than throwing) is
+ * reported, not shown as "Guardado", and the changes stay marked unsaved so
+ * the next edit or a click on the button tries again.
  */
 export function useSettingsAutosave({ inv, isDirty, markClean, onSuccess, onError }: UseSettingsAutosaveParams) {
   const [loading, setLoading] = useState(false);
   const [saveMsg, setSaveMsg] = useState(false);
-  const [autoSaveStatus, setAutoSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [autoSaveStatus, setAutoSaveStatus] = useState<AutoSaveStatus>("idle");
+  // Only one error toast per run of failed automatic saves, not one per edit.
+  const autoSaveErrorShown = useRef(false);
 
   useEffect(() => {
     if (!isDirty || !inv) return;
-
-    const bnErr = validateName(inv.brideName || "", true);
-    const gnErr = validateName(inv.groomName || "", true);
-    const bmErr = inv.brideMother ? validateName(inv.brideMother) : null;
-    const bfErr = inv.brideFather ? validateName(inv.brideFather) : null;
-    const gmErr = inv.groomMother ? validateName(inv.groomMother) : null;
-    const gfErr = inv.groomFather ? validateName(inv.groomFather) : null;
-
-    if (bnErr || gnErr || bmErr || bfErr || gmErr || gfErr) {
-      return;
-    }
+    if (invitationNameProblems(inv).length > 0) return;
 
     const timer = setTimeout(async () => {
       setAutoSaveStatus("saving");
-      try {
-        await saveInvitation(inv);
-        markClean(inv);
-        setAutoSaveStatus("saved");
-        refreshPreviewIframe();
-        setTimeout(() => setAutoSaveStatus("idle"), 2000);
-      } catch (err) {
-        console.error("Auto save failed", err);
+      const saved = await saveInvitation(inv);
+      if (!saved) {
         setAutoSaveStatus("error");
+        if (!autoSaveErrorShown.current) {
+          autoSaveErrorShown.current = true;
+          onError("Não foi possível guardar as alterações automaticamente. Verifique a ligação à internet e carregue em \"Repetir\".");
+        }
+        return;
       }
+      autoSaveErrorShown.current = false;
+      markClean(inv);
+      setAutoSaveStatus("saved");
+      refreshPreviewIframe();
+      setTimeout(() => setAutoSaveStatus((s) => (s === "saved" ? "idle" : s)), 2000);
     }, 1500);
 
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inv, isDirty]);
 
-  const handleSave = async () => {
-    if (!inv) return;
+  /** Saves now. Resolves to whether the changes were saved. */
+  const handleSave = async (): Promise<boolean> => {
+    if (!inv) return false;
 
-    const bnErr = validateName(inv.brideName || "", true);
-    const gnErr = validateName(inv.groomName || "", true);
-    if (bnErr || gnErr) {
-      onError(`Erro nos nomes dos noivos: ${[bnErr && `Nome da Noiva: ${bnErr}`, gnErr && `Nome do Noivo: ${gnErr}`].filter(Boolean).join(" · ")}`);
-      return;
-    }
-
-    const bmErr = inv.brideMother ? validateName(inv.brideMother) : null;
-    const bfErr = inv.brideFather ? validateName(inv.brideFather) : null;
-    const gmErr = inv.groomMother ? validateName(inv.groomMother) : null;
-    const gfErr = inv.groomFather ? validateName(inv.groomFather) : null;
-
-    if (bmErr || bfErr || gmErr || gfErr) {
-      onError("Erro nos nomes dos pais dos noivos. Todos os nomes preenchidos devem ter pelo menos 2 caracteres.");
-      return;
+    const problems = invitationNameProblems(inv);
+    if (problems.length > 0) {
+      onError(`Corrija antes de guardar: ${problems.join(" · ")}`);
+      return false;
     }
 
     setLoading(true);
     try {
       const updated = await saveInvitation(inv);
       if (!updated) {
-        throw new Error("Não foi possível guardar as alterações. Por favor, tente novamente.");
+        onError("Não foi possível guardar as alterações. Verifique a ligação à internet e tente novamente.");
+        setAutoSaveStatus("error");
+        return false;
       }
+      autoSaveErrorShown.current = false;
+      setAutoSaveStatus("idle");
       onSuccess("Alterações guardadas com sucesso!");
       setSaveMsg(true);
       markClean(inv);
       refreshPreviewIframe();
       setTimeout(() => setSaveMsg(false), 2000);
-    } catch (err) {
-      onError(err instanceof Error ? err.message : "Erro ao salvar convite");
+      return true;
     } finally {
       setLoading(false);
     }

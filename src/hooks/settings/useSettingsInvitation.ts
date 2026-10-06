@@ -71,9 +71,16 @@ export function useSettingsInvitation() {
   };
 
   // Snapshots `saved` as the new clean baseline — call after a successful save.
+  // Edits made while that save was in flight are newer than `saved`, so they
+  // stay marked unsaved (and the next auto-save picks them up) instead of
+  // being silently dropped.
   const markClean = (saved: Invitation) => {
-    initialInvRef.current = JSON.stringify(saved);
-    setIsDirty(false);
+    const baseline = JSON.stringify(saved);
+    initialInvRef.current = baseline;
+    setInv(prev => {
+      setIsDirty(!!prev && JSON.stringify(prev) !== baseline);
+      return prev;
+    });
   };
 
   return { inv, setInv, updateInv, messages, setMessages, isDirty, markClean };
