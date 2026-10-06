@@ -167,7 +167,8 @@ invitation, no signup funnel, no payments, no admin surface.
      can be saved or printed, as a PNG or an A4 PDF (`src/lib/png-to-pdf.ts`,
      hand-rolled, no PDF library), from `GET /api/guests/[id]/rsvp-card`: by
      the guest after confirming (RSVP section; not when the style is `none`)
-     and by the owner from the guest drawer, each with a preview of the card
+     and by the owner from the guest drawer for any guest, whatever their
+     answer (e.g. confirmed by phone), each with a preview of the card
      (`src/components/invite/RsvpCardPreview.tsx`). The old
      `wa.me` deep-link approach (`openWhatsAppShare`) was removed, and so was the `sms:` deep-link
      approach (`openSMSShare`) — there is no deep-link-based messaging

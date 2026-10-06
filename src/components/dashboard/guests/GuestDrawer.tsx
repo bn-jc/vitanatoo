@@ -15,7 +15,8 @@ interface GuestDrawerGuest {
   name: string;
   slug?: string | null;
   openedCount?: number;
-  /** Once "CONFIRMED", the guest's confirmation card can be downloaded. */
+  /** RSVP status; the card can be printed whatever it is, with a note
+   * when the guest hasn't confirmed. */
   status?: string;
 }
 
@@ -321,12 +322,17 @@ export default function GuestDrawer({
                   />
                 </div>
 
-                {isEdit && guest!.status === "CONFIRMED" && (
+                {isEdit && (
                   <div className="field" data-testid="guest-drawer-card">
                     <label className="label">Cartão de Confirmação</label>
                     <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0 0 0.6rem", lineHeight: 1.4 }}>
                       O convite personalizado deste convidado, para guardar ou imprimir.
                     </p>
+                    {guest!.status !== "CONFIRMED" && (
+                      <p data-testid="guest-drawer-card-unconfirmed" style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", fontStyle: "italic", margin: "0 0 0.6rem", lineHeight: 1.4 }}>
+                        Este convidado ainda não confirmou no convite, mas o cartão diz &quot;Presença confirmada&quot;. Imprima-o se ele confirmou de outra forma.
+                      </p>
+                    )}
                     <RsvpCardPreview
                       src={`/api/guests/${encodeURIComponent(guest!.id)}/rsvp-card`}
                       colors={{ primary: "hsl(var(--p))", muted: "hsl(var(--fg2))", border: "hsl(var(--border))" }}
