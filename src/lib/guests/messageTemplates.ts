@@ -1,4 +1,5 @@
 import type { Guest } from "@/lib/invitations";
+import { wasRecentlyAutoReminded } from "@/lib/rsvp-reminder-notifications";
 
 // All three address the guest in the singular ("te"/"tua"), matching the
 // single {{nome}} they're personalized with — the old waTemplate default
@@ -62,3 +63,16 @@ export function resolveTemplateForGuest(guest: Guest, templates: MessageTemplate
   return templates.waTemplate;
 }
 
+
+/**
+ * Whether an automatic message already reached this guest with what a bulk
+ * send from the Messages tab would repeat: the post-wedding thank-you (any
+ * later bulk message to them would be a second one), or a recent RSVP
+ * reminder to a guest who still hasn't answered. Bulk sends skip these
+ * guests; a single send to one guest is still the owner's call.
+ */
+export function getAutoMessageOverlap(guest: Guest, now: Date = new Date()): "thank-you" | "reminder" | null {
+  if (guest.thankYouNotifiedAt) return "thank-you";
+  if (wasRecentlyAutoReminded(guest, now)) return "reminder";
+  return null;
+}

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  manualThankYouCutoff,
   computeThankYouTriggerDate,
   getThankYouState,
   isThankYouAudience,
@@ -70,5 +71,11 @@ describe("getThankYouState", () => {
     expect(getThankYouState(base, new Date("2026-06-20T20:00:00Z")).kind).toBe("scheduled");
     expect(getThankYouState(base, new Date("2026-06-21T09:00:00Z")).kind).toBe("sending");
     expect(getThankYouState(base, new Date("2026-07-15T09:00:00Z")).kind).toBe("past");
+  });
+});
+
+describe("manualThankYouCutoff", () => {
+  it("is the start of the UTC day after the wedding", () => {
+    expect(manualThankYouCutoff(new Date("2026-06-20T15:00:00Z"))).toEqual(new Date("2026-06-21T00:00:00Z"));
   });
 });

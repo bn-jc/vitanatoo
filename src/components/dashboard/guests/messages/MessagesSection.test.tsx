@@ -39,6 +39,7 @@ function makeGuest(overrides: Partial<Guest> = {}): Guest {
 
 let toastSuccess: ReturnType<typeof vi.fn>;
 let toastError: ReturnType<typeof vi.fn>;
+let toastInfo: ReturnType<typeof vi.fn>;
 
 function mockContext(overrides: Record<string, unknown> = {}) {
   useGuestContextMock.mockReturnValue({
@@ -58,7 +59,8 @@ function mockContext(overrides: Record<string, unknown> = {}) {
 beforeEach(() => {
   toastSuccess = vi.fn();
   toastError = vi.fn();
-  useToastMock.mockReturnValue({ success: toastSuccess, error: toastError, info: vi.fn(), toast: vi.fn() });
+  toastInfo = vi.fn();
+  useToastMock.mockReturnValue({ success: toastSuccess, error: toastError, info: toastInfo, toast: vi.fn() });
   exportMassSendingCsvMock.mockReset();
   logSentMessageMock.mockReset().mockResolvedValue(true);
 });
@@ -143,6 +145,43 @@ describe("<MessagesSection />", () => {
     await user.click(screen.getByText(/Enviar por WhatsApp \(1\)/));
     await waitFor(() => expect(logSentMessageMock).toHaveBeenCalledWith(expect.any(String), "WHATSAPP", expect.any(String)));
     expect(screen.getByText(/A enviar mensagens|Envio concluído/)).toBeInTheDocument();
+  });
+
+  it("leaves guests the automatic reminder just reached out of a bulk send", async () => {
+    const remindedAt = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const nudged: Partial<Guest> = { status: "PENDING", lastMessageStatus: "SENT", lastMessageChannel: "WHATSAPP", lastMessageAt: remindedAt };
+    mockContext({
+      guests: [
+        makeGuest({ id: "1", name: "Ana", ...nudged, rsvpReminderNotifiedAt: remindedAt }),
+        makeGuest({ id: "2", name: "Bruno", ...nudged }),
+      ],
+    });
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+
+    await user.click(screen.getByText("⏰ Lembretes"));
+    await user.click(within(screen.getByRole("table")).getAllByRole("checkbox")[0]); // select all
+    await user.click(screen.getByText(/Enviar por WhatsApp \(2\)/));
+
+    await waitFor(() => expect(logSentMessageMock).toHaveBeenCalledTimes(1));
+    expect(logSentMessageMock).toHaveBeenCalledWith("2", "WHATSAPP", expect.any(String));
+    expect(toastInfo).toHaveBeenCalledWith("1 convidado ficou de fora: já recebeu a mensagem automática.");
+  });
+
+  it("starts no bulk send when every selected guest was already thanked automatically", async () => {
+    mockContext({
+      guests: [makeGuest({ id: "1", name: "Ana", status: "CONFIRMED", thankYouNotifiedAt: "2026-06-21T10:00:00Z" })],
+    });
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+
+    await user.click(screen.getByText(/Confirmados/));
+    await user.click(within(screen.getByRole("table")).getAllByRole("checkbox")[1]);
+    await user.click(screen.getByText(/Enviar por WhatsApp \(1\)/));
+
+    expect(toastInfo).toHaveBeenCalledWith("1 convidado ficou de fora: já recebeu a mensagem automática.");
+    expect(logSentMessageMock).not.toHaveBeenCalled();
+    expect(screen.queryByText(/A enviar mensagens|Envio concluído/)).not.toBeInTheDocument();
   });
 
   it("paginates the guest list in pages of 10 and navigates between pages", async () => {

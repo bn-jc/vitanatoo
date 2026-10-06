@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  getAutoMessageOverlap,
   getGuestMessageBucket,
   resolveTemplateForGuest,
 } from "./messageTemplates";
@@ -80,5 +81,23 @@ describe("resolveTemplateForGuest", () => {
       const guest = makeGuest({ status: "PENDING", lastMessageStatus: "FAILED", lastMessageChannel: null });
       expect(resolveTemplateForGuest(guest, templates)).toBe("WA");
     });
+  });
+});
+
+describe("getAutoMessageOverlap", () => {
+  const now = new Date("2026-06-15T09:00:00Z");
+  const guest = (overrides: Record<string, unknown>) => ({ id: "g1", name: "Ana", status: "PENDING", ...overrides }) as unknown as Guest;
+
+  it("flags a guest the automatic thank-you already reached", () => {
+    expect(getAutoMessageOverlap(guest({ status: "CONFIRMED", thankYouNotifiedAt: "2026-06-10T08:00:00Z" }), now)).toBe("thank-you");
+  });
+
+  it("flags a pending guest the automatic reminder just reached", () => {
+    expect(getAutoMessageOverlap(guest({ rsvpReminderNotifiedAt: "2026-06-14T08:00:00Z" }), now)).toBe("reminder");
+  });
+
+  it("leaves everyone else alone", () => {
+    expect(getAutoMessageOverlap(guest({}), now)).toBeNull();
+    expect(getAutoMessageOverlap(guest({ rsvpReminderNotifiedAt: "2026-06-01T08:00:00Z" }), now)).toBeNull();
   });
 });

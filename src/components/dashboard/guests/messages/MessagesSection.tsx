@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import { useToast } from "@/components/ui/Toast";
 import { getMessagePreview, type Guest } from "@/lib/invitations";
-import { resolveTemplateForGuest, formatCoupleNames } from "@/lib/guests/messageTemplates";
+import { resolveTemplateForGuest, formatCoupleNames, getAutoMessageOverlap } from "@/lib/guests/messageTemplates";
 import { exportMassSendingCsv } from "@/lib/exportMassSendingCsv";
 import { useMessageBuckets } from "@/hooks/guests/useMessageBuckets";
 import { useMessageSelection } from "@/hooks/guests/useMessageSelection";
@@ -31,7 +31,7 @@ const CATEGORY_LABEL: Record<string, string> = {
 const PAGE_SIZE = 10;
 
 export default function MessagesSection() {
-  const { success, error } = useToast();
+  const { success, error, info } = useToast();
   const {
     inv,
     guests,
@@ -120,9 +120,21 @@ export default function MessagesSection() {
 
   const handleBulkWhatsApp = () => {
     if (eligibleForWhatsApp.length === 0) return;
-    setBulkGuests(eligibleForWhatsApp);
+    // Leave out guests an automatic message just covered, so nobody gets the
+    // same reminder or thank-you twice (see getAutoMessageOverlap).
+    const toSend = eligibleForWhatsApp.filter((g) => !getAutoMessageOverlap(g));
+    const skipped = eligibleForWhatsApp.length - toSend.length;
+    if (skipped > 0) {
+      info(
+        skipped === 1
+          ? "1 convidado ficou de fora: já recebeu a mensagem automática."
+          : `${skipped} convidados ficaram de fora: já receberam a mensagem automática.`
+      );
+    }
+    if (toSend.length === 0) return;
+    setBulkGuests(toSend);
     setShowBulkProgress(true);
-    bulkSend.start(eligibleForWhatsApp, resolveMessage);
+    bulkSend.start(toSend, resolveMessage);
   };
 
   const handleRetryFailed = () => {

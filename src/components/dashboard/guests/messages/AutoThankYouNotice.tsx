@@ -40,7 +40,7 @@ export default function AutoThankYouNotice({ inv, guests }: { inv: Invitation; g
       action = "Definir data";
       break;
     case "scheduled":
-      text = `Agradecimento automático ativado: a ${formatDay(state.date)}, ${audience} com telefone recebem uma mensagem de agradecimento por WhatsApp.`;
+      text = `Agradecimento automático ativado: a ${formatDay(state.date)}, ${audience} com telefone recebem uma mensagem de agradecimento por WhatsApp, exceto quem já contactou depois do casamento.`;
       break;
     case "sending":
       text = `O agradecimento automático está a ser enviado desde ${formatDay(state.date)} a ${audience} — já chegou a ${guestsPhrase(thanked)}.`;

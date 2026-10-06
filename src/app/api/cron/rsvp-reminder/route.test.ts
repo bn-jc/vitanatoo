@@ -83,6 +83,22 @@ describe("POST /api/cron/rsvp-reminder", () => {
     });
   });
 
+  it("leaves out guests the owner messaged successfully in the last 3 days", async () => {
+    prismaMock.invitation.findMany.mockResolvedValue([] as never);
+
+    await callRoute();
+
+    expect(prismaMock.invitation.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      select: expect.objectContaining({
+        guests: expect.objectContaining({
+          where: expect.objectContaining({
+            sentMessages: { none: { status: "SENT", createdAt: { gte: new Date("2026-06-12T00:00:00Z") } } },
+          }),
+        }),
+      }),
+    }));
+  });
+
   it("renders the invitation's custom nudgeTemplate when set", async () => {
     prismaMock.invitation.findMany.mockResolvedValue([
       invitationWithGuests(

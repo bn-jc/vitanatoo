@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import type { Invitation } from "@/lib/invitations";
-import { getAutoReminderState, RSVP_REMINDER_DAYS_BEFORE } from "@/lib/rsvp-reminder-notifications";
+import { getAutoReminderState, RSVP_REMINDER_DAYS_BEFORE, RSVP_REMINDER_RECENT_CONTACT_DAYS } from "@/lib/rsvp-reminder-notifications";
 
 // The trigger date is a UTC calendar day, so format it in UTC too — local
 // time would show the previous day west of Greenwich.
@@ -30,10 +30,10 @@ export default function AutoReminderNotice({ inv }: { inv: Invitation }) {
       action = "Definir prazo";
       break;
     case "scheduled":
-      text = `Lembrete automático ativado: a ${formatDay(state.date)} (${RSVP_REMINDER_DAYS_BEFORE} dias antes do prazo) quem ainda não confirmou recebe o modelo de Lembrete por WhatsApp.`;
+      text = `Lembrete automático ativado: a ${formatDay(state.date)} (${RSVP_REMINDER_DAYS_BEFORE} dias antes do prazo) quem ainda não confirmou recebe o modelo de Lembrete por WhatsApp, exceto quem já contactou nos ${RSVP_REMINDER_RECENT_CONTACT_DAYS} dias anteriores.`;
       break;
     case "today":
-      text = "O lembrete automático é enviado hoje por WhatsApp a quem ainda não confirmou.";
+      text = `O lembrete automático é enviado hoje por WhatsApp a quem ainda não confirmou, exceto quem já contactou nos últimos ${RSVP_REMINDER_RECENT_CONTACT_DAYS} dias.`;
       break;
     case "past":
       text = `O lembrete automático já foi enviado a ${formatDay(state.date)}. A partir de agora, os lembretes só saem quando os enviar daqui.`;

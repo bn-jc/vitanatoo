@@ -4,6 +4,7 @@ import { sendWhatsApp } from "@/lib/whatsapp";
 import { getMessagePreview } from "@/lib/invitations";
 import { formatCoupleNames } from "@/lib/guests/messageTemplates";
 import {
+  manualThankYouCutoff,
   DEFAULT_THANK_YOU_TEMPLATE,
   computeThankYouTriggerDate,
   isWithinThankYouWindow,
@@ -22,7 +23,8 @@ import { requireCronSecret } from "@/lib/cron-auth";
  * is today (or up to THANK_YOU_GRACE_DAYS ago, so a missed run still sends),
  * WhatsApps every guest in thankYouAudience who has a phone number and hasn't
  * been thanked yet, using thankYouTemplate, and marks them so a later run or a
- * retry never double-sends.
+ * retry never double-sends. Guests the owner already messaged successfully
+ * after the wedding day are skipped too: that message was their thank-you.
  */
 export async function POST(req: NextRequest) {
   const unauthorized = requireCronSecret(req);
@@ -62,6 +64,8 @@ export async function POST(req: NextRequest) {
         status: { in: statusesForAudience(inv.thankYouAudience) },
         phone: { not: null },
         thankYouNotifiedAt: null,
+        // Already thanked by hand since the wedding — see manualThankYouCutoff.
+        sentMessages: { none: { status: "SENT", createdAt: { gte: manualThankYouCutoff(inv.eventDate) } } },
       },
       select: { id: true, name: true, phone: true, slug: true },
     });
