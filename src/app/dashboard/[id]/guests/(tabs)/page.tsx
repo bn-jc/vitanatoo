@@ -625,6 +625,7 @@ function GuestsContent() {
         </>
 
         <GuestDrawer
+          key={drawerGuest === "new" ? "new" : drawerGuest?.id ?? "closed"}
           show={drawerGuest !== null}
           guest={drawerGuest === "new" ? null : drawerGuest}
           guestForm={guestForm}
