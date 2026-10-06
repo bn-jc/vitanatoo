@@ -64,6 +64,12 @@ describe("GET /api/guests/[id]/rsvp-card", () => {
     expect(renderMock.mock.calls[0][0]).toMatchObject({ style: "photo" });
   });
 
+  it("shows the card in the browser with inline=1", async () => {
+    mockGuest();
+    const res = await withSession(null, () => get("?format=png&inline=1"));
+    expect(res.headers.get("Content-Disposition")).toMatch(/^inline; filename="convite-familia-silva-abcdefgh.png"/);
+  });
+
   it("isn't available before the guest confirms", async () => {
     mockGuest({ status: "PENDING" });
     expect((await withSession(null, () => get())).status).toBe(409);

@@ -4,6 +4,7 @@ import { Clock, Check, X, Loader2, Image as ImageIcon, FileText } from "lucide-r
 import { motion, AnimatePresence } from "framer-motion";
 import SectionTitle from "./SectionTitle";
 import Countdown from "./Countdown";
+import RsvpCardPreview from "./RsvpCardPreview";
 import { isDemoInvitationId, type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
 import { getGoogleCalendarUrl, getIcsUrl, getOutlookUrl, getPartySizeText } from "@/lib/date-utils";
 
@@ -127,6 +128,7 @@ export default function RsvpSection({
                       <p style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.2em", color: c.muted, marginBottom: "1.2rem" }}>
                         Guardar ou Imprimir o Convite
                       </p>
+                      <RsvpCardPreview src={cardUrl} colors={c} />
                       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0.75rem", maxWidth: 280, margin: "0 auto" }}>
                         <a href={`${cardUrl}?format=png`} download className="rsvp-cal-btn" style={{ ...pillStyle, flex: "1 1 120px" }}>
                           <ImageIcon size={16} /> Foto

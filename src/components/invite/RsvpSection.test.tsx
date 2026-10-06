@@ -126,9 +126,11 @@ describe("<RsvpSection />", () => {
     const { rerender } = render(<RsvpSection {...baseProps({ guest: makeGuest({ status: "CONFIRMED" }), rsvpDone: true, rsvpStatus: "CONFIRMED" })} />);
     const links = screen.getByTestId("rsvp-card-download").querySelectorAll("a");
     expect([...links].map((a) => a.getAttribute("href"))).toEqual([
+      "/api/guests/g1/rsvp-card?format=png&inline=1",
       "/api/guests/g1/rsvp-card?format=png",
       "/api/guests/g1/rsvp-card?format=pdf",
     ]);
+    expect(screen.getByAltText("Pré-visualização do cartão de confirmação")).toBeInTheDocument();
 
     // Not after declining, not when the couple turned the card off, not without a guest.
     rerender(<RsvpSection {...baseProps({ guest: makeGuest(), rsvpDone: true, rsvpStatus: "DECLINED" })} />);

@@ -59,6 +59,7 @@ describe("<GuestDrawer />", () => {
     rerender(<GuestDrawer {...props} guest={{ id: "g1", name: "Ana Silva", status: "CONFIRMED" }} />);
     expect(screen.getByRole("link", { name: /Foto/ })).toHaveAttribute("href", "/api/guests/g1/rsvp-card?format=png");
     expect(screen.getByRole("link", { name: /PDF/ })).toHaveAttribute("href", "/api/guests/g1/rsvp-card?format=pdf");
+    expect(screen.getByTestId("rsvp-card-preview")).toHaveAttribute("href", "/api/guests/g1/rsvp-card?format=png&inline=1");
   });
 
   it("calls onClose from the close button", async () => {

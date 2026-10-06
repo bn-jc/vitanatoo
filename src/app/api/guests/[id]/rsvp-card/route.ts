@@ -16,7 +16,8 @@ const PUBLIC_DOWNLOADS_PER_MINUTE = 10;
  * GET /api/guests/[id]/rsvp-card?format=png|pdf — the guest's personalised
  * confirmation card (the same image their WhatsApp confirmation carries), to
  * save or print: `png` (the default) is the photo, `pdf` an A4 page with the
- * card centred.
+ * card centred. `inline=1` shows it in the browser instead of downloading
+ * it (the card preview next to the download buttons links there).
  *
  * Open to the owner and to the guest themselves (anyone with the guest's id,
  * the same access as the public RSVP PUT), and only once the guest has
@@ -29,7 +30,9 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const format = new URL(req.url).searchParams.get("format") === "pdf" ? "pdf" : "png";
+  const query = new URL(req.url).searchParams;
+  const format = query.get("format") === "pdf" ? "pdf" : "png";
+  const disposition = query.get("inline") === "1" ? "inline" : "attachment";
 
   try {
     const guest = await prisma.guest.findUnique({ where: { id }, include: { invitation: true } });
@@ -67,7 +70,7 @@ export async function GET(
     return new Response(new Uint8Array(body), {
       headers: {
         "Content-Type": format === "pdf" ? "application/pdf" : "image/png",
-        "Content-Disposition": `attachment; filename="${fileName.replace(/[^\w.-]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+        "Content-Disposition": `${disposition}; filename="${fileName.replace(/[^\w.-]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
         "Cache-Control": "private, no-store",
       },
     });

@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { X, User, Phone, Users, UserPlus, Check, Loader2, Trash2, MessageSquare, Eye, Link as LinkIcon, Tag, Image as ImageIcon, FileText } from "lucide-react";
 import Portal from "@/components/ui/Portal";
+import RsvpCardPreview from "@/components/invite/RsvpCardPreview";
 import { type Table, type GuestGroup, type SentMessage } from "@/lib/invitations";
 import { UNGROUPED_LABEL } from "@/lib/guests/groups";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
@@ -326,6 +327,10 @@ export default function GuestDrawer({
                     <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0 0 0.6rem", lineHeight: 1.4 }}>
                       O convite personalizado deste convidado, para guardar ou imprimir.
                     </p>
+                    <RsvpCardPreview
+                      src={`/api/guests/${encodeURIComponent(guest!.id)}/rsvp-card`}
+                      colors={{ primary: "hsl(var(--p))", muted: "hsl(var(--fg2))", border: "hsl(var(--border))" }}
+                    />
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
                       {([["png", "Foto", ImageIcon], ["pdf", "PDF", FileText]] as const).map(([format, label, Icon]) => (
                         <a
