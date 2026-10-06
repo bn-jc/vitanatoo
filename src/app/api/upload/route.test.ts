@@ -14,6 +14,7 @@ vi.mock("nanoid", () => ({ nanoid: () => "fixed-id" }));
 import { withSession, uniqueIp } from "@/test/apiTestUtils";
 import { s3 } from "@/lib/storage";
 import { POST } from "./route";
+import { logError } from "@/lib/logger";
 
 const sessionUser = { id: "u1", phone: "841234567", name: "Ana" };
 const s3SendMock = vi.mocked(s3.send);
@@ -89,10 +90,10 @@ describe("POST /api/upload", () => {
   });
 
   it("returns 500 and logs on an unexpected error", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
     s3SendMock.mockRejectedValue(new Error("storage down"));
     const file = new File([new Uint8Array(10)], "photo.jpg", { type: "image/jpeg" });
     const res = await withSession({ user: sessionUser }, () => POST(makeUploadRequest(file, { "x-forwarded-for": uniqueIp() })));
     expect(res.status).toBe(500);
+    expect(logError).toHaveBeenCalledWith("Upload", expect.any(Error));
   });
 });

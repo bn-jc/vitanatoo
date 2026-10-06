@@ -6,6 +6,7 @@ vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 import { withSession, makeRequest, makeParams } from "@/test/apiTestUtils";
 import { makeInvitation, makeGuest } from "@/test/fixtures";
 import { POST } from "./route";
+import { logError } from "@/lib/logger";
 
 const sessionUser = { id: "owner1", phone: "841234567", name: "Ana" };
 
@@ -142,9 +143,9 @@ describe("POST /api/invitations/[id]/clone", () => {
   });
 
   it("returns 500 on a database error", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
     prismaMock.invitation.findUnique.mockRejectedValue(new Error("db down"));
     const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: {} }), makeParams({ id: "inv1" })));
     expect(res.status).toBe(500);
+    expect(logError).toHaveBeenCalledWith("Clone invitation", expect.any(Error));
   });
 });

@@ -7,6 +7,7 @@ import { sanitizeObject } from "@/lib/sanitize";
 import { generateUniqueEventSlug } from "@/lib/generateEventSlug";
 import { randomCode } from "@/lib/random-code";
 import { countPeople } from "@/lib/guests/headcount";
+import { logError } from "@/lib/logger";
 
 export async function GET() {
   const { session, response } = await requireSession();
@@ -36,7 +37,7 @@ export async function GET() {
       return { ...toClientInvitation(inv), guestStats };
     }));
   } catch (error) {
-    console.error("Fetch invitations error:", error);
+    logError("Fetch invitations", error);
     return NextResponse.json({ error: "Erro ao carregar convites" }, { status: 500 });
   }
 }
@@ -61,7 +62,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json(toClientInvitation(invitation));
   } catch (error) {
-    console.error("Create invitation error:", error);
+    logError("Create invitation", error);
     return NextResponse.json({ error: "Erro ao criar convite" }, { status: 500 });
   }
 }

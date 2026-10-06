@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { verifyOtpCode } from "@/lib/sms";
 import { validateMozambicanPhone } from "@/lib/phone";
 import { logError } from "@/lib/logger";
@@ -12,10 +12,7 @@ const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
 
 export async function POST(req: NextRequest) {
   try {
-    const ip =
-      req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-      req.headers.get("x-real-ip") ||
-      "unknown";
+    const ip = getClientIp(req);
 
     if (!checkRateLimit(ip, "reset_password_verify", 10, 60 * 1000)) {
       return NextResponse.json(
@@ -75,7 +72,7 @@ export async function POST(req: NextRequest) {
     if (new Date() > new Date(otpEntry.expiresAt)) {
       await prisma.otpVerification
         .delete({ where: { phone: cleanPhone } })
-        .catch(e => console.error("Failed to delete expired OTP entry:", e));
+        .catch(e => logError("Delete expired OTP entry", e));
 
       return NextResponse.json(
         { error: "Código de verificação expirado. Por favor, peça um novo." },

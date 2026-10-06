@@ -6,6 +6,7 @@ import { toClientInvitation, toDbInvitation } from "@/lib/db-utils";
 import { generateUniqueEventSlug } from "@/lib/generateEventSlug";
 import { randomCode } from "@/lib/random-code";
 import { DEMO_INVITATIONS, canonicalDemoSlug } from "@/lib/invitations";
+import { logError } from "@/lib/logger";
 
 /**
  * Seeds a brand new, real invitation from one of the public demo templates
@@ -47,7 +48,7 @@ export async function POST(
 
     return NextResponse.json(toClientInvitation(invitation));
   } catch (error) {
-    console.error("Clone demo invitation error:", error);
+    logError("Clone demo invitation", error);
     return NextResponse.json({ error: "Erro ao criar convite a partir do modelo" }, { status: 500 });
   }
 }

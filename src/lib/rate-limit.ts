@@ -22,6 +22,18 @@ setInterval(() => {
 }, 5 * 60 * 1000);
 
 /**
+ * The caller's IP for rate limiting: the first `x-forwarded-for` hop (the
+ * client, as the reverse proxy saw it), else `x-real-ip`, else "unknown".
+ */
+export function getClientIp(req: Request): string {
+  return (
+    req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+    req.headers.get("x-real-ip") ||
+    "unknown"
+  );
+}
+
+/**
  * Returns true if the request is allowed, false if rate-limited.
  */
 export function checkRateLimit(
