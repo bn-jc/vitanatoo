@@ -69,8 +69,9 @@ function TemplatesContent() {
       }
     }
 
-    // If no invId, it might be from onboarding or similar
-    router.push("/dashboard");
+    // Not changing an existing invitation (no or unknown invId): start a new
+    // one with this template already picked, rather than dropping the choice.
+    router.push(`/dashboard/new?template=${encodeURIComponent(selected)}`);
   };
 
   return (

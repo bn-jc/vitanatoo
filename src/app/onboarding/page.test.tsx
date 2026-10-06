@@ -37,7 +37,6 @@ beforeEach(() => {
   getCurrentUserMock.mockReset().mockResolvedValue({ id: "u1", phone: "841234567", name: "Casal" } as never);
   getInvitationsMock.mockReset().mockResolvedValue([]);
   createInvitationMock.mockReset();
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ templates: [] }) }));
 });
 
 async function fillCoupleStep(user: ReturnType<typeof userEvent.setup>) {
@@ -131,6 +130,7 @@ describe("<OnboardingPage />", () => {
     expect(payload.brideName).toBe("Sofia");
     expect(payload.groomName).toBe("Marco");
     expect(payload.title).toBe("Marco & Sofia");
+    expect(payload.templateId).toBe("onyx");
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/dashboard/inv-new?created=true"));
   });
 
@@ -146,6 +146,20 @@ describe("<OnboardingPage />", () => {
 
     await waitFor(() => expect(createInvitationMock).toHaveBeenCalled());
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/dashboard/inv-new?created=true"));
+  });
+
+  it("starts on the template picked in the /templates gallery (?template=)", async () => {
+    searchParams = new URLSearchParams({ template: "bazaruto" });
+    createInvitationMock.mockResolvedValue({ id: "inv-new" } as never);
+    const user = userEvent.setup();
+    render(<OnboardingPage />);
+    await waitFor(() => screen.getByText("Quem vai casar? 💍"));
+    await fillCoupleStep(user);
+    await user.click(screen.getByRole("button", { name: /Próximo/ }));
+    await user.click(screen.getByRole("button", { name: /Criar Convite/ }));
+
+    await waitFor(() => expect(createInvitationMock).toHaveBeenCalled());
+    expect(createInvitationMock.mock.calls[0][0].templateId).toBe("bazaruto");
   });
 
   it("prefills bride/groom/date from query params", async () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { TEMPLATES, CATEGORIES, getTemplate } from "./templates";
+import { TEMPLATES, CATEGORIES, getTemplate, resolveStartingTemplateId } from "./templates";
 
 describe("TEMPLATES catalog", () => {
   it("has unique ids", () => {
@@ -43,5 +43,17 @@ describe("existing templates keep their look", () => {
     const t = TEMPLATES.find((x) => x.id === id);
     expect(t, `template "${id}" must not be removed`).toBeDefined();
     expect(t!.styles.layout).toBe("classic");
+  });
+});
+
+describe("resolveStartingTemplateId", () => {
+  it("uses the requested template when it exists", () => {
+    const id = TEMPLATES[1].id;
+    expect(resolveStartingTemplateId(id)).toBe(id);
+  });
+
+  it("falls back for a missing or unknown id", () => {
+    expect(resolveStartingTemplateId(null)).toBe("onyx");
+    expect(resolveStartingTemplateId("nope")).toBe("onyx");
   });
 });

@@ -2,10 +2,11 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 
 const pushMock = vi.fn();
+let searchParams = new URLSearchParams();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => searchParams,
 }));
 
 vi.mock("@/components/ui/Toast", () => ({
@@ -21,15 +22,22 @@ const getCurrentUserMock = vi.mocked(getCurrentUser);
 
 beforeEach(() => {
   pushMock.mockReset();
+  searchParams = new URLSearchParams();
   getCurrentUserMock.mockReset().mockResolvedValue({ id: "u1", phone: "841234567", name: "Casal" } as never);
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ templates: [] }) }));
 });
 
 describe("<NewInvitationPage />", () => {
   it("redirects to /login when there's no logged-in user", async () => {
     getCurrentUserMock.mockResolvedValue(null);
     render(<NewInvitationPage />);
-    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/login"));
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/login?next=%2Fdashboard%2Fnew"));
+  });
+
+  it("keeps a ?template= preselection through the login redirect", async () => {
+    getCurrentUserMock.mockResolvedValue(null);
+    searchParams = new URLSearchParams("template=onyx");
+    render(<NewInvitationPage />);
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/login?next=%2Fdashboard%2Fnew%3Ftemplate%3Donyx"));
   });
 
   it("renders the creation wizard for a logged-in owner, with no invitation-count gate", async () => {

@@ -1,9 +1,9 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Heart, User, Image as Img, ChevronLeft, ChevronRight, Send, Loader2, Plus, Check, Calendar, Music, Trash2, Eye, Upload } from "lucide-react";
 import { createInvitation } from "@/lib/invitations";
-import { TEMPLATES, type Template } from "@/lib/templates";
+import { TEMPLATES, resolveStartingTemplateId } from "@/lib/templates";
 import TemplateMiniPreview from "@/components/templates/TemplateMiniPreview";
 import Link from "next/link";
 import { compressImage } from "@/lib/image";
@@ -55,29 +55,8 @@ export default function InvitationWizard() {
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [uploadFileIndex, setUploadFileIndex] = useState<number>(0);
   const [uploadTotalFiles, setUploadTotalFiles] = useState<number>(0);
-  const [templateId, setTemplateId] = useState("onyx");
-  const [activeTemplates, setActiveTemplates] = useState<Template[]>(TEMPLATES);
-
-  useEffect(() => {
-    async function fetchTemplates() {
-      try {
-        const res = await fetch("/api/templates");
-        if (res.ok) {
-          const data = await res.json() as { templates?: Template[] };
-          if (data.templates && data.templates.length > 0) {
-            setActiveTemplates(data.templates);
-            // Default to first active template if current is not in active list
-            if (!data.templates.some((t) => t.id === "onyx")) {
-              setTemplateId(data.templates[0].id);
-            }
-          }
-        }
-      } catch (err) {
-        console.error("Failed to load active templates:", err);
-      }
-    }
-    fetchTemplates();
-  }, []);
+  // `?template=<id>` preselects a template, e.g. from "Usar este Template" in the /templates gallery.
+  const [templateId, setTemplateId] = useState(() => resolveStartingTemplateId(searchParams.get("template")));
 
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
   const [form, setForm] = useState({
@@ -358,12 +337,9 @@ export default function InvitationWizard() {
             {/* Template picker + live preview */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: "2.5rem", marginBottom: "2.5rem" }} className="invite-hero">
               <div>
-                <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: "0.85rem" }}>
-                  <h4 style={{ fontSize: "0.8rem", fontWeight: 800, textTransform: "uppercase", color: "hsl(var(--fg2))" }}>Template</h4>
-                  <Link href="/templates" style={{ fontSize: "0.8rem", color: "hsl(var(--p))", fontWeight: 700, textDecoration: "none" }}>Ver todos os {TEMPLATES.length} →</Link>
-                </div>
+                <h4 style={{ fontSize: "0.8rem", fontWeight: 800, textTransform: "uppercase", color: "hsl(var(--fg2))", marginBottom: "0.85rem" }}>Template</h4>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(85px, 1fr))", gap: "0.75rem" }}>
-                  {activeTemplates.map(t => (
+                  {TEMPLATES.map(t => (
                     <button key={t.id} onClick={() => setTemplateId(t.id)}
                       style={{ position: "relative", border: `2px solid ${templateId === t.id ? t.colors.primary : "hsl(var(--border))"}`, borderRadius: "1rem", overflow: "hidden", cursor: "pointer", padding: 0, background: "none", transition: "all 0.2s", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
                       <div style={{ height: 64, position: "relative", overflow: "hidden" }}>
