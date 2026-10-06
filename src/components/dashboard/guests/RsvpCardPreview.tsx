@@ -10,8 +10,7 @@ interface RsvpCardPreviewProps {
 
 /**
  * A thumbnail of a guest's confirmation card, shown above its Foto/PDF
- * download buttons (on the invite once the guest confirms, and in the
- * dashboard's guest drawer). Tapping it opens the full-size image. Drawing
+ * download buttons in the dashboard's guest drawer. Tapping it opens the full-size image. Drawing
  * the card takes a moment, so a spinner holds its place; if it can't be
  * drawn the preview disappears and the buttons stay.
  */

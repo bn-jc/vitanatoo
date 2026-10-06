@@ -1,11 +1,10 @@
 "use client";
 import React, { useState } from "react";
-import { Clock, Check, X, Loader2, Image as ImageIcon, FileText } from "lucide-react";
+import { Clock, Check, X, Loader2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import SectionTitle from "./SectionTitle";
 import Countdown from "./Countdown";
-import RsvpCardPreview from "./RsvpCardPreview";
-import { isDemoInvitationId, type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
+import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
 import { getGoogleCalendarUrl, getIcsUrl, getOutlookUrl, getPartySizeText } from "@/lib/date-utils";
 
 interface RsvpSectionProps {
@@ -32,21 +31,6 @@ export default function RsvpSection({
   const [loadingStatus, setLoadingStatus] = useState<"CONFIRMED" | "DECLINED" | null>(null);
 
   const partySizeText = getPartySizeText(guest);
-  // The guest's own confirmation card (the image their WhatsApp reply
-  // carries), to save or print — real guests only, unless the couple turned
-  // the card off.
-  const cardUrl = guest?.id && !isDemoInvitationId(inv.id) && inv.rsvpCardStyle !== "none"
-    ? `/api/guests/${encodeURIComponent(guest.id)}/rsvp-card`
-    : null;
-  const pillStyle = {
-    "--cal-primary": c.primary,
-    "--cal-text": c.text,
-    display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem",
-    padding: "0.8rem 1.2rem", borderRadius: "999px",
-    background: `${c.primary}10`, border: `1px solid ${c.primary}25`,
-    color: c.text, fontWeight: 600, fontSize: "0.9rem",
-    textDecoration: "none", transition: "all 0.2s",
-  } as React.CSSProperties;
 
   const handleRsvpClick = async (status: "CONFIRMED" | "DECLINED") => {
     setLoadingStatus(status);
@@ -123,22 +107,6 @@ export default function RsvpSection({
                   <p style={{ color: c.text, opacity: 0.9, fontSize: "1.05rem", marginBottom: "1.5rem" }}>
                     Obrigado pelo seu feedback. A vossa presença é o nosso melhor presente!
                   </p>
-                  {cardUrl && (
-                    <div data-testid="rsvp-card-download" style={{ borderTop: `1px solid ${c.primary}20`, paddingTop: "1.5rem", marginTop: "1.5rem" }}>
-                      <p style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.2em", color: c.muted, marginBottom: "1.2rem" }}>
-                        Guardar ou Imprimir o Convite
-                      </p>
-                      <RsvpCardPreview src={cardUrl} colors={c} />
-                      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0.75rem", maxWidth: 280, margin: "0 auto" }}>
-                        <a href={`${cardUrl}?format=png`} download className="rsvp-cal-btn" style={{ ...pillStyle, flex: "1 1 120px" }}>
-                          <ImageIcon size={16} /> Foto
-                        </a>
-                        <a href={`${cardUrl}?format=pdf`} download className="rsvp-cal-btn" style={{ ...pillStyle, flex: "1 1 120px" }}>
-                          <FileText size={16} /> PDF
-                        </a>
-                      </div>
-                    </div>
-                  )}
                   <div style={{ borderTop: `1px solid ${c.primary}20`, paddingTop: "1.5rem", marginTop: "1.5rem" }}>
                     <p style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.2em", color: c.muted, marginBottom: "1.2rem" }}>
                       Adicionar ao Calendário
@@ -156,7 +124,15 @@ export default function RsvpSection({
                           rel={download ? undefined : "noopener noreferrer"}
                           download={download}
                           className="rsvp-cal-btn"
-                          style={pillStyle}
+                          style={{
+                            "--cal-primary": c.primary,
+                            "--cal-text": c.text,
+                            display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem",
+                            padding: "0.8rem 1.2rem", borderRadius: "999px",
+                            background: `${c.primary}10`, border: `1px solid ${c.primary}25`,
+                            color: c.text, fontWeight: 600, fontSize: "0.9rem",
+                            textDecoration: "none", transition: "all 0.2s",
+                          } as React.CSSProperties}
                         >
                           {label}
                         </a>

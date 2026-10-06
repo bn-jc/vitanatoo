@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { X, User, Phone, Users, UserPlus, Check, Loader2, Trash2, MessageSquare, Eye, Link as LinkIcon, Tag, Image as ImageIcon, FileText } from "lucide-react";
 import Portal from "@/components/ui/Portal";
-import RsvpCardPreview from "@/components/invite/RsvpCardPreview";
+import RsvpCardPreview from "./RsvpCardPreview";
 import { type Table, type GuestGroup, type SentMessage } from "@/lib/invitations";
 import { UNGROUPED_LABEL } from "@/lib/guests/groups";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";

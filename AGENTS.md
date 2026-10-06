@@ -164,12 +164,13 @@ invitation, no signup funnel, no payments, no admin surface.
      `resolveInviteColors()` as the invite), chosen in Settings with a
      preview from `GET /api/invitations/[id]/rsvp-card`. If
      the card can't be drawn or sent, the plain text goes instead. The same card
-     can be saved or printed, as a PNG or an A4 PDF (`src/lib/png-to-pdf.ts`,
-     hand-rolled, no PDF library), from `GET /api/guests/[id]/rsvp-card`: by
-     the guest after confirming (RSVP section; not when the style is `none`)
-     and by the owner from the guest drawer for any guest, whatever their
-     answer (e.g. confirmed by phone), each with a preview of the card
-     (`src/components/invite/RsvpCardPreview.tsx`). The old
+     can be printed or saved by the owner, as a PNG or an A4 PDF
+     (`src/lib/png-to-pdf.ts`, hand-rolled, no PDF library), from the guest
+     drawer for any guest, whatever their answer (e.g. confirmed by phone),
+     with a preview (`src/components/dashboard/guests/RsvpCardPreview.tsx`),
+     via the owner-only `GET /api/guests/[id]/rsvp-card`. Guests never
+     download it themselves: they get it on WhatsApp when they confirm, or
+     from the couple. The old
      `wa.me` deep-link approach (`openWhatsAppShare`) was removed, and so was the `sms:` deep-link
      approach (`openSMSShare`) — there is no deep-link-based messaging
      channel left.
