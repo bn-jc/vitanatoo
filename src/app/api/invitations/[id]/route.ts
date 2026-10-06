@@ -11,6 +11,7 @@ import { slugifyName, RESERVED_SLUGS } from "@/lib/slug";
 import { THANK_YOU_MAX_DAYS_AFTER, isThankYouAudience, isValidThankYouDaysAfter } from "@/lib/thank-you-notifications";
 import { isRsvpCardStyle, isRsvpCardTheme } from "@/lib/rsvp-card";
 import { SHARE_TITLE_MAX_LENGTH, isNameOrder } from "@/lib/couple-names";
+import { logError } from "@/lib/logger";
 
 export async function GET(
   req: Request,
@@ -126,7 +127,7 @@ export async function PUT(
 
     return NextResponse.json(toClientInvitation(updated));
   } catch (error) {
-    console.error("Update error:", error);
+    logError("Update invitation", error);
     return NextResponse.json({ error: "Error updating" }, { status: 500 });
   }
 }

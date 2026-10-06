@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { validateMozambicanPhone } from "@/lib/phone";
 import { logError } from "@/lib/logger";
 import bcrypt from "bcryptjs";
@@ -8,10 +8,7 @@ import { login } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
-    const ip =
-      req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-      req.headers.get("x-real-ip") ||
-      "unknown";
+    const ip = getClientIp(req);
 
     if (!checkRateLimit(ip, "login", 5, 60 * 1000)) {
       return NextResponse.json(

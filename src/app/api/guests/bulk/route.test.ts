@@ -6,6 +6,7 @@ vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 import { withSession, makeRequest } from "@/test/apiTestUtils";
 import { makeInvitation } from "@/test/fixtures";
 import { POST } from "./route";
+import { logError } from "@/lib/logger";
 
 const sessionUser = { id: "owner1", phone: "841234567", name: "Ana", role: "USER" };
 
@@ -217,9 +218,9 @@ describe("POST /api/guests/bulk", () => {
   });
 
   it("returns 500 and logs on an unexpected error", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
     prismaMock.invitation.findUnique.mockRejectedValue(new Error("db down"));
     const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: { invitationId: "inv1", guests } })));
     expect(res.status).toBe(500);
+    expect(logError).toHaveBeenCalledWith("Bulk guest import", expect.any(Error));
   });
 });

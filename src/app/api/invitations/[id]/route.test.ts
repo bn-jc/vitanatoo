@@ -8,6 +8,7 @@ import { withSession, makeRequest, makeParams } from "@/test/apiTestUtils";
 import { makeInvitation } from "@/test/fixtures";
 import { deleteInvitationAssets } from "@/lib/storage";
 import { GET, PUT, DELETE } from "./route";
+import { logError } from "@/lib/logger";
 
 const sessionUser = { id: "owner1", phone: "841234567", name: "Ana" };
 
@@ -158,10 +159,10 @@ describe("PUT /api/invitations/[id]", () => {
   });
 
   it("returns 500 and logs on an unexpected error", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
     prismaMock.invitation.findUnique.mockRejectedValue(new Error("db down"));
     const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body }), makeParams({ id: "inv1" })));
     expect(res.status).toBe(500);
+    expect(logError).toHaveBeenCalledWith("Update invitation", expect.any(Error));
   });
 });
 

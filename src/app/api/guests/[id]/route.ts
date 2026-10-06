@@ -14,7 +14,7 @@ import { logError } from "@/lib/logger";
 import { slugifyName } from "@/lib/slug";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 import { isRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 /** Public RSVP updates allowed per IP per minute — far more than a guest
  * clicking through the form needs. */
@@ -86,10 +86,7 @@ export async function PUT(
         return NextResponse.json({ error: "Unauthorized field update" }, { status: 401 });
       }
 
-      const ip =
-        req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
-        req.headers.get("x-real-ip") ||
-        "unknown";
+      const ip = getClientIp(req);
       if (!checkRateLimit(ip, "guest-rsvp", PUBLIC_RSVP_UPDATES_PER_MINUTE, 60 * 1000)) {
         return NextResponse.json(
           { error: "Demasiadas tentativas. Aguarde um momento antes de tentar novamente." },

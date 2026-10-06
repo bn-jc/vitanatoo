@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { checkRateLimit } from "./rate-limit";
+import { checkRateLimit, getClientIp } from "./rate-limit";
 
 // The module keeps a single, shared, module-level Map across every test in
 // this file (and the whole "node" Vitest worker) — always use a fresh,
@@ -62,5 +62,18 @@ describe("checkRateLimit", () => {
       expect(checkRateLimit(ip)).toBe(true);
     }
     expect(checkRateLimit(ip)).toBe(false);
+  });
+});
+
+describe("getClientIp", () => {
+  const req = (headers: Record<string, string>) => new Request("http://localhost/x", { headers });
+
+  it("takes the first x-forwarded-for hop", () => {
+    expect(getClientIp(req({ "x-forwarded-for": " 1.2.3.4 , 10.0.0.1", "x-real-ip": "5.6.7.8" }))).toBe("1.2.3.4");
+  });
+
+  it("falls back to x-real-ip, then to \"unknown\"", () => {
+    expect(getClientIp(req({ "x-real-ip": "5.6.7.8" }))).toBe("5.6.7.8");
+    expect(getClientIp(req({}))).toBe("unknown");
   });
 });

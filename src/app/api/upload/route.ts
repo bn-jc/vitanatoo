@@ -3,11 +3,12 @@ import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { s3, STORAGE_BUCKET, getStoragePublicUrl, buildUploadKey } from "@/lib/storage";
 import { nanoid } from "nanoid";
 import { requireSession } from "@/lib/apiAuth";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { logError } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
+    const ip = getClientIp(req);
     if (!checkRateLimit(ip, "upload", 10)) {
       return NextResponse.json({ error: "Demasiados carregamentos de ficheiros. Por favor, aguarde um momento." }, { status: 429 });
     }
@@ -67,7 +68,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ url: fileUrl });
   } catch (error) {
-    console.error("Upload error:", error);
+    logError("Upload", error);
     return NextResponse.json({ error: "Upload failed. Please try again." }, { status: 500 });
   }
 }

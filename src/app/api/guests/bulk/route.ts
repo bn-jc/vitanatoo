@@ -5,6 +5,7 @@ import { requireSession, checkOwnership } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { validateMozambicanPhone } from "@/lib/phone";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
+import { logError } from "@/lib/logger";
 
 interface ValidatedGuestRow {
   id?: string | null;
@@ -203,7 +204,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(results);
   } catch (error) {
-    console.error("Bulk upload error:", error);
+    logError("Bulk guest import", error);
     return NextResponse.json({ error: "Erro ao processar importação" }, { status: 500 });
   }
 }

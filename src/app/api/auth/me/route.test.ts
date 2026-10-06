@@ -5,6 +5,7 @@ vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 
 import { withSession } from "@/test/apiTestUtils";
 import { GET } from "./route";
+import { logError } from "@/lib/logger";
 
 beforeEach(() => resetPrismaMock());
 
@@ -31,10 +32,10 @@ describe("GET /api/auth/me", () => {
   });
 
   it("falls back to the session's own user data if the db query throws", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
     prismaMock.user.findUnique.mockRejectedValue(new Error("db down"));
     const res = await withSession({ user: sessionUser }, () => GET());
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({ user: sessionUser });
+    expect(logError).toHaveBeenCalledWith("Auth me", expect.any(Error));
   });
 });
