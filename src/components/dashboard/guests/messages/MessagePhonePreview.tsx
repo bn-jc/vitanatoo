@@ -1,5 +1,5 @@
 "use client";
-import { parseWhatsAppFormat } from "@/lib/parseWhatsAppFormat";
+import { renderFormattedText } from "@/lib/richText";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 
 interface MessagePhonePreviewProps {
@@ -158,7 +158,7 @@ export default function MessagePhonePreview({
                 fontSize: "0.86rem",
               }}
             >
-              {parseWhatsAppFormat(message)}
+              {renderFormattedText(message, "whatsapp")}
             </div>
             <div
               style={{

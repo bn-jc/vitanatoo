@@ -2,30 +2,41 @@ import React from "react";
 
 export type TextAlign = "left" | "center" | "right";
 
-const INLINE_FORMAT_RE = /\*\*(.+?)\*\*|\*(.+?)\*/g;
+/**
+ * The two inline-format dialects the app renders:
+ * - "story": the invitation's own texts (Settings > Textos) — **bold**, *italic*.
+ * - "whatsapp": guest messages, shown the way WhatsApp itself will show
+ *   them — *bold*, _italic_, ~strikethrough~.
+ * They differ on purpose: the same `*x*` is italic in a story but bold on
+ * WhatsApp, and couples' live stories already rely on the story syntax.
+ * Neither format spans a line break, matching WhatsApp; callers keep line
+ * breaks visible with `white-space: pre-wrap`.
+ */
+export type FormatSyntax = "story" | "whatsapp";
+
+// Capture groups, in order: 1 bold, 2 italic, 3 strikethrough.
+const FORMAT_RE: Record<FormatSyntax, RegExp> = {
+  story: /\*\*(.+?)\*\*|\*(.+?)\*/g,
+  whatsapp: /\*(.+?)\*|_(.+?)_|~(.+?)~/g,
+};
+
 const ALIGN_PREFIX_RE = /^\[(left|center|right)\]\s*/;
 
-/** Renders a minimal markdown-lite subset (**bold**, *italic*) as React nodes. */
-export function renderFormattedText(text: string): React.ReactNode[] {
+/** Renders `text`'s inline formatting (see FormatSyntax) as React nodes. Formatting inherits the surrounding colour. */
+export function renderFormattedText(text: string, syntax: FormatSyntax = "story"): React.ReactNode[] {
   const parts: React.ReactNode[] = [];
   let lastIndex = 0;
   let key = 0;
-  let match: RegExpExecArray | null;
 
-  while ((match = INLINE_FORMAT_RE.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      parts.push(text.slice(lastIndex, match.index));
-    }
-    if (match[1] !== undefined) {
-      parts.push(<strong key={key++}>{match[1]}</strong>);
-    } else {
-      parts.push(<em key={key++}>{match[2]}</em>);
-    }
-    lastIndex = INLINE_FORMAT_RE.lastIndex;
+  for (const match of text.matchAll(FORMAT_RE[syntax])) {
+    if (match.index! > lastIndex) parts.push(text.slice(lastIndex, match.index));
+    const [, bold, italic, strike] = match;
+    if (bold !== undefined) parts.push(<strong key={key++}>{bold}</strong>);
+    else if (italic !== undefined) parts.push(<em key={key++}>{italic}</em>);
+    else parts.push(<s key={key++}>{strike}</s>);
+    lastIndex = match.index! + match[0].length;
   }
-  if (lastIndex < text.length) {
-    parts.push(text.slice(lastIndex));
-  }
+  if (lastIndex < text.length) parts.push(text.slice(lastIndex));
   return parts;
 }
 
