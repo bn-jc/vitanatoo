@@ -47,6 +47,7 @@ export default function GuestGroupFilter({
     <div
       role="group"
       aria-label="Filtrar por grupo"
+      className="guest-group-filter"
       style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem", marginBottom: "1.25rem" }}
     >
       {groups.length > 0 && pills.map((p) => {

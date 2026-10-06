@@ -200,4 +200,30 @@ describe("<GuestDrawer />", () => {
     render(<GuestDrawer show guestForm={baseForm({ name: "Ana" })} setGuestForm={vi.fn()} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} saving />);
     expect(screen.getByRole("button", { name: /Adicionar Convidado/ })).toBeDisabled();
   });
+
+  describe("adding many guests", () => {
+    it("'Guardar e adicionar outro' submits with addAnother, the main button without", async () => {
+      const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
+      const user = userEvent.setup();
+      render(<StatefulDrawer show initial={baseForm({ name: "Ana" })} tables={tables} onSubmit={onSubmit} onClose={vi.fn()} />);
+
+      await user.click(screen.getByRole("button", { name: "Guardar e adicionar outro" }));
+      expect(onSubmit).toHaveBeenLastCalledWith(expect.anything(), true);
+
+      await user.click(screen.getByRole("button", { name: "Adicionar Convidado" }));
+      expect(onSubmit).toHaveBeenLastCalledWith(expect.anything(), false);
+    });
+
+    it("only offers 'adicionar outro' when creating", () => {
+      render(<GuestDrawer show guest={{ id: "g1", name: "Ana" }} guestForm={baseForm({ name: "Ana" })} setGuestForm={vi.fn()} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
+      expect(screen.queryByRole("button", { name: "Guardar e adicionar outro" })).not.toBeInTheDocument();
+    });
+
+    it("shows a duplicate warning without blocking", () => {
+      render(<GuestDrawer show guestForm={baseForm({ name: "Ana" })} setGuestForm={vi.fn()} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} duplicateWarning={'Já existe um convidado chamado "Ana".'} />);
+      expect(screen.getByRole("status")).toHaveTextContent('Já existe um convidado chamado "Ana".');
+      expect(screen.getByRole("button", { name: "Adicionar Convidado" })).toBeEnabled();
+    });
+  });
 });
+

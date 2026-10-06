@@ -8,9 +8,10 @@ interface GuestStatsGridProps {
   setStatusFilter: (filter: string) => void;
 }
 
-/** Headcount tiles that double as the status filter (tap again to see everyone). */
+/** Headcount tiles (people, counting each guest's party size) that double as
+ * the status filter (tap again to see everyone). */
 export default function GuestStatsGrid({ guests, statusFilter, setStatusFilter }: GuestStatsGridProps) {
-  const stats = headcountStats(countPeople(guests), "Total Convidados");
+  const stats = headcountStats(countPeople(guests), "Total de Pessoas");
 
   return (
     <div className="guests-stats-grid" role="group" aria-label="Filtrar por resposta">

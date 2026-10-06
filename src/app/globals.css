@@ -1684,3 +1684,75 @@ input[type="date"].input::-webkit-date-and-time-value {
   outline: 2px solid currentColor;
   outline-offset: 4px;
 }
+
+/* ── GUEST LIST BULK BAR ── */
+.guest-bulk-bar-wrap {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  width: 100%;
+  max-width: 720px;
+  padding: 0 1rem;
+}
+.guest-bulk-bar {
+  padding: 0.75rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.3);
+  border: 2px solid hsl(var(--p));
+  border-radius: 1.25rem;
+  background: hsl(var(--card));
+}
+.guest-bulk-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: hsl(var(--p));
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* Phones: sits above the bottom navigation. */
+@media (max-width: 768px) {
+  .guest-bulk-bar-wrap { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); padding: 0 0.75rem; }
+  .guest-bulk-bar .bulk-bar-actions select { flex: 1 1 6.5rem; max-width: none !important; }
+}
+
+
+/* ── GUEST LIST FILTER / SORT ROW ── */
+.guest-list-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin: -0.75rem 0 1.25rem;
+}
+.guest-list-controls .input-icon { left: 0.8rem; }
+.guest-list-count { margin-left: auto; font-size: 0.82rem; font-weight: 600; color: hsl(var(--fg2)); white-space: nowrap; }
+@media (max-width: 768px) {
+  .guest-list-controls { margin-top: -0.5rem; }
+  .guest-list-controls > .input-wrap { flex: 1 1 0 !important; }
+  .guest-list-controls select { width: 100% !important; }
+  .guest-list-count { margin-left: 0; width: 100%; }
+}
+
+/* Phones: the group pills scroll sideways in one row instead of stacking
+   into several rows above the list. */
+@media (max-width: 768px) {
+  .guest-group-filter {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-left: -1rem;
+    margin-right: -1rem;
+    padding: 0 1rem 0.25rem;
+  }
+  .guest-group-filter::-webkit-scrollbar { display: none; }
+  .guest-group-filter > * { flex-shrink: 0; white-space: nowrap; }
+  .guest-group-filter > * > span:first-child { max-width: 11rem; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal !important; }
+}

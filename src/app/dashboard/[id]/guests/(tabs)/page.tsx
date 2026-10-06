@@ -22,14 +22,16 @@ import GuestGroupsModal from "@/components/dashboard/guests/GuestGroupsModal";
 import GuestTableRow from "@/components/dashboard/guests/GuestTableRow";
 import GuestMobileCard from "@/components/dashboard/guests/GuestMobileCard";
 import GuestToolsMenu from "@/components/dashboard/guests/GuestToolsMenu";
+import GuestListControls from "@/components/dashboard/guests/GuestListControls";
 import { useToast } from "@/components/ui/Toast";
 import { saveGuest, type Guest } from "@/lib/invitations";
 import { formatCoupleNames } from "@/lib/couple-names";
+import { countPeople } from "@/lib/guests/headcount";
 import { useSendMessage } from "@/hooks/guests/useSendMessage";
 import Portal from "@/components/ui/Portal";
 import { useBulkImport } from "@/hooks/guests/useBulkImport";
 import { useGuestCrud, type GuestFormValues } from "@/hooks/guests/useGuestCrud";
-import { useGuestFilters } from "@/hooks/guests/useGuestFilters";
+import { useGuestFilters, GUEST_PAGE_SIZE, normalizeSearch } from "@/hooks/guests/useGuestFilters";
 import { useGuestGroups } from "@/hooks/guests/useGuestGroups";
 
 
@@ -205,12 +207,21 @@ function GuestsContent() {
   const {
     searchTerm,
     setSearchTerm,
+    quickFilter,
+    setQuickFilter,
+    sort,
+    setSort,
     selectedIds,
     setSelectedIds,
     filteredGuests,
-    isAllFilteredSelected,
+    visibleGuests,
+    hiddenCount,
+    showMore,
+    isAllVisibleSelected,
     toggleSelect,
     toggleSelectAll,
+    selectAllFiltered,
+    hasActiveFilters,
   } = useGuestFilters({ guests, statusFilter, groupFilter });
   const {
     importPreview,
@@ -237,6 +248,7 @@ function GuestsContent() {
     handleDeleteGuest,
     handleBulkDelete,
     handleBulkStatus,
+    handleBulkTable,
     handleBulkGroup,
   } = useGuestCrud({
     invitationId: id as string,
@@ -297,13 +309,19 @@ function GuestsContent() {
     setGuestForm(emptyGuestForm);
   };
 
-  const handleSubmitDrawer = async (e: React.FormEvent) => {
+  const handleSubmitDrawer = async (e: React.FormEvent, addAnother = false) => {
     e.preventDefault();
     if (!guestForm.name.trim() || !drawerGuest) return;
     setSavingGuest(true);
     try {
       if (drawerGuest === "new") {
-        await submitAddGuest(guestForm, handleCloseDrawer);
+        // "Guardar e adicionar outro": keep the drawer open for the next guest,
+        // in the same group and table (people are often added family by family).
+        const startNext = () => {
+          setGuestForm({ ...emptyGuestForm, groupId: guestForm.groupId, tableId: guestForm.tableId });
+          setTimeout(() => document.getElementById("guest-drawer-name")?.focus(), 0);
+        };
+        await submitAddGuest(guestForm, addAnother ? startNext : handleCloseDrawer);
       } else {
         await handleUpdateGuest(drawerGuest.id, guestForm, handleCloseDrawer);
       }
@@ -311,6 +329,19 @@ function GuestsContent() {
       setSavingGuest(false);
     }
   };
+
+  // Warn (without blocking) when the guest being typed looks like one already
+  // on the list: same name, or same phone number.
+  const editingId = drawerGuest && drawerGuest !== "new" ? drawerGuest.id : null;
+  const typedName = normalizeSearch(guestForm.name);
+  const typedPhone = guestForm.phone.replace(/\D/g, "");
+  const nameTwin = typedName.length >= 3 ? guests.find(g => g.id !== editingId && normalizeSearch(g.name) === typedName) : undefined;
+  const phoneTwin = typedPhone.length >= 9 ? guests.find(g => g.id !== editingId && (g.phone ?? "").replace(/\D/g, "").endsWith(typedPhone.slice(-9))) : undefined;
+  const duplicateWarning = nameTwin
+    ? `Já existe um convidado chamado "${nameTwin.name}".`
+    : phoneTwin
+      ? `Este telemóvel já é de "${phoneTwin.name}".`
+      : null;
 
   const handleDrawerDelete = () => {
     if (drawerGuest && drawerGuest !== "new") handleDeleteGuest(drawerGuest.id, handleCloseDrawer);
@@ -320,6 +351,13 @@ function GuestsContent() {
   const openSend = (g: Guest) => {
     if (inv?.status !== "PUBLISHED") { togglePublish(); return; }
     setSendModalGuest(g);
+  };
+
+  const clearFilters = () => {
+    setSearchTerm("");
+    setStatusFilter("ALL");
+    setGroupFilter("ALL");
+    setQuickFilter("ALL");
   };
 
   const handleTableChange = async (g: Guest, tableId: string) => {
@@ -475,6 +513,21 @@ function GuestsContent() {
               </div>
             </div>
 
+            {guests.length > 0 && (
+              <GuestListControls
+                quickFilter={quickFilter}
+                onQuickFilterChange={setQuickFilter}
+                sort={sort}
+                onSortChange={setSort}
+                tables={tables}
+                shown={filteredGuests.length}
+                total={guests.length}
+                shownPeople={countPeople(filteredGuests).total}
+                hasActiveFilters={hasActiveFilters}
+                onClearFilters={clearFilters}
+              />
+            )}
+
             {guests.length === 0 ? (
               <div style={{
                 textAlign: "center",
@@ -518,7 +571,7 @@ function GuestsContent() {
                 <p style={{ margin: 0, fontSize: "0.88rem", color: "hsl(var(--fg2))" }}>
                   {searchTerm.trim() ? `Nenhum convidado corresponde a "${searchTerm.trim()}"` : "Nenhum convidado corresponde"} com os filtros escolhidos.
                 </p>
-                <button type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }} onClick={() => { setSearchTerm(""); setStatusFilter("ALL"); setGroupFilter("ALL"); }}>
+                <button type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }} onClick={clearFilters}>
                   Limpar pesquisa e filtros
                 </button>
               </div>
@@ -533,7 +586,8 @@ function GuestsContent() {
                             <input
                               className="custom-checkbox"
                               type="checkbox"
-                              checked={isAllFilteredSelected}
+                              checked={isAllVisibleSelected}
+                              aria-label="Selecionar os convidados visíveis"
                               onChange={toggleSelectAll}
                               style={{ cursor: "pointer", touchAction: "manipulation" }}
                             />
@@ -546,7 +600,7 @@ function GuestsContent() {
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredGuests.map(g => (
+                      {visibleGuests.map(g => (
                         <GuestTableRow
                           key={g.id}
                           eventSlug={inv?.slug ?? ""}
@@ -571,7 +625,7 @@ function GuestsContent() {
 
                 {/* Mobile Guest List */}
                 <div className="mobile-list-only">
-                  {filteredGuests.map(g => (
+                  {visibleGuests.map(g => (
                     <GuestMobileCard
                       key={g.id}
                       eventSlug={inv?.slug ?? ""}
@@ -591,8 +645,23 @@ function GuestsContent() {
                   ))}
                 </div>
 
+                {hiddenCount > 0 && (
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.4rem", margin: "1.25rem 0 0.5rem" }}>
+                    <button type="button" className="btn btn-ghost" style={{ fontSize: "0.88rem" }} onClick={showMore}>
+                      Mostrar mais {Math.min(hiddenCount, GUEST_PAGE_SIZE)}
+                    </button>
+                    <span style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))" }}>
+                      A mostrar {visibleGuests.length} de {filteredGuests.length}. Use a pesquisa ou os filtros para encontrar alguém mais depressa.
+                    </span>
+                  </div>
+                )}
+
                 <GuestBulkBar
                   selectedCount={selectedIds.length}
+                  filteredCount={filteredGuests.length}
+                  onSelectAllFiltered={selectAllFiltered}
+                  tables={tables}
+                  onAssignTable={handleBulkTable}
                   groups={groups}
                   onAssignGroup={handleBulkGroup}
                   onConfirmStatus={handleBulkStatus}
@@ -614,6 +683,7 @@ function GuestsContent() {
           onManageGroups={() => setShowGroupsModal(true)}
           saving={savingGuest}
           onSubmit={handleSubmitDrawer}
+          duplicateWarning={drawerGuest ? duplicateWarning : null}
           onClose={handleCloseDrawer}
           onDelete={handleDrawerDelete}
           onSendMessage={() => {
@@ -651,16 +721,16 @@ function GuestsContent() {
           />
         )}
 
-        {/* Mobile FAB — Add Guest */}
+        {/* Mobile FAB — Add Guest (out of the way while the bulk bar is up) */}
         <Portal>
-          <button
+          {selectedIds.length === 0 && <button
             onClick={handleOpenCreate}
             className="fab"
             aria-label="Adicionar Convidado"
             style={{ color: "white" }}
           >
             <Plus size={24} />
-          </button>
+          </button>}
         </Portal>
       </div>
     </>

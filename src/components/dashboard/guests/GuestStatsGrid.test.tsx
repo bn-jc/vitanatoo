@@ -17,7 +17,7 @@ describe("<GuestStatsGrid />", () => {
     ];
     render(<GuestStatsGrid guests={guests} statusFilter="ALL" setStatusFilter={vi.fn()} />);
 
-    expect(screen.getByText("Total Convidados").nextSibling?.textContent).toBe("10");
+    expect(screen.getByText("Total de Pessoas").nextSibling?.textContent).toBe("10");
     expect(screen.getByText("Confirmados").nextSibling?.textContent).toBe("5");
     expect(screen.getByText("Pendentes").nextSibling?.textContent).toBe("1");
     expect(screen.getByText("Recusados").nextSibling?.textContent).toBe("4");

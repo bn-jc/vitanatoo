@@ -1009,6 +1009,26 @@ export async function assignGuestGroup(invitationId: string, guestIds: string[],
   return updated;
 }
 
+export type GuestBatchAction =
+  | { action: "status"; status: "PENDING" | "CONFIRMED" | "DECLINED" }
+  | { action: "table"; tableId: string | null }
+  | { action: "delete" };
+
+/** Applies one change to many guests in a single request. Returns how many changed; throws on failure. */
+export async function batchUpdateGuests(invitationId: string, guestIds: string[], change: GuestBatchAction): Promise<number> {
+  const res = await fetch("/api/guests/batch", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ invitationId, guestIds, ...change }),
+  });
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData.error || "Não foi possível atualizar os convidados. Tente novamente.");
+  }
+  const { updated } = await res.json();
+  return updated;
+}
+
 // ── Outbound logs ─────────────────────────────────────────────────────────────
 
 export async function getSentMessages(invitationId: string): Promise<SentMessage[]> {

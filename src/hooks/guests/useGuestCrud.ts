@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
-import { saveGuest, deleteGuest, assignGuestGroup, type Guest } from "@/lib/invitations";
+import { saveGuest, deleteGuest, assignGuestGroup, batchUpdateGuests, type Guest, type Table } from "@/lib/invitations";
 import type { ConfirmModalState } from "@/components/ui/ConfirmModal";
 import { getStatusConfig } from "@/components/dashboard/guests/GuestStatusBadge";
 
@@ -132,57 +132,53 @@ export function useGuestCrud({
     });
   };
 
+  const who = (n: number) => (n === 1 ? "1 convidado" : `${n} convidados`);
+
   const handleBulkDelete = () => {
     if (selectedIds.length === 0) return;
     const ids = selectedIds;
     setConfirmModal({
       show: true,
       title: "Remover Selecionados",
-      description: `Tem a certeza que deseja remover ${ids.length === 1 ? "o convidado selecionado" : `os ${ids.length} convidados selecionados`} permanentemente?`,
+      description: `Tem a certeza que deseja remover ${ids.length === 1 ? "o convidado selecionado" : `os ${ids.length} convidados selecionados`} permanentemente? Os links pessoais deixam de funcionar.`,
+      confirmText: ids.length === 1 ? "Remover" : `Remover ${ids.length}`,
       onConfirm: async () => {
-        const removed: string[] = [];
-        for (const gid of ids) {
-          if (await deleteGuest(gid)) removed.push(gid);
+        try {
+          await batchUpdateGuests(invitationId, ids, { action: "delete" });
+          setGuests((prev) => prev.filter((g) => !ids.includes(g.id)));
+          setSelectedIds([]);
+          onSuccess(ids.length === 1 ? "Convidado removido." : `${ids.length} convidados removidos.`);
+        } catch (err) {
+          onError(err instanceof Error ? err.message : "Não foi possível remover os convidados.");
         }
-        setGuests((prev) => prev.filter((g) => !removed.includes(g.id)));
-        // Whatever couldn't be removed stays selected, ready to try again.
-        setSelectedIds(ids.filter((gid) => !removed.includes(gid)));
-        const failed = ids.length - removed.length;
-        if (failed === 0) onSuccess(removed.length === 1 ? "Convidado removido." : `${removed.length} convidados removidos.`);
-        else onError(`${failed} de ${ids.length} convidados não foram removidos (continuam selecionados). Tente novamente.`);
       },
     });
   };
 
-  const handleBulkStatus = async (status: "CONFIRMED" | "PENDING") => {
+  const handleBulkStatus = async (status: "CONFIRMED" | "PENDING" | "DECLINED") => {
     if (selectedIds.length === 0) return;
     const ids = selectedIds;
-
-    const updatedGuests: Guest[] = [];
-    for (const gid of ids) {
-      const g = guests.find((x) => x.id === gid);
-      if (!g) continue;
-      try {
-        const updated = await saveGuest({ ...g, status });
-        if (updated) updatedGuests.push(updated);
-      } catch {
-        // Counted below; the rest still get updated.
-      }
+    try {
+      await batchUpdateGuests(invitationId, ids, { action: "status", status });
+      setGuests((prev) => prev.map((g) => (ids.includes(g.id) ? { ...g, status } : g)));
+      setSelectedIds([]);
+      onSuccess(`${who(ids.length)} ${ids.length === 1 ? "marcado" : "marcados"} como ${getStatusConfig(status).label.toLowerCase()}.`);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Não foi possível atualizar os convidados.");
     }
-    setGuests((prev) =>
-      prev.map((g) => {
-        const found = updatedGuests.find((ug) => ug.id === g.id);
-        return found || g;
-      })
-    );
-    const updatedIds = updatedGuests.map((g) => g.id);
-    setSelectedIds(ids.filter((gid) => !updatedIds.includes(gid)));
-    const failed = ids.length - updatedGuests.length;
-    const n = updatedGuests.length;
-    if (failed === 0) {
-      onSuccess(`${n === 1 ? "1 convidado marcado" : `${n} convidados marcados`} como ${getStatusConfig(status).label.toLowerCase()}.`);
-    } else {
-      onError(`${failed} de ${ids.length} convidados não foram atualizados (continuam selecionados). Tente novamente.`);
+  };
+
+  /** Seats the selected guests at `table` (null = no table) in one request. */
+  const handleBulkTable = async (table: Table | null) => {
+    if (selectedIds.length === 0) return;
+    const ids = selectedIds;
+    try {
+      await batchUpdateGuests(invitationId, ids, { action: "table", tableId: table?.id ?? null });
+      setGuests((prev) => prev.map((g) => (ids.includes(g.id) ? { ...g, tableId: table?.id ?? null } : g)));
+      setSelectedIds([]);
+      onSuccess(table ? `${who(ids.length)} na ${table.name}.` : `${who(ids.length)} ${ids.length === 1 ? "ficou" : "ficaram"} sem mesa.`);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Não foi possível mudar a mesa.");
     }
   };
 
@@ -195,10 +191,9 @@ export function useGuestCrud({
       setGuests((prev) => prev.map((g) => (ids.includes(g.id) ? { ...g, groupId } : g)));
       setSelectedIds([]);
       const n = ids.length;
-      const who = n === 1 ? "1 convidado" : `${n} convidados`;
       onSuccess(groupId
-        ? `${who} ${n === 1 ? "movido" : "movidos"} para "${groupName}".`
-        : `${who} ${n === 1 ? "ficou" : "ficaram"} sem grupo.`);
+        ? `${who(n)} ${n === 1 ? "movido" : "movidos"} para "${groupName}".`
+        : `${who(n)} ${n === 1 ? "ficou" : "ficaram"} sem grupo.`);
     } catch (err) {
       onError(err instanceof Error ? err.message : "Erro ao mudar o grupo.");
     }
@@ -211,6 +206,7 @@ export function useGuestCrud({
     handleDeleteGuest,
     handleBulkDelete,
     handleBulkStatus,
+    handleBulkTable,
     handleBulkGroup,
   };
 }
