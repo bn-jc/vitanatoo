@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  isSameUtcDay,
   formatDate,
   formatDateBeautifully,
   getGoogleCalendarUrl,
@@ -223,5 +224,12 @@ describe("getShortPartySizeText", () => {
 
   it("gives the party size for 2 or more", () => {
     expect(getShortPartySizeText(3)).toBe("Válido para 3 pessoas");
+  });
+});
+
+describe("isSameUtcDay", () => {
+  it("compares UTC calendar days, ignoring the time", () => {
+    expect(isSameUtcDay(new Date("2026-06-15T00:00:00Z"), new Date("2026-06-15T23:59:59Z"))).toBe(true);
+    expect(isSameUtcDay(new Date("2026-06-15T23:59:59Z"), new Date("2026-06-16T00:00:00Z"))).toBe(false);
   });
 });

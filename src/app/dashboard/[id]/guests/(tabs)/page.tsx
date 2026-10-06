@@ -23,7 +23,7 @@ import GuestTableRow from "@/components/dashboard/guests/GuestTableRow";
 import GuestMobileCard from "@/components/dashboard/guests/GuestMobileCard";
 import { useToast } from "@/components/ui/Toast";
 import { saveGuest, type Guest } from "@/lib/invitations";
-import { formatCoupleNames } from "@/lib/guests/messageTemplates";
+import { formatCoupleNames } from "@/lib/couple-names";
 import { useSendMessage } from "@/hooks/guests/useSendMessage";
 import Portal from "@/components/ui/Portal";
 import { useBulkImport } from "@/hooks/guests/useBulkImport";

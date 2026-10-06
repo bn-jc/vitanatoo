@@ -354,3 +354,12 @@ export function formatRelativeTime(dateStr: string, now: number = Date.now()): s
   if (days < 7) return `há ${days} dias`;
   return new Date(dateStr).toLocaleDateString("pt-PT", { day: "numeric", month: "short" });
 }
+
+/** True when both dates fall on the same UTC calendar day — how the daily /api/cron jobs decide "today". */
+export function isSameUtcDay(a: Date, b: Date): boolean {
+  return (
+    a.getUTCFullYear() === b.getUTCFullYear() &&
+    a.getUTCMonth() === b.getUTCMonth() &&
+    a.getUTCDate() === b.getUTCDate()
+  );
+}

@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { sendWhatsApp } from "@/lib/whatsapp";
+import { sendAutoGuestMessage } from "@/lib/guest-auto-message";
 import { getMessagePreview } from "@/lib/invitations";
-import { formatCoupleNames } from "@/lib/guests/messageTemplates";
+import { formatCoupleNames } from "@/lib/couple-names";
 import {
   manualThankYouCutoff,
   DEFAULT_THANK_YOU_TEMPLATE,
@@ -10,7 +10,7 @@ import {
   isWithinThankYouWindow,
   statusesForAudience,
 } from "@/lib/thank-you-notifications";
-import { logError, logInfo } from "@/lib/logger";
+import { logInfo } from "@/lib/logger";
 import { getSiteUrl } from "@/lib/site-url";
 import { requireCronSecret } from "@/lib/cron-auth";
 
@@ -78,34 +78,17 @@ export async function POST(req: NextRequest) {
 
       const message = getMessagePreview(template, guest.name, guest.slug, appUrl, inv.slug, casal);
 
-      try {
-        const result = await sendWhatsApp({ recipient: guest.phone, message });
-        await prisma.$transaction([
-          prisma.sentMessage.create({
-            data: {
-              guestId: guest.id,
-              invitationId: inv.id,
-              channel: "WHATSAPP",
-              recipient: guest.phone,
-              message,
-              status: result.success ? "SENT" : "FAILED", // provider-agnostic; see src/lib/sent-message-status.ts
-              messageId: result.messageId,
-            },
-          }),
-          prisma.guest.update({
-            where: { id: guest.id },
-            data: { thankYouNotifiedAt: now },
-          }),
-        ]);
-        if (result.success) {
-          notified++;
-        } else {
-          failed++;
-        }
-      } catch (error) {
-        logError("Thank-You Auto-Notify", error);
-        failed++;
-      }
+      const sent = await sendAutoGuestMessage({
+        guestId: guest.id,
+        invitationId: inv.id,
+        phone: guest.phone,
+        message,
+        markField: "thankYouNotifiedAt",
+        now,
+        logLabel: "Thank-You Auto-Notify",
+      });
+      if (sent) notified++;
+      else failed++;
     }
   }
 

@@ -1,4 +1,4 @@
-import { formatCoupleNames } from "@/lib/guests/messageTemplates";
+import { formatCoupleNames } from "@/lib/couple-names";
 import { formatDateBeautifully } from "@/lib/date-utils";
 
 /**
