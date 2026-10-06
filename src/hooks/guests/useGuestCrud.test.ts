@@ -136,7 +136,50 @@ describe("useGuestCrud.handleToggleStatus", () => {
     const { result, setGuests, onSuccess } = setup({ guests: [makeGuest()] });
     await act(() => result.current.handleToggleStatus("g1"));
     expect(setGuests.mock.calls[0][0]([makeGuest()])).toEqual([updated]);
-    expect(onSuccess).toHaveBeenCalledWith("Status do convidado atualizado!");
+    expect(onSuccess).toHaveBeenCalledWith("Ana: Confirmado.");
+  });
+});
+
+describe("useGuestCrud failures are reported", () => {
+  it("reports a status change that fails instead of failing silently", async () => {
+    saveGuestMock.mockRejectedValue(new Error("Sem ligação"));
+    const { result, setGuests, onError } = setup({ guests: [makeGuest()] });
+    await act(() => result.current.handleToggleStatus("g1"));
+    expect(setGuests).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledWith("Sem ligação");
+  });
+
+  it("reports a delete that fails", async () => {
+    deleteGuestMock.mockResolvedValue(false);
+    const { result, setConfirmModal, onError } = setup({ guests: [makeGuest()] });
+    result.current.handleDeleteGuest("g1");
+    await act(() => (setConfirmModal.mock.calls[0][0] as ConfirmModalState).onConfirm());
+    expect(onError).toHaveBeenCalledWith("Não foi possível remover o convidado. Tente novamente.");
+  });
+
+  it("only removes the guests that were actually deleted, keeping the rest selected", async () => {
+    deleteGuestMock.mockImplementation(async (id) => id === "1");
+    const { result, setConfirmModal, setGuests, setSelectedIds, onError, onSuccess } = setup({
+      guests: [makeGuest({ id: "1" }), makeGuest({ id: "2" })],
+      selectedIds: ["1", "2"],
+    });
+    result.current.handleBulkDelete();
+    await act(() => (setConfirmModal.mock.calls[0][0] as ConfirmModalState).onConfirm());
+    expect(setGuests.mock.calls[0][0]([makeGuest({ id: "1" }), makeGuest({ id: "2" })]).map((g: Guest) => g.id)).toEqual(["2"]);
+    expect(setSelectedIds).toHaveBeenCalledWith(["2"]);
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledWith("1 de 2 convidados não foram removidos (continuam selecionados). Tente novamente.");
+  });
+
+  it("clears a guest's table with null, so the server actually unseats them", async () => {
+    saveGuestMock.mockImplementation(async (g) => g);
+    const { result } = setup({ guests: [makeGuest({ tableId: "t1" })] });
+    await act(() => result.current.handleUpdateGuest(
+      "g1",
+      { name: "Ana", phone: "", count: 1, childrenCount: 0, tableId: "", groupId: "", message: "", slug: "" },
+      () => {},
+    ));
+    expect(saveGuestMock).toHaveBeenCalledWith(expect.objectContaining({ tableId: null }));
   });
 });
 
@@ -206,7 +249,7 @@ describe("useGuestCrud.handleBulkDelete", () => {
     expect(deleteGuestMock).toHaveBeenCalledTimes(2);
     expect(setGuests.mock.calls[0][0]([makeGuest({ id: "1" }), makeGuest({ id: "2" })])).toEqual([]);
     expect(setSelectedIds).toHaveBeenCalledWith([]);
-    expect(onSuccess).toHaveBeenCalledWith("Convidados removidos.");
+    expect(onSuccess).toHaveBeenCalledWith("2 convidados removidos.");
   });
 });
 
@@ -230,7 +273,7 @@ describe("useGuestCrud.handleBulkStatus", () => {
     const merged = setGuests.mock.calls[0][0]([makeGuest({ id: "1" }), makeGuest({ id: "2" })]);
     expect(merged.every((g: Guest) => g.status === "CONFIRMED")).toBe(true);
     expect(setSelectedIds).toHaveBeenCalledWith([]);
-    expect(onSuccess).toHaveBeenCalledWith("Status atualizado!");
+    expect(onSuccess).toHaveBeenCalledWith("2 convidados marcados como confirmado.");
   });
 });
 

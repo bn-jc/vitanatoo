@@ -64,7 +64,10 @@ interface SettingsContextType {
   setShowMobileDrawer: Dispatch<SetStateAction<boolean>>;
   isDirty: boolean;
   autoSaveStatus: "idle" | "saving" | "saved" | "error";
-  handleSave: () => Promise<void>;
+  /** Saves now; resolves to whether the changes were saved. */
+  handleSave: () => Promise<boolean>;
+  /** Plain-words problems blocking a save (bad names), empty when there are none. */
+  saveProblems: string[];
 }
 
 export const SettingsContext = createContext<SettingsContextType | null>(null);

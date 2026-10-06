@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
 
 const pushMock = vi.fn();
 const errorMock = vi.fn();
@@ -61,7 +61,8 @@ beforeEach(() => {
 async function publish() {
   render(<InvitationDetail />);
   fireEvent.click(await screen.findByRole("button", { name: "Publicar" }));
-  fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+  const dialog = screen.getByRole("alertdialog", { name: "Publicar o convite?" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Publicar" }));
 }
 
 describe("<InvitationDetail /> publish toggle", () => {
@@ -75,7 +76,7 @@ describe("<InvitationDetail /> publish toggle", () => {
   it("keeps it a draft and shows an error when the save fails", async () => {
     saveInvitationMock.mockResolvedValue(null);
     await publish();
-    await waitFor(() => expect(errorMock).toHaveBeenCalledWith("Não foi possível publicar o convite."));
+    await waitFor(() => expect(errorMock).toHaveBeenCalledWith("Não foi possível publicar o convite. Tente novamente."));
     expect(screen.getByRole("button", { name: "Publicar" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "✓ Publicado" })).not.toBeInTheDocument();
   });

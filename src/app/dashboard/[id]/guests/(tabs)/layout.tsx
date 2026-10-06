@@ -1,13 +1,14 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
-import { Users, Loader2 } from "lucide-react";
+import { Loader2, Send, EyeOff } from "lucide-react";
 import {
   getInvitation, saveInvitation, getGuests, getTables, getGuestGroups, getSentMessages,
   type Invitation, type Guest, type Table, type GuestGroup, type SentMessage
 } from "@/lib/invitations";
 import { useToast } from "@/components/ui/Toast";
 import { getCurrentUser } from "@/lib/users";
+import ConfirmModal, { type ConfirmModalState } from "@/components/ui/ConfirmModal";
 import Portal from "@/components/ui/Portal";
 import { useInvitationTemplates } from "@/hooks/guests/useInvitationTemplates";
 import { GuestContext, type ActiveSection } from "./GuestContext";
@@ -16,7 +17,7 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
   const router = useRouter();
   const searchParams = useSearchParams();
   const { id } = useParams<{ id: string }>();
-  const { success } = useToast();
+  const { success, error } = useToast();
 
   const [inv, setInv] = useState<Invitation | null>(null);
   const [guests, setGuests] = useState<Guest[]>([]);
@@ -32,13 +33,7 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
 
   const { templates, saving: savingTemplates, saveTemplates } = useInvitationTemplates(inv, setInv);
 
-  const [confirmModal, setConfirmModal] = useState<{
-    show: boolean;
-    title: string;
-    description: string;
-    confirmText?: string;
-    onConfirm: () => void;
-  } | null>(null);
+  const [confirmModal, setConfirmModal] = useState<ConfirmModalState | null>(null);
 
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [groupFilter, setGroupFilter] = useState<string>("ALL");
@@ -108,15 +103,22 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
 
     setConfirmModal({
       show: true,
-      title: isPublished ? "Alterar Status do Convite?" : "Publicar Convite?",
+      tone: "primary",
+      icon: isPublished ? EyeOff : Send,
+      title: isPublished ? "Voltar a rascunho?" : "Publicar o convite?",
       description: isPublished
-        ? "Tem a certeza que deseja alterar o status do convite para Rascunho (ocultar do público)?"
-        : "Tem a certeza que deseja publicar o convite e torná-lo visível para todos os convidados?",
+        ? "Os convidados deixam de conseguir abrir o convite até o voltar a publicar. Os links que já enviou continuam iguais."
+        : "Os convidados passam a conseguir abrir o convite pelo link de cada um. Pode voltar a rascunho a qualquer momento.",
+      confirmText: isPublished ? "Voltar a rascunho" : "Publicar",
       onConfirm: async () => {
         const updated: Invitation = { ...inv, status: isPublished ? "DRAFT" : "PUBLISHED" };
-        await saveInvitation(updated);
+        const saved = await saveInvitation(updated);
+        if (!saved) {
+          error(isPublished ? "Não foi possível passar o convite a rascunho. Tente novamente." : "Não foi possível publicar o convite. Tente novamente.");
+          return;
+        }
         setInv(updated);
-        success(isPublished ? "Status alterado para rascunho!" : "Convite publicado com sucesso!");
+        success(isPublished ? "O convite voltou a rascunho." : "Convite publicado! Já pode enviar os links aos convidados.");
       }
     });
   };
@@ -141,38 +143,10 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
     }}>
       {children}
 
-      {/* Global Confirmation Modal */}
-      {confirmModal && confirmModal.show && (
-        <Portal>
-          <div style={{ position: "fixed", inset: 0, zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}>
-            <div className="modal-container anim-up" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 420, width: "100%", textAlign: "center" }}>
-              <div style={{ width: "4rem", height: "4rem", borderRadius: "50%", background: "hsl(var(--p) / 0.15)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.5rem" }}>
-                <Users size={24} style={{ color: "hsl(var(--p))" }} />
-              </div>
-              <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.4rem", fontWeight: 700, marginBottom: "0.75rem" }}>
-                {confirmModal.title}
-              </h3>
-              <p style={{ color: "hsl(var(--fg2))", marginBottom: "2rem", lineHeight: 1.6 }}>
-                {confirmModal.description}
-              </p>
-              <div style={{ display: "flex", gap: "1rem" }}>
-                <button type="button" className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setConfirmModal(null)}>
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  style={{ flex: 1, padding: "0.9rem", borderRadius: "999px", border: "none", cursor: "pointer", fontFamily: "var(--font)", fontWeight: 700, background: "hsl(var(--p))", color: "white", transition: "opacity 0.2s" }}
-                  onClick={() => {
-                    confirmModal.onConfirm();
-                    setConfirmModal(null);
-                  }}>
-                  {confirmModal.confirmText || "Confirmar"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </Portal>
-      )}
+      {/* Portalled so it stays above the guest drawer (also portalled). */}
+      <Portal>
+        <ConfirmModal confirmModal={confirmModal} onCancel={() => setConfirmModal(null)} />
+      </Portal>
     </GuestContext.Provider>
   );
 }

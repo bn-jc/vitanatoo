@@ -1,5 +1,6 @@
 import { createContext, useContext, type Dispatch, type SetStateAction } from "react";
 import type { Invitation, Guest, Table, GuestGroup, SentMessage } from "@/lib/invitations";
+import type { ConfirmModalState } from "@/components/ui/ConfirmModal";
 
 export type ActiveSection = "guests" | "tables" | "broadcast" | "logs";
 
@@ -25,20 +26,8 @@ interface GuestContextType {
   savingTemplates: boolean;
   saveTemplates: (patch: Partial<{ waTemplate: string; nudgeTemplate: string; infoTemplate: string }>) => Promise<boolean>;
 
-  confirmModal: {
-    show: boolean;
-    title: string;
-    description: string;
-    confirmText?: string;
-    onConfirm: () => void;
-  } | null;
-  setConfirmModal: Dispatch<SetStateAction<{
-    show: boolean;
-    title: string;
-    description: string;
-    confirmText?: string;
-    onConfirm: () => void;
-  } | null>>;
+  confirmModal: ConfirmModalState | null;
+  setConfirmModal: Dispatch<SetStateAction<ConfirmModalState | null>>;
 
   statusFilter: string;
   setStatusFilter: Dispatch<SetStateAction<string>>;
