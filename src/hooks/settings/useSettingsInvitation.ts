@@ -20,13 +20,16 @@ export function useSettingsInvitation() {
 
   useEffect(() => {
     async function load() {
-      const user = await getCurrentUser();
+      if (!id) return;
+      // In parallel, not one after another: each is a round trip, and the
+      // settings show a spinner until the invitation lands.
+      const [user, data, msgs] = await Promise.all([
+        getCurrentUser(), getInvitation(id as string), getMessages(id as string),
+      ]);
       if (!user) {
         router.push("/login");
         return;
       }
-      if (!id) return;
-      const data = await getInvitation(id as string);
       if (!data || data.userId !== user.id) { router.push("/dashboard"); return; }
 
       // Ensure arrays exist
@@ -54,7 +57,6 @@ export function useSettingsInvitation() {
       setInv(data);
       initialInvRef.current = JSON.stringify(data);
       setIsDirty(false);
-      const msgs = await getMessages(id as string);
       setMessages(msgs);
     }
     load();

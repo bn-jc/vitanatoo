@@ -56,17 +56,16 @@ export default function PrintGuestListPage() {
 
   useEffect(() => {
     async function load() {
-      const user = await getCurrentUser();
-      if (!user) { router.push("/login"); return; }
       if (!id) return;
-
-      const data = await getInvitation(id as string);
+      // In parallel, not one after another (see the overview page).
+      const [user, data, guestsData, tablesData, groupsData] = await Promise.all([
+        getCurrentUser(), getInvitation(id as string),
+        getGuests(id as string), getTables(id as string), getGuestGroups(id as string),
+      ]);
+      if (!user) { router.push("/login"); return; }
       if (!data || data.userId !== user.id) { router.push("/dashboard"); return; }
 
       setInv(data);
-      const [guestsData, tablesData, groupsData] = await Promise.all([
-        getGuests(id as string), getTables(id as string), getGuestGroups(id as string),
-      ]);
       setGuests(guestsData);
       setTables(tablesData);
       setGroups(groupsData);
