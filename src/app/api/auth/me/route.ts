@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import { logError } from "@/lib/logger";
 
 export async function GET() {
   const session = await getSession();
@@ -26,7 +27,7 @@ export async function GET() {
 
     return NextResponse.json({ user: dbUser });
   } catch (error) {
-    console.error("Auth me error:", error);
+    logError("Auth me", error);
     return NextResponse.json({ user: session.user });
   }
 }

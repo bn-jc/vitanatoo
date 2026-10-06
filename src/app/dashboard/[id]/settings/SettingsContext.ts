@@ -41,7 +41,6 @@ interface SettingsContextType {
   // Actions
   handleFileSelect: (e: ChangeEvent<HTMLInputElement>, field: string) => void;
   handleAudioUpload: (e: ChangeEvent<HTMLInputElement>, field: string) => Promise<void>;
-  uploadWithProgress: (file: File) => Promise<{ url: string }>;
   removeGalleryImage: (idx: number) => void;
   updateGalleryCaption: (idx: number, caption: string) => void;
   handleCropAndUpload: () => Promise<void>;

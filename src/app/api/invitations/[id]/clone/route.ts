@@ -7,6 +7,7 @@ import { sanitizeObject } from "@/lib/sanitize";
 import { generateUniqueEventSlug } from "@/lib/generateEventSlug";
 import { randomCode } from "@/lib/random-code";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
+import { logError } from "@/lib/logger";
 
 // Invitation columns that must never be copied onto the clone — identity,
 // timestamps, and the URL slug and preview code (regenerated below so they
@@ -121,7 +122,7 @@ export async function POST(
 
     return NextResponse.json(toClientInvitation(cloned));
   } catch (error) {
-    console.error("Clone invitation error:", error);
+    logError("Clone invitation", error);
     return NextResponse.json({ error: "Erro ao duplicar convite" }, { status: 500 });
   }
 }

@@ -6,6 +6,7 @@ vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 import { withSession, makeRequest } from "@/test/apiTestUtils";
 import { makeInvitation } from "@/test/fixtures";
 import { GET, POST } from "./route";
+import { logError } from "@/lib/logger";
 
 const sessionUser = { id: "owner1", phone: "841234567", name: "Ana" };
 
@@ -57,10 +58,10 @@ describe("GET /api/invitations", () => {
   });
 
   it("returns 500 and logs on a database error", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
     prismaMock.invitation.findMany.mockRejectedValue(new Error("db down"));
     const res = await withSession({ user: sessionUser }, () => GET());
     expect(res.status).toBe(500);
+    expect(logError).toHaveBeenCalledWith("Fetch invitations", expect.any(Error));
   });
 });
 
@@ -115,10 +116,10 @@ describe("POST /api/invitations", () => {
   });
 
   it("returns 500 and logs on a database error", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
     prismaMock.invitation.findUnique.mockResolvedValue(null);
     prismaMock.invitation.create.mockRejectedValue(new Error("db down"));
     const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body })));
     expect(res.status).toBe(500);
+    expect(logError).toHaveBeenCalledWith("Create invitation", expect.any(Error));
   });
 });

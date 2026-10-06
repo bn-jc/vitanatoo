@@ -55,7 +55,6 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     isDragging, setIsDragging,
     dragStart, setDragStart,
     handleFileSelect,
-    uploadWithProgress,
     handleAudioUpload,
     removeGalleryImage,
     updateGalleryCaption,
@@ -88,7 +87,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
       cropImageSrc, setCropImageSrc, cropOriginalFile, setCropOriginalFile,
       cropField, setCropField, cropScale, setCropScale, cropOffset, setCropOffset,
       isDragging, setIsDragging, dragStart, setDragStart,
-      handleFileSelect, handleAudioUpload, uploadWithProgress, removeGalleryImage, updateGalleryCaption,
+      handleFileSelect, handleAudioUpload, removeGalleryImage, updateGalleryCaption,
       handleCropAndUpload, handleStart, handleMove, handleEnd, validateName,
       brideNameError, groomNameError, brideMotherError, brideFatherError, groomMotherError, groomFatherError,
       showPreview, setShowPreview, showMobileDrawer, setShowMobileDrawer, isDirty, autoSaveStatus, handleSave, saveProblems
