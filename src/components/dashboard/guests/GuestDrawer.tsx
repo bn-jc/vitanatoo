@@ -6,7 +6,7 @@ import RsvpCardPreview from "./RsvpCardPreview";
 import { type Table, type GuestGroup, type SentMessage } from "@/lib/invitations";
 import { UNGROUPED_LABEL } from "@/lib/guests/groups";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
-import { parseWhatsAppFormat } from "@/lib/parseWhatsAppFormat";
+import { renderFormattedText } from "@/lib/richText";
 import { slugifyName } from "@/lib/slug";
 import type { GuestFormValues } from "@/hooks/guests/useGuestCrud";
 
@@ -420,7 +420,7 @@ export default function GuestDrawer({
                             padding: "0.85rem 1rem", fontSize: "0.84rem", color: "hsl(var(--fg))",
                             maxWidth: "85%", lineHeight: 1.45, whiteSpace: "pre-wrap", wordBreak: "break-word",
                           }}>
-                            {parseWhatsAppFormat(log.message)}
+                            {renderFormattedText(log.message, "whatsapp")}
                           </div>
                         </div>
                       );

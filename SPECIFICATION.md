@@ -236,10 +236,11 @@ UI label is "Mensagens" (Messages).
 
 Shared, non-obvious pieces: `getStatusConfig` (RSVP status → color/label,
 `GuestStatusBadge.tsx`), guest avatar initials/hue (`src/lib/
-guestAvatar.ts`), a WhatsApp-markdown-subset parser (`src/lib/
-parseWhatsAppFormat.tsx`, note: bold/italic work, the strikethrough regex
-has a pre-existing delimiter mismatch — `~text_` not `~text~` — left as-is
-since fixing it is a behavior change, not a refactor).
+guestAvatar.ts`), and one inline-format renderer for both the invitation's
+story and message previews (`renderFormattedText()` in `src/lib/
+richText.tsx`): the story uses `**bold**`/`*italic*`, messages use
+WhatsApp's own `*bold*`/`_italic_`/`~strikethrough~` — on purpose, since
+live stories rely on the story syntax.
 
 ---
 
