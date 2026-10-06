@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Invitation } from "@/lib/invitations";
 import type { ConfirmModalState } from "@/components/ui/ConfirmModal";
+import { uploadWithProgress as uploadFile } from "@/lib/upload";
 
 interface UseImageUploadParams {
   inv: Invitation | null;
@@ -45,47 +46,7 @@ export function useImageUpload({ inv, updateInv, onSuccess, onError, setConfirmM
     reader.readAsDataURL(file);
   };
 
-  const uploadWithProgress = (file: File): Promise<{ url: string }> => {
-    return new Promise((resolve, reject) => {
-      try {
-        const formData = new FormData();
-        formData.append("file", file);
-
-        const xhr = new XMLHttpRequest();
-        xhr.open("POST", "/api/upload", true);
-
-        xhr.upload.onprogress = (event) => {
-          if (event.lengthComputable) {
-            const percentComplete = Math.round((event.loaded / event.total) * 100);
-            setUploadProgress(percentComplete);
-          }
-        };
-
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) {
-            try {
-              const data = JSON.parse(xhr.responseText);
-              resolve({ url: data.url });
-            } catch {
-              reject(new Error("Erro ao processar resposta do servidor."));
-            }
-          } else {
-            try {
-              const data = JSON.parse(xhr.responseText);
-              reject(new Error(data.error || `Upload falhou com status: ${xhr.status}`));
-            } catch {
-              reject(new Error(`Upload falhou com status: ${xhr.status}`));
-            }
-          }
-        };
-
-        xhr.onerror = () => reject(new Error("Erro de rede durante o upload. Por favor, verifique a sua ligação."));
-        xhr.send(formData);
-      } catch (err) {
-        reject(err);
-      }
-    });
-  };
+  const uploadWithProgress = (file: File) => uploadFile(file, setUploadProgress);
 
   /**
    * handleAudioUpload — direct upload path for non-image files (audio).
