@@ -18,6 +18,8 @@ interface TemplateManagerDrawerProps {
   templates: MessageTemplates;
   saving: boolean;
   onSave: (patch: Partial<MessageTemplates>) => Promise<boolean>;
+  /** Which message to open on (e.g. the one the current list gets). */
+  initialField?: TemplateField;
 }
 
 const FIELD_TABS: { field: TemplateField; label: string; icon: string }[] = [
@@ -49,8 +51,9 @@ export default function TemplateManagerDrawer({
   templates,
   saving,
   onSave,
+  initialField = "waTemplate",
 }: TemplateManagerDrawerProps) {
-  const [activeField, setActiveField] = useState<TemplateField>("waTemplate");
+  const [activeField, setActiveField] = useState<TemplateField>(initialField);
   const [drafts, setDrafts] = useState<MessageTemplates>(templates);
   const [wizardCategory, setWizardCategory] = useState("formal");
   const [wizardTemplateIndex, setWizardTemplateIndex] = useState(0);

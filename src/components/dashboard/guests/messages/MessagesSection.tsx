@@ -3,13 +3,14 @@ import { useEffect, useState } from "react";
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import { useToast } from "@/components/ui/Toast";
 import { getMessagePreview, type Guest } from "@/lib/invitations";
-import { resolveTemplateForGuest, getAutoMessageOverlap } from "@/lib/guests/messageTemplates";
+import { resolveTemplateForGuest, getAutoMessageOverlap, type TemplateField } from "@/lib/guests/messageTemplates";
 import { formatCoupleNames } from "@/lib/couple-names";
 import { exportMassSendingCsv } from "@/lib/exportMassSendingCsv";
 import { useMessageBuckets } from "@/hooks/guests/useMessageBuckets";
 import { useMessageSelection } from "@/hooks/guests/useMessageSelection";
 import { useSendMessage, useBulkWhatsAppSend } from "@/hooks/guests/useSendMessage";
 import MessageCategoryPills from "./MessageCategoryPills";
+import MessageBucketHint from "./MessageBucketHint";
 import MessageSearchBar from "./MessageSearchBar";
 import MessageListTable from "./MessageListTable";
 import MessageListMobileCard from "./MessageListMobileCard";
@@ -32,6 +33,8 @@ const CATEGORY_LABEL: Record<string, string> = {
 };
 
 const PAGE_SIZE = 10;
+
+const BUCKET_FIELD: Partial<Record<string, TemplateField>> = { NOT_SENT: "waTemplate", NUDGE: "nudgeTemplate", CONFIRMED: "infoTemplate" };
 
 const WHATSAPP_MISSING = "O WhatsApp ainda não está ligado, por isso as mensagens não seriam enviadas. Use \"Exportar\" ou copie o link de cada convidado.";
 
@@ -74,6 +77,8 @@ export default function MessagesSection() {
   const pageGuests = bucketGuests.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const [showTemplateDrawer, setShowTemplateDrawer] = useState(false);
+  const [templateField, setTemplateField] = useState<TemplateField>("waTemplate");
+  const openTemplates = (field: TemplateField) => { setTemplateField(field); setShowTemplateDrawer(true); };
   const [sendModalGuest, setSendModalGuest] = useState<Guest | null>(null);
   const [showBulkProgress, setShowBulkProgress] = useState(false);
   const [bulkGuests, setBulkGuests] = useState<Guest[]>([]);
@@ -222,6 +227,9 @@ export default function MessagesSection() {
         dangerouslySetInnerHTML={{
           __html: `
           .msg-mobile-list-only { display: none; }
+          .msg-bucket-hint { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.75rem; margin: -0.5rem 0 0; font-size: 0.86rem; line-height: 1.5; color: hsl(var(--fg2)); }
+          .msg-bucket-hint strong { color: hsl(var(--fg)); }
+          .msg-bucket-hint .guest-bulk-link { display: inline-flex; align-items: center; gap: 0.3rem; text-decoration: none; }
           .msg-notice, .msg-send-all { display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap; padding: 1rem 1.25rem; border-radius: 1.25rem; font-size: 0.85rem; line-height: 1.5; }
           .msg-notice { border: 1px solid hsl(38 92% 50% / 0.3); background: hsl(38 92% 50% / 0.06); }
           .msg-send-all { border: 1px solid hsl(145 60% 40% / 0.25); background: hsl(145 60% 40% / 0.05); }
@@ -235,6 +243,7 @@ export default function MessagesSection() {
       />
 
       <MessageCategoryPills counts={counts} filter={filter} onFilterChange={setFilter} />
+      <MessageBucketHint filter={filter} onEditTemplate={openTemplates} />
 
       {isDraft && (
         <div className="glass msg-notice">
@@ -277,7 +286,7 @@ export default function MessagesSection() {
         onExport={handleExport}
         exportDisabled={bucketGuests.length === 0}
         exportLabel={exportLabelText}
-        onEditTemplates={() => setShowTemplateDrawer(true)}
+        onEditTemplates={() => openTemplates(BUCKET_FIELD[filter] ?? "waTemplate")}
       />
 
       {bucketGuests.length === 0 ? (
@@ -395,6 +404,7 @@ export default function MessagesSection() {
           eventSlug={eventSlug}
           coupleNames={coupleNames}
           onClose={() => setShowTemplateDrawer(false)}
+          initialField={templateField}
           templates={templates}
           saving={savingTemplates}
           onSave={async (patch) => {

@@ -8,10 +8,10 @@ const counts = { NOT_SENT: 4, NUDGE: 2, CONFIRMED: 5, FAILED: 1, ALL: 12 };
 describe("<MessageCategoryPills />", () => {
   it("renders every bucket's count", () => {
     render(<MessageCategoryPills counts={counts} filter="NOT_SENT" onFilterChange={vi.fn()} />);
-    expect(screen.getByText("📩 Não Enviados").parentElement?.textContent).toContain("4");
-    expect(screen.getByText("⏰ Lembretes").parentElement?.textContent).toContain("2");
+    expect(screen.getByText("📩 Por enviar").parentElement?.textContent).toContain("4");
+    expect(screen.getByText("⏰ Sem resposta").parentElement?.textContent).toContain("2");
     expect(screen.getByText("🎉 Confirmados").parentElement?.textContent).toContain("5");
-    expect(screen.getByText("⚠️ Falhou").parentElement?.textContent).toContain("1");
+    expect(screen.getByText("⚠️ Falharam").parentElement?.textContent).toContain("1");
     expect(screen.getByText("📋 Todos").parentElement?.textContent).toContain("12");
   });
 
@@ -27,7 +27,7 @@ describe("<MessageCategoryPills />", () => {
     const onFilterChange = vi.fn();
     const user = userEvent.setup();
     render(<MessageCategoryPills counts={counts} filter="NOT_SENT" onFilterChange={onFilterChange} />);
-    await user.click(screen.getByText("⚠️ Falhou"));
+    await user.click(screen.getByText("⚠️ Falharam"));
     expect(onFilterChange).toHaveBeenCalledWith("FAILED");
   });
 });

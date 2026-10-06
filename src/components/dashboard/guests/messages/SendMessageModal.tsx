@@ -67,6 +67,9 @@ export default function SendMessageModal({ guest, eventSlug, templates, coupleNa
         }}
       >
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Enviar mensagem a ${guest.name}`}
           className="modal-container anim-up"
           style={{
             background: "hsl(var(--card))",

@@ -1,344 +1,262 @@
 "use client";
 import React, { useState } from "react";
-import { Search, Loader2, Send } from "lucide-react";
+import { Search, Loader2, Check, AlertTriangle, Hand, RotateCcw, ChevronDown, MessageSquare } from "lucide-react";
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
+import { useToast } from "@/components/ui/Toast";
+import { useSendMessage } from "@/hooks/guests/useSendMessage";
+import SendMessageModal from "@/components/dashboard/guests/messages/SendMessageModal";
+import { getInitials, getNameHue } from "@/lib/guestAvatar";
+import { renderFormattedText } from "@/lib/richText";
+import { formatCoupleNames } from "@/lib/couple-names";
+import { normalizeSearch } from "@/hooks/guests/useGuestFilters";
+import { groupByDay, matchesHistoryFilter, resolvedFailures, type HistoryFilter } from "@/lib/guests/messageHistory";
+import type { Guest, SentMessage } from "@/lib/invitations";
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 30;
 
+const FILTERS: { id: HistoryFilter; label: string }[] = [
+  { id: "ALL", label: "Todas" },
+  { id: "FAILED", label: "Falharam" },
+  { id: "WHATSAPP", label: "Enviadas por WhatsApp" },
+  { id: "MANUAL", label: "Marcadas à mão" },
+];
+
+/** What happened to a message, in plain words. */
+function StatusLine({ log, resolved }: { log: SentMessage; resolved: boolean }) {
+  if (log.status === "FAILED") {
+    return (
+      <span className="history-status" style={{ color: resolved ? "hsl(var(--fg2))" : "hsl(350 70% 50%)" }}>
+        <AlertTriangle size={12} /> {resolved ? "Falhou — enviada depois com sucesso" : "Falhou — não chegou ao convidado"}
+      </span>
+    );
+  }
+  if (log.channel === "MANUAL") {
+    return <span className="history-status" style={{ color: "hsl(var(--fg2))" }}><Hand size={12} /> Marcado como contactado</span>;
+  }
+  return <span className="history-status" style={{ color: "hsl(145 55% 38%)" }}><Check size={12} /> Enviada por WhatsApp</span>;
+}
+
+/**
+ * Every message sent to the guests (or marked as sent by hand), newest
+ * first and grouped by day. Tap one to read it as the guest got it; a
+ * failed one can be retried from here.
+ */
 export default function LogsSection() {
   const {
     inv,
+    guests,
     sentMessages,
     loadingLogs,
     setActiveSection,
+    waTemplate,
+    nudgeTemplate,
+    infoTemplate,
+    refreshData,
+    loadLogs,
+    togglePublish,
   } = useGuestContext();
+  const { success } = useToast();
+  const { sendOne } = useSendMessage();
 
-  const [logsSearchTerm, setLogsSearchTerm] = useState("");
-  const [logsChannelFilter, setLogsChannelFilter] = useState<"ALL" | "WHATSAPP" | "MANUAL">("ALL");
-  const [expandedLogIds, setExpandedLogIds] = useState<string[]>([]);
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<HistoryFilter>("ALL");
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  const [retryGuest, setRetryGuest] = useState<Guest | null>(null);
 
-  // Reset to page 1 whenever the filters change, adjusted during render
+  // A new filter or search starts from the top, adjusted during render
   // (not an effect) per https://react.dev/learn/you-might-not-need-an-effect.
-  const filterKey = `${logsChannelFilter}|${logsSearchTerm}`;
+  const filterKey = `${filter}|${search}`;
   const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
   if (filterKey !== prevFilterKey) {
     setPrevFilterKey(filterKey);
-    setPage(1);
+    setVisible(PAGE_SIZE);
   }
 
   if (!inv) return null;
 
-  const handleGoToMessages = () => {
-    setActiveSection("broadcast");
+  const resolved = resolvedFailures(sentMessages);
+  const counts: Record<HistoryFilter, number> = {
+    ALL: sentMessages.length,
+    FAILED: sentMessages.filter((m) => matchesHistoryFilter(m, "FAILED")).length,
+    WHATSAPP: sentMessages.filter((m) => matchesHistoryFilter(m, "WHATSAPP")).length,
+    MANUAL: sentMessages.filter((m) => matchesHistoryFilter(m, "MANUAL")).length,
   };
+  const openFailures = sentMessages.filter((m) => m.status === "FAILED" && !resolved.has(m.id)).length;
+
+  const q = normalizeSearch(search);
+  const filtered = sentMessages.filter((m) =>
+    matchesHistoryFilter(m, filter) &&
+    (!q || normalizeSearch(m.guest?.name ?? "").includes(q) || normalizeSearch(m.message).includes(q) || m.recipient.includes(q))
+  );
+  const shown = filtered
+    .slice()
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, visible);
+  const groups = groupByDay(shown);
+
+  const guestById = new Map((guests ?? []).map((g) => [g.id, g]));
+  const coupleNames = formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder);
+
+  // A draft's links don't open, so retrying first asks to publish.
+  const retry = (guest: Guest) => {
+    if (inv.status !== "PUBLISHED") { togglePublish(); return; }
+    setRetryGuest(guest);
+  };
+
+  const handleRetrySend = async (guest: Guest, channel: "WHATSAPP", message: string) => {
+    const ok = await sendOne(guest, channel, message);
+    if (ok) {
+      success(`Mensagem enviada para ${guest.name}!`);
+      await refreshData();
+      await loadLogs();
+    }
+    return ok;
+  };
+
+  if (loadingLogs && sentMessages.length === 0) {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "30vh", gap: "1rem" }}>
+        <Loader2 className="spin" style={{ color: "hsl(var(--p))" }} size={36} />
+        <p style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem", fontWeight: 500 }}>A carregar histórico...</p>
+      </div>
+    );
+  }
+
+  if (sentMessages.length === 0) {
+    return (
+      <div className="glass" style={{ textAlign: "center", padding: "3rem 1.5rem", borderRadius: "1.5rem", display: "flex", flexDirection: "column", alignItems: "center", gap: "0.85rem" }}>
+        <MessageSquare size={30} style={{ color: "hsl(var(--p))" }} />
+        <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.3rem", margin: 0 }}>Ainda não enviou mensagens</h3>
+        <p style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem", margin: 0, maxWidth: 420 }}>
+          Quando enviar convites ou lembretes aos convidados, cada mensagem aparece aqui, com a indicação se chegou ou não.
+        </p>
+        <button type="button" className="btn btn-primary" style={{ color: "white", marginTop: "0.5rem" }} onClick={() => setActiveSection("broadcast")}>
+          Enviar convites
+        </button>
+      </div>
+    );
+  }
 
   return (
     <>
-      {/* Logs search & filters */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", marginBottom: "1.5rem", alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ position: "relative", flex: 1, minWidth: "260px" }}>
-          <Search size={18} style={{ position: "absolute", left: "1rem", top: "50%", transform: "translateY(-50%)", color: "hsl(var(--fg2)/0.5)" }} />
+      <p className="history-summary">
+        <strong>{counts.ALL}</strong> {counts.ALL === 1 ? "mensagem" : "mensagens"}
+        {openFailures > 0 && (
+          <> · <span style={{ color: "hsl(350 70% 50%)", fontWeight: 700 }}>{openFailures} por reenviar</span></>
+        )}
+      </p>
+
+      <div className="history-toolbar">
+        <div className="input-wrap" style={{ flex: 1, minWidth: 0 }}>
+          <Search className="input-icon" size={16} />
           <input
             type="text"
-            placeholder="Pesquisar por convidado ou mensagem..."
-            value={logsSearchTerm}
-            onChange={(e) => setLogsSearchTerm(e.target.value)}
-            style={{ width: "100%", padding: "0.85rem 1rem 0.85rem 2.8rem", border: "1px solid hsl(var(--border))", borderRadius: "14px", background: "hsl(var(--card))", color: "hsl(var(--fg))", fontSize: "0.9rem", boxSizing: "border-box" }}
+            className="input"
+            placeholder="Procurar por convidado ou texto..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-          <button
-            onClick={() => setLogsChannelFilter("ALL")}
-            style={{
-              padding: "0.6rem 1.2rem",
-              borderRadius: "10px",
-              border: logsChannelFilter === "ALL" ? "none" : "1px solid hsl(var(--border))",
-              background: logsChannelFilter === "ALL" ? "hsl(var(--p))" : "transparent",
-              color: logsChannelFilter === "ALL" ? "white" : "hsl(var(--fg))",
-              fontSize: "0.85rem",
-              fontWeight: 600,
-              cursor: "pointer"
-            }}
-          >
-            Todos
-          </button>
-          <button
-            onClick={() => setLogsChannelFilter("WHATSAPP")}
-            style={{
-              padding: "0.6rem 1.2rem",
-              borderRadius: "10px",
-              border: logsChannelFilter === "WHATSAPP" ? "none" : "1px solid hsl(var(--border))",
-              background: logsChannelFilter === "WHATSAPP" ? "#25D366" : "transparent",
-              color: logsChannelFilter === "WHATSAPP" ? "white" : "hsl(var(--fg))",
-              fontSize: "0.85rem",
-              fontWeight: 600,
-              cursor: "pointer"
-            }}
-          >
-            WhatsApp
-          </button>
-          <button
-            onClick={() => setLogsChannelFilter("MANUAL")}
-            style={{
-              padding: "0.6rem 1.2rem",
-              borderRadius: "10px",
-              border: logsChannelFilter === "MANUAL" ? "none" : "1px solid hsl(var(--border))",
-              background: logsChannelFilter === "MANUAL" ? "hsl(var(--fg2))" : "transparent",
-              color: logsChannelFilter === "MANUAL" ? "white" : "hsl(var(--fg))",
-              fontSize: "0.85rem",
-              fontWeight: 600,
-              cursor: "pointer"
-            }}
-          >
-            Manual
-          </button>
+        <div className="history-filters no-scrollbar" role="group" aria-label="Filtrar mensagens">
+          {FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              aria-pressed={filter === f.id}
+              className={`history-chip${filter === f.id ? " active" : ""}${f.id === "FAILED" && openFailures > 0 ? " urgent" : ""}`}
+              onClick={() => setFilter(f.id)}
+            >
+              {f.label} <span className="history-chip-count">{counts[f.id]}</span>
+            </button>
+          ))}
         </div>
       </div>
 
-      {loadingLogs ? (
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "30vh", gap: "1rem" }}>
-          <Loader2 className="spin" style={{ color: "hsl(var(--p))" }} size={36} />
-          <p style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem", fontWeight: 500 }}>A carregar histórico...</p>
+      {filtered.length === 0 ? (
+        <div className="glass" style={{ textAlign: "center", padding: "2.5rem 1.5rem", borderRadius: "1.25rem" }}>
+          <p style={{ color: "hsl(var(--fg2))", fontSize: "0.92rem", margin: 0 }}>
+            {filter === "FAILED" && !q ? "Nenhuma mensagem falhou. ✅" : "Nenhuma mensagem encontrada."}
+          </p>
         </div>
-      ) : (() => {
-        const filteredLogs = sentMessages.filter(log => {
-          const matchesChannel = logsChannelFilter === "ALL" || log.channel === logsChannelFilter;
-          const searchLower = logsSearchTerm.toLowerCase();
-          const guestName = log.guest?.name || "";
-          const matchesSearch = guestName.toLowerCase().includes(searchLower) ||
-            log.recipient.includes(searchLower) ||
-            log.message.toLowerCase().includes(searchLower);
-          return matchesChannel && matchesSearch;
-        });
-
-        if (filteredLogs.length === 0) {
-          return (
-            <div style={{ textAlign: "center", padding: "3rem 1.5rem", background: "hsl(var(--card))", border: "1px dashed hsl(var(--border))", borderRadius: "16px" }}>
-              <p style={{ color: "hsl(var(--fg2))", fontSize: "0.95rem" }}>
-                Nenhuma mensagem enviada encontrada.
-              </p>
-            </div>
-          );
-        }
-
-        const totalPages = Math.max(1, Math.ceil(filteredLogs.length / PAGE_SIZE));
-        const currentPage = Math.min(page, totalPages);
-        const pageLogs = filteredLogs.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-
-        return (
-          <>
-          <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-            {pageLogs.map(log => {
-              const date = new Date(log.createdAt);
-              const formattedDate = date.toLocaleDateString("pt-MZ", {
-                day: "2-digit",
-                month: "2-digit",
-                year: "numeric"
-              });
-              const formattedTime = date.toLocaleTimeString("pt-MZ", {
-                hour: "2-digit",
-                minute: "2-digit"
-              });
-
-              return (
-                <div
-                  key={log.id}
-                  style={{
-                    background: "hsl(var(--card))",
-                    border: "1px solid hsl(var(--border))",
-                    borderRadius: "16px",
-                    padding: "1.25rem",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "0.75rem",
-                    boxShadow: "0 4px 12px hsl(var(--fg) / 0.01)"
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "0.5rem" }}>
-                    <div>
-                      <h4 style={{ fontWeight: 600, fontSize: "1rem", color: "hsl(var(--fg))", margin: 0 }}>
-                        {log.guest?.name || "Convidado Desconhecido"}
-                      </h4>
-                      <span style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", display: "block", marginTop: "0.15rem" }}>
-                        Destinatário: {log.recipient}
-                      </span>
-                    </div>
-                    <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-                      {log.channel === "WHATSAPP" && (
-                        <span style={{
-                          fontSize: "0.72rem",
-                          fontWeight: 700,
-                          background: "rgba(37, 211, 102, 0.1)",
-                          color: "#25D366",
-                          padding: "0.25rem 0.6rem",
-                          borderRadius: "999px",
-                          textTransform: "uppercase",
-                          border: "1px solid rgba(37, 211, 102, 0.2)"
-                        }}>
-                          WhatsApp
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+          {groups.map((group) => (
+            <section key={group.label} aria-label={group.label}>
+              <h4 className="history-day">{group.label}</h4>
+              <div className="history-list glass">
+                {group.messages.map((log) => {
+                  const name = log.guest?.name || "Convidado removido";
+                  const isOpen = expanded === log.id;
+                  const guest = guestById.get(log.guestId);
+                  const canRetry = log.status === "FAILED" && !resolved.has(log.id) && !!guest;
+                  const time = new Date(log.createdAt).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
+                  return (
+                    <div key={log.id} className={`history-row${isOpen ? " open" : ""}`}>
+                      <button
+                        type="button"
+                        className="history-row-main"
+                        aria-expanded={isOpen}
+                        onClick={() => setExpanded(isOpen ? null : log.id)}
+                      >
+                        <span
+                          className="history-avatar"
+                          style={{ background: `linear-gradient(135deg, hsl(${getNameHue(name)} 65% 55%), hsl(${(getNameHue(name) + 40) % 360} 70% 60%))` }}
+                        >
+                          {getInitials(name)}
                         </span>
-                      )}
-                      {log.channel === "MANUAL" && (
-                        <span style={{
-                          fontSize: "0.72rem",
-                          fontWeight: 700,
-                          background: "hsl(var(--fg2)/0.1)",
-                          color: "hsl(var(--fg2))",
-                          padding: "0.25rem 0.6rem",
-                          borderRadius: "999px",
-                          textTransform: "uppercase",
-                          border: "1px solid hsl(var(--border))"
-                        }}>
-                          Manual
+                        <span className="history-text">
+                          <span className="history-name-row">
+                            <span className="history-name">{name}</span>
+                            <span className="history-time">{time}</span>
+                          </span>
+                          <StatusLine log={log} resolved={resolved.has(log.id)} />
+                          {!isOpen && <span className="history-preview">{log.message.replace(/\s+/g, " ")}</span>}
                         </span>
-                      )}
-
-                      {log.status === "SENT" ? (
-                        <span style={{
-                          fontSize: "0.72rem",
-                          fontWeight: 700,
-                          background: "hsl(145 60% 50% / 0.1)",
-                          color: "hsl(145 60% 50%)",
-                          padding: "0.25rem 0.6rem",
-                          borderRadius: "999px",
-                          textTransform: "uppercase",
-                          border: "1px solid hsl(145 60% 50% / 0.2)"
-                        }}>
-                          Enviado
-                        </span>
-                      ) : (
-                        <span style={{
-                          fontSize: "0.72rem",
-                          fontWeight: 700,
-                          background: "hsl(350 70% 50% / 0.1)",
-                          color: "hsl(350 70% 50%)",
-                          padding: "0.25rem 0.6rem",
-                          borderRadius: "999px",
-                          textTransform: "uppercase",
-                          border: "1px solid hsl(350 70% 50% / 0.2)"
-                        }}>
-                          Falhou
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {(() => {
-                    const isExpanded = expandedLogIds.includes(log.id);
-                    const isLong = log.message.length > 150;
-                    const displayMsg = isLong && !isExpanded ? log.message.slice(0, 150) + "..." : log.message;
-                    return (
-                      <div>
-                        <p style={{
-                          margin: 0,
-                          fontSize: "0.9rem",
-                          color: "hsl(var(--fg))",
-                          background: "hsl(var(--fg) / 0.02)",
-                          padding: "0.75rem 1rem",
-                          borderRadius: "10px",
-                          border: "1px solid hsl(var(--border)/0.5)",
-                          whiteSpace: "pre-wrap",
-                          wordBreak: "break-word",
-                          overflowWrap: "break-word"
-                        }}>
-                          {displayMsg}
-                        </p>
-                        {isLong && (
-                          <button
-                            type="button"
-                            onClick={() => setExpandedLogIds(prev =>
-                              isExpanded ? prev.filter(x => x !== log.id) : [...prev, log.id]
+                        <ChevronDown size={16} className="history-chevron" aria-hidden="true" />
+                      </button>
+                      {isOpen && (
+                        <div className="history-detail">
+                          <div className="history-bubble">{renderFormattedText(log.message, "whatsapp")}</div>
+                          <div className="history-detail-meta">
+                            <span>Para {log.recipient}</span>
+                            {canRetry && (
+                              <button type="button" className="btn btn-primary" style={{ color: "white", fontSize: "0.82rem", padding: "0.5rem 1rem" }} onClick={() => retry(guest!)}>
+                                <RotateCcw size={14} /> Tentar de novo
+                              </button>
                             )}
-                            style={{ marginTop: "0.35rem", background: "none", border: "none", cursor: "pointer", color: "hsl(var(--p))", fontSize: "0.78rem", fontWeight: 600, padding: 0 }}
-                          >
-                            {isExpanded ? "Ver menos ▲" : "Ver mais ▼"}
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })()}
-
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.78rem", color: "hsl(var(--fg2)/0.6)", flexWrap: "wrap", gap: "0.5rem" }}>
-                    <span>
-                      {formattedDate} às {formattedTime}
-                      {log.messageId && <span style={{ marginLeft: "0.5rem" }}>· ID: {log.messageId}</span>}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleGoToMessages()}
-                      style={{
-                        background: "hsl(var(--p)/0.08)",
-                        border: "1px solid hsl(var(--p)/0.2)",
-                        borderRadius: "999px",
-                        padding: "0.25rem 0.75rem",
-                        cursor: "pointer",
-                        fontSize: "0.72rem",
-                        fontWeight: 700,
-                        color: "hsl(var(--p))",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "0.3rem"
-                      }}
-                    >
-                      <Send size={11} /> Ver em Mensagens
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {totalPages > 1 && (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "1rem", marginTop: "1.75rem" }}>
-              <button
-                type="button"
-                onClick={() => setPage(p => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-                style={{
-                  display: "flex", alignItems: "center", gap: "0.35rem",
-                  padding: "0.55rem 1.1rem",
-                  borderRadius: "999px",
-                  border: "1.5px solid hsl(var(--p)/0.2)",
-                  background: "transparent",
-                  color: "hsl(var(--p))",
-                  fontSize: "0.82rem",
-                  fontWeight: 700,
-                  cursor: currentPage === 1 ? "not-allowed" : "pointer",
-                  opacity: currentPage === 1 ? 0.35 : 1,
-                  transition: "opacity 0.2s",
-                }}
-              >
-                ‹ Anteriores
-              </button>
-              <span style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", fontWeight: 600, whiteSpace: "nowrap" }}>
-                Página {currentPage} de {totalPages}
-              </span>
-              <button
-                type="button"
-                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                disabled={currentPage === totalPages}
-                style={{
-                  display: "flex", alignItems: "center", gap: "0.35rem",
-                  padding: "0.55rem 1.1rem",
-                  borderRadius: "999px",
-                  border: "1.5px solid hsl(var(--p)/0.2)",
-                  background: "transparent",
-                  color: "hsl(var(--p))",
-                  fontSize: "0.82rem",
-                  fontWeight: 700,
-                  cursor: currentPage === totalPages ? "not-allowed" : "pointer",
-                  opacity: currentPage === totalPages ? 0.35 : 1,
-                  transition: "opacity 0.2s",
-                }}
-              >
-                Seguintes ›
-              </button>
-            </div>
+                          </div>
+                        </div>
+                      )}
+                      {!isOpen && canRetry && (
+                        <button type="button" className="history-retry" onClick={() => retry(guest!)} aria-label={`Tentar de novo para ${name}`}>
+                          <RotateCcw size={13} /> <span>Tentar de novo</span>
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+          {filtered.length > shown.length && (
+            <button type="button" className="btn btn-ghost" style={{ alignSelf: "center", fontSize: "0.88rem" }} onClick={() => setVisible((n) => n + PAGE_SIZE)}>
+              Mostrar mensagens mais antigas
+            </button>
           )}
-          </>
-        );
-      })()}
+        </div>
+      )}
+
+      {retryGuest && (
+        <SendMessageModal
+          guest={retryGuest}
+          eventSlug={inv.slug ?? ""}
+          templates={{ waTemplate, nudgeTemplate, infoTemplate }}
+          coupleNames={coupleNames}
+          onClose={() => setRetryGuest(null)}
+          onSend={handleRetrySend}
+        />
+      )}
     </>
   );
 }

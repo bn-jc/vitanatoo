@@ -1756,3 +1756,59 @@ input[type="date"].input::-webkit-date-and-time-value {
   .guest-group-filter > * { flex-shrink: 0; white-space: nowrap; }
   .guest-group-filter > * > span:first-child { max-width: 11rem; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal !important; }
 }
+
+/* ── MESSAGE HISTORY (Histórico) ── */
+.history-summary { margin: 0 0 0.85rem; font-size: 0.9rem; color: hsl(var(--fg2)); }
+.history-toolbar { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.5rem; }
+.history-filters { display: flex; gap: 0.5rem; overflow-x: auto; }
+.history-chip {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.5rem 0.95rem; border-radius: 999px; border: 1px solid hsl(var(--border));
+  background: hsl(var(--card)); color: hsl(var(--fg)); font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+}
+.history-chip.active { background: hsl(var(--p)); border-color: transparent; color: white; }
+.history-chip.urgent:not(.active) { border-color: hsl(350 70% 50% / 0.45); color: hsl(350 70% 45%); }
+.history-chip-count { font-weight: 800; opacity: 0.8; }
+.history-day { margin: 0 0 0.5rem 0.25rem; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: hsl(var(--fg2)); }
+.history-list { border-radius: 1.25rem; overflow: hidden; padding: 0; }
+.history-row { position: relative; border-bottom: 1px solid hsl(var(--border) / 0.6); }
+.history-row:last-child { border-bottom: none; }
+.history-row-main {
+  display: flex; align-items: flex-start; gap: 0.8rem; width: 100%; padding: 0.9rem 1rem;
+  background: none; border: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.history-row-main:hover { background: hsl(var(--p) / 0.03); }
+.history-avatar {
+  width: 2.25rem; height: 2.25rem; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  color: white; font-size: 0.72rem; font-weight: 700;
+}
+.history-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.history-name-row { display: flex; justify-content: space-between; gap: 0.5rem; }
+.history-name { font-weight: 700; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-time { font-size: 0.75rem; color: hsl(var(--fg2)); flex-shrink: 0; }
+.history-status { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.78rem; font-weight: 600; }
+.history-preview { font-size: 0.82rem; color: hsl(var(--fg2)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-chevron { color: hsl(var(--fg2) / 0.6); flex-shrink: 0; margin-top: 0.3rem; transition: transform 0.15s ease; }
+.history-row.open .history-chevron { transform: rotate(180deg); }
+.history-retry {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin: -0.35rem 0 0.85rem 4.05rem;
+  padding: 0.35rem 0.8rem; border-radius: 999px; border: 1px solid hsl(var(--p) / 0.3); background: hsl(var(--card));
+  color: hsl(var(--p)); font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+}
+.history-detail { padding: 0 1rem 1rem 4.05rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.history-bubble {
+  align-self: flex-start; max-width: 100%; background: hsl(145 45% 92%); color: #1f2c34;
+  border-radius: 0.9rem 0.9rem 0.9rem 0.25rem; padding: 0.75rem 0.95rem; font-size: 0.88rem; line-height: 1.5;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+:root[data-theme="dark"] .history-bubble { background: hsl(160 35% 22%); color: #e9edef; }
+.history-detail-meta { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; font-size: 0.78rem; color: hsl(var(--fg2)); }
+@media (max-width: 640px) {
+  .history-detail { padding-left: 1rem; }
+}
+
+/* Messages tab: on phones the search keeps the row, the two tools shrink to icons. */
+@media (max-width: 640px) {
+  .msg-search-bar .msg-search-btn-text { display: none; }
+  .msg-search-bar > .btn { padding: 0.85rem !important; flex-shrink: 0; }
+}

@@ -120,7 +120,7 @@ describe("<MessagesSection />", () => {
     mockContext({ guests: [makeGuest()] });
     const user = userEvent.setup();
     render(<MessagesSection />);
-    await user.click(screen.getByText("Modelos de Mensagem"));
+    await user.click(screen.getByRole("button", { name: "Editar mensagens" }));
     expect(screen.getByText("📩 Convite Inicial")).toBeInTheDocument();
   });
 
@@ -164,7 +164,7 @@ describe("<MessagesSection />", () => {
     const user = userEvent.setup();
     render(<MessagesSection />);
 
-    await user.click(screen.getByText("⏰ Lembretes"));
+    await user.click(screen.getByText("⏰ Sem resposta"));
     await user.click(within(screen.getByRole("table")).getAllByRole("checkbox")[0]); // select all
     await user.click(screen.getByText(/Enviar por WhatsApp \(2\)/));
 
@@ -223,7 +223,7 @@ describe("<MessagesSection />", () => {
     render(<MessagesSection />);
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
 
-    await user.click(screen.getByText("⏰ Lembretes"));
+    await user.click(screen.getByText("⏰ Sem resposta"));
     expect(screen.getByRole("note")).toHaveTextContent("O lembrete automático está desativado");
     expect(within(screen.getByRole("table")).getByText("⏰ Lembrete automático · 05/03")).toBeInTheDocument();
   });
