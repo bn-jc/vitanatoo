@@ -9,10 +9,10 @@ interface MessageCategoryPillsProps {
 }
 
 const CATS: { id: MessageFilter; label: string; icon: string; color: string }[] = [
-  { id: "NOT_SENT", label: "Não Enviados", icon: "📩", color: "hsl(346 87% 62%)" },
-  { id: "NUDGE", label: "Lembretes", icon: "⏰", color: "hsl(45 90% 50%)" },
+  { id: "NOT_SENT", label: "Por enviar", icon: "📩", color: "hsl(346 87% 62%)" },
+  { id: "NUDGE", label: "Sem resposta", icon: "⏰", color: "hsl(45 90% 50%)" },
   { id: "CONFIRMED", label: "Confirmados", icon: "🎉", color: "hsl(145 60% 50%)" },
-  { id: "FAILED", label: "Falhou", icon: "⚠️", color: "hsl(350 75% 55%)" },
+  { id: "FAILED", label: "Falharam", icon: "⚠️", color: "hsl(350 75% 55%)" },
   { id: "ALL", label: "Todos", icon: "📋", color: "hsl(200 85% 50%)" },
 ];
 

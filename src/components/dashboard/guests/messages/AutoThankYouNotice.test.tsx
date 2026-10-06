@@ -21,10 +21,10 @@ beforeEach(() => vi.useFakeTimers({ toFake: ["Date"] }));
 afterEach(() => vi.useRealTimers());
 
 describe("<AutoThankYouNotice />", () => {
-  it("links to the Secções settings when it's off", () => {
+  it("links to the thank-you settings (Avançado) when it's off", () => {
     renderAt("2026-06-10T12:00:00Z", inv({ thankYouEnabled: false }));
     expect(screen.getByRole("note")).toHaveTextContent("desativado");
-    expect(screen.getByRole("link", { name: /Ativar nas Definições/ })).toHaveAttribute("href", "/dashboard/inv1/settings/sections");
+    expect(screen.getByRole("link", { name: /Ativar nas Definições/ })).toHaveAttribute("href", "/dashboard/inv1/settings/advanced#thank-you");
   });
 
   it("asks for a wedding date when there isn't one", () => {

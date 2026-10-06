@@ -333,8 +333,6 @@ test.describe("owner's invitation", () => {
       `/dashboard/${invitationId}/settings`,
       `/dashboard/${invitationId}/settings/media`,
       `/dashboard/${invitationId}/settings/sections`,
-      `/dashboard/${invitationId}/settings/texts`,
-      `/dashboard/${invitationId}/settings/registry`,
       `/dashboard/${invitationId}/settings/advanced`,
     ];
     for (const width of WIDTHS) {

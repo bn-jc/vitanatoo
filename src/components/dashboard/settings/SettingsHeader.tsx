@@ -1,26 +1,15 @@
 "use client";
 import { invitePreviewPath } from "@/lib/preview-link";
-import Link from "next/link";
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
-  Heart, ArrowLeft, Save, Check, Loader2, ExternalLink as ExtLink, Eye, EyeOff, Smartphone, AlertCircle, LogOut,
+  Save, Check, Loader2, ExternalLink as ExtLink, Eye, EyeOff, Smartphone, AlertCircle, LogOut,
 } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 import ThemeToggle from "@/components/ui/ThemeToggle";
-import { formatCoupleNames } from "@/lib/couple-names";
-
-function getTabTitle(pathname: string): string {
-  if (pathname.endsWith("/media")) return "Design";
-  if (pathname.endsWith("/sections")) return "Funcionalidades";
-  if (pathname.endsWith("/texts")) return "Textos";
-  if (pathname.endsWith("/registry")) return "Presentes";
-  if (pathname.endsWith("/advanced")) return "Avançado";
-  return "Geral";
-}
+import InvitationHeader from "@/components/dashboard/InvitationNav";
 
 export default function SettingsHeader() {
   const { id } = useParams<{ id: string }>();
-  const pathname = usePathname();
   const router = useRouter();
   const {
     inv,
@@ -64,27 +53,12 @@ export default function SettingsHeader() {
   };
 
   return (
-    <header className="dash-header">
-      <div className="dash-header-inner">
-        {/* On phones: arrow-only back button, no divider and a narrower save
-            button, plus minWidth: 0 / flexShrink: 0 so the actions stay on
-            screen (same approach as the overview and guest tabs' headers). */}
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem", minWidth: 0 }}>
-          <Link href={`/dashboard/${id}`} onClick={(e) => leave(e, `/dashboard/${id}`)} className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem", textDecoration: "none" }} aria-label="Painel do Convite">
-            <ArrowLeft size={15} /> <span className="hide-mobile">Painel do Convite</span>
-          </Link>
-          <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
-          <Link href="/dashboard" onClick={(e) => leave(e, "/dashboard")} className="brand hide-mobile" style={{ textDecoration: "none" }}>
-            <div className="brand-icon"><Heart fill="white" color="white" size={16} /></div>
-            <span className="brand-name" style={{ fontSize: "1.1rem" }}>{formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder, "bride-first")}</span>
-          </Link>
-        </div>
-
-        <h2 className="page-title-header hide-mobile" style={{ fontSize: "1.1rem", fontWeight: 700, margin: 0, fontFamily: "var(--serif)" }}>
-          Configurações - {getTabTitle(pathname)}
-        </h2>
-
-        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexShrink: 0 }}>
+    <InvitationHeader
+      id={id}
+      inv={inv}
+      active="edit"
+      onNavigate={leave}
+      actions={<>
           <ThemeToggle />
           <div className="hide-mobile" style={{ width: 1, height: 20, background: "hsl(var(--border))", margin: "0 0.25rem" }} />
           <button
@@ -155,8 +129,7 @@ export default function SettingsHeader() {
               </>
             )}
           </button>
-        </div>
-      </div>
-    </header>
+      </>}
+    />
   );
 }

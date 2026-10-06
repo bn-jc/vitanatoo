@@ -13,19 +13,41 @@ describe("<GuestBulkBar />", () => {
 
   it("shows the selected count", () => {
     render(<GuestBulkBar selectedCount={3} onConfirmStatus={vi.fn()} onDelete={vi.fn()} onClear={vi.fn()} />);
-    expect(screen.getByText("3 convidados selecionados")).toBeInTheDocument();
+    expect(screen.getByText("3 selecionados")).toBeInTheDocument();
   });
 
-  it("calls onConfirmStatus with CONFIRMED and PENDING from the respective buttons", async () => {
+  it("sets the answer of every selected guest from the Resposta picker", async () => {
     const onConfirmStatus = vi.fn();
     const user = userEvent.setup();
     render(<GuestBulkBar selectedCount={2} onConfirmStatus={onConfirmStatus} onDelete={vi.fn()} onClear={vi.fn()} />);
+    const picker = screen.getByLabelText("Mudar a resposta") as HTMLSelectElement;
 
-    await user.click(screen.getByText("Confirmar"));
-    expect(onConfirmStatus).toHaveBeenCalledWith("CONFIRMED");
+    await user.selectOptions(picker, "CONFIRMED");
+    expect(onConfirmStatus).toHaveBeenLastCalledWith("CONFIRMED");
+    expect(picker.value).toBe("");
 
-    await user.click(screen.getByText("Pendente"));
-    expect(onConfirmStatus).toHaveBeenCalledWith("PENDING");
+    await user.selectOptions(picker, "DECLINED");
+    expect(onConfirmStatus).toHaveBeenLastCalledWith("DECLINED");
+  });
+
+  it("seats the selection at a table, or unseats it", async () => {
+    const onAssignTable = vi.fn();
+    const user = userEvent.setup();
+    const tables = [{ id: "t1", name: "Mesa 1", capacity: 8, invitationId: "inv1" }];
+    render(<GuestBulkBar selectedCount={2} tables={tables} onAssignTable={onAssignTable} onConfirmStatus={vi.fn()} onDelete={vi.fn()} onClear={vi.fn()} />);
+    const picker = screen.getByLabelText("Sentar na mesa");
+    await user.selectOptions(picker, "t1");
+    expect(onAssignTable).toHaveBeenLastCalledWith(tables[0]);
+    await user.selectOptions(picker, "Sem mesa");
+    expect(onAssignTable).toHaveBeenLastCalledWith(null);
+  });
+
+  it("offers to select everyone the filters show", async () => {
+    const onSelectAllFiltered = vi.fn();
+    const user = userEvent.setup();
+    render(<GuestBulkBar selectedCount={2} filteredCount={120} onSelectAllFiltered={onSelectAllFiltered} onConfirmStatus={vi.fn()} onDelete={vi.fn()} onClear={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: "Selecionar todos os 120" }));
+    expect(onSelectAllFiltered).toHaveBeenCalled();
   });
 
   it("calls onDelete and onClear", async () => {

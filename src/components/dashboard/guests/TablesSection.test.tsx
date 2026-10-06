@@ -12,12 +12,13 @@ vi.mock("@/lib/invitations", async (importOriginal) => {
 });
 
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
-import { saveTable, deleteTable } from "@/lib/invitations";
+import { saveTable, deleteTable, saveGuest } from "@/lib/invitations";
 import TablesSection, { resolveTableIdFromDropId, seatedCount } from "./TablesSection";
 
 const useGuestContextMock = vi.mocked(useGuestContext);
 const saveTableMock = vi.mocked(saveTable);
 const deleteTableMock = vi.mocked(deleteTable);
+const saveGuestMock = vi.mocked(saveGuest);
 
 function makeGuest(overrides: Partial<Guest> = {}): Guest {
   return { id: "g1", name: "Ana", phone: "841234567", status: "PENDING", count: 1, invitationId: "inv1", ...overrides } as Guest;
@@ -75,7 +76,7 @@ describe("<TablesSection />", () => {
       guests: [makeGuest({ tableId: "t1", count: 2 }), makeGuest({ id: "g2", tableId: "t1", count: 1 })],
     });
     render(<TablesSection />);
-    expect(screen.getByText("Mesa 1")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Mesa 1" })).toBeInTheDocument();
     expect(screen.getByText("3 / 4 lugares")).toBeInTheDocument();
     expect(screen.getByText("3 / 4")).toBeInTheDocument();
   });
@@ -173,5 +174,15 @@ describe("<TablesSection />", () => {
     expect(deleteTableMock).toHaveBeenCalledWith("t1");
     expect(setTables).toHaveBeenCalledWith(expect.any(Function));
     expect(setGuests).toHaveBeenCalledWith(expect.any(Function));
+  });
+
+  it("seats a guest from the picker on their chip, without dragging", async () => {
+    const setGuests = vi.fn();
+    saveGuestMock.mockImplementation(async (g) => g);
+    mockContext({ setGuests, tables: [makeTable()], guests: [makeGuest({ name: "Ana", tableId: null })] });
+    const user = userEvent.setup();
+    render(<TablesSection />);
+    await user.selectOptions(screen.getByRole("combobox", { name: "Mesa de Ana" }), "t1");
+    expect(saveGuestMock).toHaveBeenCalledWith(expect.objectContaining({ tableId: "t1" }));
   });
 });

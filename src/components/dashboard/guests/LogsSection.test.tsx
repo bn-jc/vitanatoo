@@ -1,9 +1,11 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Invitation, SentMessage } from "@/lib/invitations";
+import type { Guest, Invitation, SentMessage } from "@/lib/invitations";
 
 vi.mock("@/app/dashboard/[id]/guests/(tabs)/GuestContext", () => ({ useGuestContext: vi.fn() }));
+vi.mock("@/components/ui/Toast", () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), toast: vi.fn() }) }));
+vi.mock("@/hooks/guests/useSendMessage", () => ({ useSendMessage: () => ({ sendOne: vi.fn().mockResolvedValue(true) }) }));
 
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import LogsSection from "./LogsSection";
@@ -18,22 +20,35 @@ function makeLog(overrides: Partial<SentMessage> = {}): SentMessage {
     invitationId: "inv1",
     channel: "WHATSAPP",
     recipient: "841234567",
-    message: "Olá!",
+    message: "Olá Ana!",
     status: "SENT",
-    createdAt: "2026-06-15T12:00:00.000Z",
+    createdAt: new Date().toISOString(),
     ...overrides,
   } as SentMessage;
 }
 
+const ana = { id: "g1", name: "Ana Costa", phone: "841234567", status: "PENDING", count: 1, invitationId: "inv1", slug: "ana" } as Guest;
+
+let setActiveSection: ReturnType<typeof vi.fn>;
 function mockContext(overrides: Record<string, unknown> = {}) {
+  setActiveSection = vi.fn();
   useGuestContextMock.mockReturnValue({
-    inv: { id: "inv1" } as Invitation,
+    inv: { id: "inv1", slug: "sabado", status: "PUBLISHED" } as Invitation,
+    togglePublish: vi.fn(),
+    guests: [ana],
     sentMessages: [],
     loadingLogs: false,
-    setActiveSection: vi.fn(),
+    setActiveSection,
+    waTemplate: "Olá {{nome}} {{link}}",
+    nudgeTemplate: "Lembrete {{nome}}",
+    infoTemplate: "Info {{nome}}",
+    refreshData: vi.fn(),
+    loadLogs: vi.fn(),
     ...overrides,
   } as never);
 }
+
+beforeEach(() => mockContext());
 
 describe("<LogsSection />", () => {
   it("renders nothing without an invitation", () => {
@@ -42,127 +57,81 @@ describe("<LogsSection />", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("shows a loading state", () => {
+  it("shows a loading state the first time", () => {
     mockContext({ loadingLogs: true });
     render(<LogsSection />);
     expect(screen.getByText("A carregar histórico...")).toBeInTheDocument();
   });
 
-  it("shows an empty state when there are no logs", () => {
-    mockContext({ sentMessages: [] });
-    render(<LogsSection />);
-    expect(screen.getByText("Nenhuma mensagem enviada encontrada.")).toBeInTheDocument();
-  });
-
-  it("renders a log entry with guest name, recipient, and channel/status badges", () => {
-    mockContext({ sentMessages: [makeLog()] });
-    render(<LogsSection />);
-    expect(screen.getByText("Ana Costa")).toBeInTheDocument();
-    expect(screen.getByText(/Destinatário: 841234567/)).toBeInTheDocument();
-    expect(screen.getByText("WhatsApp", { selector: "span" })).toBeInTheDocument();
-    expect(screen.getByText("Enviado")).toBeInTheDocument();
-  });
-
-  it("shows 'Falhou' for a failed log", () => {
-    mockContext({ sentMessages: [makeLog({ status: "FAILED" })] });
-    render(<LogsSection />);
-    expect(screen.getByText("Falhou")).toBeInTheDocument();
-  });
-
-  it("falls back to 'Convidado Desconhecido' when the guest relation is missing", () => {
-    mockContext({ sentMessages: [makeLog({ guest: undefined })] });
-    render(<LogsSection />);
-    expect(screen.getByText("Convidado Desconhecido")).toBeInTheDocument();
-  });
-
-  it("filters logs by search term across guest name, recipient, and message", async () => {
-    mockContext({ sentMessages: [makeLog({ id: "1" }), makeLog({ id: "2", guest: { name: "Bruno", phone: "842222222" }, recipient: "842222222" })] });
+  it("explains an empty history and leads to sending invites", async () => {
     const user = userEvent.setup();
     render(<LogsSection />);
-    await user.type(screen.getByPlaceholderText(/Pesquisar por convidado/), "bruno");
-    expect(screen.queryByText("Ana Costa")).not.toBeInTheDocument();
-    expect(screen.getByText("Bruno")).toBeInTheDocument();
-  });
-
-  it("truncates a long message and expands it on demand", async () => {
-    const longMessage = "A".repeat(200);
-    mockContext({ sentMessages: [makeLog({ message: longMessage })] });
-    const user = userEvent.setup();
-    render(<LogsSection />);
-    expect(screen.getByText(/^A+\.\.\.$/)).toBeInTheDocument();
-    await user.click(screen.getByText("Ver mais ▼"));
-    expect(screen.getByText(longMessage)).toBeInTheDocument();
-    await user.click(screen.getByText("Ver menos ▲"));
-    expect(screen.getByText(/^A+\.\.\.$/)).toBeInTheDocument();
-  });
-
-  it("switches to the Messages section when 'Ver em Mensagens' is clicked", async () => {
-    const setActiveSection = vi.fn();
-    mockContext({ sentMessages: [makeLog()], setActiveSection });
-    const user = userEvent.setup();
-    render(<LogsSection />);
-    await user.click(screen.getByText("Ver em Mensagens"));
+    expect(screen.getByText("Ainda não enviou mensagens")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Enviar convites" }));
     expect(setActiveSection).toHaveBeenCalledWith("broadcast");
   });
 
-  it("paginates logs, 10 per page, with working Anteriores/Seguintes controls", async () => {
-    const logs = Array.from({ length: 15 }, (_, i) =>
-      makeLog({ id: `m${i}`, guest: { name: `Guest ${i}`, phone: "841234567" } })
-    );
-    mockContext({ sentMessages: logs });
-    const user = userEvent.setup();
-    render(<LogsSection />);
-
-    expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
-    expect(screen.getByText("Guest 0")).toBeInTheDocument();
-    expect(screen.queryByText("Guest 10")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Anteriores/ })).toBeDisabled();
-
-    await user.click(screen.getByRole("button", { name: /Seguintes/ }));
-    expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
-    expect(screen.getByText("Guest 10")).toBeInTheDocument();
-    expect(screen.queryByText("Guest 0")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Seguintes/ })).toBeDisabled();
-
-    await user.click(screen.getByRole("button", { name: /Anteriores/ }));
-    expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
-    expect(screen.getByText("Guest 0")).toBeInTheDocument();
-  });
-
-  it("resets to page 1 when the search term changes", async () => {
-    const logs = Array.from({ length: 15 }, (_, i) =>
-      makeLog({ id: `m${i}`, guest: { name: `Guest ${i}`, phone: "841234567" } })
-    );
-    mockContext({ sentMessages: logs });
-    const user = userEvent.setup();
-    render(<LogsSection />);
-
-    await user.click(screen.getByRole("button", { name: /Seguintes/ }));
-    expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
-    expect(screen.queryByText("Guest 0")).not.toBeInTheDocument();
-
-    await user.type(screen.getByPlaceholderText(/Pesquisar por convidado/), "Guest");
-    expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
-    expect(screen.getByText("Guest 0")).toBeInTheDocument();
-  });
-
-  it("shows a Manual badge for a manually-marked contact", () => {
-    mockContext({ sentMessages: [makeLog({ channel: "MANUAL" })] });
-    render(<LogsSection />);
-    expect(screen.getByText("Manual", { selector: "span" })).toBeInTheDocument();
-  });
-
-  it("filters logs to only Manual entries", async () => {
+  it("groups messages by day and says in plain words what happened", () => {
+    const yesterday = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
     mockContext({
       sentMessages: [
-        makeLog({ id: "1", channel: "WHATSAPP" }),
-        makeLog({ id: "2", channel: "MANUAL", guest: { name: "Bruno", phone: "842222222" } }),
+        makeLog({ id: "1" }),
+        makeLog({ id: "2", channel: "MANUAL", guest: { name: "Bruno", phone: null }, guestId: "g2", createdAt: yesterday }),
       ],
     });
-    const user = userEvent.setup();
     render(<LogsSection />);
-    await user.click(screen.getByRole("button", { name: "Manual" }));
+    const today = screen.getByRole("region", { name: "Hoje" });
+    expect(within(today).getByText("Ana Costa")).toBeInTheDocument();
+    expect(within(today).getByText("Enviada por WhatsApp")).toBeInTheDocument();
+    const ontem = screen.getByRole("region", { name: "Ontem" });
+    expect(within(ontem).getByText("Marcado como contactado")).toBeInTheDocument();
+    expect(screen.queryByText(/ID:/)).not.toBeInTheDocument();
+  });
+
+  it("opens a message to read it in full", async () => {
+    const user = userEvent.setup();
+    mockContext({ sentMessages: [makeLog({ message: "Olá Ana!\nConfirme aqui." })] });
+    render(<LogsSection />);
+    await user.click(screen.getByRole("button", { name: /Ana Costa/ }));
+    expect(screen.getByText("Para 841234567")).toBeInTheDocument();
+  });
+
+  it("filters to failures and offers to retry them", async () => {
+    const user = userEvent.setup();
+    mockContext({ sentMessages: [makeLog({ id: "ok", guestId: "g2", guest: { name: "Bruno", phone: null } }), makeLog({ id: "bad", status: "FAILED" })] });
+    render(<LogsSection />);
+    expect(screen.getByText("1 por reenviar")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Falharam/ }));
+    expect(screen.queryByText("Bruno")).not.toBeInTheDocument();
+    expect(screen.getByText("Falhou — não chegou ao convidado")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Tentar de novo para Ana Costa" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("doesn't ask to retry a failure that was resent successfully later", () => {
+    const earlier = new Date(Date.now() - 3600 * 1000).toISOString();
+    mockContext({ sentMessages: [makeLog({ id: "bad", status: "FAILED", createdAt: earlier }), makeLog({ id: "ok" })] });
+    render(<LogsSection />);
+    expect(screen.getByText("Falhou — enviada depois com sucesso")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Tentar de novo/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/por reenviar/)).not.toBeInTheDocument();
+  });
+
+  it("searches by guest or text, ignoring accents", async () => {
+    const user = userEvent.setup();
+    mockContext({ sentMessages: [makeLog({ id: "1" }), makeLog({ id: "2", guestId: "g2", guest: { name: "João", phone: null }, message: "Lembrete" })] });
+    render(<LogsSection />);
+    await user.type(screen.getByPlaceholderText("Procurar por convidado ou texto..."), "joao");
+    expect(screen.getByText("João")).toBeInTheDocument();
     expect(screen.queryByText("Ana Costa")).not.toBeInTheDocument();
-    expect(screen.getByText("Bruno")).toBeInTheDocument();
+  });
+
+  it("shows 30 at a time, then older ones on request", async () => {
+    const user = userEvent.setup();
+    mockContext({ sentMessages: Array.from({ length: 35 }, (_, i) => makeLog({ id: String(i), createdAt: new Date(Date.now() - i * 60000).toISOString() })) });
+    render(<LogsSection />);
+    expect(screen.getAllByText("Ana Costa")).toHaveLength(30);
+    await user.click(screen.getByRole("button", { name: "Mostrar mensagens mais antigas" }));
+    expect(screen.getAllByText("Ana Costa")).toHaveLength(35);
   });
 });

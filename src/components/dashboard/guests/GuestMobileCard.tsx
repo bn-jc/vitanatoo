@@ -3,7 +3,7 @@ import React from "react";
 import { Eye, Trash2 } from "lucide-react";
 import { type Guest, type Table } from "@/lib/invitations";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
-import GuestStatusBadge from "./GuestStatusBadge";
+import GuestStatusBadge, { type GuestStatus } from "./GuestStatusBadge";
 import GuestActionButtons from "./GuestActionButtons";
 import GuestGroupChip from "./GuestGroupChip";
 
@@ -16,7 +16,7 @@ interface GuestMobileCardProps {
   isSelected: boolean;
   isCopied: boolean;
   onSelectToggle: () => void;
-  onStatusToggle: () => void;
+  onStatusChange: (status: GuestStatus) => void;
   onDelete: () => void;
   onEdit: () => void;
   onTableChange: (tableId: string) => void;
@@ -32,7 +32,7 @@ export default function GuestMobileCard({
   isSelected,
   isCopied,
   onSelectToggle,
-  onStatusToggle,
+  onStatusChange,
   onDelete,
   onEdit,
   onTableChange,
@@ -161,7 +161,7 @@ export default function GuestMobileCard({
         </div>
 
         <div style={{ marginLeft: "auto" }}>
-          <GuestStatusBadge status={g.status} onClick={onStatusToggle} compact />
+          <GuestStatusBadge status={g.status} onChange={onStatusChange} compact />
         </div>
       </div>
 
@@ -222,6 +222,7 @@ export default function GuestMobileCard({
               color: "hsl(var(--fg))",
               fontWeight: 500,
             }}
+            aria-label="Mesa do convidado"
             value={g.tableId || ""}
             onChange={(e) => onTableChange(e.target.value)}
           >
@@ -249,7 +250,7 @@ export default function GuestMobileCard({
             className="btn btn-ghost"
             style={{
               color: "hsl(var(--error))",
-              padding: "0.4rem",
+              padding: "0.6rem",
               background: "hsl(var(--error)/0.05)",
               border: "1px solid hsl(var(--error)/0.1)",
               borderRadius: "0.5rem",
@@ -257,6 +258,8 @@ export default function GuestMobileCard({
               alignItems: "center",
             }}
             onClick={onDelete}
+            title="Remover convidado"
+            aria-label="Remover convidado"
           >
             <Trash2 size={13} />
           </button>

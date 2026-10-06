@@ -83,7 +83,9 @@ invitation, no signup funnel, no payments, no admin surface.
 
 2. **Authentication (`src/lib/auth.ts`, `src/lib/otp.ts`)**:
    - Login is **phone number + password** (`src/app/api/auth/login/route.ts`
-     bcrypt-compares against `User.password`). OTP (delivered by email,
+     bcrypt-compares against `User.password`). A logged-in owner changes it
+     from the profile page (`POST /api/auth/password`, given the current
+     one). OTP (delivered by email,
      not SMS — see §3) is used only for password reset, not for ordinary
      login — despite what the `User.password` schema comment claims
      (`// deprecated — kept for backward compat, never read/written`),

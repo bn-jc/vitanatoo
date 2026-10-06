@@ -6,6 +6,7 @@ import type { Invitation, Guest } from "@/lib/invitations";
 vi.mock("@/app/dashboard/[id]/guests/(tabs)/GuestContext", () => ({ useGuestContext: vi.fn() }));
 vi.mock("@/components/ui/Toast", () => ({ useToast: vi.fn() }));
 vi.mock("@/lib/exportMassSendingCsv", () => ({ exportMassSendingCsv: vi.fn() }));
+vi.mock("@/hooks/guests/useWhatsAppStatus", () => ({ useWhatsAppStatus: vi.fn(() => "connected") }));
 vi.mock("@/lib/invitations", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/invitations")>();
   return { ...actual, logSentMessage: vi.fn() };
@@ -16,6 +17,7 @@ import { useToast } from "@/components/ui/Toast";
 import { exportMassSendingCsv } from "@/lib/exportMassSendingCsv";
 import { logSentMessage } from "@/lib/invitations";
 import MessagesSection from "./MessagesSection";
+import { useWhatsAppStatus } from "@/hooks/guests/useWhatsAppStatus";
 
 const useGuestContextMock = vi.mocked(useGuestContext);
 const useToastMock = vi.mocked(useToast);
@@ -43,7 +45,9 @@ let toastInfo: ReturnType<typeof vi.fn>;
 
 function mockContext(overrides: Record<string, unknown> = {}) {
   useGuestContextMock.mockReturnValue({
-    inv: { id: "inv1", slug: "sabado" } as Invitation,
+    inv: { id: "inv1", slug: "sabado", status: "PUBLISHED" } as Invitation,
+    togglePublish: vi.fn(),
+    setConfirmModal: vi.fn(),
     guests: [] as Guest[],
     waTemplate: "WA {{nome}} {{link}}",
     nudgeTemplate: "Nudge {{nome}}",
@@ -63,6 +67,7 @@ beforeEach(() => {
   useToastMock.mockReturnValue({ success: toastSuccess, error: toastError, info: toastInfo, toast: vi.fn() });
   exportMassSendingCsvMock.mockReset();
   logSentMessageMock.mockReset().mockResolvedValue(true);
+  vi.mocked(useWhatsAppStatus).mockReturnValue("connected");
 });
 
 describe("<MessagesSection />", () => {
@@ -115,7 +120,7 @@ describe("<MessagesSection />", () => {
     mockContext({ guests: [makeGuest()] });
     const user = userEvent.setup();
     render(<MessagesSection />);
-    await user.click(screen.getByText("Modelos de Mensagem"));
+    await user.click(screen.getByRole("button", { name: "Editar mensagens" }));
     expect(screen.getByText("📩 Convite Inicial")).toBeInTheDocument();
   });
 
@@ -159,7 +164,7 @@ describe("<MessagesSection />", () => {
     const user = userEvent.setup();
     render(<MessagesSection />);
 
-    await user.click(screen.getByText("⏰ Lembretes"));
+    await user.click(screen.getByText("⏰ Sem resposta"));
     await user.click(within(screen.getByRole("table")).getAllByRole("checkbox")[0]); // select all
     await user.click(screen.getByText(/Enviar por WhatsApp \(2\)/));
 
@@ -218,7 +223,7 @@ describe("<MessagesSection />", () => {
     render(<MessagesSection />);
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
 
-    await user.click(screen.getByText("⏰ Lembretes"));
+    await user.click(screen.getByText("⏰ Sem resposta"));
     expect(screen.getByRole("note")).toHaveTextContent("O lembrete automático está desativado");
     expect(within(screen.getByRole("table")).getByText("⏰ Lembrete automático · 05/03")).toBeInTheDocument();
   });
@@ -252,5 +257,40 @@ describe("<MessagesSection />", () => {
     await user.click(screen.getByText("🎉 Confirmados"));
     expect(within(screen.getByRole("table")).getByText("Confirmed One")).toBeInTheDocument();
     expect(screen.queryByText(/Página \d+ de \d+/)).not.toBeInTheDocument();
+  });
+
+  describe("getting the invites out", () => {
+    it("asks to publish a draft instead of sending links that don't open", async () => {
+      const togglePublish = vi.fn();
+      mockContext({ inv: { id: "inv1", slug: "sabado", status: "DRAFT" } as Invitation, togglePublish, guests: [makeGuest()] });
+      const user = userEvent.setup();
+      render(<MessagesSection />);
+      expect(screen.getByText("O convite ainda é um rascunho.")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: /Enviar a todos/ }));
+      expect(togglePublish).toHaveBeenCalled();
+    });
+
+    it("sends to everyone in the list after one confirmation, without selecting them", async () => {
+      const setConfirmModal = vi.fn();
+      mockContext({ setConfirmModal, guests: [makeGuest({ id: "1" }), makeGuest({ id: "2", phone: "" })] });
+      const user = userEvent.setup();
+      render(<MessagesSection />);
+      await user.click(screen.getByRole("button", { name: "Enviar a todos (1)" }));
+      const modal = setConfirmModal.mock.calls[0][0];
+      expect(modal.title).toBe("Enviar 1 convite por WhatsApp?");
+      expect(modal.description).toContain("1 sem número de telemóvel ficam de fora.");
+    });
+
+    it("says WhatsApp isn't set up instead of pretending to send", async () => {
+      vi.mocked(useWhatsAppStatus).mockReturnValue("not_configured");
+      mockContext({ guests: [makeGuest()] });
+      const user = userEvent.setup();
+      render(<MessagesSection />);
+      expect(screen.getByText("O WhatsApp ainda não está ligado.")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Enviar a todos/ })).not.toBeInTheDocument();
+      await user.click(within(screen.getByRole("table")).getByRole("button", { name: /Enviar/ }));
+      expect(toastError).toHaveBeenCalled();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
   });
 });

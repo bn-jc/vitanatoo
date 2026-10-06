@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { useGuestFilters } from "./useGuestFilters";
+import { useGuestFilters, GUEST_PAGE_SIZE } from "./useGuestFilters";
 import type { Guest } from "@/lib/invitations";
 import { UNGROUPED_FILTER } from "@/lib/guests/groups";
 
@@ -82,9 +82,9 @@ describe("useGuestFilters", () => {
     expect(result.current.selectedIds).toEqual([]);
   });
 
-  it("isAllFilteredSelected is false when the filtered list is empty", () => {
+  it("isAllVisibleSelected is false when the filtered list is empty", () => {
     const { result } = renderHook(() => useGuestFilters({ guests: [], statusFilter: "ALL" }));
-    expect(result.current.isAllFilteredSelected).toBe(false);
+    expect(result.current.isAllVisibleSelected).toBe(false);
   });
 
   it("toggleSelectAll selects every filtered guest, then deselects them", () => {
@@ -93,7 +93,7 @@ describe("useGuestFilters", () => {
 
     act(() => result.current.toggleSelectAll());
     expect(result.current.selectedIds.sort()).toEqual(["1", "2"]);
-    expect(result.current.isAllFilteredSelected).toBe(true);
+    expect(result.current.isAllVisibleSelected).toBe(true);
 
     act(() => result.current.toggleSelectAll());
     expect(result.current.selectedIds).toEqual([]);
@@ -105,7 +105,7 @@ describe("useGuestFilters", () => {
     const guests = [makeGuest({ id: "1", status: "CONFIRMED" }), makeGuest({ id: "2", status: "PENDING" })];
     const { result } = renderHook(() => useGuestFilters({ guests, statusFilter: "CONFIRMED" }));
     act(() => result.current.setSelectedIds(["1", "2"]));
-    expect(result.current.isAllFilteredSelected).toBe(true);
+    expect(result.current.isAllVisibleSelected).toBe(true);
     act(() => result.current.toggleSelectAll());
     expect(result.current.selectedIds).toEqual(["2"]);
   });
@@ -128,5 +128,70 @@ describe("useGuestFilters", () => {
     expect(result.current.selectedIds).toEqual(["g1"]);
     act(() => result.current.setSearchTerm("x"));
     expect(result.current.selectedIds).toEqual([]);
+  });
+
+  describe("working through a long list", () => {
+    it("finds names without accents or case, and phones however they're spaced", () => {
+      const guests = [
+        makeGuest({ id: "1", name: "João Mondlane", phone: "841234567" }),
+        makeGuest({ id: "2", name: "Ana", phone: "829999999" }),
+      ];
+      const { result } = renderHook(() => useGuestFilters({ guests, statusFilter: "ALL" }));
+      act(() => result.current.setSearchTerm("JOAO"));
+      expect(result.current.filteredGuests.map((g) => g.id)).toEqual(["1"]);
+      act(() => result.current.setSearchTerm("84 123"));
+      expect(result.current.filteredGuests.map((g) => g.id)).toEqual(["1"]);
+    });
+
+    it("narrows to the to-do views: no table, no phone, not sent, not opened, one table", () => {
+      const guests = [
+        makeGuest({ id: "seated", tableId: "t1", lastMessageStatus: "SENT", openedCount: 2 }),
+        makeGuest({ id: "bare", tableId: null, phone: "", lastMessageStatus: null, openedCount: 0 }),
+      ];
+      const { result } = renderHook(() => useGuestFilters({ guests, statusFilter: "ALL" }));
+      const ids = () => result.current.filteredGuests.map((g) => g.id);
+      act(() => result.current.setQuickFilter("NO_TABLE"));
+      expect(ids()).toEqual(["bare"]);
+      act(() => result.current.setQuickFilter("NO_PHONE"));
+      expect(ids()).toEqual(["bare"]);
+      act(() => result.current.setQuickFilter("NOT_SENT"));
+      expect(ids()).toEqual(["bare"]);
+      act(() => result.current.setQuickFilter("NOT_OPENED"));
+      expect(ids()).toEqual(["bare"]);
+      act(() => result.current.setQuickFilter("table:t1"));
+      expect(ids()).toEqual(["seated"]);
+      expect(result.current.hasActiveFilters).toBe(true);
+    });
+
+    it("sorts by name, newest added, or latest answer", () => {
+      const guests = [
+        makeGuest({ id: "b", name: "Bruno", createdAt: "2026-01-01", respondedAt: "2026-03-01" }),
+        makeGuest({ id: "a", name: "ana", createdAt: "2026-02-01", respondedAt: null }),
+        makeGuest({ id: "c", name: "Célia", createdAt: "2026-01-15", respondedAt: "2026-04-01" }),
+      ];
+      const { result } = renderHook(() => useGuestFilters({ guests, statusFilter: "ALL" }));
+      const ids = () => result.current.filteredGuests.map((g) => g.id);
+      expect(ids()).toEqual(["a", "b", "c"]);
+      act(() => result.current.setSort("recent"));
+      expect(ids()).toEqual(["a", "c", "b"]);
+      act(() => result.current.setSort("responded"));
+      expect(ids()).toEqual(["c", "b", "a"]);
+    });
+
+    it("shows the first page, then more on request; the header checkbox selects what's visible, the bulk bar the rest", () => {
+      const guests = Array.from({ length: GUEST_PAGE_SIZE + 10 }, (_, i) => makeGuest({ id: String(i), name: `Convidado ${String(i).padStart(3, "0")}` }));
+      const { result } = renderHook(() => useGuestFilters({ guests, statusFilter: "ALL" }));
+      expect(result.current.visibleGuests).toHaveLength(GUEST_PAGE_SIZE);
+      expect(result.current.hiddenCount).toBe(10);
+
+      act(() => result.current.toggleSelectAll());
+      expect(result.current.selectedIds).toHaveLength(GUEST_PAGE_SIZE);
+      act(() => result.current.selectAllFiltered());
+      expect(result.current.selectedIds).toHaveLength(GUEST_PAGE_SIZE + 10);
+
+      act(() => result.current.showMore());
+      expect(result.current.visibleGuests).toHaveLength(GUEST_PAGE_SIZE + 10);
+      expect(result.current.hiddenCount).toBe(0);
+    });
   });
 });

@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { X, User, Phone, Users, UserPlus, Check, Loader2, Trash2, MessageSquare, Eye, Link as LinkIcon, Tag, Image as ImageIcon, FileText } from "lucide-react";
 import Portal from "@/components/ui/Portal";
 import RsvpCardPreview from "./RsvpCardPreview";
@@ -34,7 +34,10 @@ interface GuestDrawerProps {
   /** Opens the group manager, from the hint shown when there are no groups yet. */
   onManageGroups?: () => void;
   saving?: boolean;
-  onSubmit: (e: React.FormEvent) => void;
+  /** `addAnother`: the owner chose "Guardar e adicionar outro" (create mode). */
+  onSubmit: (e: React.FormEvent, addAnother?: boolean) => void;
+  /** Another guest this one looks like a duplicate of (same name or phone), to warn about. */
+  duplicateWarning?: string | null;
   onClose: () => void;
   onDelete?: () => void;
   onSendMessage?: () => void;
@@ -53,6 +56,7 @@ export default function GuestDrawer({
   onManageGroups,
   saving = false,
   onSubmit,
+  duplicateWarning,
   onClose,
   onDelete,
   onSendMessage,
@@ -61,6 +65,8 @@ export default function GuestDrawer({
 }: GuestDrawerProps) {
   const isEdit = !!guest;
   const [activeTab, setActiveTab] = useState<"details" | "history">("details");
+  // Which submit button was used: plain save, or save and start the next guest.
+  const addAnother = useRef(false);
 
   if (!show) return null;
 
@@ -184,17 +190,24 @@ export default function GuestDrawer({
           {/* Body */}
           <div style={{ flex: 1, overflowY: "auto", padding: "1.5rem" }}>
             {activeTab === "details" ? (
-              <form id="guest-drawer-form" onSubmit={onSubmit} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+              <form id="guest-drawer-form" onSubmit={(e) => { onSubmit(e, addAnother.current); addAnother.current = false; }} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
                 <div className="field">
                   <label className="label">Nome do Convidado / Família</label>
                   <div className="input-wrap">
                     <User className="input-icon" size={17} />
                     <input
+                      id="guest-drawer-name"
                       type="text" required className="input" placeholder="Ex: Família Silva"
+                      autoFocus={!isEdit}
                       value={guestForm.name}
                       onChange={(e) => setGuestForm((p) => ({ ...p, name: e.target.value }))}
                     />
                   </div>
+                  {duplicateWarning && (
+                    <p role="status" style={{ fontSize: "0.78rem", color: "hsl(38 92% 40%)", fontWeight: 600, margin: "0.4rem 0 0" }}>
+                      ⚠️ {duplicateWarning}
+                    </p>
+                  )}
                 </div>
 
                 <div className="field">
@@ -433,7 +446,7 @@ export default function GuestDrawer({
 
           {/* Footer */}
           <div style={{
-            display: "flex", gap: "0.75rem", padding: "1.25rem 1.5rem",
+            display: "flex", flexWrap: "wrap-reverse", gap: "0.6rem", padding: "1rem 1.5rem",
             borderTop: "1px solid hsl(var(--border))", flexShrink: 0,
           }}>
             {isEdit && onSendMessage && (
@@ -447,12 +460,25 @@ export default function GuestDrawer({
                 <MessageSquare size={16} />
               </button>
             )}
+            {!isEdit && (
+              <button
+                type="submit"
+                form="guest-drawer-form"
+                disabled={saving}
+                onClick={() => { addAnother.current = true; }}
+                className="btn btn-ghost"
+                style={{ flex: "1 1 11rem", fontSize: "0.88rem", padding: "0.8rem 0.75rem" }}
+                title="Guarda este convidado e deixa o formulário pronto para o próximo"
+              >
+                Guardar e adicionar outro
+              </button>
+            )}
             <button
               type="submit"
               form="guest-drawer-form"
               disabled={saving || activeTab === "history"}
               className="btn btn-primary"
-              style={{ color: "white", flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}
+              style={{ color: "white", flex: "1 1 11rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}
             >
               {saving ? <Loader2 size={16} className="spin" /> : isEdit ? <Check size={16} /> : <UserPlus size={16} />}
               <span>{isEdit ? "Salvar Alterações" : "Adicionar Convidado"}</span>

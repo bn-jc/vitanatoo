@@ -23,6 +23,6 @@ describe("<DashboardHero /> cover", () => {
     const bg = (container.querySelector(".dash-hero-placeholder") as HTMLElement).style.background;
     expect(bg).toContain("linear-gradient");
     expect(bg).toContain("#112233"); // custom primary wins over the template's
-    expect(screen.getByRole("link", { name: /Adicionar foto de capa/ })).toHaveAttribute("href", "/dashboard/inv1/settings/media");
+    expect(screen.getByRole("link", { name: /Adicionar foto de capa/ })).toHaveAttribute("href", "/dashboard/inv1/settings/media#cover");
   });
 });

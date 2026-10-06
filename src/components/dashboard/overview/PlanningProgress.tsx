@@ -135,7 +135,7 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
                       </>
                     )}
                     {deadline.isDefault && (
-                      <span title="Pode definir outro prazo em Configurações > Geral"> ({DEFAULT_RSVP_DAYS_BEFORE_EVENT} dias antes do casamento)</span>
+                      <span title="Pode definir outro prazo em Editar › Secções › Confirmar Presença"> ({DEFAULT_RSVP_DAYS_BEFORE_EVENT} dias antes do casamento)</span>
                     )}
                   </span>
                 </div>

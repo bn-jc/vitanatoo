@@ -587,15 +587,6 @@ input[type="date"].input::-webkit-date-and-time-value {
   padding: 3rem;
 }
 
-.section-toggle-card {
-  padding: 1.5rem 2rem;
-}
-@media (max-width: 480px) {
-  .section-toggle-card {
-    padding: 1.25rem 1rem;
-  }
-}
-
 /* ── DASHBOARD HEADER ── */
 .dash-header {
   position: sticky; top: 0; z-index: 50;
@@ -768,11 +759,19 @@ input[type="date"].input::-webkit-date-and-time-value {
 }
 
 /* ── GUESTS STATS GRID ── */
+/* On phones: one compact row of four, so the list starts on the first
+   screen instead of below four big tiles. */
 .guests-stats-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.75rem;
-  margin-bottom: 1.5rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+.guests-stats-grid .stat-card { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+@media (max-width: 767px) {
+  .guests-stats-grid .stat-card { padding: 0.65rem 0.4rem; text-align: center; display: flex; flex-direction: column-reverse; gap: 0.2rem; border-radius: 1rem; }
+  .guests-stats-grid .stat-label { font-size: 0.55rem; letter-spacing: 0.02em; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .guests-stats-grid .stat-value { font-size: 1.2rem; }
 }
 @media (min-width: 640px) {
   .guests-stats-grid {
@@ -966,6 +965,40 @@ input[type="date"].input::-webkit-date-and-time-value {
   border-radius: 50%;
 }
 
+/* On phones the share/view buttons sit side by side, full width, with the
+   template chip on its own row above them, instead of three ragged rows. */
+@media (max-width: 639px) {
+  .dash-hero-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-hero-actions .dash-hero-template { grid-column: 1 / -1; justify-self: start; }
+  .dash-hero-actions .btn { justify-content: center; width: 100%; padding-left: 0.5rem; padding-right: 0.5rem; }
+}
+
+/* ── NEXT STEP CARD (overview) ── */
+.next-step-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: 1.5rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid hsl(var(--p) / 0.25);
+  background: linear-gradient(135deg, hsl(var(--p) / 0.05), hsl(var(--p) / 0.1));
+}
+.next-step-icon {
+  width: 2.75rem; height: 2.75rem; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: hsl(var(--p) / 0.15); color: hsl(var(--p));
+}
+.next-step-eyebrow { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: hsl(var(--p)); }
+.next-step-title { font-family: var(--serif); font-size: 1.15rem; font-weight: 700; margin: 0.1rem 0 0.25rem; }
+.next-step-text { margin: 0; font-size: 0.85rem; line-height: 1.5; color: hsl(var(--fg2)); }
+.next-step-action { flex-shrink: 0; }
+@media (max-width: 639px) {
+  .next-step-card { flex-direction: column; align-items: stretch; gap: 0.85rem; padding: 1.1rem; }
+  .next-step-icon { display: none; }
+  .next-step-action { width: 100%; justify-content: center; }
+}
+
 /* ── DASHBOARD OVERVIEW GRID (main content + sidebar) ── */
 .dash-overview-grid {
   display: grid;
@@ -1023,36 +1056,6 @@ input[type="date"].input::-webkit-date-and-time-value {
   font-size: 0.75rem;
   color: hsl(var(--fg2));
   font-weight: 600;
-}
-
-/* ── QUICK LINKS CARD (sidebar) ── */
-.quick-links-card {
-  border-radius: 1.5rem;
-  padding: 0.5rem;
-  display: flex;
-  flex-direction: column;
-}
-.quick-links-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.85rem 1rem;
-  border-radius: 1rem;
-  color: hsl(var(--fg));
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 0.9rem;
-  transition: background 0.15s;
-}
-.quick-links-item:hover {
-  background: hsl(var(--card2));
-}
-.quick-links-item span:not(.quick-links-chevron) {
-  flex: 1;
-}
-.quick-links-chevron {
-  color: hsl(var(--fg2));
-  opacity: 0.6;
 }
 
 /* ── PLANNING PROGRESS ── */
@@ -1185,9 +1188,10 @@ input[type="date"].input::-webkit-date-and-time-value {
   /* Stack dashboard settings grid-fields. minmax(0, 1fr), not 1fr: a 1fr
      column never shrinks below its widest field, so one long row (a
      template name next to a button) would widen the whole card. These win
-     over .settings-grid's own rule below, being more specific. */
-  .dash-main .auth-card div[style*="gridTemplateColumns"],
-  .dash-main .auth-card div[style*="grid-template-columns"] {
+     over .settings-grid's own rule below, being more specific. Grids that
+     already reflow on their own (auto-fill/auto-fit: photo shapes, layouts,
+     gallery, button choices) are left alone, or they'd become one per row. */
+  .dash-main .auth-card div[style*="grid-template-columns"]:not([style*="auto-fi"]) {
     grid-template-columns: minmax(0, 1fr) !important;
     gap: 1.25rem !important;
   }
@@ -1590,39 +1594,49 @@ input[type="date"].input::-webkit-date-and-time-value {
   flex-wrap: wrap;
 }
 .guests-search-container {
-  max-width: 400px;
   flex: 1;
+  min-width: 220px;
 }
+.guest-tools-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  z-index: 50;
+  width: min(300px, calc(100vw - 2rem));
+  padding: 0.4rem;
+  border-radius: 1rem;
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+}
+.guest-tools-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.8rem;
+  border: none;
+  border-radius: 0.75rem;
+  background: none;
+  color: hsl(var(--fg));
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+  text-align: left;
+}
+.guest-tools-item:hover, .guest-tools-item:focus-visible { background: hsl(var(--p) / 0.08); }
+.guest-tools-item > svg { color: hsl(var(--p)); flex-shrink: 0; }
 .guests-buttons-row {
   display: flex;
   gap: 0.75rem;
   flex-wrap: wrap;
 }
-.bulk-upload-wrapper {
-  display: inline-block;
-}
-
-@media (max-width: 640px) {
-  .guests-actions-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .guests-search-container {
-    max-width: none;
-    width: 100%;
-  }
-  .guests-buttons-row {
-    flex-direction: column;
-    gap: 0.5rem;
-    width: 100%;
-  }
-  .guests-buttons-row .btn,
-  .guests-buttons-row .bulk-upload-wrapper {
-    width: 100%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-  }
+/* Phones: search and the "Mais" menu share one row; adding is the FAB. */
+@media (max-width: 768px) {
+  .guests-actions-row { flex-wrap: nowrap; align-items: center; gap: 0.5rem; margin-bottom: 1.25rem; }
+  .guests-search-container { min-width: 0; }
+  .guests-buttons-row { flex: 0 0 auto; }
 }
 
 /* The invitation splash's open button (every splash style). Keyboard focus
@@ -1630,4 +1644,201 @@ input[type="date"].input::-webkit-date-and-time-value {
 .splash-open-btn:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 4px;
+}
+
+/* ── GUEST LIST BULK BAR ── */
+.guest-bulk-bar-wrap {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  width: 100%;
+  max-width: 720px;
+  padding: 0 1rem;
+}
+.guest-bulk-bar {
+  padding: 0.75rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.3);
+  border: 2px solid hsl(var(--p));
+  border-radius: 1.25rem;
+  background: hsl(var(--card));
+}
+.guest-bulk-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: hsl(var(--p));
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* Phones: sits above the bottom navigation. */
+@media (max-width: 768px) {
+  .guest-bulk-bar-wrap { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); padding: 0 0.75rem; }
+  .guest-bulk-bar .bulk-bar-actions select { flex: 1 1 6.5rem; max-width: none !important; }
+}
+
+
+/* ── GUEST LIST FILTER / SORT ROW ── */
+.guest-list-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin: -0.75rem 0 1.25rem;
+}
+.guest-list-controls .input-icon { left: 0.8rem; }
+.guest-list-count { margin-left: auto; font-size: 0.82rem; font-weight: 600; color: hsl(var(--fg2)); white-space: nowrap; }
+@media (max-width: 768px) {
+  .guest-list-controls { margin-top: -0.5rem; }
+  .guest-list-controls > .input-wrap { flex: 1 1 0 !important; }
+  .guest-list-controls select { width: 100% !important; }
+  .guest-list-count { margin-left: 0; width: 100%; }
+}
+
+/* Phones: the group pills scroll sideways in one row instead of stacking
+   into several rows above the list. */
+@media (max-width: 768px) {
+  .guest-group-filter {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-left: -1rem;
+    margin-right: -1rem;
+    padding: 0 1rem 0.25rem;
+  }
+  .guest-group-filter::-webkit-scrollbar { display: none; }
+  .guest-group-filter > * { flex-shrink: 0; white-space: nowrap; }
+  .guest-group-filter > * > span:first-child { max-width: 11rem; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal !important; }
+}
+
+/* ── MESSAGE HISTORY (Histórico) ── */
+.history-summary { margin: 0 0 0.85rem; font-size: 0.9rem; color: hsl(var(--fg2)); }
+.history-toolbar { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.5rem; }
+.history-filters { display: flex; gap: 0.5rem; overflow-x: auto; }
+.history-chip {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.5rem 0.95rem; border-radius: 999px; border: 1px solid hsl(var(--border));
+  background: hsl(var(--card)); color: hsl(var(--fg)); font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+}
+.history-chip.active { background: hsl(var(--p)); border-color: transparent; color: white; }
+.history-chip.urgent:not(.active) { border-color: hsl(350 70% 50% / 0.45); color: hsl(350 70% 45%); }
+.history-chip-count { font-weight: 800; opacity: 0.8; }
+.history-day { margin: 0 0 0.5rem 0.25rem; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: hsl(var(--fg2)); }
+.history-list { border-radius: 1.25rem; overflow: hidden; padding: 0; }
+.history-row { position: relative; border-bottom: 1px solid hsl(var(--border) / 0.6); }
+.history-row:last-child { border-bottom: none; }
+.history-row-main {
+  display: flex; align-items: flex-start; gap: 0.8rem; width: 100%; padding: 0.9rem 1rem;
+  background: none; border: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.history-row-main:hover { background: hsl(var(--p) / 0.03); }
+.history-avatar {
+  width: 2.25rem; height: 2.25rem; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  color: white; font-size: 0.72rem; font-weight: 700;
+}
+.history-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.history-name-row { display: flex; justify-content: space-between; gap: 0.5rem; }
+.history-name { font-weight: 700; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-time { font-size: 0.75rem; color: hsl(var(--fg2)); flex-shrink: 0; }
+.history-status { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.78rem; font-weight: 600; }
+.history-preview { font-size: 0.82rem; color: hsl(var(--fg2)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-chevron { color: hsl(var(--fg2) / 0.6); flex-shrink: 0; margin-top: 0.3rem; transition: transform 0.15s ease; }
+.history-row.open .history-chevron { transform: rotate(180deg); }
+.history-retry {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin: -0.35rem 0 0.85rem 4.05rem;
+  padding: 0.35rem 0.8rem; border-radius: 999px; border: 1px solid hsl(var(--p) / 0.3); background: hsl(var(--card));
+  color: hsl(var(--p)); font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+}
+.history-detail { padding: 0 1rem 1rem 4.05rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.history-bubble {
+  align-self: flex-start; max-width: 100%; background: hsl(145 45% 92%); color: #1f2c34;
+  border-radius: 0.9rem 0.9rem 0.9rem 0.25rem; padding: 0.75rem 0.95rem; font-size: 0.88rem; line-height: 1.5;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+:root[data-theme="dark"] .history-bubble { background: hsl(160 35% 22%); color: #e9edef; }
+.history-detail-meta { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; font-size: 0.78rem; color: hsl(var(--fg2)); }
+@media (max-width: 640px) {
+  .history-detail { padding-left: 1rem; }
+}
+
+/* Messages tab: on phones the search keeps the row, the two tools shrink to icons. */
+@media (max-width: 640px) {
+  .msg-search-bar .msg-search-btn-text { display: none; }
+  .msg-search-bar > .btn { padding: 0.85rem !important; flex-shrink: 0; }
+}
+
+/* ── SETTINGS SECTION CARDS (one per part of the invitation) ── */
+.settings-section { max-width: none !important; width: 100%; padding: 0 !important; overflow: hidden; scroll-margin-top: 6rem; }
+.settings-section-head { display: flex; align-items: center; gap: 0.75rem; padding: 1.1rem 1.25rem; }
+.settings-section-toggle {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.9rem; padding: 0; border: none; background: none;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.settings-section-toggle:disabled { cursor: default; }
+.settings-section-icon {
+  width: 2.5rem; height: 2.5rem; border-radius: 0.8rem; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  background: hsl(var(--p) / 0.1); color: hsl(var(--p));
+}
+.settings-section.off .settings-section-icon { background: hsl(var(--border) / 0.6); color: hsl(var(--fg2)); }
+.settings-section-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+.settings-section-title { font-weight: 700; font-size: 1rem; }
+.settings-section-summary {
+  font-size: 0.8rem; color: hsl(var(--fg2)); overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere;
+}
+/* Beats the settings grid's own .auth-card padding: the head and body pad themselves. */
+.settings-layout-grid .settings-section, .settings-section { padding: 0 !important; }
+@media (max-width: 480px) {
+  .settings-section-head { padding: 0.95rem 1rem; gap: 0.6rem; }
+  .settings-section-icon { width: 2.1rem; height: 2.1rem; border-radius: 0.65rem; }
+  .settings-section-toggle { gap: 0.7rem; }
+  .settings-section-body { padding: 1.1rem 1rem; }
+  .settings-tabs .segmented-item svg { display: none; }
+}
+.settings-section-chevron { color: hsl(var(--fg2) / 0.6); flex-shrink: 0; transition: transform 0.15s ease; }
+.settings-section.open .settings-section-chevron { transform: rotate(180deg); }
+.settings-section-body { display: grid; gap: 1.25rem; padding: 1.25rem; border-top: 1px solid hsl(var(--border)); }
+.settings-section-body .field { margin: 0; }
+.settings-group-title { margin: 0.5rem 0 -0.75rem 0.25rem; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: hsl(var(--fg2)); }
+.settings-two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1.25rem; }
+.settings-hint { font-size: 0.75rem; color: hsl(var(--fg2)); margin: 0.35rem 0 0; }
+.settings-option-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 1.1rem; border-top: 1px solid hsl(var(--border)); }
+.settings-option-row .label { margin-bottom: 0.2rem; }
+
+/* ── INVITATION NAVIGATION (shared header + phone bottom bar) ── */
+.inv-header-brand { display: flex; align-items: center; gap: 0.6rem; min-width: 0; flex: 0 1 auto; }
+.inv-header-names {
+  font-family: var(--serif); font-weight: 700; font-size: 1rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 14rem;
+}
+.inv-top-nav { display: none; align-items: center; gap: 0.25rem; }
+.inv-top-nav-item {
+  display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.8rem; border-radius: 999px;
+  font-size: 0.875rem; font-weight: 600; color: hsl(var(--fg2)); text-decoration: none; white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.inv-top-nav-item:hover { color: hsl(var(--fg)); background: hsl(var(--border) / 0.4); }
+.inv-top-nav-item.active { color: hsl(var(--p)); background: hsl(var(--p) / 0.1); }
+.inv-header-actions { display: flex; gap: 0.5rem; align-items: center; flex-shrink: 0; }
+@media (min-width: 769px) {
+  .inv-top-nav { display: flex; }
+  /* Three columns, so the menu sits in the same place on every page
+     whatever buttons the page has on the right. */
+  .inv-header-inner { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); }
+  .inv-header-actions { justify-self: end; }
+}
+/* Medium screens: icons only, so the header keeps one row. */
+@media (min-width: 769px) and (max-width: 1199px) {
+  .inv-top-nav-item span { display: none; }
+  .inv-top-nav-item { padding: 0.55rem; }
+}
+@media (max-width: 480px) {
+  .inv-header-names { display: none; }
 }

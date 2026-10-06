@@ -17,7 +17,7 @@ const baseProps = {
   isCopied: false,
   isShared: false,
   onSelectToggle: vi.fn(),
-  onStatusToggle: vi.fn(),
+  onStatusChange: vi.fn(),
   onDelete: vi.fn(),
   onEdit: vi.fn(),
   onTableChange: vi.fn(),
@@ -89,26 +89,26 @@ describe("<GuestTableRow />", () => {
     renderRow({ onEdit, onSelectToggle, onDelete });
 
     await user.click(screen.getByRole("checkbox"));
-    await user.click(screen.getByRole("combobox"));
-    await user.click(screen.getByRole("button", { name: "" })); // delete (Trash2 icon only button in this row)
+    await user.click(screen.getByRole("combobox", { name: "Mesa do convidado" }));
+    await user.click(screen.getByRole("button", { name: "Remover convidado" })); // delete (Trash2 icon only button in this row)
 
     expect(onEdit).not.toHaveBeenCalled();
     expect(onSelectToggle).toHaveBeenCalled();
     expect(onDelete).toHaveBeenCalled();
   });
 
-  it("calls onStatusToggle when the status badge is clicked", async () => {
-    const onStatusToggle = vi.fn();
+  it("calls onStatusChange with the answer picked on the status badge", async () => {
+    const onStatusChange = vi.fn();
     const user = userEvent.setup();
-    renderRow({ onStatusToggle });
-    await user.click(screen.getByText("Pendente"));
-    expect(onStatusToggle).toHaveBeenCalled();
+    renderRow({ onStatusChange });
+    await user.selectOptions(screen.getByRole("combobox", { name: "Resposta do convidado" }), "CONFIRMED");
+    expect(onStatusChange).toHaveBeenCalledWith("CONFIRMED");
   });
 
   it("calls onTableChange with the selected table id", () => {
     const onTableChange = vi.fn();
     renderRow({ onTableChange });
-    const select = screen.getByRole("combobox") as HTMLSelectElement;
+    const select = screen.getByRole("combobox", { name: "Mesa do convidado" }) as HTMLSelectElement;
     select.value = "t1";
     select.dispatchEvent(new Event("change", { bubbles: true }));
     expect(onTableChange).toHaveBeenCalledWith("t1");

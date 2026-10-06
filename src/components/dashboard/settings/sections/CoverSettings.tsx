@@ -1,0 +1,59 @@
+"use client";
+import React from "react";
+import { Mail } from "lucide-react";
+import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
+import SettingsSection from "../SettingsSection";
+import PhotoUploadTile from "../PhotoUploadTile";
+import { uploadLabel } from "./uploadLabel";
+
+const STYLES = [
+  { id: "envelope", label: "Envelope ✉️" },
+  { id: "clean", label: "Limpo ✨" },
+  { id: "hero", label: "Capa Foto 📸" },
+  { id: "gatefold", label: "Deslizante 🚪" },
+] as const;
+
+/** The cover guests see before opening the invitation: on/off, style, photo and its two lines of text. */
+export default function CoverSettings() {
+  const { inv, updateInv, uploading, uploadProgress, uploadFileIndex, uploadTotalFiles, handleFileSelect } = useSettingsContext();
+  if (!inv) return null;
+  const style = STYLES.find((s) => s.id === (inv.splashStyle || "envelope"));
+  return (
+    <SettingsSection
+      id="cover" icon={<Mail size={18} />} title="Capa (antes de abrir)"
+      summary={`${style?.label ?? "Envelope"}${inv.splashImage ? " · com foto" : ""} · botão «${inv.splashButton || "Abrir Convite"}»`}
+      enabled={inv.showSplash !== false} onToggle={(v) => updateInv({ showSplash: v })}
+      defaultOpen
+    >
+      <div className="field">
+        <label className="label">Estilo</label>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(7rem, 1fr))", gap: "0.5rem" }}>
+          {STYLES.map((s) => {
+            const on = (inv.splashStyle || "envelope") === s.id;
+            return (
+              <button key={s.id} type="button" aria-pressed={on} className={`btn ${on ? "btn-primary" : "btn-ghost"}`} style={{ padding: "0.6rem", fontSize: "0.8rem", color: on ? "white" : undefined }} onClick={() => updateInv({ splashStyle: s.id })}>
+                {s.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="field">
+        <label className="label">Foto da capa</label>
+        <div style={{ maxWidth: 360 }}>
+          <PhotoUploadTile field="splashImage" imageUrl={inv.splashImage} uploading={uploading} uploadLabel={uploadLabel("splashImage", uploadProgress, uploadFileIndex, uploadTotalFiles)} height="180px" changeLabel="Alterar Capa" onFileSelect={handleFileSelect} />
+        </div>
+      </div>
+      <div className="settings-two-col">
+        <div className="field">
+          <label className="label">Frase da capa</label>
+          <input type="text" className="input" placeholder="Convite de Casamento" value={inv.splashIntro || ""} onChange={(e) => updateInv({ splashIntro: e.target.value })} />
+        </div>
+        <div className="field">
+          <label className="label">Texto do botão</label>
+          <input type="text" className="input" placeholder="Abrir Convite" value={inv.splashButton || ""} onChange={(e) => updateInv({ splashButton: e.target.value })} />
+        </div>
+      </div>
+    </SettingsSection>
+  );
+}

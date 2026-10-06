@@ -27,9 +27,11 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
   const [loading, setLoading] = useState(true);
   const [loadingLogs, setLoadingLogs] = useState(false);
 
-  // Active section — driven by query param or state
-  const [initialSection] = useState<ActiveSection>(() => (searchParams.get("section") as ActiveSection) || "guests");
-  const [activeSection, setActiveSectionState] = useState<ActiveSection>(initialSection);
+  // Which section is showing comes from the address (?section=…), so the
+  // shared navigation's links, back/forward and deep links all switch it.
+  const sectionParam = searchParams.get("section");
+  const activeSection: ActiveSection =
+    sectionParam === "tables" || sectionParam === "broadcast" || sectionParam === "logs" ? sectionParam : "guests";
 
   const { templates, saving: savingTemplates, saveTemplates } = useInvitationTemplates(inv, setInv);
 
@@ -37,7 +39,6 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
 
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [groupFilter, setGroupFilter] = useState<string>("ALL");
-  const [filterLoading, setFilterLoading] = useState(false);
 
   const loadLogs = useCallback(async () => {
     if (!id) return;
@@ -52,12 +53,17 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
     }
   }, [id]);
 
-  // Switching to the logs tab refreshes them — done here, where the switch
-  // happens, rather than in an effect watching activeSection.
   const setActiveSection = useCallback((section: ActiveSection) => {
-    setActiveSectionState(section);
-    if (section === "logs") loadLogs();
-  }, [loadLogs]);
+    router.replace(section === "guests" ? `/dashboard/${id}/guests` : `/dashboard/${id}/guests?section=${section}`, { scroll: false });
+  }, [router, id]);
+
+  // Opening the history (by any route: tab, link, back button) refreshes it.
+  useEffect(() => {
+    // Fetching on arrival is what this effect is for (the section changes
+    // through the URL, not through a handler here).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (activeSection === "logs") loadLogs();
+  }, [activeSection, loadLogs]);
 
   const refreshData = async () => {
     if (!id) return;
@@ -84,8 +90,6 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
       if (!data || data.userId !== user.id) { router.push("/dashboard"); return; }
 
       setInv(data);
-      // Opened straight on the logs tab (?section=logs): fetch them now.
-      if (initialSection === "logs") loadLogs();
       const [guestsData, tablesData, groupsData] = await Promise.all([
         getGuests(id as string), getTables(id as string), getGuestGroups(id as string),
       ]);
@@ -95,7 +99,7 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
       setLoading(false);
     }
     load();
-  }, [id, router, initialSection, loadLogs]);
+  }, [id, router]);
 
   const togglePublish = async () => {
     if (!inv) return;
@@ -137,7 +141,7 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
       loading, setLoading, loadingLogs, setLoadingLogs,
       waTemplate: templates.waTemplate, nudgeTemplate: templates.nudgeTemplate, infoTemplate: templates.infoTemplate,
       savingTemplates, saveTemplates,
-      confirmModal, setConfirmModal, statusFilter, setStatusFilter, groupFilter, setGroupFilter, filterLoading, setFilterLoading,
+      confirmModal, setConfirmModal, statusFilter, setStatusFilter, groupFilter, setGroupFilter,
       activeSection, setActiveSection,
       loadLogs, refreshData, togglePublish
     }}>

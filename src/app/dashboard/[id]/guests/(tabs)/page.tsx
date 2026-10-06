@@ -1,13 +1,13 @@
 "use client";
 import { invitePreviewPath } from "@/lib/preview-link";
 import React, { useEffect, useState } from "react";
-import { useRouter, useParams, useSearchParams } from "next/navigation";
-import Link from "next/link";
+import { useParams, useSearchParams } from "next/navigation";
 import {
-  Users, Search, Download, Upload, UserPlus, Loader2, ExternalLink, Plus,
-  Heart, ArrowLeft, Layout as LayoutIcon, MessageSquare, Clock, Printer
+  Users, Search, UserPlus, ExternalLink, Plus,
+  Layout as LayoutIcon, MessageSquare, Clock
 } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import InvitationHeader from "@/components/dashboard/InvitationNav";
 import { useGuestContext, type ActiveSection } from "./GuestContext";
 import TablesSection from "@/components/dashboard/guests/TablesSection";
 import LogsSection from "@/components/dashboard/guests/LogsSection";
@@ -21,20 +21,22 @@ import GuestGroupFilter from "@/components/dashboard/guests/GuestGroupFilter";
 import GuestGroupsModal from "@/components/dashboard/guests/GuestGroupsModal";
 import GuestTableRow from "@/components/dashboard/guests/GuestTableRow";
 import GuestMobileCard from "@/components/dashboard/guests/GuestMobileCard";
+import GuestToolsMenu from "@/components/dashboard/guests/GuestToolsMenu";
+import GuestListControls from "@/components/dashboard/guests/GuestListControls";
 import { useToast } from "@/components/ui/Toast";
 import { saveGuest, type Guest } from "@/lib/invitations";
 import { formatCoupleNames } from "@/lib/couple-names";
+import { countPeople } from "@/lib/guests/headcount";
 import { useSendMessage } from "@/hooks/guests/useSendMessage";
 import Portal from "@/components/ui/Portal";
 import { useBulkImport } from "@/hooks/guests/useBulkImport";
 import { useGuestCrud, type GuestFormValues } from "@/hooks/guests/useGuestCrud";
-import { useGuestFilters } from "@/hooks/guests/useGuestFilters";
+import { useGuestFilters, GUEST_PAGE_SIZE, normalizeSearch } from "@/hooks/guests/useGuestFilters";
 import { useGuestGroups } from "@/hooks/guests/useGuestGroups";
 
 
 
 export default function GuestListPage() {
-  const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const {
     inv,
@@ -45,84 +47,56 @@ export default function GuestListPage() {
 
   if (!inv) return null;
 
-  const sectionTitles: Record<ActiveSection, string> = {
-    guests: "Convidados",
-    tables: "Mesas",
-    broadcast: "Mensagens",
-    logs: "Histórico",
-  };
-
-  const navItems: { key: ActiveSection; label: string; icon: React.ReactNode }[] = [
-    { key: "guests", label: "Convidados", icon: <Users size={20} /> },
-    { key: "tables", label: "Mesas", icon: <LayoutIcon size={20} /> },
-    { key: "broadcast", label: "Mensagens", icon: <MessageSquare size={20} /> },
-    { key: "logs", label: "Histórico", icon: <Clock size={20} /> },
-  ];
-
-  // Kept in sync with the URL so switching tabs is deep-linkable and works
-  // with the browser back/forward buttons.
-  const handleSectionChange = (key: ActiveSection) => {
-    setActiveSection(key);
-    router.replace(`/dashboard/${id}/guests?section=${key}`, { scroll: false });
-  };
+  // Two places share this page: Convidados (the list and tables) and
+  // Mensagens (sending and the history), each with its own two tabs.
+  const area = activeSection === "broadcast" || activeSection === "logs" ? "messages" : "guests";
+  const subTabs: { key: ActiveSection; label: string; icon: React.ReactNode }[] = area === "guests"
+    ? [
+        { key: "guests", label: "Lista", icon: <Users size={18} /> },
+        { key: "tables", label: "Mesas", icon: <LayoutIcon size={18} /> },
+      ]
+    : [
+        { key: "broadcast", label: "Enviar", icon: <MessageSquare size={18} /> },
+        { key: "logs", label: "Histórico", icon: <Clock size={18} /> },
+      ];
 
   return (
     <div style={{ minHeight: "100vh", background: "hsl(var(--bg))", paddingBottom: "5rem" }}>
       <div className="mesh-bg" />
 
-      {/* Compact Header */}
-      <header className="dash-header">
-        <div className="dash-header-inner">
-          {/* minWidth: 0 down this side lets the couple's names shrink into
-              their ellipsis on narrow screens instead of pushing the action
-              buttons past the viewport. */}
-          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", minWidth: 0 }}>
-            <Link href={`/dashboard/${id}`} className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem", textDecoration: "none" }}>
-              <ArrowLeft size={15} /> <span className="hide-mobile">Voltar</span>
-            </Link>
-            <div style={{ width: 1, height: 20, background: "hsl(var(--border))" }} />
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", minWidth: 0 }}>
-              <div style={{ width: 28, height: 28, borderRadius: "50%", background: "linear-gradient(135deg, hsl(var(--p)), hsl(var(--p2, var(--s))))", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                <Heart fill="white" color="white" size={12} />
-              </div>
-              <span className="hide-mobile" style={{ fontFamily: "var(--serif)", fontWeight: 700, fontSize: "0.95rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "140px" }}>
-                {formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder, "bride-first")}
-              </span>
-            </div>
-          </div>
-
-          <h2 className="page-title-header hide-mobile" style={{ fontSize: "1.05rem", fontWeight: 700, margin: 0, fontFamily: "var(--serif)" }}>
-            {sectionTitles[activeSection]}
-          </h2>
-
-          <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexShrink: 0 }}>
-            <ThemeToggle />
-            <button
-              type="button"
-              className="btn btn-ghost" style={{ padding: "0.4rem 0.75rem", fontSize: "0.8rem" }}
-              title="Ver convite" aria-label="Ver convite"
-              onClick={() => window.open(invitePreviewPath(inv), "_blank")}>
-              <ExternalLink size={14} />
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary" style={{ padding: "0.4rem 0.85rem", fontSize: "0.8rem", color: "white", background: inv.status === "PUBLISHED" ? "hsl(145 60% 40%)" : undefined }}
-              onClick={togglePublish}>
-              {inv.status === "PUBLISHED" ? "✓ Publicado" : "Publicar"}
-            </button>
-          </div>
-        </div>
-      </header>
+      <InvitationHeader
+        id={id as string}
+        inv={inv}
+        active={area}
+        actions={<>
+          <ThemeToggle />
+          <button
+            type="button"
+            className="btn btn-ghost" style={{ padding: "0.4rem 0.75rem", fontSize: "0.8rem" }}
+            title="Ver convite" aria-label="Ver convite"
+            onClick={() => window.open(invitePreviewPath(inv), "_blank")}>
+            <ExternalLink size={14} />
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary" style={{ padding: "0.4rem 0.85rem", fontSize: "0.8rem", color: "white", background: inv.status === "PUBLISHED" ? "hsl(145 60% 40%)" : undefined }}
+            onClick={togglePublish}>
+            {inv.status === "PUBLISHED" ? "✓ Publicado" : "Publicar"}
+          </button>
+        </>}
+      />
 
       <main className="dash-main" style={{ maxWidth: 1000 }}>
-        <div className="segmented-control hide-mobile">
-          {navItems.map(item => {
+        <div className="segmented-control" role="tablist" aria-label={area === "guests" ? "Convidados" : "Mensagens"}>
+          {subTabs.map(item => {
             const isActive = activeSection === item.key;
             return (
               <button
                 key={item.key}
                 type="button"
-                onClick={() => handleSectionChange(item.key)}
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveSection(item.key)}
                 className={`segmented-item${isActive ? " active" : ""}`}
               >
                 {item.icon}
@@ -139,25 +113,6 @@ export default function GuestListPage() {
           {activeSection === "logs" && <LogsSection />}
         </div>
       </main>
-
-      {/* Bottom Navigation */}
-      <Portal>
-        <nav className="bottom-nav">
-          {navItems.map(item => {
-            const isActive = activeSection === item.key;
-            return (
-              <button
-                key={item.key}
-                onClick={() => handleSectionChange(item.key)}
-                className={`bottom-nav-item${isActive ? " active" : ""}`}
-              >
-                {item.icon}
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-      </Portal>
     </div>
   );
 }
@@ -183,8 +138,6 @@ function GuestsContent() {
     setStatusFilter,
     groupFilter,
     setGroupFilter,
-    filterLoading,
-    setFilterLoading,
     refreshData,
     loadLogs,
     loadingLogs,
@@ -206,12 +159,21 @@ function GuestsContent() {
   const {
     searchTerm,
     setSearchTerm,
+    quickFilter,
+    setQuickFilter,
+    sort,
+    setSort,
     selectedIds,
     setSelectedIds,
     filteredGuests,
-    isAllFilteredSelected,
+    visibleGuests,
+    hiddenCount,
+    showMore,
+    isAllVisibleSelected,
     toggleSelect,
     toggleSelectAll,
+    selectAllFiltered,
+    hasActiveFilters,
   } = useGuestFilters({ guests, statusFilter, groupFilter });
   const {
     importPreview,
@@ -234,10 +196,11 @@ function GuestsContent() {
   const {
     handleAddGuest: submitAddGuest,
     handleUpdateGuest,
-    handleToggleStatus,
+    handleSetStatus,
     handleDeleteGuest,
     handleBulkDelete,
     handleBulkStatus,
+    handleBulkTable,
     handleBulkGroup,
   } = useGuestCrud({
     invitationId: id as string,
@@ -298,13 +261,19 @@ function GuestsContent() {
     setGuestForm(emptyGuestForm);
   };
 
-  const handleSubmitDrawer = async (e: React.FormEvent) => {
+  const handleSubmitDrawer = async (e: React.FormEvent, addAnother = false) => {
     e.preventDefault();
     if (!guestForm.name.trim() || !drawerGuest) return;
     setSavingGuest(true);
     try {
       if (drawerGuest === "new") {
-        await submitAddGuest(guestForm, handleCloseDrawer);
+        // "Guardar e adicionar outro": keep the drawer open for the next guest,
+        // in the same group and table (people are often added family by family).
+        const startNext = () => {
+          setGuestForm({ ...emptyGuestForm, groupId: guestForm.groupId, tableId: guestForm.tableId });
+          setTimeout(() => document.getElementById("guest-drawer-name")?.focus(), 0);
+        };
+        await submitAddGuest(guestForm, addAnother ? startNext : handleCloseDrawer);
       } else {
         await handleUpdateGuest(drawerGuest.id, guestForm, handleCloseDrawer);
       }
@@ -313,8 +282,34 @@ function GuestsContent() {
     }
   };
 
+  // Warn (without blocking) when the guest being typed looks like one already
+  // on the list: same name, or same phone number.
+  const editingId = drawerGuest && drawerGuest !== "new" ? drawerGuest.id : null;
+  const typedName = normalizeSearch(guestForm.name);
+  const typedPhone = guestForm.phone.replace(/\D/g, "");
+  const nameTwin = typedName.length >= 3 ? guests.find(g => g.id !== editingId && normalizeSearch(g.name) === typedName) : undefined;
+  const phoneTwin = typedPhone.length >= 9 ? guests.find(g => g.id !== editingId && (g.phone ?? "").replace(/\D/g, "").endsWith(typedPhone.slice(-9))) : undefined;
+  const duplicateWarning = nameTwin
+    ? `Já existe um convidado chamado "${nameTwin.name}".`
+    : phoneTwin
+      ? `Este telemóvel já é de "${phoneTwin.name}".`
+      : null;
+
   const handleDrawerDelete = () => {
     if (drawerGuest && drawerGuest !== "new") handleDeleteGuest(drawerGuest.id, handleCloseDrawer);
+  };
+
+  // A draft's guest links don't open, so sending one asks to publish first.
+  const openSend = (g: Guest) => {
+    if (inv?.status !== "PUBLISHED") { togglePublish(); return; }
+    setSendModalGuest(g);
+  };
+
+  const clearFilters = () => {
+    setSearchTerm("");
+    setStatusFilter("ALL");
+    setGroupFilter("ALL");
+    setQuickFilter("ALL");
   };
 
   const handleTableChange = async (g: Guest, tableId: string) => {
@@ -368,7 +363,6 @@ function GuestsContent() {
         guests={guests}
         statusFilter={statusFilter}
         setStatusFilter={setStatusFilter}
-        setFilterLoading={setFilterLoading}
       />
 
       <GuestGroupFilter
@@ -413,16 +407,6 @@ function GuestsContent() {
             .bulk-bar-actions {
               gap: 0.45rem !important;
             }
-            .guests-actions-row {
-              flex-direction: column !important;
-              align-items: stretch !important;
-            }
-            .guests-search-container {
-              max-width: 100% !important;
-            }
-            .guests-buttons-row {
-              flex-wrap: wrap !important;
-            }
             .guests-buttons-row .btn {
               flex: 1 !important;
               justify-content: center !important;
@@ -431,13 +415,7 @@ function GuestsContent() {
             }
           }
         `}} />
-        {filterLoading ? (
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "35vh", gap: "1rem", marginTop: "2rem" }}>
-            <Loader2 className="spin" style={{ color: "hsl(var(--p))" }} size={36} />
-            <p style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem", fontWeight: 500 }}>A filtrar convidados...</p>
-          </div>
-        ) : (
-          <>
+        <>
             {inv.status !== "PUBLISHED" && (
               <div className="glass" style={{
                 background: "linear-gradient(135deg, hsl(var(--p)/0.03), hsl(var(--p)/0.07))",
@@ -475,23 +453,32 @@ function GuestsContent() {
                 <input type="text" placeholder="Procurar convidados..." className="input" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
               </div>
               <div className="guests-buttons-row">
-                <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={handleExport} title={guests.length > 0 ? "Exportar convidados para Excel (pode editar e reimportar)" : "Descarregar modelo Excel para preencher e importar"}>
-                  <Download size={16} /> <span className="bulk-btn-text">Exportar</span>
-                </button>
-                <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={() => window.open(printUrl, "_blank")} title="Lista para imprimir e usar na porta do evento">
-                  <Printer size={16} /> <span className="bulk-btn-text">Lista da Porta</span>
-                </button>
-                <div className="bulk-upload-wrapper hide-mobile" style={{ position: "relative" }}>
-                  <button type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }} title="Importar ficheiro Excel ou CSV">
-                    <Upload size={16} /> <span className="bulk-btn-text">Importar</span>
-                  </button>
-                  <input type="file" accept=".xlsx, .xls, .csv" onChange={handleBulkUpload} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} title="Carregar ficheiro Excel ou CSV" />
-                </div>
+                <GuestToolsMenu
+                  hasGuests={guests.length > 0}
+                  onImport={handleBulkUpload}
+                  onExport={handleExport}
+                  onPrintDoorList={() => window.open(printUrl, "_blank")}
+                />
                 <button type="button" className="btn btn-primary hide-mobile" style={{ color: "white" }} onClick={handleOpenCreate}>
                   <UserPlus size={18} /> Adicionar Convidado
                 </button>
               </div>
             </div>
+
+            {guests.length > 0 && (
+              <GuestListControls
+                quickFilter={quickFilter}
+                onQuickFilterChange={setQuickFilter}
+                sort={sort}
+                onSortChange={setSort}
+                tables={tables}
+                shown={filteredGuests.length}
+                total={guests.length}
+                shownPeople={countPeople(filteredGuests).total}
+                hasActiveFilters={hasActiveFilters}
+                onClearFilters={clearFilters}
+              />
+            )}
 
             {guests.length === 0 ? (
               <div style={{
@@ -536,7 +523,7 @@ function GuestsContent() {
                 <p style={{ margin: 0, fontSize: "0.88rem", color: "hsl(var(--fg2))" }}>
                   {searchTerm.trim() ? `Nenhum convidado corresponde a "${searchTerm.trim()}"` : "Nenhum convidado corresponde"} com os filtros escolhidos.
                 </p>
-                <button type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }} onClick={() => { setSearchTerm(""); setStatusFilter("ALL"); setGroupFilter("ALL"); }}>
+                <button type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }} onClick={clearFilters}>
                   Limpar pesquisa e filtros
                 </button>
               </div>
@@ -551,7 +538,8 @@ function GuestsContent() {
                             <input
                               className="custom-checkbox"
                               type="checkbox"
-                              checked={isAllFilteredSelected}
+                              checked={isAllVisibleSelected}
+                              aria-label="Selecionar os convidados visíveis"
                               onChange={toggleSelectAll}
                               style={{ cursor: "pointer", touchAction: "manipulation" }}
                             />
@@ -564,7 +552,7 @@ function GuestsContent() {
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredGuests.map(g => (
+                      {visibleGuests.map(g => (
                         <GuestTableRow
                           key={g.id}
                           eventSlug={inv?.slug ?? ""}
@@ -575,12 +563,12 @@ function GuestsContent() {
                           isCopied={copiedId === g.id}
                           isShared={g.lastMessageStatus === "SENT"}
                           onSelectToggle={() => toggleSelect(g.id)}
-                          onStatusToggle={() => handleToggleStatus(g.id)}
+                          onStatusChange={(status) => handleSetStatus(g.id, status)}
                           onDelete={() => handleDeleteGuest(g.id)}
                           onEdit={() => handleOpenEdit(g)}
                           onTableChange={(tableId) => handleTableChange(g, tableId)}
                           onCopyLink={() => handleCopyLink(g)}
-                          onWhatsAppShare={() => setSendModalGuest(g)}
+                          onWhatsAppShare={() => openSend(g)}
                         />
                       ))}
                     </tbody>
@@ -589,7 +577,7 @@ function GuestsContent() {
 
                 {/* Mobile Guest List */}
                 <div className="mobile-list-only">
-                  {filteredGuests.map(g => (
+                  {visibleGuests.map(g => (
                     <GuestMobileCard
                       key={g.id}
                       eventSlug={inv?.slug ?? ""}
@@ -599,18 +587,33 @@ function GuestsContent() {
                       isSelected={selectedIds.includes(g.id)}
                       isCopied={copiedId === g.id}
                       onSelectToggle={() => toggleSelect(g.id)}
-                      onStatusToggle={() => handleToggleStatus(g.id)}
+                      onStatusChange={(status) => handleSetStatus(g.id, status)}
                       onDelete={() => handleDeleteGuest(g.id)}
                       onEdit={() => handleOpenEdit(g)}
                       onTableChange={(tableId) => handleTableChange(g, tableId)}
                       onCopyLink={() => handleCopyLink(g)}
-                      onWhatsAppShare={() => setSendModalGuest(g)}
+                      onWhatsAppShare={() => openSend(g)}
                     />
                   ))}
                 </div>
 
+                {hiddenCount > 0 && (
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.4rem", margin: "1.25rem 0 0.5rem" }}>
+                    <button type="button" className="btn btn-ghost" style={{ fontSize: "0.88rem" }} onClick={showMore}>
+                      Mostrar mais {Math.min(hiddenCount, GUEST_PAGE_SIZE)}
+                    </button>
+                    <span style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))" }}>
+                      A mostrar {visibleGuests.length} de {filteredGuests.length}. Use a pesquisa ou os filtros para encontrar alguém mais depressa.
+                    </span>
+                  </div>
+                )}
+
                 <GuestBulkBar
                   selectedCount={selectedIds.length}
+                  filteredCount={filteredGuests.length}
+                  onSelectAllFiltered={selectAllFiltered}
+                  tables={tables}
+                  onAssignTable={handleBulkTable}
                   groups={groups}
                   onAssignGroup={handleBulkGroup}
                   onConfirmStatus={handleBulkStatus}
@@ -619,8 +622,7 @@ function GuestsContent() {
                 />
               </>
             )}
-          </>
-        )}
+        </>
 
         <GuestDrawer
           show={drawerGuest !== null}
@@ -633,10 +635,11 @@ function GuestsContent() {
           onManageGroups={() => setShowGroupsModal(true)}
           saving={savingGuest}
           onSubmit={handleSubmitDrawer}
+          duplicateWarning={drawerGuest ? duplicateWarning : null}
           onClose={handleCloseDrawer}
           onDelete={handleDrawerDelete}
           onSendMessage={() => {
-            if (drawerGuest && drawerGuest !== "new") setSendModalGuest(drawerGuest);
+            if (drawerGuest && drawerGuest !== "new") openSend(drawerGuest);
           }}
           sentMessages={sentMessages}
           loadingHistory={loadingLogs}
@@ -670,16 +673,16 @@ function GuestsContent() {
           />
         )}
 
-        {/* Mobile FAB — Add Guest */}
+        {/* Mobile FAB — Add Guest (out of the way while the bulk bar is up) */}
         <Portal>
-          <button
+          {selectedIds.length === 0 && <button
             onClick={handleOpenCreate}
             className="fab"
             aria-label="Adicionar Convidado"
             style={{ color: "white" }}
           >
             <Plus size={24} />
-          </button>
+          </button>}
         </Portal>
       </div>
     </>

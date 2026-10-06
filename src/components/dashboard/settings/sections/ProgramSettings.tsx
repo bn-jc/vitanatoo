@@ -1,0 +1,67 @@
+"use client";
+import React, { useState } from "react";
+import { Clock, Plus } from "lucide-react";
+import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
+import SettingsSection, { SectionHeadingField } from "../SettingsSection";
+import ProgramItemRow from "../ProgramItemRow";
+
+/** "Programa do Dia": heading, alignment and the timeline items. */
+export default function ProgramSettings() {
+  const { inv, updateInv, setConfirmModal } = useSettingsContext();
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  if (!inv) return null;
+
+  const items = inv.programItems || [];
+  const removeItem = (i: number) => setConfirmModal({
+    show: true,
+    title: "Remover Item do Programa",
+    description: "Tem a certeza que deseja remover este item do programa?",
+    onConfirm: () => updateInv({ programItems: items.filter((_, idx) => idx !== i) }),
+  });
+
+  return (
+    <SettingsSection
+      id="program" icon={<Clock size={18} />} title="Programa do Dia" previewTarget="program"
+      summary={items.length ? items.map((it) => [it.time, it.title].filter(Boolean).join(" ")).filter(Boolean).join(" · ") || `${items.length} momentos` : "Os momentos do dia, com hora e local."}
+      enabled={!!inv.showProgram} onToggle={(v) => updateInv({ showProgram: v })}
+    >
+      <SectionHeadingField value={inv.programTitle} placeholder="Programa do Dia" onChange={(v) => updateInv({ programTitle: v })} />
+      <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+        {items.map((item, i) => (
+          <ProgramItemRow
+            key={item.id}
+            item={item}
+            isExpanded={!!expanded[item.id]}
+            onToggleExpand={() => setExpanded((p) => ({ ...p, [item.id]: !p[item.id] }))}
+            onRemove={() => removeItem(i)}
+            onFieldChange={(field, value) => {
+              const next = [...items];
+              next[i] = { ...next[i], [field]: value };
+              updateInv({ programItems: next });
+            }}
+          />
+        ))}
+        <button type="button" className="btn btn-ghost" style={{ width: "100%", border: "2px dashed hsl(var(--border))", borderRadius: "1rem", padding: "1rem" }} onClick={() => {
+          const newItem = { id: Math.random().toString(36).slice(2), time: "", title: "", location: "", map: "" };
+          updateInv({ programItems: [...items, newItem] });
+          setExpanded((p) => ({ ...p, [newItem.id]: true }));
+        }}>
+          <Plus size={16} /> Adicionar momento
+        </button>
+      </div>
+      <div className="field">
+        <label className="label">Alinhamento</label>
+        <div style={{ display: "flex", gap: "0.5rem" }}>
+          {([{ id: "left", label: "Esquerda" }, { id: "center", label: "Centro" }, { id: "right", label: "Direita" }] as const).map((a) => {
+            const on = (inv.programAlignment || "center") === a.id;
+            return (
+              <button key={a.id} type="button" aria-pressed={on} className={`btn ${on ? "btn-primary" : "btn-ghost"}`} style={{ flex: 1, padding: "0.5rem", fontSize: "0.8rem", color: on ? "white" : undefined }} onClick={() => updateInv({ programAlignment: a.id })}>
+                {a.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </SettingsSection>
+  );
+}

@@ -17,7 +17,9 @@ export default function PhotoUploadTile({
   field, imageUrl, uploading, uploadLabel, height, changeLabel, emptyFallback, onFileSelect,
 }: PhotoUploadTileProps) {
   return (
-    <div className="upload-zone" style={{ height }} onClick={() => {
+    <div className="upload-zone" role="button" tabIndex={0} aria-label={imageUrl ? changeLabel : "Adicionar foto"} style={{ height }}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (document.getElementById(field) as HTMLInputElement | null)?.click(); } }}
+      onClick={() => {
       const el = document.getElementById(field) as HTMLInputElement | null;
       if (el) el.click();
     }}>
@@ -26,9 +28,9 @@ export default function PhotoUploadTile({
           <Loader2 className="spin" size={24} />
           <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{uploadLabel}</span>
         </div>
-      ) : (imageUrl || !emptyFallback) ? (
+      ) : imageUrl ? (
         <div style={{ position: "relative", width: "100%", height: "100%" }}>
-          <img src={imageUrl || undefined} alt={changeLabel} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          <img src={imageUrl} alt={changeLabel} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           <div className="upload-overlay" style={{
             position: "absolute",
             inset: 0,
@@ -66,7 +68,13 @@ export default function PhotoUploadTile({
             <span>Alterar</span>
           </div>
         </div>
-      ) : emptyFallback}
+      ) : emptyFallback ?? (
+        // No photo yet: say so, rather than a broken image.
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.4rem", color: "hsl(var(--fg2))" }}>
+          <Camera size={22} style={{ color: "hsl(var(--p))" }} />
+          <span style={{ fontSize: "0.8rem", fontWeight: 600 }}>Adicionar foto</span>
+        </div>
+      )}
       <input id={field} type="file" accept="image/*" style={{ display: "none" }} onChange={e => onFileSelect(e, field)} />
     </div>
   );

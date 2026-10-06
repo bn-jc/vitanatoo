@@ -34,8 +34,6 @@ interface GuestContextType {
   /** "ALL", UNGROUPED_FILTER, or a group id — see src/lib/guests/groups.ts. */
   groupFilter: string;
   setGroupFilter: Dispatch<SetStateAction<string>>;
-  filterLoading: boolean;
-  setFilterLoading: Dispatch<SetStateAction<boolean>>;
 
   activeSection: ActiveSection;
   setActiveSection: (s: ActiveSection) => void;

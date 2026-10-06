@@ -20,20 +20,20 @@ describe("getStatusConfig", () => {
 
 describe("<GuestStatusBadge />", () => {
   it("renders the label for the given status", () => {
-    render(<GuestStatusBadge status="CONFIRMED" onClick={() => {}} />);
-    expect(screen.getByText("Confirmado")).toBeInTheDocument();
+    render(<GuestStatusBadge status="CONFIRMED" onChange={() => {}} />);
+    expect(screen.getByText("Confirmado", { selector: "span" })).toBeInTheDocument();
   });
 
-  it("calls onClick when clicked", async () => {
-    const onClick = vi.fn();
+  it("lets the owner pick an answer instead of cycling through them", async () => {
+    const onChange = vi.fn();
     const user = userEvent.setup();
-    render(<GuestStatusBadge status="PENDING" onClick={onClick} />);
-    await user.click(screen.getByRole("button"));
-    expect(onClick).toHaveBeenCalledTimes(1);
+    render(<GuestStatusBadge status="PENDING" onChange={onChange} />);
+    await user.selectOptions(screen.getByRole("combobox", { name: "Resposta do convidado" }), "DECLINED");
+    expect(onChange).toHaveBeenCalledWith("DECLINED");
   });
 
   it("renders without crashing in compact mode", () => {
-    render(<GuestStatusBadge status="DECLINED" onClick={() => {}} compact />);
-    expect(screen.getByText("Recusado")).toBeInTheDocument();
+    render(<GuestStatusBadge status="DECLINED" onChange={() => {}} compact />);
+    expect(screen.getByText("Recusado", { selector: "span" })).toBeInTheDocument();
   });
 });

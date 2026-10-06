@@ -48,7 +48,7 @@ describe("<MessageSearchBar />", () => {
         onEditTemplates={onEditTemplates}
       />
     );
-    await user.click(screen.getByText("Modelos de Mensagem"));
+    await user.click(screen.getByRole("button", { name: "Editar mensagens" }));
     expect(onEditTemplates).toHaveBeenCalled();
   });
 });

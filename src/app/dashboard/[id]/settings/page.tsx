@@ -1,13 +1,8 @@
 "use client";
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
-import {
-  Settings, Palette, ChevronDown, ChevronUp, MapPin,
-} from "lucide-react";
+import { Settings, MapPin } from "lucide-react";
 import { useSettingsContext } from "./SettingsContext";
-import { getTemplate } from "@/lib/templates";
-import Toggle from "@/components/ui/Toggle";
-import RsvpCardPicker from "@/components/dashboard/settings/RsvpCardPicker";
 import NameOrderPicker from "@/components/dashboard/settings/NameOrderPicker";
 import { SHARE_TITLE_MAX_LENGTH, inviteTitle } from "@/lib/couple-names";
 
@@ -19,22 +14,18 @@ export default function SettingsGeralPage() {
     groomNameError,
   } = useSettingsContext();
 
-  const [showRsvpOptions, setShowRsvpOptions] = useState(false);
-
   if (!inv) return null;
-
-  const tmpl = getTemplate(inv.templateId || "onyx");
 
   return (
             <div style={{ display: "grid", gap: "2rem" }}>
       {/* 1. Informações Básicas */}
       <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
         <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", marginBottom: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <Settings size={18} className="grad" /> Informações Básicas
+          <Settings size={18} className="grad" /> O essencial
         </h3>
         <div className="settings-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
           <div className="field" style={{ gridColumn: "1/-1" }}>
-            <label className="label">Título do Convite (Gestão)</label>
+            <label className="label">Nome do convite (só para si)</label>
             <input type="text" className="input" value={inv.title || ""} onChange={e => updateInv({ title: e.target.value })} />
           </div>
           <div className="field">
@@ -51,7 +42,7 @@ export default function SettingsGeralPage() {
             <NameOrderPicker inv={inv} updateInv={updateInv} />
           </div>
           <div className="field" style={{ gridColumn: "1/-1" }}>
-            <label className="label" htmlFor="share-title">Título da partilha</label>
+            <label className="label" htmlFor="share-title">Título quando partilham o link</label>
             <input
               id="share-title"
               type="text"
@@ -64,21 +55,6 @@ export default function SettingsGeralPage() {
             <p style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", marginTop: "0.35rem" }}>
               O título que aparece no separador do navegador e na pré-visualização do link no WhatsApp (ex: &quot;Casamento de Luy &amp; Ben&quot;). Deixem vazio para usar o título acima, em cinzento.
             </p>
-          </div>
-          <div className="field" style={{ gridColumn: "1/-1" }}>
-            <label className="label">Template Activo</label>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "1rem", borderRadius: "1rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                <div style={{ width: 16, height: 16, borderRadius: "50%", background: `linear-gradient(135deg, ${tmpl.colors.primary}, ${tmpl.colors.secondary})` }} />
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>{tmpl.name}</div>
-                  <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>Estilo: {tmpl.category}</div>
-                </div>
-              </div>
-              <Link href={`/templates?invId=${inv.id}`} className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.8rem", color: "hsl(var(--p))", textDecoration: "none" }}>
-                <Palette size={14} style={{ marginRight: 6 }} /> Alterar Template
-              </Link>
-            </div>
           </div>
           <div className="field">
             <label className="label">Data do Casamento</label>
@@ -97,46 +73,9 @@ export default function SettingsGeralPage() {
             </div>
           </div>
 
-          {/* RSVP advanced options toggle */}
-          <div style={{ gridColumn: "1 / -1" }}>
-            <button
-              type="button"
-              onClick={() => setShowRsvpOptions(o => !o)}
-              style={{ display: "flex", alignItems: "center", gap: "0.5rem", background: "none", border: "none", color: "hsl(var(--fg2))", fontWeight: 600, fontSize: "0.82rem", cursor: "pointer", padding: "0.25rem 0" }}
-            >
-              {showRsvpOptions ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-              Opções avançadas de RSVP
-            </button>
-            {showRsvpOptions && (
-              <div style={{ marginTop: "0.75rem" }}>
-                <label className="label">Prazo Limite de RSVP (Opcional)</label>
-                <input type="date" className="input" value={inv.rsvpDeadlineDate?.split('T')[0] || ""} onChange={e => updateInv({ rsvpDeadlineDate: e.target.value })} />
-                <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.25rem" }}>
-                  Após esta data, os convidados não poderão confirmar a presença. Se vazio, o padrão é 7 dias antes do casamento.
-                </p>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "1rem", paddingTop: "1rem", borderTop: "1px solid hsl(var(--border))" }}>
-                  <div style={{ paddingRight: "1rem" }}>
-                    <label className="label" style={{ marginBottom: "0.2rem" }}>Notificar convidados por WhatsApp</label>
-                    <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>
-                      Envia automaticamente uma mensagem de WhatsApp ao convidado quando ele confirma ou recusa presença.
-                    </p>
-                  </div>
-                  <Toggle enabled={inv.notifyGuestOnRsvp !== false} onToggle={v => updateInv({ notifyGuestOnRsvp: v })} />
-                </div>
-                {inv.notifyGuestOnRsvp !== false && <RsvpCardPicker inv={inv} updateInv={updateInv} />}
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "1rem", paddingTop: "1rem", borderTop: "1px solid hsl(var(--border))" }}>
-                  <div style={{ paddingRight: "1rem" }}>
-                    <label className="label" style={{ marginBottom: "0.2rem" }}>Lembrete automático de confirmação</label>
-                    <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>
-                      Envia por WhatsApp o modelo de Lembrete (aba Mensagens) 3 dias antes do prazo, aos convidados que ainda não confirmaram.
-                    </p>
-                  </div>
-                  <Toggle enabled={inv.rsvpReminderEnabled === true} onToggle={v => updateInv({ rsvpReminderEnabled: v })} />
-                </div>
-              </div>
-            )}
-          </div>
-
+          <p className="settings-hint" style={{ gridColumn: "1 / -1", margin: 0 }}>
+            A capa, as cores e a música estão em <Link href={`/dashboard/${inv.id}/settings/media`} style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Capa & Aspeto</Link>; cada parte do convite (história, programa, presentes, confirmação…) em <Link href={`/dashboard/${inv.id}/settings/sections`} style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Secções</Link>.
+          </p>
         </div>
       </div>
     </div>

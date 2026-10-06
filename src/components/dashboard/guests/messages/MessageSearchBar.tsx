@@ -19,8 +19,8 @@ export default function MessageSearchBar({
   onEditTemplates,
 }: MessageSearchBarProps) {
   return (
-    <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", alignItems: "stretch", width: "100%" }}>
-      <div className="input-wrap guests-search-container" style={{ flex: 1, minWidth: "260px", position: "relative" }}>
+    <div className="msg-search-bar" style={{ display: "flex", gap: "0.75rem", alignItems: "stretch", width: "100%" }}>
+      <div className="input-wrap guests-search-container" style={{ flex: 1, minWidth: 0, position: "relative" }}>
         <Search
           className="input-icon"
           size={17}
@@ -57,12 +57,15 @@ export default function MessageSearchBar({
           whiteSpace: "nowrap",
         }}
         title="Descarregar lista em formato CSV para envio manual"
+        aria-label={exportLabel}
       >
-        <Download size={16} /> {exportLabel}
+        <Download size={16} /> <span className="msg-search-btn-text">{exportLabel}</span>
       </button>
       <button
         type="button"
         onClick={onEditTemplates}
+        aria-label="Editar mensagens"
+        title="Editar o texto das mensagens"
         className="btn"
         style={{
           display: "inline-flex",
@@ -79,7 +82,7 @@ export default function MessageSearchBar({
           whiteSpace: "nowrap",
         }}
       >
-        <MessageSquare size={15} /> Modelos de Mensagem
+        <MessageSquare size={15} /> <span className="msg-search-btn-text">Editar mensagens</span>
       </button>
     </div>
   );
