@@ -4,9 +4,10 @@ import React, { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import {
-  Loader2, BookOpen, Trash2, Shield, Eye, Clock, Search
+  Loader2, BookOpen, Trash2, Shield, Eye, Clock, Search, Check
 } from "lucide-react";
-import { getInvitation, getMessages, updateMessage, deleteMessage, type Invitation, type Message as GuestMessage } from "@/lib/invitations";
+import { getInvitation, getMessages, updateMessage, deleteMessage, approveMessages, type Invitation, type Message as GuestMessage } from "@/lib/invitations";
+import { normalizeSearch } from "@/hooks/guests/useGuestFilters";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import InvitationHeader from "@/components/dashboard/InvitationNav";
 import ConfirmModal, { type ConfirmModalState } from "@/components/ui/ConfirmModal";
@@ -21,13 +22,34 @@ export default function MessageManagementPage() {
   const [messages, setMessages] = useState<GuestMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  // Opens on whatever is waiting for approval, when there's anything.
+  const [filter, setFilter] = useState<"PENDING" | "VISIBLE" | "ALL">("ALL");
+  const [approvingAll, setApprovingAll] = useState(false);
   const [confirmModal, setConfirmModal] = useState<ConfirmModalState | null>(null);
   const { success, error } = useToast();
 
-  const filteredMessages = messages.filter(m => 
-    m.author.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    m.content.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const pending = messages.filter(m => !m.approved);
+  const q = normalizeSearch(searchTerm);
+  const filteredMessages = messages
+    .filter(m => filter === "ALL" || (filter === "PENDING" ? !m.approved : m.approved))
+    .filter(m => !q || normalizeSearch(m.author).includes(q) || normalizeSearch(m.content).includes(q))
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+  const handleApproveAll = async () => {
+    const ids = pending.map(m => m.id);
+    if (ids.length === 0) return;
+    setApprovingAll(true);
+    try {
+      const n = await approveMessages(id as string, ids);
+      setMessages(prev => prev.map(m => (ids.includes(m.id) ? { ...m, approved: true } : m)));
+      setFilter("ALL");
+      success(n === 1 ? "1 mensagem aprovada — já aparece no convite." : `${n} mensagens aprovadas — já aparecem no convite.`);
+    } catch (err) {
+      error(err instanceof Error ? err.message : "Não foi possível aprovar as mensagens.");
+    } finally {
+      setApprovingAll(false);
+    }
+  };
 
   useEffect(() => {
     async function load() {
@@ -42,6 +64,7 @@ export default function MessageManagementPage() {
       setInv(data);
       const msgs = await getMessages(id as string);
       setMessages(msgs);
+      if (msgs.some(m => !m.approved)) setFilter("PENDING");
       setLoading(false);
     }
     load();
@@ -95,6 +118,7 @@ export default function MessageManagementPage() {
             gap: 1rem !important;
             padding: 1rem !important;
           }
+          .mural-toolbar .btn { width: 100%; justify-content: center; }
           .message-moderation-actions {
             width: 100% !important;
             justify-content: flex-end !important;
@@ -120,10 +144,41 @@ export default function MessageManagementPage() {
           <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2rem" }}>
             <div className="stat-card" style={{ padding: "0.75rem", borderRadius: "1rem" }}><Shield size={24} className="grad" /></div>
             <div>
-              <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", fontWeight: 700 }}>Moderação de Mensagens</h2>
-              <p style={{ color: "hsl(var(--fg2))" }}>Reveja e aprove as mensagens de carinho dos seus convidados.</p>
+              <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", fontWeight: 700 }}>Mural de Felicitações</h2>
+              <p style={{ color: "hsl(var(--fg2))" }}>
+                {inv.requireMessageModeration === false
+                  ? "As mensagens dos convidados aparecem logo no convite. Pode ocultar ou eliminar qualquer uma."
+                  : "As mensagens dos convidados só aparecem no convite depois de as aprovar."}
+              </p>
             </div>
           </div>
+
+          {messages.length > 0 && (
+            <div className="mural-toolbar">
+              <div className="history-filters no-scrollbar" role="group" aria-label="Filtrar mensagens">
+                {([
+                  { id: "PENDING", label: "Por aprovar", count: pending.length },
+                  { id: "VISIBLE", label: "Visíveis", count: messages.length - pending.length },
+                  { id: "ALL", label: "Todas", count: messages.length },
+                ] as const).map(f => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    aria-pressed={filter === f.id}
+                    className={`history-chip${filter === f.id ? " active" : ""}${f.id === "PENDING" && f.count > 0 ? " urgent" : ""}`}
+                    onClick={() => setFilter(f.id)}
+                  >
+                    {f.label} <span className="history-chip-count">{f.count}</span>
+                  </button>
+                ))}
+              </div>
+              {pending.length > 0 && (filter === "PENDING" || filter === "ALL") && (
+                <button type="button" className="btn btn-primary" style={{ color: "white", fontSize: "0.85rem", padding: "0.6rem 1.1rem" }} onClick={handleApproveAll} disabled={approvingAll}>
+                  {approvingAll ? <Loader2 className="spin" size={15} /> : <Check size={15} />} Aprovar todas ({pending.length})
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Search Input Bar */}
           {messages.length > 0 && (
@@ -191,7 +246,13 @@ export default function MessageManagementPage() {
               </div>
             ))}
             
-            {messages.length > 0 && filteredMessages.length === 0 && (
+            {messages.length > 0 && filteredMessages.length === 0 && !q && (
+              <div style={{ padding: "3rem 2rem", textAlign: "center", color: "hsl(var(--fg2))", background: "hsl(var(--bg2))", border: "2px dashed hsl(var(--border))", borderRadius: "2rem" }}>
+                <p style={{ margin: 0 }}>{filter === "PENDING" ? "Nenhuma mensagem à espera de aprovação. ✅" : "Ainda nenhuma mensagem visível no convite."}</p>
+              </div>
+            )}
+
+            {messages.length > 0 && filteredMessages.length === 0 && !!q && (
               <div style={{ padding: "4rem 2rem", textAlign: "center", color: "hsl(var(--fg2))", background: "hsl(var(--bg2))", border: "2px dashed hsl(var(--border))", borderRadius: "2rem" }}>
                 <Search size={36} style={{ opacity: 0.4, marginBottom: "1rem", color: "hsl(var(--p))" }} />
                 <h3 style={{ fontWeight: 700, fontSize: "1.25rem", color: "hsl(var(--fg))", marginBottom: "0.5rem" }}>Sem resultados</h3>

@@ -1,6 +1,6 @@
 "use client";
 import React, { useRef, useState } from "react";
-import { X, User, Phone, Users, UserPlus, Check, Loader2, Trash2, MessageSquare, Eye, Link as LinkIcon, Tag, Image as ImageIcon, FileText } from "lucide-react";
+import { X, User, Phone, Users, UserPlus, ChevronDown, Check, Loader2, Trash2, MessageSquare, Eye, Link as LinkIcon, Tag, Image as ImageIcon, FileText } from "lucide-react";
 import Portal from "@/components/ui/Portal";
 import RsvpCardPreview from "./RsvpCardPreview";
 import { type Table, type GuestGroup, type SentMessage } from "@/lib/invitations";
@@ -67,6 +67,17 @@ export default function GuestDrawer({
   const [activeTab, setActiveTab] = useState<"details" | "history">("details");
   // Which submit button was used: plain save, or save and start the next guest.
   const addAnother = useRef(false);
+  // Only name, phone and party size show at first; the rest waits behind
+  // "Mais opções", whose label lists whatever is already set there.
+  const [showMore, setShowMore] = useState(false);
+  const tableName = tables.find((t) => t.id === guestForm.tableId)?.name;
+  const groupName = groups.find((g) => g.id === guestForm.groupId)?.name;
+  const moreSummary = [
+    guestForm.childrenCount > 0 && `${guestForm.childrenCount} ${guestForm.childrenCount === 1 ? "criança" : "crianças"}`,
+    groupName,
+    tableName,
+    guestForm.message.trim() && "mensagem própria",
+  ].filter(Boolean).join(" · ");
 
   if (!show) return null;
 
@@ -223,46 +234,38 @@ export default function GuestDrawer({
                 </div>
 
                 <div className="field">
-                  <label className="label">Link Personalizado (Opcional)</label>
+                  <label className="label" htmlFor="guest-drawer-count">Quantas pessoas</label>
                   <div className="input-wrap">
-                    <LinkIcon className="input-icon" size={17} />
+                    <Users className="input-icon" size={17} />
                     <input
-                      type="text" className="input" placeholder="Ex: mauro-cumbe"
-                      value={guestForm.slug}
-                      onChange={(e) => setGuestForm((p) => ({ ...p, slug: e.target.value }))}
+                      id="guest-drawer-count" type="number" min="1" className="input"
+                      value={guestForm.count}
+                      onChange={(e) => {
+                        const count = parseInt(e.target.value) || 1;
+                        setGuestForm((p) => ({ ...p, count, childrenCount: Math.min(p.childrenCount, count) }));
+                      }}
                     />
                   </div>
-                  <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0", wordBreak: "break-all" }}>
-                    {eventSlug ? `${typeof window !== "undefined" ? window.location.host : ""}/${eventSlug}/` : "/"}
-                    <strong>{slugifyName(guestForm.slug.trim() || guestForm.name, "...")}</strong>
-                    {/* Every new or changed link gets a random code on the end
-                        (generateUniqueGuestSlug()), so it can't be guessed. */}
-                    {(!isEdit || slugifyName(guestForm.slug.trim()) !== guest?.slug) && <strong>-xxxxxxxx</strong>}
-                    {" — deixe em branco para gerar a partir do nome. Um código aleatório é adicionado no fim, para que ninguém adivinhe o link."}
-                  </p>
+                  <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0" }}>Incluindo o convidado (ex.: 2 para um casal).</p>
                 </div>
-
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+                <button
+                  type="button"
+                  className="guest-drawer-more"
+                  aria-expanded={showMore}
+                  onClick={() => setShowMore((v) => !v)}
+                >
+                  <span style={{ fontWeight: 700 }}>Mais opções</span>
+                  <span className="guest-drawer-more-summary">{moreSummary || "crianças, grupo, mesa, link, mensagem"}</span>
+                  <ChevronDown size={16} style={{ flexShrink: 0, transform: showMore ? "rotate(180deg)" : undefined, transition: "transform 0.15s ease" }} />
+                </button>
+                {showMore && (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
                   <div className="field">
-                    <label className="label">Nº de Pessoas</label>
+                    <label className="label" htmlFor="guest-drawer-children">Quantas são crianças</label>
                     <div className="input-wrap">
                       <Users className="input-icon" size={17} />
                       <input
-                        type="number" min="1" className="input"
-                        value={guestForm.count}
-                        onChange={(e) => {
-                          const count = parseInt(e.target.value) || 1;
-                          setGuestForm((p) => ({ ...p, count, childrenCount: Math.min(p.childrenCount, count) }));
-                        }}
-                      />
-                    </div>
-                  </div>
-                  <div className="field">
-                    <label className="label">Nº de Crianças</label>
-                    <div className="input-wrap">
-                      <Users className="input-icon" size={17} />
-                      <input
-                        type="number" min="0" max={guestForm.count} className="input"
+                        id="guest-drawer-children" type="number" min="0" max={guestForm.count} className="input"
                         value={guestForm.childrenCount}
                         onChange={(e) => setGuestForm((p) => ({
                           ...p,
@@ -271,8 +274,6 @@ export default function GuestDrawer({
                       />
                     </div>
                   </div>
-                </div>
-
                 <div className="field">
                   <label className="label" htmlFor="guest-drawer-group">Grupo (Opcional)</label>
                   <div className="input-wrap">
@@ -335,6 +336,28 @@ export default function GuestDrawer({
                   />
                 </div>
 
+                <div className="field">
+                  <label className="label">Link Personalizado (Opcional)</label>
+                  <div className="input-wrap">
+                    <LinkIcon className="input-icon" size={17} />
+                    <input
+                      type="text" className="input" placeholder="Ex: mauro-cumbe"
+                      value={guestForm.slug}
+                      onChange={(e) => setGuestForm((p) => ({ ...p, slug: e.target.value }))}
+                    />
+                  </div>
+                  <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0", wordBreak: "break-all" }}>
+                    {eventSlug ? `${typeof window !== "undefined" ? window.location.host : ""}/${eventSlug}/` : "/"}
+                    <strong>{slugifyName(guestForm.slug.trim() || guestForm.name, "...")}</strong>
+                    {/* Every new or changed link gets a random code on the end
+                        (generateUniqueGuestSlug()), so it can't be guessed. */}
+                    {(!isEdit || slugifyName(guestForm.slug.trim()) !== guest?.slug) && <strong>-xxxxxxxx</strong>}
+                    {" — deixe em branco para gerar a partir do nome. Um código aleatório é adicionado no fim, para que ninguém adivinhe o link."}
+                  </p>
+                </div>
+
+                  </div>
+                )}
                 {isEdit && (
                   <div className="field" data-testid="guest-drawer-card">
                     <label className="label">Cartão de Confirmação</label>

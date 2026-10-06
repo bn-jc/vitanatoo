@@ -17,6 +17,8 @@ function StatefulDrawer({ initial, ...rest }: Omit<React.ComponentProps<typeof G
   return <GuestDrawer {...rest} guestForm={guestForm} setGuestForm={setGuestForm} />;
 }
 
+const openMore = () => fireEvent.click(screen.getByRole("button", { name: /Mais opções/ }));
+
 describe("<GuestDrawer />", () => {
   it("renders nothing when show is false", () => {
     const { container } = render(
@@ -101,7 +103,9 @@ describe("<GuestDrawer />", () => {
 
   it("clamps children count to the party size when count is lowered", () => {
     render(<StatefulDrawer show initial={baseForm({ count: 3, childrenCount: 2 })} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
-    const [countInput, childrenInput] = Array.from(document.querySelectorAll('input[type="number"]')) as HTMLInputElement[];
+    openMore();
+    const countInput = screen.getByLabelText("Quantas pessoas") as HTMLInputElement;
+    const childrenInput = screen.getByLabelText("Quantas são crianças") as HTMLInputElement;
     expect(childrenInput.value).toBe("2");
     fireEvent.change(countInput, { target: { value: "1" } });
     expect(childrenInput.value).toBe("1");
@@ -109,6 +113,7 @@ describe("<GuestDrawer />", () => {
 
   it("renders one table option per table plus 'Sem Mesa'", () => {
     render(<GuestDrawer show guestForm={baseForm()} setGuestForm={vi.fn()} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    openMore();
     const select = screen.getByDisplayValue("Sem Mesa") as HTMLSelectElement;
     expect(Array.from(select.options).map((o) => o.textContent)).toEqual(["Sem Mesa", "Mesa 1"]);
   });
@@ -120,6 +125,7 @@ describe("<GuestDrawer />", () => {
     ];
     const user = userEvent.setup();
     render(<StatefulDrawer show initial={baseForm()} tables={tables} groups={groups} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    openMore();
     const select = screen.getByLabelText("Grupo (Opcional)") as HTMLSelectElement;
     expect(Array.from(select.options).map((o) => o.textContent)).toEqual(["Sem grupo", "Família da Noiva", "Amigos"]);
 
@@ -132,6 +138,7 @@ describe("<GuestDrawer />", () => {
     const onManageGroups = vi.fn();
     const user = userEvent.setup();
     render(<GuestDrawer show guestForm={baseForm()} setGuestForm={vi.fn()} tables={tables} onManageGroups={onManageGroups} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    openMore();
     await user.click(screen.getByText("Criar grupos"));
     expect(onManageGroups).toHaveBeenCalled();
   });
@@ -223,6 +230,24 @@ describe("<GuestDrawer />", () => {
       render(<GuestDrawer show guestForm={baseForm({ name: "Ana" })} setGuestForm={vi.fn()} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} duplicateWarning={'Já existe um convidado chamado "Ana".'} />);
       expect(screen.getByRole("status")).toHaveTextContent('Já existe um convidado chamado "Ana".');
       expect(screen.getByRole("button", { name: "Adicionar Convidado" })).toBeEnabled();
+    });
+  });
+
+  describe("a short form", () => {
+    it("shows only name, phone and party size until 'Mais opções' is opened", () => {
+      render(<GuestDrawer show guestForm={baseForm()} setGuestForm={vi.fn()} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
+      expect(screen.getByLabelText("Quantas pessoas")).toBeInTheDocument();
+      expect(screen.queryByLabelText("Grupo (Opcional)")).not.toBeInTheDocument();
+      expect(screen.queryByPlaceholderText("Ex: mauro-cumbe")).not.toBeInTheDocument();
+      openMore();
+      expect(screen.getByLabelText("Grupo (Opcional)")).toBeInTheDocument();
+      expect(screen.getByPlaceholderText("Ex: mauro-cumbe")).toBeInTheDocument();
+    });
+
+    it("says what's already set behind 'Mais opções'", () => {
+      const groups: GuestGroup[] = [{ id: "grp1", name: "Amigos", invitationId: "inv1" }];
+      render(<GuestDrawer show guestForm={baseForm({ count: 3, childrenCount: 1, groupId: "grp1", tableId: "t1" })} setGuestForm={vi.fn()} tables={tables} groups={groups} onSubmit={vi.fn()} onClose={vi.fn()} />);
+      expect(screen.getByRole("button", { name: /Mais opções/ })).toHaveTextContent("1 criança · Amigos · Mesa 1");
     });
   });
 });

@@ -35,6 +35,7 @@ function mockContext(overrides: Record<string, unknown> = {}) {
     setGuests: vi.fn(),
     tables: [] as Table[],
     setTables: vi.fn(),
+    groups: [],
     setConfirmModal: vi.fn(),
     ...overrides,
   };

@@ -11,6 +11,7 @@ import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext
 import { saveTable, deleteTable, saveGuest, type Table, type Guest } from "@/lib/invitations";
 import { useToast } from "@/components/ui/Toast";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
+import GroupSeatingCard from "./GroupSeatingCard";
 
 /** dropId -> tableId (null = the unassigned pool). Exported for testing. */
 export function resolveTableIdFromDropId(dropId: string): string | null {
@@ -264,7 +265,7 @@ function TableCard({ table, guestsAtTable, onDelete, onSave, tables, onMove }: T
 export default function TablesSection() {
   const { id } = useParams<{ id: string }>();
   const { success, error, info } = useToast();
-  const { inv, guests, setGuests, tables, setTables, setConfirmModal } = useGuestContext();
+  const { inv, guests, setGuests, tables, setTables, groups, setConfirmModal } = useGuestContext();
 
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false);
@@ -364,6 +365,18 @@ export default function TablesSection() {
 
   return (
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+      {groups.length > 0 && guests.length > 0 && (
+        <GroupSeatingCard
+          invitationId={id as string}
+          guests={guests}
+          groups={groups}
+          tables={tables}
+          setGuests={setGuests}
+          setTables={setTables}
+          onSuccess={success}
+          onError={error}
+        />
+      )}
       {tables.length > 0 && (
         <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "1rem" }}>
           <button

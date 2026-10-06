@@ -916,6 +916,18 @@ export async function deleteMessage(id: string): Promise<boolean> {
   } catch { return false; }
 }
 
+/** Approves the given waiting messages (all waiting ones without ids) in one request. Returns how many; throws on failure. */
+export async function approveMessages(invitationId: string, messageIds?: string[]): Promise<number> {
+  const res = await fetch("/api/messages/approve", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ invitationId, messageIds }),
+  });
+  if (!res.ok) throw new Error("Não foi possível aprovar as mensagens. Tente novamente.");
+  const { updated } = await res.json();
+  return updated;
+}
+
 export async function updateMessage(id: string, data: Partial<Message>): Promise<Message | null> {
   try {
     const res = await fetch(`/api/messages/${id}`, {
