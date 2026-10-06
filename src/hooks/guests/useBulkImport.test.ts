@@ -213,7 +213,7 @@ async function readConvidadosRows(blob: Blob): Promise<string> {
   return rows.flat().join("|");
 }
 
-describe("useBulkImport.downloadTemplate", () => {
+describe("useBulkImport.handleExport", () => {
   it("creates a downloadable .xlsx link, clicks it, and cleans it up", async () => {
     const { result } = setup();
     const createObjectURL = vi.fn().mockReturnValue("blob:mock-url");
@@ -222,7 +222,7 @@ describe("useBulkImport.downloadTemplate", () => {
     const appendSpy = vi.spyOn(document.body, "appendChild");
     const removeSpy = vi.spyOn(document.body, "removeChild");
 
-    await act(() => result.current.downloadTemplate());
+    await act(() => result.current.handleExport());
 
     expect(createObjectURL).toHaveBeenCalled();
     const blob = createObjectURL.mock.calls[0][0] as Blob;
@@ -237,7 +237,29 @@ describe("useBulkImport.downloadTemplate", () => {
     vi.unstubAllGlobals();
   });
 
-  it("includes all four sheets, with Convidados carrying the real guest list plus example rows", async () => {
+  it("with no guests yet, downloads a template: the four sheets, a header row and example rows", async () => {
+    const { result } = setup({ tables: [{ id: "t1", name: "Mesa 1", capacity: 4 } as never] });
+    let capturedBlob: Blob | undefined;
+    const createObjectURL = vi.fn((blob: Blob) => {
+      capturedBlob = blob;
+      return "blob:mock-url";
+    });
+    vi.stubGlobal("URL", { ...URL, createObjectURL });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    await act(() => result.current.handleExport());
+
+    const workbook = await readXlsxBlob(capturedBlob as Blob);
+    expect(workbook.SheetNames).toEqual(["Instruções", "Painel", "Convidados", "Gestão de Mesas"]);
+    const convidados = XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets["Convidados"], { header: 1 });
+    expect(convidados[0]).toContain("Nome"); // header row
+    expect(convidados.flat()).toContain("João Silva"); // example row
+
+    clickSpy.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it("never adds the example rows next to real guests", async () => {
     const { result } = setup({
       guests: [{ id: "g1", name: "Ana", count: 2, tableId: "t1", status: "CONFIRMED" } as never],
       tables: [{ id: "t1", name: "Mesa 1", capacity: 4 } as never],
@@ -250,33 +272,14 @@ describe("useBulkImport.downloadTemplate", () => {
     vi.stubGlobal("URL", { ...URL, createObjectURL });
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 
-    await act(() => result.current.downloadTemplate());
-
-    const workbook = await readXlsxBlob(capturedBlob as Blob);
-    expect(workbook.SheetNames).toEqual(["Instruções", "Painel", "Convidados", "Gestão de Mesas"]);
-
-    const convidados = XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets["Convidados"], { header: 1 });
-    expect(convidados.flat()).toContain("Ana"); // the real guest
-    expect(convidados.flat()).toContain("João Silva"); // the appended example row
-
-    const gestaoDeMesas = XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets["Gestão de Mesas"], { header: 1 });
-    expect(gestaoDeMesas.flat()).toContain("Mesa 1");
-
-    clickSpy.mockRestore();
-    vi.unstubAllGlobals();
-  });
-});
-
-describe("useBulkImport.handleExport", () => {
-  it("reports an error instead of downloading when there are no guests", async () => {
-    const { result, onError } = setup();
-    const createObjectURL = vi.fn();
-    vi.stubGlobal("URL", { ...URL, createObjectURL });
-
     await act(() => result.current.handleExport());
 
-    expect(onError).toHaveBeenCalledWith(expect.stringContaining("Ainda não há convidados"));
-    expect(createObjectURL).not.toHaveBeenCalled();
+    const workbook = await readXlsxBlob(capturedBlob as Blob);
+    const convidados = XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets["Convidados"], { header: 1 });
+    expect(convidados.flat()).toContain("Ana");
+    expect(convidados.flat()).not.toContain("João Silva");
+
+    clickSpy.mockRestore();
     vi.unstubAllGlobals();
   });
 

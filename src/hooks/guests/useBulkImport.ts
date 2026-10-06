@@ -204,35 +204,18 @@ export function useBulkImport({
     }
   };
 
-  const downloadTemplate = async () => {
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
-    const baseUrl = eventSlug ? `${origin}/${eventSlug}` : "";
-    // The current guest list, plus a couple of blank-ID example rows at the
-    // bottom showing the expected format for new entries — Painel/Gestão de
-    // Mesas' formulas need real Convidados data to be meaningful, so a
-    // template with zero real rows would just show a dashboard of zeros.
-    const convidadosRows: SheetCell[][] = [...buildGuestExportRows(guests, tables, baseUrl), ...GUEST_TEMPLATE_EXAMPLE_ROWS];
-    await downloadXlsx(
-      [
-        { name: "Instruções", rows: buildInstrucoesRows() },
-        { name: "Painel", rows: buildPainelRows() },
-        { name: CONVIDADOS_SHEET_NAME, rows: convidadosRows },
-        { name: TABLE_MANAGEMENT_SHEET_NAME, rows: buildTableManagementRows(tables) },
-      ],
-      "template_convidados.xlsx",
-      buildFormattingSpecs(convidadosRows.length, tables.length),
-      { sheetName: TABLE_MANAGEMENT_SHEET_NAME, headerRow: TABLE_MANAGEMENT_HEADER_ROW, tableCount: tables.length }
-    );
-  };
-
+  // One download for both jobs: the current guest list (to edit and
+  // re-import), or — before there are any guests — a template with a couple
+  // of blank-ID example rows showing the expected format, so Painel/Gestão
+  // de Mesas' formulas have something to show. The examples are never added
+  // next to real guests: re-imported unedited, they'd become real guests.
   const handleExport = async () => {
-    if (guests.length === 0) {
-      onError("Ainda não há convidados para exportar.");
-      return;
-    }
     const origin = typeof window !== "undefined" ? window.location.origin : "";
     const baseUrl = eventSlug ? `${origin}/${eventSlug}` : "";
-    const convidadosRows = buildGuestExportRows(guests, tables, baseUrl);
+    const convidadosRows: SheetCell[][] = [
+      ...buildGuestExportRows(guests, tables, baseUrl), // header row + one row per guest
+      ...(guests.length === 0 ? GUEST_TEMPLATE_EXAMPLE_ROWS : []),
+    ];
     await downloadXlsx(
       [
         { name: "Instruções", rows: buildInstrucoesRows() },
@@ -253,6 +236,5 @@ export function useBulkImport({
     importing,
     handleBulkUpload,
     handleConfirmImport,
-    downloadTemplate,
   };
 }

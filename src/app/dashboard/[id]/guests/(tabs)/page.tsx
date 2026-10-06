@@ -218,7 +218,6 @@ function GuestsContent() {
     importing,
     handleBulkUpload,
     handleConfirmImport,
-    downloadTemplate,
   } = useBulkImport({
     invitationId: id as string,
     eventSlug: inv?.slug ?? "",
@@ -444,10 +443,7 @@ function GuestsContent() {
                 <input type="text" placeholder="Procurar convidados..." className="input" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
               </div>
               <div className="guests-buttons-row">
-                <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={downloadTemplate} title="Descarregar template Excel">
-                  <Download size={16} /> <span className="bulk-btn-text">Template</span>
-                </button>
-                <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={handleExport} title="Exportar convidados atuais para Excel">
+                <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={handleExport} title={guests.length > 0 ? "Exportar convidados para Excel (pode editar e reimportar)" : "Descarregar modelo Excel para preencher e importar"}>
                   <Download size={16} /> <span className="bulk-btn-text">Exportar</span>
                 </button>
                 <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={() => window.open(printUrl, "_blank")} title="Lista para imprimir e usar na porta do evento">
