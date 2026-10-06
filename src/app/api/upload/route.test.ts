@@ -9,13 +9,11 @@ vi.mock("@/lib/storage", async (importOriginal) => ({
   STORAGE_BUCKET: "test-bucket",
   getStoragePublicUrl: vi.fn().mockReturnValue("https://cdn.example.com"),
 }));
-vi.mock("@aws-sdk/s3-request-presigner", () => ({ getSignedUrl: vi.fn().mockResolvedValue("https://cdn.example.com/presigned") }));
 vi.mock("nanoid", () => ({ nanoid: () => "fixed-id" }));
 
 import { withSession, uniqueIp } from "@/test/apiTestUtils";
 import { s3 } from "@/lib/storage";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { POST, GET } from "./route";
+import { POST } from "./route";
 
 const sessionUser = { id: "u1", phone: "841234567", name: "Ana" };
 const s3SendMock = vi.mocked(s3.send);
@@ -23,7 +21,6 @@ const s3SendMock = vi.mocked(s3.send);
 beforeEach(() => {
   resetPrismaMock();
   s3SendMock.mockClear().mockResolvedValue({} as never);
-  vi.mocked(getSignedUrl).mockClear().mockResolvedValue("https://cdn.example.com/presigned");
 });
 
 function makeUploadRequest(file: File | null, headers: Record<string, string> = {}) {
@@ -96,63 +93,6 @@ describe("POST /api/upload", () => {
     s3SendMock.mockRejectedValue(new Error("storage down"));
     const file = new File([new Uint8Array(10)], "photo.jpg", { type: "image/jpeg" });
     const res = await withSession({ user: sessionUser }, () => POST(makeUploadRequest(file, { "x-forwarded-for": uniqueIp() })));
-    expect(res.status).toBe(500);
-  });
-});
-
-describe("GET /api/upload (presigned URL)", () => {
-  function makePresignRequest(params: Record<string, string>, headers: Record<string, string> = {}) {
-    const url = new URL("http://localhost/api/upload");
-    for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-    return new NextRequest(url, { headers });
-  }
-
-  it("returns 429 after exceeding the rate limit", async () => {
-    const ip = uniqueIp();
-    for (let i = 0; i < 10; i++) {
-      await withSession({ user: sessionUser }, () => GET(makePresignRequest({}, { "x-forwarded-for": ip })));
-    }
-    const res = await withSession({ user: sessionUser }, () => GET(makePresignRequest({}, { "x-forwarded-for": ip })));
-    expect(res.status).toBe(429);
-  });
-
-  it("returns 401 with no session", async () => {
-    const res = await withSession(null, () => GET(makePresignRequest({}, { "x-forwarded-for": uniqueIp() })));
-    expect(res.status).toBe(401);
-  });
-
-  it("returns 400 when required params are missing", async () => {
-    const res = await withSession({ user: sessionUser }, () => GET(makePresignRequest({ filename: "x.jpg" }, { "x-forwarded-for": uniqueIp() })));
-    expect(res.status).toBe(400);
-  });
-
-  it("returns 400 for a non-numeric fileSize", async () => {
-    const res = await withSession({ user: sessionUser }, () => GET(makePresignRequest({ filename: "x.jpg", contentType: "image/jpeg", fileSize: "abc" }, { "x-forwarded-for": uniqueIp() })));
-    expect(res.status).toBe(400);
-  });
-
-  it("rejects an unsupported content type", async () => {
-    const res = await withSession({ user: sessionUser }, () => GET(makePresignRequest({ filename: "x.exe", contentType: "application/x-msdownload", fileSize: "10" }, { "x-forwarded-for": uniqueIp() })));
-    expect(res.status).toBe(400);
-  });
-
-  it("rejects a file exceeding the size cap for its type", async () => {
-    const res = await withSession({ user: sessionUser }, () => GET(makePresignRequest({ filename: "x.jpg", contentType: "image/jpeg", fileSize: String(11 * 1024 * 1024) }, { "x-forwarded-for": uniqueIp() })));
-    expect(res.status).toBe(400);
-  });
-
-  it("returns a presigned upload URL and the resulting public fileUrl", async () => {
-    const res = await withSession({ user: sessionUser }, () => GET(makePresignRequest({ filename: "x.jpg", contentType: "image/jpeg", fileSize: "1024" }, { "x-forwarded-for": uniqueIp() })));
-    expect(res.status).toBe(200);
-    const json = await res.json();
-    expect(json.uploadUrl).toBe("https://cdn.example.com/presigned");
-    expect(json.fileUrl).toBe(`https://cdn.example.com/users/${sessionUser.id}/fixed-id.jpg`);
-  });
-
-  it("returns 500 and logs on an unexpected error", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(getSignedUrl).mockRejectedValue(new Error("storage down"));
-    const res = await withSession({ user: sessionUser }, () => GET(makePresignRequest({ filename: "x.jpg", contentType: "image/jpeg", fileSize: "1024" }, { "x-forwarded-for": uniqueIp() })));
     expect(res.status).toBe(500);
   });
 });

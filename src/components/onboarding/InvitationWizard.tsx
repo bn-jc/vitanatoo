@@ -7,6 +7,7 @@ import { TEMPLATES, resolveStartingTemplateId } from "@/lib/templates";
 import TemplateMiniPreview from "@/components/templates/TemplateMiniPreview";
 import Link from "next/link";
 import { compressImage } from "@/lib/image";
+import { uploadWithProgress as uploadFile } from "@/lib/upload";
 import { validateName } from "@/lib/validation";
 import { useToast } from "@/components/ui/Toast";
 import { formatDate } from "@/lib/date-utils";
@@ -68,47 +69,7 @@ export default function InvitationWizard() {
   });
   const idx = STEPS.indexOf(step);
 
-  const uploadWithProgress = (file: File): Promise<{ url: string }> => {
-    return new Promise((resolve, reject) => {
-      try {
-        const formData = new FormData();
-        formData.append("file", file);
-
-        const xhr = new XMLHttpRequest();
-        xhr.open("POST", "/api/upload", true);
-
-        xhr.upload.onprogress = (event) => {
-          if (event.lengthComputable) {
-            const percentComplete = Math.round((event.loaded / event.total) * 100);
-            setUploadProgress(percentComplete);
-          }
-        };
-
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) {
-            try {
-              const data = JSON.parse(xhr.responseText);
-              resolve({ url: data.url });
-            } catch {
-              reject(new Error("Erro ao processar resposta do servidor."));
-            }
-          } else {
-            try {
-              const data = JSON.parse(xhr.responseText);
-              reject(new Error(data.error || `Upload falhou com status: ${xhr.status}`));
-            } catch {
-              reject(new Error(`Upload falhou com status: ${xhr.status}`));
-            }
-          }
-        };
-
-        xhr.onerror = () => reject(new Error("Erro de rede durante o upload. Por favor, verifique a sua ligação."));
-        xhr.send(formData);
-      } catch (err) {
-        reject(err);
-      }
-    });
-  };
+  const uploadWithProgress = (file: File) => uploadFile(file, setUploadProgress);
 
   const handleBatchUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;

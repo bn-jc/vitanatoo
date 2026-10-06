@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { s3, STORAGE_BUCKET, getStoragePublicUrl, buildUploadKey } from "@/lib/storage";
 import { nanoid } from "nanoid";
 import { requireSession } from "@/lib/apiAuth";
@@ -70,77 +69,5 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("Upload error:", error);
     return NextResponse.json({ error: "Upload failed. Please try again." }, { status: 500 });
-  }
-}
-
-export async function GET(req: NextRequest) {
-  try {
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
-    if (!checkRateLimit(ip, "upload", 10)) {
-      return NextResponse.json({ error: "Demasiados carregamentos de ficheiros. Por favor, aguarde um momento." }, { status: 429 });
-    }
-
-    const { session, response } = await requireSession();
-    if (response) return response;
-
-    const { searchParams } = new URL(req.url);
-    const filename = searchParams.get("filename");
-    const contentType = searchParams.get("contentType");
-    const fileSizeStr = searchParams.get("fileSize");
-
-    if (!filename || !contentType || !fileSizeStr) {
-      return NextResponse.json({ error: "Parâmetros em falta (filename, contentType, fileSize)" }, { status: 400 });
-    }
-
-    const fileSize = parseInt(fileSizeStr, 10);
-    if (isNaN(fileSize) || fileSize <= 0) {
-      return NextResponse.json({ error: "Tamanho de ficheiro inválido." }, { status: 400 });
-    }
-
-    // 1. MIME & Extension Checks
-    const allowedMimeTypes = [
-      "image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif",
-      "audio/mpeg", "audio/mp3", "audio/wav", "audio/ogg", "audio/x-m4a"
-    ];
-    const allowedExtensions = [
-      "jpeg", "jpg", "png", "webp", "gif",
-      "mp3", "mpeg", "wav", "ogg", "m4a"
-    ];
-
-    const rawExtension = filename.split(".").pop() || "";
-    const fileExtension = rawExtension.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
-
-    if (!allowedMimeTypes.includes(contentType.toLowerCase()) || !allowedExtensions.includes(fileExtension)) {
-      return NextResponse.json({ error: "Tipo de ficheiro ou extensão não suportado" }, { status: 400 });
-    }
-
-    // 2. Size Checks
-    const isAudio = contentType.toLowerCase().startsWith("audio/");
-
-    let maxSize = 10 * 1024 * 1024; // 10MB
-    if (isAudio) {
-      maxSize = 15 * 1024 * 1024; // 15MB
-    }
-
-    if (fileSize > maxSize) {
-      const sizeInMb = maxSize / (1024 * 1024);
-      return NextResponse.json({ error: `O ficheiro excede o tamanho máximo de ${sizeInMb}MB` }, { status: 400 });
-    }
-
-    // 3. Generate Key & Presigned URL
-    const key = buildUploadKey(session.user.id, nanoid(), fileExtension);
-    const command = new PutObjectCommand({
-      Bucket: STORAGE_BUCKET,
-      Key: key,
-      ContentType: contentType,
-    });
-
-    const uploadUrl = await getSignedUrl(s3, command, { expiresIn: 3600 });
-    const fileUrl = `${getStoragePublicUrl()}/${key}`;
-
-    return NextResponse.json({ uploadUrl, fileUrl });
-  } catch (error) {
-    console.error("Presigned URL generation error:", error);
-    return NextResponse.json({ error: "Falha ao gerar autorização de carregamento." }, { status: 500 });
   }
 }

@@ -80,7 +80,7 @@ removed and why the git history still shows traces of it.
 | Password hashing | `bcryptjs` | Actively used — see §4, the schema's "deprecated" comment on `User.password` is wrong |
 | WhatsApp | Self-hosted Evolution API (`src/lib/whatsapp.ts`) | Owner's own instance + QR-paired number. Optional; falls back to a local mock log if `EVOLUTION_API_URL`/`EVOLUTION_API_KEY`/`EVOLUTION_INSTANCE_NAME` aren't all set (see §7) |
 | Email | SMTP via `nodemailer` (`src/lib/email.ts`) | Owner's own mail account — no vendor lock-in. Optional; falls back to console log if `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASSWORD` aren't all set |
-| File storage | Any S3-compatible object storage via `@aws-sdk/client-s3` | `src/lib/storage.ts`, presigned uploads. Owner's own bucket (R2, MinIO, B2, Spaces, S3...) — **not optional**, unlike the channels above |
+| File storage | Any S3-compatible object storage via `@aws-sdk/client-s3` | `src/lib/storage.ts`; files go through `POST /api/upload` (`uploadWithProgress()` in `src/lib/upload.ts`). Owner's own bucket (R2, MinIO, B2, Spaces, S3...) — **not optional**, unlike the channels above |
 | Spreadsheet import | `xlsx` | Guest bulk import (`src/lib/guests/bulkImportParsing.ts`) |
 | Animation | `framer-motion` | Invite-facing splash/scroll effects |
 | Icons | `lucide-react` | Used throughout, inline SVGs for brand icons (WhatsApp) |
