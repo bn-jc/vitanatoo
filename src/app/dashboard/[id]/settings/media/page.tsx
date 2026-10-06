@@ -4,6 +4,7 @@ import {
   Camera, Plus, Trash2, Loader2, Music, Check, Palette, Heart, Sparkles, RefreshCw,
 } from "lucide-react";
 import { useSettingsContext } from "../SettingsContext";
+import Toggle from "@/components/ui/Toggle";
 import { getTemplate } from "@/lib/templates";
 import PhotoUploadTile from "@/components/dashboard/settings/PhotoUploadTile";
 import PhotoShapePicker, { type PhotoShapeId } from "@/components/dashboard/settings/PhotoShapePicker";
@@ -110,6 +111,16 @@ export default function SettingsMediaPage() {
             </div>
 
             <div style={{ flex: 1.5, minWidth: "280px", display: "grid", gap: "1.25rem" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem" }}>
+                <div style={{ minWidth: 0 }}>
+                  <label className="label" style={{ marginBottom: "0.2rem" }}>Ecrã de Boas-vindas (Splash)</label>
+                  <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>Mostra uma introdução interativa antes de abrir o convite.</p>
+                </div>
+                <div style={{ flexShrink: 0 }}>
+                  <Toggle enabled={inv.showSplash !== false} onToggle={v => updateInv({ showSplash: v })} />
+                </div>
+              </div>
+
               <div className="field">
                 <label className="label">Estilo da Entrada (Splash)</label>
                 <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>

@@ -346,10 +346,6 @@ export default function SettingsSectionsPage() {
         {inv.showStory && (
           <div style={{ display: "grid", gap: "1.25rem", borderTop: "1px solid hsl(var(--border))", paddingTop: "1.5rem" }}>
             <div className="field">
-              <label className="label">Título da História</label>
-              <input type="text" className="input" placeholder="Ex: Como nos conhecemos" value={inv.storyTitle || ""} onChange={e => updateInv({ storyTitle: e.target.value })} />
-            </div>
-            <div className="field">
               <label className="label">Conteúdo</label>
               <div style={{ display: "flex", gap: "0.4rem", marginBottom: "0.5rem" }}>
                 <button type="button" className="btn btn-ghost" style={{ padding: "0.4rem 0.6rem" }} title="Negrito" onClick={() => wrapStoryContentSelection("**")}>

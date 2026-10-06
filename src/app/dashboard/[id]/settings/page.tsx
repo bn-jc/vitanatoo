@@ -17,10 +17,6 @@ export default function SettingsGeralPage() {
     updateInv,
     brideNameError,
     groomNameError,
-    brideMotherError,
-    brideFatherError,
-    groomMotherError,
-    groomFatherError,
   } = useSettingsContext();
 
   const [showRsvpOptions, setShowRsvpOptions] = useState(false);
@@ -141,30 +137,6 @@ export default function SettingsGeralPage() {
             )}
           </div>
 
-          <div className="field">
-            <label className="label">Mãe da Noiva</label>
-            <input type="text" className="input" placeholder="Ex: Maria Silva" value={inv.brideMother || ""} onChange={e => updateInv({ brideMother: e.target.value })} />
-            {brideMotherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideMotherError}</div>}
-          </div>
-          <div className="field">
-            <label className="label">Pai da Noiva</label>
-            <input type="text" className="input" placeholder="Ex: José Silva" value={inv.brideFather || ""} onChange={e => updateInv({ brideFather: e.target.value })} />
-            {brideFatherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideFatherError}</div>}
-          </div>
-          <div className="field">
-            <label className="label">Mãe do Noivo</label>
-            <input type="text" className="input" placeholder="Ex: Ana Santos" value={inv.groomMother || ""} onChange={e => updateInv({ groomMother: e.target.value })} />
-            {groomMotherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomMotherError}</div>}
-          </div>
-          <div className="field">
-            <label className="label">Pai do Noivo</label>
-            <input type="text" className="input" placeholder="Ex: António Santos" value={inv.groomFather || ""} onChange={e => updateInv({ groomFather: e.target.value })} />
-            {groomFatherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomFatherError}</div>}
-          </div>
-          <div className="field" style={{ gridColumn: "1/-1" }}>
-            <label className="label">Mensagem de Boas-vindas (Citação no Topo/Hero)</label>
-            <textarea className="input" rows={4} style={{ borderRadius: "1rem" }} value={inv.message || ""} onChange={e => updateInv({ message: e.target.value })} />
-          </div>
         </div>
       </div>
     </div>
