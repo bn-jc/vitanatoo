@@ -3,7 +3,7 @@ import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { s3, STORAGE_BUCKET, getStoragePublicUrl, buildUploadKey } from "@/lib/storage";
 import { nanoid } from "nanoid";
-import { getSession } from "@/lib/auth";
+import { requireSession } from "@/lib/apiAuth";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
@@ -13,10 +13,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Demasiados carregamentos de ficheiros. Por favor, aguarde um momento." }, { status: 429 });
     }
 
-    const session = await getSession();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { session, response } = await requireSession();
+    if (response) return response;
 
     const formData = await req.formData();
     const file = formData.get("file") as File;
@@ -82,10 +80,8 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Demasiados carregamentos de ficheiros. Por favor, aguarde um momento." }, { status: 429 });
     }
 
-    const session = await getSession();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { session, response } = await requireSession();
+    if (response) return response;
 
     const { searchParams } = new URL(req.url);
     const filename = searchParams.get("filename");

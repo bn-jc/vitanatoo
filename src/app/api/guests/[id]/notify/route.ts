@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/auth";
+import { requireOwnedEntity } from "@/lib/apiAuth";
 import { sendWhatsApp } from "@/lib/whatsapp";
 
 export async function POST(
@@ -10,26 +10,11 @@ export async function POST(
   const { id } = await params;
 
   try {
-    // 1. Session & Auth Check
-    const session = await getSession();
-    if (!session) {
-      return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
-    }
-
-    // 2. Fetch Guest and associated Invitation
-    const guest = await prisma.guest.findUnique({
-      where: { id },
-      include: { invitation: true },
-    });
-
-    if (!guest) {
-      return NextResponse.json({ error: "Convidado não encontrado." }, { status: 404 });
-    }
-
-    // 3. Ownership Verification
-    if (guest.invitation.userId !== session.user.id) {
-      return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
-    }
+    const { entity: guest, response } = await requireOwnedEntity(
+      () => prisma.guest.findUnique({ where: { id }, include: { invitation: true } }),
+      (g) => g.invitation.userId
+    );
+    if (response) return response;
 
     // Parse payload to determine channel
     const body = await req.json().catch(() => ({}));

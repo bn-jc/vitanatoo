@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ClipboardList, CalendarClock } from "lucide-react";
 import type { Invitation, Guest } from "@/lib/invitations";
 import { getGuestMessageBucket } from "@/lib/guests/messageTemplates";
+import { countPeople } from "@/lib/guests/headcount";
 import { getRsvpDeadline, daysUntil, formatRsvpDeadline, isRsvpDeadlineToday, DEFAULT_RSVP_DAYS_BEFORE_EVENT } from "@/lib/rsvp-deadline";
 
 const RING_RADIUS = 36;
@@ -59,9 +60,7 @@ interface PlanningProgressProps {
 }
 
 export default function PlanningProgress({ inv, guests, id }: PlanningProgressProps) {
-  const totalGuests = guests.reduce((a, g) => a + g.count, 0);
-  const confirmed = guests.filter(g => g.status === "CONFIRMED").reduce((a, g) => a + g.count, 0);
-  const pending = guests.filter(g => g.status === "PENDING").reduce((a, g) => a + g.count, 0);
+  const { total: totalGuests, confirmed, pending } = countPeople(guests);
   const engagementScore = totalGuests > 0 ? Math.round((confirmed / totalGuests) * 100) : 0;
   const rsvpDesc = totalGuests === 0
     ? "Ainda sem convidados adicionados."
@@ -89,7 +88,7 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
 
   // Seating calculations
   const confirmedGuests = guests.filter(g => g.status === "CONFIRMED");
-  const totalConfirmedSeats = confirmedGuests.reduce((acc, g) => acc + g.count, 0);
+  const totalConfirmedSeats = confirmed;
   const seatedConfirmedSeats = confirmedGuests.filter(g => !!g.tableId).reduce((acc, g) => acc + g.count, 0);
   const seatingPercentage = totalConfirmedSeats > 0 ? Math.round((seatedConfirmedSeats / totalConfirmedSeats) * 100) : 0;
   const seatingDesc = totalConfirmedSeats === 0
