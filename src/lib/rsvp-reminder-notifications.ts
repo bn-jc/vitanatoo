@@ -1,6 +1,30 @@
 /** How many days before rsvpDeadlineDate the automatic reminder fires (see POST /api/cron/rsvp-reminder). */
 export const RSVP_REMINDER_DAYS_BEFORE = 3;
 
+/**
+ * A still-pending guest who was successfully messaged (by hand from the
+ * Messages tab, or the automatic reminder itself) within this many days is
+ * left out — of the automatic reminder if the owner just nudged them, and of
+ * a manual bulk send if the automatic reminder just did — so nobody gets the
+ * same reminder twice in a row.
+ */
+export const RSVP_REMINDER_RECENT_CONTACT_DAYS = 3;
+
+/** Start of the UTC calendar day RSVP_REMINDER_RECENT_CONTACT_DAYS before `now`: contact on or after it counts as recent. */
+export function recentContactCutoff(now: Date): Date {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - RSVP_REMINDER_RECENT_CONTACT_DAYS));
+}
+
+/** True when the automatic reminder reached this still-pending guest recently (see RSVP_REMINDER_RECENT_CONTACT_DAYS). */
+export function wasRecentlyAutoReminded(
+  guest: { status?: string | null; rsvpReminderNotifiedAt?: string | Date | null },
+  now: Date = new Date()
+): boolean {
+  if (guest.status !== "PENDING" || !guest.rsvpReminderNotifiedAt) return false;
+  const at = new Date(guest.rsvpReminderNotifiedAt);
+  return !Number.isNaN(at.getTime()) && at.getTime() >= recentContactCutoff(now).getTime();
+}
+
 /** UTC calendar day the reminder should go out on, given the RSVP deadline. */
 export function computeReminderTriggerDate(deadline: Date): Date {
   return new Date(Date.UTC(deadline.getUTCFullYear(), deadline.getUTCMonth(), deadline.getUTCDate() - RSVP_REMINDER_DAYS_BEFORE));

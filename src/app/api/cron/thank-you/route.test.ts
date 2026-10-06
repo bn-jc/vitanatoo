@@ -52,6 +52,19 @@ describe("POST /api/cron/thank-you", () => {
     expect(sendWhatsAppMock).not.toHaveBeenCalled();
   });
 
+  it("leaves out guests the owner already messaged after the wedding day", async () => {
+    prismaMock.invitation.findMany.mockResolvedValue([invitation()] as never);
+    prismaMock.guest.findMany.mockResolvedValue([] as never);
+
+    await callRoute();
+
+    expect(prismaMock.guest.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        sentMessages: { none: { status: "SENT", createdAt: { gte: new Date("2026-06-15T00:00:00Z") } } },
+      }),
+    }));
+  });
+
   it("returns 500 when CRON_SECRET isn't configured", async () => {
     delete process.env.CRON_SECRET;
     const res = await callRoute();

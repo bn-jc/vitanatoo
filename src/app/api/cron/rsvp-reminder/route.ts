@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { sendWhatsApp } from "@/lib/whatsapp";
 import { getMessagePreview } from "@/lib/invitations";
 import { DEFAULT_NUDGE_TEMPLATE, formatCoupleNames } from "@/lib/guests/messageTemplates";
-import { computeReminderTriggerDate } from "@/lib/rsvp-reminder-notifications";
+import { computeReminderTriggerDate, recentContactCutoff } from "@/lib/rsvp-reminder-notifications";
 import { logError, logInfo } from "@/lib/logger";
 import { getSiteUrl } from "@/lib/site-url";
 import { requireCronSecret } from "@/lib/cron-auth";
@@ -27,7 +27,10 @@ function isSameUtcDay(a: Date, b: Date): boolean {
  * WhatsApps every still-PENDING guest who has a phone number and hasn't
  * already been reminded, using the invitation's nudgeTemplate — the same
  * template the Messages tab's manual "Nudge" send uses — and marks them so
- * a later run on the same day (or a retry) never double-sends.
+ * a later run on the same day (or a retry) never double-sends. Guests the
+ * owner already messaged successfully in the last
+ * RSVP_REMINDER_RECENT_CONTACT_DAYS days (e.g. a manual "Lembretes" send) are
+ * skipped too — they were just nudged.
  */
 export async function POST(req: NextRequest) {
   const unauthorized = requireCronSecret(req);
@@ -50,7 +53,12 @@ export async function POST(req: NextRequest) {
       rsvpDeadlineDate: true,
       nudgeTemplate: true,
       guests: {
-        where: { status: "PENDING", phone: { not: null }, rsvpReminderNotifiedAt: null },
+        where: {
+          status: "PENDING",
+          phone: { not: null },
+          rsvpReminderNotifiedAt: null,
+          sentMessages: { none: { status: "SENT", createdAt: { gte: recentContactCutoff(now) } } },
+        },
         select: { id: true, name: true, phone: true, slug: true },
       },
     },

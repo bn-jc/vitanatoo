@@ -79,6 +79,15 @@ export function isWithinThankYouWindow(triggerDate: Date, now: Date): boolean {
   return today >= start && today <= start + THANK_YOU_GRACE_DAYS * 24 * 60 * 60 * 1000;
 }
 
+/**
+ * Start of the UTC day after the wedding: a message the owner sends a guest
+ * from then on is taken as their own thank-you, so the automatic one skips
+ * that guest. Messages on the day itself ("see you at 15h") don't count.
+ */
+export function manualThankYouCutoff(eventDate: Date): Date {
+  return new Date(Date.UTC(eventDate.getUTCFullYear(), eventDate.getUTCMonth(), eventDate.getUTCDate() + 1));
+}
+
 /** Where the thank-you stands for an invitation, for the Settings card. `date` is the UTC day it sends on. */
 export type ThankYouState =
   | { kind: "off" }

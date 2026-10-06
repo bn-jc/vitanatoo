@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { computeReminderTriggerDate, getAutoReminderState } from "./rsvp-reminder-notifications";
+import { computeReminderTriggerDate, getAutoReminderState, recentContactCutoff, wasRecentlyAutoReminded } from "./rsvp-reminder-notifications";
 
 const DEADLINE = "2026-06-18T00:00:00.000Z"; // reminder goes out 2026-06-15
 const TRIGGER = new Date("2026-06-15T00:00:00.000Z");
@@ -48,5 +48,25 @@ describe("getAutoReminderState", () => {
       kind: "scheduled",
       date: TRIGGER,
     });
+  });
+});
+
+describe("recentContactCutoff", () => {
+  it("is the start of the UTC day RSVP_REMINDER_RECENT_CONTACT_DAYS ago", () => {
+    expect(recentContactCutoff(new Date("2026-06-15T09:00:00Z"))).toEqual(new Date("2026-06-12T00:00:00Z"));
+  });
+});
+
+describe("wasRecentlyAutoReminded", () => {
+  const now = new Date("2026-06-15T09:00:00Z");
+
+  it("is true for a pending guest the automatic reminder reached within the window", () => {
+    expect(wasRecentlyAutoReminded({ status: "PENDING", rsvpReminderNotifiedAt: "2026-06-12T08:00:00Z" }, now)).toBe(true);
+  });
+
+  it("is false once the window has passed, without a reminder, or after the guest answered", () => {
+    expect(wasRecentlyAutoReminded({ status: "PENDING", rsvpReminderNotifiedAt: "2026-06-11T23:00:00Z" }, now)).toBe(false);
+    expect(wasRecentlyAutoReminded({ status: "PENDING", rsvpReminderNotifiedAt: null }, now)).toBe(false);
+    expect(wasRecentlyAutoReminded({ status: "CONFIRMED", rsvpReminderNotifiedAt: "2026-06-15T08:00:00Z" }, now)).toBe(false);
   });
 });
