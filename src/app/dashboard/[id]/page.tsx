@@ -60,18 +60,19 @@ export default function InvitationDetail() {
 
   useEffect(() => {
     async function load() {
-      const user = await getCurrentUser();
+      if (!id) return;
+      // All at once rather than one after another: each is a round trip, and
+      // the page shows a spinner until the last one lands.
+      const [user, data, guestsData, messagesData] = await Promise.all([
+        getCurrentUser(), getInvitation(id as string), getGuests(id as string), getMessages(id as string),
+      ]);
       if (!user) {
         router.push("/login");
         return;
       }
-      if (!id) return;
-      const data = await getInvitation(id as string);
       if (!data || data.userId !== user.id) { router.push("/dashboard"); return; }
       setInv(data);
-      const guestsData = await getGuests(id as string);
       setGuests(guestsData);
-      const messagesData = await getMessages(id as string);
       setMessages(messagesData);
       setLoading(false);
     }

@@ -140,15 +140,16 @@ export default function PrintTableCardsPage() {
 
   useEffect(() => {
     async function load() {
-      const user = await getCurrentUser();
-      if (!user) { router.push("/login"); return; }
       if (!id) return;
-
-      const data = await getInvitation(id as string);
+      // In parallel, not one after another (see the overview page).
+      const [user, data, tablesData] = await Promise.all([
+        getCurrentUser(), getInvitation(id as string), getTables(id as string),
+      ]);
+      if (!user) { router.push("/login"); return; }
       if (!data || data.userId !== user.id) { router.push("/dashboard"); return; }
 
       setInv(data);
-      setTables(await getTables(id as string));
+      setTables(tablesData);
       setLoading(false);
     }
     load();
