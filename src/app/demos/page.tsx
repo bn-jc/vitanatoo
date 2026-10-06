@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Heart, Sparkles, ArrowRight } from "lucide-react";
-import { DEMO_INVITATIONS, getFirstName } from "@/lib/invitations";
+import { DEMO_INVITATIONS } from "@/lib/invitations";
+import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { getTemplate } from "@/lib/templates";
 import { LAYOUTS } from "@/lib/layouts";
 import { formatDate } from "@/lib/date-utils";
@@ -61,7 +62,7 @@ export default function DemosPage() {
                 <div style={{ height: 220, position: "relative", overflow: "hidden" }}>
                   <TemplateMiniPreview
                     template={tmpl}
-                    names={`${getFirstName(inv.groomName)} & ${getFirstName(inv.brideName)}`}
+                    names={formatCoupleFirstNames(inv)}
                     date={formatDate(inv.eventDate)}
                     title={inv.eventTitle || "Casamento"}
                   />
