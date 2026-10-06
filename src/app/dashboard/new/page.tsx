@@ -1,6 +1,6 @@
 "use client";
 import { Suspense, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { getCurrentUser } from "@/lib/users";
 import InvitationWizard from "@/components/onboarding/InvitationWizard";
@@ -30,19 +30,21 @@ function LoadingScreen() {
 
 function NewInvitationGate() {
   const router = useRouter();
+  const query = useSearchParams().toString();
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     async function check() {
       const user = await getCurrentUser();
       if (!user) {
-        router.push("/login");
+        // Come back here after login, keeping e.g. a `?template=` preselection.
+        router.push(`/login?next=${encodeURIComponent(`/dashboard/new${query ? `?${query}` : ""}`)}`);
         return;
       }
       setReady(true);
     }
     check();
-  }, [router]);
+  }, [router, query]);
 
   if (!ready) return <LoadingScreen />;
   return <InvitationWizard />;

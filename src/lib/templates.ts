@@ -238,3 +238,8 @@ export const TEMPLATES: Template[] = [
 export function getTemplate(id: string): Template {
   return TEMPLATES.find(t => t.id === id) || TEMPLATES[0];
 }
+
+/** The template a new invitation starts on: `requested` (e.g. a `?template=` link) when it's a real template id, else `fallback`. */
+export function resolveStartingTemplateId(requested: string | null | undefined, fallback = "onyx"): string {
+  return requested && TEMPLATES.some(t => t.id === requested) ? requested : fallback;
+}
