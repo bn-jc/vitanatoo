@@ -1,17 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { sendWhatsApp } from "@/lib/whatsapp";
+import { isSameUtcDay } from "@/lib/date-utils";
 import { buildCountdownMessage, computeDaysRemaining } from "@/lib/countdown-notifications";
 import { logError, logInfo } from "@/lib/logger";
 import { requireCronSecret } from "@/lib/cron-auth";
-
-function isSameUtcDay(a: Date, b: Date): boolean {
-  return (
-    a.getUTCFullYear() === b.getUTCFullYear() &&
-    a.getUTCMonth() === b.getUTCMonth() &&
-    a.getUTCDate() === b.getUTCDate()
-  );
-}
 
 /**
  * Daily "days left until the wedding" WhatsApp, sent to the couple

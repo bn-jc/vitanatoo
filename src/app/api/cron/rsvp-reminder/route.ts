@@ -1,20 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { sendWhatsApp } from "@/lib/whatsapp";
+import { sendAutoGuestMessage } from "@/lib/guest-auto-message";
+import { isSameUtcDay } from "@/lib/date-utils";
 import { getMessagePreview } from "@/lib/invitations";
-import { DEFAULT_NUDGE_TEMPLATE, formatCoupleNames } from "@/lib/guests/messageTemplates";
+import { DEFAULT_NUDGE_TEMPLATE } from "@/lib/guests/messageTemplates";
+import { formatCoupleNames } from "@/lib/couple-names";
 import { computeReminderTriggerDate, recentContactCutoff } from "@/lib/rsvp-reminder-notifications";
-import { logError, logInfo } from "@/lib/logger";
+import { logInfo } from "@/lib/logger";
 import { getSiteUrl } from "@/lib/site-url";
 import { requireCronSecret } from "@/lib/cron-auth";
-
-function isSameUtcDay(a: Date, b: Date): boolean {
-  return (
-    a.getUTCFullYear() === b.getUTCFullYear() &&
-    a.getUTCMonth() === b.getUTCMonth() &&
-    a.getUTCDate() === b.getUTCDate()
-  );
-}
 
 /**
  * Daily RSVP-reminder check, meant to be hit once a day by an external cron
@@ -85,34 +79,17 @@ export async function POST(req: NextRequest) {
         casal
       );
 
-      try {
-        const result = await sendWhatsApp({ recipient: guest.phone, message });
-        await prisma.$transaction([
-          prisma.sentMessage.create({
-            data: {
-              guestId: guest.id,
-              invitationId: inv.id,
-              channel: "WHATSAPP",
-              recipient: guest.phone,
-              message,
-              status: result.success ? "SENT" : "FAILED", // provider-agnostic; see src/lib/sent-message-status.ts
-              messageId: result.messageId,
-            },
-          }),
-          prisma.guest.update({
-            where: { id: guest.id },
-            data: { rsvpReminderNotifiedAt: now },
-          }),
-        ]);
-        if (result.success) {
-          notified++;
-        } else {
-          failed++;
-        }
-      } catch (error) {
-        logError("RSVP Reminder Auto-Notify", error);
-        failed++;
-      }
+      const sent = await sendAutoGuestMessage({
+        guestId: guest.id,
+        invitationId: inv.id,
+        phone: guest.phone,
+        message,
+        markField: "rsvpReminderNotifiedAt",
+        now,
+        logLabel: "RSVP Reminder Auto-Notify",
+      });
+      if (sent) notified++;
+      else failed++;
     }
   }
 

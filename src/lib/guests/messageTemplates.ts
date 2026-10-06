@@ -26,9 +26,6 @@ export interface MessageTemplates {
 
 export type TemplateField = keyof MessageTemplates;
 
-/** The {{casal}} sign-off — see src/lib/couple-names.ts. */
-export { formatCoupleNames } from "@/lib/couple-names";
-
 /**
  * Which bucket a guest currently belongs to, by priority: a failed send
  * attempt always surfaces first (so it's never silently hidden inside
