@@ -1,7 +1,8 @@
 "use client";
 import React, { useState } from "react";
-import { X, User, Phone, Users, UserPlus, Check, Loader2, Trash2, MessageSquare, Eye, Link as LinkIcon, Tag } from "lucide-react";
+import { X, User, Phone, Users, UserPlus, Check, Loader2, Trash2, MessageSquare, Eye, Link as LinkIcon, Tag, Image as ImageIcon, FileText } from "lucide-react";
 import Portal from "@/components/ui/Portal";
+import RsvpCardPreview from "@/components/invite/RsvpCardPreview";
 import { type Table, type GuestGroup, type SentMessage } from "@/lib/invitations";
 import { UNGROUPED_LABEL } from "@/lib/guests/groups";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
@@ -14,6 +15,8 @@ interface GuestDrawerGuest {
   name: string;
   slug?: string | null;
   openedCount?: number;
+  /** Once "CONFIRMED", the guest's confirmation card can be downloaded. */
+  status?: string;
 }
 
 interface GuestDrawerProps {
@@ -317,6 +320,32 @@ export default function GuestDrawer({
                     onChange={(e) => setGuestForm((p) => ({ ...p, message: e.target.value }))}
                   />
                 </div>
+
+                {isEdit && guest!.status === "CONFIRMED" && (
+                  <div className="field" data-testid="guest-drawer-card">
+                    <label className="label">Cartão de Confirmação</label>
+                    <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0 0 0.6rem", lineHeight: 1.4 }}>
+                      O convite personalizado deste convidado, para guardar ou imprimir.
+                    </p>
+                    <RsvpCardPreview
+                      src={`/api/guests/${encodeURIComponent(guest!.id)}/rsvp-card`}
+                      colors={{ primary: "hsl(var(--p))", muted: "hsl(var(--fg2))", border: "hsl(var(--border))" }}
+                    />
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+                      {([["png", "Foto", ImageIcon], ["pdf", "PDF", FileText]] as const).map(([format, label, Icon]) => (
+                        <a
+                          key={format}
+                          href={`/api/guests/${encodeURIComponent(guest!.id)}/rsvp-card?format=${format}`}
+                          download
+                          className="btn btn-ghost"
+                          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", fontSize: "0.85rem", padding: "0.7rem", textDecoration: "none" }}
+                        >
+                          <Icon size={15} /> {label}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {isEdit && (
                   <div style={{
