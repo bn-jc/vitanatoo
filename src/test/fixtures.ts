@@ -61,6 +61,7 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
     borderStyle: "thin",
     programAlignment: "center",
     specialEffect: "none",
+    decoration: null,
     showSplash: true,
     splashStyle: "envelope",
     showParents: true,

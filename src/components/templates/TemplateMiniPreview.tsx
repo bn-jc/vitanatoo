@@ -2,6 +2,7 @@ import React from "react";
 import type { Template } from "@/lib/templates";
 import type { InviteLayout } from "@/lib/layouts";
 import { patternBackground } from "@/lib/templatePatterns";
+import FloralCorners from "@/components/invite/FloralCorners";
 
 interface TemplateMiniPreviewProps {
   template: Template;
@@ -23,7 +24,7 @@ const H = 190;
 /**
  * A miniature of a template's opening screen — its layout (classic,
  * editorial or card, see src/lib/layouts.ts), colors, fonts, photo shape
- * and background pattern — for template pickers and demo cards. Fills its
+ * background pattern and corner flowers — for template pickers and demo cards. Fills its
  * parent; plain markup with no hooks, so it renders on the server too.
  */
 export default function TemplateMiniPreview({ template: t, names, date, title = "Casamento", layout, scale = 1 }: TemplateMiniPreviewProps) {
@@ -44,6 +45,7 @@ export default function TemplateMiniPreview({ template: t, names, date, title = 
 
   return (
     <div style={outer} data-layout={l}>
+      {t.styles.decoration === "flowers" && l !== "editorial" && <FloralCorners primary={c.primary} theme="light" size="34%" />}
       <div style={{ width: W, height: H, flexShrink: 0, transform: `scale(${scale})`, display: "flex", alignItems: "center", justifyContent: "center" }}>
         {l === "editorial" && <Editorial t={t} names={names} date={date} title={title} />}
         {l === "card" && <Card t={t} names={names} date={date} title={title} />}

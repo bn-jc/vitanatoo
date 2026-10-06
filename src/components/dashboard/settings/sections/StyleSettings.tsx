@@ -5,17 +5,19 @@ import { Palette } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 import SettingsSection from "../SettingsSection";
 import LayoutPicker from "../LayoutPicker";
-import { getTemplate } from "@/lib/templates";
+import { getTemplate, resolveDecoration } from "@/lib/templates";
 
 const BORDERS = [{ id: "none", label: "Nenhuma" }, { id: "thin", label: "Fina" }, { id: "ornate", label: "Ornada" }] as const;
+const DECORATIONS = [{ id: "none", label: "Nenhuma" }, { id: "flowers", label: "Flores nos cantos 🌼" }] as const;
 const EFFECTS = [{ id: "none", label: "Nenhum" }, { id: "petals", label: "Pétalas 🌸" }, { id: "confetti", label: "Confettis 🎉" }] as const;
 
-/** The look as a whole: template, page layout, frame and the falling-petals/confetti effect. */
+/** The look as a whole: template, page layout, frame, corner flowers and the falling-petals/confetti effect. */
 export default function StyleSettings() {
   const { inv, updateInv } = useSettingsContext();
   if (!inv) return null;
   const tmpl = getTemplate(inv.templateId || "onyx");
   const border = inv.borderStyle || tmpl.styles.borderStyle;
+  const decoration = resolveDecoration(inv.decoration, tmpl);
   const effect = inv.specialEffect || tmpl.styles.specialEffect || "none";
   const choice = (on: boolean) => ({ className: `btn ${on ? "btn-primary" : "btn-ghost"}`, style: { flex: 1, padding: "0.6rem", fontSize: "0.8rem", color: on ? "white" : undefined } as React.CSSProperties, "aria-pressed": on });
 
@@ -41,6 +43,12 @@ export default function StyleSettings() {
         <label className="label">Moldura</label>
         <div style={{ display: "flex", gap: "0.5rem" }}>
           {BORDERS.map((b) => <button key={b.id} type="button" {...choice(border === b.id)} onClick={() => updateInv({ borderStyle: b.id })}>{b.label}</button>)}
+        </div>
+      </div>
+      <div className="field">
+        <label className="label">Decoração</label>
+        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+          {DECORATIONS.map((d) => <button key={d.id} type="button" {...choice(decoration === d.id)} onClick={() => updateInv({ decoration: d.id })}>{d.label}</button>)}
         </div>
       </div>
       <div className="field">

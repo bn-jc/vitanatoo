@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { TEMPLATES, CATEGORIES, getTemplate, resolveStartingTemplateId } from "./templates";
+import { TEMPLATES, CATEGORIES, getTemplate, resolveDecoration, resolveStartingTemplateId } from "./templates";
 
 describe("TEMPLATES catalog", () => {
   it("has unique ids", () => {
@@ -37,12 +37,28 @@ describe("existing templates keep their look", () => {
   // resolveLayout), so changing an existing template's layout silently
   // restyles every live invitation that uses it — which is what #93 did.
   // New layouts go on new templates; these ids stay classic.
-  const CLASSIC_TEMPLATE_IDS = ["vitana", "onyx", "bazaruto", "sakura", "minimal", "emerald", "tofo", "capulana"];
+  const CLASSIC_TEMPLATE_IDS = ["vitana", "onyx", "bazaruto", "sakura", "minimal", "emerald", "tofo", "capulana", "marfim"];
+
+  it.each(CLASSIC_TEMPLATE_IDS.filter((id) => id !== "marfim"))("%s has no corner flowers unless the couple turns them on", (id) => {
+    expect(getTemplate(id).styles.decoration ?? "none").toBe("none");
+  });
 
   it.each(CLASSIC_TEMPLATE_IDS)("%s stays on the classic layout", (id) => {
     const t = TEMPLATES.find((x) => x.id === id);
     expect(t, `template "${id}" must not be removed`).toBeDefined();
     expect(t!.styles.layout).toBe("classic");
+  });
+});
+
+describe("resolveDecoration", () => {
+  it("follows the template when the invitation hasn't chosen", () => {
+    expect(resolveDecoration(null, getTemplate("marfim"))).toBe("flowers");
+    expect(resolveDecoration(undefined, getTemplate("onyx"))).toBe("none");
+  });
+
+  it("uses the invitation's own choice over the template's", () => {
+    expect(resolveDecoration("flowers", getTemplate("onyx"))).toBe("flowers");
+    expect(resolveDecoration("none", getTemplate("marfim"))).toBe("none");
   });
 });
 

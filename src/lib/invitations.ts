@@ -1,6 +1,7 @@
 import type { InviteLayout } from './layouts';
 import type { RsvpCardStyle, RsvpCardTheme } from './rsvp-card';
 import type { NameOrder } from './couple-names';
+import type { TemplateDecoration } from './templates';
 
 export interface GalleryImage {
   url: string;
@@ -81,6 +82,8 @@ export interface Invitation {
   programAlignment?: 'left' | 'center' | 'right';
   requireMessageModeration?: boolean;
   specialEffect?: 'petals' | 'confetti' | 'none';
+  /** Corner flowers (src/components/invite/FloralCorners.tsx); unset = the template's. */
+  decoration?: TemplateDecoration | null;
   showSplash?: boolean;
   splashStyle?: 'envelope' | 'clean' | 'hero' | 'gatefold';
   showParents?: boolean;
@@ -600,6 +603,37 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     splashStyle: 'hero',
     coupleTitle: 'Duas Famílias, Um Só Pano',
     coupleSubtitle: 'Tecidos juntos pelo amor',
+  } as Invitation,
+
+  "demo-marfim": {
+    ...DEMO_BASE,
+    id: 'demo-marfim',
+    title: 'Marfim Floral Demo: Helena & Tomás',
+    brideName: 'Helena',
+    groomName: 'Tomás',
+    eventDate: '2027-10-09T09:00:00.000Z',
+    location: 'Maputo',
+    templateId: 'marfim',
+    storyTitle: 'O Amor é Paciente',
+    storyContent: '"O amor é paciente, é bondoso. O amor tudo desculpa, tudo crê, tudo espera, tudo suporta. O amor jamais acabará!" — I Cor. 13, 4-7-8',
+    programItems: [
+      { id: '1', time: '09:00', title: 'Cerimónia Civil', location: 'Conservatória do Registo Civil' },
+      { id: '2', time: '13:00', title: 'Cerimónia Religiosa', location: 'Igreja da Paróquia' },
+      { id: '3', time: '15:00', title: 'Copo d\'Água', location: 'Salão de Festas' }
+    ],
+    registryItems: [
+      { id: 'r1', name: 'Jogo de Jantar' },
+      { id: 'r2', name: 'Roupa de Cama' },
+      { id: 'r3', name: 'Contribuição para a Lua de Mel' },
+    ],
+    registryAccounts: [
+      { id: 'a1', type: 'MPESA', accountHolder: 'Helena Sitoe', accountNumber: '842217064' },
+      { id: 'a2', type: 'EMOLA', accountHolder: 'Tomás Nhantumbo', accountNumber: '866160371' },
+    ],
+    specialEffect: 'none',
+    splashStyle: 'clean',
+    coupleTitle: 'Escolheram Dizer "Sim"',
+    coupleSubtitle: 'Sua presença tornará este momento ainda mais especial',
   } as Invitation,
 };
 
