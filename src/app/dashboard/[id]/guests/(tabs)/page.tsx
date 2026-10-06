@@ -4,8 +4,8 @@ import React, { useEffect, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  Users, Search, Download, Upload, UserPlus, Loader2, ExternalLink, Plus,
-  Heart, ArrowLeft, Layout as LayoutIcon, MessageSquare, Clock, Printer
+  Users, Search, UserPlus, ExternalLink, Plus,
+  Heart, ArrowLeft, Layout as LayoutIcon, MessageSquare, Clock
 } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { useGuestContext, type ActiveSection } from "./GuestContext";
@@ -21,6 +21,7 @@ import GuestGroupFilter from "@/components/dashboard/guests/GuestGroupFilter";
 import GuestGroupsModal from "@/components/dashboard/guests/GuestGroupsModal";
 import GuestTableRow from "@/components/dashboard/guests/GuestTableRow";
 import GuestMobileCard from "@/components/dashboard/guests/GuestMobileCard";
+import GuestToolsMenu from "@/components/dashboard/guests/GuestToolsMenu";
 import { useToast } from "@/components/ui/Toast";
 import { saveGuest, type Guest } from "@/lib/invitations";
 import { formatCoupleNames } from "@/lib/couple-names";
@@ -183,8 +184,6 @@ function GuestsContent() {
     setStatusFilter,
     groupFilter,
     setGroupFilter,
-    filterLoading,
-    setFilterLoading,
     refreshData,
     loadLogs,
     loadingLogs,
@@ -234,7 +233,7 @@ function GuestsContent() {
   const {
     handleAddGuest: submitAddGuest,
     handleUpdateGuest,
-    handleToggleStatus,
+    handleSetStatus,
     handleDeleteGuest,
     handleBulkDelete,
     handleBulkStatus,
@@ -317,6 +316,12 @@ function GuestsContent() {
     if (drawerGuest && drawerGuest !== "new") handleDeleteGuest(drawerGuest.id, handleCloseDrawer);
   };
 
+  // A draft's guest links don't open, so sending one asks to publish first.
+  const openSend = (g: Guest) => {
+    if (inv?.status !== "PUBLISHED") { togglePublish(); return; }
+    setSendModalGuest(g);
+  };
+
   const handleTableChange = async (g: Guest, tableId: string) => {
     try {
       // null, not undefined (which JSON drops), so "Sem mesa" clears it.
@@ -368,7 +373,6 @@ function GuestsContent() {
         guests={guests}
         statusFilter={statusFilter}
         setStatusFilter={setStatusFilter}
-        setFilterLoading={setFilterLoading}
       />
 
       <GuestGroupFilter
@@ -413,16 +417,6 @@ function GuestsContent() {
             .bulk-bar-actions {
               gap: 0.45rem !important;
             }
-            .guests-actions-row {
-              flex-direction: column !important;
-              align-items: stretch !important;
-            }
-            .guests-search-container {
-              max-width: 100% !important;
-            }
-            .guests-buttons-row {
-              flex-wrap: wrap !important;
-            }
             .guests-buttons-row .btn {
               flex: 1 !important;
               justify-content: center !important;
@@ -431,13 +425,7 @@ function GuestsContent() {
             }
           }
         `}} />
-        {filterLoading ? (
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "35vh", gap: "1rem", marginTop: "2rem" }}>
-            <Loader2 className="spin" style={{ color: "hsl(var(--p))" }} size={36} />
-            <p style={{ color: "hsl(var(--fg2))", fontSize: "0.9rem", fontWeight: 500 }}>A filtrar convidados...</p>
-          </div>
-        ) : (
-          <>
+        <>
             {inv.status !== "PUBLISHED" && (
               <div className="glass" style={{
                 background: "linear-gradient(135deg, hsl(var(--p)/0.03), hsl(var(--p)/0.07))",
@@ -475,18 +463,12 @@ function GuestsContent() {
                 <input type="text" placeholder="Procurar convidados..." className="input" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
               </div>
               <div className="guests-buttons-row">
-                <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={handleExport} title={guests.length > 0 ? "Exportar convidados para Excel (pode editar e reimportar)" : "Descarregar modelo Excel para preencher e importar"}>
-                  <Download size={16} /> <span className="bulk-btn-text">Exportar</span>
-                </button>
-                <button type="button" className="btn btn-ghost hide-mobile" style={{ fontSize: "0.85rem" }} onClick={() => window.open(printUrl, "_blank")} title="Lista para imprimir e usar na porta do evento">
-                  <Printer size={16} /> <span className="bulk-btn-text">Lista da Porta</span>
-                </button>
-                <div className="bulk-upload-wrapper hide-mobile" style={{ position: "relative" }}>
-                  <button type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }} title="Importar ficheiro Excel ou CSV">
-                    <Upload size={16} /> <span className="bulk-btn-text">Importar</span>
-                  </button>
-                  <input type="file" accept=".xlsx, .xls, .csv" onChange={handleBulkUpload} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} title="Carregar ficheiro Excel ou CSV" />
-                </div>
+                <GuestToolsMenu
+                  hasGuests={guests.length > 0}
+                  onImport={handleBulkUpload}
+                  onExport={handleExport}
+                  onPrintDoorList={() => window.open(printUrl, "_blank")}
+                />
                 <button type="button" className="btn btn-primary hide-mobile" style={{ color: "white" }} onClick={handleOpenCreate}>
                   <UserPlus size={18} /> Adicionar Convidado
                 </button>
@@ -575,12 +557,12 @@ function GuestsContent() {
                           isCopied={copiedId === g.id}
                           isShared={g.lastMessageStatus === "SENT"}
                           onSelectToggle={() => toggleSelect(g.id)}
-                          onStatusToggle={() => handleToggleStatus(g.id)}
+                          onStatusChange={(status) => handleSetStatus(g.id, status)}
                           onDelete={() => handleDeleteGuest(g.id)}
                           onEdit={() => handleOpenEdit(g)}
                           onTableChange={(tableId) => handleTableChange(g, tableId)}
                           onCopyLink={() => handleCopyLink(g)}
-                          onWhatsAppShare={() => setSendModalGuest(g)}
+                          onWhatsAppShare={() => openSend(g)}
                         />
                       ))}
                     </tbody>
@@ -599,12 +581,12 @@ function GuestsContent() {
                       isSelected={selectedIds.includes(g.id)}
                       isCopied={copiedId === g.id}
                       onSelectToggle={() => toggleSelect(g.id)}
-                      onStatusToggle={() => handleToggleStatus(g.id)}
+                      onStatusChange={(status) => handleSetStatus(g.id, status)}
                       onDelete={() => handleDeleteGuest(g.id)}
                       onEdit={() => handleOpenEdit(g)}
                       onTableChange={(tableId) => handleTableChange(g, tableId)}
                       onCopyLink={() => handleCopyLink(g)}
-                      onWhatsAppShare={() => setSendModalGuest(g)}
+                      onWhatsAppShare={() => openSend(g)}
                     />
                   ))}
                 </div>
@@ -619,8 +601,7 @@ function GuestsContent() {
                 />
               </>
             )}
-          </>
-        )}
+        </>
 
         <GuestDrawer
           show={drawerGuest !== null}
@@ -636,7 +617,7 @@ function GuestsContent() {
           onClose={handleCloseDrawer}
           onDelete={handleDrawerDelete}
           onSendMessage={() => {
-            if (drawerGuest && drawerGuest !== "new") setSendModalGuest(drawerGuest);
+            if (drawerGuest && drawerGuest !== "new") openSend(drawerGuest);
           }}
           sentMessages={sentMessages}
           loadingHistory={loadingLogs}

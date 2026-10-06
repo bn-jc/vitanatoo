@@ -2,8 +2,9 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { User, ArrowLeft, Save, Check, Loader2, Phone, Mail, LogOut } from "lucide-react";
-import { getCurrentUser, logoutUser, saveUser, type User as UserType } from "@/lib/users";
+import { User, ArrowLeft, Save, Check, Loader2, Phone, Mail, LogOut, Lock } from "lucide-react";
+import { getCurrentUser, logoutUser, saveUser, changePassword, type User as UserType } from "@/lib/users";
+import { useToast } from "@/components/ui/Toast";
 import { validateEmail } from "@/lib/validation";
 
 export default function ProfilePage() {
@@ -13,6 +14,10 @@ export default function ProfilePage() {
   const [saveMsg, setSaveMsg] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [form, setForm] = useState({ name: "", email: "" });
+  const { success, error: showError } = useToast();
+  const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
+  const [pwError, setPwError] = useState<string | null>(null);
+  const [changingPw, setChangingPw] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -41,8 +46,23 @@ export default function ProfilePage() {
       setUser(updated);
       setSaveMsg(true);
       setTimeout(() => setSaveMsg(false), 1500);
+    } else {
+      showError("Não foi possível guardar o perfil. Tente novamente.");
     }
     setLoading(false);
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pw.next.trim().length < 6) { setPwError("A nova palavra-passe deve ter pelo menos 6 caracteres."); return; }
+    if (pw.next !== pw.confirm) { setPwError("As duas palavras-passe novas não são iguais."); return; }
+    setChangingPw(true);
+    const err = await changePassword(pw.current, pw.next);
+    setChangingPw(false);
+    if (err) { setPwError(err); return; }
+    setPw({ current: "", next: "", confirm: "" });
+    setPwError(null);
+    success("Palavra-passe alterada. Use a nova da próxima vez que entrar.");
   };
 
   const logout = async () => {
@@ -118,12 +138,42 @@ export default function ProfilePage() {
                 {saveMsg ? <><Check size={18} /> Perfil Atualizado!</> : loading ? <Loader2 className="spin" size={18} /> : <><Save size={18} /> Guardar Alterações</>}
               </button>
 
-              <button type="button" className="btn btn-ghost" style={{ width: "100%", color: "hsl(var(--error))", borderColor: "hsl(var(--error)/0.2)" }} onClick={logout}>
-                <LogOut size={18} /> Terminar Sessão
-              </button>
             </div>
           </form>
         </div>
+
+        <div className="auth-card anim-up" style={{ marginTop: "1.5rem" }}>
+          <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", margin: "0 0 1.25rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <Lock size={18} /> Mudar Palavra-passe
+          </h3>
+          <form onSubmit={handleChangePassword} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+            {([
+              ["current", "Palavra-passe atual", "current-password"],
+              ["next", "Nova palavra-passe", "new-password"],
+              ["confirm", "Repetir a nova palavra-passe", "new-password"],
+            ] as const).map(([key, label, autoComplete]) => (
+              <div className="field" key={key}>
+                <label className="label" htmlFor={`pw-${key}`}>{label}</label>
+                <div className="input-wrap">
+                  <Lock className="input-icon" size={17} />
+                  <input
+                    id={`pw-${key}`} type="password" className="input" required autoComplete={autoComplete}
+                    value={pw[key]}
+                    onChange={e => { setPw(p => ({ ...p, [key]: e.target.value })); setPwError(null); }}
+                  />
+                </div>
+              </div>
+            ))}
+            {pwError && <div role="alert" style={{ color: "hsl(var(--error))", fontSize: "0.85rem", fontWeight: 500 }}>⚠️ {pwError}</div>}
+            <button type="submit" className="btn btn-primary" style={{ color: "white", width: "100%" }} disabled={changingPw}>
+              {changingPw ? <Loader2 className="spin" size={18} /> : "Mudar Palavra-passe"}
+            </button>
+          </form>
+        </div>
+
+        <button type="button" className="btn btn-ghost" style={{ width: "100%", marginTop: "1.5rem", color: "hsl(var(--error))", borderColor: "hsl(var(--error)/0.2)" }} onClick={logout}>
+          <LogOut size={18} /> Terminar Sessão
+        </button>
       </main>
     </div>
   );

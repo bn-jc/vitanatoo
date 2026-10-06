@@ -16,7 +16,7 @@ const baseProps = {
   isSelected: false,
   isCopied: false,
   onSelectToggle: vi.fn(),
-  onStatusToggle: vi.fn(),
+  onStatusChange: vi.fn(),
   onDelete: vi.fn(),
   onEdit: vi.fn(),
   onTableChange: vi.fn(),
@@ -64,7 +64,7 @@ describe("<GuestMobileCard />", () => {
     render(<GuestMobileCard {...baseProps} onEdit={onEdit} onSelectToggle={onSelectToggle} onDelete={onDelete} g={makeGuest()} />);
 
     await user.click(screen.getByRole("checkbox"));
-    await user.click(screen.getByRole("button", { name: "" }));
+    await user.click(screen.getByRole("button", { name: "Remover convidado" }));
 
     expect(onEdit).not.toHaveBeenCalled();
     expect(onSelectToggle).toHaveBeenCalled();

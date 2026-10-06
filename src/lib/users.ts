@@ -128,3 +128,19 @@ export async function saveUser(user: User): Promise<User | null> {
     return null;
   }
 }
+
+/** Changes the logged-in owner's password. Resolves to an error message, or null on success. */
+export async function changePassword(currentPassword: string, newPassword: string): Promise<string | null> {
+  try {
+    const res = await fetch("/api/auth/password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    if (res.ok) return null;
+    const data = await res.json().catch(() => ({}));
+    return data.error || "Não foi possível mudar a palavra-passe.";
+  } catch {
+    return "Sem ligação. Verifique a internet e tente novamente.";
+  }
+}

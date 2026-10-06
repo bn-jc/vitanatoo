@@ -768,11 +768,19 @@ input[type="date"].input::-webkit-date-and-time-value {
 }
 
 /* ── GUESTS STATS GRID ── */
+/* On phones: one compact row of four, so the list starts on the first
+   screen instead of below four big tiles. */
 .guests-stats-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.75rem;
-  margin-bottom: 1.5rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+.guests-stats-grid .stat-card { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+@media (max-width: 767px) {
+  .guests-stats-grid .stat-card { padding: 0.65rem 0.4rem; text-align: center; display: flex; flex-direction: column-reverse; gap: 0.2rem; border-radius: 1rem; }
+  .guests-stats-grid .stat-label { font-size: 0.55rem; letter-spacing: 0.02em; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .guests-stats-grid .stat-value { font-size: 1.2rem; }
 }
 @media (min-width: 640px) {
   .guests-stats-grid {
@@ -964,6 +972,40 @@ input[type="date"].input::-webkit-date-and-time-value {
   width: 9px;
   height: 9px;
   border-radius: 50%;
+}
+
+/* On phones the share/view buttons sit side by side, full width, with the
+   template chip on its own row above them, instead of three ragged rows. */
+@media (max-width: 639px) {
+  .dash-hero-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-hero-actions .dash-hero-template { grid-column: 1 / -1; justify-self: start; }
+  .dash-hero-actions .btn { justify-content: center; width: 100%; padding-left: 0.5rem; padding-right: 0.5rem; }
+}
+
+/* ── NEXT STEP CARD (overview) ── */
+.next-step-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: 1.5rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid hsl(var(--p) / 0.25);
+  background: linear-gradient(135deg, hsl(var(--p) / 0.05), hsl(var(--p) / 0.1));
+}
+.next-step-icon {
+  width: 2.75rem; height: 2.75rem; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: hsl(var(--p) / 0.15); color: hsl(var(--p));
+}
+.next-step-eyebrow { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: hsl(var(--p)); }
+.next-step-title { font-family: var(--serif); font-size: 1.15rem; font-weight: 700; margin: 0.1rem 0 0.25rem; }
+.next-step-text { margin: 0; font-size: 0.85rem; line-height: 1.5; color: hsl(var(--fg2)); }
+.next-step-action { flex-shrink: 0; }
+@media (max-width: 639px) {
+  .next-step-card { flex-direction: column; align-items: stretch; gap: 0.85rem; padding: 1.1rem; }
+  .next-step-icon { display: none; }
+  .next-step-action { width: 100%; justify-content: center; }
 }
 
 /* ── DASHBOARD OVERVIEW GRID (main content + sidebar) ── */
@@ -1185,9 +1227,10 @@ input[type="date"].input::-webkit-date-and-time-value {
   /* Stack dashboard settings grid-fields. minmax(0, 1fr), not 1fr: a 1fr
      column never shrinks below its widest field, so one long row (a
      template name next to a button) would widen the whole card. These win
-     over .settings-grid's own rule below, being more specific. */
-  .dash-main .auth-card div[style*="gridTemplateColumns"],
-  .dash-main .auth-card div[style*="grid-template-columns"] {
+     over .settings-grid's own rule below, being more specific. Grids that
+     already reflow on their own (auto-fill: the photo-shape, layout and
+     gallery tiles) are left alone, or they'd become one tile per row. */
+  .dash-main .auth-card div[style*="grid-template-columns"]:not([style*="auto-fill"]) {
     grid-template-columns: minmax(0, 1fr) !important;
     gap: 1.25rem !important;
   }
@@ -1590,39 +1633,49 @@ input[type="date"].input::-webkit-date-and-time-value {
   flex-wrap: wrap;
 }
 .guests-search-container {
-  max-width: 400px;
   flex: 1;
+  min-width: 220px;
 }
+.guest-tools-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  z-index: 50;
+  width: min(300px, calc(100vw - 2rem));
+  padding: 0.4rem;
+  border-radius: 1rem;
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+}
+.guest-tools-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.8rem;
+  border: none;
+  border-radius: 0.75rem;
+  background: none;
+  color: hsl(var(--fg));
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+  text-align: left;
+}
+.guest-tools-item:hover, .guest-tools-item:focus-visible { background: hsl(var(--p) / 0.08); }
+.guest-tools-item > svg { color: hsl(var(--p)); flex-shrink: 0; }
 .guests-buttons-row {
   display: flex;
   gap: 0.75rem;
   flex-wrap: wrap;
 }
-.bulk-upload-wrapper {
-  display: inline-block;
-}
-
-@media (max-width: 640px) {
-  .guests-actions-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .guests-search-container {
-    max-width: none;
-    width: 100%;
-  }
-  .guests-buttons-row {
-    flex-direction: column;
-    gap: 0.5rem;
-    width: 100%;
-  }
-  .guests-buttons-row .btn,
-  .guests-buttons-row .bulk-upload-wrapper {
-    width: 100%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-  }
+/* Phones: search and the "Mais" menu share one row; adding is the FAB. */
+@media (max-width: 768px) {
+  .guests-actions-row { flex-wrap: nowrap; align-items: center; gap: 0.5rem; margin-bottom: 1.25rem; }
+  .guests-search-container { min-width: 0; }
+  .guests-buttons-row { flex: 0 0 auto; }
 }
 
 /* The invitation splash's open button (every splash style). Keyboard focus

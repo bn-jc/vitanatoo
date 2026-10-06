@@ -21,7 +21,7 @@ export function seatedCount(tableId: string, guests: Guest[]): number {
   return guests.filter((g) => g.tableId === tableId).reduce((a, g) => a + g.count, 0);
 }
 
-function GuestChip({ guest, dragging }: { guest: Guest; dragging?: boolean }) {
+function GuestChip({ guest, dragging, picker }: { guest: Guest; dragging?: boolean; picker?: React.ReactNode }) {
   const hue = getNameHue(guest.name);
   return (
     <div
@@ -58,11 +58,43 @@ function GuestChip({ guest, dragging }: { guest: Guest; dragging?: boolean }) {
           ×{guest.count}
         </span>
       )}
+      {picker}
     </div>
   );
 }
 
-function DraggableGuestChip({ guest }: { guest: Guest }) {
+/** Where a guest can be moved: tap-to-pick alternative to dragging (which
+ * is clumsy on a phone, where dragging also fights with scrolling). */
+interface SeatProps {
+  tables: Table[];
+  onMove: (guest: Guest, tableId: string | null) => void;
+}
+
+function SeatPicker({ guest, tables, onMove }: { guest: Guest } & SeatProps) {
+  return (
+    <span
+      style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: "0.2rem", flexShrink: 0, fontSize: "0.72rem", fontWeight: 700, color: "hsl(var(--p))", padding: "0.3rem 0.5rem", borderRadius: "0.6rem", background: "hsl(var(--p)/0.08)", cursor: "pointer" }}
+      // Keeps a tap on the picker from starting a drag.
+      onPointerDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
+    >
+      {guest.tableId ? "Mudar" : "Sentar"} <ChevronDown size={11} aria-hidden="true" />
+      <select
+        aria-label={`Mesa de ${guest.name}`}
+        value={guest.tableId ?? ""}
+        onChange={(e) => onMove(guest, e.target.value || null)}
+        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: 16 }}
+      >
+        <option value="">Sem mesa</option>
+        {tables.map((t) => (
+          <option key={t.id} value={t.id}>{t.name}</option>
+        ))}
+      </select>
+    </span>
+  );
+}
+
+function DraggableGuestChip({ guest, tables, onMove }: { guest: Guest } & SeatProps) {
   // Only fade the source chip while dragging — the DragOverlay below is the
   // thing that follows the cursor. Also translating this node by `transform`
   // would move it in parallel with the overlay, producing a duplicate
@@ -70,7 +102,7 @@ function DraggableGuestChip({ guest }: { guest: Guest }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: guest.id });
   return (
     <div ref={setNodeRef} {...listeners} {...attributes} style={{ opacity: isDragging ? 0.35 : 1 }}>
-      <GuestChip guest={guest} />
+      <GuestChip guest={guest} picker={tables.length > 0 ? <SeatPicker guest={guest} tables={tables} onMove={onMove} /> : undefined} />
     </div>
   );
 }
@@ -102,14 +134,14 @@ function DropZone({ id, children, isEmpty, emptyLabel }: { id: string; children:
   );
 }
 
-interface TableCardProps {
+interface TableCardProps extends SeatProps {
   table: Table;
   guestsAtTable: Guest[];
   onDelete: () => void;
   onSave: (patch: { name: string; capacity: number }) => void;
 }
 
-function TableCard({ table, guestsAtTable, onDelete, onSave }: TableCardProps) {
+function TableCard({ table, guestsAtTable, onDelete, onSave, tables, onMove }: TableCardProps) {
   const [editing, setEditing] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [form, setForm] = useState({ name: table.name, capacity: table.capacity });
@@ -220,8 +252,8 @@ function TableCard({ table, guestsAtTable, onDelete, onSave }: TableCardProps) {
             )}
           </div>
 
-          <DropZone id={`t:${table.id}`} isEmpty={guestsAtTable.length === 0} emptyLabel="Arraste convidados para aqui">
-            {guestsAtTable.map((g) => <DraggableGuestChip key={g.id} guest={g} />)}
+          <DropZone id={`t:${table.id}`} isEmpty={guestsAtTable.length === 0} emptyLabel={"Arraste convidados para aqui, ou use \"Sentar\" ao lado do nome"}>
+            {guestsAtTable.map((g) => <DraggableGuestChip key={g.id} guest={g} tables={tables} onMove={onMove} />)}
           </DropZone>
         </>
       )}
@@ -253,17 +285,9 @@ export default function TablesSection() {
 
   const handleDragStart = (event: DragStartEvent) => setActiveGuestId(String(event.active.id));
 
-  const handleDragEnd = async (event: DragEndEvent) => {
-    setActiveGuestId(null);
-    const { active, over } = event;
-    if (!over) return;
-
-    const guest = guests.find((g) => g.id === String(active.id));
-    if (!guest) return;
-
-    const newTableId = resolveTableIdFromDropId(String(over.id));
-    const currentTableId = guest.tableId ?? null;
-    if (currentTableId === newTableId) return;
+  /** Seats `guest` at `newTableId` (null = no table), optimistically. */
+  const moveGuest = async (guest: Guest, newTableId: string | null) => {
+    if ((guest.tableId ?? null) === newTableId) return;
 
     if (newTableId) {
       const table = tables.find((t) => t.id === newTableId);
@@ -278,13 +302,22 @@ export default function TablesSection() {
     const previous = guest;
     setGuests((prev) => prev.map((g) => (g.id === guest.id ? { ...g, tableId: newTableId } : g)));
 
-    // null, not undefined (which JSON drops), so dragging a guest back to
+    // null, not undefined (which JSON drops), so moving a guest back to
     // "Sem mesa" actually unseats them. saveGuest throws on failure.
     const saved = await saveGuest({ ...guest, tableId: newTableId }).catch(() => null);
     if (!saved) {
       setGuests((prev) => prev.map((g) => (g.id === guest.id ? previous : g)));
       error(`Não foi possível mover ${guest.name}. Tente novamente.`);
     }
+  };
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    setActiveGuestId(null);
+    const { active, over } = event;
+    if (!over) return;
+    const guest = guests.find((g) => g.id === String(active.id));
+    if (!guest) return;
+    await moveGuest(guest, resolveTableIdFromDropId(String(over.id)));
   };
 
   const handleCreateTable = async (e: React.FormEvent) => {
@@ -355,11 +388,12 @@ export default function TablesSection() {
           __html: `
           @media (max-width: 860px) {
             .seating-board-grid { grid-template-columns: 1fr !important; }
+            .seating-pool { position: static !important; }
           }
         `}} />
 
         {/* Unassigned pool */}
-        <div className="glass" style={{ padding: "1.25rem", position: "sticky", top: "1rem", display: "flex", flexDirection: "column", gap: "1rem" }}>
+        <div className="glass seating-pool" style={{ padding: "1.25rem", position: "sticky", top: "1rem", display: "flex", flexDirection: "column", gap: "1rem" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <h3 style={{ fontSize: "1rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.4rem", margin: 0 }}>
               <UsersIcon size={16} style={{ color: "hsl(var(--p))" }} /> Sem Mesa
@@ -377,7 +411,7 @@ export default function TablesSection() {
             />
           </div>
           <DropZone id="unassigned" isEmpty={unassigned.length === 0} emptyLabel={guests.length === 0 ? "Ainda não há convidados." : "🎉 Todos os convidados têm mesa!"}>
-            {unassigned.map((g) => <DraggableGuestChip key={g.id} guest={g} />)}
+            {unassigned.map((g) => <DraggableGuestChip key={g.id} guest={g} tables={tables} onMove={moveGuest} />)}
           </DropZone>
         </div>
 
@@ -390,6 +424,8 @@ export default function TablesSection() {
               guestsAtTable={guests.filter((g) => g.tableId === t.id)}
               onDelete={() => handleDeleteTable(t)}
               onSave={(patch) => handleSaveTable(t, patch)}
+              tables={tables}
+              onMove={moveGuest}
             />
           ))}
 

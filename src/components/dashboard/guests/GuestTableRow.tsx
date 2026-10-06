@@ -3,7 +3,7 @@ import React from "react";
 import { Eye, Trash2 } from "lucide-react";
 import { type Guest, type Table } from "@/lib/invitations";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
-import GuestStatusBadge from "./GuestStatusBadge";
+import GuestStatusBadge, { type GuestStatus } from "./GuestStatusBadge";
 import GuestActionButtons from "./GuestActionButtons";
 import GuestGroupChip from "./GuestGroupChip";
 
@@ -24,7 +24,7 @@ interface GuestTableRowProps {
   isCopied: boolean;
   isShared: boolean;
   onSelectToggle: () => void;
-  onStatusToggle: () => void;
+  onStatusChange: (status: GuestStatus) => void;
   onDelete: () => void;
   onEdit: () => void;
   onTableChange: (tableId: string) => void;
@@ -41,7 +41,7 @@ export default function GuestTableRow({
   isCopied,
   isShared,
   onSelectToggle,
-  onStatusToggle,
+  onStatusChange,
   onDelete,
   onEdit,
   onTableChange,
@@ -147,7 +147,8 @@ export default function GuestTableRow({
             background: "hsl(var(--bg2))",
             border: "1px solid hsl(var(--border))",
           }}
-          value={g.tableId || ""}
+          aria-label="Mesa do convidado"
+            value={g.tableId || ""}
           onChange={(e) => onTableChange(e.target.value)}
         >
           <option value="">Sem Mesa</option>
@@ -159,7 +160,7 @@ export default function GuestTableRow({
         </select>
       </td>
       <td style={{ padding: "1.25rem 1.5rem" }} data-label="Status">
-        <GuestStatusBadge status={g.status} onClick={onStatusToggle} />
+        <GuestStatusBadge status={g.status} onChange={onStatusChange} />
       </td>
       <td style={{ padding: "1.25rem 1.5rem", textAlign: "right" }} data-label="Ações">
         <div
@@ -208,6 +209,8 @@ export default function GuestTableRow({
               borderRadius: "0.75rem",
             }}
             onClick={onDelete}
+            title="Remover convidado"
+            aria-label="Remover convidado"
           >
             <Trash2 size={14} />
           </button>

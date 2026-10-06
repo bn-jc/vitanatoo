@@ -117,7 +117,7 @@ export default function MessageManagementPage() {
           </div>
           <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
             <ThemeToggle />
-            <Link href={invitePreviewPath(inv ?? {})} target="_blank" className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}>
+            <Link href={invitePreviewPath(inv ?? {})} target="_blank" className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }} aria-label="Ver o mural no convite" title="Ver o mural no convite">
               <Eye size={15} /> <span className="hide-mobile">Prever Mural</span>
             </Link>
           </div>
@@ -191,6 +191,8 @@ export default function MessageManagementPage() {
                     className="btn btn-ghost" 
                     style={{ padding: "0.5rem", color: "hsl(var(--error))", borderRadius: "50%", width: "2.75rem", height: "2.75rem" }}
                     onClick={() => handleDeleteMessage(m.id)}
+                    aria-label={`Eliminar a mensagem de ${m.author}`}
+                    title="Eliminar mensagem"
                   >
                     <Trash2 size={18} />
                   </button>

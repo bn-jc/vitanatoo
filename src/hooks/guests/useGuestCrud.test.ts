@@ -112,31 +112,27 @@ describe("useGuestCrud.handleUpdateGuest", () => {
   });
 });
 
-describe("useGuestCrud.handleToggleStatus", () => {
+describe("useGuestCrud.handleSetStatus", () => {
   it("does nothing if the guest isn't found", async () => {
     const { result } = setup({ guests: [] });
-    await act(() => result.current.handleToggleStatus("missing"));
+    await act(() => result.current.handleSetStatus("missing", "CONFIRMED"));
     expect(saveGuestMock).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ["PENDING", "CONFIRMED"],
-    ["CONFIRMED", "DECLINED"],
-    ["DECLINED", "PENDING"],
-  ])("cycles status %s -> %s", async (from, to) => {
-    saveGuestMock.mockResolvedValue(makeGuest({ status: to as Guest["status"] }));
-    const { result } = setup({ guests: [makeGuest({ status: from as Guest["status"] })] });
-    await act(() => result.current.handleToggleStatus("g1"));
-    expect(saveGuestMock).toHaveBeenCalledWith(expect.objectContaining({ status: to }));
+  it("does nothing when the answer doesn't change", async () => {
+    const { result } = setup({ guests: [makeGuest({ status: "CONFIRMED" })] });
+    await act(() => result.current.handleSetStatus("g1", "CONFIRMED"));
+    expect(saveGuestMock).not.toHaveBeenCalled();
   });
 
-  it("updates state and reports success", async () => {
-    const updated = makeGuest({ status: "CONFIRMED" });
+  it("saves the picked answer, updates state and says what changed", async () => {
+    const updated = makeGuest({ status: "DECLINED" });
     saveGuestMock.mockResolvedValue(updated);
     const { result, setGuests, onSuccess } = setup({ guests: [makeGuest()] });
-    await act(() => result.current.handleToggleStatus("g1"));
+    await act(() => result.current.handleSetStatus("g1", "DECLINED"));
+    expect(saveGuestMock).toHaveBeenCalledWith(expect.objectContaining({ status: "DECLINED" }));
     expect(setGuests.mock.calls[0][0]([makeGuest()])).toEqual([updated]);
-    expect(onSuccess).toHaveBeenCalledWith("Ana: Confirmado.");
+    expect(onSuccess).toHaveBeenCalledWith("Ana: Recusado.");
   });
 });
 
@@ -144,7 +140,7 @@ describe("useGuestCrud failures are reported", () => {
   it("reports a status change that fails instead of failing silently", async () => {
     saveGuestMock.mockRejectedValue(new Error("Sem ligação"));
     const { result, setGuests, onError } = setup({ guests: [makeGuest()] });
-    await act(() => result.current.handleToggleStatus("g1"));
+    await act(() => result.current.handleSetStatus("g1", "CONFIRMED"));
     expect(setGuests).not.toHaveBeenCalled();
     expect(onError).toHaveBeenCalledWith("Sem ligação");
   });

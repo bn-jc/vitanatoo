@@ -21,7 +21,8 @@ export default function GuestActionButtons({
   compact = false,
 }: GuestActionButtonsProps) {
   const iconSize = compact ? 13 : 14;
-  const padding = compact ? "0.4rem" : "0.5rem";
+  // Compact (phone) buttons still give a ~36px tap target.
+  const padding = compact ? "0.6rem" : "0.5rem";
   const borderRadius = compact ? "0.5rem" : "0.75rem";
   const baseButtonStyle = {
     padding,
@@ -44,6 +45,7 @@ export default function GuestActionButtons({
         }}
         onClick={onCopyLink}
         title="Copiar Link"
+        aria-label={isCopied ? "Link copiado" : "Copiar link"}
       >
         {isCopied ? <Check size={iconSize} /> : <Copy size={iconSize} />}
       </button>
@@ -64,6 +66,7 @@ export default function GuestActionButtons({
         }}
         onClick={onWhatsAppShare}
         title={compact ? "WhatsApp" : "Enviar por WhatsApp"}
+        aria-label="Enviar por WhatsApp"
       >
         <WhatsAppIcon size={iconSize} />
       </button>
@@ -86,6 +89,7 @@ export default function GuestActionButtons({
           alignItems: "center",
         }}
         title="Ver Convite"
+        aria-label="Ver convite deste convidado"
       >
         <ExternalLink size={iconSize} />
       </a>

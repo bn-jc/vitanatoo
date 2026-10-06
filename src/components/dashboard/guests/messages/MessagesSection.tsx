@@ -20,6 +20,8 @@ import BulkSendProgressModal from "./BulkSendProgressModal";
 import TemplateManagerDrawer from "./TemplateManagerDrawer";
 import AutoReminderNotice from "./AutoReminderNotice";
 import AutoThankYouNotice from "./AutoThankYouNotice";
+import { useWhatsAppStatus } from "@/hooks/guests/useWhatsAppStatus";
+import { AlertTriangle, Send } from "lucide-react";
 
 const CATEGORY_LABEL: Record<string, string> = {
   NOT_SENT: "não enviados",
@@ -30,6 +32,8 @@ const CATEGORY_LABEL: Record<string, string> = {
 };
 
 const PAGE_SIZE = 10;
+
+const WHATSAPP_MISSING = "O WhatsApp ainda não está ligado, por isso as mensagens não seriam enviadas. Use \"Exportar\" ou copie o link de cada convidado.";
 
 export default function MessagesSection() {
   const { success, error, info } = useToast();
@@ -43,7 +47,14 @@ export default function MessagesSection() {
     saveTemplates,
     refreshData,
     loadLogs,
+    togglePublish,
+    setConfirmModal,
   } = useGuestContext();
+  const whatsAppState = useWhatsAppStatus();
+  // Only a definite "not set up" blocks sending: with no Evolution API the
+  // server only pretends to send, and the guest would be marked contacted.
+  const whatsAppMissing = whatsAppState === "not_configured";
+  const isDraft = inv?.status !== "PUBLISHED";
 
   const templates = { waTemplate, nudgeTemplate, infoTemplate };
 
@@ -93,6 +104,14 @@ export default function MessagesSection() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bulkSend.done]);
 
+  // Guest links don't open while the invitation is a draft, so sending one
+  // first asks to publish.
+  const openSend = (guest: Guest) => {
+    if (isDraft) { togglePublish(); return; }
+    if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
+    setSendModalGuest(guest);
+  };
+
   const handleSingleSend = async (guest: Guest, channel: "WHATSAPP", message: string) => {
     const ok = await sendOne(guest, channel, message);
     if (ok) {
@@ -119,12 +138,14 @@ export default function MessagesSection() {
 
   const eligibleForWhatsApp = selectedGuests.filter((g) => g.phone);
 
-  const handleBulkWhatsApp = () => {
-    if (eligibleForWhatsApp.length === 0) return;
+  const startBulkWhatsApp = (eligible: Guest[]) => {
+    if (eligible.length === 0) return;
+    if (isDraft) { togglePublish(); return; }
+    if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
     // Leave out guests an automatic message just covered, so nobody gets the
     // same reminder or thank-you twice (see getAutoMessageOverlap).
-    const toSend = eligibleForWhatsApp.filter((g) => !getAutoMessageOverlap(g));
-    const skipped = eligibleForWhatsApp.length - toSend.length;
+    const toSend = eligible.filter((g) => !getAutoMessageOverlap(g));
+    const skipped = eligible.length - toSend.length;
     if (skipped > 0) {
       info(
         skipped === 1
@@ -136,6 +157,28 @@ export default function MessagesSection() {
     setBulkGuests(toSend);
     setShowBulkProgress(true);
     bulkSend.start(toSend, resolveMessage);
+  };
+
+  const handleBulkWhatsApp = () => startBulkWhatsApp(eligibleForWhatsApp);
+
+  // "Enviar a todos": everyone in the current list who has a phone, without
+  // having to select them first (or page through them).
+  const bucketWithPhone = bucketGuests.filter((g) => g.phone);
+  const canSendAll = filter !== "ALL" && filter !== "CONFIRMED" && bucketWithPhone.length > 0;
+  const sendAllNoun = filter === "NUDGE" ? "lembrete" : "convite";
+  const handleSendAll = () => {
+    if (isDraft) { togglePublish(); return; }
+    if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
+    const n = bucketWithPhone.length;
+    setConfirmModal({
+      show: true,
+      tone: "primary",
+      icon: Send,
+      title: `Enviar ${n} ${n === 1 ? sendAllNoun : `${sendAllNoun}s`} por WhatsApp?`,
+      description: `Cada convidado recebe a mensagem do seu modelo (${filter === "NUDGE" ? "Lembrete" : "Convite"}) com o seu link pessoal. Pode acompanhar o envio e repetir os que falharem.${bucketGuests.length > n ? ` ${bucketGuests.length - n} sem número de telemóvel ficam de fora.` : ""}`,
+      confirmText: "Enviar",
+      onConfirm: () => startBulkWhatsApp(bucketWithPhone),
+    });
   };
 
   const handleRetryFailed = () => {
@@ -179,6 +222,10 @@ export default function MessagesSection() {
         dangerouslySetInnerHTML={{
           __html: `
           .msg-mobile-list-only { display: none; }
+          .msg-notice, .msg-send-all { display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap; padding: 1rem 1.25rem; border-radius: 1.25rem; font-size: 0.85rem; line-height: 1.5; }
+          .msg-notice { border: 1px solid hsl(38 92% 50% / 0.3); background: hsl(38 92% 50% / 0.06); }
+          .msg-send-all { border: 1px solid hsl(145 60% 40% / 0.25); background: hsl(145 60% 40% / 0.05); }
+          @media (max-width: 640px) { .msg-notice .btn, .msg-send-all .btn { width: 100%; justify-content: center; } }
           @media (max-width: 768px) {
             .msg-desktop-table-only { display: none !important; }
             .msg-mobile-list-only { display: flex !important; flex-direction: column; gap: 1rem; }
@@ -188,6 +235,38 @@ export default function MessagesSection() {
       />
 
       <MessageCategoryPills counts={counts} filter={filter} onFilterChange={setFilter} />
+
+      {isDraft && (
+        <div className="glass msg-notice">
+          <AlertTriangle size={18} style={{ color: "hsl(38 92% 50%)", flexShrink: 0 }} />
+          <p style={{ margin: 0, flex: 1, minWidth: 200 }}>
+            <strong>O convite ainda é um rascunho.</strong> Os links que enviar não abrem até o publicar.
+          </p>
+          <button type="button" className="btn btn-primary" style={{ color: "white", fontSize: "0.85rem" }} onClick={togglePublish}>
+            Publicar agora
+          </button>
+        </div>
+      )}
+      {whatsAppMissing && (
+        <div className="glass msg-notice">
+          <AlertTriangle size={18} style={{ color: "hsl(38 92% 50%)", flexShrink: 0 }} />
+          <p style={{ margin: 0, flex: 1, minWidth: 200 }}>
+            <strong>O WhatsApp ainda não está ligado.</strong> Para enviar daqui, configure-o (veja Configurações › Avançado). Até lá, use &quot;Exportar&quot; para enviar do seu telemóvel, ou copie o link de cada convidado e marque-o como contactado.
+          </p>
+        </div>
+      )}
+
+      {canSendAll && !whatsAppMissing && selectedIds.length === 0 && (
+        <div className="glass msg-send-all">
+          <p style={{ margin: 0, flex: 1, minWidth: 200, fontSize: "0.9rem" }}>
+            {bucketWithPhone.length === 1 ? `1 convidado nesta lista pode receber o ${sendAllNoun} por WhatsApp.` : `${bucketWithPhone.length} convidados nesta lista podem receber o ${sendAllNoun} por WhatsApp.`}
+            <span style={{ display: "block", fontSize: "0.78rem", color: "hsl(var(--fg2))", marginTop: "0.15rem" }}>Ou escolha alguns na lista para enviar só a esses.</span>
+          </p>
+          <button type="button" className="btn btn-primary" style={{ color: "white", background: "hsl(145 60% 40%)" }} onClick={handleSendAll}>
+            <Send size={16} /> Enviar a todos ({bucketWithPhone.length})
+          </button>
+        </div>
+      )}
 
       {filter === "NUDGE" && <AutoReminderNotice inv={inv} />}
       {filter === "CONFIRMED" && <AutoThankYouNotice inv={inv} guests={guests} />}
@@ -212,7 +291,7 @@ export default function MessagesSection() {
             isAllSelected={isAllSelected}
             onToggle={toggle}
             onToggleAll={toggleAll}
-            onSend={setSendModalGuest}
+            onSend={openSend}
           />
           <div className="msg-mobile-list-only">
             {pageGuests.map((g) => (
@@ -222,7 +301,7 @@ export default function MessagesSection() {
                 guest={g}
                 isSelected={selectedIds.includes(g.id)}
                 onToggle={() => toggle(g.id)}
-                onSend={() => setSendModalGuest(g)}
+                onSend={() => openSend(g)}
               />
             ))}
           </div>

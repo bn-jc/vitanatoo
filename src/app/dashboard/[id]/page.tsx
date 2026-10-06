@@ -19,6 +19,7 @@ import QuickLinksCard from "@/components/dashboard/overview/QuickLinksCard";
 import PlanningProgress from "@/components/dashboard/overview/PlanningProgress";
 import RecentActivity from "@/components/dashboard/overview/RecentActivity";
 import InvitationCreatedModal from "@/components/dashboard/overview/InvitationCreatedModal";
+import NextStepCard from "@/components/dashboard/overview/NextStepCard";
 import { formatCoupleNames } from "@/lib/couple-names";
 import { countPeople, headcountStats } from "@/lib/guests/headcount";
 
@@ -147,6 +148,7 @@ export default function InvitationDetail() {
       </header>
 
       <main className="dash-main">
+        <NextStepCard inv={inv} guests={guests} id={id as string} onPublish={togglePublish} />
         <DashboardHero inv={inv} tmpl={tmpl} id={id as string} stats={heroStats} onShare={handleShare} copiedLink={copiedLink} />
 
         <div className="dash-overview-grid">

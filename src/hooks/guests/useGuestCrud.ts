@@ -96,13 +96,9 @@ export function useGuestCrud({
     }
   };
 
-  const handleToggleStatus = async (gId: string) => {
+  const handleSetStatus = async (gId: string, newStatus: "PENDING" | "CONFIRMED" | "DECLINED") => {
     const g = guests.find((x) => x.id === gId);
-    if (!g) return;
-    let newStatus: "PENDING" | "CONFIRMED" | "DECLINED" = "PENDING";
-    if (g.status === "PENDING") newStatus = "CONFIRMED";
-    else if (g.status === "CONFIRMED") newStatus = "DECLINED";
-    else if (g.status === "DECLINED") newStatus = "PENDING";
+    if (!g || g.status === newStatus) return;
 
     try {
       const updated = await saveGuest({ ...g, status: newStatus });
@@ -211,7 +207,7 @@ export function useGuestCrud({
   return {
     handleAddGuest,
     handleUpdateGuest,
-    handleToggleStatus,
+    handleSetStatus,
     handleDeleteGuest,
     handleBulkDelete,
     handleBulkStatus,

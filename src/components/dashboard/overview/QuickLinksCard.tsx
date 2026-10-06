@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Users, BookOpen, Settings, ChevronRight } from "lucide-react";
+import { Users, BookOpen, Settings, ChevronRight, MessageSquare } from "lucide-react";
 
 interface QuickLinksCardProps {
   id: string;
@@ -8,7 +8,8 @@ interface QuickLinksCardProps {
 
 const LINKS = [
   { href: "guests", icon: Users, label: "Convidados & Mesas" },
-  { href: "messages", icon: BookOpen, label: "Mural" },
+  { href: "guests?section=broadcast", icon: MessageSquare, label: "Enviar Convites" },
+  { href: "messages", icon: BookOpen, label: "Mural de Felicitações" },
   { href: "settings", icon: Settings, label: "Configurações" },
 ];
 

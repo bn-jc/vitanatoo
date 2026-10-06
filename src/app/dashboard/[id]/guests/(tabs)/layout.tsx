@@ -37,7 +37,6 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
 
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [groupFilter, setGroupFilter] = useState<string>("ALL");
-  const [filterLoading, setFilterLoading] = useState(false);
 
   const loadLogs = useCallback(async () => {
     if (!id) return;
@@ -137,7 +136,7 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
       loading, setLoading, loadingLogs, setLoadingLogs,
       waTemplate: templates.waTemplate, nudgeTemplate: templates.nudgeTemplate, infoTemplate: templates.infoTemplate,
       savingTemplates, saveTemplates,
-      confirmModal, setConfirmModal, statusFilter, setStatusFilter, groupFilter, setGroupFilter, filterLoading, setFilterLoading,
+      confirmModal, setConfirmModal, statusFilter, setStatusFilter, groupFilter, setGroupFilter,
       activeSection, setActiveSection,
       loadLogs, refreshData, togglePublish
     }}>

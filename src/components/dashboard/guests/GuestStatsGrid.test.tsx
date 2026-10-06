@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import GuestStatsGrid from "./GuestStatsGrid";
 import type { Guest } from "@/lib/invitations";
@@ -15,7 +15,7 @@ describe("<GuestStatsGrid />", () => {
       makeGuest({ id: "3", status: "PENDING", count: 1 }),
       makeGuest({ id: "4", status: "DECLINED", count: 4 }),
     ];
-    render(<GuestStatsGrid guests={guests} statusFilter="ALL" setStatusFilter={vi.fn()} setFilterLoading={vi.fn()} />);
+    render(<GuestStatsGrid guests={guests} statusFilter="ALL" setStatusFilter={vi.fn()} />);
 
     expect(screen.getByText("Total Convidados").nextSibling?.textContent).toBe("10");
     expect(screen.getByText("Confirmados").nextSibling?.textContent).toBe("5");
@@ -24,27 +24,25 @@ describe("<GuestStatsGrid />", () => {
   });
 
   it("renders zero counts for an empty guest list", () => {
-    render(<GuestStatsGrid guests={[]} statusFilter="ALL" setStatusFilter={vi.fn()} setFilterLoading={vi.fn()} />);
+    render(<GuestStatsGrid guests={[]} statusFilter="ALL" setStatusFilter={vi.fn()} />);
     expect(screen.getAllByText("0")).toHaveLength(4);
   });
 
   describe("clicking a stat card", () => {
-    beforeEach(() => vi.useFakeTimers());
-    afterEach(() => vi.useRealTimers());
-
-    it("sets the filter, briefly flags loading, then clears it", () => {
+    it("filters by that answer straight away", () => {
       const setStatusFilter = vi.fn();
-      const setFilterLoading = vi.fn();
-      render(<GuestStatsGrid guests={[]} statusFilter="ALL" setStatusFilter={setStatusFilter} setFilterLoading={setFilterLoading} />);
-
-      fireEvent.click(screen.getByText("Confirmados"));
-
-      expect(setFilterLoading).toHaveBeenCalledWith(true);
+      render(<GuestStatsGrid guests={[]} statusFilter="ALL" setStatusFilter={setStatusFilter} />);
+      fireEvent.click(screen.getByRole("button", { name: /Confirmados/ }));
       expect(setStatusFilter).toHaveBeenCalledWith("CONFIRMED");
-      expect(setFilterLoading).not.toHaveBeenCalledWith(false);
+    });
 
-      vi.advanceTimersByTime(300);
-      expect(setFilterLoading).toHaveBeenCalledWith(false);
+    it("clicking the active one again shows everyone", () => {
+      const setStatusFilter = vi.fn();
+      render(<GuestStatsGrid guests={[]} statusFilter="CONFIRMED" setStatusFilter={setStatusFilter} />);
+      const tile = screen.getByRole("button", { name: /Confirmados/ });
+      expect(tile).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(tile);
+      expect(setStatusFilter).toHaveBeenCalledWith("ALL");
     });
   });
 });

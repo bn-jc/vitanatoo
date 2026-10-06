@@ -1,5 +1,4 @@
 "use client";
-import React from "react";
 import { type Guest } from "@/lib/invitations";
 import { countPeople, headcountStats } from "@/lib/guests/headcount";
 
@@ -7,39 +6,23 @@ interface GuestStatsGridProps {
   guests: Guest[];
   statusFilter: string;
   setStatusFilter: (filter: string) => void;
-  setFilterLoading: (loading: boolean) => void;
 }
 
-export default function GuestStatsGrid({
-  guests,
-  statusFilter,
-  setStatusFilter,
-  setFilterLoading,
-}: GuestStatsGridProps) {
+/** Headcount tiles that double as the status filter (tap again to see everyone). */
+export default function GuestStatsGrid({ guests, statusFilter, setStatusFilter }: GuestStatsGridProps) {
   const stats = headcountStats(countPeople(guests), "Total Convidados");
 
   return (
-    <div
-      className="guests-stats-grid"
-      style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
-        gap: "1rem",
-        marginBottom: "2.5rem",
-      }}
-    >
-      {stats.map((s, idx) => {
+    <div className="guests-stats-grid" role="group" aria-label="Filtrar por resposta">
+      {stats.map((s) => {
         const isActive = statusFilter === s.filter;
         return (
-          <div
-            key={idx}
-            onClick={() => {
-              setFilterLoading(true);
-              setStatusFilter(s.filter);
-              setTimeout(() => setFilterLoading(false), 300);
-            }}
+          <button
+            key={s.filter}
+            type="button"
+            aria-pressed={isActive}
+            onClick={() => setStatusFilter(isActive && s.filter !== "ALL" ? "ALL" : s.filter)}
             style={{
-              cursor: "pointer",
               border: isActive ? `1.5px solid ${s.color}` : undefined,
               boxShadow: isActive ? `0 0 15px ${s.color}/0.12` : undefined,
             }}
@@ -49,7 +32,7 @@ export default function GuestStatsGrid({
             <div className="stat-value" style={{ color: s.color }}>
               {s.value}
             </div>
-          </div>
+          </button>
         );
       })}
     </div>
