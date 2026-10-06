@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { DEMO_INVITATIONS, canonicalDemoSlug, getFirstName } from "@/lib/invitations";
+import { DEMO_INVITATIONS, canonicalDemoSlug } from "@/lib/invitations";
+import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { getTemplate } from "@/lib/templates";
 import { formatDate } from "@/lib/date-utils";
 
@@ -33,7 +34,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   const t = getTemplate(inv.templateId || "vitana");
   const c = t.colors;
   const editorial = t.styles.layout === "editorial";
-  const names = `${getFirstName(inv.groomName)} & ${getFirstName(inv.brideName)}`;
+  const names = formatCoupleFirstNames(inv);
   const details = [formatDate(inv.eventDate), inv.location].filter(Boolean).join("  ·  ");
   const fg = editorial ? "#FFFFFF" : c.text;
   const accent = editorial ? "rgba(255,255,255,0.85)" : c.primary;

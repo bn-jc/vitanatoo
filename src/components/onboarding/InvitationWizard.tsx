@@ -9,6 +9,7 @@ import Link from "next/link";
 import { compressImage } from "@/lib/image";
 import { validateName } from "@/lib/validation";
 import { useToast } from "@/components/ui/Toast";
+import { formatDate } from "@/lib/date-utils";
 
 const STEPS = ["Casal", "Visual"] as const;
 type Step = typeof STEPS[number];
@@ -25,12 +26,8 @@ interface PhotoItem {
 }
 
 function formatEventDate(dateStr: string): string {
-  if (!dateStr) return "Data a definir";
-  try {
-    return new Date(`${dateStr}T00:00:00`).toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric" });
-  } catch {
-    return "Data a definir";
-  }
+  // Local midnight, so the picked calendar day shows as-is in any timezone.
+  return dateStr ? formatDate(`${dateStr}T00:00:00`) : formatDate(null);
 }
 
 /**

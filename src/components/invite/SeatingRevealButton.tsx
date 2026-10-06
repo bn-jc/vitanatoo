@@ -5,6 +5,7 @@ import { Clock, Table as TableIcon, X } from "lucide-react";
 import { getTables, type Guest, type Table, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import { trackInviteFeature, type InviteTrackingContext } from "@/lib/posthog-client";
 import { isRegistryRevealed } from "@/lib/registry-reveal";
+import { formatDate } from "@/lib/date-utils";
 
 interface SeatingRevealButtonProps {
   invitationId: string;
@@ -58,7 +59,6 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
   if (!guest) return null;
 
   const table = tables.find(t => t.id === guest.tableId);
-  const formatDate = (iso: string) => new Date(iso).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' });
   const registryOut = registry ? isRegistryRevealed({ registryRevealDate: registry.revealDate }) : false;
 
   return (

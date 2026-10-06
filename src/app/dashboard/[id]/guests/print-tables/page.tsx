@@ -6,6 +6,7 @@ import { getInvitation, getTables, type Invitation, type Table } from "@/lib/inv
 import { getCurrentUser } from "@/lib/users";
 import { getTemplate } from "@/lib/templates";
 import { formatCoupleNames } from "@/lib/couple-names";
+import { formatDate } from "@/lib/date-utils";
 
 interface CardStyle {
   primary: string;
@@ -40,9 +41,8 @@ function nameSize(name: string): string {
 
 function formatCardDate(date?: string): string {
   if (!date) return "";
-  const d = new Date(date);
-  if (isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric" });
+  if (isNaN(new Date(date).getTime())) return "";
+  return formatDate(date);
 }
 
 /** Line — diamond — line, the divider under the table's name. */

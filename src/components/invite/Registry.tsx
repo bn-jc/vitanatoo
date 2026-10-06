@@ -5,6 +5,7 @@ import SectionTitle from "./SectionTitle";
 import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import { useToast } from "../ui/Toast";
 import { isRegistryRevealed } from "@/lib/registry-reveal";
+import { formatDate } from "@/lib/date-utils";
 
 interface RegistryProps {
   inv: Invitation;
@@ -38,7 +39,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
           </div>
           <p style={{ color: c.muted, margin: 0, lineHeight: 1.6 }}>
             Os noivos partilharão a lista de presentes a partir do dia{" "}
-            <strong style={{ color: c.text }}>{new Date(inv.registryRevealDate!).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })}</strong>.
+            <strong style={{ color: c.text }}>{formatDate(inv.registryRevealDate)}</strong>.
           </p>
         </div>
       </section>

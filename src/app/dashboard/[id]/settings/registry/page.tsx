@@ -4,6 +4,7 @@ import { Gift, Plus, Trash2 } from "lucide-react";
 import { useSettingsContext } from "../SettingsContext";
 import SectionToggle from "@/components/dashboard/SectionToggle";
 import type { RegistryItem, RegistryAccount } from "@/lib/invitations";
+import { formatDate } from "@/lib/date-utils";
 
 const MOZ_BANKS = ['BIM', 'Standard Bank', 'BCI', 'Socremo', 'FNB', 'Moza Banco', 'Absa', 'Nedbank', 'Access Bank'];
 
@@ -80,7 +81,7 @@ export default function SettingsRegistryPage() {
               </div>
               <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
                 {inv.registryRevealDate
-                  ? `Até ${new Date(inv.registryRevealDate).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })}, os convidados verão apenas uma mensagem a indicar esta data.`
+                  ? `Até ${formatDate(inv.registryRevealDate)}, os convidados verão apenas uma mensagem a indicar esta data.`
                   : "Opcional. Sem data definida, a lista fica visível assim que guardar."}
               </p>
             </div>

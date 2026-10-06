@@ -1021,10 +1021,6 @@ export async function getSentMessages(invitationId: string): Promise<SentMessage
   }
 }
 
-export function getFirstName(fullName: string): string {
-  return fullName.trim().split(/\s+/)[0] || fullName;
-}
-
 export function getMessagePreview(template: string, name: string, guestSlug: string, origin: string, eventSlug: string, coupleNames: string = ""): string {
   const url = `${origin}/${eventSlug}/${guestSlug}`;
   return template.replace(/\{\{nome\}\}/g, name).replace(/\{\{link\}\}/g, url).replace(/\{\{casal\}\}/g, coupleNames);

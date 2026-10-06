@@ -10,6 +10,7 @@ import SectionToggle from "@/components/dashboard/SectionToggle";
 import ProgramItemRow from "@/components/dashboard/settings/ProgramItemRow";
 import ThankYouSettingsCard from "@/components/dashboard/settings/ThankYouSettingsCard";
 import { DEFAULT_COUNTDOWN_TEMPLATE, COUNTDOWN_MESSAGE_PLACEHOLDERS } from "@/lib/countdown-notifications";
+import { formatDate } from "@/lib/date-utils";
 
 export default function SettingsSectionsPage() {
   const {
@@ -296,7 +297,7 @@ export default function SettingsSectionsPage() {
               </div>
               <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
                 {inv.seatingRevealDate
-                  ? `O mapa só ficará visível a partir de ${new Date(inv.seatingRevealDate).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })}.`
+                  ? `O mapa só ficará visível a partir de ${formatDate(inv.seatingRevealDate)}.`
                   : "Opcional. Sem data definida, o mapa fica visível assim que guardar."}
               </p>
             </div>
