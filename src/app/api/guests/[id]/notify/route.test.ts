@@ -30,10 +30,10 @@ describe("POST /api/guests/[id]/notify", () => {
     expect(res.status).toBe(401);
   });
 
-  it("returns 404 when the guest doesn't exist", async () => {
+  it("returns 401 when the guest doesn't exist, same as another owner's guest", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(null);
     const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: {} }), makeParams({ id: "g1" })));
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
   it("returns 401 when the session user doesn't own the invitation", async () => {

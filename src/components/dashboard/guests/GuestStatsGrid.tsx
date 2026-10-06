@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
 import { type Guest } from "@/lib/invitations";
+import { countPeople, headcountStats } from "@/lib/guests/headcount";
 
 interface GuestStatsGridProps {
   guests: Guest[];
@@ -15,38 +16,7 @@ export default function GuestStatsGrid({
   setStatusFilter,
   setFilterLoading,
 }: GuestStatsGridProps) {
-  const stats = [
-    {
-      label: "Total Convidados",
-      value: guests.reduce((a, g) => a + g.count, 0),
-      color: "hsl(var(--fg))",
-      filter: "ALL",
-    },
-    {
-      label: "Confirmados",
-      value: guests
-        .filter((g) => g.status === "CONFIRMED")
-        .reduce((a, g) => a + g.count, 0),
-      color: "hsl(145 60% 50%)",
-      filter: "CONFIRMED",
-    },
-    {
-      label: "Pendentes",
-      value: guests
-        .filter((g) => g.status === "PENDING")
-        .reduce((a, g) => a + g.count, 0),
-      color: "hsl(45 90% 55%)",
-      filter: "PENDING",
-    },
-    {
-      label: "Recusados",
-      value: guests
-        .filter((g) => g.status === "DECLINED")
-        .reduce((a, g) => a + g.count, 0),
-      color: "hsl(0 80% 60%)",
-      filter: "DECLINED",
-    },
-  ];
+  const stats = headcountStats(countPeople(guests), "Total Convidados");
 
   return (
     <div

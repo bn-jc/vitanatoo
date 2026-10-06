@@ -1,17 +1,15 @@
 import { NextResponse } from 'next/server';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
-import { getSession } from '@/lib/auth';
+import { requireSession } from '@/lib/apiAuth';
 import { sanitizeString } from '@/lib/sanitize';
 import { validateEmail } from '@/lib/validation';
 import { logError } from '@/lib/logger';
 
 export async function PATCH(request: Request) {
   try {
-    const session = await getSession();
-    if (!session || !session.user) {
-      return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    }
+    const { session, response } = await requireSession();
+    if (response) return response;
 
     const body = await request.json();
     const { name, email } = body;

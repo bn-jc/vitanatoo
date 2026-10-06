@@ -1,15 +1,16 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/auth";
+import { requireSession } from "@/lib/apiAuth";
 import { toClientInvitation, toDbInvitation } from "@/lib/db-utils";
 import { sanitizeObject } from "@/lib/sanitize";
 import { generateUniqueEventSlug } from "@/lib/generateEventSlug";
 import { randomCode } from "@/lib/random-code";
+import { countPeople } from "@/lib/guests/headcount";
 
 export async function GET() {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { session, response } = await requireSession();
+  if (response) return response;
 
   try {
     const invitations = await prisma.invitation.findMany({
@@ -26,14 +27,12 @@ export async function GET() {
     });
 
     return NextResponse.json(invitations.map(inv => {
-      const guestStats = { total: 0, confirmed: 0, pending: 0 };
-      for (const row of peopleByStatus) {
-        if (row.invitationId !== inv.id) continue;
-        const people = row._sum.count ?? 0;
-        guestStats.total += people;
-        if (row.status === "CONFIRMED") guestStats.confirmed += people;
-        if (row.status === "PENDING") guestStats.pending += people;
-      }
+      const { total, confirmed, pending } = countPeople(
+        peopleByStatus
+          .filter(row => row.invitationId === inv.id)
+          .map(row => ({ status: row.status, count: row._sum.count ?? 0 }))
+      );
+      const guestStats = { total, confirmed, pending };
       return { ...toClientInvitation(inv), guestStats };
     }));
   } catch (error) {
@@ -43,8 +42,8 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { session, response } = await requireSession();
+  if (response) return response;
 
   try {
     const rawData = await req.json();

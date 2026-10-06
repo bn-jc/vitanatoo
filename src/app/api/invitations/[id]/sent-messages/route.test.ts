@@ -17,10 +17,10 @@ describe("GET /api/invitations/[id]/sent-messages", () => {
     expect(res.status).toBe(401);
   });
 
-  it("returns 404 when the invitation doesn't exist", async () => {
+  it("returns 401 when the invitation doesn't exist, same as another owner's", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(null);
     const res = await withSession({ user: sessionUser }, () => GET(new Request("http://localhost/x") as never, makeParams({ id: "inv1" })));
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(401);
   });
 
   it("returns 401 when the session user doesn't own the invitation", async () => {

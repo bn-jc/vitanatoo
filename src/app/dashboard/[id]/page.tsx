@@ -20,6 +20,7 @@ import PlanningProgress from "@/components/dashboard/overview/PlanningProgress";
 import RecentActivity from "@/components/dashboard/overview/RecentActivity";
 import InvitationCreatedModal from "@/components/dashboard/overview/InvitationCreatedModal";
 import { formatCoupleNames } from "@/lib/couple-names";
+import { countPeople, headcountStats } from "@/lib/guests/headcount";
 
 export default function InvitationDetail() {
   const router = useRouter();
@@ -83,17 +84,7 @@ export default function InvitationDetail() {
   );
 
   const tmpl = getTemplate(inv.templateId || "onyx");
-  const totalGuests = guests.reduce((a, g) => a + g.count, 0);
-  const confirmed = guests.filter(g => g.status === "CONFIRMED").reduce((a, g) => a + g.count, 0);
-  const pending = guests.filter(g => g.status === "PENDING").reduce((a, g) => a + g.count, 0);
-  const declined = guests.filter(g => g.status === "DECLINED").reduce((a, g) => a + g.count, 0);
-
-  const heroStats = [
-    { label: "Total", value: totalGuests, color: "hsl(var(--fg))", filter: "ALL" },
-    { label: "Confirmados", value: confirmed, color: "hsl(145 60% 50%)", filter: "CONFIRMED" },
-    { label: "Pendentes", value: pending, color: "hsl(45 90% 55%)", filter: "PENDING" },
-    { label: "Recusados", value: declined, color: "hsl(0 80% 60%)", filter: "DECLINED" },
-  ];
+  const heroStats = headcountStats(countPeople(guests));
 
   const togglePublish = async () => {
     if (!inv) return;

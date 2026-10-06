@@ -6,19 +6,13 @@ import type { Invitation } from "@/lib/invitations";
 import type { Template } from "@/lib/templates";
 import { formatDateBeautifully } from "@/lib/date-utils";
 import { formatCoupleNames } from "@/lib/couple-names";
-
-interface StatDef {
-  label: string;
-  value: number;
-  color: string;
-  filter: string;
-}
+import type { HeadcountStat } from "@/lib/guests/headcount";
 
 interface DashboardHeroProps {
   inv: Invitation;
   tmpl: Template;
   id: string;
-  stats: StatDef[];
+  stats: HeadcountStat[];
   onShare: () => void;
   copiedLink: boolean;
 }
