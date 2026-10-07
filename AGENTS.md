@@ -253,6 +253,12 @@ invitation, no signup funnel, no payments, no admin surface.
      not the swipeable "Broadcast" card queue this section used to
      describe — that UI and its hooks were replaced and no longer
      exist).
+   - `src/components/auth/` + `src/hooks/auth/` — the login page's
+     pieces: `SignInForm` (`useSignIn`) and the three-step
+     `ResetPasswordForm` (`usePasswordReset`), with the OTP boxes and
+     resend countdown. `src/app/login/page.tsx` only switches between the
+     two; the `?next=` redirect after login goes through `safeNextPath()`
+     (`src/lib/safe-next-path.ts`), which never leaves the site.
    - `src/hooks/guests/` — extracted stateful logic for the guest/
      messages area (`useMessageBuckets`, `useMessageSelection`,
      `useSendMessage`, `useBulkImport`, `useGuestCrud`,
