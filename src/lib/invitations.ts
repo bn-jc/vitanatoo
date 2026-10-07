@@ -98,6 +98,8 @@ export interface Invitation {
   showSeatMap?: boolean;
   /** WhatsApp messages to guests carry their image invite by default. */
   sendInviteImage?: boolean;
+  /** The image invite's look: "card" (unset, like the confirmation card) or "seal" (arched panel with the wax seal). */
+  inviteImageStyle?: 'card' | 'seal' | null;
   showSplash?: boolean;
   splashStyle?: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal';
   showParents?: boolean;
