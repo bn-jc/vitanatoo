@@ -1,0 +1,81 @@
+"use client";
+import React, { useRef } from "react";
+
+/** The 6-digit reset code: one box per digit, with auto-advance, arrow keys and paste. */
+export default function OtpInput({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  disabled?: boolean;
+}) {
+  const refs = useRef<(HTMLInputElement | null)[]>([]);
+
+  const digits = value.padEnd(6, "").split("").slice(0, 6);
+
+  const update = (index: number, char: string) => {
+    const next = digits.slice();
+    next[index] = char;
+    onChange(next.join("").replace(/\D/g, "").slice(0, 6));
+    if (char && index < 5) refs.current[index + 1]?.focus();
+  };
+
+  const handleKey = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Backspace") {
+      if (digits[index]) {
+        update(index, "");
+      } else if (index > 0) {
+        refs.current[index - 1]?.focus();
+        update(index - 1, "");
+      }
+    } else if (e.key === "ArrowLeft" && index > 0) {
+      refs.current[index - 1]?.focus();
+    } else if (e.key === "ArrowRight" && index < 5) {
+      refs.current[index + 1]?.focus();
+    }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent) => {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    onChange(pasted);
+    refs.current[Math.min(pasted.length, 5)]?.focus();
+  };
+
+  return (
+    <div style={{ display: "flex", gap: "0.5rem", justifyContent: "center" }}>
+      {Array.from({ length: 6 }).map((_, i) => (
+        <input
+          key={i}
+          ref={el => { refs.current[i] = el; }}
+          type="text"
+          inputMode="numeric"
+          maxLength={1}
+          disabled={disabled}
+          value={digits[i] || ""}
+          onChange={e => update(i, e.target.value.replace(/\D/g, "").slice(-1))}
+          onKeyDown={e => handleKey(i, e)}
+          onPaste={handlePaste}
+          onFocus={e => e.target.select()}
+          style={{
+            width: "3rem",
+            height: "3.5rem",
+            textAlign: "center",
+            fontSize: "1.5rem",
+            fontWeight: 700,
+            fontFamily: "monospace",
+            border: `2px solid ${digits[i] ? "hsl(var(--p))" : "hsl(var(--border))"}`,
+            borderRadius: "10px",
+            background: digits[i] ? "hsl(var(--p) / 0.07)" : "hsl(var(--card))",
+            color: "hsl(var(--fg))",
+            outline: "none",
+            transition: "border-color 0.15s, background 0.15s",
+            cursor: disabled ? "not-allowed" : "text",
+          }}
+        />
+      ))}
+    </div>
+  );
+}
