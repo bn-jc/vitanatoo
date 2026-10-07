@@ -83,7 +83,7 @@ export default function TermsPage() {
             <section>
               <h2 style={h2Style}>2. Contratação e Preparação da Instalação</h2>
               <p style={pStyle}>
-                Não existe registo automático: o serviço é contratado contactando-nos directamente. O preço e a forma de pagamento são acordados com o casal antes de prepararmos a instalação.
+                Não existe registo automático: o serviço é contratado contactando-nos directamente.
               </p>
               <ul style={listStyle}>
                 <li><strong>Modelo escolhido:</strong> se o casal escolher um dos exemplos públicos, a instalação é entregue já com um convite em rascunho nesse modelo, que o casal pode depois alterar livremente.</li>
