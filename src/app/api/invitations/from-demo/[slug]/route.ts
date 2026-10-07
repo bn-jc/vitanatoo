@@ -5,7 +5,7 @@ import { requireSession } from "@/lib/apiAuth";
 import { toClientInvitation, toDbInvitation } from "@/lib/db-utils";
 import { generateUniqueEventSlug } from "@/lib/generateEventSlug";
 import { randomCode } from "@/lib/random-code";
-import { DEMO_INVITATIONS, canonicalDemoSlug } from "@/lib/invitations";
+import { DEMO_INVITATIONS, canonicalDemoSlug } from "@/lib/demo-invitations";
 import { logError } from "@/lib/logger";
 
 /**

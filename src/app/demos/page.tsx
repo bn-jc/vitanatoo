@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Heart, Sparkles, ArrowRight } from "lucide-react";
-import { DEMO_INVITATIONS } from "@/lib/invitations";
+import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { getTemplate } from "@/lib/templates";
 import { LAYOUTS } from "@/lib/layouts";

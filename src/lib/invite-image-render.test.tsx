@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { isDarkColor, renderInviteImage, INVITE_IMAGE_SIZE } from "./invite-image-render";
 import { buildInviteImageData } from "./invite-image";
-import { DEMO_INVITATIONS } from "@/lib/invitations";
+import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 
 describe("isDarkColor", () => {
   it("tells dark page colours from light ones", () => {

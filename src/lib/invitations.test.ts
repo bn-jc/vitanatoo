@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { canonicalDemoSlug, createInvitation, DEMO_INVITATIONS, DEMO_SLUG_REDIRECTS } from "./invitations";
+import { createInvitation } from "./invitations";
+import { canonicalDemoSlug, DEMO_INVITATIONS, DEMO_SLUG_REDIRECTS } from "./demo-invitations";
 
 const fetchMock = vi.fn();
 

@@ -2,7 +2,8 @@
 import { useEffect, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { Heart, ArrowLeft, Copy } from "lucide-react";
 import Link from "next/link";
-import { isDemoInvitationId, type Invitation, type Guest } from "@/lib/invitations";
+import { type Invitation, type Guest } from "@/lib/invitations";
+import { isDemoInvitationId } from "@/lib/demo-invitations";
 import { getTemplate, resolveDecoration, type Template } from "@/lib/templates";
 import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { patternBackground } from "@/lib/templatePatterns";

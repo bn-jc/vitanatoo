@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { buildInviteImageData, dateTiles, isTableRevealed, MAX_IMAGE_MOMENTS, MAX_IMAGE_NOTE } from "./invite-image";
-import { DEMO_INVITATIONS, type Invitation } from "@/lib/invitations";
+import { type Invitation } from "@/lib/invitations";
+import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 
 const base: Invitation = {
   ...DEMO_INVITATIONS["demo-marfim"],

@@ -17,7 +17,7 @@
  * working.
  */
 
-import { DEMO_INVITATIONS, DEMO_SLUG_REDIRECTS } from "./invitations";
+import { DEMO_INVITATIONS, DEMO_SLUG_REDIRECTS } from "./demo-invitations";
 
 /** Top-level route segments this app already owns, plus every demo slug
  * in DEMO_INVITATIONS (and every old one in DEMO_SLUG_REDIRECTS) — a generated/edited event slug must never collide
