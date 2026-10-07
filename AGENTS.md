@@ -309,3 +309,8 @@ invitation, no signup funnel, no payments, no admin surface.
    names); ship a new look — a new layout, palette or pattern — as a **new
    template id**. `src/lib/templates.test.ts` pins the existing templates to
    the classic layout.
+   Corner flowers (`styles.decoration: 'flowers'`, drawn by
+   `src/components/invite/FloralCorners.tsx`) follow the same rule: only the
+   `marfim` template has them by default; any other invitation gets them
+   only when the couple picks "Flores nos cantos" in Settings > Modelo e
+   estilo (`Invitation.decoration`, null = follow the template).

@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore, type KeyboardEvent } from "r
 import { Heart, ArrowLeft, Copy } from "lucide-react";
 import Link from "next/link";
 import { isDemoInvitationId, type Invitation, type Guest } from "@/lib/invitations";
-import { getTemplate, type Template } from "@/lib/templates";
+import { getTemplate, resolveDecoration, type Template } from "@/lib/templates";
 import { patternBackground } from "@/lib/templatePatterns";
 import { formatDate } from "@/lib/date-utils";
 import { posthog, trackSalesContact, type InviteTrackingContext } from "@/lib/posthog-client";
@@ -17,6 +17,7 @@ import Guestbook from "@/components/invite/Guestbook";
 import SeatingRevealButton from "@/components/invite/SeatingRevealButton";
 import Registry from "@/components/invite/Registry";
 import SpecialEffects from "@/components/invite/SpecialEffects";
+import FloralCorners from "@/components/invite/FloralCorners";
 import ScrollytellingCouple from "@/components/invite/ScrollytellingCouple";
 import Splash from "@/components/invite/Splash";
 import InviteNavigation from "@/components/invite/InviteNavigation";
@@ -196,6 +197,8 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
     borderStyle: inv.borderStyle || tmpl.styles.borderStyle
   };
 
+  const decoration = resolveDecoration(inv.decoration, tmpl);
+
   const hasBrideParents = !!(inv.brideMother || inv.brideFather);
   const hasGroomParents = !!(inv.groomMother || inv.groomFather);
   const hasParentsDisplay = (inv.showParents !== false) && (hasBrideParents || hasGroomParents);
@@ -329,6 +332,10 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
       minHeight: "100vh",
       width: "100%",
       overflowX: "hidden",
+      // Positioned and isolated so the corner flowers (zIndex -1) sit above
+      // the background but under every section.
+      position: "relative",
+      isolation: "isolate",
       backgroundColor: c.bg,
       color: c.text,
       fontFamily: `'${f.body}', sans-serif`,
@@ -337,6 +344,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
         : inv.templateId === 'vitana' ? `url("https://www.transparenttextures.com/patterns/natural-paper.png")` : 'none',
       backgroundAttachment: "fixed"
     }}>
+      {decoration === "flowers" && <FloralCorners primary={c.primary} theme={theme} zIndex={-1} />}
       {(inv.specialEffect || tmpl.styles.specialEffect) && (inv.specialEffect !== 'none') && <SpecialEffects type={inv.specialEffect || tmpl.styles.specialEffect || 'none'} color={c.primary} />}
 
       <InviteNavigation
@@ -361,6 +369,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
         formatDate={formatDate}
         guestName={guest?.name}
         guestCount={guest?.count}
+        decoration={decoration}
       />
 
       {/* Main Content */}

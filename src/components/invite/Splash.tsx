@@ -5,6 +5,8 @@ import { Heart } from "lucide-react";
 import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import { getShortPartySizeText } from "@/lib/date-utils";
 import { formatCoupleNames, inCoupleOrder } from "@/lib/couple-names";
+import type { TemplateDecoration } from "@/lib/templates";
+import FloralCorners from "./FloralCorners";
 
 interface SplashProps {
   isOpened: boolean;
@@ -22,6 +24,8 @@ interface SplashProps {
   guestName?: string | null;
   /** How many people the guest's invite is for; shown under their name when 2+. */
   guestCount?: number | null;
+  /** Corner flowers, drawn behind the envelope/clean splash too. */
+  decoration?: TemplateDecoration;
 }
 
 export default function Splash({
@@ -36,7 +40,8 @@ export default function Splash({
   sanitizeText,
   formatDate,
   guestName,
-  guestCount
+  guestCount,
+  decoration
 }: SplashProps) {
   if (isOpened || inv.showSplash === false) return null;
   const addressee = guestName?.trim() || "";
@@ -106,6 +111,9 @@ export default function Splash({
         )
       )}
 
+      {decoration === "flowers" && inv.splashStyle !== "hero" && inv.splashStyle !== "gatefold" && (
+        <FloralCorners primary={c.primary} theme={theme} />
+      )}
       {inv.splashStyle === "clean" ? (
         <motion.div
           initial={{ opacity: 0, scale: 0.98 }}

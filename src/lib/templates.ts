@@ -1,6 +1,9 @@
 import type { TemplatePattern } from './templatePatterns';
 import type { InviteLayout } from './layouts';
 
+/** Ornament drawn over the page's corners (src/components/invite/FloralCorners.tsx). */
+export type TemplateDecoration = 'flowers' | 'none';
+
 export type Category = 'Clássico' | 'Moderno' | 'Minimalista' | 'Dark' | 'Vintage';
 
 export const CATEGORIES: Category[] = ['Clássico', 'Moderno', 'Minimalista', 'Dark', 'Vintage'];
@@ -31,6 +34,8 @@ export interface Template {
     /** Faint decorative background tile, drawn in the invitation's colors
      * (see templatePatterns.ts). */
     pattern?: TemplatePattern;
+    /** Watercolour bouquets in the page's corners. */
+    decoration?: TemplateDecoration;
   };
 }
 
@@ -232,11 +237,42 @@ export const TEMPLATES: Template[] = [
       specialEffect: 'confetti',
       pattern: 'capulana'
     }
+  },
+  {
+    id: 'marfim',
+    name: 'Marfim Floral',
+    category: 'Clássico',
+    tag: 'Floral',
+    colors: {
+      primary: '#8C7240', // Antique Gold
+      secondary: '#8FA27F', // Sage Leaf
+      bg: '#FDFBF5', // Ivory Paper
+      card: '#FFFFFF',
+      text: '#3F3A26', // Deep Olive
+      muted: '#7D7660', // Olive Taupe
+      accent: '#EFE6D2' // Cream Petal
+    },
+    fonts: {
+      heading: 'Playfair Display',
+      body: 'Outfit'
+    },
+    styles: {
+      photoShape: 'arch',
+      layout: 'classic',
+      borderStyle: 'thin',
+      specialEffect: 'none',
+      decoration: 'flowers'
+    }
   }
 ];
 
 export function getTemplate(id: string): Template {
   return TEMPLATES.find(t => t.id === id) || TEMPLATES[0];
+}
+
+/** The invitation's corner decoration: its own choice, else its template's. */
+export function resolveDecoration(own: TemplateDecoration | null | undefined, template: Template): TemplateDecoration {
+  return own || template.styles.decoration || 'none';
 }
 
 /** The template a new invitation starts on: `requested` (e.g. a `?template=` link) when it's a real template id, else `fallback`. */

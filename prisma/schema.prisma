@@ -71,6 +71,7 @@ model Invitation {
   borderStyle     String  @default("thin")
   programAlignment String @default("center")
   specialEffect   String  @default("none")
+  decoration      String? // corner flowers: "flowers" | "none"; null = follow the template (Template.styles.decoration)
   showSplash      Boolean @default(true)
   splashStyle     String  @default("envelope")
   showParents     Boolean @default(true)
