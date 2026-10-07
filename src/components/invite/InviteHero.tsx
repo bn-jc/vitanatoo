@@ -3,6 +3,8 @@ import React from "react";
 import { Heart, Calendar, MapPin } from "lucide-react";
 import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
 import { type Template } from "@/lib/templates";
+import CalendarDate from "./CalendarDate";
+import VerseLine from "./VerseLine";
 
 interface InviteHeroProps {
   inv: Invitation;
@@ -149,9 +151,13 @@ export default function InviteHero({
       {/* Intro Text */}
       <div style={{ maxWidth: 450, textAlign: "center" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem", color: c.muted, fontSize: "1.1rem" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", justifyContent: "center" }}>
-            <Calendar size={20} color={c.primary} /> <span>{formatDate(inv.eventDate || "")}</span>
-          </div>
+          {inv.dateStyle === "calendar" && inv.eventDate ? (
+            <CalendarDate date={inv.eventDate} c={c} f={f} />
+          ) : (
+            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", justifyContent: "center" }}>
+              <Calendar size={20} color={c.primary} /> <span>{formatDate(inv.eventDate || "")}</span>
+            </div>
+          )}
           {inv.location && (
             <a
               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(inv.location!)}`}
@@ -169,6 +175,7 @@ export default function InviteHero({
               </span>
             </a>
           )}
+          <VerseLine text={inv.verseText} reference={inv.verseRef} c={c} f={f} />
           <p style={{ lineHeight: 1.8, fontStyle: "italic" }}>
             &ldquo;
             {(guest?.message && guest.message.trim() !== "") ? guest.message : (inv.message ||

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, vi, type Mock } from "vitest";
 import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
@@ -19,9 +19,25 @@ describe("GET /api/tables", () => {
 
   it("returns the tables for the invitation, sorted by name", async () => {
     prismaMock.table.findMany.mockResolvedValue([]);
+    (prismaMock.guest.groupBy as unknown as Mock).mockResolvedValue([] as never);
     const res = await GET(new Request("http://localhost/x?invitationId=inv1"));
     expect(res.status).toBe(200);
     expect(prismaMock.table.findMany).toHaveBeenCalledWith({ where: { invitationId: "inv1" }, orderBy: { name: "asc" } });
+  });
+
+  it("adds how many people sit at each table — counts only, never who", async () => {
+    prismaMock.table.findMany.mockResolvedValue([
+      { id: "t1", name: "Alegria", capacity: 8, invitationId: "inv1" },
+      { id: "t2", name: "Paz", capacity: 10, invitationId: "inv1" },
+    ] as never);
+    (prismaMock.guest.groupBy as unknown as Mock).mockResolvedValue([{ tableId: "t1", _sum: { count: 5 } }] as never);
+    const res = await GET(new Request("http://localhost/x?invitationId=inv1"));
+    const body = await res.json();
+    expect(body.map((t: { name: string; seated: number }) => [t.name, t.seated])).toEqual([["Alegria", 5], ["Paz", 0]]);
+    expect(prismaMock.guest.groupBy).toHaveBeenCalledWith(expect.objectContaining({
+      where: { invitationId: "inv1", tableId: { not: null }, status: { not: "DECLINED" } },
+    }));
+    expect(JSON.stringify(body)).not.toMatch(/guest/i);
   });
 
   it("returns 500 on a database error", async () => {
@@ -55,6 +71,13 @@ describe("POST /api/tables", () => {
     prismaMock.table.create.mockResolvedValue({ id: "t1", ...body } as never);
     const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body })));
     expect(res.status).toBe(200);
+    expect(prismaMock.table.create).toHaveBeenCalledWith({ data: body });
+  });
+
+  it("ignores a `seated` count sent back from GET", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    prismaMock.table.create.mockResolvedValue({ id: "t1", ...body } as never);
+    await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: { ...body, seated: 4 } })));
     expect(prismaMock.table.create).toHaveBeenCalledWith({ data: body });
   });
 

@@ -10,11 +10,21 @@ export async function GET(req: Request) {
   if (!invitationId) return NextResponse.json({ error: "Missing invitationId" }, { status: 400 });
 
   try {
-    const tables = await prisma.table.findMany({
-      where: { invitationId },
-      orderBy: { name: 'asc' }
-    });
-    return NextResponse.json(tables);
+    const [tables, seats] = await Promise.all([
+      prisma.table.findMany({
+        where: { invitationId },
+        orderBy: { name: 'asc' }
+      }),
+      // How many people sit at each table, for the guest's seat map: a count
+      // per table, never who.
+      prisma.guest.groupBy({
+        by: ["tableId"],
+        where: { invitationId, tableId: { not: null }, status: { not: "DECLINED" } },
+        _sum: { count: true },
+      }),
+    ]);
+    const seated = new Map(seats.map((s) => [s.tableId, s._sum.count ?? 0]));
+    return NextResponse.json(tables.map((t) => ({ ...t, seated: seated.get(t.id) ?? 0 })));
   } catch {
     return NextResponse.json({ error: "Error" }, { status: 500 });
   }
@@ -38,6 +48,8 @@ export async function POST(req: Request) {
     const ownershipError = checkOwnership(invitation?.userId, session);
     if (ownershipError) return ownershipError;
 
+    // `seated` is computed by GET, not a column.
+    delete data.seated;
     const table = await prisma.table.create({ data });
     return NextResponse.json(table);
   } catch {

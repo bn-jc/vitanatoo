@@ -314,3 +314,15 @@ invitation, no signup funnel, no payments, no admin surface.
    `marfim` template has them by default; any other invitation gets them
    only when the couple picks "Flores nos cantos" in Settings > Modelo e
    estilo (`Invitation.decoration`, null = follow the template).
+   The same goes for the other optional extras, which are per-invitation
+   settings, all off by default (validation in `src/lib/invite-options.ts`):
+   the wax-seal cover (`splashStyle: "seal"`, `WaxSeal.tsx`), the calendar
+   date with a countdown (`dateStyle: "calendar"`, `CalendarDate.tsx`), the
+   program timeline (`programStyle: "timeline"`) and its per-moment "como
+   chegar" note (`ProgramItem.directions`), a verse (`verseText`/`verseRef`,
+   `VerseLine.tsx`), a note from the couple (`coupleNote`, `CoupleNote.tsx`)
+   and the seat map in the guest's table modal (`showSeatMap`, `SeatMap.tsx`:
+   `Table.capacity` chairs, the guest's `count` highlighted, the others only
+   as a count from `GET /api/tables`' `seated`, never names). A demo may
+   turn some on to show them off (`demo-marfim` does); never change what
+   an existing invitation shows by default.

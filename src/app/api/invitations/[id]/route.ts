@@ -1,3 +1,4 @@
+import { COUPLE_NOTE_MAX_LENGTH, DATE_STYLES, PROGRAM_STYLES, VERSE_REF_MAX_LENGTH, VERSE_TEXT_MAX_LENGTH, isOptionalChoice, isOptionalText } from "@/lib/invite-options";
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -90,6 +91,23 @@ export async function PUT(
     }
     if (data.rsvpCardTheme !== undefined && !isRsvpCardTheme(data.rsvpCardTheme)) {
       return NextResponse.json({ error: "Tema do cartão inválido." }, { status: 400 });
+    }
+    if (data.dateStyle !== undefined && !isOptionalChoice(data.dateStyle, DATE_STYLES)) {
+      return NextResponse.json({ error: "Estilo da data inválido." }, { status: 400 });
+    }
+    if (data.programStyle !== undefined && !isOptionalChoice(data.programStyle, PROGRAM_STYLES)) {
+      return NextResponse.json({ error: "Estilo do programa inválido." }, { status: 400 });
+    }
+    for (const [field, max, label] of [
+      ["verseText", VERSE_TEXT_MAX_LENGTH, "O versículo"],
+      ["verseRef", VERSE_REF_MAX_LENGTH, "A referência do versículo"],
+      ["coupleNote", COUPLE_NOTE_MAX_LENGTH, "A nota dos noivos"],
+    ] as const) {
+      if (data[field] === undefined) continue;
+      if (!isOptionalText(data[field], max)) {
+        return NextResponse.json({ error: `${label} pode ter até ${max} caracteres.` }, { status: 400 });
+      }
+      data[field] = data[field]?.trim() || null;
     }
     if (data.nameOrder !== undefined && data.nameOrder !== null && !isNameOrder(data.nameOrder)) {
       return NextResponse.json({ error: "Ordem dos nomes inválida." }, { status: 400 });

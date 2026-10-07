@@ -1,0 +1,24 @@
+/**
+ * The optional extras a couple can switch on for their invitation, all off
+ * by default (see AGENTS.md §6): the calendar date, the program timeline, a
+ * verse, a note from the couple, the seat map and the wax-seal cover.
+ * Validation shared by PUT /api/invitations/[id].
+ */
+
+export const DATE_STYLES = ["text", "calendar"] as const;
+export const PROGRAM_STYLES = ["list", "timeline"] as const;
+
+export const VERSE_TEXT_MAX_LENGTH = 200;
+export const VERSE_REF_MAX_LENGTH = 60;
+export const COUPLE_NOTE_MAX_LENGTH = 400;
+export const DIRECTIONS_MAX_LENGTH = 140;
+
+/** null (follow the default) or one of `allowed`. */
+export function isOptionalChoice<T extends string>(value: unknown, allowed: readonly T[]): value is T | null {
+  return value === null || (typeof value === "string" && (allowed as readonly string[]).includes(value));
+}
+
+/** null, or a string of at most `max` characters once trimmed. */
+export function isOptionalText(value: unknown, max: number): value is string | null {
+  return value === null || (typeof value === "string" && value.trim().length <= max);
+}

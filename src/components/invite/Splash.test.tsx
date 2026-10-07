@@ -79,3 +79,24 @@ describe("<Splash /> party size", () => {
     expect(screen.queryByTestId("splash-party-size")).not.toBeInTheDocument();
   });
 });
+
+describe("<Splash /> seal", () => {
+  const seal: Invitation = { ...DEMO_INVITATIONS.demo, groomName: "Tomás", brideName: "Helena", nameOrder: "groom-first", splashStyle: "seal", splashButton: undefined };
+
+  it("shows the guest on the tag, the couple's initials on the seal, and breaks the seal to open", () => {
+    const open = renderSplash(seal, vi.fn(), "Família Mabote", 3);
+    expect(screen.getByTestId("seal-cover")).toBeInTheDocument();
+    expect(screen.getByTestId("splash-addressee")).toHaveTextContent("Família Mabote");
+    expect(screen.getByTestId("wax-seal")).toHaveTextContent("T&H");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Tomás & Helena");
+    expect(screen.getByTestId("splash-party-size")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Quebrar o Selo" }));
+    expect(open).toHaveBeenCalledOnce();
+  });
+
+  it("puts the cover's own line on the tag when there's no guest", () => {
+    renderSplash({ ...seal, splashIntro: "Convite de Casamento" });
+    expect(screen.queryByTestId("splash-addressee")).not.toBeInTheDocument();
+    expect(screen.getByText("CONVITE DE CASAMENTO")).toBeInTheDocument();
+  });
+});

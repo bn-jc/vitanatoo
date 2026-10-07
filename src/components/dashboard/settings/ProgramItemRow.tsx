@@ -8,7 +8,7 @@ interface ProgramItemRowProps {
   isExpanded: boolean;
   onToggleExpand: () => void;
   onRemove: () => void;
-  onFieldChange: (field: "time" | "title" | "location" | "map", value: string) => void;
+  onFieldChange: (field: "time" | "title" | "location" | "map" | "directions", value: string) => void;
 }
 
 export default function ProgramItemRow({
@@ -92,6 +92,17 @@ export default function ProgramItemRow({
               placeholder="https://maps.google.com/..."
               value={item.map || ""}
               onChange={e => onFieldChange("map", e.target.value)}
+            />
+          </div>
+          <div className="field" style={{ margin: 0, gridColumn: "1 / -1" }}>
+            <label className="label" style={{ fontSize: "0.75rem" }}>Como chegar (opcional)</label>
+            <input
+              type="text"
+              className="input input-plain"
+              maxLength={140}
+              placeholder="Ex: ao lado da escola primária, há estacionamento"
+              value={item.directions || ""}
+              onChange={e => onFieldChange("directions", e.target.value)}
             />
           </div>
         </div>

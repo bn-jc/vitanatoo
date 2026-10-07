@@ -71,6 +71,12 @@ model Invitation {
   borderStyle     String  @default("thin")
   programAlignment String @default("center")
   specialEffect   String  @default("none")
+  dateStyle       String? // how the invite shows the date: "text" (null, the line under the photos) | "calendar" (a month calendar with the day circled and a countdown)
+  programStyle    String? // "list" (null, the centred list) | "timeline" (a timeline with an icon per moment and how to get there)
+  verseText       String? // optional verse or quote shown under the date, e.g. "Tudo crê, tudo espera, tudo suporta."
+  verseRef        String? // its reference, e.g. "1 Cor 13:7"
+  coupleNote      String? // optional handwritten-style note from the couple, signed with their names, just before the footer
+  showSeatMap     Boolean @default(false) // the guest's table modal draws the table from above: one chair per seat (Table.capacity), theirs highlighted
   decoration      String? // corner flowers: "flowers" | "none"; null = follow the template (Template.styles.decoration)
   showSplash      Boolean @default(true)
   splashStyle     String  @default("envelope")

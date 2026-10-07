@@ -22,6 +22,13 @@ export default function SeatingSettings() {
       <p className="settings-hint" style={{ marginTop: "-0.5rem" }}>
         As mesas e quem se senta em cada uma organizam-se em <Link href={`/dashboard/${inv.id}/guests?section=tables`} style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Convidados › Mesas</Link>.
       </p>
+      <div className="settings-option-row">
+        <div>
+          <label className="label">Mostrar a mesa vista de cima</label>
+          <p className="settings-hint" style={{ margin: 0 }}>Desenha uma cadeira por lugar da mesa, com os do convidado em destaque. Mostra só quantos lugares estão ocupados, nunca por quem.</p>
+        </div>
+        <Toggle label="Mostrar a mesa vista de cima" enabled={!!inv.showSeatMap} onToggle={(v) => updateInv({ showSeatMap: v })} />
+      </div>
       <RevealDateField
         value={inv.seatingRevealDate}
         onChange={(v) => updateInv({ seatingRevealDate: v })}

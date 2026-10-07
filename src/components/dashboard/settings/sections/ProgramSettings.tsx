@@ -5,7 +5,7 @@ import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContex
 import SettingsSection, { SectionHeadingField } from "../SettingsSection";
 import ProgramItemRow from "../ProgramItemRow";
 
-/** "Programa do Dia": heading, alignment and the timeline items. */
+/** "Programa do Dia": heading, the moments of the day, and how they're laid out (list or timeline). */
 export default function ProgramSettings() {
   const { inv, updateInv, setConfirmModal } = useSettingsContext();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -50,6 +50,21 @@ export default function ProgramSettings() {
         </button>
       </div>
       <div className="field">
+        <label className="label">Estilo</label>
+        <div style={{ display: "flex", gap: "0.5rem" }}>
+          {([{ id: "list", label: "Lista" }, { id: "timeline", label: "Linha do tempo" }] as const).map((st) => {
+            const on = (inv.programStyle || "list") === st.id;
+            return (
+              <button key={st.id} type="button" aria-pressed={on} className={`btn ${on ? "btn-primary" : "btn-ghost"}`} style={{ flex: 1, padding: "0.5rem", fontSize: "0.8rem", color: on ? "white" : undefined }} onClick={() => updateInv({ programStyle: st.id === "list" ? null : st.id })}>
+                {st.label}
+              </button>
+            );
+          })}
+        </div>
+        <p className="settings-hint">A linha do tempo mostra cada momento com um ícone, ligado ao seguinte.</p>
+      </div>
+      {inv.programStyle !== "timeline" && (
+      <div className="field">
         <label className="label">Alinhamento</label>
         <div style={{ display: "flex", gap: "0.5rem" }}>
           {([{ id: "left", label: "Esquerda" }, { id: "center", label: "Centro" }, { id: "right", label: "Direita" }] as const).map((a) => {
@@ -62,6 +77,7 @@ export default function ProgramSettings() {
           })}
         </div>
       </div>
+      )}
     </SettingsSection>
   );
 }
