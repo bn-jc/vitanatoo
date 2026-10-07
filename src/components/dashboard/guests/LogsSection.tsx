@@ -104,8 +104,8 @@ export default function LogsSection() {
     setRetryGuest(guest);
   };
 
-  const handleRetrySend = async (guest: Guest, channel: "WHATSAPP", message: string) => {
-    const ok = await sendOne(guest, channel, message);
+  const handleRetrySend = async (guest: Guest, channel: "WHATSAPP", message: string, withImage: boolean) => {
+    const ok = await sendOne(guest, channel, message, withImage);
     if (ok) {
       success(`Mensagem enviada para ${guest.name}!`);
       await refreshData();
@@ -251,6 +251,7 @@ export default function LogsSection() {
         <SendMessageModal
           guest={retryGuest}
           eventSlug={inv.slug ?? ""}
+          defaultWithImage={!!inv.sendInviteImage}
           templates={{ waTemplate, nudgeTemplate, infoTemplate }}
           coupleNames={coupleNames}
           onClose={() => setRetryGuest(null)}

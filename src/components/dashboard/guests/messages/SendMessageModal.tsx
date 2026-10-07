@@ -13,14 +13,16 @@ interface SendMessageModalProps {
   eventSlug: string;
   templates: MessageTemplates;
   coupleNames?: string;
+  /** Whether "with the image invite" starts ticked (Invitation.sendInviteImage). */
+  defaultWithImage?: boolean;
   onClose: () => void;
-  onSend: (guest: Guest, channel: "WHATSAPP", message: string) => Promise<boolean>;
+  onSend: (guest: Guest, channel: "WHATSAPP", message: string, withImage: boolean) => Promise<boolean>;
 }
 
 /** Single-guest send: always previews the actual, context-aware message
  * before dispatching — replacing the old one-click "send whatever the
  * invite template says" button that ignored the guest's real status. */
-export default function SendMessageModal({ guest, eventSlug, templates, coupleNames = "", onClose, onSend }: SendMessageModalProps) {
+export default function SendMessageModal({ guest, eventSlug, templates, coupleNames = "", defaultWithImage = false, onClose, onSend }: SendMessageModalProps) {
   const template = resolveTemplateForGuest(guest, templates);
   const defaultMessage =
     typeof window !== "undefined"
@@ -28,6 +30,7 @@ export default function SendMessageModal({ guest, eventSlug, templates, coupleNa
       : template;
 
   const [message, setMessage] = useState(defaultMessage);
+  const [withImage, setWithImage] = useState(defaultWithImage);
   const [sending, setSending] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -37,7 +40,7 @@ export default function SendMessageModal({ guest, eventSlug, templates, coupleNa
     setErrorMsg(null);
     setSending(true);
     try {
-      const ok = await onSend(guest, "WHATSAPP", message);
+      const ok = await onSend(guest, "WHATSAPP", message, withImage);
       if (ok) {
         onClose();
       } else {
@@ -123,6 +126,19 @@ export default function SendMessageModal({ guest, eventSlug, templates, coupleNa
               onChange={(e) => setMessage(e.target.value)}
             />
           </div>
+
+          <label style={{ display: "flex", alignItems: "flex-start", gap: "0.6rem", cursor: "pointer", fontSize: "0.88rem", lineHeight: 1.4 }}>
+            <input type="checkbox" checked={withImage} onChange={(e) => setWithImage(e.target.checked)} style={{ marginTop: "0.2rem", width: 16, height: 16, accentColor: "hsl(var(--p))" }} />
+            <span>
+              <strong>Com o convite em imagem</strong>
+              <span style={{ display: "block", color: "hsl(var(--fg2))", fontSize: "0.78rem" }}>O texto vai como legenda da imagem, personalizada para {guest.name}.</span>
+            </span>
+          </label>
+          {withImage && (
+            <a href={`/api/guests/${encodeURIComponent(guest.id)}/invite-image?format=png&inline=1`} target="_blank" rel="noopener noreferrer" aria-label="Ver o convite em imagem em tamanho real" style={{ display: "block", width: 140, aspectRatio: "4 / 5", margin: "0 auto", borderRadius: "0.6rem", overflow: "hidden", border: "1px solid hsl(var(--border))", background: "hsl(var(--card2))" }}>
+              <img src={`/api/guests/${encodeURIComponent(guest.id)}/invite-image?format=png&inline=1`} alt={`Convite em imagem para ${guest.name}`} data-testid="send-invite-image-preview" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            </a>
+          )}
 
           <MessagePhonePreview guestName={guest.name} message={message} />
 

@@ -32,9 +32,10 @@ type LoadedFont = { name: string; data: Buffer; weight: 400 | 600 | 700; style: 
 
 /** Bundled in public/fonts (OFL, licences alongside) rather than fetched:
  * a couple's instance may have no outbound internet, and the Dockerfile
- * copies public/ into the image. Loaded once per process. */
+ * copies public/ into the image. Loaded once per process; shared with the
+ * image invite (src/lib/invite-image-render.tsx). */
 let fonts: Promise<LoadedFont[]> | null = null;
-function loadFonts(): Promise<LoadedFont[]> {
+export function loadCardFonts(): Promise<LoadedFont[]> {
   fonts ??= Promise.all(
     FONT_FILES.map(async (f) => ({
       name: f.name,
@@ -116,7 +117,7 @@ async function readCapped(res: Response, max: number): Promise<Buffer> {
  * back to the text-only message. */
 export async function renderRsvpCard(data: RsvpCardData): Promise<Buffer> {
   const [loadedFonts, photo] = await Promise.all([
-    loadFonts(),
+    loadCardFonts(),
     data.photoUrl ? loadCardPhoto(data.photoUrl) : Promise.resolve(null),
   ]);
   const element = data.style === "photo" && photo

@@ -28,7 +28,7 @@ describe("useSendMessage", () => {
       ok = await result.current.sendOne(guest, "WHATSAPP", "olá");
     });
     expect(ok).toBe(true);
-    expect(logSentMessageMock).toHaveBeenCalledWith("g1", "WHATSAPP", "olá");
+    expect(logSentMessageMock).toHaveBeenCalledWith("g1", "WHATSAPP", "olá", false);
   });
 
   it("logs a MANUAL mark-as-contacted", async () => {
@@ -36,7 +36,7 @@ describe("useSendMessage", () => {
     await act(async () => {
       await result.current.sendOne(makeGuest(), "MANUAL", "contactado por telefone");
     });
-    expect(logSentMessageMock).toHaveBeenCalledWith("g1", "MANUAL", "contactado por telefone");
+    expect(logSentMessageMock).toHaveBeenCalledWith("g1", "MANUAL", "contactado por telefone", false);
   });
 
   it("propagates a failed send", async () => {
@@ -63,9 +63,9 @@ describe("useBulkWhatsAppSend", () => {
       await result.current.start(guests, (g) => `olá ${g.id}`);
     });
 
-    expect(logSentMessageMock).toHaveBeenNthCalledWith(1, "1", "WHATSAPP", "olá 1");
-    expect(logSentMessageMock).toHaveBeenNthCalledWith(2, "2", "WHATSAPP", "olá 2");
-    expect(logSentMessageMock).toHaveBeenNthCalledWith(3, "3", "WHATSAPP", "olá 3");
+    expect(logSentMessageMock).toHaveBeenNthCalledWith(1, "1", "WHATSAPP", "olá 1", false);
+    expect(logSentMessageMock).toHaveBeenNthCalledWith(2, "2", "WHATSAPP", "olá 2", false);
+    expect(logSentMessageMock).toHaveBeenNthCalledWith(3, "3", "WHATSAPP", "olá 3", false);
     expect(result.current.statuses).toEqual({ "1": "sent", "2": "failed", "3": "sent" });
     expect(result.current.sentCount).toBe(2);
     expect(result.current.failedCount).toBe(1);

@@ -339,8 +339,8 @@ function GuestsContent() {
     success("Link copiado!");
   };
 
-  const handleSendMessage = async (guest: Guest, channel: "WHATSAPP", message: string) => {
-    const ok = await sendOne(guest, channel, message);
+  const handleSendMessage = async (guest: Guest, channel: "WHATSAPP", message: string, withImage: boolean) => {
+    const ok = await sendOne(guest, channel, message, withImage);
     if (ok) {
       success(`Mensagem enviada para ${guest.name}!`);
       await refreshData();
@@ -667,6 +667,7 @@ function GuestsContent() {
           <SendMessageModal
             guest={sendModalGuest}
             eventSlug={inv?.slug ?? ""}
+            defaultWithImage={!!inv?.sendInviteImage}
             templates={{ waTemplate, nudgeTemplate, infoTemplate }}
             coupleNames={coupleNames}
             onClose={() => setSendModalGuest(null)}
