@@ -68,6 +68,7 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
     verseRef: null,
     coupleNote: null,
     showSeatMap: false,
+    sendInviteImage: false,
     showSplash: true,
     splashStyle: "envelope",
     showParents: true,

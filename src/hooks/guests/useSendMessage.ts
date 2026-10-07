@@ -9,10 +9,11 @@ export type MessageChannel = "WHATSAPP" | "MANUAL";
 export function useSendMessage() {
   const [sending, setSending] = useState(false);
 
-  const sendOne = async (guest: Guest, channel: MessageChannel, message: string): Promise<boolean> => {
+  /** `withImage` attaches the guest's image invite to a WhatsApp message. */
+  const sendOne = async (guest: Guest, channel: MessageChannel, message: string, withImage = false): Promise<boolean> => {
     setSending(true);
     try {
-      return await logSentMessage(guest.id, channel, message);
+      return await logSentMessage(guest.id, channel, message, withImage);
     } finally {
       setSending(false);
     }
@@ -36,7 +37,7 @@ export function useBulkWhatsAppSend() {
   const [running, setRunning] = useState(false);
   const cancelledRef = useRef(false);
 
-  const start = async (guests: Guest[], resolveMessage: (guest: Guest) => string) => {
+  const start = async (guests: Guest[], resolveMessage: (guest: Guest) => string, withImage = false) => {
     cancelledRef.current = false;
     setRunning(true);
     setStatuses(Object.fromEntries(guests.map((g) => [g.id, "queued" as BulkSendStatus])));
@@ -44,7 +45,7 @@ export function useBulkWhatsAppSend() {
     for (const guest of guests) {
       if (cancelledRef.current) break;
       setStatuses((prev) => ({ ...prev, [guest.id]: "sending" }));
-      const ok = await logSentMessage(guest.id, "WHATSAPP", resolveMessage(guest));
+      const ok = await logSentMessage(guest.id, "WHATSAPP", resolveMessage(guest), withImage);
       setStatuses((prev) => ({ ...prev, [guest.id]: ok ? "sent" : "failed" }));
       if (!cancelledRef.current) await delay(SEND_DELAY_MS);
     }

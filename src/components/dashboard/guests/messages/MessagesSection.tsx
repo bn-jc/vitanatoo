@@ -117,8 +117,8 @@ export default function MessagesSection() {
     setSendModalGuest(guest);
   };
 
-  const handleSingleSend = async (guest: Guest, channel: "WHATSAPP", message: string) => {
-    const ok = await sendOne(guest, channel, message);
+  const handleSingleSend = async (guest: Guest, channel: "WHATSAPP", message: string, withImage: boolean) => {
+    const ok = await sendOne(guest, channel, message, withImage);
     if (ok) {
       success(`Mensagem enviada para ${guest.name}!`);
       await afterSend();
@@ -161,7 +161,7 @@ export default function MessagesSection() {
     if (toSend.length === 0) return;
     setBulkGuests(toSend);
     setShowBulkProgress(true);
-    bulkSend.start(toSend, resolveMessage);
+    bulkSend.start(toSend, resolveMessage, !!inv?.sendInviteImage);
   };
 
   const handleBulkWhatsApp = () => startBulkWhatsApp(eligibleForWhatsApp);
@@ -180,7 +180,7 @@ export default function MessagesSection() {
       tone: "primary",
       icon: Send,
       title: `Enviar ${n} ${n === 1 ? sendAllNoun : `${sendAllNoun}s`} por WhatsApp?`,
-      description: `Cada convidado recebe a mensagem do seu modelo (${filter === "NUDGE" ? "Lembrete" : "Convite"}) com o seu link pessoal. Pode acompanhar o envio e repetir os que falharem.${bucketGuests.length > n ? ` ${bucketGuests.length - n} sem número de telemóvel ficam de fora.` : ""}`,
+      description: `Cada convidado recebe a mensagem do seu modelo (${filter === "NUDGE" ? "Lembrete" : "Convite"}) com o seu link pessoal${inv?.sendInviteImage ? " e o convite em imagem" : ""}. Pode acompanhar o envio e repetir os que falharem.${bucketGuests.length > n ? ` ${bucketGuests.length - n} sem número de telemóvel ficam de fora.` : ""}`,
       confirmText: "Enviar",
       onConfirm: () => startBulkWhatsApp(bucketWithPhone),
     });
@@ -189,7 +189,7 @@ export default function MessagesSection() {
   const handleRetryFailed = () => {
     const failedGuests = bulkGuests.filter((g) => bulkSend.statuses[g.id] === "failed");
     if (failedGuests.length === 0) return;
-    bulkSend.start(failedGuests, resolveMessage);
+    bulkSend.start(failedGuests, resolveMessage, !!inv?.sendInviteImage);
   };
 
   const handleCloseBulkProgress = () => {
@@ -378,6 +378,7 @@ export default function MessagesSection() {
         <SendMessageModal
           guest={sendModalGuest}
           eventSlug={eventSlug}
+          defaultWithImage={!!inv?.sendInviteImage}
           templates={templates}
           coupleNames={coupleNames}
           onClose={() => setSendModalGuest(null)}

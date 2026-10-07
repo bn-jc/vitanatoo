@@ -359,6 +359,33 @@ export default function GuestDrawer({
                   </div>
                 )}
                 {isEdit && (
+                  <div className="field" data-testid="guest-drawer-invite-image">
+                    <label className="label">Convite em Imagem</label>
+                    <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0 0 0.6rem", lineHeight: 1.4 }}>
+                      O convite deste convidado numa só imagem, com o seu nome e o seu link. Pode ir com as mensagens de WhatsApp, ou guarde-a para enviar ou imprimir.
+                    </p>
+                    <RsvpCardPreview
+                      src={`/api/guests/${encodeURIComponent(guest!.id)}/invite-image`}
+                      colors={{ primary: "hsl(var(--p))", muted: "hsl(var(--fg2))", border: "hsl(var(--border))" }}
+                      alt={`Convite em imagem para ${guest!.name}`}
+                      testId="invite-image-preview"
+                    />
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+                      {([["png", "Foto", ImageIcon], ["pdf", "PDF", FileText]] as const).map(([format, label, Icon]) => (
+                        <a
+                          key={format}
+                          href={`/api/guests/${encodeURIComponent(guest!.id)}/invite-image?format=${format}`}
+                          download
+                          className="btn btn-ghost"
+                          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", fontSize: "0.85rem", padding: "0.7rem", textDecoration: "none" }}
+                        >
+                          <Icon size={15} /> {label}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {isEdit && (
                   <div className="field" data-testid="guest-drawer-card">
                     <label className="label">Cartão de Confirmação</label>
                     <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0 0 0.6rem", lineHeight: 1.4 }}>

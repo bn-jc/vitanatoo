@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireOwnedEntity } from "@/lib/apiAuth";
-import { sendWhatsApp } from "@/lib/whatsapp";
+import { sendWhatsApp, sendWhatsAppImage, type WhatsAppResult } from "@/lib/whatsapp";
+import { toClientInvitation } from "@/lib/db-utils";
+import { buildInviteImageData, GUEST_FOR_INVITE_IMAGE, seatedAtTableWhere } from "@/lib/invite-image";
+import { renderInviteImage } from "@/lib/invite-image-render";
+import { getSiteUrl } from "@/lib/site-url";
+import { logError } from "@/lib/logger";
 
 export async function POST(
   req: NextRequest,
@@ -11,7 +16,7 @@ export async function POST(
 
   try {
     const { entity: guest, response } = await requireOwnedEntity(
-      () => prisma.guest.findUnique({ where: { id }, include: { invitation: true } }),
+      () => prisma.guest.findUnique({ where: { id }, include: GUEST_FOR_INVITE_IMAGE }),
       (g) => g.invitation.userId
     );
     if (response) return response;
@@ -20,11 +25,33 @@ export async function POST(
     const body = await req.json().catch(() => ({}));
     const channel = body.channel === "MANUAL" ? "MANUAL" : "WHATSAPP";
     const messageText = body.message || "";
+    // Attach the guest's image invite, with the text as its caption.
+    const withImage = body.withImage === true;
 
     let messageId: string | undefined;
 
     if (channel === "WHATSAPP") {
-      const result = await sendWhatsApp({ recipient: guest.phone || "", message: messageText });
+      // Any failure drawing or sending the image falls back to the plain
+      // text, so the message still goes out.
+      let result: WhatsAppResult | null = null;
+      if (withImage) {
+        try {
+          const seated = guest.table
+            ? (await prisma.guest.aggregate({ where: seatedAtTableWhere(guest.table.id), _sum: { count: true } }))._sum.count ?? 0
+            : 0;
+          const image = await renderInviteImage(buildInviteImageData(
+            toClientInvitation(guest.invitation),
+            guest,
+            { siteUrl: getSiteUrl(), table: guest.table ? { ...guest.table, seated } : null },
+          ));
+          result = await sendWhatsAppImage({ recipient: guest.phone || "", image, caption: messageText, fileName: `convite-${guest.slug || "convidado"}.png` });
+        } catch (imageError) {
+          logError("Invite Image", imageError);
+        }
+      }
+      if (!result?.success) {
+        result = await sendWhatsApp({ recipient: guest.phone || "", message: messageText });
+      }
       if (!result.success) {
         await prisma.sentMessage.create({
           data: {

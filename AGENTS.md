@@ -172,7 +172,20 @@ invitation, no signup funnel, no payments, no admin surface.
      with a preview (`src/components/dashboard/guests/RsvpCardPreview.tsx`),
      via the owner-only `GET /api/guests/[id]/rsvp-card`. Guests never
      download it themselves: they get it on WhatsApp when they confirm, or
-     from the couple. The old
+     from the couple. The **image invite** (`src/lib/invite-image.ts` for what
+     goes on it, `src/lib/invite-image-render.tsx` for the layout, same
+     renderer/fonts/PDF page as the card) is the whole invitation as one
+     picture per guest: their name and party size, the couple's initials in a
+     wax seal, the date, the programme with "como chegar" notes, their table
+     (and seat map) once revealed, the verse and note if set, and their
+     personal link. WhatsApp messages carry it as the image with the text as
+     caption when `Invitation.sendInviteImage` is on (Settings > Capa & Aspeto
+     > Convite em imagem) or the single-guest send ticks it
+     (`POST /api/guests/[id]/notify` with `withImage`); drawing or sending it
+     failing falls back to the plain text. The owner can preview/download any
+     guest's as PNG or A4 PDF from the guest drawer
+     (`GET /api/guests/[id]/invite-image`), and preview a sample in Settings
+     (`GET /api/invitations/[id]/invite-image`). The old
      `wa.me` deep-link approach (`openWhatsAppShare`) was removed, and so was the `sms:` deep-link
      approach (`openSMSShare`) — there is no deep-link-based messaging
      channel left.
