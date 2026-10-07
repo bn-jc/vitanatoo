@@ -95,6 +95,8 @@ export interface Invitation {
   coupleNote?: string | null;
   /** Draw the guest's table from above in the "A Minha Mesa" modal. */
   showSeatMap?: boolean;
+  /** WhatsApp messages to guests carry their image invite by default. */
+  sendInviteImage?: boolean;
   showSplash?: boolean;
   splashStyle?: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal';
   showParents?: boolean;
@@ -1114,12 +1116,14 @@ export function getMessagePreview(template: string, name: string, guestSlug: str
   return template.replace(/\{\{nome\}\}/g, name).replace(/\{\{link\}\}/g, url).replace(/\{\{casal\}\}/g, coupleNames);
 }
 
-export async function logSentMessage(guestId: string, channel: 'WHATSAPP' | 'MANUAL', message: string): Promise<boolean> {
+/** Sends (WhatsApp) or records (MANUAL) a message to a guest. `withImage`
+ * attaches the guest's image invite to a WhatsApp message (src/lib/invite-image.ts). */
+export async function logSentMessage(guestId: string, channel: 'WHATSAPP' | 'MANUAL', message: string, withImage = false): Promise<boolean> {
   try {
     const res = await fetch(`/api/guests/${guestId}/notify`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ channel, message })
+      body: JSON.stringify({ channel, message, withImage })
     });
     return res.ok;
   } catch {

@@ -31,6 +31,19 @@ describe("<SendMessageModal />", () => {
     expect(textarea.value).toContain("/sabado/ana-costa");
   });
 
+  it("attaches the image invite when the invitation sends it by default, and can leave it out for this send", async () => {
+    const onSend = vi.fn().mockResolvedValue(true);
+    const user = userEvent.setup();
+    render(<SendMessageModal guest={makeGuest()} eventSlug="sabado" templates={templates} defaultWithImage onClose={vi.fn()} onSend={onSend} />);
+    const box = screen.getByRole("checkbox", { name: /Com o convite em imagem/ });
+    expect(box).toBeChecked();
+    expect(screen.getByTestId("send-invite-image-preview")).toHaveAttribute("src", "/api/guests/g1/invite-image?format=png&inline=1");
+    await user.click(box);
+    expect(screen.queryByTestId("send-invite-image-preview")).not.toBeInTheDocument();
+    await user.click(screen.getByText("WhatsApp"));
+    await waitFor(() => expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ id: "g1" }), "WHATSAPP", expect.any(String), false));
+  });
+
   it("sends the (possibly edited) message over the clicked channel and closes on success", async () => {
     const onSend = vi.fn().mockResolvedValue(true);
     const onClose = vi.fn();
@@ -45,7 +58,7 @@ describe("<SendMessageModal />", () => {
 
     await user.click(screen.getByText("WhatsApp"));
 
-    await waitFor(() => expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ id: "g1" }), "WHATSAPP", "mensagem editada"));
+    await waitFor(() => expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ id: "g1" }), "WHATSAPP", "mensagem editada", false));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 

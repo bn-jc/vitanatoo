@@ -6,6 +6,11 @@ interface RsvpCardPreviewProps {
   /** The card endpoint, without a query (`/api/guests/[id]/rsvp-card`). */
   src: string;
   colors: { primary: string; muted: string; border?: string };
+  /** For reusing this preview for another image (the image invite); the
+   * defaults are the confirmation card's own. */
+  alt?: string;
+  linkLabel?: string;
+  testId?: string;
 }
 
 /**
@@ -14,7 +19,7 @@ interface RsvpCardPreviewProps {
  * the card takes a moment, so a spinner holds its place; if it can't be
  * drawn the preview disappears and the buttons stay.
  */
-export default function RsvpCardPreview({ src, colors }: RsvpCardPreviewProps) {
+export default function RsvpCardPreview({ src, colors, alt = "Pré-visualização do cartão de confirmação", linkLabel = "Ver o cartão em tamanho real", testId = "rsvp-card-preview" }: RsvpCardPreviewProps) {
   const [state, setState] = useState<"loading" | "loaded" | "error">("loading");
   if (state === "error") return null;
 
@@ -24,8 +29,8 @@ export default function RsvpCardPreview({ src, colors }: RsvpCardPreviewProps) {
       href={imageUrl}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Ver o cartão em tamanho real"
-      data-testid="rsvp-card-preview"
+      aria-label={linkLabel}
+      data-testid={testId}
       style={{
         position: "relative",
         display: "block",
@@ -46,7 +51,7 @@ export default function RsvpCardPreview({ src, colors }: RsvpCardPreviewProps) {
       )}
       <img
         src={imageUrl}
-        alt="Pré-visualização do cartão de confirmação"
+        alt={alt}
         onLoad={() => setState("loaded")}
         onError={() => setState("error")}
         style={{ width: "100%", height: "100%", objectFit: "cover", opacity: state === "loaded" ? 1 : 0, transition: "opacity 0.3s" }}

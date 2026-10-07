@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { useState } from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import GuestDrawer from "./GuestDrawer";
 import type { GuestFormValues } from "@/hooks/guests/useGuestCrud";
@@ -61,9 +61,19 @@ describe("<GuestDrawer />", () => {
 
     rerender(<GuestDrawer {...props} guest={{ id: "g1", name: "Ana Silva", status: "CONFIRMED" }} />);
     expect(screen.queryByTestId("guest-drawer-card-unconfirmed")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Foto/ })).toHaveAttribute("href", "/api/guests/g1/rsvp-card?format=png");
-    expect(screen.getByRole("link", { name: /PDF/ })).toHaveAttribute("href", "/api/guests/g1/rsvp-card?format=pdf");
+    const card = within(screen.getByTestId("guest-drawer-card"));
+    expect(card.getByRole("link", { name: /Foto/ })).toHaveAttribute("href", "/api/guests/g1/rsvp-card?format=png");
+    expect(card.getByRole("link", { name: /PDF/ })).toHaveAttribute("href", "/api/guests/g1/rsvp-card?format=pdf");
     expect(screen.getByTestId("rsvp-card-preview")).toHaveAttribute("href", "/api/guests/g1/rsvp-card?format=png&inline=1");
+  });
+
+  it("offers the guest's image invite as a photo or a PDF, with a preview", () => {
+    render(<GuestDrawer show guestForm={baseForm({ name: "Ana Silva" })} setGuestForm={vi.fn()} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} guest={{ id: "g1", name: "Ana Silva", status: "PENDING" }} />);
+    const block = within(screen.getByTestId("guest-drawer-invite-image"));
+    expect(block.getByRole("link", { name: /Foto/ })).toHaveAttribute("href", "/api/guests/g1/invite-image?format=png");
+    expect(block.getByRole("link", { name: /PDF/ })).toHaveAttribute("href", "/api/guests/g1/invite-image?format=pdf");
+    expect(screen.getByTestId("invite-image-preview")).toHaveAttribute("href", "/api/guests/g1/invite-image?format=png&inline=1");
+    expect(screen.getByAltText("Convite em imagem para Ana Silva")).toBeInTheDocument();
   });
 
   it("calls onClose from the close button", async () => {

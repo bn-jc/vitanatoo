@@ -2,19 +2,25 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
-vi.mock("@/lib/whatsapp", () => ({ sendWhatsApp: vi.fn() }));
+vi.mock("@/lib/whatsapp", () => ({ sendWhatsApp: vi.fn(), sendWhatsAppImage: vi.fn() }));
+vi.mock("@/lib/invite-image-render", () => ({ renderInviteImage: vi.fn() }));
 
 import { withSession, makeRequest, makeParams } from "@/test/apiTestUtils";
 import { makeInvitation, makeGuest } from "@/test/fixtures";
-import { sendWhatsApp } from "@/lib/whatsapp";
+import { sendWhatsApp, sendWhatsAppImage } from "@/lib/whatsapp";
+import { renderInviteImage } from "@/lib/invite-image-render";
 import { POST } from "./route";
 
 const sendWhatsAppMock = vi.mocked(sendWhatsApp);
+const sendWhatsAppImageMock = vi.mocked(sendWhatsAppImage);
+const renderInviteImageMock = vi.mocked(renderInviteImage);
 const sessionUser = { id: "owner1", phone: "841234567", name: "Ana", role: "USER" };
 
 beforeEach(() => {
   resetPrismaMock();
   sendWhatsAppMock.mockReset().mockResolvedValue({ success: true, messageId: "wamid.1", apiStatus: "PENDING" });
+  sendWhatsAppImageMock.mockReset().mockResolvedValue({ success: true, messageId: "wamid.img", apiStatus: "PENDING" });
+  renderInviteImageMock.mockReset().mockResolvedValue(Buffer.from("png"));
 });
 
 function guestWithInvitation(guestOverrides = {}, invitationOverrides = {}) {
@@ -88,5 +94,47 @@ describe("POST /api/guests/[id]/notify", () => {
     prismaMock.guest.findUnique.mockRejectedValue(new Error("db down"));
     const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: {} }), makeParams({ id: "g1" })));
     expect(res.status).toBe(500);
+  });
+
+  describe("with the image invite", () => {
+    const send = (body: object) => withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body }), makeParams({ id: "g1" })));
+
+    it("sends the image with the text as its caption", async () => {
+      prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "841234567", table: null }));
+      const res = await send({ channel: "WHATSAPP", message: "Olá!", withImage: true });
+      expect(res.status).toBe(200);
+      expect(renderInviteImageMock).toHaveBeenCalledOnce();
+      expect(sendWhatsAppImageMock).toHaveBeenCalledWith(expect.objectContaining({ recipient: "841234567", caption: "Olá!" }));
+      expect(sendWhatsAppMock).not.toHaveBeenCalled();
+    });
+
+    it("falls back to the plain text when the image can't be drawn", async () => {
+      prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "841234567", table: null }));
+      renderInviteImageMock.mockRejectedValue(new Error("satori"));
+      const res = await send({ channel: "WHATSAPP", message: "Olá!", withImage: true });
+      expect(res.status).toBe(200);
+      expect(sendWhatsAppMock).toHaveBeenCalledWith({ recipient: "841234567", message: "Olá!" });
+    });
+
+    it("falls back to the plain text when the image can't be sent", async () => {
+      prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "841234567", table: null }));
+      sendWhatsAppImageMock.mockResolvedValue({ success: false, error: "media rejected" } as never);
+      await send({ channel: "WHATSAPP", message: "Olá!", withImage: true });
+      expect(sendWhatsAppMock).toHaveBeenCalledOnce();
+    });
+
+    it("counts who sits at the guest's table for the seat map", async () => {
+      prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "841234567", table: { id: "t1", name: "Alegria", capacity: 8, invitationId: "inv1" } }));
+      prismaMock.guest.aggregate.mockResolvedValue({ _sum: { count: 5 } } as never);
+      await send({ channel: "WHATSAPP", message: "Olá!", withImage: true });
+      expect(prismaMock.guest.aggregate).toHaveBeenCalledWith({ where: { tableId: "t1", status: { not: "DECLINED" } }, _sum: { count: true } });
+    });
+
+    it("sends only text without withImage", async () => {
+      prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "841234567", table: null }));
+      await send({ channel: "WHATSAPP", message: "Olá!" });
+      expect(renderInviteImageMock).not.toHaveBeenCalled();
+      expect(sendWhatsAppImageMock).not.toHaveBeenCalled();
+    });
   });
 });
