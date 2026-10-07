@@ -83,7 +83,7 @@ export default function TermsPage() {
             <section>
               <h2 style={h2Style}>2. Contratação e Preparação da Instalação</h2>
               <p style={pStyle}>
-                Não existe registo automático: o serviço é contratado contactando-nos directamente. O preço, a forma de pagamento e o período durante o qual a instalação fica activa são acordados com o casal antes de a prepararmos.
+                Não existe registo automático: o serviço é contratado contactando-nos directamente. O preço e a forma de pagamento são acordados com o casal antes de prepararmos a instalação.
               </p>
               <ul style={listStyle}>
                 <li><strong>Modelo escolhido:</strong> se o casal escolher um dos exemplos públicos, a instalação é entregue já com um convite em rascunho nesse modelo, que o casal pode depois alterar livremente.</li>
@@ -130,7 +130,7 @@ export default function TermsPage() {
             <section>
               <h2 style={h2Style}>7. Alojamento, Conservação e Encerramento</h2>
               <p style={pStyle}>
-                Cada instalação tem a sua própria base de dados, separada da dos outros casais, e os ficheiros (fotografias, vídeos e músicas) são guardados em armazenamento na nuvem. A instalação fica activa durante o período acordado na contratação.
+                Cada instalação tem a sua própria base de dados, separada da dos outros casais, e os ficheiros (fotografias, vídeos e músicas) são guardados em armazenamento na nuvem. Não há um prazo único para todos: o período durante o qual a instalação fica activa varia de casal para casal e é definido na instalação de cada um, de acordo com o que for combinado com o casal.
               </p>
               <p style={pNextStyle}>
                 No fim desse período, a instalação é desligada e os seus dados e ficheiros são apagados de forma permanente. Antes disso, o casal pode pedir-nos uma cópia da lista de convidados e das suas fotografias.
