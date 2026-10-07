@@ -48,6 +48,12 @@ const features = [
   { icon: ShieldCheck, title: "Mural de Felicitações", desc: "Os convidados deixam mensagens ao casal, e podem ser aprovadas por vocês antes de serem publicadas." },
 ];
 
+const steps = [
+  { title: "Escolham um modelo", desc: "Vejam os exemplos e escolham o design de que mais gostam — cada um abre como um convite real." },
+  { title: "Preparamos a vossa instalação", desc: "Criamos o vosso endereço privado (ex: ana-e-joao.vitana.rsvp), já com o modelo escolhido, e entregamos o acesso ao painel." },
+  { title: "Personalizem e enviem", desc: "Ajustem textos, fotografias e programa, importem os convidados e enviem a cada um o seu link pessoal por WhatsApp, do vosso número." },
+];
+
 /**
  * The brand site's landing page (vitana.rsvp, INSTANCE_MODE=marketing) —
  * written for couples considering Vitana. Its CTAs open a conversation with
@@ -153,15 +159,58 @@ export default function MarketingLanding({ siteUrl, contactUrl }: { siteUrl: str
         </div>
       </section>
 
-      {/* FAQ */}
+      {/* HOW IT WORKS */}
       <section className="section">
         <div className="section-inner">
           <Reveal className="section-center">
+            <div className="section-eyebrow">Como funciona</div>
+            <h2 className="section-title">Do modelo ao convite em três passos</h2>
+          </Reveal>
+          <ol className="feat-grid" style={{ listStyle: "none", padding: 0, margin: 0 }}>
+            {steps.map((step, i) => (
+              <li key={i}>
+                <Reveal delay={i * 0.08} style={{ height: "100%" }}>
+                  <div className="feat-card" style={{ height: "100%" }}>
+                    <div className="feat-icon" aria-hidden="true" style={{ fontFamily: "var(--serif)", fontSize: "1.4rem", fontWeight: 700, color: "hsl(var(--p))" }}>{i + 1}</div>
+                    <h3 className="feat-title">{step.title}</h3>
+                    <p className="feat-desc">{step.desc}</p>
+                  </div>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="section section-curved" style={{ background: "hsl(var(--bg2))" }}>
+        <div className="section-inner">
+          <Reveal className="section-center">
             <div className="section-eyebrow">Perguntas frequentes</div>
-            <h2 className="section-title">Como funciona</h2>
+            <h2 className="section-title">Tudo o que precisam de saber</h2>
           </Reveal>
           <FAQSection faqs={faqs} />
         </div>
+      </section>
+
+      {/* CLOSING CTA */}
+      <section className="section">
+        <Reveal className="section-inner" style={{ maxWidth: 720, textAlign: "center" }}>
+          <h2 className="section-title">Prontos para o vosso convite?</h2>
+          <p className="section-sub" style={{ marginBottom: "2rem" }}>
+            Escolham o modelo e falem connosco — preparamos tudo para que só tenham de enviar os convites.
+          </p>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "1rem", flexWrap: "wrap" }}>
+            {contactUrl && (
+              <SalesContactLink href={contactUrl} placement="closing" className="btn btn-primary" style={{ fontSize: "1.05rem", padding: "1rem 2rem", color: "white" }}>
+                Fale Connosco <ArrowRight size={18} />
+              </SalesContactLink>
+            )}
+            <Link href="/demos" className="btn btn-ghost" style={{ fontSize: "1rem", display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
+              Ver exemplos <ArrowRight size={16} />
+            </Link>
+          </div>
+        </Reveal>
       </section>
 
       {/* JSON-LD structured data */}
