@@ -92,8 +92,11 @@ invitation, no signup funnel, no payments, no admin surface.
      that comment is **wrong**; the column is actively checked on every
      login. Don't trust that comment; fix it if you're touching the
      schema.
-   - Sessions are a JWT (via `jose`) in an `httpOnly` cookie, 30-day
-     expiry, read per-request with `getSession()` — auth *enforcement*
+   - Sessions are a JWT (via `jose`) in an `httpOnly` cookie, signed with
+     `JWT_SECRET` (required on a couple instance in production: `start.sh`
+     won't start without it and `getJwtSecret()` refuses the built-in
+     fallback, which ships in the image), 30-day expiry, read per-request
+     with `getSession()` — auth *enforcement*
      (redirecting unauthenticated users) is NOT done in the proxy; every
      API route and server component that needs auth calls `getSession()`
      itself. There IS a `src/proxy.ts` (Next 16's rename of

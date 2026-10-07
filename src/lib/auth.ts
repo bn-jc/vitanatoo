@@ -3,11 +3,27 @@ import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { isMarketingInstance } from "@/lib/instance-mode";
 
-const jwtSecret = process.env.JWT_SECRET || "default-vitanatoo-secret-for-build-purposes-only";
-const SECRET = new TextEncoder().encode(jwtSecret);
+/** Signs sessions in dev and tests only. Never in production: it ships in
+ * the published image, so anyone could sign a session with it. */
+const DEV_FALLBACK_SECRET = "default-vitanatoo-secret-for-build-purposes-only";
+/** `.env.example`'s placeholder, as public as the fallback above. */
+const EXAMPLE_SECRET = "generate-a-secure-random-secret-key-here";
 
-if (process.env.NODE_ENV === "production" && !process.env.JWT_SECRET && !isMarketingInstance()) {
-  console.warn("WARNING: JWT_SECRET is not set. Using default fallback secret.");
+/**
+ * The key sessions are signed with. Read when it's used rather than at
+ * import, so `next build` (which runs with NODE_ENV=production and no
+ * secrets) still works. A couple's instance in production with no real
+ * `JWT_SECRET` throws instead of falling back: no session can be signed or
+ * read until it's set (start.sh refuses to start one too).
+ */
+export function getJwtSecret(): Uint8Array {
+  const secret = process.env.JWT_SECRET?.trim();
+  if (process.env.NODE_ENV === "production" && !isMarketingInstance()) {
+    if (!secret || secret === EXAMPLE_SECRET || secret === DEV_FALLBACK_SECRET) {
+      throw new Error("JWT_SECRET is not set to a random secret. Set one (e.g. `openssl rand -hex 32`) and restart.");
+    }
+  }
+  return new TextEncoder().encode(secret || DEV_FALLBACK_SECRET);
 }
 
 export interface SessionUser {
@@ -26,11 +42,11 @@ export async function encrypt(payload: SessionPayload) {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("30d")
-    .sign(SECRET);
+    .sign(getJwtSecret());
 }
 
 export async function decrypt(input: string): Promise<SessionPayload> {
-  const { payload } = await jwtVerify(input, SECRET, {
+  const { payload } = await jwtVerify(input, getJwtSecret(), {
     algorithms: ["HS256"],
   });
   return payload as SessionPayload;

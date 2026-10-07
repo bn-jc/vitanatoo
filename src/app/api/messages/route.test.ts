@@ -5,12 +5,14 @@ vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 
 import { withSession, makeRequest } from "@/test/apiTestUtils";
 import { makeInvitation } from "@/test/fixtures";
+import { resetRateLimits } from "@/lib/rate-limit";
 import { GET, POST } from "./route";
 
 const sessionUser = { id: "owner1", phone: "841234567", name: "Ana", role: "USER" };
 
 beforeEach(() => {
   resetPrismaMock();
+  resetRateLimits();
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-06-15T12:00:00Z"));
 });
@@ -117,5 +119,21 @@ describe("POST /api/messages", () => {
     prismaMock.invitation.findUnique.mockRejectedValue(new Error("db down"));
     const res = await withSession(null, () => POST(makeRequest("http://localhost/x", { method: "POST", body })));
     expect(res.status).toBe(500);
+  });
+
+  it("returns 429 once an IP posts more than 10 messages in 10 minutes, without saving them", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue({
+      id: "inv1", status: "PUBLISHED", requireMessageModeration: false, userId: "someone-else", createdAt: new Date(),
+    } as never);
+    prismaMock.message.create.mockResolvedValue({} as never);
+    const post = (ip: string) => withSession(null, () => POST(makeRequest("http://localhost/x", { method: "POST", body, headers: { "x-forwarded-for": ip } })));
+
+    for (let i = 0; i < 10; i++) expect((await post("10.2.2.2")).status).toBe(200);
+    expect((await post("10.2.2.2")).status).toBe(429);
+    expect(prismaMock.message.create).toHaveBeenCalledTimes(10);
+    // Someone else can still post, and the same guest can again later.
+    expect((await post("10.2.2.3")).status).toBe(200);
+    vi.advanceTimersByTime(10 * 60 * 1000 + 1);
+    expect((await post("10.2.2.2")).status).toBe(200);
   });
 });

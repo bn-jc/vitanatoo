@@ -22,6 +22,8 @@ services:
       - NODE_ENV=production
       - PORT=3000
       - DATABASE_URL=${DATABASE_URL}
+      # Required on every couple instance: start.sh refuses to start without
+      # it. (The marketing instance shares this file and doesn't need one.)
       - JWT_SECRET=${JWT_SECRET}
       - OWNER_PHONE=${OWNER_PHONE}
       - OWNER_PASSWORD=${OWNER_PASSWORD}

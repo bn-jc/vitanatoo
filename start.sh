@@ -9,6 +9,14 @@ if [ "$(echo "${INSTANCE_MODE:-}" | tr '[:upper:]' '[:lower:]')" = "marketing" ]
   exec node server.js
 fi
 
+# Sessions are signed with JWT_SECRET. Without a real one, the app would have
+# to sign them with a key anyone can read in the published image, so a
+# couple's instance doesn't start at all (src/lib/auth.ts refuses too).
+if [ -z "$(echo "${JWT_SECRET:-}" | tr -d '[:space:]')" ] || [ "$JWT_SECRET" = "generate-a-secure-random-secret-key-here" ]; then
+  echo "ERROR: JWT_SECRET is not set. Set it to a random secret (e.g. openssl rand -hex 32) in this instance's environment and redeploy." >&2
+  exit 1
+fi
+
 echo "=== Preparing Database ==="
 echo "Waiting for database to become reachable and running prisma db push..."
 
