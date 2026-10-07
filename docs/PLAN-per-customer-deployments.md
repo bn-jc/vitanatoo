@@ -2,7 +2,8 @@
 
 Status: **Phase 1 implemented** (host-agnostic app + `INSTANCE_MODE`;
 see "Phase 1 implementation notes" below). Phases 2–5 are infrastructure and
-operations work that hasn't started yet.
+operations work that hasn't started yet. Phase 6 (self-service signup) is
+planned for after our own wedding.
 
 ## Target topology
 
@@ -380,6 +381,174 @@ couple's Evolution instance (this unpairs their phone).
 
 ---
 
+## Phase 6: Self-service signup (control plane)
+
+Status: **planned, not started.** Scheduled for after our own wedding. It
+builds on Phases 2–5, and the `migrate deploy` switch (Phase 5) must land
+first.
+
+Goal: a couple goes from a demo on `vitana.rsvp` to a working
+`<couple>.vitana.rsvp` instance without anyone setting it up by hand. Their
+subdomain is chosen at signup, and the `*.vitana.rsvp` wildcard (Phase 3)
+means a new subdomain needs no DNS change.
+
+The app stays single-tenant and the topology stays one container per couple.
+Self-service means **automating the Phase 4 runbook**, not making the app
+multi-tenant.
+
+### 6.1 Where it runs: a separate control plane on `app.vitana.rsvp`
+
+Self-service needs two things the marketing instance deliberately doesn't
+have:
+- **State:** signups, subdomain reservations, payment status, how far each
+  instance's setup has got.
+- **Powerful secrets:** a Coolify API token, a Postgres role with
+  `CREATEDB`/`CREATEROLE`, and a Cloudflare API token for R2 and DNS.
+
+The marketing container has no database and no secrets, so a leak there
+exposes nothing (Phase 2). Keep it that way. The control plane is **its own
+small service with its own database**, on `app.vitana.rsvp` (already
+reserved, Phase 3 §4). Couple instances never see its secrets, and it never
+sees their data.
+
+It is a separate app, not a third `INSTANCE_MODE` of this image. A third mode
+would need a second Prisma schema in this image and would put the
+Coolify/Cloudflare credentials in every couple's container.
+
+### 6.2 Signup flow
+
+1. **Pick a design.** On `vitana.rsvp`, the demo CTA links to
+   `app.vitana.rsvp/criar?demo=<slug>` when `SIGNUP_URL` is set (§6.5);
+   without it, it stays "Quero este modelo" (WhatsApp/email).
+2. **Form:** subdomain, couple names, wedding date, owner phone, email and
+   password.
+   - The subdomain field suggests names (`ana-e-joao`) and checks
+     availability as they type.
+   - Rules: `^[a-z0-9]([a-z0-9-]{1,28}[a-z0-9])$`; not reserved (`www`,
+     `app`, `api`, `demo`, `admin`, `mail`, `status`, anything starting
+     with `media-`, §6.4); unique in the control plane's database.
+   - A subdomain is held for about 30 minutes while they finish.
+3. **Verify the email or phone** with an OTP sent from Vitana's own SMTP or
+   WhatsApp number. This is Vitana talking to its own customer, so it doesn't
+   conflict with Q3 (nothing goes to *guests* under a Vitana sender).
+4. **Payment gate** (Q6): automatic (M-Pesa/e-Mola) or, to start, a manual
+   "approve" button for us. There must be a gate: each instance costs about
+   150–250 MB of RAM, so open signup would let anyone fill the server.
+5. **Setup job** (§6.3).
+6. **Handover:** a "your invitation is being prepared…" page that redirects
+   to `https://<sub>.vitana.rsvp/login` once the instance's `/api/health`
+   answers.
+
+### 6.3 Setup job
+
+One step at a time. Each step is safe to retry and records its progress
+(`reserved → paid → db_created → storage_created → app_created → deployed →
+healthy → handed_over`), so a failure halfway resumes instead of leaving
+half an instance behind.
+
+1. **Capacity check.** Enough free RAM on the target server, otherwise queue
+   the signup or pick another server.
+2. **Database:** `CREATE ROLE <sub>` + `CREATE DATABASE <sub> OWNER <sub>`.
+3. **Storage:** an R2 bucket for this couple (§6.4).
+4. **WhatsApp:** create an Evolution instance for the couple on our Evolution
+   server (`EVOLUTION_INSTANCE_NAME=<sub>`). They pair it themselves later
+   (§6.5).
+5. **Coolify app** from the **pinned** image tag, domain
+   `https://<sub>.vitana.rsvp`, env as in the Phase 4 table, except:
+   - `JWT_SECRET` and `CRON_SECRET` are generated here, never reused.
+   - `OWNER_PASSWORD_HASH` instead of `OWNER_PASSWORD` (§6.5).
+   - `INITIAL_DEMO`, plus names/date (§6.5).
+   - `S3_*` from §6.4, with `S3_KEY_PREFIX` left blank.
+   - `SMTP_*` and `POSTHOG_*` left blank unless the couple provides them
+     (they stay optional, as today).
+6. **Deploy** and poll `https://<sub>.vitana.rsvp/api/health` until it
+   reports the expected version.
+7. **Cron tasks** in Coolify for `/api/cron/*`, an uptime monitor on
+   `/api/health`, and one on `/api/health/whatsapp` once WhatsApp is paired.
+
+### 6.4 Storage: one Cloudflare R2 bucket per couple
+
+R2 fits: no download (egress) charges for photos that every guest loads,
+and DNS is already on Cloudflare (Phase 3). The app needs no storage changes:
+`src/lib/storage.ts` reads everything from per-instance env.
+
+Each container uploads straight to its bucket, so it holds an R2 key. An R2
+API token can be limited to particular buckets but, as far as we know, not
+to a folder (prefix) inside one; check Cloudflare's current token options
+before building this. If that holds, a shared bucket with `S3_KEY_PREFIX`
+would give every couple's container a key that can read and delete every
+other couple's photos. That breaks the isolation rule the plan already
+applies to databases and `JWT_SECRET`. So:
+
+| | Shared bucket + `S3_KEY_PREFIX=<sub>/` | **One bucket per couple (chosen)** |
+|---|---|---|
+| Isolation | One key opens every couple's files | Each key opens only that couple's bucket |
+| Setup | Nothing per couple | Create bucket, bucket-scoped token, public domain |
+| Public URL | One, e.g. `media.vitana.rsvp` | One per couple, `media-<sub>.vitana.rsvp` |
+| Offboarding | Delete everything under `<sub>/` | Empty the bucket, delete it, revoke the token |
+| Usage per couple | Summed by folder | The bucket's own usage |
+
+Per couple, the setup job:
+1. Creates the bucket `vitana-<sub>`.
+2. Creates an R2 token with read/write on that bucket only →
+   `S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY`.
+3. Connects the custom domain `media-<sub>.vitana.rsvp` to the bucket →
+   `S3_PUBLIC_URL`. A specific DNS record takes priority over the
+   `*.vitana.rsvp` wildcard, and `media-*` is reserved so no couple can take
+   one as their subdomain.
+
+The control plane's Cloudflare token (R2 + DNS on the `vitana.rsvp` zone)
+never goes into a couple's container. `S3_KEY_PREFIX` stays for our own
+instance or a couple who brings their own storage.
+
+Also:
+- **No `r2.dev` URLs for couples.** Cloudflare rate-limits them and says
+  they're not for production. The demo photos in
+  `src/lib/demo-invitations.ts` still use one; move them to a custom domain
+  (e.g. `assets.vitana.rsvp`) before the brand site gets real traffic.
+- **Bucket limits:** R2 limits how many buckets one account can have. Check
+  the current number before relying on one bucket per couple; tens to
+  hundreds of couples shouldn't be a concern.
+
+### 6.5 Changes needed in this repo
+
+| Change | Why |
+|---|---|
+| `prisma migrate deploy` with a committed PostgreSQL baseline instead of `db push --accept-data-loss` (Phase 5) | **Blocker.** With self-service nobody checks each customer's database before an upgrade |
+| `OWNER_PASSWORD_HASH` (bcrypt) accepted by `ensureOwnerCreated()` in `src/lib/db.ts`, next to `OWNER_PASSWORD` | The control plane never stores or passes the plain password; like today, it's only read while `User` is empty |
+| `INITIAL_DEMO=<slug>` (+ `INITIAL_PARTNER_NAMES`/`INITIAL_DATE` or similar), seeded once at boot next to `ensureOwnerCreated()` | Their first login already shows the design they chose (automates Phase 4 step 3b). Marked done in `PlatformConfig` like `migration.guestLinkCodes` |
+| WhatsApp pairing in the dashboard: Settings shows the Evolution QR code (`/instance/connect/<name>`) and the connection state | Today we pair in person (Phase 4 step 3c); self-service means the couple scans the QR themselves |
+| `SIGNUP_URL` runtime env for the marketing demo CTA | Falls back to today's WhatsApp/email CTA when unset. Runtime env, never `NEXT_PUBLIC_*` (§1a of AGENTS.md) |
+| `/api/health` reports the image version | So the control plane can confirm a deploy and track updates |
+
+### 6.6 Running it at scale
+
+- **TLS:** Let's Encrypt allows about 50 new certificates per registered
+  domain per week, enough to start. A wildcard `*.vitana.rsvp` certificate
+  (DNS-01 through Cloudflare) in Traefik removes that limit and the wait for
+  each new certificate.
+- **Updates:** the control plane moves instances to a new image tag one at a
+  time, `luyben` first as the canary (Phase 5), skipping any couple whose
+  wedding is less than 7 days away.
+- **Offboarding:** a scheduled job runs the Phase 4 offboarding checklist
+  about 90 days after the wedding date: `pg_dump` to the archive, stop the
+  container, empty and delete the R2 bucket and revoke its token, drop the
+  database, delete the Evolution instance.
+- **Custom domains (Q4)** fit in later: the couple adds a CNAME, the control
+  plane checks it, adds the domain in Coolify and updates `APP_URL`.
+- **Capacity:** checked before every setup (§6.3 step 1).
+
+### 6.7 What stays out
+
+- No signup route, `tenantId` or admin role inside this app (AGENTS.md).
+  Signup lives only in the control plane.
+- No free-trial instances (Q7). The demos (and, later, a preview in the
+  browser) are the "try it" step; an instance is created only after payment
+  or approval. If hundreds of free signups ever become the goal, that's where
+  a shared multi-tenant app becomes worth it, as a separate project.
+
+---
+
 ## Open questions
 
 - **Q1 – Bare `https://<couple>.vitana.rsvp/`:** decided. Vitana branding,
@@ -395,6 +564,11 @@ couple's Evolution instance (this unpairs their phone).
   a subdomain? It works with this design (add a domain to their Coolify resource +
   set `APP_URL`), but it affects pricing/runbook.
 - **Q5 – Billing/commercial:** out of scope here. Manual invoicing to start.
+- **Q6 – Self-service payment gate:** automatic (M-Pesa/e-Mola) or our manual
+  approval to start? Decides whether the setup job (Phase 6 §6.3) runs with
+  nobody involved.
+- **Q7 – Free trials:** leaning no (Phase 6 §6.7): a container per couple
+  makes them expensive.
 
 ## Suggested order of work
 
@@ -404,3 +578,5 @@ couple's Evolution instance (this unpairs their phone).
    apex DNS at it.
 4. Switch `db push` → `migrate deploy` (Phase 5): **before** customer #1.
 5. First customer by hand using the Phase 4 runbook, then script it.
+6. Phase 6 (self-service), after our wedding: the in-repo changes (§6.5)
+   first, then the control plane, starting with the manual approval gate.
