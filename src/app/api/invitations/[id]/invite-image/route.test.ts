@@ -30,6 +30,7 @@ describe("GET /api/invitations/[id]/invite-image", () => {
     const res = await withSession({ user: sessionUser }, get);
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("image/png");
-    expect(renderMock.mock.calls[0][0]).toMatchObject({ guestName: "Nome do Convidado e esposa", table: null });
+    expect(renderMock.mock.calls[0][0].card).toMatchObject({ guestName: "Nome do Convidado e esposa" });
+    expect(renderMock.mock.calls[0][0].invite.details).not.toMatch(/Mesa/);
   });
 });

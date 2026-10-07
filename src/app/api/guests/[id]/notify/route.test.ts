@@ -123,13 +123,6 @@ describe("POST /api/guests/[id]/notify", () => {
       expect(sendWhatsAppMock).toHaveBeenCalledOnce();
     });
 
-    it("counts who sits at the guest's table for the seat map", async () => {
-      prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "841234567", table: { id: "t1", name: "Alegria", capacity: 8, invitationId: "inv1" } }));
-      prismaMock.guest.aggregate.mockResolvedValue({ _sum: { count: 5 } } as never);
-      await send({ channel: "WHATSAPP", message: "Olá!", withImage: true });
-      expect(prismaMock.guest.aggregate).toHaveBeenCalledWith({ where: { tableId: "t1", status: { not: "DECLINED" } }, _sum: { count: true } });
-    });
-
     it("sends only text without withImage", async () => {
       prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "841234567", table: null }));
       await send({ channel: "WHATSAPP", message: "Olá!" });

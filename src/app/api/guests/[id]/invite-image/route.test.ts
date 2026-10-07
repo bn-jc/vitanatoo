@@ -48,8 +48,8 @@ describe("GET /api/guests/[id]/invite-image", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("image/png");
     expect(res.headers.get("Content-Disposition")).toContain('attachment; filename="convite-familia-silva-abcdefgh.png"');
-    expect(renderMock.mock.calls[0][0]).toMatchObject({ guestName: "Família Silva", partySize: "Válido para 3 pessoas" });
-    expect(renderMock.mock.calls[0][0].link).toMatch(/\/sabado\/familia-silva-abcdefgh$/);
+    expect(renderMock.mock.calls[0][0].card).toMatchObject({ guestName: "Família Silva", count: 3 });
+    expect(renderMock.mock.calls[0][0].invite.link).toMatch(/\/sabado\/familia-silva-abcdefgh$/);
   });
 
   it("wraps it in a PDF, or shows it inline, on request", async () => {
@@ -61,11 +61,10 @@ describe("GET /api/guests/[id]/invite-image", () => {
     expect(inline.headers.get("Content-Disposition")).toMatch(/^inline;/);
   });
 
-  it("puts the guest's table on it, with who sits there counted", async () => {
-    mockGuest({ table: { id: "t1", name: "Alegria", capacity: 8, invitationId: "inv1" } }, { showSeating: true, showSeatMap: true, seatingRevealDate: null });
-    prismaMock.guest.aggregate.mockResolvedValue({ _sum: { count: 6 } } as never);
+  it("puts the guest's table on it once it's revealed", async () => {
+    mockGuest({ table: { id: "t1", name: "Alegria", capacity: 8, invitationId: "inv1" } }, { showSeating: true, seatingRevealDate: null });
     await withSession(owner, () => get());
-    expect(renderMock.mock.calls[0][0].table).toEqual({ name: "Alegria", seats: { capacity: 8, seated: 6, mine: 3 } });
+    expect(renderMock.mock.calls[0][0].invite.details).toMatch(/^Mesa Alegria/);
   });
 
   it("returns 500 when drawing fails", async () => {

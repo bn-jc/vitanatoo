@@ -30,7 +30,7 @@ export default function InviteImageSettings() {
       summary={inv.sendInviteImage ? "Vai com as mensagens de WhatsApp." : "O convite numa imagem, para enviar ou imprimir."}
     >
       <p className="settings-hint" style={{ marginTop: 0 }}>
-        Cada convidado tem o seu: o nome dele, a data, o programa, a mesa (quando já revelada) e o link para confirmar, com o selo das vossas iniciais.
+        É o mesmo cartão que o convidado recebe quando confirma (a vossa foto, os nomes, a data e o programa, no estilo escolhido em RSVP › Cartão de confirmação), mas como convite: com o link pessoal para confirmar e a mesa, quando já revelada.
         O de cada um pode ser descarregado em foto ou PDF na ficha do convidado, em <Link href={`/dashboard/${inv.id}/guests`} style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Convidados</Link>.
       </p>
       <div className="settings-option-row">
