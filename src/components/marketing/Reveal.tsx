@@ -8,18 +8,33 @@ interface RevealProps {
   style?: React.CSSProperties;
 }
 
-/** Fades + slides content up the first time it scrolls into view. */
+/**
+ * - "static": as rendered on the server and on the first client render, so
+ *   hydration matches and the content shows without JavaScript.
+ * - "hidden": starts below the screen; waiting to scroll into view.
+ * - "shown": scrolled into view; fades + slides up.
+ */
+type RevealState = "static" | "hidden" | "shown";
+
+/**
+ * Fades + slides content up the first time it scrolls into view. Only
+ * content that starts below the screen is hidden (after mount, while it's
+ * off-screen, so nothing visibly disappears); what's already on screen
+ * just stays put.
+ */
 export default function Reveal({ children, delay = 0, className, style }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(() => typeof IntersectionObserver === "undefined");
+  const [state, setState] = useState<RevealState>("static");
 
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
+    if (el.getBoundingClientRect().top < window.innerHeight) return;
+    setState("hidden");
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          setVisible(true);
+          setState("shown");
           observer.disconnect();
         }
       },
@@ -29,17 +44,17 @@ export default function Reveal({ children, delay = 0, className, style }: Reveal
     return () => observer.disconnect();
   }, []);
 
+  const motion: React.CSSProperties =
+    state === "hidden" ? { opacity: 0, transform: "translateY(28px)" }
+    : state === "shown" ? {
+      opacity: 1,
+      transform: "translateY(0)",
+      transition: `opacity 0.7s cubic-bezier(.4,0,.2,1) ${delay}s, transform 0.7s cubic-bezier(.4,0,.2,1) ${delay}s`,
+    }
+    : {};
+
   return (
-    <div
-      ref={ref}
-      className={className}
-      style={{
-        opacity: visible ? 1 : 0,
-        transform: visible ? "translateY(0)" : "translateY(28px)",
-        transition: `opacity 0.7s cubic-bezier(.4,0,.2,1) ${delay}s, transform 0.7s cubic-bezier(.4,0,.2,1) ${delay}s`,
-        ...style,
-      }}
-    >
+    <div ref={ref} className={className} style={{ ...motion, ...style }}>
       {children}
     </div>
   );
