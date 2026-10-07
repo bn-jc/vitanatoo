@@ -152,6 +152,7 @@ export async function PUT(
               eventDate: guest.invitation.eventDate,
               location: guest.invitation.location,
               programText: buildProgramText(invitation),
+              template: status === "CONFIRMED" ? guest.invitation.rsvpConfirmedTemplate : guest.invitation.rsvpDeclinedTemplate,
             });
 
             // A confirmation also gets the guest's personalised card (the text

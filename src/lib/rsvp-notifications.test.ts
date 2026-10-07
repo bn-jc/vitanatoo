@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildRsvpConfirmedMessage, buildRsvpDeclinedMessage, buildRsvpStatusMessage } from "./rsvp-notifications";
+import { DEFAULT_RSVP_CONFIRMED_TEMPLATE, DEFAULT_RSVP_DECLINED_TEMPLATE, buildRsvpConfirmedMessage, buildRsvpDeclinedMessage, buildRsvpStatusMessage } from "./rsvp-notifications";
 
 const base = {
   guestName: "Ana",
@@ -70,5 +70,40 @@ describe("name order", () => {
     const input = { ...base, nameOrder: "bride-first" };
     expect(buildRsvpConfirmedMessage(input)).toContain("*Maria & João*");
     expect(buildRsvpDeclinedMessage(input)).toContain("*Maria & João*");
+  });
+});
+
+describe("custom templates", () => {
+  it("fills in the placeholders of the couple's own confirmation text", () => {
+    const msg = buildRsvpConfirmedMessage({ ...base, template: "Obrigado {{nome}}! Até {{data}} em {{local}}. — {{casal}}" });
+    expect(msg).toBe("Obrigado Ana! Até 25 de dezembro de 2026 em Salão Nobre, Maputo. — João & Maria");
+  });
+
+  it("puts the program where {{programa}} is, and drops the gap when there is none", () => {
+    const template = "Olá {{nome}}!\n\n{{programa}}\n\nBeijinhos";
+    expect(buildRsvpConfirmedMessage({ ...base, template, programText: "🗓️ Programa do Dia\n16:00 — Cerimónia" }))
+      .toBe("Olá Ana!\n\n🗓️ Programa do Dia\n16:00 — Cerimónia\n\nBeijinhos");
+    expect(buildRsvpConfirmedMessage({ ...base, template })).toBe("Olá Ana!\n\nBeijinhos");
+  });
+
+  it("never fills in {{programa}} on a decline", () => {
+    const msg = buildRsvpDeclinedMessage({ ...base, template: "Que pena, {{nome}}.\n\n{{programa}}", programText: "🗓️ Programa do Dia" });
+    expect(msg).toBe("Que pena, Ana.");
+  });
+
+  it("blanks unknown placeholders", () => {
+    expect(buildRsvpConfirmedMessage({ ...base, template: "Olá {{nome}}{{xyz}}!" })).toBe("Olá Ana!");
+  });
+
+  it("falls back to the built-in text when the template is null or blank", () => {
+    expect(buildRsvpConfirmedMessage({ ...base, template: null })).toBe(buildRsvpConfirmedMessage(base));
+    expect(buildRsvpDeclinedMessage({ ...base, template: "   " })).toBe(buildRsvpDeclinedMessage(base));
+  });
+
+  it("the editor's default text matches the built-in message when date and location are set", () => {
+    const programText = "🗓️ Programa do Dia\n16:00 — Cerimónia";
+    expect(buildRsvpConfirmedMessage({ ...base, programText, template: DEFAULT_RSVP_CONFIRMED_TEMPLATE }))
+      .toBe(buildRsvpConfirmedMessage({ ...base, programText }));
+    expect(buildRsvpDeclinedMessage({ ...base, template: DEFAULT_RSVP_DECLINED_TEMPLATE })).toBe(buildRsvpDeclinedMessage(base));
   });
 });

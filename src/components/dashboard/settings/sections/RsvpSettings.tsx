@@ -6,6 +6,7 @@ import Toggle from "@/components/ui/Toggle";
 import SettingsSection, { SectionHeadingField } from "../SettingsSection";
 import RsvpCardPicker from "../RsvpCardPicker";
 import CalendarMessageEditor from "./CalendarMessageEditor";
+import RsvpMessageEditor from "./RsvpMessageEditor";
 import { formatDate } from "@/lib/date-utils";
 import { getRsvpDeadline, DEFAULT_RSVP_DAYS_BEFORE_EVENT } from "@/lib/rsvp-deadline";
 
@@ -41,6 +42,7 @@ export default function RsvpSettings() {
         </div>
         <Toggle label="Mensagem de WhatsApp a quem responde" enabled={notify} onToggle={(v) => updateInv({ notifyGuestOnRsvp: v })} />
       </div>
+      {notify && <RsvpMessageEditor />}
       {notify && <RsvpCardPicker inv={inv} updateInv={updateInv} />}
       <div className="settings-option-row">
         <div>

@@ -115,6 +115,8 @@ model Invitation {
   coupleSubtitle    String    @default("Onde o amor se une para sempre")
   rsvpDeadlineDate  DateTime?
   notifyGuestOnRsvp Boolean   @default(true) // auto-sends a WhatsApp message to the guest when they confirm/decline via the public RSVP form
+  rsvpConfirmedTemplate String? // that message when they confirm; null = the built-in text (src/lib/rsvp-notifications.ts)
+  rsvpDeclinedTemplate  String? // ...and when they decline
   rsvpCardStyle     String    @default("framed") // image sent with that WhatsApp when the guest confirms: "framed" | "photo" | "none" (src/lib/rsvp-card.ts)
   rsvpCardTheme     String    @default("light") // that card's colours: "light" | "dark" (an image can't follow each guest's light/dark setting)
   notifyGuestOnTableReveal Boolean @default(true) // auto-sends a WhatsApp message with the guest's table on the day seatingRevealDate arrives (see POST /api/cron/table-reveal)

@@ -300,6 +300,21 @@ describe("PUT /api/guests/[id] — auto WhatsApp notification on RSVP decision",
     expect(sendWhatsAppImageMock).not.toHaveBeenCalled();
   });
 
+  it("sends the couple's own text for each answer when they wrote one", async () => {
+    const templates = { rsvpConfirmedTemplate: "Até breve, {{nome}}!", rsvpDeclinedTemplate: "Que pena, {{nome}}." };
+    prismaMock.sentMessage.create.mockResolvedValue({} as never);
+
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "849876543", status: "PENDING", name: "Ana" }, templates));
+    prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED" }));
+    await withSession(null, () => putAndNotify(makeRequest("http://localhost/x", { method: "PUT", body: { status: "CONFIRMED" } }), makeParams({ id: "g1" })));
+    expect(sendWhatsAppImageMock.mock.calls[0][0].caption).toBe("Até breve, Ana!");
+
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "849876543", status: "PENDING", name: "Ana" }, templates));
+    prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "DECLINED" }));
+    await withSession(null, () => putAndNotify(makeRequest("http://localhost/x", { method: "PUT", body: { status: "DECLINED" } }), makeParams({ id: "g1" })));
+    expect(sendWhatsAppMock.mock.calls[0][0].message).toBe("Que pena, Ana.");
+  });
+
   it("does not send when the status is resubmitted unchanged", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "849876543", status: "CONFIRMED" }));
     prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED" }));

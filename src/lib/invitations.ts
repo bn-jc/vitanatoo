@@ -153,6 +153,10 @@ export interface Invitation {
   /** Null means "use the app default" — see DEFAULT_THANK_YOU_TEMPLATE. */
   thankYouTemplate?: string | null;
 
+  /** The WhatsApp a guest gets on confirming/declining via the RSVP form. Null = the built-in text, see src/lib/rsvp-notifications.ts. */
+  rsvpConfirmedTemplate?: string | null;
+  rsvpDeclinedTemplate?: string | null;
+
   // Guest messaging templates ({{nome}}/{{link}} placeholders), persisted
   // server-side so they're consistent across devices/browsers. Null/undefined
   // means "use the app default" — see DEFAULT_*_TEMPLATE in

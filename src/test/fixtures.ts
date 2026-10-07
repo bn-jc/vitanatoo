@@ -110,6 +110,8 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
     thankYouDaysAfter: 1,
     thankYouAudience: "CONFIRMED",
     thankYouTemplate: null,
+    rsvpConfirmedTemplate: null,
+    rsvpDeclinedTemplate: null,
     waTemplate: null,
     nudgeTemplate: null,
     infoTemplate: null,
