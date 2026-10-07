@@ -97,7 +97,8 @@ describe("POST /api/auth/reset-password/verify", () => {
     expect(json.user).toEqual({ id: updatedUser.id, phone: updatedUser.phone, name: updatedUser.name });
     expect(prismaMock.user.update).toHaveBeenCalledWith({
       where: { phone: "841234567" },
-      data: { password: expect.any(String) },
+      // Ends every earlier session, and clears any login lock.
+      data: { password: expect.any(String), sessionVersion: { increment: 1 }, failedLoginAttempts: 0, loginLockedUntil: null },
     });
   });
 

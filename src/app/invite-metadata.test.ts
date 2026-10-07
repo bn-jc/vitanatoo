@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
-vi.mock("@/lib/auth", () => ({ getSession: vi.fn().mockResolvedValue(null) }));
+vi.mock("@/lib/session", () => ({ getSession: vi.fn().mockResolvedValue(null) }));
 
 import { makeInvitation } from "@/test/fixtures";
 import { generateMetadata } from "./[eventSlug]/[guestSlug]/page";

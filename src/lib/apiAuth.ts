@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getSession } from "@/lib/session";
 
 export type Session = { user: { id: string; phone: string; name: string | null } };
 

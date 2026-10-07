@@ -3,7 +3,7 @@ import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 const getSession = vi.fn();
-vi.mock("@/lib/auth", () => ({ getSession: () => getSession() }));
+vi.mock("@/lib/session", () => ({ getSession: () => getSession() }));
 const notFound = vi.fn(() => { throw new Error("NEXT_NOT_FOUND"); });
 vi.mock("next/navigation", () => ({ notFound: () => notFound() }));
 

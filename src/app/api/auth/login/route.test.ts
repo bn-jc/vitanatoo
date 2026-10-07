@@ -55,13 +55,65 @@ describe("POST /api/auth/login", () => {
 
   it("returns 400 for an incorrect password", async () => {
     const hashed = await bcrypt.hash("the-real-password", 10);
-    prismaMock.user.findUnique.mockResolvedValue(makeUser({ password: hashed }));
+    const user = makeUser({ password: hashed });
+    prismaMock.user.findUnique.mockResolvedValue(user);
+    prismaMock.user.update.mockResolvedValue({ ...user, failedLoginAttempts: 1 });
     const res = await POST(makeRequest("http://localhost/api/auth/login", {
       method: "POST", body: validBody, headers: { "x-forwarded-for": uniqueIp() },
     }));
     expect(res.status).toBe(400);
     const json = await res.json();
     expect(json.error).toBe("Palavra-passe incorreta.");
+    // Counted against the account, whatever the IP.
+    expect(prismaMock.user.update).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: user.id }, data: { failedLoginAttempts: { increment: 1 } },
+    }));
+  });
+
+  it("locks login on the 10th wrong password in a row", async () => {
+    const user = makeUser({ password: await bcrypt.hash("the-real-password", 4), failedLoginAttempts: 9 });
+    prismaMock.user.findUnique.mockResolvedValue(user);
+    prismaMock.user.update.mockResolvedValue({ ...user, failedLoginAttempts: 10 });
+    const res = await POST(makeRequest("http://localhost/api/auth/login", {
+      method: "POST", body: validBody, headers: { "x-forwarded-for": uniqueIp() },
+    }));
+    expect(res.status).toBe(423);
+    expect((await res.json()).lockedMinutes).toBe(15);
+    expect(prismaMock.user.update).toHaveBeenLastCalledWith({
+      where: { id: user.id }, data: { failedLoginAttempts: 0, loginLockedUntil: expect.any(Date) },
+    });
+  });
+
+  it("refuses even the right password while locked, from any IP, without checking it", async () => {
+    const compare = vi.spyOn(bcrypt, "compare");
+    const user = makeUser({ password: await bcrypt.hash(validBody.password, 4), loginLockedUntil: new Date(Date.now() + 5 * 60 * 1000) });
+    prismaMock.user.findUnique.mockResolvedValue(user);
+    const res = await POST(makeRequest("http://localhost/api/auth/login", {
+      method: "POST", body: validBody, headers: { "x-forwarded-for": uniqueIp() },
+    }));
+    expect(res.status).toBe(423);
+    const json = await res.json();
+    expect(json.lockedMinutes).toBe(5);
+    expect(json.error).toContain("Esqueceu-se?");
+    expect(compare).not.toHaveBeenCalled();
+    expect(prismaMock.user.update).not.toHaveBeenCalled();
+    compare.mockRestore();
+  });
+
+  it("lets the owner in once the lock has run out, and clears the count", async () => {
+    const user = makeUser({
+      password: await bcrypt.hash(validBody.password, 4),
+      failedLoginAttempts: 3,
+      loginLockedUntil: new Date(Date.now() - 1000),
+    });
+    prismaMock.user.findUnique.mockResolvedValue(user);
+    const res = await POST(makeRequest("http://localhost/api/auth/login", {
+      method: "POST", body: validBody, headers: { "x-forwarded-for": uniqueIp() },
+    }));
+    expect(res.status).toBe(200);
+    expect(prismaMock.user.update).toHaveBeenCalledWith({
+      where: { id: user.id }, data: { failedLoginAttempts: 0, loginLockedUntil: null },
+    });
   });
 
   it("returns 200 with the user on correct credentials", async () => {
@@ -74,6 +126,8 @@ describe("POST /api/auth/login", () => {
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.user).toEqual({ id: user.id, phone: user.phone, name: user.name });
+    // Nothing to clear on a clean login: no write.
+    expect(prismaMock.user.update).not.toHaveBeenCalled();
   });
 
   it("returns 429 after exceeding the rate limit (5 requests/minute per ip)", async () => {

@@ -5,6 +5,7 @@ import { verifyOtpCode } from "@/lib/sms";
 import { validateMozambicanPhone } from "@/lib/phone";
 import { logError } from "@/lib/logger";
 import { login } from "@/lib/auth";
+import { CLEARED_LOGIN_LOCK } from "@/lib/login-lockout";
 import bcrypt from "bcryptjs";
 
 const MAX_ATTEMPTS = 5;
@@ -118,14 +119,17 @@ export async function POST(req: NextRequest) {
     // Hash the new password
     const hashedPassword = await bcrypt.hash(newPassword.trim(), 10);
 
-    // Update user's password in the database
+    // Update user's password in the database. Bumping sessionVersion ends
+    // every session from before (whoever forgot or lost the password may not
+    // be the only one logged in); proving the emailed code also clears a
+    // login lock, so guessing at the password can never shut the owner out.
     const user = await prisma.user.update({
       where: { phone: cleanPhone },
-      data: { password: hashedPassword }
+      data: { password: hashedPassword, sessionVersion: { increment: 1 }, ...CLEARED_LOGIN_LOCK }
     });
 
-    // Establish session cookie directly for the user
-    await login({ id: user.id, phone: user.phone, name: user.name });
+    // Establish session cookie directly for the user, under the new version
+    await login(user);
 
     return NextResponse.json({
       user: { id: user.id, phone: user.phone, name: user.name }

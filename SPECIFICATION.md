@@ -179,9 +179,15 @@ just have no UI to set new ones.
 - On successful login, `src/lib/auth.ts` issues a JWT (HS256, 30-day
   expiry, `jose`) and sets it as an `httpOnly`, `sameSite=lax` cookie
   named `session`.
-- `getSession()` decrypts and returns the cookie payload
-  (`{ user, expires }`); every API route and server component that needs
-  the current user calls `getSession()` itself and checks `session.user`
+- The JWT carries `sv`, the `User.sessionVersion` it was signed under.
+  Changing or resetting the password increments it, which ends every
+  session from before; the device that made the change gets a fresh
+  cookie. 10 wrong passwords in a row lock login for 15 minutes, per
+  account (`src/lib/login-lockout.ts`); a password reset clears the lock.
+- `getSession()` (`src/lib/session.ts`) decrypts the cookie and checks its
+  `sv` against the database, returning the payload (`{ user, expires, sv }`)
+  or null; every API route and server component that needs the current
+  user calls `getSession()` itself and checks `session.user`
   — there is no route-level auth gate in the proxy. `src/proxy.ts`
   (Next 16's rename of `middleware.ts`) *does* exist. It rolls the session
   cookie's 30-day expiry forward on each request (`updateSession()` in

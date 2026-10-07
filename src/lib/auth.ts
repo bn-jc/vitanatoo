@@ -35,6 +35,9 @@ export interface SessionUser {
 export interface SessionPayload extends JWTPayload {
   user: SessionUser;
   expires: Date | string;
+  /** The User.sessionVersion this was signed under (absent on cookies from
+   * before it existed, which count as 0). See src/lib/session.ts. */
+  sv?: number;
 }
 
 export async function encrypt(payload: SessionPayload) {
@@ -52,9 +55,11 @@ export async function decrypt(input: string): Promise<SessionPayload> {
   return payload as SessionPayload;
 }
 
-export async function login(user: { id: string; phone: string; name: string | null }) {
+/** Sets the session cookie for `user`, signed under their current
+ * `sessionVersion` (so bumping it later ends this session). */
+export async function login(user: { id: string; phone: string; name: string | null; sessionVersion: number }) {
   const expires = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-  const session = await encrypt({ user, expires });
+  const session = await encrypt({ user: { id: user.id, phone: user.phone, name: user.name }, expires, sv: user.sessionVersion });
 
   try {
     const cookieStore = await cookies();
@@ -79,7 +84,14 @@ export async function logout() {
   }
 }
 
-export async function getSession(): Promise<SessionPayload | null> {
+/**
+ * The session cookie, if it's validly signed and not expired. It does NOT
+ * check that the session hasn't been ended since (by a password change or
+ * reset): routes and pages use getSession() from src/lib/session.ts, which
+ * does. Kept apart so this file needs no database, for src/proxy.ts (which
+ * also runs on the marketing site, which has none).
+ */
+export async function readSessionCookie(): Promise<SessionPayload | null> {
   if (process.env.VITANA_TEST_SESSION) {
     try {
       return JSON.parse(process.env.VITANA_TEST_SESSION) as SessionPayload;
