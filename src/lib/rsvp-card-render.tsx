@@ -115,14 +115,35 @@ async function readCapped(res: Response, max: number): Promise<Buffer> {
 
 /** Renders the card to PNG bytes. Throws if rendering fails; callers fall
  * back to the text-only message. */
-export async function renderRsvpCard(data: RsvpCardData): Promise<Buffer> {
+export function renderRsvpCard(data: RsvpCardData): Promise<Buffer> {
+  return renderCard(data);
+}
+
+/**
+ * What the image invite (src/lib/invite-image.ts) changes on this same card:
+ * the "Presença confirmada" pill becomes the invite's own, and its address
+ * to confirm (plus table/deadline) goes under the programme. Everything else
+ * — photo, frame, names, colours, fonts, layout — is the card's, so the two
+ * images look alike. Without it, the card draws exactly as it always has.
+ */
+export interface InviteCardExtras {
+  /** e.g. "Convite · válido para 3 pessoas". */
+  pill: string;
+  /** e.g. "Mesa Alegria · Confirme até 15 de setembro de 2027"; may be empty. */
+  details: string;
+  /** Where to confirm, without the "https://". */
+  link: string;
+}
+
+/** The confirmation card's drawing, optionally as the image invite. */
+export async function renderCard(data: RsvpCardData, invite?: InviteCardExtras): Promise<Buffer> {
   const [loadedFonts, photo] = await Promise.all([
     loadCardFonts(),
     data.photoUrl ? loadCardPhoto(data.photoUrl) : Promise.resolve(null),
   ]);
   const element = data.style === "photo" && photo
-    ? <PhotoCard data={data} photo={photo} />
-    : <FramedCard data={data} photo={photo} />;
+    ? <PhotoCard data={data} photo={photo} invite={invite} />
+    : <FramedCard data={data} photo={photo} invite={invite} />;
   const response = new ImageResponse(element, { ...CARD_SIZE, fonts: loadedFonts });
   return Buffer.from(await response.arrayBuffer());
 }
@@ -162,23 +183,24 @@ function pluralPeople(count: number): string {
   return `${count} ${count === 1 ? "pessoa" : "pessoas"}`;
 }
 
-function FramedCard({ data, photo }: { data: RsvpCardData; photo: string | null }) {
+function FramedCard({ data, photo, invite }: { data: RsvpCardData; photo: string | null; invite?: InviteCardExtras }) {
   const c = data.colors;
   const palette: Palette = { accent: c.primary, text: c.text, soft: c.muted, pillBg: `${c.primary}1F`, onAccent: c.bg };
   const busy = data.programme.kind === "columns" || data.programme.kind === "rows";
   // Smaller photo when the programme or the parents need the room.
-  const scale = (busy ? 0.74 : 0.9) + (data.parentRows.length === 0 ? 0.12 : 0);
+  // (The invite's address under the programme takes a little more.)
+  const scale = (busy ? 0.74 : 0.9) + (data.parentRows.length === 0 ? 0.12 : 0) - (invite ? 0.1 : 0);
   return (
     <div style={{ ...column, width: "100%", height: "100%", justifyContent: "space-between", background: c.bg, padding: "64px 60px 64px" }}>
       <GuestHeader data={data} nameColor={c.primary} labelColor={c.muted} />
       {photo && <FramedPhoto src={photo} shape={data.photoShape} borderStyle={data.borderStyle} color={c.primary} scale={scale} />}
       <Invitation data={data} palette={palette} />
-      <Confirmation data={data} palette={palette} />
+      <Confirmation data={data} palette={palette} invite={invite} />
     </div>
   );
 }
 
-function PhotoCard({ data, photo }: { data: RsvpCardData; photo: string }) {
+function PhotoCard({ data, photo, invite }: { data: RsvpCardData; photo: string; invite?: InviteCardExtras }) {
   const { width, height } = CARD_SIZE;
   // Light text over a darkened photo; a dark primary (e.g. emerald) would
   // disappear there, so swap it for white.
@@ -192,7 +214,7 @@ function PhotoCard({ data, photo }: { data: RsvpCardData; photo: string }) {
       <div style={{ ...column }}>
         <Invitation data={data} palette={palette} />
         <div style={{ ...flex, marginTop: 30 }}>
-          <Confirmation data={data} palette={palette} />
+          <Confirmation data={data} palette={palette} invite={invite} />
         </div>
       </div>
     </div>
@@ -255,18 +277,26 @@ function ParentCell({ name, palette }: { name: string; palette: Palette }) {
   );
 }
 
-function Confirmation({ data, palette }: { data: RsvpCardData; palette: Palette }) {
+function Confirmation({ data, palette, invite }: { data: RsvpCardData; palette: Palette; invite?: InviteCardExtras }) {
   const p = data.programme;
   return (
     <div style={{ ...column, maxWidth: 960 }}>
       <div style={{ ...flex, alignItems: "center", gap: 14, padding: "13px 32px", borderRadius: 999, background: palette.pillBg, border: `2px solid ${palette.accent}` }}>
         <div style={{ ...flex, width: 34, height: 34, borderRadius: 999, background: palette.accent, alignItems: "center", justifyContent: "center" }}>
-          <svg width="20" height="20" viewBox="0 0 24 24">
-            <path d="M4 12.5l5 5L20 6.5" stroke={palette.onAccent} strokeWidth="3.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          {invite ? (
+            // An envelope: it's the invitation, not yet a confirmation.
+            <svg width="20" height="20" viewBox="0 0 24 24">
+              <rect x="3" y="5.5" width="18" height="13" rx="2" stroke={palette.onAccent} strokeWidth="2.6" fill="none" />
+              <path d="M4 7l8 6 8-6" stroke={palette.onAccent} strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          ) : (
+            <svg width="20" height="20" viewBox="0 0 24 24">
+              <path d="M4 12.5l5 5L20 6.5" stroke={palette.onAccent} strokeWidth="3.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )}
         </div>
         <span style={{ fontFamily: SANS, fontWeight: 600, fontSize: 24, letterSpacing: 5, color: palette.accent }}>
-          {`PRESENÇA CONFIRMADA · ${pluralPeople(data.count).toUpperCase()}`}
+          {invite ? invite.pill.toUpperCase() : `PRESENÇA CONFIRMADA · ${pluralPeople(data.count).toUpperCase()}`}
         </span>
       </div>
       {p.kind === "venue" ? (
@@ -281,6 +311,22 @@ function Confirmation({ data, palette }: { data: RsvpCardData; palette: Palette 
           {p.kind === "summary" && <div style={{ ...flex, marginTop: 10, fontFamily: SERIF, fontStyle: "italic", fontSize: 26, color: palette.soft }}>Programa completo na mensagem</div>}
         </div>
       )}
+      {invite && <InviteFooter invite={invite} palette={palette} />}
+    </div>
+  );
+}
+
+/** The image invite's last lines: table/deadline, then where to confirm. */
+function InviteFooter({ invite, palette }: { invite: InviteCardExtras; palette: Palette }) {
+  return (
+    <div style={{ ...column, marginTop: 22, paddingTop: 16, borderTop: `1.5px solid ${palette.accent}55`, maxWidth: 960 }}>
+      {invite.details && (
+        <div style={{ ...flex, fontFamily: SERIF, fontStyle: "italic", fontSize: 24, color: palette.soft, textAlign: "center" }}>{invite.details}</div>
+      )}
+      <div style={{ ...flex, marginTop: invite.details ? 8 : 0, alignItems: "baseline", gap: 12 }}>
+        <span style={{ fontFamily: SANS, fontWeight: 600, fontSize: 18, letterSpacing: 4, color: palette.accent }}>CONFIRME EM</span>
+        <span style={{ fontFamily: SANS, fontWeight: 600, fontSize: invite.link.length > 52 ? 19 : 22, color: palette.text }}>{invite.link}</span>
+      </div>
     </div>
   );
 }
