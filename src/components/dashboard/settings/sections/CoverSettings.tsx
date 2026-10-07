@@ -11,6 +11,7 @@ const STYLES = [
   { id: "clean", label: "Limpo ✨" },
   { id: "hero", label: "Capa Foto 📸" },
   { id: "gatefold", label: "Deslizante 🚪" },
+  { id: "seal", label: "Selo de Cera 🌿" },
 ] as const;
 
 /** The cover guests see before opening the invitation: on/off, style, photo and its two lines of text. */

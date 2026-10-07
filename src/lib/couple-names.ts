@@ -65,3 +65,14 @@ export function formatCoupleFirstNames(
 ): string {
   return formatCoupleNames(firstName(inv.groomName), firstName(inv.brideName), inv.nameOrder, fallback);
 }
+
+/** ["T", "H"] — each partner's initial, in the couple's order, for a
+ * monogram (the wax-seal cover). A blank name is left out. */
+export function coupleInitials(
+  inv: { groomName?: string | null; brideName?: string | null; nameOrder?: string | null },
+  fallback?: NameOrder,
+): string[] {
+  return inCoupleOrder(inv.groomName, inv.brideName, inv.nameOrder, fallback)
+    .map((n) => firstName(n).charAt(0).toLocaleUpperCase("pt-PT"))
+    .filter(Boolean);
+}

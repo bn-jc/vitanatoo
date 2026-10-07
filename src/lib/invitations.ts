@@ -84,8 +84,19 @@ export interface Invitation {
   specialEffect?: 'petals' | 'confetti' | 'none';
   /** Corner flowers (src/components/invite/FloralCorners.tsx); unset = the template's. */
   decoration?: TemplateDecoration | null;
+  /** "calendar": a month calendar with the day circled and a countdown; unset = the plain date line. */
+  dateStyle?: 'text' | 'calendar' | null;
+  /** "timeline": the program as a timeline with an icon per moment; unset = the centred list. */
+  programStyle?: 'list' | 'timeline' | null;
+  /** Optional verse or quote under the date, and its reference. */
+  verseText?: string | null;
+  verseRef?: string | null;
+  /** Optional note from the couple, signed with their names, before the footer. */
+  coupleNote?: string | null;
+  /** Draw the guest's table from above in the "A Minha Mesa" modal. */
+  showSeatMap?: boolean;
   showSplash?: boolean;
-  splashStyle?: 'envelope' | 'clean' | 'hero' | 'gatefold';
+  splashStyle?: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal';
   showParents?: boolean;
   /** Who's named first in "A & B" — see src/lib/couple-names.ts. Null keeps each spot's original order. */
   nameOrder?: NameOrder | null;
@@ -182,6 +193,8 @@ export interface ProgramItem {
   title: string;
   location: string;
   map?: string;
+  /** Optional "como chegar" note, e.g. "ao lado da escola primária". */
+  directions?: string;
 }
 
 export interface Guest {
@@ -233,6 +246,9 @@ export interface Table {
   invitationId: string;
   name: string;
   capacity: number;
+  /** People already seated at this table (non-declined guests' party sizes).
+   * Only GET /api/tables fills it, for the guest's seat map — a count, never names. */
+  seated?: number;
 }
 
 /** An owner-defined group of guests ("Família da Noiva", "Amigos", ...) — see src/lib/guests/groups.ts. */
@@ -614,12 +630,17 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     eventDate: '2027-10-09T09:00:00.000Z',
     location: 'Maputo',
     templateId: 'marfim',
-    storyTitle: 'O Amor é Paciente',
-    storyContent: '"O amor é paciente, é bondoso. O amor tudo desculpa, tudo crê, tudo espera, tudo suporta. O amor jamais acabará!" — I Cor. 13, 4-7-8',
+    storyTitle: 'Como Tudo Começou',
+    storyContent: 'Conhecemo-nos num casamento de amigos, a dividir a mesma mesa. Entre conversas e gargalhadas, percebemos que queríamos continuar a partilhar a mesa — e a vida.',
+    verseText: 'Tudo crê, tudo espera, tudo suporta.',
+    verseRef: '1 Cor 13:7',
+    dateStyle: 'calendar',
+    programStyle: 'timeline',
+    coupleNote: 'Mal podemos esperar para celebrar convosco. Obrigado por fazerem parte da nossa história!',
     programItems: [
-      { id: '1', time: '09:00', title: 'Cerimónia Civil', location: 'Conservatória do Registo Civil' },
-      { id: '2', time: '13:00', title: 'Cerimónia Religiosa', location: 'Igreja da Paróquia' },
-      { id: '3', time: '15:00', title: 'Copo d\'Água', location: 'Salão de Festas' }
+      { id: '1', time: '09:00', title: 'Cerimónia Civil', location: 'Conservatória do Registo Civil', directions: 'Na avenida principal, perto do mercado' },
+      { id: '2', time: '13:00', title: 'Cerimónia Religiosa', location: 'Igreja da Paróquia', directions: 'Ao lado da escola primária' },
+      { id: '3', time: '15:00', title: 'Copo d\'Água', location: 'Salão de Festas', directions: 'Entrada pela rua lateral, há estacionamento' }
     ],
     registryItems: [
       { id: 'r1', name: 'Jogo de Jantar' },
@@ -631,7 +652,8 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
       { id: 'a2', type: 'EMOLA', accountHolder: 'Tomás Nhantumbo', accountNumber: '866160371' },
     ],
     specialEffect: 'none',
-    splashStyle: 'clean',
+    splashStyle: 'seal',
+    splashButton: 'Quebrar o Selo',
     coupleTitle: 'Escolheram Dizer "Sim"',
     coupleSubtitle: 'Sua presença tornará este momento ainda mais especial',
   } as Invitation,
@@ -978,7 +1000,7 @@ export async function updateMessage(id: string, data: Partial<Message>): Promise
 
 export async function getTables(invitationId: string): Promise<Table[]> {
   if (isDemoInvitationId(invitationId)) {
-    return [{ id: 'table-family', invitationId, name: 'Família & Amigos', capacity: 10 }];
+    return [{ id: 'table-family', invitationId, name: 'Família & Amigos', capacity: 10, seated: 7 }];
   }
   try {
     const res = await fetch(`/api/tables?invitationId=${invitationId}`);

@@ -111,11 +111,11 @@ async function openInvitation(page: Page) {
   // The splash locks page scroll until the guest opens it (InviteClient).
   const locked = () => page.evaluate(() => document.body.style.overflow === "hidden");
   if (await locked()) {
-    // An "Abrir Convite" button, or the unlabelled wax seal on the envelope.
+    // An "Abrir Convite" / "Quebrar o Selo" button, or the unlabelled wax seal on the envelope.
     // Picked from the page's own DOM so Next's dev-tools button never matches.
     await page.evaluate(() => {
       const buttons = [...document.querySelectorAll("button")].filter(b => b.getBoundingClientRect().height > 0);
-      (buttons.find(b => /abrir|open/i.test(b.innerText)) ?? buttons[0])?.click();
+      (buttons.find(b => /abrir|open|selo/i.test(b.innerText)) ?? buttons[0])?.click();
     });
     await expect.poll(locked, { message: "invitation should open", timeout: 15_000 }).toBe(false);
   }
@@ -243,6 +243,8 @@ test.describe("owner's invitation", () => {
   let invitationId = "";
   let eventSlug = "";
   let guestSlug = "";
+  let guestId = "";
+  let tableId = "";
 
   test.beforeAll(async ({ playwright, baseURL }) => {
     const api = await playwright.request.newContext({ baseURL });
@@ -288,6 +290,7 @@ test.describe("owner's invitation", () => {
       const { id, slug } = await guest.json();
       if (i === 0) {
         guestSlug = slug;
+        guestId = id;
         // As the guest (no session), so the dashboard shows a response:
         // "Confirmado" is wider than "Pendente" in the guest list.
         const anonymous = await playwright.request.newContext({ baseURL });
@@ -301,6 +304,7 @@ test.describe("owner's invitation", () => {
       data: { invitationId, name: "Mesa dos Padrinhos e Madrinhas de Casamento", capacity: 10 },
     });
     expect(table.ok(), "add a table").toBe(true);
+    tableId = (await table.json()).id;
 
     await api.storageState({ path: auth });
     await api.dispose();
@@ -317,6 +321,51 @@ test.describe("owner's invitation", () => {
           await page.context().close();
         });
       }
+    }
+  });
+
+  // Every optional extra switched on, with long text: the wax-seal cover,
+  // the calendar date, the verse, the program timeline with directions, the
+  // couple's note, and the seat map in the guest's table modal.
+  test("guest page with every extra switched on", async ({ browser, playwright, baseURL }) => {
+    const api = await playwright.request.newContext({ baseURL, storageState: auth });
+    expect((await api.put(`/api/guests/${guestId}`, { data: { tableId } })).ok(), "seat the guest").toBe(true);
+    const extras = await api.put(`/api/invitations/${invitationId}`, {
+      data: {
+        layout: "classic",
+        splashStyle: "seal",
+        dateStyle: "calendar",
+        programStyle: "timeline",
+        verseText: "O amor é paciente, é bondoso; tudo crê, tudo espera, tudo suporta.",
+        verseRef: "1 Coríntios 13:4-7",
+        coupleNote: "Mal podemos esperar para celebrar convosco este dia tão especial. Obrigado por fazerem parte da nossa história!",
+        showProgram: true,
+        programItems: [
+          { id: "1", time: "09:00", title: "Cerimónia Civil na Conservatória do Registo Civil", location: "Conservatória do Registo Civil da Cidade de Maputo", directions: "Na Avenida Acordos de Lusaka, ao lado do mercado e da paragem dos chapas" },
+          { id: "2", time: "15:00", title: "Copo d'Água", location: "Salão de Festas", directions: "Entrada pela rua lateral" },
+        ],
+        showSeating: true,
+        seatingRevealDate: null,
+        showSeatMap: true,
+      },
+    });
+    expect(extras.ok(), `switch every extra on: ${await extras.text()}`).toBe(true);
+    await api.dispose();
+
+    for (const width of WIDTHS) {
+      await test.step(`at ${width}px`, async () => {
+        const page = await phonePage(browser, width);
+        await visit(page, `/${eventSlug}/${guestSlug}`);
+        await expect(page.getByTestId("seal-cover")).toBeVisible();
+        await checkInvitation(page, `/${eventSlug}/${guestSlug}`);
+        await expect(page.getByTestId("calendar-date")).toBeVisible();
+        await expect(page.getByTestId("program-timeline")).toBeVisible();
+        await page.getByRole("button", { name: "A Minha Mesa" }).click();
+        await expect(page.getByTestId("seat-map")).toBeVisible();
+        await expect(page.locator('[data-seat="mine"]')).toHaveCount(2);
+        await expectNoOverflow(page);
+        await page.context().close();
+      });
     }
   });
 

@@ -6,6 +6,7 @@ import { getTables, type Guest, type Table, type InviteColors, type InviteFonts 
 import { trackInviteFeature, type InviteTrackingContext } from "@/lib/posthog-client";
 import { isRegistryRevealed } from "@/lib/registry-reveal";
 import { formatDate } from "@/lib/date-utils";
+import SeatMap from "./SeatMap";
 
 interface SeatingRevealButtonProps {
   invitationId: string;
@@ -20,6 +21,8 @@ interface SeatingRevealButtonProps {
   guest?: Guest | null;
   title?: string;
   tracking?: InviteTrackingContext;
+  /** Draw the table from above with the guest's chairs (Invitation.showSeatMap). */
+  showSeatMap?: boolean;
 }
 
 /** Small helper that calls onEscape when user presses Escape */
@@ -40,7 +43,7 @@ function EscapeHandler({ onEscape }: { onEscape: () => void }) {
  * scroll flow / nav bar. Tapping it opens a modal with the "Em breve"
  * countdown before the reveal date, or the guest's table after it.
  */
-export default function SeatingRevealButton({ invitationId, colors: c, fonts, revealDate, revealNote, registry, guest, title = "Mapa de Mesas", tracking }: SeatingRevealButtonProps) {
+export default function SeatingRevealButton({ invitationId, colors: c, fonts, revealDate, revealNote, registry, guest, title = "Mapa de Mesas", tracking, showSeatMap = false }: SeatingRevealButtonProps) {
   const [tables, setTables] = useState<Table[]>([]);
   const [open, setOpen] = useState(false);
 
@@ -209,9 +212,13 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
                   </div>
                   <h3 id="seating-reveal-title" style={{ fontFamily: `'${fonts.heading}', serif`, fontSize: "1.5rem", marginBottom: "0.75rem" }}>Lugar Reservado!</h3>
                   <p style={{ color: c.muted, marginBottom: "1.25rem" }}>Olá {guest.name}, temos um lugar especial para si na:</p>
-                  <div style={{ fontSize: "2.4rem", fontWeight: 900, color: c.primary, background: `${c.primary}10`, padding: "1.25rem", borderRadius: "1.25rem", letterSpacing: "-0.02em" }}>
-                    {table.name}
-                  </div>
+                  {showSeatMap ? (
+                    <SeatMap tableName={table.name} capacity={table.capacity} seated={table.seated ?? guest.count ?? 1} mine={guest.count || 1} c={c} f={fonts} />
+                  ) : (
+                    <div style={{ fontSize: "2.4rem", fontWeight: 900, color: c.primary, background: `${c.primary}10`, padding: "1.25rem", borderRadius: "1.25rem", letterSpacing: "-0.02em" }}>
+                      {table.name}
+                    </div>
+                  )}
                 </>
               )}
             </motion.div>

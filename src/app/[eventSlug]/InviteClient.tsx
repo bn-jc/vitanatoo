@@ -4,6 +4,7 @@ import { Heart, ArrowLeft, Copy } from "lucide-react";
 import Link from "next/link";
 import { isDemoInvitationId, type Invitation, type Guest } from "@/lib/invitations";
 import { getTemplate, resolveDecoration, type Template } from "@/lib/templates";
+import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { patternBackground } from "@/lib/templatePatterns";
 import { formatDate } from "@/lib/date-utils";
 import { posthog, trackSalesContact, type InviteTrackingContext } from "@/lib/posthog-client";
@@ -18,6 +19,7 @@ import SeatingRevealButton from "@/components/invite/SeatingRevealButton";
 import Registry from "@/components/invite/Registry";
 import SpecialEffects from "@/components/invite/SpecialEffects";
 import FloralCorners from "@/components/invite/FloralCorners";
+import CoupleNote from "@/components/invite/CoupleNote";
 import ScrollytellingCouple from "@/components/invite/ScrollytellingCouple";
 import Splash from "@/components/invite/Splash";
 import InviteNavigation from "@/components/invite/InviteNavigation";
@@ -323,10 +325,11 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
 
   return (
     <InviteLayoutContext.Provider value={layout}>
-      {/* Decorative fonts used only on the invite page — loaded here to avoid polluting global CSS */}
+      {/* Decorative fonts used only on the invite page — loaded here to avoid polluting global CSS.
+          Caveat (handwriting) only when the couple's note, the calendar's countdown or the wax-seal cover uses it. */}
       <link
         rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Great+Vibes&display=swap"
+        href={`https://fonts.googleapis.com/css2?family=Alex+Brush&family=Great+Vibes${inv.coupleNote?.trim() || inv.dateStyle === "calendar" || inv.splashStyle === "seal" ? "&family=Caveat:wght@500;700" : ""}&display=swap`}
       />
     <div style={{
       minHeight: "100vh",
@@ -641,6 +644,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                   <Registry inv={inv} colors={c} fonts={f} title={inv.registryTitle || "Lista de Presentes"} />
                 </div>
               )}
+              <CoupleNote note={inv.coupleNote} signature={formatCoupleFirstNames(inv)} c={c} />
             </>
 
         </main>
@@ -654,7 +658,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
       {/* Seating "reveal" — a floating button/modal, not a scrollable page
           section: nothing to show until a specific guest is identified. */}
       {isOpened && inv.showSeating && (
-        <SeatingRevealButton invitationId={id} colors={c} fonts={f} revealDate={inv.seatingRevealDate} revealNote={inv.seatingRevealNote} registry={inv.showRegistry ? { revealDate: inv.registryRevealDate } : undefined} guest={guest} title={inv.seatingTitle || "Mapa de Mesas"} tracking={tracking} />
+        <SeatingRevealButton invitationId={id} colors={c} fonts={f} showSeatMap={!!inv.showSeatMap} revealDate={inv.seatingRevealDate} revealNote={inv.seatingRevealNote} registry={inv.showRegistry ? { revealDate: inv.registryRevealDate } : undefined} guest={guest} title={inv.seatingTitle || "Mapa de Mesas"} tracking={tracking} />
       )}
 
       {/* Lightbox Modal */}

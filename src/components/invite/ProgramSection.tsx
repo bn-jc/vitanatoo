@@ -1,8 +1,8 @@
 "use client";
 import React from "react";
-import { Clock } from "lucide-react";
+import { Clock, Gem, Church, Wine, Camera, Music, Utensils, Heart, type LucideIcon } from "lucide-react";
 import SectionTitle from "./SectionTitle";
-import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invitations";
+import { type Invitation, type InviteColors, type InviteFonts, type ProgramItem } from "@/lib/invitations";
 
 interface ProgramSectionProps {
   inv: Invitation;
@@ -37,6 +37,9 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
       {inv.programTitle && inv.programTitle.trim() !== "" && (
         <SectionTitle title={inv.programTitle} colors={c} fonts={f} />
       )}
+      {inv.programStyle === "timeline" ? (
+        <ProgramTimeline items={inv.programItems} c={c} f={f} />
+      ) : (
       <div style={{ display: "flex", flexDirection: "column", gap: "3rem", textAlign: alignment, alignItems, width: "100%" }}>
         {inv.programItems?.map((item) => (
           <div key={item.id} style={{ display: "flex", flexDirection: "column", alignItems, gap: "0.25rem" }}>
@@ -48,6 +51,9 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
             <h3 style={{ fontFamily: `'${f.heading}', serif`, fontSize: "1.6rem", fontWeight: 600, color: c.text, margin: 0, lineHeight: 1.2 }}>
               {item.title}
             </h3>
+            {item.directions?.trim() && (
+              <div style={{ fontSize: "0.9rem", fontStyle: "italic", color: c.muted }}>({item.directions.trim()})</div>
+            )}
             <div style={{ fontSize: "0.95rem", fontWeight: 500, color: c.muted, marginBottom: "0.75rem", display: "flex", alignItems: "center", justifyContent, gap: "0.4rem", marginTop: "0.2rem" }}>
               <Clock size={14} style={{ opacity: 0.8 }} />
               <span>{item.time}</span>
@@ -73,7 +79,63 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
           </div>
         ))}
       </div>
+      )}
       {renderScrollButton("program")}
     </section>
+  );
+}
+
+/** An icon for a moment of the day, guessed from its title. */
+function iconFor(title: string): LucideIcon {
+  const t = title.toLocaleLowerCase("pt-PT");
+  if (/civil|registo|conservat|anéis|aneis|alianç/.test(t)) return Gem;
+  if (/relig|igreja|missa|capela|bênção|bencao|culto|templo/.test(t)) return Church;
+  if (/copo|água|agua|recep|festa|brinde|cocktail/.test(t)) return Wine;
+  if (/jantar|almoço|almoco|banquete|refei/.test(t)) return Utensils;
+  if (/foto|sessão|sessao/.test(t)) return Camera;
+  if (/dança|danca|música|musica|baile|dj/.test(t)) return Music;
+  return Heart;
+}
+
+function mapUrl(item: ProgramItem): string | null {
+  if (item.map) return item.map;
+  return item.location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location)}` : null;
+}
+
+/** The day as a timeline (Invitation.programStyle "timeline"): an icon per moment on a line, time, place and how to get there. */
+function ProgramTimeline({ items, c, f }: { items: ProgramItem[]; c: InviteColors; f: InviteFonts }) {
+  return (
+    <ol data-testid="program-timeline" style={{ listStyle: "none", margin: 0, padding: 0, width: "100%", maxWidth: 460, display: "flex", flexDirection: "column", textAlign: "left" }}>
+      {items.map((item, i) => {
+        const Icon = iconFor(item.title || "");
+        const last = i === items.length - 1;
+        const href = mapUrl(item);
+        return (
+          <li key={item.id} style={{ display: "flex", gap: "1rem" }}>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 44, flexShrink: 0 }}>
+              <span style={{ width: 44, height: 44, borderRadius: "50%", background: last ? c.primary : `${c.primary}18`, color: last ? "#ffffff" : c.primary, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                <Icon size={20} aria-hidden="true" />
+              </span>
+              {!last && <span style={{ flex: 1, width: 2, minHeight: 24, background: `${c.primary}30` }} />}
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem", paddingBottom: last ? 0 : "1.75rem", minWidth: 0 }}>
+              {item.time && <span style={{ fontSize: "0.8rem", fontWeight: 700, letterSpacing: "0.12em", color: c.primary }}>{item.time}</span>}
+              <h3 style={{ margin: 0, fontFamily: `'${f.heading}', serif`, fontSize: "1.25rem", fontWeight: 600, lineHeight: 1.25, color: c.text, overflowWrap: "anywhere" }}>{item.title}</h3>
+              {item.location && <span style={{ fontSize: "0.92rem", color: c.text, opacity: 0.85, overflowWrap: "anywhere" }}>{item.location}</span>}
+              {item.directions?.trim() && (
+                <span style={{ alignSelf: "flex-start", marginTop: "0.3rem", fontSize: "0.82rem", lineHeight: 1.4, color: c.text, background: `${c.primary}10`, borderRadius: "0.6rem", padding: "0.35rem 0.6rem", overflowWrap: "anywhere" }}>
+                  <strong style={{ fontWeight: 700 }}>Como chegar:</strong> {item.directions.trim()}
+                </span>
+              )}
+              {href && (
+                <a href={href} target="_blank" rel="noopener noreferrer" style={{ alignSelf: "flex-start", minHeight: 36, display: "inline-flex", alignItems: "center", fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.1em", color: c.primary, textTransform: "uppercase" }}>
+                  Ver no mapa
+                </a>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

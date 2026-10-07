@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { formatCoupleFirstNames, formatCoupleNames, inCoupleOrder, inviteTitle, isNameOrder } from "./couple-names";
+import { coupleInitials, formatCoupleFirstNames, formatCoupleNames, inCoupleOrder, inviteTitle, isNameOrder } from "./couple-names";
 
 describe("isNameOrder", () => {
   it("accepts only the two orders", () => {
@@ -56,5 +56,16 @@ describe("inviteTitle", () => {
 
   it("uses the couple's own title when set", () => {
     expect(inviteTitle({ ...inv, shareTitle: " Casamento de Luy & Ben " })).toBe("Casamento de Luy & Ben");
+  });
+});
+
+describe("coupleInitials", () => {
+  it("takes each first name's initial, in the couple's order", () => {
+    expect(coupleInitials({ groomName: "tomás Nhantumbo", brideName: "Helena" })).toEqual(["T", "H"]);
+    expect(coupleInitials({ groomName: "Tomás", brideName: "Helena", nameOrder: "bride-first" })).toEqual(["H", "T"]);
+  });
+
+  it("leaves out a blank name", () => {
+    expect(coupleInitials({ groomName: "", brideName: "Helena" })).toEqual(["H"]);
   });
 });
