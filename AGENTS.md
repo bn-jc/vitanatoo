@@ -172,13 +172,16 @@ invitation, no signup funnel, no payments, no admin surface.
      with a preview (`src/components/dashboard/guests/RsvpCardPreview.tsx`),
      via the owner-only `GET /api/guests/[id]/rsvp-card`. Guests never
      download it themselves: they get it on WhatsApp when they confirm, or
-     from the couple. The **image invite** (`src/lib/invite-image.ts`) is that same card drawn
-     as an invitation, one per guest: `renderCard()` in
-     `src/lib/rsvp-card-render.tsx` with `InviteCardExtras`, which only swaps
-     the "Presença confirmada" pill for an invitation pill and adds their
-     table (once revealed), the RSVP deadline and their personal link under
-     the programme — photo, frame, names, colours, style and theme are the
-     card's, so the two images look alike. Without the extras the card draws
+     from the couple. The **image invite** (`src/lib/invite-image.ts`) is the invitation as one
+     picture per guest, in the style the couple picks
+     (`Invitation.inviteImageStyle`): `card` (the default) is that same card
+     drawn as an invitation — `renderCard()` in `src/lib/rsvp-card-render.tsx`
+     with `InviteCardExtras`, which only swaps the "Presença confirmada" pill
+     for an invitation pill and adds their table (once revealed), the RSVP
+     deadline and their personal link under the programme, so the two images
+     look alike; `seal` is its own arched-panel design with the couple's
+     initials in a wax seal (`src/lib/invite-image-seal.ts`/
+     `invite-image-seal-render.tsx`). Without the extras the card draws
      exactly as before; never change the card's own look to suit the invite.
      WhatsApp messages carry it as the image with the text as
      caption when `Invitation.sendInviteImage` is on (Settings > Capa & Aspeto

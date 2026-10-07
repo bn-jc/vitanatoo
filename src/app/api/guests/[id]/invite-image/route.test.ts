@@ -9,9 +9,12 @@ import { withSession, makeParams } from "@/test/apiTestUtils";
 import { makeInvitation, makeGuest } from "@/test/fixtures";
 import { renderInviteImage } from "@/lib/invite-image-render";
 import { pngToPdf } from "@/lib/png-to-pdf";
+import type { InviteImageData } from "@/lib/invite-image";
 import { GET } from "./route";
 
 const renderMock = vi.mocked(renderInviteImage);
+const drawn = () => renderMock.mock.calls[0][0] as Extract<InviteImageData, { style: "card" }>;
+const drawnSeal = () => renderMock.mock.calls[0][0] as Extract<InviteImageData, { style: "seal" }>;
 const pdfMock = vi.mocked(pngToPdf);
 const sessionUser = { id: "owner1", phone: "841234567", name: "Ana", role: "USER" };
 const owner = { user: sessionUser };
@@ -48,8 +51,9 @@ describe("GET /api/guests/[id]/invite-image", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("image/png");
     expect(res.headers.get("Content-Disposition")).toContain('attachment; filename="convite-familia-silva-abcdefgh.png"');
-    expect(renderMock.mock.calls[0][0].card).toMatchObject({ guestName: "Família Silva", count: 3 });
-    expect(renderMock.mock.calls[0][0].invite.link).toMatch(/\/sabado\/familia-silva-abcdefgh$/);
+    expect(drawn().style).toBe("card");
+    expect(drawn().card).toMatchObject({ guestName: "Família Silva", count: 3 });
+    expect(drawn().invite.link).toMatch(/\/sabado\/familia-silva-abcdefgh$/);
   });
 
   it("wraps it in a PDF, or shows it inline, on request", async () => {
@@ -63,8 +67,17 @@ describe("GET /api/guests/[id]/invite-image", () => {
 
   it("puts the guest's table on it once it's revealed", async () => {
     mockGuest({ table: { id: "t1", name: "Alegria", capacity: 8, invitationId: "inv1" } }, { showSeating: true, seatingRevealDate: null });
+    prismaMock.guest.aggregate.mockResolvedValue({ _sum: { count: 6 } } as never);
     await withSession(owner, () => get());
-    expect(renderMock.mock.calls[0][0].invite.details).toMatch(/^Mesa Alegria/);
+    expect(drawn().invite.details).toMatch(/^Mesa Alegria/);
+  });
+
+  it("draws the seal style when the couple chose it, with who sits at the table counted", async () => {
+    mockGuest({ table: { id: "t1", name: "Alegria", capacity: 8, invitationId: "inv1" } }, { inviteImageStyle: "seal", showSeating: true, showSeatMap: true, seatingRevealDate: null });
+    prismaMock.guest.aggregate.mockResolvedValue({ _sum: { count: 6 } } as never);
+    await withSession(owner, () => get());
+    expect(drawnSeal().style).toBe("seal");
+    expect(drawnSeal().seal.table).toEqual({ name: "Alegria", seats: { capacity: 8, seated: 6, mine: 3 } });
   });
 
   it("returns 500 when drawing fails", async () => {

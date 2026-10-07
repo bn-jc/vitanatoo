@@ -10,8 +10,9 @@ describe("renderInviteImage", () => {
     const data = buildInviteImageData(
       inv,
       { name: "Maria Fernanda Albuquerque dos Santos Machava", count: 4, slug: "maria-abcdefgh" },
-      { siteUrl: "https://casamento.vitana.rsvp", tableName: "Mesa dos Padrinhos e Madrinhas" },
+      { siteUrl: "https://casamento.vitana.rsvp", table: { name: "Mesa dos Padrinhos e Madrinhas", capacity: 10, seated: 9 } },
     );
+    if (data.style !== "card") throw new Error("expected the card style");
     const png = await renderInviteImage(data);
     expect(png.subarray(1, 4).toString()).toBe("PNG");
     expect(png.readUInt32BE(16)).toBe(INVITE_IMAGE_SIZE.width);

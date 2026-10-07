@@ -1,13 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { buildInviteImageData, invitePill, isTableRevealed } from "./invite-image";
+import { buildInviteImageData, invitePill, isTableRevealed, resolveInviteImageStyle, type InviteImageData } from "./invite-image";
 import { buildRsvpCardData } from "./rsvp-card";
 import { DEMO_INVITATIONS, type Invitation } from "@/lib/invitations";
 
 const base: Invitation = { ...DEMO_INVITATIONS.demo, slug: "sabado", showSeating: true, seatingRevealDate: undefined, rsvpCardStyle: "framed" };
 const guest = { name: "Família Mabote", count: 3, slug: "familia-mabote-yeuejhjs" };
 const now = new Date("2026-11-01T12:00:00Z");
+type CardData = Extract<InviteImageData, { style: "card" }>;
 const build = (inv: Partial<Invitation> = {}, tableName: string | null = null) =>
-  buildInviteImageData({ ...base, ...inv }, guest, { siteUrl: "https://tomas-helena.vitana.rsvp/", tableName, now });
+  buildInviteImageData({ ...base, ...inv }, guest, { siteUrl: "https://tomas-helena.vitana.rsvp/", table: tableName ? { name: tableName, capacity: 8, seated: 3 } : null, now }) as CardData;
 
 describe("buildInviteImageData", () => {
   it("is the guest's confirmation card, as is — same photo, names, colours and programme", () => {
@@ -31,6 +32,20 @@ describe("buildInviteImageData", () => {
     expect(build(deadline, "Alegria").invite.details).toBe("Mesa Alegria · Confirme até 1 de dezembro de 2026");
     expect(build({ ...deadline, seatingRevealDate: "2026-12-10T00:00:00Z" }, "Alegria").invite.details).toBe("Confirme até 1 de dezembro de 2026");
     expect(build({ ...deadline, showSeating: false }, "Alegria").invite.details).not.toMatch(/Mesa/);
+  });
+});
+
+describe("styles", () => {
+  it("is the card style unless the couple picked the seal", () => {
+    expect(resolveInviteImageStyle(undefined)).toBe("card");
+    expect(resolveInviteImageStyle("poster")).toBe("card");
+    expect(resolveInviteImageStyle("seal")).toBe("seal");
+    expect(build().style).toBe("card");
+    expect(buildInviteImageData({ ...base, inviteImageStyle: "seal" }, guest, { siteUrl: "https://x.rsvp", now }).style).toBe("seal");
+  });
+
+  it("lets the Settings preview ask for a style before it's saved", () => {
+    expect(buildInviteImageData(base, guest, { siteUrl: "https://x.rsvp", now, style: "seal" }).style).toBe("seal");
   });
 });
 

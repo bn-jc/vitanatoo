@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireOwnedEntity } from "@/lib/apiAuth";
 import { toClientInvitation } from "@/lib/db-utils";
-import { buildInviteImageData, GUEST_FOR_INVITE_IMAGE } from "@/lib/invite-image";
+import { buildInviteImageData, GUEST_FOR_INVITE_IMAGE, seatedAtTableWhere } from "@/lib/invite-image";
 import { renderInviteImage } from "@/lib/invite-image-render";
 import { pngToPdf } from "@/lib/png-to-pdf";
 import { getSiteUrl } from "@/lib/site-url";
@@ -31,10 +31,13 @@ export async function GET(
     );
     if (response) return response;
 
+    const seated = guest.table
+      ? (await prisma.guest.aggregate({ where: seatedAtTableWhere(guest.table.id), _sum: { count: true } }))._sum.count ?? 0
+      : 0;
     const png = await renderInviteImage(buildInviteImageData(
       toClientInvitation(guest.invitation),
       guest,
-      { siteUrl: getSiteUrl(), tableName: guest.table?.name },
+      { siteUrl: getSiteUrl(), table: guest.table ? { ...guest.table, seated } : null },
     ));
     const body = format === "pdf" ? pngToPdf(png, `Convite — ${guest.name}`) : png;
     const fileName = `convite-${guest.slug || "convidado"}.${format}`;

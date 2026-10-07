@@ -5,11 +5,18 @@ import { Image as ImageIcon } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 import Toggle from "@/components/ui/Toggle";
 import SettingsSection from "../SettingsSection";
+import { resolveInviteImageStyle } from "@/lib/invite-image";
+
+const STYLES = [
+  { id: "card", label: "Como o cartão de confirmação", hint: "O mesmo cartão que o convidado recebe quando confirma (a vossa foto, os nomes, a data e o programa, no estilo escolhido em RSVP › Cartão de confirmação), mas como convite." },
+  { id: "seal", label: "Painel com selo", hint: "Um painel em arco com as vossas iniciais num selo de cera, a data em três quadros, o programa com «como chegar», a mesa vista de cima, o versículo e a vossa nota." },
+] as const;
 
 /**
  * "Convite em imagem": the invitation as one image per guest
- * (src/lib/invite-image.ts) — whether WhatsApp messages carry it by default,
- * and a preview for a sample guest (GET /api/invitations/[id]/invite-image).
+ * (src/lib/invite-image.ts) — its style, whether WhatsApp messages carry it
+ * by default, and a preview for a sample guest
+ * (GET /api/invitations/[id]/invite-image).
  */
 export default function InviteImageSettings() {
   const { inv, updateInv } = useSettingsContext();
@@ -18,6 +25,7 @@ export default function InviteImageSettings() {
   const [previewVersion, setPreviewVersion] = useState<number | null>(null);
   const [previewState, setPreviewState] = useState<"loading" | "ready" | "error">("loading");
   if (!inv) return null;
+  const style = resolveInviteImageStyle(inv.inviteImageStyle);
 
   const showPreview = () => {
     setPreviewState("loading");
@@ -27,10 +35,25 @@ export default function InviteImageSettings() {
   return (
     <SettingsSection
       id="invite-image" icon={<ImageIcon size={18} />} title="Convite em imagem"
-      summary={inv.sendInviteImage ? "Vai com as mensagens de WhatsApp." : "O convite numa imagem, para enviar ou imprimir."}
+      summary={`${STYLES.find((st) => st.id === style)!.label}${inv.sendInviteImage ? " · vai com as mensagens de WhatsApp" : ""}`}
     >
+      <div className="field">
+        <label className="label">Estilo</label>
+        <div role="radiogroup" aria-label="Estilo do convite em imagem" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(11rem, 1fr))", gap: "0.5rem" }}>
+          {STYLES.map((st) => {
+            const on = style === st.id;
+            return (
+              <button key={st.id} type="button" role="radio" aria-checked={on} className={`btn ${on ? "btn-primary" : "btn-ghost"}`} style={{ padding: "0.6rem", fontSize: "0.8rem", color: on ? "white" : undefined }}
+                onClick={() => { updateInv({ inviteImageStyle: st.id === "card" ? null : st.id }); if (previewVersion !== null) showPreview(); }}>
+                {st.label}
+              </button>
+            );
+          })}
+        </div>
+        <p className="settings-hint">{STYLES.find((st) => st.id === style)!.hint}</p>
+      </div>
       <p className="settings-hint" style={{ marginTop: 0 }}>
-        É o mesmo cartão que o convidado recebe quando confirma (a vossa foto, os nomes, a data e o programa, no estilo escolhido em RSVP › Cartão de confirmação), mas como convite: com o link pessoal para confirmar e a mesa, quando já revelada.
+        Cada convidado tem o seu, com o nome dele, o link pessoal para confirmar e a mesa, quando já revelada.
         O de cada um pode ser descarregado em foto ou PDF na ficha do convidado, em <Link href={`/dashboard/${inv.id}/guests`} style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Convidados</Link>.
       </p>
       <div className="settings-option-row">
@@ -54,7 +77,7 @@ export default function InviteImageSettings() {
             {previewState === "error" && <p role="status" style={{ fontSize: "0.75rem", color: "hsl(var(--error))" }}>Não foi possível gerar a pré-visualização.</p>}
             <img
               key={previewVersion}
-              src={`/api/invitations/${inv.id}/invite-image?v=${previewVersion}`}
+              src={`/api/invitations/${inv.id}/invite-image?style=${style}&v=${previewVersion}`}
               alt="Pré-visualização do convite em imagem"
               onLoad={() => setPreviewState("ready")}
               onError={() => setPreviewState("error")}

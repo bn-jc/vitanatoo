@@ -1,4 +1,4 @@
-import { COUPLE_NOTE_MAX_LENGTH, DATE_STYLES, PROGRAM_STYLES, VERSE_REF_MAX_LENGTH, VERSE_TEXT_MAX_LENGTH, isOptionalChoice, isOptionalText } from "@/lib/invite-options";
+import { COUPLE_NOTE_MAX_LENGTH, DATE_STYLES, INVITE_IMAGE_STYLES, PROGRAM_STYLES, VERSE_REF_MAX_LENGTH, VERSE_TEXT_MAX_LENGTH, isOptionalChoice, isOptionalText } from "@/lib/invite-options";
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -97,6 +97,9 @@ export async function PUT(
     }
     if (data.programStyle !== undefined && !isOptionalChoice(data.programStyle, PROGRAM_STYLES)) {
       return NextResponse.json({ error: "Estilo do programa inválido." }, { status: 400 });
+    }
+    if (data.inviteImageStyle !== undefined && !isOptionalChoice(data.inviteImageStyle, INVITE_IMAGE_STYLES)) {
+      return NextResponse.json({ error: "Estilo do convite em imagem inválido." }, { status: 400 });
     }
     for (const [field, max, label] of [
       ["verseText", VERSE_TEXT_MAX_LENGTH, "O versículo"],
