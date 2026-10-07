@@ -256,9 +256,10 @@ invitation, no signup funnel, no payments, no admin surface.
    - `src/hooks/guests/` — extracted stateful logic for the guest/
      messages area (`useMessageBuckets`, `useMessageSelection`,
      `useSendMessage`, `useBulkImport`, `useGuestCrud`,
-     `useGuestFilters`). This is the established pattern for pulling
-     business logic out of page components — follow it for new stateful
-     logic rather than growing another god component.
+     `useGuestFilters`, `useGuestDrawer`, `useGuestRowActions`). This is the
+     established pattern for pulling business logic out of page
+     components — follow it for new stateful logic rather than growing
+     another god component.
    - `src/lib/` — server/client-shared utilities and the client-side data
      API (`invitations.ts`, `users.ts` are `fetch()` wrappers, not direct
      Prisma access — Prisma is only imported from `src/lib/db.ts` and API
