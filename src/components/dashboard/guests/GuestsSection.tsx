@@ -1,0 +1,398 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { Search, UserPlus, Plus } from "lucide-react";
+import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
+import SendMessageModal from "./messages/SendMessageModal";
+import GuestStatsGrid from "./GuestStatsGrid";
+import GuestBulkBar from "./GuestBulkBar";
+import GuestDrawer from "./GuestDrawer";
+import BulkImportModal from "./BulkImportModal";
+import GuestGroupFilter from "./GuestGroupFilter";
+import GuestGroupsModal from "./GuestGroupsModal";
+import GuestToolsMenu from "./GuestToolsMenu";
+import GuestListControls from "./GuestListControls";
+import GuestList, { type GuestRowHandlers } from "./GuestList";
+import { NoGuestMatches, NoGuestsYet } from "./GuestListEmptyStates";
+import UnpublishedNotice from "./UnpublishedNotice";
+import { useToast } from "@/components/ui/Toast";
+import Portal from "@/components/ui/Portal";
+import type { Guest } from "@/lib/invitations";
+import { formatCoupleNames } from "@/lib/couple-names";
+import { countPeople } from "@/lib/guests/headcount";
+import { useSendMessage } from "@/hooks/guests/useSendMessage";
+import { useBulkImport } from "@/hooks/guests/useBulkImport";
+import { useGuestCrud } from "@/hooks/guests/useGuestCrud";
+import { useGuestDrawer } from "@/hooks/guests/useGuestDrawer";
+import { useGuestFilters } from "@/hooks/guests/useGuestFilters";
+import { useGuestGroups } from "@/hooks/guests/useGuestGroups";
+import { useGuestRowActions } from "@/hooks/guests/useGuestRowActions";
+
+/** The Convidados > Lista tab: stats, filters, the guest list and its drawer and modals. */
+export default function GuestsSection() {
+  const { id } = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
+  const { success, error } = useToast();
+
+  const {
+    inv,
+    guests,
+    setGuests,
+    tables,
+    setTables,
+    groups,
+    setGroups,
+    setConfirmModal,
+    statusFilter,
+    setStatusFilter,
+    groupFilter,
+    setGroupFilter,
+    refreshData,
+    loadLogs,
+    loadingLogs,
+    sentMessages,
+    waTemplate,
+    nudgeTemplate,
+    infoTemplate,
+    togglePublish,
+  } = useGuestContext();
+
+  const eventSlug = inv?.slug ?? "";
+  const [sendModalGuest, setSendModalGuest] = useState<Guest | null>(null);
+  const { sendOne } = useSendMessage();
+  const [showGroupsModal, setShowGroupsModal] = useState(false);
+  const {
+    searchTerm,
+    setSearchTerm,
+    quickFilter,
+    setQuickFilter,
+    sort,
+    setSort,
+    selectedIds,
+    setSelectedIds,
+    filteredGuests,
+    visibleGuests,
+    hiddenCount,
+    showMore,
+    isAllVisibleSelected,
+    toggleSelect,
+    toggleSelectAll,
+    selectAllFiltered,
+    hasActiveFilters,
+  } = useGuestFilters({ guests, statusFilter, groupFilter });
+  const {
+    importPreview,
+    setImportPreview,
+    handleExport,
+    importing,
+    handleBulkUpload,
+    handleConfirmImport,
+  } = useBulkImport({
+    invitationId: id as string,
+    eventSlug,
+    guests,
+    tables,
+    setGuests,
+    setTables,
+    onSuccess: success,
+    onError: error,
+  });
+
+  const {
+    handleAddGuest: submitAddGuest,
+    handleUpdateGuest,
+    handleSetStatus,
+    handleDeleteGuest,
+    handleBulkDelete,
+    handleBulkStatus,
+    handleBulkTable,
+    handleBulkGroup,
+  } = useGuestCrud({
+    invitationId: id as string,
+    guests,
+    setGuests,
+    selectedIds,
+    setSelectedIds,
+    setConfirmModal,
+    onSuccess: success,
+    onError: error,
+  });
+
+  const { handleCreateGroup, handleRenameGroup, handleDeleteGroup } = useGuestGroups({
+    invitationId: id as string,
+    guests,
+    setGuests,
+    setGroups,
+    groupFilter,
+    setGroupFilter,
+    setConfirmModal,
+    onSuccess: success,
+    onError: error,
+  });
+
+  const drawer = useGuestDrawer({
+    guests,
+    groups,
+    groupFilter,
+    loadLogs,
+    addGuest: submitAddGuest,
+    updateGuest: handleUpdateGuest,
+    deleteGuest: handleDeleteGuest,
+  });
+
+  const { copiedId, copyLink, changeTable } = useGuestRowActions({
+    eventSlug,
+    tables,
+    setGuests,
+    onSuccess: success,
+    onError: error,
+  });
+
+  const groupNameById = new Map(groups.map((g) => [g.id, g.name]));
+  const groupNameOf = (g: Guest) => (g.groupId ? groupNameById.get(g.groupId) : undefined);
+
+  useEffect(() => {
+    const filterParam = searchParams.get("filter");
+    if (filterParam) {
+      setStatusFilter(filterParam);
+    }
+  }, [searchParams, setStatusFilter]);
+
+  // A draft's guest links don't open, so sending one asks to publish first.
+  const openSend = (g: Guest) => {
+    if (inv?.status !== "PUBLISHED") { togglePublish(); return; }
+    setSendModalGuest(g);
+  };
+
+  const clearFilters = () => {
+    setSearchTerm("");
+    setStatusFilter("ALL");
+    setGroupFilter("ALL");
+    setQuickFilter("ALL");
+  };
+
+  const rowHandlers: GuestRowHandlers = {
+    onStatusChange: (g, status) => handleSetStatus(g.id, status),
+    onDelete: (g) => handleDeleteGuest(g.id),
+    onEdit: drawer.openEdit,
+    onTableChange: changeTable,
+    onCopyLink: copyLink,
+    onSend: openSend,
+  };
+
+  const handleSendMessage = async (guest: Guest, channel: "WHATSAPP", message: string, withImage: boolean) => {
+    const ok = await sendOne(guest, channel, message, withImage);
+    if (ok) {
+      success(`Mensagem enviada para ${guest.name}!`);
+      await refreshData();
+      await loadLogs();
+    }
+    return ok;
+  };
+
+  if (!inv) return null;
+
+  const coupleNames = formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder);
+  // The door list opens on whatever group is being viewed (it can be changed there).
+  const printUrl = groupFilter === "ALL"
+    ? `/dashboard/${id}/guests/print`
+    : `/dashboard/${id}/guests/print?groups=${encodeURIComponent(groupFilter)}`;
+
+  return (
+    <>
+      <GuestStatsGrid
+        guests={guests}
+        statusFilter={statusFilter}
+        setStatusFilter={setStatusFilter}
+      />
+
+      <GuestGroupFilter
+        guests={guests}
+        groups={groups}
+        groupFilter={groupFilter}
+        setGroupFilter={setGroupFilter}
+        onManageGroups={() => setShowGroupsModal(true)}
+      />
+
+      <div className="anim-up">
+        <style dangerouslySetInnerHTML={{
+          __html: `
+          .mobile-list-only {
+            display: none;
+          }
+          @media (max-width: 992px) {
+            .modal-composer-grid {
+              grid-template-columns: 1fr !important;
+              gap: 1.5rem !important;
+            }
+            .desktop-preview-only {
+              display: none !important;
+            }
+          }
+          @media (max-width: 768px) {
+            .desktop-table-only {
+              display: none !important;
+            }
+            .mobile-list-only {
+              display: flex !important;
+              flex-direction: column;
+              gap: 1rem;
+            }
+            .bulk-btn-text {
+              display: none !important;
+            }
+            .bulk-bar-container {
+              padding: 0.5rem 1rem !important;
+              gap: 0.75rem !important;
+            }
+            .bulk-bar-actions {
+              gap: 0.45rem !important;
+            }
+            .guests-buttons-row .btn {
+              flex: 1 !important;
+              justify-content: center !important;
+              font-size: 0.82rem !important;
+              padding: 0.6rem 0.5rem !important;
+            }
+          }
+        `}} />
+        <>
+            {inv.status !== "PUBLISHED" && <UnpublishedNotice onPublish={togglePublish} />}
+
+            <div className="guests-actions-row">
+              <div className="input-wrap guests-search-container">
+                <Search className="input-icon" size={17} />
+                <input type="text" placeholder="Procurar convidados..." className="input" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+              </div>
+              <div className="guests-buttons-row">
+                <GuestToolsMenu
+                  hasGuests={guests.length > 0}
+                  onImport={handleBulkUpload}
+                  onExport={handleExport}
+                  onPrintDoorList={() => window.open(printUrl, "_blank")}
+                />
+                <button type="button" className="btn btn-primary hide-mobile" style={{ color: "white" }} onClick={drawer.openCreate}>
+                  <UserPlus size={18} /> Adicionar Convidado
+                </button>
+              </div>
+            </div>
+
+            {guests.length > 0 && (
+              <GuestListControls
+                quickFilter={quickFilter}
+                onQuickFilterChange={setQuickFilter}
+                sort={sort}
+                onSortChange={setSort}
+                tables={tables}
+                shown={filteredGuests.length}
+                total={guests.length}
+                shownPeople={countPeople(filteredGuests).total}
+                hasActiveFilters={hasActiveFilters}
+                onClearFilters={clearFilters}
+              />
+            )}
+
+            {guests.length === 0 ? (
+              <NoGuestsYet onAdd={drawer.openCreate} />
+            ) : filteredGuests.length === 0 ? (
+              <NoGuestMatches searchTerm={searchTerm} onClear={clearFilters} />
+            ) : (
+              <>
+                <GuestList
+                  visibleGuests={visibleGuests}
+                  filteredCount={filteredGuests.length}
+                  hiddenCount={hiddenCount}
+                  onShowMore={showMore}
+                  eventSlug={eventSlug}
+                  tables={tables}
+                  groupNameOf={groupNameOf}
+                  selectedIds={selectedIds}
+                  isAllVisibleSelected={isAllVisibleSelected}
+                  onToggleSelectAll={toggleSelectAll}
+                  onToggleSelect={toggleSelect}
+                  copiedId={copiedId}
+                  handlers={rowHandlers}
+                />
+
+                <GuestBulkBar
+                  selectedCount={selectedIds.length}
+                  filteredCount={filteredGuests.length}
+                  onSelectAllFiltered={selectAllFiltered}
+                  tables={tables}
+                  onAssignTable={handleBulkTable}
+                  groups={groups}
+                  onAssignGroup={handleBulkGroup}
+                  onConfirmStatus={handleBulkStatus}
+                  onDelete={handleBulkDelete}
+                  onClear={() => setSelectedIds([])}
+                />
+              </>
+            )}
+        </>
+
+        <GuestDrawer
+          key={drawer.drawerGuest === "new" ? "new" : drawer.drawerGuest?.id ?? "closed"}
+          show={drawer.drawerGuest !== null}
+          guest={drawer.editing}
+          guestForm={drawer.guestForm}
+          setGuestForm={drawer.setGuestForm}
+          eventSlug={eventSlug}
+          tables={tables}
+          groups={groups}
+          onManageGroups={() => setShowGroupsModal(true)}
+          saving={drawer.saving}
+          onSubmit={drawer.submit}
+          duplicateWarning={drawer.duplicateWarning}
+          onClose={drawer.close}
+          onDelete={drawer.deleteCurrent}
+          onSendMessage={() => {
+            if (drawer.editing) openSend(drawer.editing);
+          }}
+          sentMessages={sentMessages}
+          loadingHistory={loadingLogs}
+        />
+
+        <GuestGroupsModal
+          show={showGroupsModal}
+          groups={groups}
+          guests={guests}
+          onCreate={handleCreateGroup}
+          onRename={handleRenameGroup}
+          onDelete={handleDeleteGroup}
+          onClose={() => setShowGroupsModal(false)}
+        />
+
+        <BulkImportModal
+          importPreview={importPreview}
+          importing={importing}
+          onConfirm={handleConfirmImport}
+          onCancel={() => setImportPreview(null)}
+        />
+
+        {sendModalGuest && (
+          <SendMessageModal
+            guest={sendModalGuest}
+            eventSlug={eventSlug}
+            defaultWithImage={!!inv?.sendInviteImage}
+            templates={{ waTemplate, nudgeTemplate, infoTemplate }}
+            coupleNames={coupleNames}
+            onClose={() => setSendModalGuest(null)}
+            onSend={handleSendMessage}
+          />
+        )}
+
+        {/* Mobile FAB — Add Guest (out of the way while the bulk bar is up) */}
+        <Portal>
+          {selectedIds.length === 0 && <button
+            onClick={drawer.openCreate}
+            className="fab"
+            aria-label="Adicionar Convidado"
+            style={{ color: "white" }}
+          >
+            <Plus size={24} />
+          </button>}
+        </Portal>
+      </div>
+    </>
+  );
+}
