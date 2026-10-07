@@ -14,6 +14,7 @@
  *   sendOtp()       — one-call OTP generation + storage + dispatch
  */
 
+import { randomInt } from "crypto";
 import { prisma } from "@/lib/db";
 import { hashOtpCode } from "@/lib/sms";
 import { sendEmail } from "@/lib/email";
@@ -66,6 +67,18 @@ export async function sendOtp(cleanPhone: string, email: string): Promise<SendOt
     where: { phone: cleanPhone },
   });
 
+  // Locked after too many wrong codes: a new code mustn't clear the lock,
+  // or each one would buy another round of guesses.
+  if (existing?.lockedUntil && new Date(existing.lockedUntil).getTime() > Date.now()) {
+    const waitSeconds = Math.ceil((new Date(existing.lockedUntil).getTime() - Date.now()) / 1000);
+    const waitMinutes = Math.ceil(waitSeconds / 60);
+    return {
+      success: false,
+      error: `Demasiadas tentativas incorretas. Aguarde ${waitMinutes} minuto(s) antes de pedir um novo código.`,
+      waitSeconds,
+    };
+  }
+
   if (existing) {
     const secondsElapsed = (Date.now() - new Date(existing.createdAt).getTime()) / 1000;
     if (secondsElapsed < OTP_RESEND_COOLDOWN_S) {
@@ -78,8 +91,8 @@ export async function sendOtp(cleanPhone: string, email: string): Promise<SendOt
     }
   }
 
-  // Generate OTP and persist its hash
-  const plainCode = Math.floor(100000 + Math.random() * 900000).toString();
+  // Generate OTP (from a secure random source, not Math.random) and persist its hash
+  const plainCode = randomInt(100000, 1000000).toString();
   const hashedCode = await hashOtpCode(plainCode);
   const expiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
 

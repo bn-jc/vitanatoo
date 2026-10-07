@@ -77,8 +77,11 @@ export async function PUT(
 
     const session = await getSession();
     if (!session) {
-      // Public guest RSVP flow: only allow updating status and count
-      const allowedKeys = ["status", "count"];
+      // Public guest RSVP flow: the guest's answer, and nothing else. Not
+      // `count`: how many people the invite is for is the couple's to set (it
+      // goes on the confirmation card and into their headcount), and the
+      // invite never sends it.
+      const allowedKeys = ["status"];
       const keysToUpdate = Object.keys(data).filter(k => data[k] !== undefined);
       const isPublicRsvpUpdate = keysToUpdate.every(k => allowedKeys.includes(k));
       
@@ -101,9 +104,9 @@ export async function PUT(
         }, { status: 400 });
       }
 
-      // Restrict update data to only status and count, and validate values
-      const restrictedData: { status?: string; count?: number; respondedAt?: Date } = {};
-      
+      // Validate the answer
+      const restrictedData: { status?: string; respondedAt?: Date } = {};
+
       if (data.status !== undefined) {
         const allowedStatuses = ["CONFIRMED", "DECLINED", "PENDING"];
         if (!allowedStatuses.includes(data.status)) {
@@ -113,15 +116,6 @@ export async function PUT(
         if (data.status === "CONFIRMED" || data.status === "DECLINED") {
           restrictedData.respondedAt = new Date();
         }
-      }
-
-      if (data.count !== undefined) {
-        const countNum = Number(data.count);
-        if (!Number.isInteger(countNum) || countNum < 0 || countNum > 30) {
-          return NextResponse.json({ error: "Quantidade de convidados inválida" }, { status: 400 });
-        }
-
-        restrictedData.count = countNum;
       }
 
       const updated = await prisma.guest.update({

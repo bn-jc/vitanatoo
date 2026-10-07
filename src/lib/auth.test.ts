@@ -1,7 +1,7 @@
-import { describe, it, expect } from "vitest";
-import { SignJWT } from "jose";
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { SignJWT, jwtVerify } from "jose";
 import { NextRequest } from "next/server";
-import { encrypt, decrypt, updateSession, type SessionPayload } from "./auth";
+import { encrypt, decrypt, updateSession, getJwtSecret, type SessionPayload } from "./auth";
 
 // Scope: only encrypt/decrypt (pure jose JWT round-trip, no next/headers
 // involved). login()/logout()/getSession() touch cookies and the
@@ -71,5 +71,42 @@ describe("updateSession", () => {
       headers: { cookie: "session=not-a-valid-jwt" },
     });
     await expect(updateSession(req)).resolves.toBeUndefined();
+  });
+});
+
+describe("getJwtSecret", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  // The fallback and .env.example's placeholder ship in the image: a couple's
+  // live instance must never sign sessions anyone could forge.
+  it.each([
+    ["unset", ""],
+    ["blank", "   "],
+    [".env.example's placeholder", "generate-a-secure-random-secret-key-here"],
+    ["the dev fallback", "default-vitanatoo-secret-for-build-purposes-only"],
+  ])("refuses a couple's production instance with JWT_SECRET %s", async (_label, value) => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("INSTANCE_MODE", "couple");
+    vi.stubEnv("JWT_SECRET", value);
+    expect(() => getJwtSecret()).toThrow(/JWT_SECRET/);
+    await expect(encrypt(fakePayload({ user: { id: "u1" } }))).rejects.toThrow(/JWT_SECRET/);
+  });
+
+  it("uses a real secret in production, and signs with it", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("JWT_SECRET", "a-real-random-secret");
+    const token = await encrypt(fakePayload({ user: { id: "u1" } }));
+    const { payload } = await jwtVerify(token, new TextEncoder().encode("a-real-random-secret"));
+    expect(payload.user).toEqual({ id: "u1" });
+  });
+
+  it("doesn't need one on the marketing site (no logins there) or in dev", () => {
+    vi.stubEnv("JWT_SECRET", "");
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("INSTANCE_MODE", "marketing");
+    expect(() => getJwtSecret()).not.toThrow();
+    vi.stubEnv("INSTANCE_MODE", "couple");
+    vi.stubEnv("NODE_ENV", "development");
+    expect(() => getJwtSecret()).not.toThrow();
   });
 });

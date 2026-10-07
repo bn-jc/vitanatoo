@@ -106,7 +106,7 @@ describe("PUT /api/guests/[id] — public (unauthenticated) RSVP flow", () => {
     expect(res.status).toBe(404);
   });
 
-  it("rejects updating a field other than status/count", async () => {
+  it("rejects updating a field other than status", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation());
     const res = await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { name: "Hacker" } }), makeParams({ id: "g1" })));
     expect(res.status).toBe(401);
@@ -161,8 +161,8 @@ describe("PUT /api/guests/[id] — public (unauthenticated) RSVP flow", () => {
 
   it("returns 429 once an IP sends more than 20 updates in a minute", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ status: "PENDING" }));
-    prismaMock.guest.update.mockResolvedValue(makeGuest({ count: 2 }));
-    const put = (ip: string) => withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { count: 2 }, headers: { "x-forwarded-for": ip } }), makeParams({ id: "g1" })));
+    prismaMock.guest.update.mockResolvedValue(makeGuest());
+    const put = (ip: string) => withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "PENDING" }, headers: { "x-forwarded-for": ip } }), makeParams({ id: "g1" })));
     for (let i = 0; i < 20; i++) expect((await put("10.1.1.1")).status).toBe(200);
     expect((await put("10.1.1.1")).status).toBe(429);
     expect((await put("10.1.1.2")).status).toBe(200);
@@ -174,20 +174,23 @@ describe("PUT /api/guests/[id] — public (unauthenticated) RSVP flow", () => {
     expect(res.status).toBe(400);
   });
 
-  it.each([-1, 31, 1.5])("rejects an out-of-range/non-integer count (%s)", async (count) => {
-    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation());
-    const res = await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { count } }), makeParams({ id: "g1" })));
-    expect(res.status).toBe(400);
+  // How many people the invite is for is the couple's to set: it goes on the
+  // confirmation card ("Válido para N pessoas") and into their headcount.
+  it.each([{ count: 30 }, { count: 0 }, { status: "CONFIRMED", count: 3 }])("never lets a guest change their count (%o)", async (body) => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ count: 2 }));
+    const res = await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(401);
+    expect(prismaMock.guest.update).not.toHaveBeenCalled();
   });
 
-  it("updates status and count together on a valid request", async () => {
+  it("saves a confirmation", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation());
-    prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED", count: 3 }));
-    const res = await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "CONFIRMED", count: 3 } }), makeParams({ id: "g1" })));
+    prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED" }));
+    const res = await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "CONFIRMED" } }), makeParams({ id: "g1" })));
     expect(res.status).toBe(200);
     expect(prismaMock.guest.update).toHaveBeenCalledWith({
       where: { id: "g1" },
-      data: { status: "CONFIRMED", count: 3, respondedAt: new Date("2026-06-15T12:00:00Z") },
+      data: { status: "CONFIRMED", respondedAt: new Date("2026-06-15T12:00:00Z") },
     });
   });
 
@@ -201,13 +204,11 @@ describe("PUT /api/guests/[id] — public (unauthenticated) RSVP flow", () => {
     });
   });
 
-  it("doesn't stamp respondedAt for a reset to PENDING or a count-only update", async () => {
+  it("doesn't stamp respondedAt for a reset to PENDING", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation());
     prismaMock.guest.update.mockResolvedValue(makeGuest());
     await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "PENDING" } }), makeParams({ id: "g1" })));
-    await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { count: 2 } }), makeParams({ id: "g1" })));
-    expect(prismaMock.guest.update).toHaveBeenNthCalledWith(1, { where: { id: "g1" }, data: { status: "PENDING" } });
-    expect(prismaMock.guest.update).toHaveBeenNthCalledWith(2, { where: { id: "g1" }, data: { count: 2 } });
+    expect(prismaMock.guest.update).toHaveBeenCalledWith({ where: { id: "g1" }, data: { status: "PENDING" } });
   });
 });
 
@@ -328,10 +329,11 @@ describe("PUT /api/guests/[id] — auto WhatsApp notification on RSVP decision",
     expect(sendWhatsAppImageMock.mock.calls.length + sendWhatsAppMock.mock.calls.length).toBe(4);
   });
 
-  it("does not send when only count changes (no status in the request)", async () => {
+  it("does not send (or save anything) for a count change, which guests can't make", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "849876543", status: "CONFIRMED" }));
     prismaMock.guest.update.mockResolvedValue(makeGuest({ count: 3 }));
     await withSession(null, () => putAndNotify(makeRequest("http://localhost/x", { method: "PUT", body: { count: 3 } }), makeParams({ id: "g1" })));
+    expect(prismaMock.guest.update).not.toHaveBeenCalled();
     expect(sendWhatsAppMock).not.toHaveBeenCalled();
     expect(sendWhatsAppImageMock).not.toHaveBeenCalled();
   });

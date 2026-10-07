@@ -294,7 +294,7 @@ test.describe("owner's invitation", () => {
         // As the guest (no session), so the dashboard shows a response:
         // "Confirmado" is wider than "Pendente" in the guest list.
         const anonymous = await playwright.request.newContext({ baseURL });
-        expect((await anonymous.put(`/api/guests/${id}`, { data: { status: "CONFIRMED", count: 2 } })).ok()).toBe(true);
+        expect((await anonymous.put(`/api/guests/${id}`, { data: { status: "CONFIRMED" } })).ok()).toBe(true);
         await anonymous.dispose();
       }
     }

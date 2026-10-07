@@ -2,6 +2,14 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { sanitizeObject } from "@/lib/sanitize";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+
+/** Guestbook messages allowed per IP per 10 minutes. The form is open to
+ * anyone, and messages go live straight away unless the couple moderates
+ * them, so without a cap a script could flood an invitation. Generous enough
+ * for guests sharing one connection (a family's wifi, a mobile carrier's
+ * shared address) who each leave a message or two. */
+const GUESTBOOK_POSTS_PER_10_MINUTES = 10;
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -43,6 +51,13 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   // Public route for guests to leave messages
+  if (!checkRateLimit(getClientIp(req), "guestbook", GUESTBOOK_POSTS_PER_10_MINUTES, 10 * 60 * 1000)) {
+    return NextResponse.json(
+      { error: "Demasiadas mensagens seguidas. Aguarde alguns minutos antes de enviar outra." },
+      { status: 429 }
+    );
+  }
+
   try {
     const rawData = await req.json();
     const data = sanitizeObject(rawData);
