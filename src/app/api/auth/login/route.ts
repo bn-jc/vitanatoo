@@ -5,6 +5,7 @@ import { validateMozambicanPhone } from "@/lib/phone";
 import { logError } from "@/lib/logger";
 import bcrypt from "bcryptjs";
 import { login } from "@/lib/auth";
+import { CLEARED_LOGIN_LOCK, loginLockMinutesLeft, recordFailedLogin } from "@/lib/login-lockout";
 
 export async function POST(req: NextRequest) {
   try {
@@ -55,17 +56,31 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Locked after too many wrong passwords in a row (per account, so it
+    // holds whatever IP the guesses come from). Checked before the password,
+    // so a guess made while locked tells nothing.
+    const lockedMinutes = loginLockMinutesLeft(user);
+    if (lockedMinutes > 0) {
+      return lockedResponse(lockedMinutes);
+    }
+
     // Verify password
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
+      const nowLocked = await recordFailedLogin(user.id);
+      if (nowLocked > 0) return lockedResponse(nowLocked);
       return NextResponse.json(
         { error: "Palavra-passe incorreta." },
         { status: 400 }
       );
     }
 
+    if (user.failedLoginAttempts > 0 || user.loginLockedUntil) {
+      await prisma.user.update({ where: { id: user.id }, data: CLEARED_LOGIN_LOCK });
+    }
+
     // Log the user in and establish cookie session
-    await login({ id: user.id, phone: user.phone, name: user.name });
+    await login(user);
 
     return NextResponse.json({
       user: { id: user.id, phone: user.phone, name: user.name }
@@ -74,4 +89,14 @@ export async function POST(req: NextRequest) {
     logError("Login route", error);
     return NextResponse.json({ error: "Erro ao iniciar sessão." }, { status: 500 });
   }
+}
+
+function lockedResponse(minutes: number) {
+  return NextResponse.json(
+    {
+      error: `Demasiadas tentativas com a palavra-passe errada. Tente novamente em ${minutes} minuto(s), ou redefina a palavra-passe em "Esqueceu-se?".`,
+      lockedMinutes: minutes,
+    },
+    { status: 423 }
+  );
 }

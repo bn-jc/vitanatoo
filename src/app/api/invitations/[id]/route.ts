@@ -2,7 +2,7 @@ import { COUPLE_NOTE_MAX_LENGTH, DATE_STYLES, INVITE_IMAGE_STYLES, PROGRAM_STYLE
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/auth";
+import { getSession } from "@/lib/session";
 import { requireOwnedEntity } from "@/lib/apiAuth";
 import { toClientInvitation, toDbInvitation, hideOwnerOnlyFields } from "@/lib/db-utils";
 import { sanitizeObject } from "@/lib/sanitize";

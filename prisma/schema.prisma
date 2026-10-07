@@ -12,6 +12,15 @@ model User {
   password  String?  // bcrypt hash, compared on every phone+password login
   name      String?
   email     String?  // used to deliver password-reset codes (no SMS provider is wired up)
+  // Wrong passwords in a row, and until when login is locked after too many
+  // (src/lib/login-lockout.ts). Per account, so it holds whatever IP the
+  // guesses come from. A successful login or password reset clears both.
+  failedLoginAttempts Int       @default(0)
+  loginLockedUntil    DateTime?
+  // Every session cookie carries the version it was signed under; changing
+  // or resetting the password bumps it, so sessions from before stop working
+  // (src/lib/session.ts).
+  sessionVersion      Int       @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

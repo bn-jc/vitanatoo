@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/apiAuth";
+import { login } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { logError } from "@/lib/logger";
 
@@ -28,10 +29,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "A palavra-passe atual está incorreta." }, { status: 400 });
     }
 
-    await prisma.user.update({
+    // Bumping sessionVersion logs out every other device (a stolen cookie
+    // included); this one gets a fresh cookie under the new version.
+    const updated = await prisma.user.update({
       where: { id: user.id },
-      data: { password: await bcrypt.hash(newPassword.trim(), 10) },
+      data: { password: await bcrypt.hash(newPassword.trim(), 10), sessionVersion: { increment: 1 } },
     });
+    await login(updated);
     return NextResponse.json({ ok: true });
   } catch (error) {
     logError("Change password", error);

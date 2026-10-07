@@ -39,5 +39,7 @@ describe("POST /api/auth/password", () => {
     expect((await post({ currentPassword: "old-password", newPassword: "new-password" })).status).toBe(200);
     const { data } = prismaMock.user.update.mock.calls[0][0];
     expect(await bcrypt.compare("new-password", data.password as string)).toBe(true);
+    // Logs out every other device.
+    expect(data.sessionVersion).toEqual({ increment: 1 });
   });
 });

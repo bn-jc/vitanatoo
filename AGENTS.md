@@ -81,28 +81,35 @@ invitation, no signup funnel, no payments, no admin surface.
    - Uploads go under the optional `S3_KEY_PREFIX` (`buildUploadKey()` in
      `src/lib/storage.ts`) so couples can share a bucket.
 
-2. **Authentication (`src/lib/auth.ts`, `src/lib/otp.ts`)**:
+2. **Authentication (`src/lib/auth.ts`, `src/lib/session.ts`, `src/lib/otp.ts`)**:
    - Login is **phone number + password** (`src/app/api/auth/login/route.ts`
      bcrypt-compares against `User.password`). A logged-in owner changes it
      from the profile page (`POST /api/auth/password`, given the current
-     one). OTP (delivered by email,
-     not SMS — see §3) is used only for password reset, not for ordinary
-     login — despite what the `User.password` schema comment claims
-     (`// deprecated — kept for backward compat, never read/written`),
-     that comment is **wrong**; the column is actively checked on every
-     login. Don't trust that comment; fix it if you're touching the
-     schema.
+     one). OTP (delivered by email, not SMS — see §3) is used only for
+     password reset, not for ordinary login.
+   - 10 wrong passwords in a row lock login for 15 minutes
+     (`src/lib/login-lockout.ts`, `User.failedLoginAttempts`/
+     `loginLockedUntil`). It's per account, not per IP, so it holds however
+     the guesses arrive; a password reset still works while locked and
+     clears it, so nobody can shut the owner out by guessing.
    - Sessions are a JWT (via `jose`) in an `httpOnly` cookie, signed with
      `JWT_SECRET` (required on a couple instance in production: `start.sh`
      won't start without it and `getJwtSecret()` refuses the built-in
-     fallback, which ships in the image), 30-day expiry, read per-request
-     with `getSession()` — auth *enforcement*
-     (redirecting unauthenticated users) is NOT done in the proxy; every
-     API route and server component that needs auth calls `getSession()`
-     itself. There IS a `src/proxy.ts` (Next 16's rename of
-     `middleware.ts`, Node.js runtime), with two jobs: rolling the session
-     cookie's 30-day expiry forward on activity (`updateSession()`), and
-     instance-mode path gating (see §1a) — it never redirects to login.
+     fallback, which ships in the image), 30-day expiry. Each carries the
+     `User.sessionVersion` it was signed under; changing or resetting the
+     password bumps it, ending every other session (a stolen cookie
+     included). Logging out only clears this browser's cookie.
+   - Read the session with `getSession()` from **`src/lib/session.ts`**,
+     which checks the signature *and* the version against the database.
+     `auth.ts`'s `readSessionCookie()` only checks the signature; it's
+     there so `auth.ts` needs no database, for `src/proxy.ts` (which also
+     runs on the marketing site). Auth *enforcement* (redirecting
+     unauthenticated users) is NOT done in the proxy; every API route and
+     server component that needs auth calls `getSession()` itself.
+     `src/proxy.ts` (Next 16's rename of `middleware.ts`, Node.js runtime)
+     has two jobs: rolling the session cookie's 30-day expiry forward on
+     activity (`updateSession()`), and instance-mode path gating (see §1a)
+     — it never redirects to login.
    - There is no signup flow and no admin role. `User` has no `role`
      column — every logged-in user is the one owner. The owner can create
      **more than one invitation** (e.g. a two-day wedding: "Sábado" and

@@ -10,7 +10,7 @@ import { inviteTitle } from "@/lib/couple-names";
 import { Suspense, cache } from "react";
 import { Loader2 } from "lucide-react";
 import { notFound } from "next/navigation";
-import { getSession } from "@/lib/auth";
+import { getSession } from "@/lib/session";
 import { hideUnrevealedRegistry } from "@/lib/registry-reveal";
 
 interface Props {
