@@ -86,7 +86,7 @@ export function trackInviteFeature(
 }
 
 /** Which "talk to us" button on the brand site was clicked. */
-export type SalesContactPlacement = "nav" | "hero" | "demo" | "templates";
+export type SalesContactPlacement = "nav" | "hero" | "demo" | "templates" | "terms" | "closing";
 
 /**
  * Tracks a click on one of the brand site's sales CTAs (the WhatsApp/email

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Heart, Sparkles, Users, Send, ArrowRight, MessageCircle, Volume2, Gift, ShieldCheck, Layout } from "lucide-react";
+import { Heart, Sparkles, Users, Send, ArrowRight, MessageCircle, Gift, ShieldCheck, Layout, Image as ImageIcon } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import FAQSection from "@/components/marketing/FAQSection";
 import Reveal from "@/components/marketing/Reveal";
@@ -9,39 +9,49 @@ import SalesContactLink from "@/components/marketing/SalesContactLink";
 const faqs = [
   {
     q: "O que é o Vitana.rsvp?",
-    a: "Uma plataforma de convite de casamento digital. Cada casal recebe a sua própria instalação privada, no seu próprio endereço (por exemplo, ana-e-joao.vitana.rsvp), com um painel para gerir convidados, mesas, programa e presentes.",
+    a: "Um convite de casamento digital com painel de gestão. Cada casal recebe a sua própria instalação privada, no seu próprio endereço (por exemplo, ana-e-joao.vitana.rsvp), com um painel para gerir convidados, mesas, programa, presentes e mensagens.",
+  },
+  {
+    q: "Como começamos?",
+    a: "Vejam os exemplos, escolham o modelo de que mais gostam e falem connosco. Preparamos a vossa instalação já com esse modelo e entregamos o acesso ao painel — a partir daí, podem personalizar tudo: textos, fotografias, cores, programa e convidados.",
   },
   {
     q: "Os convidados precisam de criar conta?",
-    a: "Não. Cada convidado recebe um link pessoal (por exemplo, ana-e-joao.vitana.rsvp/sabado/maria-silva) e acede diretamente ao convite, sem registo, aplicação ou palavra-passe.",
+    a: "Não. Cada convidado recebe um link pessoal (por exemplo, ana-e-joao.vitana.rsvp/sabado/maria-silva-kqwzrtpa) e abre o convite diretamente no telemóvel, sem registo, aplicação ou palavra-passe. O código no fim do link impede que alguém abra o convite de outra pessoa só por saber o nome dela.",
+  },
+  {
+    q: "Como é que os convidados recebem o convite?",
+    a: "Por WhatsApp, a partir do vosso próprio número — um a um ou em massa a partir do painel, com o link pessoal e, se quiserem, o convite em imagem com o nome do convidado. Quem confirma a presença recebe de volta um cartão de confirmação personalizado.",
+  },
+  {
+    q: "O casamento tem mais do que um dia. Funciona?",
+    a: "Sim. Podem criar vários convites na mesma instalação (por exemplo, \"Sábado\" e \"Domingo\"), cada um com o seu programa, modelo e lista de convidados.",
   },
   {
     q: "Quem tem acesso aos dados dos convidados?",
-    a: "Apenas o casal, através do seu painel privado. Cada casal tem a sua própria base de dados, separada da dos outros casais, e os dados não são partilhados com terceiros.",
+    a: "Apenas o casal, através do seu painel privado. Cada casal tem a sua própria base de dados, separada da dos outros casais, e os dados não são partilhados com terceiros nem usados para publicidade.",
   },
   {
     q: "Funciona para casamentos em qualquer parte de Moçambique?",
     a: "Sim — em Maputo, na Beira, em Nampula ou em qualquer outro lugar. O convite abre no navegador do telemóvel, sem aplicação, e os presentes em dinheiro chegam por M-Pesa, e-Mola ou mKesh.",
   },
-  {
-    q: "Como é que os convidados recebem o convite?",
-    a: "Cada convidado tem o seu próprio link, que o casal envia por WhatsApp — um a um ou em massa a partir do painel. Ao abrir o link, o convidado vê o convite com o seu nome e confirma a presença ali mesmo.",
-  },
-  {
-    q: "Como começamos?",
-    a: "Escolham um dos exemplos e falem connosco. Preparamos a vossa instalação com o modelo escolhido e entregamos o acesso ao painel — a partir daí, podem personalizar tudo.",
-  },
 ];
 
 const features = [
-  { icon: Sparkles, title: "Templates de Convite", desc: "Modelos artísticos e responsivos, adaptados a qualquer dispositivo." },
-  { icon: Users, title: "Gestão de Convidados", desc: "Importação da lista de convidados via Excel/CSV, acompanhamento de confirmações e organização por grupos e famílias." },
-  { icon: Layout, title: "Mapa de Mesas Interativo", desc: "Capacidade configurável por mesa, com pesquisa de assento para os convidados." },
+  { icon: Sparkles, title: "Modelos, Efeitos & Música", desc: "Modelos elegantes e adaptados ao telemóvel, com música de fundo, pétalas ou confetes, selo de cera e contagem decrescente." },
+  { icon: Users, title: "Gestão de Convidados", desc: "Importação da lista via Excel/CSV, acompanhamento de confirmações e organização por grupos e famílias." },
+  { icon: Layout, title: "Mapa de Mesas Interativo", desc: "Capacidade configurável por mesa e, quando decidirem revelar, cada convidado vê a sua mesa no próprio convite." },
   { icon: Gift, title: "Lista de Presentes Local", desc: "Presentes em dinheiro via M-Pesa, e-Mola ou mKesh, ou itens específicos que os convidados podem reservar." },
-  { icon: ShieldCheck, title: "Moderação do Mural", desc: "Mensagens do Guestbook moderadas pelo casal antes de serem publicadas." },
-  { icon: Volume2, title: "Efeitos & Banda Sonora", desc: "Música de fundo e efeitos visuais como pétalas a cair ou confetes." },
-  { icon: MessageCircle, title: "Envio em Massa por WhatsApp", desc: "Contacto com os convidados pendentes em poucos cliques, com modelos de mensagem prontos e registo de quem já foi contactado." },
-  { icon: Send, title: "Link Único por Convidado", desc: "Cada convidado recebe um link próprio e legível (ex: …/sabado/maria-silva), fácil de partilhar por WhatsApp." },
+  { icon: MessageCircle, title: "WhatsApp do Vosso Número", desc: "Envio um a um ou em massa a partir do vosso próprio número, com modelos de mensagem e registo de quem já foi contactado." },
+  { icon: ImageIcon, title: "Convite em Imagem", desc: "O convite como imagem personalizada para cada convidado e um cartão de confirmação enviado a quem confirma — também para imprimir." },
+  { icon: Send, title: "Link Pessoal por Convidado", desc: "Cada convidado recebe o seu próprio link, com o nome dele e um código que impede que outros o abram." },
+  { icon: ShieldCheck, title: "Mural de Felicitações", desc: "Os convidados deixam mensagens ao casal, e podem ser aprovadas por vocês antes de serem publicadas." },
+];
+
+const steps = [
+  { title: "Escolham um modelo", desc: "Vejam os exemplos e escolham o design de que mais gostam — cada um abre como um convite real." },
+  { title: "Preparamos a vossa instalação", desc: "Criamos o vosso endereço privado (ex: ana-e-joao.vitana.rsvp), já com o modelo escolhido, e entregamos o acesso ao painel." },
+  { title: "Personalizem e enviem", desc: "Ajustem textos, fotografias e programa, importem os convidados e enviem a cada um o seu link pessoal por WhatsApp, do vosso número." },
 ];
 
 /**
@@ -89,7 +99,7 @@ export default function MarketingLanding({ siteUrl, contactUrl }: { siteUrl: str
             <span className="grad">do vosso dia</span>
           </h1>
           <p style={{ fontSize: "1.125rem", lineHeight: 1.75, color: "hsl(var(--fg2))", marginBottom: "2.5rem" }}>
-            Um convite de casamento digital, feito em Moçambique, com link pessoal para cada convidado: confirmação de presença, mapa de mesas, lista de presentes via M-Pesa, e-Mola ou mKesh e envio por WhatsApp. Cada casal tem a sua própria instalação, privada e só vossa.
+            Um convite de casamento digital, feito em Moçambique, com link pessoal para cada convidado: confirmação de presença, mapa de mesas, lista de presentes via M-Pesa, e-Mola ou mKesh e envio por WhatsApp a partir do vosso número. Cada casal tem a sua própria instalação, privada e só vossa.
           </p>
           <div className="hero-cta-row" style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>
             {contactUrl && (
@@ -133,7 +143,7 @@ export default function MarketingLanding({ siteUrl, contactUrl }: { siteUrl: str
           <Reveal className="section-center">
             <div className="section-eyebrow"><Sparkles size={13} />Funcionalidades</div>
             <h2 className="section-title">Tudo o que o vosso convite inclui</h2>
-            <p className="section-sub">Cada casal recebe a sua própria instalação, com tudo incluído.</p>
+            <p className="section-sub">Cada casal recebe a sua própria instalação, com tudo incluído e preparada por nós.</p>
           </Reveal>
           <div className="feat-grid">
             {features.map((f, i) => (
@@ -149,15 +159,58 @@ export default function MarketingLanding({ siteUrl, contactUrl }: { siteUrl: str
         </div>
       </section>
 
-      {/* FAQ */}
+      {/* HOW IT WORKS */}
       <section className="section">
         <div className="section-inner">
           <Reveal className="section-center">
+            <div className="section-eyebrow">Como funciona</div>
+            <h2 className="section-title">Do modelo ao convite em três passos</h2>
+          </Reveal>
+          <ol className="feat-grid" style={{ listStyle: "none", padding: 0, margin: 0 }}>
+            {steps.map((step, i) => (
+              <li key={i}>
+                <Reveal delay={i * 0.08} style={{ height: "100%" }}>
+                  <div className="feat-card" style={{ height: "100%" }}>
+                    <div className="feat-icon" aria-hidden="true" style={{ fontFamily: "var(--serif)", fontSize: "1.4rem", fontWeight: 700, color: "hsl(var(--p))" }}>{i + 1}</div>
+                    <h3 className="feat-title">{step.title}</h3>
+                    <p className="feat-desc">{step.desc}</p>
+                  </div>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="section section-curved" style={{ background: "hsl(var(--bg2))" }}>
+        <div className="section-inner">
+          <Reveal className="section-center">
             <div className="section-eyebrow">Perguntas frequentes</div>
-            <h2 className="section-title">Como funciona</h2>
+            <h2 className="section-title">Tudo o que precisam de saber</h2>
           </Reveal>
           <FAQSection faqs={faqs} />
         </div>
+      </section>
+
+      {/* CLOSING CTA */}
+      <section className="section">
+        <Reveal className="section-inner" style={{ maxWidth: 720, textAlign: "center" }}>
+          <h2 className="section-title">Prontos para o vosso convite?</h2>
+          <p className="section-sub" style={{ marginBottom: "2rem" }}>
+            Escolham o modelo e falem connosco — preparamos tudo para que só tenham de enviar os convites.
+          </p>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "1rem", flexWrap: "wrap" }}>
+            {contactUrl && (
+              <SalesContactLink href={contactUrl} placement="closing" className="btn btn-primary" style={{ fontSize: "1.05rem", padding: "1rem 2rem", color: "white" }}>
+                Fale Connosco <ArrowRight size={18} />
+              </SalesContactLink>
+            )}
+            <Link href="/demos" className="btn btn-ghost" style={{ fontSize: "1rem", display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
+              Ver exemplos <ArrowRight size={16} />
+            </Link>
+          </div>
+        </Reveal>
       </section>
 
       {/* JSON-LD structured data */}
@@ -181,7 +234,7 @@ export default function MarketingLanding({ siteUrl, contactUrl }: { siteUrl: str
                 inLanguage: "pt-MZ",
                 areaServed: { "@type": "Country", name: "Moçambique" },
                 description:
-                  "Plataforma de convite de casamento digital, com uma instalação privada por casal, RSVP, mapa de mesas, lista de presentes via M-Pesa/e-Mola/mKesh e envio de mensagens por WhatsApp.",
+                  "Convite de casamento digital, com uma instalação privada por casal, link pessoal por convidado, RSVP, mapa de mesas, lista de presentes via M-Pesa/e-Mola/mKesh e envio do convite por WhatsApp a partir do número do casal.",
               },
               {
                 "@type": "FAQPage",
