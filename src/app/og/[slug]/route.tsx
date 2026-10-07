@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { DEMO_INVITATIONS, canonicalDemoSlug } from "@/lib/invitations";
+import { DEMO_INVITATIONS, canonicalDemoSlug } from "@/lib/demo-invitations";
 import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { getTemplate } from "@/lib/templates";
 import { formatDate } from "@/lib/date-utils";

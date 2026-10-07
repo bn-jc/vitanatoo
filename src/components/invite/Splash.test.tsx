@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import Splash from "./Splash";
-import { DEMO_INVITATIONS, type Invitation } from "@/lib/invitations";
+import { type Invitation } from "@/lib/invitations";
+import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 
 const colors = { primary: "#C9A96E", secondary: "#000000", bg: "#FFFFFF", card: "#F5F5F5", text: "#111111", muted: "#666666" };
 const fonts = { heading: "Playfair Display", body: "Inter" };

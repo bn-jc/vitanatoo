@@ -4,7 +4,8 @@ import ProgramSection from "./ProgramSection";
 import CalendarDate from "./CalendarDate";
 import VerseLine from "./VerseLine";
 import CoupleNote from "./CoupleNote";
-import { DEMO_INVITATIONS, type Invitation } from "@/lib/invitations";
+import { type Invitation } from "@/lib/invitations";
+import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 
 const c = { primary: "#8C7240", secondary: "#8FA27F", bg: "#FDFBF5", card: "#FFFFFF", text: "#3F3A26", muted: "#7D7660" };
 const f = { heading: "Playfair Display", body: "Outfit" };
