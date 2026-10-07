@@ -368,6 +368,7 @@ export default function GuestDrawer({
                       src={`/api/guests/${encodeURIComponent(guest!.id)}/invite-image`}
                       colors={{ primary: "hsl(var(--p))", muted: "hsl(var(--fg2))", border: "hsl(var(--border))" }}
                       alt={`Convite em imagem para ${guest!.name}`}
+                      linkLabel="Ver o convite em imagem em tamanho real"
                       testId="invite-image-preview"
                     />
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
