@@ -125,7 +125,7 @@ sitemap entries and email links that point to the marketing site.
 
 3. **Demos: the same gallery on every instance, but the CTA depends on mode.**
    Demos aren't database rows. They're the `DEMO_INVITATIONS` constant in
-   `src/lib/invitations.ts`, so every image already contains all of them, and
+   `src/lib/demo-invitations.ts`, so every image already contains all of them, and
    their photos are on a public R2 URL that works from any host. "Usar Este
    Modelo" (`InviteClient.tsx`) goes to `/dashboard/new/from-demo/[slug]`,
    which requires a login *on the same host* and creates the copy in *that

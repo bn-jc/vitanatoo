@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import InviteClient from "./InviteClient";
 import NoScriptFallback from "@/components/invite/NoScriptFallback";
-import { DEMO_INVITATIONS, DEMO_SLUG_REDIRECTS } from "@/lib/invitations";
+import { DEMO_INVITATIONS, DEMO_SLUG_REDIRECTS } from "@/lib/demo-invitations";
 import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { Suspense } from "react";
 import { Loader2 } from "lucide-react";

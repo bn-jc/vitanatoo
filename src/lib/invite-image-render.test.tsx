@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { renderInviteImage, INVITE_IMAGE_SIZE } from "./invite-image-render";
 import { renderRsvpCard } from "./rsvp-card-render";
 import { buildInviteImageData } from "./invite-image";
-import { DEMO_INVITATIONS } from "@/lib/invitations";
+import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 
 describe("renderInviteImage", () => {
   it("draws the card's portrait PNG, but not the confirmation card itself", async () => {

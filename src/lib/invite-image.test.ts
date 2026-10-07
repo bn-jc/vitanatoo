@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { buildInviteImageData, invitePill, isTableRevealed, resolveInviteImageStyle, type InviteImageData } from "./invite-image";
 import { buildRsvpCardData } from "./rsvp-card";
-import { DEMO_INVITATIONS, type Invitation } from "@/lib/invitations";
+import { type Invitation } from "@/lib/invitations";
+import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 
 const base: Invitation = { ...DEMO_INVITATIONS.demo, slug: "sabado", showSeating: true, seatingRevealDate: undefined, rsvpCardStyle: "framed" };
 const guest = { name: "Família Mabote", count: 3, slug: "familia-mabote-yeuejhjs" };

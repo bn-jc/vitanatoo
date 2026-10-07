@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { isDarkColor, renderSealInvite } from "./invite-image-seal-render";
 import { buildSealInviteData } from "./invite-image-seal";
 import { CARD_SIZE } from "./rsvp-card-render";
-import { DEMO_INVITATIONS } from "@/lib/invitations";
+import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 
 describe("isDarkColor", () => {
   it("tells dark page colours from light ones", () => {

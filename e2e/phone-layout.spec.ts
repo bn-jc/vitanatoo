@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Frame, type Page } from "@playwright/test";
-import { DEMO_INVITATIONS } from "@/lib/invitations";
+import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 import { E2E_OWNER } from "./owner";
 
 // Nothing on a phone should be wider than the screen. Checks every guest

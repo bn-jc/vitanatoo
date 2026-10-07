@@ -262,7 +262,10 @@ invitation, no signup funnel, no payments, no admin surface.
    - `src/lib/` — server/client-shared utilities and the client-side data
      API (`invitations.ts`, `users.ts` are `fetch()` wrappers, not direct
      Prisma access — Prisma is only imported from `src/lib/db.ts` and API
-     route handlers).
+     route handlers). The public demo invitations (`DEMO_INVITATIONS`,
+     the old demo slugs that redirect, the demo guestbook kept in
+     `sessionStorage`) live in `demo-invitations.ts`, apart from those
+     wrappers.
    - `src/app/page.tsx` depends on `INSTANCE_MODE` (§1a): the brand
      site's landing page (hero, features, FAQ and a contact CTA; no login
      link, pricing or signup funnel) in marketing mode, or the minimal

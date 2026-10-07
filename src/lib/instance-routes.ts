@@ -1,4 +1,4 @@
-import { DEMO_INVITATIONS, DEMO_SLUG_REDIRECTS } from "@/lib/invitations";
+import { DEMO_INVITATIONS, DEMO_SLUG_REDIRECTS } from "@/lib/demo-invitations";
 
 /**
  * Which paths exist in each instance mode — enforced by src/proxy.ts. See
