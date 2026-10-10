@@ -4,6 +4,7 @@ import { Mail } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 import SettingsSection from "../SettingsSection";
 import PhotoUploadTile from "../PhotoUploadTile";
+import CoverFocusPicker from "../CoverFocusPicker";
 import { uploadLabel } from "./uploadLabel";
 
 const STYLES = [
@@ -45,6 +46,10 @@ export default function CoverSettings() {
           <PhotoUploadTile field="splashImage" imageUrl={inv.splashImage} uploading={uploading} uploadLabel={uploadLabel("splashImage", uploadProgress, uploadFileIndex, uploadTotalFiles)} height="180px" changeLabel="Alterar Capa" onFileSelect={handleFileSelect} />
         </div>
       </div>
+      {/* The sliding-doors cover shows no photo. */}
+      {inv.splashImage && inv.splashStyle !== "gatefold" && uploading !== "splashImage" && (
+        <CoverFocusPicker imageUrl={inv.splashImage} focus={inv.splashFocus} onChange={(splashFocus) => updateInv({ splashFocus })} />
+      )}
       <div className="settings-two-col">
         <div className="field">
           <label className="label">Frase da capa</label>

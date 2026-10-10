@@ -156,6 +156,8 @@ describe("PUT /api/invitations/[id]", () => {
     [{ verseRef: "x".repeat(61) }],
     [{ coupleNote: "x".repeat(401) }],
     [{ coupleNote: 42 }],
+    [{ splashFocus: "50% 25%; color: red" }],
+    [{ splashFocus: "120% 0%" }],
   ])("rejects an invalid optional extra: %j", async (extra) => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }) as never);
     const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: extra }), makeParams({ id: "inv1" })));
@@ -166,11 +168,11 @@ describe("PUT /api/invitations/[id]", () => {
   it("saves the optional extras, trimming text and turning blank text into null", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }) as never);
     prismaMock.invitation.update.mockResolvedValue(makeInvitation() as never);
-    const body = { dateStyle: "calendar", programStyle: null, verseText: "  Tudo crê ", verseRef: "1 Cor 13:7", coupleNote: "   ", showSeatMap: true };
+    const body = { splashFocus: "40% 10%", dateStyle: "calendar", programStyle: null, verseText: "  Tudo crê ", verseRef: "1 Cor 13:7", coupleNote: "   ", showSeatMap: true };
     const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body }), makeParams({ id: "inv1" })));
     expect(res.status).toBe(200);
     expect(prismaMock.invitation.update).toHaveBeenLastCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ dateStyle: "calendar", programStyle: null, verseText: "Tudo crê", verseRef: "1 Cor 13:7", coupleNote: null, showSeatMap: true }),
+      data: expect.objectContaining({ splashFocus: "40% 10%", dateStyle: "calendar", programStyle: null, verseText: "Tudo crê", verseRef: "1 Cor 13:7", coupleNote: null, showSeatMap: true }),
     }));
   });
 

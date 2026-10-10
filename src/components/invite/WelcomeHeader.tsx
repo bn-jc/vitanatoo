@@ -4,7 +4,7 @@ import { type Invitation, type InviteColors, type InviteFonts, type Guest } from
 import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { type InviteLayout } from "@/lib/layouts";
 import ParentName from "./ParentName";
-import { COVER_PHOTO_POSITION } from "./splash/shared";
+import { COVER_PHOTO_POSITION, coverPhotoPosition } from "@/lib/cover-focus";
 
 interface WelcomeHeaderProps {
   inv: Invitation;
@@ -215,7 +215,7 @@ function EditorialWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, fo
           src={cover}
           alt=""
           onError={hideBrokenCover}
-          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: COVER_PHOTO_POSITION, zIndex: 0 }}
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: cover === inv.splashImage ? coverPhotoPosition(inv) : COVER_PHOTO_POSITION, zIndex: 0 }}
         />
       )}
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: 0, background: "linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.12) 35%, rgba(0,0,0,0.7) 100%)" }} />
