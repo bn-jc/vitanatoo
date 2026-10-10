@@ -41,6 +41,9 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
             Os noivos partilharão a lista de presentes a partir do dia{" "}
             <strong style={{ color: c.text }}>{formatDate(inv.registryRevealDate)}</strong>.
           </p>
+          {inv.registryRevealNote?.trim() && (
+            <p style={{ color: c.muted, margin: "0.75rem 0 0", lineHeight: 1.6, whiteSpace: "pre-line" }}>{inv.registryRevealNote.trim()}</p>
+          )}
         </div>
       </section>
     );

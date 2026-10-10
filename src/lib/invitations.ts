@@ -75,6 +75,8 @@ export interface Invitation {
   showRegistry: boolean;
   /** Before this date guests see an "em breve" message instead of the registry's accounts/items. */
   registryRevealDate?: string;
+  /** Optional extra text shown under the registry's "em breve" message, before registryRevealDate. */
+  registryRevealNote?: string;
   registryItems: RegistryItem[];
   registryAccounts: RegistryAccount[];
   

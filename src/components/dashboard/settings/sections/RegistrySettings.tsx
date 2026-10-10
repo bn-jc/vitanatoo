@@ -137,6 +137,13 @@ export default function RegistrySettings() {
         nowText="Opcional. Sem data, a lista fica visível desde já."
         clearTitle="Remover data — a lista ficará visível imediatamente"
       />
+      {inv.registryRevealDate && (
+        <div className="field">
+          <label className="label">Nota até lá (opcional)</label>
+          <textarea className="input" rows={3} style={{ borderRadius: "1rem", width: "100%", resize: "vertical" }} placeholder="Ex: Para quem preferir, também aceitamos presentes no dia da cerimónia." value={inv.registryRevealNote || ""} onChange={(e) => updateInv({ registryRevealNote: e.target.value })} />
+          <p className="settings-hint">Aparece por baixo de «Os noivos partilharão a lista de presentes a partir do dia…» até à data.</p>
+        </div>
+      )}
     </SettingsSection>
   );
 }
