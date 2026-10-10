@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { COVER_PHOTO_POSITION, coverPhotoPosition, isCoverFocus, parseCoverFocus, toCoverFocus } from "./cover-focus";
+import { COVER_PHOTO_POSITION, coverPhotoPosition, isCoverFocus, parseCoverFocus, revealsCoverPhoto, toCoverFocus } from "./cover-focus";
 
 describe("isCoverFocus", () => {
   it.each([null, "0% 0%", "50% 25%", "100% 100%"])("accepts %j", (v) => expect(isCoverFocus(v)).toBe(true));
@@ -26,5 +26,20 @@ describe("coverPhotoPosition", () => {
     expect(coverPhotoPosition({ splashFocus: null })).toBe(COVER_PHOTO_POSITION);
     expect(coverPhotoPosition({})).toBe(COVER_PHOTO_POSITION);
     expect(coverPhotoPosition({ splashFocus: "bogus" })).toBe(COVER_PHOTO_POSITION);
+  });
+});
+
+describe("revealsCoverPhoto", () => {
+  const on = { splashReveal: true, splashImage: "https://cdn/cover.jpg", splashStyle: "envelope" as const, showSplash: true };
+  it("is on only when chosen, with a photo, for the covers that blur it", () => {
+    expect(revealsCoverPhoto(on)).toBe(true);
+    expect(revealsCoverPhoto({ ...on, splashStyle: undefined })).toBe(true); // envelope by default
+    expect(revealsCoverPhoto({ ...on, splashStyle: "clean" })).toBe(true);
+    expect(revealsCoverPhoto({ ...on, splashStyle: "seal" })).toBe(true);
+    expect(revealsCoverPhoto({ ...on, splashReveal: false })).toBe(false);
+    expect(revealsCoverPhoto({ ...on, splashImage: "" })).toBe(false);
+    expect(revealsCoverPhoto({ ...on, showSplash: false })).toBe(false);
+    expect(revealsCoverPhoto({ ...on, splashStyle: "hero" })).toBe(false);
+    expect(revealsCoverPhoto({ ...on, splashStyle: "gatefold" })).toBe(false);
   });
 });

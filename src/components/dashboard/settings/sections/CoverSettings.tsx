@@ -5,6 +5,8 @@ import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContex
 import SettingsSection from "../SettingsSection";
 import PhotoUploadTile from "../PhotoUploadTile";
 import CoverFocusPicker from "../CoverFocusPicker";
+import Toggle from "@/components/ui/Toggle";
+import { REVEAL_COVER_STYLES } from "@/lib/cover-focus";
 import { uploadLabel } from "./uploadLabel";
 
 const STYLES = [
@@ -49,6 +51,17 @@ export default function CoverSettings() {
       {/* The sliding-doors cover shows no photo. */}
       {inv.splashImage && inv.splashStyle !== "gatefold" && uploading !== "splashImage" && (
         <CoverFocusPicker imageUrl={inv.splashImage} focus={inv.splashFocus} onChange={(splashFocus) => updateInv({ splashFocus })} />
+      )}
+      {inv.splashImage && (REVEAL_COVER_STYLES as readonly string[]).includes(inv.splashStyle || "envelope") && (
+        <div className="settings-option-row">
+          <div>
+            <label className="label">Mostrar a foto nítida ao abrir</label>
+            <p className="settings-hint" style={{ margin: 0 }}>
+              Nesta capa a foto aparece desfocada. Ao abrir o convite, a foto aparece em ecrã inteiro durante uns segundos, com os vossos nomes.
+            </p>
+          </div>
+          <Toggle label="Mostrar a foto nítida ao abrir" enabled={!!inv.splashReveal} onToggle={(v) => updateInv({ splashReveal: v })} />
+        </div>
       )}
       <div className="settings-two-col">
         <div className="field">

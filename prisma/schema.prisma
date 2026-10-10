@@ -36,6 +36,7 @@ model Invitation {
   groomImage    String?
   heroImage     String?   // Used for main hero section
   splashImage   String?   // Used for the entrance splash screen
+  splashReveal  Boolean   @default(false) // after the envelope/clean/seal cover opens, show the cover photo sharp and full-screen for a moment (CoverPhotoReveal.tsx)
   splashFocus   String?   // the cover photo's focus point, "x% y%" (src/lib/cover-focus.ts); null = default position
   eventDate     DateTime?
   location      String?

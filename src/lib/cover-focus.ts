@@ -48,3 +48,17 @@ export function coverPhotoPosition(inv: Pick<Invitation, "splashFocus">): string
 export function coverFocusPoint(inv: Pick<Invitation, "splashFocus">): { x: number; y: number } {
   return parseCoverFocus(inv.splashFocus) ?? DEFAULT_COVER_FOCUS;
 }
+
+/** Cover styles that show the photo only blurred behind them, so the photo
+ * moment after opening (Invitation.splashReveal) is offered for them only:
+ * the hero cover shows the photo sharp already, and the sliding doors open
+ * straight onto the invitation. */
+export const REVEAL_COVER_STYLES = ["envelope", "clean", "seal"] as const;
+
+/** Whether opening this invitation's cover shows the photo moment. */
+export function revealsCoverPhoto(inv: Pick<Invitation, "splashReveal" | "splashImage" | "splashStyle" | "showSplash">): boolean {
+  return !!inv.splashReveal
+    && !!inv.splashImage
+    && inv.showSplash !== false
+    && (REVEAL_COVER_STYLES as readonly string[]).includes(inv.splashStyle || "envelope");
+}
