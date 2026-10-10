@@ -3,6 +3,7 @@ import { getTemplate } from "@/lib/templates";
 import { resolveInviteColors } from "@/lib/invite-colors";
 import { formatDateBeautifully } from "@/lib/date-utils";
 import { formatCoupleNames } from "@/lib/couple-names";
+import { isCoverFocus } from "@/lib/cover-focus";
 
 /**
  * The personalised image sent with the WhatsApp confirmation when a guest
@@ -84,6 +85,13 @@ export function pickCardPhoto(inv: Pick<Invitation, "splashImage" | "storyImage"
   return candidates.find((url): url is string => typeof url === "string" && url.trim() !== "") ?? null;
 }
 
+/** Where the card crops its photo: the cover's focus point when the photo is
+ * the cover and the couple chose one (Settings > Capa), else the centre, as
+ * cards always were. */
+export function cardPhotoPosition(inv: Pick<Invitation, "splashImage" | "splashFocus">, photoUrl: string | null): string {
+  return photoUrl && photoUrl === inv.splashImage && inv.splashFocus && isCoverFocus(inv.splashFocus) ? inv.splashFocus : "center";
+}
+
 /** Splits "Luísa Maposse (em memória)" into the name and its memorial note,
  * the same pattern ParentName uses on the invite. */
 export function splitMemorial(name: string): { name: string; memorial?: string } {
@@ -102,6 +110,8 @@ export interface RsvpCardData {
   /** Template heading font: one of the families bundled in rsvp-card-render. */
   headingFont: string;
   photoUrl: string | null;
+  /** CSS object-position for the photo (see cardPhotoPosition). */
+  photoPosition: string;
   photoShape: CardPhotoShape;
   borderStyle: "none" | "thin" | "ornate";
   parentsText: string;
@@ -133,13 +143,15 @@ export function buildRsvpCardData(
     if (inv.groomMother || inv.brideMother) parentRows.push([inv.groomMother || "", inv.brideMother || ""]);
   }
 
+  const photoUrl = pickCardPhoto(inv);
   return {
     style,
     guestName: guest.name.trim(),
     count: Math.max(1, guest.count || 1),
     colors: resolveInviteColors(inv, tmpl, resolveRsvpCardTheme(theme ?? inv.rsvpCardTheme)),
     headingFont: tmpl.fonts.heading,
-    photoUrl: pickCardPhoto(inv),
+    photoUrl,
+    photoPosition: cardPhotoPosition(inv, photoUrl),
     photoShape: inv.photoShape || tmpl.styles.photoShape,
     borderStyle: inv.borderStyle || tmpl.styles.borderStyle,
     parentsText: inv.parentsText?.trim() || "Com a bênção de Deus",
