@@ -1,6 +1,7 @@
 "use client";
 import { motion } from "framer-motion";
-import { COVER_PHOTO_POSITION, SplashAddressee, SplashPartySize, type CoverProps } from "./shared";
+import { coverPhotoPosition } from "@/lib/cover-focus";
+import { SplashAddressee, SplashPartySize, type CoverProps } from "./shared";
 
 /** The "hero" cover: a slowly zooming full-screen photo under a frosted card. */
 export default function HeroCover({
@@ -44,7 +45,7 @@ export default function HeroCover({
             "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=2070"
           })`,
           backgroundSize: "cover",
-          backgroundPosition: COVER_PHOTO_POSITION,
+          backgroundPosition: coverPhotoPosition(inv),
           zIndex: 1
         }}
       />

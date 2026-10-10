@@ -1,3 +1,4 @@
+import { isCoverFocus } from "@/lib/cover-focus";
 import { COUPLE_NOTE_MAX_LENGTH, DATE_STYLES, INVITE_IMAGE_STYLES, PROGRAM_STYLES, VERSE_REF_MAX_LENGTH, VERSE_TEXT_MAX_LENGTH, isOptionalChoice, isOptionalText } from "@/lib/invite-options";
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
@@ -111,6 +112,9 @@ export async function PUT(
         return NextResponse.json({ error: `${label} pode ter até ${max} caracteres.` }, { status: 400 });
       }
       data[field] = data[field]?.trim() || null;
+    }
+    if (data.splashFocus !== undefined && !isCoverFocus(data.splashFocus)) {
+      return NextResponse.json({ error: "Ponto de foco da capa inválido." }, { status: 400 });
     }
     if (data.nameOrder !== undefined && data.nameOrder !== null && !isNameOrder(data.nameOrder)) {
       return NextResponse.json({ error: "Ordem dos nomes inválida." }, { status: 400 });

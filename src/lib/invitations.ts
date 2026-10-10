@@ -56,6 +56,8 @@ export interface Invitation {
   /** Synced lyrics (PT/EN) shown while musicUrl plays. Empty when the couple hasn't added any. */
   lyrics: LyricLine[];
   splashImage?: string;
+  /** The cover photo's focus point, "x% y%" (see cover-focus.ts); null follows the default. */
+  splashFocus?: string | null;
   showSeating: boolean;
   seatingRevealDate?: string;
   /** Optional extra text shown after the "a sua mesa será revelada no dia…" message, before seatingRevealDate. */

@@ -1,0 +1,43 @@
+/**
+ * The cover photo's focus point: the part of the photo the couple wants kept
+ * in view when a screen crops it (tall on a phone, wide on a computer). Stored
+ * on `Invitation.splashFocus` as a CSS position, "x% y%" in whole percent,
+ * chosen in Settings > Capa; null follows the default.
+ */
+import type { Invitation } from "@/lib/invitations";
+
+/**
+ * Where the cover sits without a focus point. A tall photo on a wide screen
+ * loses its top and bottom, and faces are usually in the upper part, so keep
+ * more of the top. Covers saved as wide strips (before photos kept their own
+ * shape) are never trimmed top/bottom, so they look the same.
+ */
+export const COVER_PHOTO_POSITION = "center 25%";
+
+const FOCUS_PATTERN = /^(\d{1,3})% (\d{1,3})%$/;
+
+/** null, or "x% y%" with whole x and y from 0 to 100. */
+export function isCoverFocus(value: unknown): value is string | null {
+  if (value === null) return true;
+  if (typeof value !== "string") return false;
+  const m = FOCUS_PATTERN.exec(value);
+  return !!m && Number(m[1]) <= 100 && Number(m[2]) <= 100;
+}
+
+/** "x% y%" for a point given in percent (rounded, kept within 0–100). */
+export function toCoverFocus(x: number, y: number): string {
+  const clamp = (n: number) => Math.min(100, Math.max(0, Math.round(n)));
+  return `${clamp(x)}% ${clamp(y)}%`;
+}
+
+/** The point back as numbers, or null for the default. */
+export function parseCoverFocus(focus: string | null | undefined): { x: number; y: number } | null {
+  if (!focus || !isCoverFocus(focus)) return null;
+  const [x, y] = focus.split(" ").map((p) => Number(p.slice(0, -1)));
+  return { x, y };
+}
+
+/** The CSS position for this invitation's cover photo. */
+export function coverPhotoPosition(inv: Pick<Invitation, "splashFocus">): string {
+  return inv.splashFocus && isCoverFocus(inv.splashFocus) ? inv.splashFocus : COVER_PHOTO_POSITION;
+}
