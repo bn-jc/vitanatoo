@@ -12,6 +12,7 @@ import { Loader2 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { hideUnrevealedRegistry } from "@/lib/registry-reveal";
+import { shareImagePath } from "@/lib/share-image";
 
 interface Props {
   params: Promise<{ eventSlug: string; guestSlug: string }>;
@@ -101,7 +102,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { invitation: clientInv } = resolved;
   const title = inviteTitle(clientInv);
   const description = clientInv.message || `Convidamo-lo a celebrar connosco este dia tão especial. Veja a data, local, mapa de mesas e confirme a sua presença.`;
-  const shareImage = clientInv.splashImage || clientInv.brideImage || clientInv.groomImage || "/opengraph-image";
+  // The cover cut to 1200×630 at the couple's focus point (src/app/og/cover).
+  const shareImage = clientInv.splashImage
+    ? shareImagePath(clientInv)
+    : clientInv.brideImage || clientInv.groomImage || "/opengraph-image";
 
   return {
     title,

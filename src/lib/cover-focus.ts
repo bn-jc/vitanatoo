@@ -13,6 +13,8 @@ import type { Invitation } from "@/lib/invitations";
  * shape) are never trimmed top/bottom, so they look the same.
  */
 export const COVER_PHOTO_POSITION = "center 25%";
+/** The same default as a point, for code that crops the photo itself. */
+export const DEFAULT_COVER_FOCUS = { x: 50, y: 25 };
 
 const FOCUS_PATTERN = /^(\d{1,3})% (\d{1,3})%$/;
 
@@ -40,4 +42,9 @@ export function parseCoverFocus(focus: string | null | undefined): { x: number; 
 /** The CSS position for this invitation's cover photo. */
 export function coverPhotoPosition(inv: Pick<Invitation, "splashFocus">): string {
   return inv.splashFocus && isCoverFocus(inv.splashFocus) ? inv.splashFocus : COVER_PHOTO_POSITION;
+}
+
+/** This invitation's focus point as numbers (the default without one). */
+export function coverFocusPoint(inv: Pick<Invitation, "splashFocus">): { x: number; y: number } {
+  return parseCoverFocus(inv.splashFocus) ?? DEFAULT_COVER_FOCUS;
 }

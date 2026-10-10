@@ -29,4 +29,14 @@ describe("guest invite metadata (browser tab + WhatsApp link preview)", () => {
   it("uses the couple's own share title when set", async () => {
     expect(await titlesFor("bride-first", "Casamento de Luy & Ben 💍")).toEqual(Array(3).fill("Casamento de Luy & Ben 💍"));
   });
+
+  it("shares the cover cut at its focus point, as a versioned link", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(
+      makeInvitation({ id: "inv1", slug: "casamento", splashImage: "https://cdn/cover.jpg", splashFocus: "40% 10%" })
+    );
+    const meta = await generateMetadata({ params: Promise.resolve({ eventSlug: "casamento", guestSlug: "preview-abcdefgh" }) });
+    const images = meta.openGraph?.images as { url: string }[];
+    expect(images[0].url).toMatch(/^\/og\/cover\/inv1\?v=/);
+    expect(meta.twitter?.images).toEqual([images[0].url]);
+  });
 });
