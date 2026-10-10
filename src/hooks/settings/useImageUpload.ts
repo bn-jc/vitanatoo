@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Invitation } from "@/lib/invitations";
 import type { ConfirmModalState } from "@/components/ui/ConfirmModal";
 import { uploadWithProgress as uploadFile } from "@/lib/upload";
+import { cropFrame, placeInFrame } from "@/lib/crop-frame";
 
 interface UseImageUploadParams {
   inv: Invitation | null;
@@ -114,8 +115,9 @@ export function useImageUpload({ inv, updateInv, onSuccess, onError, setConfirmM
     img.onload = async () => {
       try {
         const canvas = document.createElement("canvas");
-        const targetWidth = cropField === "splashImage" ? 1200 : 600;
-        const targetHeight = cropField === "splashImage" ? 600 : 600;
+        const frame = cropFrame(cropField, img.width, img.height);
+        const targetWidth = frame.outWidth;
+        const targetHeight = frame.outHeight;
 
         canvas.width = targetWidth;
         canvas.height = targetHeight;
@@ -126,27 +128,11 @@ export function useImageUpload({ inv, updateInv, onSuccess, onError, setConfirmM
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, targetWidth, targetHeight);
 
-        const imgWidth = img.width;
-        const imgHeight = img.height;
-        const imgAspect = imgWidth / imgHeight;
-        const targetAspect = targetWidth / targetHeight;
-
-        let renderWidth = targetWidth;
-        let renderHeight = targetHeight;
-
-        if (imgAspect > targetAspect) {
-          renderWidth = targetHeight * imgAspect;
-        } else {
-          renderHeight = targetWidth / imgAspect;
-        }
-
-        renderWidth *= cropScale;
-        renderHeight *= cropScale;
-
-        const x = (targetWidth - renderWidth) / 2 + cropOffset.x;
-        const y = (targetHeight - renderHeight) / 2 + cropOffset.y;
-
-        ctx.drawImage(img, x, y, renderWidth, renderHeight);
+        // Same placement as the modal's preview, scaled up from its box.
+        const { x, y, width, height } = placeInFrame(
+          img.width, img.height, targetWidth, targetHeight, cropScale, cropOffset, targetWidth / frame.boxWidth
+        );
+        ctx.drawImage(img, x, y, width, height);
 
         canvas.toBlob(async (blob) => {
           if (!blob) {
