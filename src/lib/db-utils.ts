@@ -20,6 +20,7 @@ export function toPublicGuest(dbGuest: PrismaGuest): Guest {
     createdAt: dbGuest.createdAt.toISOString(),
     tableId: dbGuest.tableId,
     message: dbGuest.message,
+    companionNames: dbGuest.companionNames,
   };
 }
 

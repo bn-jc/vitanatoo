@@ -24,6 +24,7 @@ export default function RsvpSettings() {
   const summary = [
     deadline && `Até ${formatDate(deadline.date.toISOString())}`,
     notify && "confirmação por WhatsApp",
+    inv.askCompanionNames && "nomes dos acompanhantes",
     inv.rsvpReminderEnabled && "lembrete automático",
   ].filter(Boolean).join(" · ");
 
@@ -34,6 +35,13 @@ export default function RsvpSettings() {
         <label className="label">Prazo para responder</label>
         <input type="date" className="input" value={inv.rsvpDeadlineDate?.split("T")[0] || ""} onChange={(e) => updateInv({ rsvpDeadlineDate: e.target.value })} />
         <p className="settings-hint">Depois desta data já não se pode confirmar. Sem data, o prazo é {DEFAULT_RSVP_DAYS_BEFORE_EVENT} dias antes do casamento.</p>
+      </div>
+      <div className="settings-option-row">
+        <div>
+          <label className="label">Pedir os nomes dos acompanhantes</label>
+          <p className="settings-hint" style={{ margin: 0 }}>Quem é convidado para mais de uma pessoa pode indicar, ao confirmar, os nomes de quem vem consigo. Aparecem na ficha do convidado.</p>
+        </div>
+        <Toggle label="Pedir os nomes dos acompanhantes" enabled={inv.askCompanionNames === true} onToggle={(v) => updateInv({ askCompanionNames: v })} />
       </div>
       <div className="settings-option-row">
         <div>

@@ -121,4 +121,38 @@ describe("<RsvpSection />", () => {
     rerender(<RsvpSection {...baseProps({ rsvpDone: true, rsvpStatus: "DECLINED", whatsappReplyComing: true })} />);
     expect(screen.queryByTestId("rsvp-whatsapp-note")).not.toBeInTheDocument();
   });
+
+  describe("companion names (Invitation.askCompanionNames)", () => {
+    it("asks for nothing when the setting is off", () => {
+      render(<RsvpSection {...baseProps({ guest: makeGuest({ count: 3 }) })} />);
+      expect(screen.queryByTestId("rsvp-companions")).not.toBeInTheDocument();
+    });
+
+    it("asks for nothing when the guest is invited alone", () => {
+      render(<RsvpSection {...baseProps({ inv: makeInvitation({ askCompanionNames: true }), guest: makeGuest({ count: 1 }) })} />);
+      expect(screen.queryByTestId("rsvp-companions")).not.toBeInTheDocument();
+    });
+
+    it("shows one field per other person and sends the names with a confirmation", () => {
+      const handleRSVP = vi.fn().mockResolvedValue(undefined);
+      render(<RsvpSection {...baseProps({ handleRSVP, inv: makeInvitation({ askCompanionNames: true }), guest: makeGuest({ count: 3 }) })} />);
+      fireEvent.change(screen.getByLabelText("Nome do acompanhante 1"), { target: { value: "Carlos" } });
+      expect(screen.getByLabelText("Nome do acompanhante 2")).toHaveValue("");
+      fireEvent.click(screen.getByText("Confirmar Presença"));
+      expect(handleRSVP).toHaveBeenCalledWith("CONFIRMED", ["Carlos", ""]);
+    });
+
+    it("fills in the names saved before, and doesn't send them with a decline", () => {
+      const handleRSVP = vi.fn().mockResolvedValue(undefined);
+      render(<RsvpSection {...baseProps({ handleRSVP, inv: makeInvitation({ askCompanionNames: true }), guest: makeGuest({ count: 2, companionNames: JSON.stringify(["Carlos"]) }) })} />);
+      expect(screen.getByLabelText("Nome do acompanhante 1")).toHaveValue("Carlos");
+      fireEvent.click(screen.getByText("Não poderei ir"));
+      expect(handleRSVP).toHaveBeenCalledWith("DECLINED");
+    });
+
+    it("names them on the confirmed screen", () => {
+      render(<RsvpSection {...baseProps({ rsvpDone: true, rsvpStatus: "CONFIRMED", inv: makeInvitation({ askCompanionNames: true }), guest: makeGuest({ count: 3, companionNames: JSON.stringify(["Carlos", "Dora"]) }) })} />);
+      expect(screen.getByTestId("rsvp-companions-done")).toHaveTextContent("Com Carlos, Dora");
+    });
+  });
 });

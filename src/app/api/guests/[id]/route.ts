@@ -15,6 +15,7 @@ import { slugifyName } from "@/lib/slug";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 import { isRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { serializeCompanionNames } from "@/lib/companion-names";
 
 /** Public RSVP updates allowed per IP per minute — far more than a guest
  * clicking through the form needs. */
@@ -80,8 +81,9 @@ export async function PUT(
       // Public guest RSVP flow: the guest's answer, and nothing else. Not
       // `count`: how many people the invite is for is the couple's to set (it
       // goes on the confirmation card and into their headcount), and the
-      // invite never sends it.
-      const allowedKeys = ["status"];
+      // invite never sends it. The names of the others in their party, when
+      // the couple asks for them (Invitation.askCompanionNames).
+      const allowedKeys = ["status", "companionNames"];
       const keysToUpdate = Object.keys(data).filter(k => data[k] !== undefined);
       const isPublicRsvpUpdate = keysToUpdate.every(k => allowedKeys.includes(k));
       
@@ -105,7 +107,18 @@ export async function PUT(
       }
 
       // Validate the answer
-      const restrictedData: { status?: string; respondedAt?: Date } = {};
+      const restrictedData: { status?: string; respondedAt?: Date; companionNames?: string | null } = {};
+
+      if (data.companionNames !== undefined) {
+        if (!guest.invitation.askCompanionNames) {
+          return NextResponse.json({ error: "Unauthorized field update" }, { status: 401 });
+        }
+        const companionNames = serializeCompanionNames(data.companionNames, guest.count);
+        if (companionNames === undefined) {
+          return NextResponse.json({ error: "Nomes dos acompanhantes inválidos." }, { status: 400 });
+        }
+        restrictedData.companionNames = companionNames;
+      }
 
       if (data.status !== undefined) {
         const allowedStatuses = ["CONFIRMED", "DECLINED", "PENDING"];
@@ -216,6 +229,7 @@ export async function PUT(
       tableId?: string | null;
       groupId?: string | null;
       message?: string | null;
+      companionNames?: string | null;
     } = {};
 
     if (data.name !== undefined) {
@@ -292,6 +306,18 @@ export async function PUT(
 
     if (data.message !== undefined) {
       ownerData.message = data.message ? String(data.message).trim() : null;
+    }
+
+    // The owner can name the others in the party whatever the
+    // askCompanionNames setting (e.g. for a guest who confirmed by phone).
+    // Other edits (a status change, a table) send the stored value back as
+    // is; that's left alone rather than re-checked.
+    if (data.companionNames !== undefined && data.companionNames !== guest.companionNames) {
+      const companionNames = serializeCompanionNames(data.companionNames, ownerData.count ?? guest.count);
+      if (companionNames === undefined) {
+        return NextResponse.json({ error: "Nomes dos acompanhantes inválidos (no máximo um por cada pessoa além do convidado)." }, { status: 400 });
+      }
+      ownerData.companionNames = companionNames;
     }
 
     const updated = await prisma.guest.update({

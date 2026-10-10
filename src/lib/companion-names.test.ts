@@ -1,0 +1,43 @@
+import { describe, it, expect } from "vitest";
+import { parseCompanionNames, serializeCompanionNames, COMPANION_NAME_MAX_LENGTH } from "./companion-names";
+
+describe("parseCompanionNames", () => {
+  it("reads the stored names", () => {
+    expect(parseCompanionNames(JSON.stringify(["Carlos", "Dora"]))).toEqual(["Carlos", "Dora"]);
+  });
+
+  it("gives [] for nothing stored or anything malformed", () => {
+    expect(parseCompanionNames(null)).toEqual([]);
+    expect(parseCompanionNames("not json")).toEqual([]);
+    expect(parseCompanionNames(JSON.stringify({ a: 1 }))).toEqual([]);
+    expect(parseCompanionNames(JSON.stringify(["Carlos", 3, ""]))).toEqual(["Carlos"]);
+  });
+});
+
+describe("serializeCompanionNames", () => {
+  it("trims, drops blanks and stores JSON", () => {
+    expect(serializeCompanionNames([" Carlos ", "", "Dora"], 3)).toBe(JSON.stringify(["Carlos", "Dora"]));
+  });
+
+  it("stores null when every name is blank", () => {
+    expect(serializeCompanionNames(["", "  "], 3)).toBeNull();
+    expect(serializeCompanionNames([], 1)).toBeNull();
+  });
+
+  it("refuses more than count - 1 names", () => {
+    expect(serializeCompanionNames(["Carlos"], 1)).toBeUndefined();
+    expect(serializeCompanionNames(["Carlos", "Dora"], 2)).toBeUndefined();
+  });
+
+  it("takes the stored JSON shape, or null, too", () => {
+    expect(serializeCompanionNames(JSON.stringify(["Carlos"]), 2)).toBe(JSON.stringify(["Carlos"]));
+    expect(serializeCompanionNames(null, 2)).toBeNull();
+    expect(serializeCompanionNames("not json", 2)).toBeUndefined();
+  });
+
+  it("refuses anything but a list of short strings", () => {
+    expect(serializeCompanionNames("Carlos", 2)).toBeUndefined();
+    expect(serializeCompanionNames([3], 2)).toBeUndefined();
+    expect(serializeCompanionNames(["x".repeat(COMPANION_NAME_MAX_LENGTH + 1)], 2)).toBeUndefined();
+  });
+});

@@ -231,7 +231,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
     return formatRsvpDeadline(deadline.date);
   };
 
-  const handleRSVP = async (status: 'CONFIRMED' | 'DECLINED') => {
+  const handleRSVP = async (status: 'CONFIRMED' | 'DECLINED', companionNames?: string[]) => {
     setRsvpError(null);
     setWhatsappReplyComing(false);
     if (isRsvpDeadlinePassed()) {
@@ -243,7 +243,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
         const res = await fetch(`/api/guests/${guestId}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status }),
+          body: JSON.stringify(companionNames ? { status, companionNames } : { status }),
         });
         if (!res.ok) {
           setRsvpError("Ocorreu um erro ao guardar a sua confirmação. Por favor, tente novamente.");
@@ -252,6 +252,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
         }
         const saved = await res.json().catch(() => null);
         setWhatsappReplyComing(saved?.whatsappReply === "SENDING");
+        if (saved && "companionNames" in saved) setGuest({ ...guest, companionNames: saved.companionNames });
       } catch {
         setRsvpError("Ocorreu um erro ao guardar a sua confirmação. Por favor, tente novamente.");
         if (posthog.__loaded) posthog.capture("rsvp_submitted", { status, success: false, eventSlug: inv.slug });

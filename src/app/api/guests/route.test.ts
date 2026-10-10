@@ -108,6 +108,21 @@ describe("POST /api/guests", () => {
     expect(createCall.data.phone).toBe("841234567");
   });
 
+  it("stores companion names the owner typed, up to count - 1", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    prismaMock.guest.create.mockResolvedValue(makeGuest());
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body: { ...body, companionNames: JSON.stringify(["Rui"]) } })));
+    expect(res.status).toBe(200);
+    expect(prismaMock.guest.create.mock.calls[0][0].data.companionNames).toBe(JSON.stringify(["Rui"]));
+  });
+
+  it("refuses more companion names than the party has room for", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/api/guests", { method: "POST", body: { ...body, companionNames: JSON.stringify(["Rui", "Sara"]) } })));
+    expect(res.status).toBe(400);
+    expect(prismaMock.guest.create).not.toHaveBeenCalled();
+  });
+
   it("sets phone to null when omitted rather than leaving it undefined", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
     prismaMock.guest.create.mockResolvedValue(makeGuest({ phone: null }));

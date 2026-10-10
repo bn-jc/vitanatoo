@@ -9,6 +9,7 @@ import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import { renderFormattedText } from "@/lib/richText";
 import { slugifyName } from "@/lib/slug";
 import { formatRelativeTime } from "@/lib/date-utils";
+import { COMPANION_NAME_MAX_LENGTH } from "@/lib/companion-names";
 import type { GuestFormValues } from "@/hooks/guests/useGuestCrud";
 
 interface GuestDrawerGuest {
@@ -75,7 +76,13 @@ export default function GuestDrawer({
   const [showMore, setShowMore] = useState(false);
   const tableName = tables.find((t) => t.id === guestForm.tableId)?.name;
   const groupName = groups.find((g) => g.id === guestForm.groupId)?.name;
+  // One field per person beyond the guest; names typed before stay in the
+  // form if the party size drops and comes back.
+  const companionSlots = Math.max(guestForm.count - 1, 0);
+  const companions = Array.from({ length: companionSlots }, (_, i) => guestForm.companionNames?.[i] ?? "");
+  const namedCompanions = companions.filter((n) => n.trim()).length;
   const moreSummary = [
+    namedCompanions > 0 && `${namedCompanions} ${namedCompanions === 1 ? "acompanhante" : "acompanhantes"}`,
     guestForm.childrenCount > 0 && `${guestForm.childrenCount} ${guestForm.childrenCount === 1 ? "criança" : "crianças"}`,
     groupName,
     tableName,
@@ -264,6 +271,30 @@ export default function GuestDrawer({
                 </button>
                 {showMore && (
                   <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                  {companionSlots > 0 && (
+                    <div className="field" data-testid="guest-drawer-companions">
+                      <span className="label">Nomes dos acompanhantes (Opcional)</span>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                        {companions.map((name, i) => (
+                          <div key={i} className="input-wrap">
+                            <UserPlus className="input-icon" size={17} />
+                            <input
+                              type="text" className="input" maxLength={COMPANION_NAME_MAX_LENGTH}
+                              aria-label={`Acompanhante ${i + 1}`}
+                              placeholder={`Acompanhante ${i + 1}`}
+                              value={name}
+                              onChange={(e) => setGuestForm((p) => {
+                                const next = Array.from({ length: Math.max(companionSlots, p.companionNames?.length ?? 0) }, (_, j) => p.companionNames?.[j] ?? "");
+                                next[i] = e.target.value;
+                                return { ...p, companionNames: next };
+                              })}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                      <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0" }}>Os convidados também os podem indicar ao confirmar, se ligar «Pedir os nomes dos acompanhantes» nas definições.</p>
+                    </div>
+                  )}
                   <div className="field">
                     <label className="label" htmlFor="guest-drawer-children">Quantas são crianças</label>
                     <div className="input-wrap">

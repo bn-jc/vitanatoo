@@ -6,6 +6,7 @@ import SectionTitle from "./SectionTitle";
 import Countdown from "./Countdown";
 import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
 import { getGoogleCalendarUrl, getIcsUrl, getOutlookUrl, getPartySizeText } from "@/lib/date-utils";
+import { parseCompanionNames, COMPANION_NAME_MAX_LENGTH } from "@/lib/companion-names";
 
 const noSubscribe = () => () => {};
 
@@ -20,7 +21,9 @@ interface RsvpSectionProps {
    * (only mentioned to the guest when they confirmed). */
   whatsappReplyComing?: boolean;
   setRsvpDone: (v: boolean) => void;
-  handleRSVP: (status: "CONFIRMED" | "DECLINED") => Promise<void>;
+  /** `companionNames`: the names typed for the others in the party, sent
+   * with a confirmation when the couple asks for them (Invitation.askCompanionNames). */
+  handleRSVP: (status: "CONFIRMED" | "DECLINED", companionNames?: string[]) => Promise<void>;
   isRsvpDeadlinePassed: () => boolean;
   getRsvpDeadlineText: () => string;
   renderScrollButton: (id: string) => React.ReactNode;
@@ -37,10 +40,19 @@ export default function RsvpSection({
 
   const partySizeText = getPartySizeText(guest);
 
+  // One field per other person the invite is for, when the couple asks.
+  const companionSlots = inv.askCompanionNames && guest && guest.count > 1 ? guest.count - 1 : 0;
+  const savedCompanions = parseCompanionNames(guest?.companionNames);
+  // What the guest typed; the names saved earlier until they do (the guest
+  // can arrive after the first render, fetched by id).
+  const [typedCompanions, setTypedCompanions] = useState<string[] | null>(null);
+  const companions = Array.from({ length: companionSlots }, (_, i) => (typedCompanions ?? savedCompanions)[i] ?? "");
+
   const handleRsvpClick = async (status: "CONFIRMED" | "DECLINED") => {
     setLoadingStatus(status);
     try {
-      await handleRSVP(status);
+      if (status === "CONFIRMED" && companionSlots > 0) await handleRSVP(status, companions);
+      else await handleRSVP(status);
     } finally {
       setLoadingStatus(null);
     }
@@ -112,6 +124,11 @@ export default function RsvpSection({
                   <p style={{ color: c.text, opacity: 0.9, fontSize: "1.05rem", marginBottom: "1.5rem" }}>
                     Obrigado pelo seu feedback. A vossa presença é o nosso melhor presente!
                   </p>
+                  {companionSlots > 0 && savedCompanions.length > 0 && (
+                    <p data-testid="rsvp-companions-done" style={{ color: c.muted, fontSize: "0.9rem", lineHeight: 1.5, marginBottom: "1.5rem" }}>
+                      Com {savedCompanions.join(", ")}
+                    </p>
+                  )}
                   <div style={{ borderTop: `1px solid ${c.primary}20`, paddingTop: "1.5rem", marginTop: "1.5rem" }}>
                     <p style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.2em", color: c.muted, marginBottom: "1.2rem" }}>
                       Adicionar ao Calendário
@@ -217,6 +234,34 @@ export default function RsvpSection({
               <p style={{ color: c.muted, fontSize: "0.8rem", fontStyle: "italic", lineHeight: 1.5, textAlign: "center", opacity: 0.85 }}>
                 Este convite não é extensível a crianças fora do número de pessoas indicado. Crianças incluídas no convite devem vir sempre acompanhadas por um responsável.
               </p>
+              {companionSlots > 0 && (
+                <div data-testid="rsvp-companions" style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
+                  <p style={{ color: c.text, fontWeight: 600, fontSize: "0.9rem", lineHeight: 1.5, textAlign: "center", margin: 0 }}>
+                    {companionSlots === 1 ? "Quem vem consigo?" : "Quem vem consigo? Indique os nomes."}
+                  </p>
+                  {companions.map((name, i) => (
+                    <input
+                      key={i}
+                      type="text"
+                      value={name}
+                      maxLength={COMPANION_NAME_MAX_LENGTH}
+                      disabled={isLoading}
+                      aria-label={`Nome do acompanhante ${i + 1}`}
+                      placeholder={companionSlots === 1 ? "Nome do acompanhante" : `Acompanhante ${i + 1}`}
+                      onChange={(e) => setTypedCompanions(companions.map((n, j) => (j === i ? e.target.value : n)))}
+                      style={{
+                        width: "100%", boxSizing: "border-box",
+                        padding: "0.85rem 1.1rem", borderRadius: "999px",
+                        background: "transparent", border: `1px solid ${c.primary}40`,
+                        color: c.text, fontSize: "1rem", textAlign: "center",
+                      }}
+                    />
+                  ))}
+                  <p style={{ color: c.muted, fontSize: "0.75rem", lineHeight: 1.5, textAlign: "center", margin: 0 }}>
+                    Opcional.
+                  </p>
+                </div>
+              )}
               <button
                 onClick={() => handleRsvpClick("CONFIRMED")}
                 disabled={isLoading}

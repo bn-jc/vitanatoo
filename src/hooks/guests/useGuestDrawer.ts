@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import type { Guest, GuestGroup } from "@/lib/invitations";
 import type { GuestFormValues } from "./useGuestCrud";
 import { normalizeSearch } from "./useGuestFilters";
+import { parseCompanionNames } from "@/lib/companion-names";
 
 export const EMPTY_GUEST_FORM: GuestFormValues = { name: "", phone: "", count: 1, childrenCount: 0, tableId: "", groupId: "", message: "", slug: "" };
 
@@ -56,6 +57,7 @@ export function useGuestDrawer({ guests, groups, groupFilter, loadLogs, addGuest
       groupId: guest.groupId || "",
       message: guest.message || "",
       slug: guest.slug || "",
+      companionNames: parseCompanionNames(guest.companionNames),
     });
     setDrawerGuest(guest);
     loadLogs();

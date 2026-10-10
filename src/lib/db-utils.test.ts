@@ -139,7 +139,7 @@ describe("toDbInvitation", () => {
 
 describe("toPublicGuest", () => {
   it("keeps only what the guest's own invite shows back to them", () => {
-    const guest = makeGuest({ name: "Ana e João", count: 3, childrenCount: 1, status: "CONFIRMED", tableId: "t1", message: "Olá!" });
+    const guest = makeGuest({ name: "Ana e João", count: 3, childrenCount: 1, status: "CONFIRMED", tableId: "t1", message: "Olá!", companionNames: '["Rui"]' });
     expect(toPublicGuest(guest)).toEqual({
       id: guest.id,
       invitationId: guest.invitationId,
@@ -150,6 +150,7 @@ describe("toPublicGuest", () => {
       createdAt: "2026-01-01T00:00:00.000Z",
       tableId: "t1",
       message: "Olá!",
+      companionNames: '["Rui"]',
     });
   });
 
