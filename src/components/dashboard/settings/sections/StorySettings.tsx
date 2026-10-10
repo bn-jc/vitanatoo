@@ -86,7 +86,6 @@ export default function StorySettings() {
           onChange={(storyFocus) => updateInv({ storyFocus })}
           label="Ponto de foco da foto da história"
           hint="Toque na parte da foto que deve ficar sempre à vista. Conforme o ecrã e o modelo, a foto aparece quadrada, vertical ou numa faixa larga."
-          defaultPoint={{ x: 50, y: 50 }}
           previews={STORY_PREVIEWS}
         />
       )}

@@ -68,9 +68,16 @@ export function galleryPhotoFocus(img: { focus?: string } | undefined): string |
   return img?.focus && isCoverFocus(img.focus) ? img.focus : null;
 }
 
-/** The story photo's own focus point, or null when it has none (centre). */
+/** The story photo's own focus point, or null when it has none. */
 export function storyPhotoFocus(inv: Pick<Invitation, "storyFocus">): string | null {
   return inv.storyFocus && isCoverFocus(inv.storyFocus) ? inv.storyFocus : null;
+}
+
+/** Where "Nossa História" shows its photo: the couple's focus point, else the
+ * cover's default. Its box is often wider than the photo (a band on phones and
+ * tablets), and centring it cut off the couple's heads. */
+export function storyPhotoPosition(inv: Pick<Invitation, "storyFocus">): string {
+  return storyPhotoFocus(inv) ?? COVER_PHOTO_POSITION;
 }
 
 /** A stored focus point if it's valid, else null (the photo's default). */

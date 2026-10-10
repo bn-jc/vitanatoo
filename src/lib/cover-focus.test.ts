@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { COVER_PHOTO_POSITION, coverPhotoPosition, isCoverFocus, parseCoverFocus, revealsCoverPhoto, storyPhotoFocus, toCoverFocus, validFocus } from "./cover-focus";
+import { COVER_PHOTO_POSITION, coverPhotoPosition, isCoverFocus, parseCoverFocus, revealsCoverPhoto, storyPhotoFocus, storyPhotoPosition, toCoverFocus, validFocus } from "./cover-focus";
 
 describe("isCoverFocus", () => {
   it.each([null, "0% 0%", "50% 25%", "100% 100%"])("accepts %j", (v) => expect(isCoverFocus(v)).toBe(true));
@@ -58,5 +58,13 @@ describe("validFocus", () => {
     expect(validFocus(null)).toBeNull();
     expect(validFocus(undefined)).toBeNull();
     expect(validFocus("left")).toBeNull();
+  });
+});
+
+describe("storyPhotoPosition", () => {
+  it("uses the couple's point, else keeps the top in view like the cover", () => {
+    expect(storyPhotoPosition({ storyFocus: "30% 60%" })).toBe("30% 60%");
+    expect(storyPhotoPosition({ storyFocus: null })).toBe(COVER_PHOTO_POSITION);
+    expect(storyPhotoPosition({ storyFocus: "top" })).toBe(COVER_PHOTO_POSITION);
   });
 });
