@@ -62,6 +62,18 @@ describe("<Splash /> addressee", () => {
   }
 });
 
+describe("<Splash /> envelope without a guest", () => {
+  it("writes the couple's first names on the front instead (the preview, demos)", () => {
+    renderSplash({ ...envelope, brideName: "Luísa Simbine", groomName: "Benjamim Chambule", nameOrder: null }, vi.fn(), undefined);
+    expect(screen.getByTestId("envelope-couple")).toHaveTextContent(/^Luísa & Benjamim$/);
+  });
+
+  it("is addressed to the guest instead when there is one", () => {
+    renderSplash(envelope, vi.fn(), "Ana Silva");
+    expect(screen.queryByTestId("envelope-couple")).not.toBeInTheDocument();
+  });
+});
+
 describe("<Splash /> party size", () => {
   for (const splashStyle of ["envelope", "clean", "hero", "gatefold"] as const) {
     it(`shows the ${splashStyle} splash's party size for 2 or more`, () => {

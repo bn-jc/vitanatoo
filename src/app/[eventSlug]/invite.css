@@ -646,3 +646,15 @@ body::-webkit-scrollbar {
   .carousel-card   { flex: 0 0 300px; }
   .polaroid-card   { width: 240px; height: 300px; }
 }
+
+/* ── Envelope cover on the smallest phones (under 360px) ──
+ * The card inside the envelope is too short there for the names on three
+ * lines plus the heart and the date, so they spilled past the card's top and
+ * bottom. Smaller names (two lines) and tighter spacing keep it all inside;
+ * wider screens are unchanged. */
+@media (max-width: 359px) {
+  .envelope-card       { padding: 1.25rem 1rem !important; }
+  .envelope-card-heart { margin: 0.25rem auto 0.5rem !important; }
+  .envelope-card-names { font-size: 1.15rem !important; margin: 0.25rem 0 !important; }
+  .envelope-card-rule  { margin: 0.5rem 0 !important; }
+}

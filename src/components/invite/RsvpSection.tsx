@@ -1,11 +1,13 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useSyncExternalStore } from "react";
 import { Clock, Check, X, Loader2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import SectionTitle from "./SectionTitle";
 import Countdown from "./Countdown";
 import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
 import { getGoogleCalendarUrl, getIcsUrl, getOutlookUrl, getPartySizeText } from "@/lib/date-utils";
+
+const noSubscribe = () => () => {};
 
 interface RsvpSectionProps {
   inv: Invitation;
@@ -28,6 +30,9 @@ export default function RsvpSection({
   inv, guest, c, f, rsvpDone, rsvpStatus, whatsappReplyComing = false, setRsvpDone,
   handleRSVP, isRsvpDeadlinePassed, getRsvpDeadlineText, renderScrollButton,
 }: RsvpSectionProps) {
+  // The calendar message's {{link}}: this page, known only in the browser.
+  // Empty on the server and while hydrating, so both render the same links.
+  const inviteLink = useSyncExternalStore(noSubscribe, () => window.location.href, () => "");
   const [loadingStatus, setLoadingStatus] = useState<"CONFIRMED" | "DECLINED" | null>(null);
 
   const partySizeText = getPartySizeText(guest);
@@ -113,9 +118,9 @@ export default function RsvpSection({
                     </p>
                     <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", maxWidth: 280, margin: "0 auto" }}>
                       {[
-                        { href: getGoogleCalendarUrl(inv, guest), label: "Google / Gmail" },
-                        { href: getIcsUrl(inv, guest), label: "Apple Calendar / iCal", download: `casamento-${inv.brideName}-${inv.groomName}.ics` },
-                        { href: getOutlookUrl(inv, guest), label: "Outlook Web" },
+                        { href: getGoogleCalendarUrl(inv, guest, inviteLink), label: "Google / Gmail" },
+                        { href: getIcsUrl(inv, guest, inviteLink), label: "Apple Calendar / iCal", download: `casamento-${inv.brideName}-${inv.groomName}.ics` },
+                        { href: getOutlookUrl(inv, guest, inviteLink), label: "Outlook Web" },
                       ].map(({ href, label, download }) => (
                         <a
                           key={label}

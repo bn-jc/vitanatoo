@@ -52,6 +52,12 @@ EXPOSE 3000
 COPY start.sh ./
 RUN chmod +x start.sh
 
+# The commit this image was built from, reported by /api/health so a redeploy
+# can be checked (the publish workflow passes it). Last, so it doesn't bust
+# the cache of the layers above. Same for every couple: not per-instance.
+ARG APP_VERSION=unknown
+ENV APP_VERSION=$APP_VERSION
+
 # Configure database-free health check for Docker / Coolify
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD curl -f http://localhost:3000/api/health || exit 1

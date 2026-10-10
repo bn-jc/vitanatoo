@@ -138,6 +138,13 @@ describe("getGoogleCalendarUrl", () => {
     expect(details).toBe("Vamos casar! Bruno & Ana vos espera em Maputo.");
   });
 
+  it("fills {{link}} with the link it's given, and leaves it empty without one (on the server)", () => {
+    const inv = { ...baseInvitation, calendarMessage: "{{casal}}: {{link}}" } as unknown as Invitation;
+    const details = (url: string) => decodeURIComponent(url.match(/details=([^&]*)/)![1]);
+    expect(details(getGoogleCalendarUrl(inv, null, "https://ana.vitana.rsvp/sabado/ana-qwertyui"))).toBe("Bruno & Ana: https://ana.vitana.rsvp/sabado/ana-qwertyui");
+    expect(details(getGoogleCalendarUrl(inv))).toBe("Bruno & Ana:");
+  });
+
   it("falls back to the default template when calendarMessage is blank/whitespace-only", () => {
     const inv = { ...baseInvitation, calendarMessage: "   " } as unknown as Invitation;
     const url = getGoogleCalendarUrl(inv);
