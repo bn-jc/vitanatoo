@@ -233,8 +233,9 @@ invitation, no signup funnel, no payments, no admin surface.
    - With `Invitation.askCompanionNames` on (Settings > Confirmar Presença,
      off by default), a guest invited for more than one person can name the
      others when they confirm: up to `count - 1` names, optional, stored as a
-     JSON array in `Guest.companionNames` (`src/lib/companion-names.ts`) and
-     shown in the guest drawer. The public RSVP PUT refuses them while the
+     JSON array in `Guest.companionNames` (`src/lib/companion-names.ts`).
+     The owner can type or fix them in the guest drawer (Mais opções)
+     whatever the setting. The public RSVP PUT refuses them while the
      setting is off; `count` stays the couple's to set.
 
 4. **Directory Taxonomy**:

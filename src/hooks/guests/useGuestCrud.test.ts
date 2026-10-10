@@ -95,6 +95,15 @@ describe("useGuestCrud.handleUpdateGuest", () => {
     expect(onSuccess).toHaveBeenCalledWith("Convidado atualizado!");
   });
 
+  it("sends only the companion names the party size still shows, blanks dropped", async () => {
+    saveGuestMock.mockResolvedValue(makeGuest());
+    const { result } = setup({ guests: [makeGuest()] });
+
+    await act(() => result.current.handleUpdateGuest("g1", { name: "Ana", phone: "", count: 2, childrenCount: 0, tableId: "", groupId: "", message: "", slug: "", companionNames: [" Rui ", "Sara"] }, vi.fn()));
+
+    expect(saveGuestMock).toHaveBeenCalledWith(expect.objectContaining({ companionNames: JSON.stringify(["Rui"]) }));
+  });
+
   it("sends groupId null when the group is cleared, so the server actually removes it", async () => {
     saveGuestMock.mockResolvedValue(makeGuest());
     const { result } = setup({ guests: [makeGuest({ groupId: "grp1" })] });

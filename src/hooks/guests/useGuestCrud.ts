@@ -2,6 +2,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { saveGuest, deleteGuest, assignGuestGroup, batchUpdateGuests, type Guest, type Table } from "@/lib/invitations";
 import type { ConfirmModalState } from "@/components/ui/ConfirmModal";
 import { getStatusConfig } from "@/components/dashboard/guests/GuestStatusBadge";
+import { serializeCompanionNames } from "@/lib/companion-names";
 
 export type { ConfirmModalState } from "@/components/ui/ConfirmModal";
 
@@ -16,6 +17,15 @@ export interface GuestFormValues {
   message: string;
   /** Custom URL slug override. Blank = auto-generate from name (create) / keep existing (edit). */
   slug: string;
+  /** The others in the party, one field per person beyond the guest. */
+  companionNames?: string[];
+}
+
+/** The form's companion names as Guest.companionNames stores them: only the
+ * fields the party size still shows, blanks dropped. */
+function companionNamesForSave(form: GuestFormValues): string | null {
+  const shown = (form.companionNames ?? []).slice(0, Math.max(form.count - 1, 0));
+  return serializeCompanionNames(shown, form.count) ?? null;
 }
 
 interface UseGuestCrudParams {
@@ -54,6 +64,7 @@ export function useGuestCrud({
       groupId: guestForm.groupId || null,
       message: guestForm.message || undefined,
       slug: guestForm.slug.trim() || undefined,
+      companionNames: companionNamesForSave(guestForm),
     };
 
     try {
@@ -85,6 +96,7 @@ export function useGuestCrud({
         groupId: guestForm.groupId || null,
         message: guestForm.message || undefined,
         slug: guestForm.slug.trim() || undefined,
+        companionNames: companionNamesForSave(guestForm),
       });
       if (saved) {
         setGuests((prev) => prev.map((g) => (g.id === guestId ? saved : g)));

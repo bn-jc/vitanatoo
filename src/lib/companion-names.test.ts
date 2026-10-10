@@ -29,6 +29,12 @@ describe("serializeCompanionNames", () => {
     expect(serializeCompanionNames(["Carlos", "Dora"], 2)).toBeUndefined();
   });
 
+  it("takes the stored JSON shape, or null, too", () => {
+    expect(serializeCompanionNames(JSON.stringify(["Carlos"]), 2)).toBe(JSON.stringify(["Carlos"]));
+    expect(serializeCompanionNames(null, 2)).toBeNull();
+    expect(serializeCompanionNames("not json", 2)).toBeUndefined();
+  });
+
   it("refuses anything but a list of short strings", () => {
     expect(serializeCompanionNames("Carlos", 2)).toBeUndefined();
     expect(serializeCompanionNames([3], 2)).toBeUndefined();

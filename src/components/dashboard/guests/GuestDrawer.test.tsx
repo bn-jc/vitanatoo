@@ -269,5 +269,20 @@ describe("<GuestDrawer />", () => {
       expect(screen.getByRole("button", { name: /Mais opções/ })).toHaveTextContent("1 criança · Amigos · Mesa 1");
     });
   });
-});
 
+  it("has one companion name field per person beyond the guest, under Mais opções", () => {
+    render(<StatefulDrawer show initial={baseForm({ name: "Ana", count: 3, companionNames: ["Rui"] })} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByText(/1 acompanhante/)).toBeInTheDocument();
+    openMore();
+    expect(screen.getByLabelText("Acompanhante 1")).toHaveValue("Rui");
+    fireEvent.change(screen.getByLabelText("Acompanhante 2"), { target: { value: "Sara" } });
+    expect(screen.getByLabelText("Acompanhante 2")).toHaveValue("Sara");
+    expect(screen.getByText(/2 acompanhantes/)).toBeInTheDocument();
+  });
+
+  it("asks for no companion names for a guest invited alone", () => {
+    render(<StatefulDrawer show initial={baseForm({ name: "Ana", count: 1 })} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    openMore();
+    expect(screen.queryByTestId("guest-drawer-companions")).not.toBeInTheDocument();
+  });
+});

@@ -5,6 +5,7 @@ import { sanitizeObject } from "@/lib/sanitize";
 import { validateMozambicanPhone } from "@/lib/phone";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 import { normalizeSendStatus } from "@/lib/sent-message-status";
+import { serializeCompanionNames } from "@/lib/companion-names";
 
 export async function GET(req: Request) {
   const { session, response: sessionError } = await requireSession();
@@ -86,6 +87,14 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "Número de crianças inválido (não pode exceder o nº de pessoas)." }, { status: 400 });
       }
       data.childrenCount = childrenCountNum;
+    }
+
+    if (data.companionNames !== undefined) {
+      const companionNames = serializeCompanionNames(data.companionNames, data.count !== undefined ? Number(data.count) : 1);
+      if (companionNames === undefined) {
+        return NextResponse.json({ error: "Nomes dos acompanhantes inválidos (no máximo um por cada pessoa além do convidado)." }, { status: 400 });
+      }
+      data.companionNames = companionNames;
     }
 
     if (data.groupId) {

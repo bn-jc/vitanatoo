@@ -19,11 +19,21 @@ export function parseCompanionNames(raw: string | null | undefined): string[] {
 }
 
 /**
- * What to store for the names a guest sent: a JSON string, null when they
- * left them all blank, or undefined when the input isn't a list of at most
- * `count - 1` short strings. Blank entries are dropped.
+ * What to store for the names sent: a JSON string, null when they're all
+ * blank, or undefined when the input isn't a list of at most `count - 1`
+ * short strings. Takes the list itself (the guest's RSVP form) or the
+ * stored JSON shape, or null (the owner's guest drawer). Blank entries are
+ * dropped.
  */
 export function serializeCompanionNames(input: unknown, count: number): string | null | undefined {
+  if (input === null || input === "") return null;
+  if (typeof input === "string") {
+    try {
+      input = JSON.parse(input);
+    } catch {
+      return undefined;
+    }
+  }
   if (!Array.isArray(input) || input.some((n) => typeof n !== "string")) return undefined;
   const names = (input as string[]).map((n) => n.trim()).filter(Boolean);
   if (names.length > Math.max(count - 1, 0)) return undefined;

@@ -420,6 +420,33 @@ describe("PUT /api/guests/[id] — auto WhatsApp notification on RSVP decision",
 });
 
 describe("PUT /api/guests/[id] — authenticated owner flow", () => {
+  it("lets the owner set companion names even with askCompanionNames off", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ count: 3 }));
+    prismaMock.guest.update.mockResolvedValue(makeGuest());
+    const body = { companionNames: JSON.stringify(["Rui", "Sara"]) };
+    const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(200);
+    expect(prismaMock.guest.update).toHaveBeenCalledWith({ where: { id: "g1" }, data: { companionNames: JSON.stringify(["Rui", "Sara"]) } });
+  });
+
+  it("checks companion names against the new party size", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ count: 3 }));
+    const body = { count: 2, companionNames: JSON.stringify(["Rui", "Sara"]) };
+    const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(400);
+    expect(prismaMock.guest.update).not.toHaveBeenCalled();
+  });
+
+  it("leaves the stored names alone when an unrelated edit sends them back unchanged", async () => {
+    const stored = JSON.stringify(["Rui", "Sara"]);
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ count: 2, companionNames: stored }));
+    prismaMock.guest.update.mockResolvedValue(makeGuest());
+    const body = { status: "CONFIRMED", companionNames: stored };
+    const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(200);
+    expect(prismaMock.guest.update).toHaveBeenCalledWith({ where: { id: "g1" }, data: { status: "CONFIRMED" } });
+  });
+
   it("returns 401 when the session user doesn't own the invitation", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({}, { userId: "someone-else" }));
     const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { name: "Ana" } }), makeParams({ id: "g1" })));

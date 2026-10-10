@@ -229,6 +229,7 @@ export async function PUT(
       tableId?: string | null;
       groupId?: string | null;
       message?: string | null;
+      companionNames?: string | null;
     } = {};
 
     if (data.name !== undefined) {
@@ -305,6 +306,18 @@ export async function PUT(
 
     if (data.message !== undefined) {
       ownerData.message = data.message ? String(data.message).trim() : null;
+    }
+
+    // The owner can name the others in the party whatever the
+    // askCompanionNames setting (e.g. for a guest who confirmed by phone).
+    // Other edits (a status change, a table) send the stored value back as
+    // is; that's left alone rather than re-checked.
+    if (data.companionNames !== undefined && data.companionNames !== guest.companionNames) {
+      const companionNames = serializeCompanionNames(data.companionNames, ownerData.count ?? guest.count);
+      if (companionNames === undefined) {
+        return NextResponse.json({ error: "Nomes dos acompanhantes inválidos (no máximo um por cada pessoa além do convidado)." }, { status: 400 });
+      }
+      ownerData.companionNames = companionNames;
     }
 
     const updated = await prisma.guest.update({
