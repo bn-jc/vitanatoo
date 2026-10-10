@@ -1,6 +1,14 @@
 import type React from "react";
 import type { Invitation, InviteColors, InviteFonts } from "@/lib/invitations";
 
+/**
+ * Where the cover photo sits when the screen trims it. A tall photo on a wide
+ * screen loses its top and bottom, and faces are usually in the upper part,
+ * so keep more of the top. Covers saved as wide strips (before photos kept
+ * their own shape) are never trimmed top/bottom, so they look the same.
+ */
+export const COVER_PHOTO_POSITION = "center 35%";
+
 /** Where the envelope cover is in its opening animation. */
 export type EnvelopeState = "closed" | "opening" | "open" | "slid-out";
 

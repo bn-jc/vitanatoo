@@ -9,7 +9,7 @@ import EnvelopeCover from "./splash/EnvelopeCover";
 import GatefoldCover from "./splash/GatefoldCover";
 import HeroCover from "./splash/HeroCover";
 import SealCover from "./splash/SealCover";
-import type { CoverProps, EnvelopeState } from "./splash/shared";
+import { COVER_PHOTO_POSITION, type CoverProps, type EnvelopeState } from "./splash/shared";
 
 interface SplashProps {
   isOpened: boolean;
@@ -103,6 +103,7 @@ export default function Splash({
                 width: "110%",
                 height: "110%",
                 objectFit: "cover",
+                objectPosition: COVER_PHOTO_POSITION,
                 opacity: 0.35,
                 filter: "blur(4px)"
               }}
