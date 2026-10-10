@@ -178,6 +178,17 @@ describe("useGuestFilters", () => {
       expect(ids()).toEqual(["c", "b", "a"]);
     });
 
+    it("sorts by who opened their invitation most recently, those who never did last", () => {
+      const guests = [
+        makeGuest({ id: "never", name: "Abel", lastOpenedAt: null }),
+        makeGuest({ id: "old", name: "Bruno", lastOpenedAt: "2026-09-01T10:00:00Z" }),
+        makeGuest({ id: "new", name: "Célia", lastOpenedAt: "2026-10-09T10:00:00Z" }),
+      ];
+      const { result } = renderHook(() => useGuestFilters({ guests, statusFilter: "ALL" }));
+      act(() => result.current.setSort("opened"));
+      expect(result.current.filteredGuests.map((g) => g.id)).toEqual(["new", "old", "never"]);
+    });
+
     it("shows the first page, then more on request; the header checkbox selects what's visible, the bulk bar the rest", () => {
       const guests = Array.from({ length: GUEST_PAGE_SIZE + 10 }, (_, i) => makeGuest({ id: String(i), name: `Convidado ${String(i).padStart(3, "0")}` }));
       const { result } = renderHook(() => useGuestFilters({ guests, statusFilter: "ALL" }));

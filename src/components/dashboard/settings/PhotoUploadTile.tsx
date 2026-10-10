@@ -1,6 +1,8 @@
 "use client";
-import React from "react";
+import React, { useState } from "react";
 import { Camera, Loader2 } from "lucide-react";
+import LowResBadge from "./LowResBadge";
+import { isLowResPhoto } from "@/lib/photo-quality";
 
 interface PhotoUploadTileProps {
   field: string;
@@ -16,6 +18,8 @@ interface PhotoUploadTileProps {
 export default function PhotoUploadTile({
   field, imageUrl, uploading, uploadLabel, height, changeLabel, emptyFallback, onFileSelect,
 }: PhotoUploadTileProps) {
+  // Which photo was found too small (the URL, so a new upload clears it).
+  const [lowResUrl, setLowResUrl] = useState<string | null>(null);
   return (
     <div className="upload-zone" role="button" tabIndex={0} aria-label={imageUrl ? changeLabel : "Adicionar foto"} style={{ height }}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (document.getElementById(field) as HTMLInputElement | null)?.click(); } }}
@@ -30,7 +34,9 @@ export default function PhotoUploadTile({
         </div>
       ) : imageUrl ? (
         <div style={{ position: "relative", width: "100%", height: "100%" }}>
-          <img src={imageUrl} alt={changeLabel} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          <img src={imageUrl} alt={changeLabel} style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            onLoad={(e) => setLowResUrl(isLowResPhoto(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight) ? imageUrl : null)} />
+          {lowResUrl === imageUrl && <LowResBadge style={{ top: "0.5rem", left: "0.5rem" }} />}
           <div className="upload-overlay" style={{
             position: "absolute",
             inset: 0,

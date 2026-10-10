@@ -113,4 +113,13 @@ describe("<GuestTableRow />", () => {
     select.dispatchEvent(new Event("change", { bubbles: true }));
     expect(onTableChange).toHaveBeenCalledWith("t1");
   });
+
+  it("says when the guest last opened their invitation, and nothing when they never did", () => {
+    const lastOpenedAt = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+    const { unmount } = renderRow({ g: makeGuest({ openedCount: 3, lastOpenedAt }) });
+    expect(screen.getByTestId("guest-row-last-opened")).toHaveTextContent("há 2 dias");
+    unmount();
+    renderRow({ g: makeGuest({ openedCount: 0, lastOpenedAt: null }) });
+    expect(screen.queryByTestId("guest-row-last-opened")).not.toBeInTheDocument();
+  });
 });

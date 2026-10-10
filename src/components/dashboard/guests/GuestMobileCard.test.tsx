@@ -70,4 +70,10 @@ describe("<GuestMobileCard />", () => {
     expect(onSelectToggle).toHaveBeenCalled();
     expect(onDelete).toHaveBeenCalled();
   });
+
+  it("says when the guest last opened their invitation", () => {
+    const lastOpenedAt = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
+    render(<GuestMobileCard {...baseProps} g={makeGuest({ openedCount: 1, lastOpenedAt })} />);
+    expect(screen.getByTestId("guest-card-last-opened")).toHaveTextContent("há 3h");
+  });
 });

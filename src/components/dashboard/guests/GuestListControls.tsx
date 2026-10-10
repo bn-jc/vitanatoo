@@ -63,6 +63,7 @@ export default function GuestListControls({
           <option value="name">Nome (A–Z)</option>
           <option value="recent">Adicionados recentemente</option>
           <option value="responded">Responderam recentemente</option>
+          <option value="opened">Abriram recentemente</option>
         </select>
       </div>
       <span className="guest-list-count" aria-live="polite">
