@@ -3,6 +3,7 @@ import type { Invitation } from "@/lib/invitations";
 import type { ConfirmModalState } from "@/components/ui/ConfirmModal";
 import { uploadWithProgress as uploadFile } from "@/lib/upload";
 import { cropFrame, placeInFrame } from "@/lib/crop-frame";
+import { PHOTO_FOCUS_FIELDS } from "@/lib/cover-focus";
 
 interface UseImageUploadParams {
   inv: Invitation | null;
@@ -151,13 +152,11 @@ export function useImageUpload({ inv, updateInv, onSuccess, onError, setConfirmM
             if (data.url) {
               if (cropField === "gallery") {
                 updateInv({ galleryImages: [...(inv.galleryImages || []), { url: data.url }] });
-              } else if (cropField === "storyImage") {
-                // Same for the story photo's point.
-                updateInv({ storyImage: data.url, storyFocus: null });
-              } else if (cropField === "splashImage") {
-                // A new cover photo starts from the default position: the
-                // old focus point was for the old photo.
-                updateInv({ splashImage: data.url, splashFocus: null });
+              } else if (cropField in PHOTO_FOCUS_FIELDS) {
+                // A new photo starts from the default position: the old
+                // focus point was for the old photo.
+                const focusField = PHOTO_FOCUS_FIELDS[cropField as keyof typeof PHOTO_FOCUS_FIELDS];
+                updateInv({ [cropField]: data.url, [focusField]: null });
               } else {
                 updateInv({ [cropField]: data.url });
               }

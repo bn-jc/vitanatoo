@@ -7,6 +7,17 @@ import PhotoUploadTile from "../PhotoUploadTile";
 import PhotoShapePicker, { type PhotoShapeId } from "../PhotoShapePicker";
 import { getTemplate } from "@/lib/templates";
 import { uploadLabel } from "./uploadLabel";
+import CoverFocusPicker from "../CoverFocusPicker";
+import { validFocus } from "@/lib/cover-focus";
+
+/** The photo shapes that crop the (square) couple photos, as the focus
+ * picker's preview: taller than wide, so the sides are trimmed. The other
+ * shapes are square (the whole photo shows) or "Sem Corte" (uncropped). */
+const CROPPING_SHAPES: Record<string, { label: string; width: number; height: number }> = {
+  arch: { label: "Arco", width: 56, height: 72 },
+  polaroid: { label: "Polaroid", width: 62, height: 68 },
+  default: { label: "Retrato", width: 56, height: 72 },
+};
 
 /** "O Casal": the two photos, their shape, and the words of the section where they meet. */
 export default function CoupleSettings() {
@@ -14,6 +25,7 @@ export default function CoupleSettings() {
   if (!inv) return null;
   const tmpl = getTemplate(inv.templateId || "onyx");
   const photos = [inv.brideImage, inv.groomImage].filter(Boolean).length;
+  const cropShape = CROPPING_SHAPES[inv.photoShape || tmpl.styles.photoShape || "default"];
   return (
     <SettingsSection
       id="couple" icon={<Heart size={18} />} title="O Casal" previewTarget="couple-intro"
@@ -27,6 +39,25 @@ export default function CoupleSettings() {
           </div>
         ))}
       </div>
+      {cropShape && ([
+        ["groomImage", "groomFocus", "Ponto de foco da foto do noivo"],
+        ["brideImage", "brideFocus", "Ponto de foco da foto da noiva"],
+      ] as const).map(([photo, focusField, label]) => {
+        const url = inv[photo];
+        if (!url || uploading === photo) return null;
+        return (
+          <CoverFocusPicker
+            key={photo}
+            imageUrl={url}
+            focus={validFocus(inv[focusField])}
+            onChange={(focus) => updateInv({ [focusField]: focus })}
+            label={label}
+            hint="Com este formato os lados da foto são cortados. Toque na parte que deve ficar à vista."
+            defaultPoint={{ x: 50, y: 50 }}
+            previews={[cropShape]}
+          />
+        );
+      })}
       <div className="field">
         <label className="label">Formato das fotos</label>
         <PhotoShapePicker

@@ -55,6 +55,9 @@ export interface Invitation {
   storyImage?: string;
   /** The story photo's focus point, "x% y%" (see cover-focus.ts); null = the centre. */
   storyFocus?: string | null;
+  /** The couple photos' focus points, "x% y%" (see cover-focus.ts); null = the centre. */
+  brideFocus?: string | null;
+  groomFocus?: string | null;
   showProgram: boolean;
   programItems: ProgramItem[];
   musicUrl?: string;

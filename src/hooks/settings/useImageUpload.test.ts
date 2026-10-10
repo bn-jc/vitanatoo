@@ -324,6 +324,20 @@ describe("handleCropAndUpload", () => {
     expect(updateInv).toHaveBeenCalledWith({ storyImage: "https://cdn.example.com/story.jpg", storyFocus: null });
   });
 
+  it("clears a couple photo's focus point when a new one is uploaded", async () => {
+    const { result, updateInv } = setup({ inv: { brideFocus: "30% 10%" } });
+    await primeCropState(result, "brideImage");
+
+    act(() => { result.current.handleCropAndUpload(); });
+    await waitFor(() => expect(MockXHR.instances).toHaveLength(1));
+    await act(async () => {
+      MockXHR.instances[0].respond(200, { url: "https://cdn.example.com/bride.jpg" });
+      await Promise.resolve();
+    });
+
+    expect(updateInv).toHaveBeenCalledWith({ brideImage: "https://cdn.example.com/bride.jpg", brideFocus: null });
+  });
+
   it("appends to galleryImages instead of overwriting when the field is 'gallery'", async () => {
     const { result, updateInv } = setup({ inv: { galleryImages: [{ url: "existing.jpg" }] } });
     await primeCropState(result, "gallery");

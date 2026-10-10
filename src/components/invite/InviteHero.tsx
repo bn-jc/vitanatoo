@@ -5,6 +5,7 @@ import { type Invitation, type InviteColors, type InviteFonts, type Guest } from
 import { type Template } from "@/lib/templates";
 import CalendarDate from "./CalendarDate";
 import VerseLine from "./VerseLine";
+import { validFocus } from "@/lib/cover-focus";
 
 interface InviteHeroProps {
   inv: Invitation;
@@ -66,15 +67,19 @@ export default function InviteHero({
   const hasPlaceholderImages = isPlaceholderImage(inv.brideImage) && isPlaceholderImage(inv.groomImage);
   const isContainFit = s.photoShape === "original" || (isDefaultNames && hasPlaceholderImages);
 
-  const getImgStyle = (): React.CSSProperties => {
+  /** `focus`: the photo's own focus point (Settings > O Casal); undefined
+   * keeps the centre. Not for the uncropped ("contain") look, where it would
+   * only shift the photo inside its frame. */
+  const getImgStyle = (focus?: string | null): React.CSSProperties => {
     const shape = inv.photoShape || s.photoShape;
+    const objectPosition = validFocus(focus) ?? undefined;
     if (shape === "diamond") {
-      return { width: "140%", height: "140%", objectFit: "cover", transform: "rotate(-45deg) scale(1.2)" };
+      return { width: "140%", height: "140%", objectFit: "cover", objectPosition, transform: "rotate(-45deg) scale(1.2)" };
     }
     if (shape === "original" || (isDefaultNames && isPlaceholderImage(inv.brideImage) && isPlaceholderImage(inv.groomImage))) {
       return { width: "100%", height: "100%", objectFit: "contain" };
     }
-    return { width: "100%", height: "100%", objectFit: "cover" };
+    return { width: "100%", height: "100%", objectFit: "cover", objectPosition };
   };
 
   const getBorder = () => {
@@ -112,7 +117,7 @@ export default function InviteHero({
                 background: isContainFit ? "transparent" : undefined
               }}
             >
-              <img src={inv.groomImage || undefined} style={getImgStyle()} alt="" />
+              <img src={inv.groomImage || undefined} style={getImgStyle(inv.groomFocus)} alt="" />
             </div>
           </div>
           {!isDefaultNames && (
@@ -137,7 +142,7 @@ export default function InviteHero({
                 background: isContainFit ? "transparent" : undefined
               }}
             >
-              <img src={inv.brideImage || undefined} style={getImgStyle()} alt="" />
+              <img src={inv.brideImage || undefined} style={getImgStyle(inv.brideFocus)} alt="" />
             </div>
           </div>
           {!isDefaultNames && (
