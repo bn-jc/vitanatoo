@@ -17,6 +17,10 @@ describe("cropFrame", () => {
     expect(f.boxWidth).toBe(320);
   });
 
+  it("keeps a gallery photo's own shape, so the full-screen viewer shows all of it", () => {
+    expect(cropFrame("gallery", 1429, 2000)).toEqual(cropFrame("splashImage", 1429, 2000));
+  });
+
   it("makes every other photo a 600px square", () => {
     expect(cropFrame("brideImage", 1429, 2000)).toEqual({ outWidth: 600, outHeight: 600, boxWidth: 320, boxHeight: 320 });
   });

@@ -45,7 +45,8 @@ export default function ImageCropModal({
     : null;
 
   const originalSizeMB = cropOriginalFile ? (cropOriginalFile.size / (1024 * 1024)).toFixed(2) : "0";
-  const targetSizeKB = cropField === "splashImage" ? 300 : 120;
+  const keepsShape = cropField === "splashImage" || cropField === "gallery";
+  const targetSizeKB = keepsShape ? 300 : 120;
   const originalSizeKB = cropOriginalFile ? (cropOriginalFile.size / 1024).toFixed(0) : "0";
   const compressionRatio = cropOriginalFile
     ? Math.max(10, Math.round((1 - targetSizeKB / parseFloat(originalSizeKB)) * 100))
@@ -60,9 +61,11 @@ export default function ImageCropModal({
           <div>
             <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.35rem", fontWeight: 700 }}>Ajustar Imagem</h3>
             <p style={{ color: "hsl(var(--fg2))", fontSize: "0.78rem", margin: 0 }}>Arraste para mover e use o slider para ampliar</p>
-            {cropField === "splashImage" && (
+            {keepsShape && (
               <p style={{ color: "hsl(var(--fg2))", fontSize: "0.78rem", margin: "0.35rem 0 0" }}>
-                A capa fica com o formato da sua foto; no convite, ajusta-se ao ecrã de cada convidado.
+                {cropField === "splashImage"
+                  ? "A capa fica com o formato da sua foto; no convite, ajusta-se ao ecrã de cada convidado."
+                  : "A foto fica com o seu formato; a galeria mostra-a inteira ao ampliar."}
               </p>
             )}
           </div>
@@ -128,7 +131,7 @@ export default function ImageCropModal({
               inset: 0,
               pointerEvents: "none",
               ...(() => {
-                if (cropField === "splashImage") {
+                if (keepsShape) {
                   return { border: "2px dashed hsl(var(--p))" };
                 }
                 switch (photoShape) {

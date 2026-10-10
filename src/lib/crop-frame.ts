@@ -7,9 +7,13 @@
 /** The preview box is at most this wide/tall, in CSS px. */
 const PREVIEW_MAX_WIDTH = 320;
 const PREVIEW_MAX_HEIGHT = 360;
-/** Longest side of a saved cover photo. */
+/** Longest side of a saved cover or gallery photo. */
 const COVER_LONG_SIDE = 1600;
-/** Every other photo (couple, story, gallery) is saved as this square. */
+/** Photos that keep their own shape: the cover, and gallery photos (the
+ * gallery's tiles crop them, but its masonry layout and full-screen viewer
+ * show the whole photo). */
+const OWN_SHAPE_FIELDS = new Set(["splashImage", "gallery"]);
+/** Every other photo (couple, story) is saved as this square. */
 const SQUARE_SIDE = 600;
 
 export interface CropFrame {
@@ -24,11 +28,12 @@ export interface CropFrame {
 /**
  * The cover photo fills the whole screen, which is tall on a phone and wide on
  * a computer, so no one fixed shape suits it: it keeps the photo's own shape
- * (the invite crops it to the screen). Other photos are square.
+ * (the invite crops it to the screen). Gallery photos keep theirs too; other
+ * photos are square.
  * `imgWidth`/`imgHeight` may be 0 while the photo is still loading.
  */
 export function cropFrame(field: string, imgWidth: number, imgHeight: number): CropFrame {
-  if (field !== "splashImage") {
+  if (!OWN_SHAPE_FIELDS.has(field)) {
     return { outWidth: SQUARE_SIDE, outHeight: SQUARE_SIDE, boxWidth: PREVIEW_MAX_WIDTH, boxHeight: PREVIEW_MAX_WIDTH };
   }
   const aspect = imgWidth > 0 && imgHeight > 0 ? imgWidth / imgHeight : 1;

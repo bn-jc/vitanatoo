@@ -7,7 +7,7 @@ import type { Invitation, InviteColors, InviteFonts } from "@/lib/invitations";
  * so keep more of the top. Covers saved as wide strips (before photos kept
  * their own shape) are never trimmed top/bottom, so they look the same.
  */
-export const COVER_PHOTO_POSITION = "center 35%";
+export const COVER_PHOTO_POSITION = "center 25%";
 
 /** Where the envelope cover is in its opening animation. */
 export type EnvelopeState = "closed" | "opening" | "open" | "slid-out";
