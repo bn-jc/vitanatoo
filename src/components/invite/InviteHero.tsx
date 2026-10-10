@@ -5,7 +5,7 @@ import { type Invitation, type InviteColors, type InviteFonts, type Guest } from
 import { type Template } from "@/lib/templates";
 import CalendarDate from "./CalendarDate";
 import VerseLine from "./VerseLine";
-import { validFocus } from "@/lib/cover-focus";
+import { photoPosition } from "@/lib/cover-focus";
 
 interface InviteHeroProps {
   inv: Invitation;
@@ -67,12 +67,12 @@ export default function InviteHero({
   const hasPlaceholderImages = isPlaceholderImage(inv.brideImage) && isPlaceholderImage(inv.groomImage);
   const isContainFit = s.photoShape === "original" || (isDefaultNames && hasPlaceholderImages);
 
-  /** `focus`: the photo's own focus point (Settings > O Casal); undefined
-   * keeps the centre. Not for the uncropped ("contain") look, where it would
+  /** `focus`: the photo's own focus point (Settings > O Casal); without one,
+   * centre 25% (see photoPosition). Not for the uncropped ("contain") look, where it would
    * only shift the photo inside its frame. */
   const getImgStyle = (focus?: string | null): React.CSSProperties => {
     const shape = inv.photoShape || s.photoShape;
-    const objectPosition = validFocus(focus) ?? undefined;
+    const objectPosition = photoPosition(focus);
     if (shape === "diamond") {
       return { width: "140%", height: "140%", objectFit: "cover", objectPosition, transform: "rotate(-45deg) scale(1.2)" };
     }

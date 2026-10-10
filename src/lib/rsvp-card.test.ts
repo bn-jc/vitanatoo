@@ -127,16 +127,16 @@ describe("buildRsvpCardData", () => {
     });
   });
 
-  it("crops the cover photo at the couple's focus point, and anything else at the centre", () => {
+  it("crops each photo at its own focus point, else at centre 25%", () => {
     const withFocus = buildRsvpCardData(inv({ splashImage: "https://cdn/cover.jpg", splashFocus: "40% 70%" }), { name: "Ana", count: 1 }, "photo");
     expect(withFocus.photoPosition).toBe("40% 70%");
 
     const noFocus = buildRsvpCardData(inv({ splashImage: "https://cdn/cover.jpg", splashFocus: null }), { name: "Ana", count: 1 }, "photo");
-    expect(noFocus.photoPosition).toBe("center");
+    expect(noFocus.photoPosition).toBe("center 25%");
 
     // No cover: the story photo is used, and the cover's point isn't its.
     const story = buildRsvpCardData(inv({ splashImage: "", storyImage: "https://cdn/story.jpg", splashFocus: "40% 70%" }), { name: "Ana", count: 1 }, "photo");
-    expect(story).toMatchObject({ photoUrl: "https://cdn/story.jpg", photoPosition: "center" });
+    expect(story).toMatchObject({ photoUrl: "https://cdn/story.jpg", photoPosition: "center 25%" });
 
     // ...but the story photo's own point is.
     const storyFocus = buildRsvpCardData(inv({ splashImage: "", storyImage: "https://cdn/story.jpg", storyFocus: "30% 60%" }), { name: "Ana", count: 1 }, "photo");

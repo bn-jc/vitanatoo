@@ -24,7 +24,7 @@ describe("CoupleSettings focus points", () => {
     const bride = screen.getByRole("slider", { name: "Ponto de foco da foto da noiva" });
     expect(bride.getAttribute("aria-valuetext")).toBe("35% da esquerda, 50% do topo");
     fireEvent.keyDown(screen.getByRole("slider", { name: "Ponto de foco da foto do noivo" }), { key: "ArrowLeft" });
-    expect(updateInv).toHaveBeenCalledWith({ groomFocus: "45% 50%" });
+    expect(updateInv).toHaveBeenCalledWith({ groomFocus: "45% 25%" });
   });
 
   it("doesn't offer it for a square shape, where the whole photo shows", () => {
