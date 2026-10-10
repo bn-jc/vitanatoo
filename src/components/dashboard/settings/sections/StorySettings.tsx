@@ -5,6 +5,17 @@ import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContex
 import SettingsSection, { SectionHeadingField } from "../SettingsSection";
 import PhotoUploadTile from "../PhotoUploadTile";
 import { uploadLabel } from "./uploadLabel";
+import CoverFocusPicker from "../CoverFocusPicker";
+import { storyPhotoFocus } from "@/lib/cover-focus";
+
+/** The shapes the story photo's box (invite.css .story-img) takes: about
+ * square or a little taller than wide beside the text, or a wide band across
+ * the page when it sits above it, depending on the screen and the template. */
+const STORY_PREVIEWS = [
+  { label: "Quadrado", width: 64, height: 64 },
+  { label: "Vertical", width: 56, height: 64 },
+  { label: "Faixa larga", width: 112, height: 64 },
+];
 
 /** "Nossa História": heading, the text (bold/italic/alignment) and its photo. */
 export default function StorySettings() {
@@ -68,6 +79,17 @@ export default function StorySettings() {
           />
         </div>
       </div>
+      {inv.storyImage && uploading !== "storyImage" && (
+        <CoverFocusPicker
+          imageUrl={inv.storyImage}
+          focus={storyPhotoFocus(inv)}
+          onChange={(storyFocus) => updateInv({ storyFocus })}
+          label="Ponto de foco da foto da história"
+          hint="Toque na parte da foto que deve ficar sempre à vista. Conforme o ecrã e o modelo, a foto aparece quadrada, vertical ou numa faixa larga."
+          defaultPoint={{ x: 50, y: 50 }}
+          previews={STORY_PREVIEWS}
+        />
+      )}
     </SettingsSection>
   );
 }

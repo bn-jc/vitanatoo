@@ -116,6 +116,9 @@ export async function PUT(
     if (Array.isArray(data.galleryImages) && data.galleryImages.some((img: { focus?: unknown }) => img?.focus !== undefined && (img.focus === null || !isCoverFocus(img.focus)))) {
       return NextResponse.json({ error: "Ponto de foco de uma foto da galeria inválido." }, { status: 400 });
     }
+    if (data.storyFocus !== undefined && !isCoverFocus(data.storyFocus)) {
+      return NextResponse.json({ error: "Ponto de foco da foto da história inválido." }, { status: 400 });
+    }
     if (data.splashFocus !== undefined && !isCoverFocus(data.splashFocus)) {
       return NextResponse.json({ error: "Ponto de foco da capa inválido." }, { status: 400 });
     }

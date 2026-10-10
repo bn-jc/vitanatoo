@@ -138,6 +138,10 @@ describe("buildRsvpCardData", () => {
     const story = buildRsvpCardData(inv({ splashImage: "", storyImage: "https://cdn/story.jpg", splashFocus: "40% 70%" }), { name: "Ana", count: 1 }, "photo");
     expect(story).toMatchObject({ photoUrl: "https://cdn/story.jpg", photoPosition: "center" });
 
+    // ...but the story photo's own point is.
+    const storyFocus = buildRsvpCardData(inv({ splashImage: "", storyImage: "https://cdn/story.jpg", storyFocus: "30% 60%" }), { name: "Ana", count: 1 }, "photo");
+    expect(storyFocus.photoPosition).toBe("30% 60%");
+
     // No cover or story: the first gallery photo, at its own point.
     const gallery = buildRsvpCardData(inv({ splashImage: "", storyImage: "", galleryImages: JSON.stringify([{ url: "https://cdn/g1.jpg", focus: "20% 80%" }]) }), { name: "Ana", count: 1 }, "photo");
     expect(gallery).toMatchObject({ photoUrl: "https://cdn/g1.jpg", photoPosition: "20% 80%" });

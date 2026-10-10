@@ -53,6 +53,8 @@ export interface Invitation {
   storyTitle?: string;
   storyContent?: string;
   storyImage?: string;
+  /** The story photo's focus point, "x% y%" (see cover-focus.ts); null = the centre. */
+  storyFocus?: string | null;
   showProgram: boolean;
   programItems: ProgramItem[];
   musicUrl?: string;

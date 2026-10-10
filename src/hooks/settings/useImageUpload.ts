@@ -151,6 +151,9 @@ export function useImageUpload({ inv, updateInv, onSuccess, onError, setConfirmM
             if (data.url) {
               if (cropField === "gallery") {
                 updateInv({ galleryImages: [...(inv.galleryImages || []), { url: data.url }] });
+              } else if (cropField === "storyImage") {
+                // Same for the story photo's point.
+                updateInv({ storyImage: data.url, storyFocus: null });
               } else if (cropField === "splashImage") {
                 // A new cover photo starts from the default position: the
                 // old focus point was for the old photo.

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { COVER_PHOTO_POSITION, coverPhotoPosition, isCoverFocus, parseCoverFocus, revealsCoverPhoto, toCoverFocus } from "./cover-focus";
+import { COVER_PHOTO_POSITION, coverPhotoPosition, isCoverFocus, parseCoverFocus, revealsCoverPhoto, storyPhotoFocus, toCoverFocus } from "./cover-focus";
 
 describe("isCoverFocus", () => {
   it.each([null, "0% 0%", "50% 25%", "100% 100%"])("accepts %j", (v) => expect(isCoverFocus(v)).toBe(true));
@@ -41,5 +41,13 @@ describe("revealsCoverPhoto", () => {
     expect(revealsCoverPhoto({ ...on, showSplash: false })).toBe(false);
     expect(revealsCoverPhoto({ ...on, splashStyle: "hero" })).toBe(false);
     expect(revealsCoverPhoto({ ...on, splashStyle: "gatefold" })).toBe(false);
+  });
+});
+
+describe("storyPhotoFocus", () => {
+  it("is the story photo's valid point, or null (the centre)", () => {
+    expect(storyPhotoFocus({ storyFocus: "30% 60%" })).toBe("30% 60%");
+    expect(storyPhotoFocus({ storyFocus: null })).toBeNull();
+    expect(storyPhotoFocus({ storyFocus: "top" })).toBeNull();
   });
 });
