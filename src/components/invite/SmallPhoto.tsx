@@ -17,7 +17,7 @@ type SmallPhotoProps = Omit<React.ImgHTMLAttributes<HTMLImageElement>, "src" | "
  * phone. Photos from elsewhere (demos) load as they are, and a missing small
  * copy falls back to the full photo.
  */
-export default function SmallPhoto({ src, sizes, onError, ...img }: SmallPhotoProps) {
+export default function SmallPhoto({ src, sizes, onError, alt = "", ...img }: SmallPhotoProps) {
   const { photoBase } = useInstance();
   const small = smallPhotoUrl(src, photoBase);
   const [failed, setFailed] = useState<string | null>(null);
@@ -25,6 +25,7 @@ export default function SmallPhoto({ src, sizes, onError, ...img }: SmallPhotoPr
   return (
     <img
       {...img}
+      alt={alt}
       src={useSmall && !sizes ? small : src || undefined}
       srcSet={useSmall && sizes ? `${small} ${SMALL_PHOTO_WIDTH}w, ${src} ${SMALL_PHOTO_WIDTH * 2}w` : undefined}
       sizes={useSmall ? sizes : undefined}
