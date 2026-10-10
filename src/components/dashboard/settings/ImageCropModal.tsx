@@ -1,5 +1,7 @@
 "use client";
+import { useState } from "react";
 import { X } from "lucide-react";
+import { cropFrame, placeInFrame } from "@/lib/crop-frame";
 
 interface ImageCropModalProps {
   cropImageSrc: string | null;
@@ -32,10 +34,19 @@ export default function ImageCropModal({
   handleCropAndUpload,
   onClose,
 }: ImageCropModalProps) {
+  // The photo's own size, once loaded: the cover's box takes its shape.
+  const [natural, setNatural] = useState({ src: "", width: 0, height: 0 });
   if (!cropImageSrc || !cropField) return null;
 
+  const loaded = natural.src === cropImageSrc;
+  const frame = cropFrame(cropField, loaded ? natural.width : 0, loaded ? natural.height : 0);
+  const placed = loaded
+    ? placeInFrame(natural.width, natural.height, frame.boxWidth, frame.boxHeight, cropScale, cropOffset)
+    : null;
+
   const originalSizeMB = cropOriginalFile ? (cropOriginalFile.size / (1024 * 1024)).toFixed(2) : "0";
-  const targetSizeKB = cropField === "splashImage" ? 220 : 120;
+  const keepsShape = cropField === "splashImage" || cropField === "gallery";
+  const targetSizeKB = keepsShape ? 300 : 120;
   const originalSizeKB = cropOriginalFile ? (cropOriginalFile.size / 1024).toFixed(0) : "0";
   const compressionRatio = cropOriginalFile
     ? Math.max(10, Math.round((1 - targetSizeKB / parseFloat(originalSizeKB)) * 100))
@@ -50,6 +61,13 @@ export default function ImageCropModal({
           <div>
             <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.35rem", fontWeight: 700 }}>Ajustar Imagem</h3>
             <p style={{ color: "hsl(var(--fg2))", fontSize: "0.78rem", margin: 0 }}>Arraste para mover e use o slider para ampliar</p>
+            {keepsShape && (
+              <p style={{ color: "hsl(var(--fg2))", fontSize: "0.78rem", margin: "0.35rem 0 0" }}>
+                {cropField === "splashImage"
+                  ? "A capa fica com o formato da sua foto; no convite, ajusta-se ao ecrã de cada convidado."
+                  : "A foto fica com o seu formato; a galeria mostra-a inteira ao ampliar."}
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -78,8 +96,8 @@ export default function ImageCropModal({
             }}
             onTouchEnd={handleEnd}
             style={{
-              width: "320px",
-              height: cropField === "splashImage" ? "160px" : "320px",
+              width: `${frame.boxWidth}px`,
+              height: `${frame.boxHeight}px`,
               background: "#000",
               borderRadius: "1rem",
               overflow: "hidden",
@@ -89,20 +107,20 @@ export default function ImageCropModal({
               border: "1px solid hsl(var(--border))"
             }}
           >
-            {/* Image */}
+            {/* Image, placed exactly as it will be cut (see crop-frame.ts) */}
             <img
               src={cropImageSrc}
               alt="Imagem a recortar"
               draggable={false}
+              onLoad={(e) => setNatural({ src: cropImageSrc, width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })}
               style={{
                 position: "absolute",
-                left: "50%",
-                top: "50%",
-                transform: `translate(-50%, -50%) translate(${cropOffset.x}px, ${cropOffset.y}px) scale(${cropScale})`,
-                transformOrigin: "center center",
-                maxHeight: "100%",
-                maxWidth: "100%",
-                objectFit: "contain",
+                left: placed ? `${placed.x}px` : 0,
+                top: placed ? `${placed.y}px` : 0,
+                width: placed ? `${placed.width}px` : "100%",
+                height: placed ? `${placed.height}px` : "100%",
+                maxWidth: "none",
+                objectFit: "cover",
                 pointerEvents: "none"
               }}
             />
@@ -113,7 +131,7 @@ export default function ImageCropModal({
               inset: 0,
               pointerEvents: "none",
               ...(() => {
-                if (cropField === "splashImage") {
+                if (keepsShape) {
                   return { border: "2px dashed hsl(var(--p))" };
                 }
                 switch (photoShape) {

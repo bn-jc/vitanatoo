@@ -1,0 +1,69 @@
+/**
+ * Shapes and maths of the photo crop step (Settings > ImageCropModal +
+ * useImageUpload). The modal's preview and the canvas that makes the uploaded
+ * file share these, so what the owner frames is what gets saved.
+ */
+
+/** The preview box is at most this wide/tall, in CSS px. */
+const PREVIEW_MAX_WIDTH = 320;
+const PREVIEW_MAX_HEIGHT = 360;
+/** Longest side of a saved cover or gallery photo. */
+const COVER_LONG_SIDE = 1600;
+/** Photos that keep their own shape: the cover, and gallery photos (the
+ * gallery's tiles crop them, but its masonry layout and full-screen viewer
+ * show the whole photo). */
+const OWN_SHAPE_FIELDS = new Set(["splashImage", "gallery"]);
+/** Every other photo (couple, story) is saved as this square. */
+const SQUARE_SIDE = 600;
+
+export interface CropFrame {
+  /** Size of the saved image, in px. */
+  outWidth: number;
+  outHeight: number;
+  /** Size of the preview box in the modal, in CSS px. */
+  boxWidth: number;
+  boxHeight: number;
+}
+
+/**
+ * The cover photo fills the whole screen, which is tall on a phone and wide on
+ * a computer, so no one fixed shape suits it: it keeps the photo's own shape
+ * (the invite crops it to the screen). Gallery photos keep theirs too; other
+ * photos are square.
+ * `imgWidth`/`imgHeight` may be 0 while the photo is still loading.
+ */
+export function cropFrame(field: string, imgWidth: number, imgHeight: number): CropFrame {
+  if (!OWN_SHAPE_FIELDS.has(field)) {
+    return { outWidth: SQUARE_SIDE, outHeight: SQUARE_SIDE, boxWidth: PREVIEW_MAX_WIDTH, boxHeight: PREVIEW_MAX_WIDTH };
+  }
+  const aspect = imgWidth > 0 && imgHeight > 0 ? imgWidth / imgHeight : 1;
+  const outWidth = aspect >= 1 ? COVER_LONG_SIDE : Math.round(COVER_LONG_SIDE * aspect);
+  const outHeight = aspect >= 1 ? Math.round(COVER_LONG_SIDE / aspect) : COVER_LONG_SIDE;
+  const boxWidth = Math.min(PREVIEW_MAX_WIDTH, PREVIEW_MAX_HEIGHT * aspect);
+  return { outWidth, outHeight, boxWidth, boxHeight: boxWidth / aspect };
+}
+
+/**
+ * Where the photo is drawn inside a `frameWidth`×`frameHeight` frame: scaled
+ * to cover it, zoomed by `scale`, centred, then moved by `offset` (dragged in
+ * the preview box, so in box px — `offsetScale` turns it into frame px).
+ */
+export function placeInFrame(
+  imgWidth: number,
+  imgHeight: number,
+  frameWidth: number,
+  frameHeight: number,
+  scale: number,
+  offset: { x: number; y: number },
+  offsetScale = 1
+) {
+  const cover = Math.max(frameWidth / imgWidth, frameHeight / imgHeight) * scale;
+  const width = imgWidth * cover;
+  const height = imgHeight * cover;
+  return {
+    x: (frameWidth - width) / 2 + offset.x * offsetScale,
+    y: (frameHeight - height) / 2 + offset.y * offsetScale,
+    width,
+    height,
+  };
+}

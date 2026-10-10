@@ -188,8 +188,14 @@ export default function GalleryLightbox({
         <img
           src={galleryImages[selectedImg!].url}
           style={{
-            width: "100%",
-            height: "100%",
+            // Sized by the screen, not the container (which has no height of
+            // its own), so a big photo shrinks to fit, leaving room for the
+            // counter under it.
+            display: "block",
+            maxWidth: "90vw",
+            maxHeight: "calc(90vh - 4rem)",
+            width: "auto",
+            height: "auto",
             objectFit: "contain",
             borderRadius: "1rem",
             boxShadow: "0 30px 60px rgba(0,0,0,0.5)"
