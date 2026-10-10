@@ -34,6 +34,16 @@ describe("<Registry />", () => {
     expect(screen.queryByText("Torradeira")).not.toBeInTheDocument();
   });
 
+  it("adds the couple's note under the 'coming soon' message", () => {
+    renderRegistry(makeInv({ registryRevealDate: new Date(Date.now() + 86400000).toISOString(), registryRevealNote: "  Também aceitamos presentes no dia.  " }));
+    expect(screen.getByText("Também aceitamos presentes no dia.")).toBeInTheDocument();
+  });
+
+  it("hides the note once the registry is revealed", () => {
+    renderRegistry(makeInv({ registryRevealDate: new Date(Date.now() - 86400000).toISOString(), registryRevealNote: "Em breve!" }));
+    expect(screen.queryByText("Em breve!")).not.toBeInTheDocument();
+  });
+
   it("shows the registry once the reveal date has passed", () => {
     renderRegistry(makeInv({ registryRevealDate: new Date(Date.now() - 86400000).toISOString() }));
     expect(screen.getByText("Torradeira")).toBeInTheDocument();
