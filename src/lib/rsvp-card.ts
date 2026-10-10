@@ -3,7 +3,7 @@ import { getTemplate } from "@/lib/templates";
 import { resolveInviteColors } from "@/lib/invite-colors";
 import { formatDateBeautifully } from "@/lib/date-utils";
 import { formatCoupleNames } from "@/lib/couple-names";
-import { galleryPhotoFocus, isCoverFocus } from "@/lib/cover-focus";
+import { galleryPhotoFocus, isCoverFocus, storyPhotoFocus } from "@/lib/cover-focus";
 
 /**
  * The personalised image sent with the WhatsApp confirmation when a guest
@@ -86,13 +86,14 @@ export function pickCardPhoto(inv: Pick<Invitation, "splashImage" | "storyImage"
 }
 
 /** Where the card crops its photo: the cover's focus point when the photo is
- * the cover and the couple chose one (Settings > Capa), or the first gallery
- * photo's own point when the card falls back to it; else the centre, as cards
- * always were. */
-export function cardPhotoPosition(inv: Pick<Invitation, "splashImage" | "splashFocus" | "galleryImages">, photoUrl: string | null): string {
+ * the cover and the couple chose one (Settings > Capa), or the story or first
+ * gallery photo's own point when the card falls back to it; else the centre,
+ * as cards always were. */
+export function cardPhotoPosition(inv: Pick<Invitation, "splashImage" | "splashFocus" | "storyImage" | "storyFocus" | "galleryImages">, photoUrl: string | null): string {
   if (!photoUrl) return "center";
   if (photoUrl === inv.splashImage) return inv.splashFocus && isCoverFocus(inv.splashFocus) ? inv.splashFocus : "center";
-  // Falling back to the first gallery photo: its own point, if it has one.
+  // Falling back to the story or the first gallery photo: its own point, if any.
+  if (photoUrl === inv.storyImage) return storyPhotoFocus(inv) ?? "center";
   if (photoUrl === inv.galleryImages?.[0]?.url) return galleryPhotoFocus(inv.galleryImages[0]) ?? "center";
   return "center";
 }

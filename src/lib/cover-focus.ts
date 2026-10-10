@@ -67,3 +67,8 @@ export function revealsCoverPhoto(inv: Pick<Invitation, "splashReveal" | "splash
 export function galleryPhotoFocus(img: { focus?: string } | undefined): string | null {
   return img?.focus && isCoverFocus(img.focus) ? img.focus : null;
 }
+
+/** The story photo's own focus point, or null when it has none (centre). */
+export function storyPhotoFocus(inv: Pick<Invitation, "storyFocus">): string | null {
+  return inv.storyFocus && isCoverFocus(inv.storyFocus) ? inv.storyFocus : null;
+}

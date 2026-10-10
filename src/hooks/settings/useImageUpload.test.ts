@@ -310,6 +310,20 @@ describe("handleCropAndUpload", () => {
     expect(updateInv).toHaveBeenCalledWith({ splashImage: "https://cdn.example.com/cover.jpg", splashFocus: null });
   });
 
+  it("clears the story photo's focus point when a new story photo is uploaded", async () => {
+    const { result, updateInv } = setup({ inv: { storyFocus: "30% 10%" } });
+    await primeCropState(result, "storyImage");
+
+    act(() => { result.current.handleCropAndUpload(); });
+    await waitFor(() => expect(MockXHR.instances).toHaveLength(1));
+    await act(async () => {
+      MockXHR.instances[0].respond(200, { url: "https://cdn.example.com/story.jpg" });
+      await Promise.resolve();
+    });
+
+    expect(updateInv).toHaveBeenCalledWith({ storyImage: "https://cdn.example.com/story.jpg", storyFocus: null });
+  });
+
   it("appends to galleryImages instead of overwriting when the field is 'gallery'", async () => {
     const { result, updateInv } = setup({ inv: { galleryImages: [{ url: "existing.jpg" }] } });
     await primeCropState(result, "gallery");

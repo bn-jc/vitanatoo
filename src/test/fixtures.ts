@@ -30,6 +30,7 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
     heroImage: null,
     splashImage: null,
     splashFocus: null,
+    storyFocus: null,
     splashReveal: false,
     eventDate: new Date("2026-12-31T18:00:00Z"),
     location: null,
