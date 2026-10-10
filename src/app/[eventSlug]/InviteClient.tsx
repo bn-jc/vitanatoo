@@ -37,7 +37,7 @@ import { getRsvpDeadline, formatRsvpDeadline, isRsvpDeadlinePassed as isInvitati
 import { resolveInviteColors } from "@/lib/invite-colors";
 import "./invite.css";
 import CoverPhotoReveal from "@/components/invite/CoverPhotoReveal";
-import { photoPosition, revealsCoverPhoto } from "@/lib/cover-focus";
+import { coverPhotoPosition, photoPosition, revealsCoverPhoto } from "@/lib/cover-focus";
 
 
 interface InviteClientProps {
@@ -602,7 +602,8 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                           controls
                           playsInline
                           className="anim-scale"
-                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                          // The poster is the cover photo, so crop it (and the video) at the cover's point.
+                          style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: coverPhotoPosition(inv) }}
                           poster={inv.splashImage || undefined}
                         />
                       )}
