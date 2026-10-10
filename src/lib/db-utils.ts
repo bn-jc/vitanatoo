@@ -1,5 +1,6 @@
 import type { Invitation as PrismaInvitation, Guest as PrismaGuest } from "@prisma/client";
 import { Invitation, Guest, GalleryImage, LyricLine } from "@/lib/invitations";
+import { isCoverFocus } from "@/lib/cover-focus";
 
 /**
  * The part of a guest record anyone holding that guest's invite link may see:
@@ -42,8 +43,12 @@ function normalizeGalleryImages(raw: unknown[]): GalleryImage[] {
     .map((item): GalleryImage | null => {
       if (typeof item === "string") return { url: item };
       if (item && typeof item === "object" && typeof (item as { url?: unknown }).url === "string") {
-        const { url, caption } = item as { url: string; caption?: unknown };
-        return { url, caption: typeof caption === "string" ? caption : undefined };
+        const { url, caption, focus } = item as { url: string; caption?: unknown; focus?: unknown };
+        return {
+          url,
+          caption: typeof caption === "string" ? caption : undefined,
+          ...(typeof focus === "string" && isCoverFocus(focus) ? { focus } : {}),
+        };
       }
       return null;
     })

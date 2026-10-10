@@ -62,3 +62,8 @@ export function revealsCoverPhoto(inv: Pick<Invitation, "splashReveal" | "splash
     && inv.showSplash !== false
     && (REVEAL_COVER_STYLES as readonly string[]).includes(inv.splashStyle || "envelope");
 }
+
+/** A gallery photo's own focus point, or null when it has none (centre). */
+export function galleryPhotoFocus(img: { focus?: string } | undefined): string | null {
+  return img?.focus && isCoverFocus(img.focus) ? img.focus : null;
+}

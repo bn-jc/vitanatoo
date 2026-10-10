@@ -1,15 +1,39 @@
 "use client";
-import React from "react";
-import { Image as ImgIcon, Plus, Trash2, Loader2 } from "lucide-react";
+import React, { useState } from "react";
+import { Image as ImgIcon, Plus, Trash2, Loader2, Crosshair } from "lucide-react";
+import type { GalleryImage } from "@/lib/invitations";
+import { galleryPhotoFocus } from "@/lib/cover-focus";
+import CoverFocusPicker from "../CoverFocusPicker";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 import SettingsSection, { SectionHeadingField } from "../SettingsSection";
 import { uploadLabel } from "./uploadLabel";
 
+/** The gallery's crops of one photo, for the focus picker's previews (sizes
+ * in the shape of the grid tile, the carousel card and the polaroid). */
+const GALLERY_PREVIEWS = [
+  { label: "Grelha", width: 90, height: 90 },
+  { label: "Carrossel", width: 72, height: 96 },
+  { label: "Polaroid", width: 84, height: 90 },
+];
+
 /** "Galeria de Fotos": heading, the photos (with captions) and how they're laid out. */
 export default function GallerySettings() {
   const { inv, updateInv, uploading, uploadProgress, uploadFileIndex, uploadTotalFiles, handleFileSelect, removeGalleryImage, updateGalleryCaption } = useSettingsContext();
+  // The photo whose focus point is being chosen, if any.
+  const [focusIndex, setFocusIndex] = useState<number | null>(null);
   if (!inv) return null;
   const photos = inv.galleryImages || [];
+  const focusPhoto = focusIndex !== null ? photos[focusIndex] : undefined;
+
+  const setPhotoFocus = (i: number, focus: string | null) => {
+    const next = photos.map((img, j): GalleryImage => {
+      if (j !== i) return img;
+      const rest: GalleryImage = { ...img };
+      delete rest.focus;
+      return focus ? { ...rest, focus } : rest;
+    });
+    updateInv({ galleryImages: next });
+  };
 
   return (
     <SettingsSection
@@ -32,7 +56,10 @@ export default function GallerySettings() {
           {photos.map((img, i) => (
             <div key={i} style={{ display: "flex", flexDirection: "column", gap: "0.35rem" }}>
               <div style={{ position: "relative", aspectRatio: "1", borderRadius: "1rem", overflow: "hidden", border: "1px solid hsl(var(--border))" }}>
-                <img src={img.url} loading="lazy" decoding="async" alt={img.caption || "Foto da galeria"} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                <img src={img.url} loading="lazy" decoding="async" alt={img.caption || "Foto da galeria"} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: galleryPhotoFocus(img) ?? undefined }} />
+                <button type="button" onClick={() => setFocusIndex(focusIndex === i ? null : i)} aria-pressed={focusIndex === i} aria-label={`Ponto de foco da foto ${i + 1}`} title="Ponto de foco" style={{ position: "absolute", top: "0.4rem", left: "0.4rem", background: focusIndex === i || galleryPhotoFocus(img) ? "hsl(var(--p))" : "rgba(0,0,0,0.55)", color: "white", border: "none", borderRadius: "50%", width: "1.75rem", height: "1.75rem", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Crosshair size={13} />
+                </button>
                 <button type="button" onClick={() => removeGalleryImage(i)} aria-label="Remover foto" title="Remover foto" style={{ position: "absolute", top: "0.4rem", right: "0.4rem", background: "rgba(0,0,0,0.55)", color: "white", border: "none", borderRadius: "50%", width: "1.75rem", height: "1.75rem", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   <Trash2 size={13} />
                 </button>
@@ -46,6 +73,23 @@ export default function GallerySettings() {
             </button>
           )}
         </div>
+        {focusPhoto && focusIndex !== null && (
+          <div style={{ marginTop: "1rem", padding: "1rem", borderRadius: "1rem", border: "1px solid hsl(var(--border))" }}>
+            <CoverFocusPicker
+              key={focusPhoto.url}
+              imageUrl={focusPhoto.url}
+              focus={galleryPhotoFocus(focusPhoto)}
+              onChange={(focus) => setPhotoFocus(focusIndex, focus)}
+              label={`Ponto de foco da foto ${focusIndex + 1}`}
+              hint="Toque na parte da foto que deve ficar sempre à vista. A grelha, o carrossel e o polaroid cortam a foto; o mosaico e a foto ampliada mostram-na inteira."
+              defaultPoint={{ x: 50, y: 50 }}
+              previews={GALLERY_PREVIEWS}
+            />
+            <button type="button" className="btn btn-ghost" style={{ padding: "0.35rem 0.8rem", fontSize: "0.75rem" }} onClick={() => setFocusIndex(null)}>
+              Feito
+            </button>
+          </div>
+        )}
       </div>
       <div className="field">
         <label className="label">Como mostrar as fotos</label>

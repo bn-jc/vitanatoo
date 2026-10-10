@@ -3,7 +3,7 @@ import { getTemplate } from "@/lib/templates";
 import { resolveInviteColors } from "@/lib/invite-colors";
 import { formatDateBeautifully } from "@/lib/date-utils";
 import { formatCoupleNames } from "@/lib/couple-names";
-import { isCoverFocus } from "@/lib/cover-focus";
+import { galleryPhotoFocus, isCoverFocus } from "@/lib/cover-focus";
 
 /**
  * The personalised image sent with the WhatsApp confirmation when a guest
@@ -86,10 +86,15 @@ export function pickCardPhoto(inv: Pick<Invitation, "splashImage" | "storyImage"
 }
 
 /** Where the card crops its photo: the cover's focus point when the photo is
- * the cover and the couple chose one (Settings > Capa), else the centre, as
- * cards always were. */
-export function cardPhotoPosition(inv: Pick<Invitation, "splashImage" | "splashFocus">, photoUrl: string | null): string {
-  return photoUrl && photoUrl === inv.splashImage && inv.splashFocus && isCoverFocus(inv.splashFocus) ? inv.splashFocus : "center";
+ * the cover and the couple chose one (Settings > Capa), or the first gallery
+ * photo's own point when the card falls back to it; else the centre, as cards
+ * always were. */
+export function cardPhotoPosition(inv: Pick<Invitation, "splashImage" | "splashFocus" | "galleryImages">, photoUrl: string | null): string {
+  if (!photoUrl) return "center";
+  if (photoUrl === inv.splashImage) return inv.splashFocus && isCoverFocus(inv.splashFocus) ? inv.splashFocus : "center";
+  // Falling back to the first gallery photo: its own point, if it has one.
+  if (photoUrl === inv.galleryImages?.[0]?.url) return galleryPhotoFocus(inv.galleryImages[0]) ?? "center";
+  return "center";
 }
 
 /** Splits "Luísa Maposse (em memória)" into the name and its memorial note,

@@ -58,6 +58,14 @@ describe("toClientInvitation", () => {
     expect(client.galleryImages).toEqual([{ url: "a.jpg", caption: undefined }, { url: "b.jpg", caption: undefined }]);
   });
 
+  it("keeps a gallery photo's valid focus point and drops an invalid one", () => {
+    const client = toClientInvitation(dbRow({
+      id: "inv1",
+      galleryImages: JSON.stringify([{ url: "a.jpg", focus: "40% 10%" }, { url: "b.jpg", focus: "50%; color: red" }]),
+    }));
+    expect(client.galleryImages).toEqual([{ url: "a.jpg", caption: undefined, focus: "40% 10%" }, { url: "b.jpg", caption: undefined }]);
+  });
+
   it("falls back to the default value on malformed JSON instead of throwing", () => {
     const client = toClientInvitation(dbRow({ id: "inv1", galleryImages: "{not valid json" }));
     expect(client.galleryImages).toEqual([]);

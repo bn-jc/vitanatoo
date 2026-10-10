@@ -137,6 +137,10 @@ describe("buildRsvpCardData", () => {
     // No cover: the story photo is used, and the cover's point isn't its.
     const story = buildRsvpCardData(inv({ splashImage: "", storyImage: "https://cdn/story.jpg", splashFocus: "40% 70%" }), { name: "Ana", count: 1 }, "photo");
     expect(story).toMatchObject({ photoUrl: "https://cdn/story.jpg", photoPosition: "center" });
+
+    // No cover or story: the first gallery photo, at its own point.
+    const gallery = buildRsvpCardData(inv({ splashImage: "", storyImage: "", galleryImages: JSON.stringify([{ url: "https://cdn/g1.jpg", focus: "20% 80%" }]) }), { name: "Ana", count: 1 }, "photo");
+    expect(gallery).toMatchObject({ photoUrl: "https://cdn/g1.jpg", photoPosition: "20% 80%" });
   });
 
   it("follows the template's shape, border and colours unless the invitation overrides them", () => {
