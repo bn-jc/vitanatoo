@@ -37,7 +37,7 @@ export default function StorySection({ inv, c, f, renderScrollButton }: StorySec
         {inv.storyImage && (
           <div
             className="story-img"
-            style={{ height: 400, borderRadius: "2rem", overflow: "hidden", boxShadow: "0 30px 60px rgba(0,0,0,0.15)" }}
+            style={{ borderRadius: "2rem", overflow: "hidden", boxShadow: "0 30px 60px rgba(0,0,0,0.15)" }}
           >
             <img src={inv.storyImage || undefined} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: storyPhotoPosition(inv) }} alt="" />
           </div>

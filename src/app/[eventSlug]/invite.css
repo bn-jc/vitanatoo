@@ -218,6 +218,10 @@ body::-webkit-scrollbar {
   text-align: left;
 }
 .story-grid-single { grid-template-columns: 1fr; }
+/* The photo's box: a little taller than wide beside the text, and 4:3 across
+ * the page when it sits above it (phones and tablets), so it keeps the same
+ * shape at every width instead of a fixed height becoming a thin band. */
+.story-img { aspect-ratio: 7 / 8; }
 
 /* ── Gallery: Masonry ── */
 .masonry-gallery { column-count: 3; column-gap: 1.5rem; }
@@ -531,7 +535,7 @@ body::-webkit-scrollbar {
   .countdown-item  { min-width: 60px; }
 
   .story-grid { grid-template-columns: 1fr !important; gap: 2rem !important; }
-  .story-grid .story-img { height: 260px !important; }
+  .story-grid .story-img { aspect-ratio: 4 / 3; }
 
   .masonry-gallery { column-count: 1 !important; }
   .carousel-card   { flex: 0 0 80vw; }
@@ -623,6 +627,7 @@ body::-webkit-scrollbar {
   .couple-photo-img.shape-heart     { width: 45vw; height: auto; aspect-ratio: 1 / 1; max-width: 290px; clip-path: url(#heart-clip-path); }
 
   .story-grid       { grid-template-columns: 1fr !important; gap: 2.5rem !important; }
+  .story-grid .story-img { aspect-ratio: 4 / 3; }
   .masonry-gallery  { column-count: 2 !important; }
   .carousel-card    { flex: 0 0 260px; }
   .polaroid-card    { width: 190px; height: 250px; }
