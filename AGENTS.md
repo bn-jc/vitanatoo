@@ -339,8 +339,15 @@ invitation, no signup funnel, no payments, no admin surface.
      network; it also opens each gallery's lightbox, steps to the next
      photo with the arrow and with a swipe, closes it, then reopens it
      from the keyboard (Enter on a photo, Escape to close, focus back on
-     the photo). Run it for any layout/CSS change; add new
-     dashboard pages to its list.
+     the photo). It also checks that every cropped photo keeps its top in
+     view. Run it for any layout/CSS change; add new
+     dashboard pages to its list (in `e2e/owner-invitation.spec.ts`).
+     The specs share `e2e/helpers.ts`: `demos.spec.ts` runs its tests in
+     parallel, `owner-invitation.spec.ts` in order (its tests share one
+     invitation), three workers against the one dev server.
+   - CI (`.github/workflows/ci.yml`) runs type-check, lint, unit tests and
+     the e2e suite on every pull request and on main. Keep them green; a
+     PR isn't done while CI is red.
    - For manual/UI verification: `npm run dev -- --webpack` (Turbopack
      has no native bindings on Windows x64 — it silently falls back to
      WASM and currently errors out; the webpack flag is required there).

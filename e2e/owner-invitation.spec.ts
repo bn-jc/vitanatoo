@@ -1,0 +1,217 @@
+import { test, expect } from "@playwright/test";
+import { E2E_OWNER } from "./owner";
+import { LAYOUTS, LONG_NAME, WIDTHS, checkInvitation, expectNoOverflow, openInvitation, phonePage, visit } from "./helpers";
+
+// A real invitation the e2e owner creates, its guest pages in every layout
+// and with every extra, its photos' crops, and every dashboard page. The
+// tests share that invitation, so they run in order (one worker).
+
+test.describe("owner's invitation", () => {
+  // The owner's session cookie, shared by the browser pages below.
+  const auth = "test-results/e2e-owner.json";
+  let invitationId = "";
+  let eventSlug = "";
+  let guestSlug = "";
+  let guestId = "";
+  let tableId = "";
+
+  test.beforeAll(async ({ playwright, baseURL }) => {
+    const api = await playwright.request.newContext({ baseURL });
+    // db.ts creates the owner when it's first loaded, without awaiting it; in
+    // dev that's the login request itself, so the first attempt can race it.
+    let login = await api.post("/api/auth/login", { data: E2E_OWNER });
+    for (let attempt = 0; !login.ok() && attempt < 20; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      login = await api.post("/api/auth/login", { data: E2E_OWNER });
+    }
+    expect(login.ok(), `log in as the e2e owner: ${await login.text()}`).toBe(true);
+
+    const nextYear = new Date();
+    nextYear.setFullYear(nextYear.getFullYear() + 1);
+    const created = await api.post("/api/invitations", {
+      data: {
+        title: "Casamento de Teste Com Um Título Bastante Comprido",
+        brideName: "Maria Fernanda Albuquerque",
+        groomName: "João Carlos Mondlane Machava",
+        eventDate: nextYear.toISOString(),
+        location: "Salão de Festas Polana Serena, Avenida Julius Nyerere, Maputo",
+        status: "PUBLISHED",
+      },
+    });
+    expect(created.ok(), "create the test invitation").toBe(true);
+    ({ id: invitationId, slug: eventSlug } = await created.json());
+
+    // Guest groups, one with a long name: shown as filter pills and as a
+    // chip next to the guest's name, and as choices on the door list.
+    const groupIds: string[] = [];
+    for (const name of ["Família e Amigos Próximos da Noiva Desde a Infância", "Trabalho"]) {
+      const group = await api.post("/api/groups", { data: { invitationId, name } });
+      expect(group.ok(), `add group ${name}`).toBe(true);
+      groupIds.push((await group.json()).id);
+    }
+
+    for (const [i, name] of [LONG_NAME, "Ana", "Família Cossa Tembe Nhantumbo"].entries()) {
+      const guest = await api.post("/api/guests", {
+        // The last guest stays ungrouped, so "Sem grupo" shows up too.
+        data: { invitationId, name, phone: `84100000${i}`, count: 2, groupId: groupIds[i] ?? null },
+      });
+      expect(guest.ok(), `add guest ${name}`).toBe(true);
+      const { id, slug } = await guest.json();
+      if (i === 0) {
+        guestSlug = slug;
+        guestId = id;
+        // As the guest (no session), so the dashboard shows a response:
+        // "Confirmado" is wider than "Pendente" in the guest list.
+        const anonymous = await playwright.request.newContext({ baseURL });
+        expect((await anonymous.put(`/api/guests/${id}`, { data: { status: "CONFIRMED" } })).ok()).toBe(true);
+        await anonymous.dispose();
+      }
+    }
+
+    // A long table name, for the printable table cards.
+    const table = await api.post("/api/tables", {
+      data: { invitationId, name: "Mesa dos Padrinhos e Madrinhas de Casamento", capacity: 10 },
+    });
+    expect(table.ok(), "add a table").toBe(true);
+    tableId = (await table.json()).id;
+
+    await api.storageState({ path: auth });
+    await api.dispose();
+  });
+
+  test("guest page in every layout", async ({ browser, playwright, baseURL }) => {
+    const api = await playwright.request.newContext({ baseURL, storageState: auth });
+    for (const layout of LAYOUTS) {
+      expect((await api.put(`/api/invitations/${invitationId}`, { data: { layout } })).ok()).toBe(true);
+      for (const width of WIDTHS) {
+        await test.step(`${layout} at ${width}px`, async () => {
+          const page = await phonePage(browser, width);
+          await checkInvitation(page, `/${eventSlug}/${guestSlug}`);
+          await page.context().close();
+        });
+      }
+    }
+  });
+
+  // Every optional extra switched on, with long text: the wax-seal cover,
+  // the calendar date, the verse, the program timeline with directions, the
+  // couple's note, and the seat map in the guest's table modal.
+  test("guest page with every extra switched on", async ({ browser, playwright, baseURL }) => {
+    const api = await playwright.request.newContext({ baseURL, storageState: auth });
+    expect((await api.put(`/api/guests/${guestId}`, { data: { tableId } })).ok(), "seat the guest").toBe(true);
+    const extras = await api.put(`/api/invitations/${invitationId}`, {
+      data: {
+        layout: "classic",
+        splashStyle: "seal",
+        dateStyle: "calendar",
+        programStyle: "timeline",
+        verseText: "O amor é paciente, é bondoso; tudo crê, tudo espera, tudo suporta.",
+        verseRef: "1 Coríntios 13:4-7",
+        coupleNote: "Mal podemos esperar para celebrar convosco este dia tão especial. Obrigado por fazerem parte da nossa história!",
+        showProgram: true,
+        programItems: [
+          { id: "1", time: "09:00", title: "Cerimónia Civil na Conservatória do Registo Civil", location: "Conservatória do Registo Civil da Cidade de Maputo", directions: "Na Avenida Acordos de Lusaka, ao lado do mercado e da paragem dos chapas" },
+          { id: "2", time: "15:00", title: "Copo d'Água", location: "Salão de Festas", directions: "Entrada pela rua lateral" },
+        ],
+        showSeating: true,
+        seatingRevealDate: null,
+        showSeatMap: true,
+      },
+    });
+    expect(extras.ok(), `switch every extra on: ${await extras.text()}`).toBe(true);
+    await api.dispose();
+
+    for (const width of WIDTHS) {
+      await test.step(`at ${width}px`, async () => {
+        const page = await phonePage(browser, width);
+        await visit(page, `/${eventSlug}/${guestSlug}`);
+        await expect(page.getByTestId("seal-cover")).toBeVisible();
+        await checkInvitation(page, `/${eventSlug}/${guestSlug}`);
+        await expect(page.getByTestId("calendar-date")).toBeVisible();
+        await expect(page.getByTestId("program-timeline")).toBeVisible();
+        await page.getByRole("button", { name: "A Minha Mesa" }).click();
+        await expect(page.getByTestId("seat-map")).toBeVisible();
+        await expect(page.locator('[data-seat="mine"]')).toHaveCount(2);
+        await expectNoOverflow(page);
+        await page.context().close();
+      });
+    }
+  });
+
+  // Portrait photos everywhere a box crops them (story, couple, gallery):
+  // without a focus point each must keep the top in view (centre 25%), not
+  // be centred, which cut off heads when the box is wider than the photo.
+  test("cropped photos keep their top in view", async ({ browser, playwright, baseURL }) => {
+    // These URLs come back as 800×1200 placeholders (see placeholderPhoto).
+    const tall = [1, 4, 7, 10, 13].map(i => `https://pub-e2e.r2.dev/crop/tall-${i}.jpg`);
+    const api = await playwright.request.newContext({ baseURL, storageState: auth });
+    const photos = await api.put(`/api/invitations/${invitationId}`, {
+      data: {
+        showStory: true,
+        storyContent: "Conhecemo-nos na faculdade.",
+        storyImage: tall[0],
+        brideImage: tall[1],
+        groomImage: tall[2],
+        showGallery: true,
+        galleryLayout: "grid",
+        galleryImages: tall.slice(3).map(url => ({ url })),
+      },
+    });
+    expect(photos.ok(), `add the photos: ${await photos.text()}`).toBe(true);
+    await api.dispose();
+
+    for (const width of [...WIDTHS, 768]) {
+      await test.step(`at ${width}px`, async () => {
+        const page = await phonePage(browser, width);
+        await visit(page, `/${eventSlug}/${guestSlug}`);
+        await openInvitation(page);
+        // How much of each cropped photo's height its box cuts off the top.
+        const cuts = await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>("img")]
+          .filter(img => img.src.includes("/crop/") && img.naturalWidth > 0)
+          .map(img => {
+            const cs = getComputedStyle(img);
+            const box = img.getBoundingClientRect();
+            if (cs.objectFit !== "cover" || cs.transform !== "none" || box.width === 0) return null;
+            const scale = Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight);
+            const shown = img.naturalHeight * scale;
+            const y = parseFloat(cs.objectPosition.split(" ")[1] ?? "50") / 100;
+            return { photo: img.src.split("/").pop(), topCut: Math.round(((shown - box.height) * y / shown) * 100) };
+          })
+          .filter(Boolean));
+        expect(cuts.length, "the story, couple and gallery photos are on the page").toBeGreaterThanOrEqual(5);
+        for (const cut of cuts) expect(cut!.topCut, `${cut!.photo} loses its top at ${width}px`).toBeLessThanOrEqual(15);
+        await page.context().close();
+      });
+    }
+  });
+
+  test("dashboard pages", async ({ browser }) => {
+    const pages = [
+      "/dashboard",
+      "/dashboard/new",
+      "/dashboard/profile",
+      `/dashboard/${invitationId}`,
+      `/dashboard/${invitationId}/guests`,
+      `/dashboard/${invitationId}/guests/print`,
+      `/dashboard/${invitationId}/guests/print-tables`,
+      `/dashboard/${invitationId}/messages`,
+      `/dashboard/${invitationId}/settings`,
+      `/dashboard/${invitationId}/settings/media`,
+      `/dashboard/${invitationId}/settings/sections`,
+      `/dashboard/${invitationId}/settings/advanced`,
+    ];
+    for (const width of WIDTHS) {
+      for (const path of pages) {
+        await test.step(`${path} at ${width}px`, async () => {
+          const page = await phonePage(browser, width, auth);
+          await visit(page, path);
+          await page.waitForTimeout(1500);
+          // Not bounced to /login or elsewhere: that page would be checked instead.
+          expect(new URL(page.url()).pathname).toBe(path);
+          await expectNoOverflow(page);
+          await page.context().close();
+        });
+      }
+    }
+  });
+});

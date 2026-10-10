@@ -14,7 +14,9 @@ export default defineConfig({
   testDir: "e2e",
   // The dev server compiles each page on its first visit.
   timeout: 5 * 60_000,
-  workers: 1,
+  // One dev server serves them all. demos.spec.ts runs its tests in parallel;
+  // owner-invitation.spec.ts runs in order on one worker (shared invitation).
+  workers: 3,
   reporter: "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
