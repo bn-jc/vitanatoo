@@ -11,7 +11,7 @@ export const GUEST_PAGE_SIZE = 50;
  * (`table:<id>`).
  */
 export type GuestQuickFilter = "ALL" | "NO_TABLE" | "NO_PHONE" | "NOT_SENT" | "NOT_OPENED" | `table:${string}`;
-export type GuestSort = "name" | "recent" | "responded";
+export type GuestSort = "name" | "recent" | "responded" | "opened";
 
 interface UseGuestFiltersParams {
   guests: Guest[];
@@ -52,6 +52,8 @@ export function sortGuests(guests: Guest[], sort: GuestSort): Guest[] {
   const list = [...guests];
   if (sort === "recent") return list.sort((a, b) => time(b.createdAt) - time(a.createdAt) || byName(a, b));
   if (sort === "responded") return list.sort((a, b) => time(b.respondedAt) - time(a.respondedAt) || byName(a, b));
+  // Most recently opened first; guests who never opened theirs last.
+  if (sort === "opened") return list.sort((a, b) => time(b.lastOpenedAt) - time(a.lastOpenedAt) || byName(a, b));
   return list.sort(byName);
 }
 

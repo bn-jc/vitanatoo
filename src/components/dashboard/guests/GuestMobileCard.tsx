@@ -3,6 +3,7 @@ import React from "react";
 import { Eye, Trash2 } from "lucide-react";
 import { type Guest, type Table } from "@/lib/invitations";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
+import { formatRelativeTime } from "@/lib/date-utils";
 import GuestStatusBadge, { type GuestStatus } from "./GuestStatusBadge";
 import GuestActionButtons from "./GuestActionButtons";
 import GuestGroupChip from "./GuestGroupChip";
@@ -201,9 +202,10 @@ export default function GuestMobileCard({
               alignItems: "center",
               gap: "0.25rem",
             }}
-            title={`${g.openedCount ?? 0} visualizações`}
+            title={`${g.openedCount ?? 0} visualizações${g.lastOpenedAt ? `, a última ${formatRelativeTime(g.lastOpenedAt)}` : ""}`}
           >
             <Eye size={12} /> {g.openedCount ?? 0}
+            {g.lastOpenedAt && <span data-testid="guest-card-last-opened" style={{ fontWeight: 600 }}> · {formatRelativeTime(g.lastOpenedAt)}</span>}
           </span>
 
           <select

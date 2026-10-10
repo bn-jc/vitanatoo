@@ -7,6 +7,8 @@ import CoverFocusPicker from "../CoverFocusPicker";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 import SettingsSection, { SectionHeadingField } from "../SettingsSection";
 import { uploadLabel } from "./uploadLabel";
+import LowResBadge from "../LowResBadge";
+import { isLowResPhoto } from "@/lib/photo-quality";
 
 /** The gallery's crops of one photo, for the focus picker's previews (sizes
  * in the shape of the grid tile, the carousel card and the polaroid). */
@@ -21,6 +23,8 @@ export default function GallerySettings() {
   const { inv, updateInv, uploading, uploadProgress, uploadFileIndex, uploadTotalFiles, handleFileSelect, removeGalleryImage, updateGalleryCaption } = useSettingsContext();
   // The photo whose focus point is being chosen, if any.
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
+  // Photos found too small to look sharp, by URL (isLowResPhoto).
+  const [lowRes, setLowRes] = useState<Record<string, boolean>>({});
   if (!inv) return null;
   const photos = inv.galleryImages || [];
   const focusPhoto = focusIndex !== null ? photos[focusIndex] : undefined;
@@ -56,7 +60,9 @@ export default function GallerySettings() {
           {photos.map((img, i) => (
             <div key={i} style={{ display: "flex", flexDirection: "column", gap: "0.35rem" }}>
               <div style={{ position: "relative", aspectRatio: "1", borderRadius: "1rem", overflow: "hidden", border: "1px solid hsl(var(--border))" }}>
-                <img src={img.url} loading="lazy" decoding="async" alt={img.caption || "Foto da galeria"} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: photoPosition(img.focus) }} />
+                <img src={img.url} loading="lazy" decoding="async" alt={img.caption || "Foto da galeria"} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: photoPosition(img.focus) }}
+                  onLoad={(e) => { const low = isLowResPhoto(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight); setLowRes((m) => (m[img.url] === low ? m : { ...m, [img.url]: low })); }} />
+                {lowRes[img.url] && <LowResBadge style={{ bottom: "0.4rem", left: "0.4rem" }} />}
                 <button type="button" onClick={() => setFocusIndex(focusIndex === i ? null : i)} aria-pressed={focusIndex === i} aria-label={`Ponto de foco da foto ${i + 1}`} title="Ponto de foco" style={{ position: "absolute", top: "0.4rem", left: "0.4rem", background: focusIndex === i || galleryPhotoFocus(img) ? "hsl(var(--p))" : "rgba(0,0,0,0.55)", color: "white", border: "none", borderRadius: "50%", width: "1.75rem", height: "1.75rem", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   <Crosshair size={13} />
                 </button>

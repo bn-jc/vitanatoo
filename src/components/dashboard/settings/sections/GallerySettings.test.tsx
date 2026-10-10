@@ -35,3 +35,17 @@ describe("GallerySettings focus point", () => {
     expect(updateInv).toHaveBeenCalledWith({ galleryImages: [{ url: "a.jpg" }] });
   });
 });
+
+describe("GallerySettings resolution", () => {
+  it("marks the gallery photos too small to look sharp", () => {
+    setup([{ url: "small.jpg" }, { url: "big.jpg" }]);
+    const [small, big] = screen.getAllByAltText("Foto da galeria");
+    for (const [img, w] of [[small, 600], [big, 1600]] as const) {
+      Object.defineProperty(img, "naturalWidth", { value: w, configurable: true });
+      Object.defineProperty(img, "naturalHeight", { value: w, configurable: true });
+      fireEvent.load(img);
+    }
+    expect(screen.getAllByTestId("low-res-badge")).toHaveLength(1);
+    expect(small.parentElement).toContainElement(screen.getByTestId("low-res-badge"));
+  });
+});
