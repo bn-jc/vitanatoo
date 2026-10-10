@@ -8,13 +8,12 @@ import { uploadLabel } from "./uploadLabel";
 import CoverFocusPicker from "../CoverFocusPicker";
 import { storyPhotoFocus } from "@/lib/cover-focus";
 
-/** The shapes the story photo's box (invite.css .story-img) takes: about
- * square or a little taller than wide beside the text, or a wide band across
- * the page when it sits above it, depending on the screen and the template. */
+/** The shapes the story photo's box (invite.css .story-img) takes: a little
+ * taller than wide beside the text (computers), 4:3 above it (phones and
+ * tablets). */
 const STORY_PREVIEWS = [
-  { label: "Quadrado", width: 64, height: 64 },
-  { label: "Vertical", width: 56, height: 64 },
-  { label: "Faixa larga", width: 112, height: 64 },
+  { label: "Computador", width: 56, height: 64 },
+  { label: "Telemóvel", width: 85, height: 64 },
 ];
 
 /** "Nossa História": heading, the text (bold/italic/alignment) and its photo. */
@@ -85,7 +84,7 @@ export default function StorySettings() {
           focus={storyPhotoFocus(inv)}
           onChange={(storyFocus) => updateInv({ storyFocus })}
           label="Ponto de foco da foto da história"
-          hint="Toque na parte da foto que deve ficar sempre à vista. Conforme o ecrã e o modelo, a foto aparece quadrada, vertical ou numa faixa larga."
+          hint="Toque na parte da foto que deve ficar sempre à vista. No computador a foto fica ao lado do texto, um pouco mais alta do que larga; no telemóvel e no tablet fica por cima dele, mais larga do que alta."
           previews={STORY_PREVIEWS}
         />
       )}

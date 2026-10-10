@@ -369,6 +369,53 @@ test.describe("owner's invitation", () => {
     }
   });
 
+  // Portrait photos everywhere a box crops them (story, couple, gallery):
+  // without a focus point each must keep the top in view (centre 25%), not
+  // be centred, which cut off heads when the box is wider than the photo.
+  test("cropped photos keep their top in view", async ({ browser, playwright, baseURL }) => {
+    // These URLs come back as 800×1200 placeholders (see placeholderPhoto).
+    const tall = [1, 4, 7, 10, 13].map(i => `https://pub-e2e.r2.dev/crop/tall-${i}.jpg`);
+    const api = await playwright.request.newContext({ baseURL, storageState: auth });
+    const photos = await api.put(`/api/invitations/${invitationId}`, {
+      data: {
+        showStory: true,
+        storyContent: "Conhecemo-nos na faculdade.",
+        storyImage: tall[0],
+        brideImage: tall[1],
+        groomImage: tall[2],
+        showGallery: true,
+        galleryLayout: "grid",
+        galleryImages: tall.slice(3).map(url => ({ url })),
+      },
+    });
+    expect(photos.ok(), `add the photos: ${await photos.text()}`).toBe(true);
+    await api.dispose();
+
+    for (const width of [...WIDTHS, 768]) {
+      await test.step(`at ${width}px`, async () => {
+        const page = await phonePage(browser, width);
+        await visit(page, `/${eventSlug}/${guestSlug}`);
+        await openInvitation(page);
+        // How much of each cropped photo's height its box cuts off the top.
+        const cuts = await page.evaluate(() => [...document.querySelectorAll<HTMLImageElement>("img")]
+          .filter(img => img.src.includes("/crop/") && img.naturalWidth > 0)
+          .map(img => {
+            const cs = getComputedStyle(img);
+            const box = img.getBoundingClientRect();
+            if (cs.objectFit !== "cover" || cs.transform !== "none" || box.width === 0) return null;
+            const scale = Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight);
+            const shown = img.naturalHeight * scale;
+            const y = parseFloat(cs.objectPosition.split(" ")[1] ?? "50") / 100;
+            return { photo: img.src.split("/").pop(), topCut: Math.round(((shown - box.height) * y / shown) * 100) };
+          })
+          .filter(Boolean));
+        expect(cuts.length, "the story, couple and gallery photos are on the page").toBeGreaterThanOrEqual(5);
+        for (const cut of cuts) expect(cut!.topCut, `${cut!.photo} loses its top at ${width}px`).toBeLessThanOrEqual(15);
+        await page.context().close();
+      });
+    }
+  });
+
   test("dashboard pages", async ({ browser }) => {
     const pages = [
       "/dashboard",
