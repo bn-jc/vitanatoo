@@ -230,6 +230,12 @@ invitation, no signup funnel, no payments, no admin surface.
      server renders the page: link previews and reloads would count. Not
      the owner, not bots (`src/lib/link-preview-bot.ts`). Sets
      `Guest.openedCount` and `lastOpenedAt`.
+   - With `Invitation.askCompanionNames` on (Settings > Confirmar Presença,
+     off by default), a guest invited for more than one person can name the
+     others when they confirm: up to `count - 1` names, optional, stored as a
+     JSON array in `Guest.companionNames` (`src/lib/companion-names.ts`) and
+     shown in the guest drawer. The public RSVP PUT refuses them while the
+     setting is off; `count` stays the couple's to set.
 
 4. **Directory Taxonomy**:
    - `src/app/` — Next.js App Router routes (the trimmed public landing

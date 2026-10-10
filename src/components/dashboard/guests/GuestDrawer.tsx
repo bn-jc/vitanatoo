@@ -9,6 +9,7 @@ import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import { renderFormattedText } from "@/lib/richText";
 import { slugifyName } from "@/lib/slug";
 import { formatRelativeTime } from "@/lib/date-utils";
+import { parseCompanionNames } from "@/lib/companion-names";
 import type { GuestFormValues } from "@/hooks/guests/useGuestCrud";
 
 interface GuestDrawerGuest {
@@ -21,6 +22,8 @@ interface GuestDrawerGuest {
   /** RSVP status; the card can be printed whatever it is, with a note
    * when the guest hasn't confirmed. */
   status?: string;
+  /** The others in their party, as the guest named them on the RSVP form (JSON). */
+  companionNames?: string | null;
 }
 
 interface GuestDrawerProps {
@@ -85,6 +88,7 @@ export default function GuestDrawer({
   if (!show) return null;
 
   const guestLogs = guest ? sentMessages.filter((m) => m.guestId === guest.id) : [];
+  const companions = parseCompanionNames(guest?.companionNames);
 
   return (
     <Portal>
@@ -252,6 +256,19 @@ export default function GuestDrawer({
                   </div>
                   <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0" }}>Incluindo o convidado (ex.: 2 para um casal).</p>
                 </div>
+                {companions.length > 0 && (
+                  <div className="field" data-testid="guest-drawer-companions">
+                    <span className="label">Acompanhantes (indicados pelo convidado)</span>
+                    <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: "0.3rem" }}>
+                      {companions.map((name, i) => (
+                        <li key={i} style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.9rem", overflowWrap: "anywhere" }}>
+                          <UserPlus size={15} style={{ flexShrink: 0, color: "hsl(var(--fg2)/0.75)" }} />
+                          {name}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 <button
                   type="button"
                   className="guest-drawer-more"

@@ -120,6 +120,7 @@ model Invitation {
   coupleTitle       String    @default("Dois Caminhos, Um Destino")
   coupleSubtitle    String    @default("Onde o amor se une para sempre")
   rsvpDeadlineDate  DateTime?
+  askCompanionNames Boolean   @default(false) // the RSVP form asks a guest invited with others for their names (Guest.companionNames)
   notifyGuestOnRsvp Boolean   @default(true) // auto-sends a WhatsApp message to the guest when they confirm/decline via the public RSVP form
   rsvpConfirmedTemplate String? // that message when they confirm; null = the built-in text (src/lib/rsvp-notifications.ts)
   rsvpDeclinedTemplate  String? // ...and when they decline
@@ -186,6 +187,7 @@ model Guest {
   openedCount   Int         @default(0) // visits: once per browser tab session, not the owner or bots (POST /api/guests/[id]/opened)
   lastOpenedAt  DateTime?
   message       String?
+  companionNames String?    // JSON array of the names of the others in the party (up to count - 1), typed by the guest when they confirm; only asked when Invitation.askCompanionNames is on (src/lib/companion-names.ts)
 
   invitationId  String
   invitation    Invitation  @relation(fields: [invitationId], references: [id], onDelete: Cascade)

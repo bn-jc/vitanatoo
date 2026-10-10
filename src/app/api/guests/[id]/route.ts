@@ -15,6 +15,7 @@ import { slugifyName } from "@/lib/slug";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 import { isRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { serializeCompanionNames } from "@/lib/companion-names";
 
 /** Public RSVP updates allowed per IP per minute — far more than a guest
  * clicking through the form needs. */
@@ -80,8 +81,9 @@ export async function PUT(
       // Public guest RSVP flow: the guest's answer, and nothing else. Not
       // `count`: how many people the invite is for is the couple's to set (it
       // goes on the confirmation card and into their headcount), and the
-      // invite never sends it.
-      const allowedKeys = ["status"];
+      // invite never sends it. The names of the others in their party, when
+      // the couple asks for them (Invitation.askCompanionNames).
+      const allowedKeys = ["status", "companionNames"];
       const keysToUpdate = Object.keys(data).filter(k => data[k] !== undefined);
       const isPublicRsvpUpdate = keysToUpdate.every(k => allowedKeys.includes(k));
       
@@ -105,7 +107,18 @@ export async function PUT(
       }
 
       // Validate the answer
-      const restrictedData: { status?: string; respondedAt?: Date } = {};
+      const restrictedData: { status?: string; respondedAt?: Date; companionNames?: string | null } = {};
+
+      if (data.companionNames !== undefined) {
+        if (!guest.invitation.askCompanionNames) {
+          return NextResponse.json({ error: "Unauthorized field update" }, { status: 401 });
+        }
+        const companionNames = serializeCompanionNames(data.companionNames, guest.count);
+        if (companionNames === undefined) {
+          return NextResponse.json({ error: "Nomes dos acompanhantes inválidos." }, { status: 400 });
+        }
+        restrictedData.companionNames = companionNames;
+      }
 
       if (data.status !== undefined) {
         const allowedStatuses = ["CONFIRMED", "DECLINED", "PENDING"];
