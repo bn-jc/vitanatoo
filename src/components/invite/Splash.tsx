@@ -87,9 +87,13 @@ export default function Splash({
         zIndex: 99999,
         transition: "background 0.8s ease-in-out, opacity 0.8s ease-in-out"
       }}
-      className={isClosing && inv.splashStyle !== "gatefold" ? "fade-out" : ""}
+      className={`invite-splash${isClosing && inv.splashStyle !== "gatefold" ? " fade-out" : ""}`}
     >
+      {/* A phone on its side is too short for some covers: let the splash
+          scroll then, so the open button can always be reached. */}
+      <style dangerouslySetInnerHTML={{ __html: "@media (orientation: landscape) and (max-height: 500px) { .invite-splash { overflow-y: auto !important; justify-content: safe center !important; } }" }} />
       {/* Background decoration (Only if not using hero or gatefold, which have their own styled door/backdrop) */}
+      {/* Fixed, not absolute: it stays put behind the cover when the splash scrolls (see above). */}
       {inv.splashStyle !== "hero" && inv.splashStyle !== "gatefold" && (
         inv.splashImage ? (
           <>
@@ -97,11 +101,14 @@ export default function Splash({
               src={inv.splashImage || undefined}
               alt=""
               style={{
-                position: "absolute",
+                position: "fixed",
                 top: "-5%",
                 left: "-5%",
                 width: "110%",
                 height: "110%",
+                // Tailwind's preflight caps images at 100% wide, which left
+                // a bare strip down the right of this 110%-wide backdrop.
+                maxWidth: "none",
                 objectFit: "cover",
                 objectPosition: COVER_PHOTO_POSITION,
                 opacity: 0.35,
@@ -110,7 +117,7 @@ export default function Splash({
             />
             <div
               style={{
-                position: "absolute",
+                position: "fixed",
                 inset: 0,
                 background: theme === "dark" ? "rgba(0,0,0,0.6)" : "rgba(255,255,255,0.4)"
               }}
@@ -119,7 +126,7 @@ export default function Splash({
         ) : (
           <div
             style={{
-              position: "absolute",
+              position: "fixed",
               inset: 0,
               opacity: 0.05,
               backgroundImage: `radial-gradient(${c.primary} 1px, transparent 1px)`,

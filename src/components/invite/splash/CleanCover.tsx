@@ -79,7 +79,7 @@ export default function CleanCover({
         transition={{ delay: 0.6, duration: 1.4 }}
         style={{
           fontFamily: `'${f.heading}', serif`,
-          fontSize: "clamp(2.2rem, 8vw, 3.8rem)",
+          fontSize: "clamp(2.2rem, min(8vw, 9vh), 3.8rem)",
           color: theme === "dark" ? "#ffffff" : "#111111",
           margin: "1rem 0",
           lineHeight: 1.25,
@@ -91,7 +91,7 @@ export default function CleanCover({
         <span
           style={{
             fontFamily: `'${f.body}', sans-serif`,
-            fontSize: "clamp(1.5rem, 5vw, 2.5rem)",
+            fontSize: "clamp(1.5rem, min(5vw, 6vh), 2.5rem)",
             display: "block",
             margin: "0.2rem 0",
             color: c.primary,
