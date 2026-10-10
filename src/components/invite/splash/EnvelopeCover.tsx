@@ -1,7 +1,7 @@
 "use client";
 import { motion } from "framer-motion";
 import { Heart } from "lucide-react";
-import { formatCoupleNames } from "@/lib/couple-names";
+import { formatCoupleFirstNames, formatCoupleNames } from "@/lib/couple-names";
 import { SplashAddressee, SplashPartySize, type CoverProps, type EnvelopeState } from "./shared";
 
 /** The default cover: an envelope addressed to the guest; breaking its wax seal slides the card out. */
@@ -61,6 +61,7 @@ export default function EnvelopeCover({
 
         {/* The Invitation Card inside */}
         <motion.div
+          className="envelope-card"
           style={{
             position: "absolute",
             width: "92%",
@@ -107,6 +108,7 @@ export default function EnvelopeCover({
             {sanitizeText(inv.splashIntro, "Convite de Casamento")}
           </div>
           <div
+            className="envelope-card-heart"
             style={{
               width: 32,
               height: 32,
@@ -121,6 +123,7 @@ export default function EnvelopeCover({
             <Heart fill={c.primary} color={c.primary} size={14} className="anim-float" />
           </div>
           <div
+            className="envelope-card-names"
             style={{
               fontFamily: `'${f.heading}', serif`,
               fontSize: "clamp(1.4rem, 5vw, 1.9rem)",
@@ -134,6 +137,7 @@ export default function EnvelopeCover({
             {formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder, "bride-first")}
           </div>
           <div
+            className="envelope-card-rule"
             style={{ width: "30px", height: "1px", background: c.primary, opacity: 0.4, margin: "0.75rem 0" }}
           />
           <div
@@ -186,6 +190,33 @@ export default function EnvelopeCover({
               fontSize: "clamp(0.85rem, 3.6vw, 1.1rem)"
             }}
           />
+        )}
+
+        {/* No guest to address it to (the preview, demos): the couple's names
+            on the front instead, since the closed flap and the seal hide
+            them on the card inside. */}
+        {!addressee && (
+          <div
+            data-testid="envelope-couple"
+            style={{
+              position: "absolute",
+              left: "10%",
+              right: "10%",
+              bottom: "8%",
+              zIndex: 4,
+              pointerEvents: "none",
+              textAlign: "center",
+              fontFamily: `'${f.heading}', serif`,
+              fontWeight: 600,
+              fontSize: "clamp(0.95rem, 4vw, 1.2rem)",
+              color: c.primary,
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis"
+            }}
+          >
+            {formatCoupleFirstNames(inv, "bride-first")}
+          </div>
         )}
 
         {/* Envelope Top Flap (Rotating) */}

@@ -79,10 +79,6 @@ function getCalendarTitle(inv: Invitation): string {
   return `Casamento de ${getCoupleNames(inv)}`;
 }
 
-function getInviteLink(): string {
-  return typeof window !== "undefined" ? window.location.href : "";
-}
-
 /**
  * The owner's editable calendar message, with placeholders left as-is for
  * `{{convidados}}`/`{{programa}}` to stay on their own line — see
@@ -226,7 +222,7 @@ function normalizeCalendarText(text: string): string {
  * paragraphs separated by a blank line. Each "add to calendar" builder below
  * re-lays this out the way its own target actually renders line breaks.
  */
-function buildCalendarText(inv: Invitation, guest?: Guest | null): string {
+function buildCalendarText(inv: Invitation, guest: Guest | null | undefined, link: string): string {
   const template = inv.calendarMessage?.trim() || DEFAULT_CALENDAR_MESSAGE;
   const partySizeText = getPartySizeText(guest);
   const vars: Record<string, string> = {
@@ -235,7 +231,7 @@ function buildCalendarText(inv: Invitation, guest?: Guest | null): string {
     local: inv.location || "",
     convidados: partySizeText ? `👥 ${partySizeText}` : "",
     programa: buildProgramText(inv),
-    link: getInviteLink(),
+    link,
   };
   return normalizeCalendarText(renderCalendarTemplate(template, vars));
 }
@@ -244,8 +240,8 @@ function buildCalendarText(inv: Invitation, guest?: Guest | null): string {
  * Plain-text `details` body for Google Calendar's "add event" link — Google
  * renders bare `\n` line breaks (and auto-links bare URLs) as-is.
  */
-function buildGoogleCalendarDetails(inv: Invitation, guest?: Guest | null): string {
-  return buildCalendarText(inv, guest);
+function buildGoogleCalendarDetails(inv: Invitation, guest: Guest | null | undefined, link: string): string {
+  return buildCalendarText(inv, guest, link);
 }
 
 /**
@@ -254,9 +250,9 @@ function buildGoogleCalendarDetails(inv: Invitation, guest?: Guest | null): stri
  * tags in `body`; it only breaks a line on a CRLF *followed by a space*.
  * https://learn.microsoft.com/en-us/answers/questions/4553653
  */
-function buildOutlookCalendarDetails(inv: Invitation, guest?: Guest | null): string {
+function buildOutlookCalendarDetails(inv: Invitation, guest: Guest | null | undefined, link: string): string {
   const lineBreak = "\r\n ";
-  return buildCalendarText(inv, guest)
+  return buildCalendarText(inv, guest, link)
     .split("\n\n")
     .map((paragraph) => paragraph.split("\n").join(lineBreak))
     .join(lineBreak + lineBreak);
@@ -276,14 +272,16 @@ function escapeIcsText(text: string): string {
  * escaped and real newlines encoded as the literal two-character `\n`
  * escape sequence the spec requires for TEXT values.
  */
-function buildIcsCalendarDescription(inv: Invitation, guest?: Guest | null): string {
-  return escapeIcsText(buildCalendarText(inv, guest));
+function buildIcsCalendarDescription(inv: Invitation, guest: Guest | null | undefined, link: string): string {
+  return escapeIcsText(buildCalendarText(inv, guest, link));
 }
 
 /**
- * Generates a Google Calendar "add event" URL for the invitation.
+ * Generates a Google Calendar "add event" URL for the invitation. `link` fills
+ * the message's {{link}}: the page the guest is on, which only the browser
+ * knows, so the caller passes it (empty on the server).
  */
-export function getGoogleCalendarUrl(inv: Invitation, guest?: Guest | null): string {
+export function getGoogleCalendarUrl(inv: Invitation, guest?: Guest | null, link = ""): string {
   if (!inv.eventDate) return "#";
   const date = new Date(inv.eventDate);
   const startStr = date.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
@@ -291,14 +289,14 @@ export function getGoogleCalendarUrl(inv: Invitation, guest?: Guest | null): str
   const endStr = end.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
   const title = encodeURIComponent(getCalendarTitle(inv));
   const location = encodeURIComponent(inv.location || "");
-  const details = encodeURIComponent(buildGoogleCalendarDetails(inv, guest));
+  const details = encodeURIComponent(buildGoogleCalendarDetails(inv, guest, link));
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${startStr}/${endStr}&details=${details}&location=${location}`;
 }
 
 /**
  * Generates a downloadable .ics calendar file data URI for the invitation.
  */
-export function getIcsUrl(inv: Invitation, guest?: Guest | null): string {
+export function getIcsUrl(inv: Invitation, guest?: Guest | null, link = ""): string {
   if (!inv.eventDate) return "#";
   const date = new Date(inv.eventDate);
   const startStr = date.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
@@ -306,7 +304,7 @@ export function getIcsUrl(inv: Invitation, guest?: Guest | null): string {
   const endStr = end.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
   const title = getCalendarTitle(inv);
   const location = inv.location || "";
-  const description = buildIcsCalendarDescription(inv, guest);
+  const description = buildIcsCalendarDescription(inv, guest, link);
 
   const icsContent = [
     "BEGIN:VCALENDAR",
@@ -329,7 +327,7 @@ export function getIcsUrl(inv: Invitation, guest?: Guest | null): string {
 /**
  * Generates an Outlook Web "add event" URL for the invitation.
  */
-export function getOutlookUrl(inv: Invitation, guest?: Guest | null): string {
+export function getOutlookUrl(inv: Invitation, guest?: Guest | null, link = ""): string {
   if (!inv.eventDate) return "#";
   const date = new Date(inv.eventDate);
   const startStr = date.toISOString().split(".")[0] + "Z";
@@ -337,7 +335,7 @@ export function getOutlookUrl(inv: Invitation, guest?: Guest | null): string {
   const endStr = end.toISOString().split(".")[0] + "Z";
   const title = encodeURIComponent(getCalendarTitle(inv));
   const location = encodeURIComponent(inv.location || "");
-  const details = encodeURIComponent(buildOutlookCalendarDetails(inv, guest));
+  const details = encodeURIComponent(buildOutlookCalendarDetails(inv, guest, link));
   return `https://outlook.live.com/calendar/0/deeplink/compose?path=/calendar/action/compose&rru=addevent&subject=${title}&startdt=${startStr}&enddt=${endStr}&body=${details}&location=${location}`;
 }
 
