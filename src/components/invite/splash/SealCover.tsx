@@ -92,14 +92,17 @@ export default function SealCover({
         )}
       </motion.div>
 
-      <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0.6rem", width: "100%" }}>
+      {/* minHeight auto: on a short screen (a phone on its side) this keeps its
+          height and pushes the button down, where the splash scrolls to it,
+          instead of overflowing on top of it. */}
+      <div style={{ flex: 1, minHeight: "auto", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "0.6rem", width: "100%" }}>
         <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.5, type: "spring", stiffness: 110, damping: 12 }}>
           <WaxSeal initials={coupleInitials(inv)} primary={c.primary} size="min(52vw, 30vh, 240px)" />
         </motion.div>
         <div style={{ fontFamily: `'${f.body}', sans-serif`, fontSize: "0.65rem", fontWeight: 700, letterSpacing: "0.3em", color: c.primary, textShadow: shadow }}>
           O CASAMENTO DE
         </div>
-        <h1 style={{ margin: 0, fontFamily: "'Great Vibes', cursive", fontWeight: 400, fontSize: "clamp(2.2rem, 10vw, 3.2rem)", lineHeight: 1.1, color: ink, textShadow: shadow, overflowWrap: "anywhere" }}>
+        <h1 style={{ margin: 0, fontFamily: "'Great Vibes', cursive", fontWeight: 400, fontSize: "clamp(2.2rem, min(10vw, 9vh), 3.2rem)", lineHeight: 1.1, color: ink, textShadow: shadow, overflowWrap: "anywhere" }}>
           {firstName} <span style={{ color: c.primary }}>&amp;</span> {secondName}
         </h1>
         <div style={{ fontFamily: `'${f.body}', sans-serif`, fontSize: "0.8rem", letterSpacing: "0.14em", textTransform: "uppercase", color: ink, opacity: 0.85, textShadow: shadow }}>
