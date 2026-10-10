@@ -36,6 +36,8 @@ import { resolveLayout } from "@/lib/layouts";
 import { getRsvpDeadline, formatRsvpDeadline, isRsvpDeadlinePassed as isInvitationRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
 import { resolveInviteColors } from "@/lib/invite-colors";
 import "./invite.css";
+import CoverPhotoReveal from "@/components/invite/CoverPhotoReveal";
+import { revealsCoverPhoto } from "@/lib/cover-focus";
 
 
 interface InviteClientProps {
@@ -86,6 +88,9 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
   const [whatsappReplyComing, setWhatsappReplyComing] = useState(false);
   const [openedByGuest, setIsOpened] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
+  // The cover photo's moment between the cover and the invitation
+  // (CoverPhotoReveal; Invitation.splashReveal).
+  const [revealing, setRevealing] = useState(false);
   const [selectedImg, setSelectedImg] = useState<number | null>(null);
   // Gallery photos open the lightbox, so they behave as buttons: reachable
   // with Tab, named for screen readers, opened with Enter or Space too.
@@ -105,12 +110,17 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
     return text.trim() || fallback;
   };
 
+  /** The cover has gone: show the invitation, with the cover photo's
+   * moment on top of it first when the couple turned that on. */
+  const finishOpening = () => {
+    setIsOpened(true);
+    if (inv && revealsCoverPhoto(inv)) setRevealing(true);
+  };
+
   const handleOpenInvite = () => {
     if (inv?.splashStyle === 'clean' || inv?.splashStyle === 'hero' || inv?.splashStyle === 'gatefold') {
       setIsClosing(true);
-      setTimeout(() => {
-        setIsOpened(true);
-      }, 800);
+      setTimeout(finishOpening, 800);
       return;
     }
 
@@ -124,9 +134,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
       setTimeout(() => {
         setEnvelopeState('slid-out');
         setIsClosing(true);
-        setTimeout(() => {
-          setIsOpened(true);
-        }, 800);
+        setTimeout(finishOpening, 800);
       }, 2800);
     }, 700);
   };
@@ -135,15 +143,15 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
   // starts open.
   const isOpened = openedByGuest || inv?.showSplash === false;
 
-  // Lock scroll while splash is visible
+  // Lock scroll while the splash (or the cover photo's moment) is visible
   useEffect(() => {
-    if (!isOpened) {
+    if (!isOpened || revealing) {
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = '';
     }
     return () => { document.body.style.overflow = ''; };
-  }, [isOpened]);
+  }, [isOpened, revealing]);
 
   // The guest's own choice (the button in InviteNavigation) wins; otherwise
   // follow the device's light/dark setting; before that's known (on the
@@ -375,6 +383,10 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
         guestCount={guest?.count}
         decoration={decoration}
       />
+
+      {revealing && (
+        <CoverPhotoReveal inv={inv} c={c} f={f} theme={theme} formatDate={formatDate} onDone={() => setRevealing(false)} />
+      )}
 
       {/* Main Content */}
       <div className="anim-up" style={{ display: isOpened ? "block" : "none", opacity: isOpened ? 1 : 0, transition: "opacity 0.5s" }}>

@@ -58,6 +58,8 @@ export interface Invitation {
   splashImage?: string;
   /** The cover photo's focus point, "x% y%" (see cover-focus.ts); null follows the default. */
   splashFocus?: string | null;
+  /** Show the cover photo sharp, full-screen, between the cover and the invitation (see cover-focus.ts' revealsCoverPhoto). Off by default. */
+  splashReveal?: boolean;
   showSeating: boolean;
   seatingRevealDate?: string;
   /** Optional extra text shown after the "a sua mesa será revelada no dia…" message, before seatingRevealDate. */

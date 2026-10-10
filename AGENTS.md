@@ -354,7 +354,9 @@ invitation, no signup funnel, no payments, no admin surface.
    estilo (`Invitation.decoration`, null = follow the template).
    The same goes for the other optional extras, which are per-invitation
    settings, all off by default (validation in `src/lib/invite-options.ts`):
-   the wax-seal cover (`splashStyle: "seal"`, `WaxSeal.tsx`), the calendar
+   the wax-seal cover (`splashStyle: "seal"`, `WaxSeal.tsx`), the cover photo
+   shown sharp for a moment after the envelope/clean/seal cover opens
+   (`splashReveal`, `CoverPhotoReveal.tsx`), the calendar
    date with a countdown (`dateStyle: "calendar"`, `CalendarDate.tsx`), the
    program timeline (`programStyle: "timeline"`) and its per-moment "como
    chegar" note (`ProgramItem.directions`), a verse (`verseText`/`verseRef`,
