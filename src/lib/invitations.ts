@@ -7,6 +7,9 @@ import { DEMO_INVITATIONS_BY_ID, addDemoMessage, getDemoMessages, isDemoInvitati
 export interface GalleryImage {
   url: string;
   caption?: string;
+  /** Where the gallery's tiles crop this photo: "x% y%" (see cover-focus.ts);
+   * absent = the centre. Chosen per photo in Settings > Galeria. */
+  focus?: string;
 }
 
 export interface LyricLine {
