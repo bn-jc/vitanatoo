@@ -27,6 +27,7 @@ import { AlertTriangle, Send } from "lucide-react";
 const CATEGORY_LABEL: Record<string, string> = {
   NOT_SENT: "não enviados",
   NUDGE: "lembretes",
+  OPENED: "viram sem resposta",
   CONFIRMED: "confirmados",
   FAILED: "falhados",
   ALL: "todos",
@@ -170,7 +171,8 @@ export default function MessagesSection() {
   // having to select them first (or page through them).
   const bucketWithPhone = bucketGuests.filter((g) => g.phone);
   const canSendAll = filter !== "ALL" && filter !== "CONFIRMED" && bucketWithPhone.length > 0;
-  const sendAllNoun = filter === "NUDGE" ? "lembrete" : "convite";
+  const sendAllNoun = filter === "NUDGE" ? "lembrete" : filter === "OPENED" ? "mensagem" : "convite";
+  const sendAllTemplate = filter === "NUDGE" ? "Lembrete" : filter === "OPENED" ? "Lembrete, ou Convite a quem ainda não o recebeu" : "Convite";
   const handleSendAll = () => {
     if (isDraft) { togglePublish(); return; }
     if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
@@ -180,7 +182,7 @@ export default function MessagesSection() {
       tone: "primary",
       icon: Send,
       title: `Enviar ${n} ${n === 1 ? sendAllNoun : `${sendAllNoun}s`} por WhatsApp?`,
-      description: `Cada convidado recebe a mensagem do seu modelo (${filter === "NUDGE" ? "Lembrete" : "Convite"}) com o seu link pessoal${inv?.sendInviteImage ? " e o convite em imagem" : ""}. Pode acompanhar o envio e repetir os que falharem.${bucketGuests.length > n ? ` ${bucketGuests.length - n} sem número de telemóvel ficam de fora.` : ""}`,
+      description: `Cada convidado recebe a mensagem do seu modelo (${sendAllTemplate}) com o seu link pessoal${inv?.sendInviteImage ? " e o convite em imagem" : ""}. Pode acompanhar o envio e repetir os que falharem.${bucketGuests.length > n ? ` ${bucketGuests.length - n} sem número de telemóvel ficam de fora.` : ""}`,
       confirmText: "Enviar",
       onConfirm: () => startBulkWhatsApp(bucketWithPhone),
     });

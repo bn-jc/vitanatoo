@@ -10,6 +10,7 @@ interface MessageListEmptyStateProps {
 const COPY: Record<MessageFilter, string> = {
   NOT_SENT: "Todos os convidados pendentes já receberam o convite inicial. Excelente trabalho! 💌",
   NUDGE: "Todos os convidados pendentes já foram lembrados. Aguarde pelas confirmações! 🕊️",
+  OPENED: "Nenhum convidado pendente abriu o convite ainda. Assim que abrirem, aparecem aqui. 👀",
   CONFIRMED: "Sem convidados confirmados para contactar neste momento.",
   FAILED: "Sem envios falhados de momento — tudo em ordem! ✅",
   ALL: "Ainda não há convidados nesta lista.",

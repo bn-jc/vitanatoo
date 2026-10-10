@@ -15,8 +15,16 @@ export const DEFAULT_INFO_TEMPLATE =
 
 /** Every guest bucket shown in the Messages tab. FAILED groups guests whose
  * most recent send attempt failed, regardless of RSVP status, so a failure
- * is never invisible inside the NOT_SENT/NUDGE/CONFIRMED buckets. */
-export type MessageFilter = "NOT_SENT" | "NUDGE" | "CONFIRMED" | "FAILED" | "ALL";
+ * is never invisible inside the NOT_SENT/NUDGE/CONFIRMED buckets. OPENED,
+ * like ALL, cuts across the others: see isOpenedWithoutReply(). */
+export type MessageFilter = "NOT_SENT" | "NUDGE" | "OPENED" | "CONFIRMED" | "FAILED" | "ALL";
+
+/** Opened their invitation but haven't answered yet: the guests most likely
+ * to confirm after a reminder. Whether or not the app sent them the link
+ * (the couple may have shared it themselves). */
+export function isOpenedWithoutReply(guest: Guest): boolean {
+  return guest.status === "PENDING" && (guest.openedCount ?? 0) > 0;
+}
 
 export interface MessageTemplates {
   waTemplate: string;

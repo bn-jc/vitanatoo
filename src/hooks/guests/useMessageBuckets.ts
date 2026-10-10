@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import type { Guest } from "@/lib/invitations";
-import { getGuestMessageBucket, type MessageFilter } from "@/lib/guests/messageTemplates";
+import { getGuestMessageBucket, isOpenedWithoutReply, type MessageFilter } from "@/lib/guests/messageTemplates";
 
 export interface MessageBucketCounts {
   NOT_SENT: number;
   NUDGE: number;
+  OPENED: number;
   CONFIRMED: number;
   FAILED: number;
   ALL: number;
@@ -21,17 +22,20 @@ export function useMessageBuckets(guests: Guest[]) {
   const [searchTerm, setSearchTerm] = useState("");
 
   const counts = useMemo<MessageBucketCounts>(() => {
-    const c: MessageBucketCounts = { NOT_SENT: 0, NUDGE: 0, CONFIRMED: 0, FAILED: 0, ALL: guests.length };
+    const c: MessageBucketCounts = { NOT_SENT: 0, NUDGE: 0, OPENED: 0, CONFIRMED: 0, FAILED: 0, ALL: guests.length };
     for (const g of guests) {
       const bucket = getGuestMessageBucket(g);
       if (bucket !== "ALL") c[bucket]++;
+      if (isOpenedWithoutReply(g)) c.OPENED++;
     }
     return c;
   }, [guests]);
 
   const bucketGuests = useMemo(() => {
     const base =
-      filter === "ALL" ? guests : guests.filter((g) => getGuestMessageBucket(g) === filter);
+      filter === "ALL" ? guests
+      : filter === "OPENED" ? guests.filter(isOpenedWithoutReply)
+      : guests.filter((g) => getGuestMessageBucket(g) === filter);
     if (!searchTerm.trim()) return base;
     const term = searchTerm.toLowerCase();
     return base.filter(

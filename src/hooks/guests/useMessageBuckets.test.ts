@@ -94,6 +94,21 @@ describe("useMessageBuckets", () => {
       makeGuest({ id: "4", status: "DECLINED" }),
     ];
     const { result } = renderHook(() => useMessageBuckets(guests));
-    expect(result.current.counts).toEqual({ NOT_SENT: 1, NUDGE: 1, CONFIRMED: 1, FAILED: 0, ALL: 4 });
+    expect(result.current.counts).toEqual({ NOT_SENT: 1, NUDGE: 1, OPENED: 0, CONFIRMED: 1, FAILED: 0, ALL: 4 });
+  });
+
+  it("lists the pending guests who opened their invitation, sent by the app or not", () => {
+    const guests = [
+      makeGuest({ id: "1", status: "PENDING", openedCount: 2 }),
+      makeGuest({ id: "2", status: "PENDING", lastMessageStatus: "SENT", openedCount: 1 }),
+      makeGuest({ id: "3", status: "PENDING", lastMessageStatus: "SENT", openedCount: 0 }),
+      makeGuest({ id: "4", status: "CONFIRMED", openedCount: 3 }),
+    ];
+    const { result } = renderHook(() => useMessageBuckets(guests));
+    expect(result.current.counts.OPENED).toBe(2);
+    act(() => result.current.setFilter("OPENED"));
+    expect(result.current.bucketGuests.map((g) => g.id)).toEqual(["1", "2"]);
+    // Still counted in their own buckets too.
+    expect(result.current.counts).toMatchObject({ NOT_SENT: 1, NUDGE: 2, CONFIRMED: 1 });
   });
 });
