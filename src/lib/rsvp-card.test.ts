@@ -127,6 +127,18 @@ describe("buildRsvpCardData", () => {
     });
   });
 
+  it("crops the cover photo at the couple's focus point, and anything else at the centre", () => {
+    const withFocus = buildRsvpCardData(inv({ splashImage: "https://cdn/cover.jpg", splashFocus: "40% 70%" }), { name: "Ana", count: 1 }, "photo");
+    expect(withFocus.photoPosition).toBe("40% 70%");
+
+    const noFocus = buildRsvpCardData(inv({ splashImage: "https://cdn/cover.jpg", splashFocus: null }), { name: "Ana", count: 1 }, "photo");
+    expect(noFocus.photoPosition).toBe("center");
+
+    // No cover: the story photo is used, and the cover's point isn't its.
+    const story = buildRsvpCardData(inv({ splashImage: "", storyImage: "https://cdn/story.jpg", splashFocus: "40% 70%" }), { name: "Ana", count: 1 }, "photo");
+    expect(story).toMatchObject({ photoUrl: "https://cdn/story.jpg", photoPosition: "center" });
+  });
+
   it("follows the template's shape, border and colours unless the invitation overrides them", () => {
     const fromTemplate = buildRsvpCardData(inv({ templateId: "vitana", photoShape: null, borderStyle: null, customColors: null }), { name: "Ana", count: 1 }, "framed");
     expect(fromTemplate).toMatchObject({ photoShape: "arch", borderStyle: "thin", headingFont: "Playfair Display" });

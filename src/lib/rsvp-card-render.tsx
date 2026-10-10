@@ -193,7 +193,7 @@ function FramedCard({ data, photo, invite }: { data: RsvpCardData; photo: string
   return (
     <div style={{ ...column, width: "100%", height: "100%", justifyContent: "space-between", background: c.bg, padding: "64px 60px 64px" }}>
       <GuestHeader data={data} nameColor={c.primary} labelColor={c.muted} />
-      {photo && <FramedPhoto src={photo} shape={data.photoShape} borderStyle={data.borderStyle} color={c.primary} scale={scale} />}
+      {photo && <FramedPhoto src={photo} position={data.photoPosition} shape={data.photoShape} borderStyle={data.borderStyle} color={c.primary} scale={scale} />}
       <Invitation data={data} palette={palette} />
       <Confirmation data={data} palette={palette} invite={invite} />
     </div>
@@ -208,7 +208,7 @@ function PhotoCard({ data, photo, invite }: { data: RsvpCardData; photo: string;
   const palette: Palette = { accent, text: "#FFFFFF", soft: "rgba(255,255,255,0.82)", pillBg: "rgba(0,0,0,0.35)", onAccent: "#1A1A1A" };
   return (
     <div style={{ ...column, width: "100%", height: "100%", position: "relative", justifyContent: "space-between", padding: "64px 60px 60px", background: "#000" }}>
-      <img alt="" src={photo} width={width} height={height} style={{ position: "absolute", top: 0, left: 0, objectFit: "cover" }} />
+      <img alt="" src={photo} width={width} height={height} style={{ position: "absolute", top: 0, left: 0, objectFit: "cover", objectPosition: data.photoPosition }} />
       <div style={{ ...flex, position: "absolute", top: 0, left: 0, width, height, background: "linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.08) 25%, rgba(0,0,0,0.2) 42%, rgba(0,0,0,0.82) 66%, rgba(0,0,0,0.92) 100%)" }} />
       <GuestHeader data={data} nameColor="#FFFFFF" labelColor="rgba(255,255,255,0.82)" />
       <div style={{ ...column }}>
@@ -371,12 +371,12 @@ function heartClip(size: number): string {
 
 /** The couple photo cut to the invitation's photo shape, outlined per its
  * border style: none, thin (one ring) or ornate (two rings). */
-function FramedPhoto({ src, shape, borderStyle, color, scale }: {
-  src: string; shape: CardPhotoShape; borderStyle: "none" | "thin" | "ornate"; color: string; scale: number;
+function FramedPhoto({ src, position, shape, borderStyle, color, scale }: {
+  src: string; position: string; shape: CardPhotoShape; borderStyle: "none" | "thin" | "ornate"; color: string; scale: number;
 }) {
   const s = (n: number) => Math.round(n * scale);
   const img = (w: number, h: number, style: CSSProperties = {}) => (
-    <img alt="" src={src} width={w} height={h} style={{ objectFit: "cover", ...style }} />
+    <img alt="" src={src} width={w} height={h} style={{ objectFit: "cover", objectPosition: position, ...style }} />
   );
   const ring = (child: ReactNode, radius: string | number) => {
     if (borderStyle === "none") return child;
@@ -404,7 +404,7 @@ function FramedPhoto({ src, shape, borderStyle, color, scale }: {
       return (
         <div style={{ ...flex, width: Math.round(side * 1.45), height: Math.round(side * 1.45), alignItems: "center", justifyContent: "center" }}>
           <div style={{ ...flex, width: side, height: side, overflow: "hidden", borderRadius: 24, border: borderStyle === "none" ? "none" : `3px solid ${color}`, transform: "rotate(45deg)" }}>
-            <img alt="" src={src} width={side * 1.45} height={side * 1.45} style={{ objectFit: "cover", transform: "rotate(-45deg)", marginLeft: -side * 0.225, marginTop: -side * 0.225 }} />
+            <img alt="" src={src} width={side * 1.45} height={side * 1.45} style={{ objectFit: "cover", objectPosition: position, transform: "rotate(-45deg)", marginLeft: -side * 0.225, marginTop: -side * 0.225 }} />
           </div>
         </div>
       );
@@ -417,7 +417,7 @@ function FramedPhoto({ src, shape, borderStyle, color, scale }: {
           {borderStyle !== "none" && (
             <div style={{ ...flex, position: "absolute", top: 0, left: 0, width: size, height: size * 0.96, background: color, clipPath: heartClip(size) }} />
           )}
-          <img alt="" src={src} width={size - inset * 2} height={size * 0.96 - inset * 2} style={{ position: "absolute", top: inset, left: inset, objectFit: "cover", clipPath: heartClip(size - inset * 2) }} />
+          <img alt="" src={src} width={size - inset * 2} height={size * 0.96 - inset * 2} style={{ position: "absolute", top: inset, left: inset, objectFit: "cover", objectPosition: position, clipPath: heartClip(size - inset * 2) }} />
         </div>
       );
     }
