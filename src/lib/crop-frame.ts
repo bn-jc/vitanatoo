@@ -7,14 +7,17 @@
 /** The preview box is at most this wide/tall, in CSS px. */
 const PREVIEW_MAX_WIDTH = 320;
 const PREVIEW_MAX_HEIGHT = 360;
-/** Longest side of a saved cover or gallery photo. */
+/** Longest side of a saved cover, gallery or story photo. */
 const COVER_LONG_SIDE = 1600;
-/** Photos that keep their own shape: the cover, and gallery photos (the
+/** Photos that keep their own shape: the cover, gallery photos (the
  * gallery's tiles crop them, but its masonry layout and full-screen viewer
- * show the whole photo). */
-const OWN_SHAPE_FIELDS = new Set(["splashImage", "gallery"]);
-/** Every other photo (couple, story) is saved as this square. */
-const SQUARE_SIDE = 600;
+ * show the whole photo) and the story photo (its box is square, taller or a
+ * wide band depending on the screen; up to 720px wide on a tablet, so a small
+ * square looked soft there). */
+const OWN_SHAPE_FIELDS = new Set(["splashImage", "gallery", "storyImage"]);
+/** Every other photo (the couple's) is saved as this square: shown up to
+ * about 320px, so sharp on screens with up to 3× pixel density. */
+const SQUARE_SIDE = 1200;
 
 export interface CropFrame {
   /** Size of the saved image, in px. */
@@ -28,8 +31,8 @@ export interface CropFrame {
 /**
  * The cover photo fills the whole screen, which is tall on a phone and wide on
  * a computer, so no one fixed shape suits it: it keeps the photo's own shape
- * (the invite crops it to the screen). Gallery photos keep theirs too; other
- * photos are square.
+ * (the invite crops it to the screen). Gallery and story photos keep theirs
+ * too; the couple's photos are square.
  * `imgWidth`/`imgHeight` may be 0 while the photo is still loading.
  */
 export function cropFrame(field: string, imgWidth: number, imgHeight: number): CropFrame {
