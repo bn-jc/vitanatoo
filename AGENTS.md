@@ -219,6 +219,17 @@ invitation, no signup funnel, no payments, no admin surface.
      `S3_SECRET_ACCESS_KEY`/`S3_REGION`/`S3_PUBLIC_URL`. Unlike the other
      channels above, this one is **not optional** — there's no bypass;
      uploads fail outright without it.
+   - Every photo uploaded to storage also gets an 800px WebP **small copy**
+     next to it (`abc.jpg` → `abc.w800.webp`, `src/lib/photo-variants.ts`),
+     made at upload and, for older photos, once at boot
+     (`migration.smallPhotos`). The invitation loads it where photos are
+     drawn small (`<SmallPhoto>`), falling back to the original; deleting a
+     photo deletes its copy. No database field: the name says where it is.
+   - A guest's visit is counted by their browser (`useCountGuestOpen` →
+     `POST /api/guests/[id]/opened`), once per tab session, never when the
+     server renders the page: link previews and reloads would count. Not
+     the owner, not bots (`src/lib/link-preview-bot.ts`). Sets
+     `Guest.openedCount` and `lastOpenedAt`.
 
 4. **Directory Taxonomy**:
    - `src/app/` — Next.js App Router routes (the trimmed public landing

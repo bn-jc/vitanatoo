@@ -8,6 +8,7 @@ import { UNGROUPED_LABEL } from "@/lib/guests/groups";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import { renderFormattedText } from "@/lib/richText";
 import { slugifyName } from "@/lib/slug";
+import { formatRelativeTime } from "@/lib/date-utils";
 import type { GuestFormValues } from "@/hooks/guests/useGuestCrud";
 
 interface GuestDrawerGuest {
@@ -15,6 +16,8 @@ interface GuestDrawerGuest {
   name: string;
   slug?: string | null;
   openedCount?: number;
+  /** When they last opened their link (ISO). */
+  lastOpenedAt?: string | null;
   /** RSVP status; the card can be printed whatever it is, with a note
    * when the guest hasn't confirmed. */
   status?: string;
@@ -158,6 +161,7 @@ export default function GuestDrawer({
                 {isEdit && (
                   <span style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
                     <Eye size={11} /> {guest!.openedCount ?? 0} visualizações
+                    {guest!.lastOpenedAt && <span data-testid="guest-last-opened">· aberto {formatRelativeTime(guest!.lastOpenedAt)}</span>}
                   </span>
                 )}
               </div>

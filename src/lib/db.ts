@@ -202,6 +202,35 @@ async function ensurePreviewCodesBackfilled() {
   }
 }
 
+/** PlatformConfig key marking that every existing photo got its small copy. */
+const SMALL_PHOTOS_BACKFILLED_KEY = "migration.smallPhotos";
+
+/**
+ * One-time: photos uploaded before small copies existed (src/lib/photo-variants.ts)
+ * get theirs, so guests' phones load the small one for them too. Only with
+ * storage configured; recorded as done once every photo has one, so a photo
+ * that failed is retried at the next start. The invitation falls back to the
+ * full photo meanwhile.
+ */
+async function ensureSmallPhotosBackfilled() {
+  if (!process.env.S3_PUBLIC_URL || !process.env.S3_BUCKET_NAME) return;
+  try {
+    const done = await prisma.platformConfig.findUnique({ where: { key: SMALL_PHOTOS_BACKFILLED_KEY } });
+    if (done) return;
+    const invitations = await prisma.invitation.findMany({
+      select: { splashImage: true, storyImage: true, brideImage: true, groomImage: true, heroImage: true, galleryImages: true },
+    });
+    const { backfillSmallPhotos, invitationPhotoUrls } = await import("./photo-variants-server");
+    const { made, failed } = await backfillSmallPhotos(invitations.flatMap(invitationPhotoUrls));
+    if (made > 0) console.log(`Made small copies of ${made} photo(s).`);
+    if (failed === 0) {
+      await prisma.platformConfig.create({ data: { key: SMALL_PHOTOS_BACKFILLED_KEY, value: new Date().toISOString() } });
+    }
+  } catch (error) {
+    console.error("Failed to make small copies of existing photos:", error);
+  }
+}
+
 // The marketing instance (vitana.rsvp) has no database at all — see
 // src/lib/instance-mode.ts. Next preloads every route module at startup, so
 // this file still gets imported there; don't let that fire boot-time queries.
@@ -212,5 +241,6 @@ if (!isMarketingInstance()) {
   // In order, so a guest whose link is only now being backfilled (already
   // with a code) doesn't get a second code from the one-time migration.
   ensureUnsharedGuestLinksHaveCodes().then(ensureGuestSlugsBackfilled);
+  ensureSmallPhotosBackfilled();
 }
 

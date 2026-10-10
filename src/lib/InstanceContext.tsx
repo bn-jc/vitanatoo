@@ -6,11 +6,15 @@ import type { InstanceMode, SalesContact } from "@/lib/instance-mode";
 export interface InstanceInfo {
   mode: InstanceMode;
   sales: SalesContact;
+  /** This instance's storage address, to know which photos have a small copy
+   * (src/lib/photo-variants.ts); null without storage. */
+  photoBase: string | null;
 }
 
 const InstanceContext = createContext<InstanceInfo>({
   mode: "couple",
   sales: { whatsapp: null, email: null },
+  photoBase: null,
 });
 
 /**

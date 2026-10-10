@@ -139,6 +139,7 @@ export function makeGuest(overrides: Partial<Guest> = {}): Guest {
     childrenCount: 0,
     status: "PENDING",
     openedCount: 0,
+    lastOpenedAt: null,
     message: null,
     invitationId: nextId("inv"),
     tableId: null,

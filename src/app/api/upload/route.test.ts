@@ -77,6 +77,23 @@ describe("POST /api/upload", () => {
     expect(s3SendMock).toHaveBeenCalled();
   });
 
+  it("stores a photo's small copy next to it, for guests' phones", async () => {
+    const sharp = (await import("sharp")).default;
+    const jpeg = await sharp({ create: { width: 1600, height: 1200, channels: 3, background: "#b9a58a" } }).jpeg().toBuffer();
+    const file = new File([new Uint8Array(jpeg)], "photo.jpg", { type: "image/jpeg" });
+    const res = await withSession({ user: sessionUser }, () => POST(makeUploadRequest(file, { "x-forwarded-for": uniqueIp() })));
+    expect(res.status).toBe(200);
+    const keys = s3SendMock.mock.calls.map(([command]) => (command as { input: { Key: string } }).input.Key);
+    expect(keys).toEqual([`users/${sessionUser.id}/fixed-id.jpg`, `users/${sessionUser.id}/fixed-id.w800.webp`]);
+  });
+
+  it("still uploads a photo whose small copy can't be made", async () => {
+    const file = new File([new Uint8Array(1024)], "photo.jpg", { type: "image/jpeg" }); // not a real image
+    const res = await withSession({ user: sessionUser }, () => POST(makeUploadRequest(file, { "x-forwarded-for": uniqueIp() })));
+    expect(res.status).toBe(200);
+    expect(logError).toHaveBeenCalledWith("Upload small copy", expect.any(Error));
+  });
+
   it("stores the object under S3_KEY_PREFIX when one is set", async () => {
     vi.stubEnv("S3_KEY_PREFIX", "ana-joao/");
     try {

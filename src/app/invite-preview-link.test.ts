@@ -6,7 +6,6 @@ const getSession = vi.fn();
 vi.mock("@/lib/session", () => ({ getSession: () => getSession() }));
 const notFound = vi.fn(() => { throw new Error("NEXT_NOT_FOUND"); });
 vi.mock("next/navigation", () => ({ notFound: () => notFound() }));
-vi.mock("next/headers", () => ({ headers: async () => new Headers({ "user-agent": "Mozilla/5.0 (iPhone)" }) }));
 
 import { makeInvitation, makeGuest } from "@/test/fixtures";
 import InvitePage from "./[eventSlug]/[guestSlug]/page";
