@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { COVER_PHOTO_POSITION, coverPhotoPosition, isCoverFocus, parseCoverFocus, revealsCoverPhoto, storyPhotoFocus, toCoverFocus } from "./cover-focus";
+import { COVER_PHOTO_POSITION, coverPhotoPosition, isCoverFocus, parseCoverFocus, revealsCoverPhoto, storyPhotoFocus, toCoverFocus, validFocus } from "./cover-focus";
 
 describe("isCoverFocus", () => {
   it.each([null, "0% 0%", "50% 25%", "100% 100%"])("accepts %j", (v) => expect(isCoverFocus(v)).toBe(true));
@@ -49,5 +49,14 @@ describe("storyPhotoFocus", () => {
     expect(storyPhotoFocus({ storyFocus: "30% 60%" })).toBe("30% 60%");
     expect(storyPhotoFocus({ storyFocus: null })).toBeNull();
     expect(storyPhotoFocus({ storyFocus: "top" })).toBeNull();
+  });
+});
+
+describe("validFocus", () => {
+  it("passes a valid point through and turns anything else into null", () => {
+    expect(validFocus("35% 50%")).toBe("35% 50%");
+    expect(validFocus(null)).toBeNull();
+    expect(validFocus(undefined)).toBeNull();
+    expect(validFocus("left")).toBeNull();
   });
 });

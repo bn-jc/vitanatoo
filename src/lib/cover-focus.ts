@@ -72,3 +72,17 @@ export function galleryPhotoFocus(img: { focus?: string } | undefined): string |
 export function storyPhotoFocus(inv: Pick<Invitation, "storyFocus">): string | null {
   return inv.storyFocus && isCoverFocus(inv.storyFocus) ? inv.storyFocus : null;
 }
+
+/** A stored focus point if it's valid, else null (the photo's default). */
+export function validFocus(value: string | null | undefined): string | null {
+  return value && isCoverFocus(value) ? value : null;
+}
+
+/** Which focus point goes with each single-photo field, so a new upload of
+ * that photo can clear the point chosen for the old one. */
+export const PHOTO_FOCUS_FIELDS = {
+  splashImage: "splashFocus",
+  storyImage: "storyFocus",
+  brideImage: "brideFocus",
+  groomImage: "groomFocus",
+} as const;
