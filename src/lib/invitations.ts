@@ -234,6 +234,8 @@ export interface Guest {
   groupId?: string | null;
   createdAt?: string;
   openedCount?: number;
+  /** When the guest last opened their link (ISO), owner-only. */
+  lastOpenedAt?: string | null;
   message?: string | null;
   /** Outcome of the most recent message attempt to this guest (server-derived
    * from SentMessage — never client-only state). Null/undefined = never contacted. */

@@ -10,11 +10,9 @@ import { inviteTitle } from "@/lib/couple-names";
 import { Suspense, cache } from "react";
 import { Loader2 } from "lucide-react";
 import { notFound } from "next/navigation";
-import { headers } from "next/headers";
 import { getSession } from "@/lib/session";
 import { hideUnrevealedRegistry } from "@/lib/registry-reveal";
 import { shareImagePath } from "@/lib/share-image";
-import { isBotUserAgent } from "@/lib/link-preview-bot";
 
 interface Props {
   params: Promise<{ eventSlug: string; guestSlug: string }>;
@@ -146,21 +144,9 @@ export default async function InvitePage({ params }: Props) {
     return notFound();
   }
 
+  // The guest's browser counts the visit (useCountGuestOpen), not this render:
+  // link previews and reloads would count otherwise.
   const { invitation, guestId, guest, isOwner } = resolved;
-
-  // Count a view only when a guest opened their link: not the owner checking
-  // it, nor WhatsApp & co. fetching it to draw the preview when it's sent.
-  if (guestId && !isOwner && !isBotUserAgent((await headers()).get("user-agent"))) {
-    // Await the update inside a try-catch block to prevent unhandled promise rejections crashing serverless workers
-    try {
-      await prisma.guest.update({
-        where: { id: guestId },
-        data: { openedCount: { increment: 1 } },
-      });
-    } catch (e) {
-      console.error("Error updating guest openedCount:", e);
-    }
-  }
 
   return (
     <>

@@ -1,4 +1,5 @@
 import { S3Client, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { smallPhotoPath } from "@/lib/photo-variants";
 
 /**
  * Media storage — any S3-compatible object storage works: Cloudflare R2,
@@ -81,14 +82,14 @@ export function getGalleryImageUrl(img: unknown): string | null {
 export async function deleteStorageAsset(url: string | null | undefined): Promise<void> {
   const key = getStorageKey(url);
   if (!key) return;
-  try {
-    const command = new DeleteObjectCommand({
-      Bucket: STORAGE_BUCKET,
-      Key: key,
-    });
-    await s3.send(command);
-  } catch (error) {
-    console.error(`Failed to delete asset ${key} from storage:`, error);
+  // A photo's small copy (src/lib/photo-variants.ts) goes with it.
+  for (const k of [key, smallPhotoPath(key)]) {
+    if (!k) continue;
+    try {
+      await s3.send(new DeleteObjectCommand({ Bucket: STORAGE_BUCKET, Key: k }));
+    } catch (error) {
+      console.error(`Failed to delete asset ${k} from storage:`, error);
+    }
   }
 }
 
@@ -135,6 +136,12 @@ export async function deleteInvitationAssets(invitation: {
     } catch (e) {
       console.error("Failed to parse galleryImages for deletion:", e);
     }
+  }
+
+  // Photos' small copies (src/lib/photo-variants.ts) go with them.
+  for (const key of [...keysToDelete]) {
+    const small = smallPhotoPath(key);
+    if (small) keysToDelete.add(small);
   }
 
   // Delete all keys in parallel to optimize execution time

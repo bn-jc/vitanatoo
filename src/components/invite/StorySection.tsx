@@ -4,6 +4,7 @@ import SectionTitle from "./SectionTitle";
 import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import { renderFormattedText, parseParagraphAlign } from "@/lib/richText";
 import { storyPhotoPosition } from "@/lib/cover-focus";
+import SmallPhoto from "./SmallPhoto";
 
 interface StorySectionProps {
   inv: Invitation;
@@ -39,7 +40,7 @@ export default function StorySection({ inv, c, f, renderScrollButton }: StorySec
             className="story-img"
             style={{ borderRadius: "2rem", overflow: "hidden", boxShadow: "0 30px 60px rgba(0,0,0,0.15)" }}
           >
-            <img src={inv.storyImage || undefined} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: storyPhotoPosition(inv) }} alt="" />
+            <SmallPhoto src={inv.storyImage} sizes="(max-width: 768px) 100vw, 352px" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: storyPhotoPosition(inv) }} alt="" />
           </div>
         )}
         <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem", textAlign: "left" }}>

@@ -38,6 +38,8 @@ import { resolveInviteColors } from "@/lib/invite-colors";
 import "./invite.css";
 import CoverPhotoReveal from "@/components/invite/CoverPhotoReveal";
 import { coverPhotoPosition, photoPosition, revealsCoverPhoto } from "@/lib/cover-focus";
+import { useCountGuestOpen } from "@/hooks/invite/useCountGuestOpen";
+import SmallPhoto from "@/components/invite/SmallPhoto";
 
 
 interface InviteClientProps {
@@ -75,6 +77,7 @@ const getDevicePrefersDark = () => (hasMatchMedia() ? window.matchMedia(DARK_SCH
 const getServerPrefersDark = () => null;
 
 export default function InviteClient({ initialInvitation, guestId, initialGuest = null, isOwner = false, demoSlug }: InviteClientProps) {
+  useCountGuestOpen(guestId, isOwner);
   const id = initialInvitation.id;
   const [inv, setInv] = useState<Invitation>(() => withListDefaults(initialInvitation));
   const [tmpl, setTmpl] = useState<Template>(() => getTemplate(initialInvitation.templateId || "onyx"));
@@ -492,7 +495,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                           className="gallery-grid-item"
                           style={{ position: "relative", aspectRatio: "1", borderRadius: "1.5rem", overflow: "hidden", border: `1px solid ${c.primary}10`, cursor: "zoom-in" }}
                         >
-                          <img src={img.url} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: photoPosition(img.focus) }} alt={img.caption || ""} />
+                          <SmallPhoto src={img.url} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: photoPosition(img.focus) }} alt={img.caption || ""} />
                           {img.caption && (
                             <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "1.5rem 1rem 0.75rem", background: "linear-gradient(to top, rgba(0,0,0,0.65), transparent)", color: "white", fontSize: "0.85rem", textAlign: "center" }}>
                               {img.caption}
@@ -513,7 +516,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                             className="carousel-card"
                             style={{ position: "relative" }}
                           >
-                            <img src={img.url} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: photoPosition(img.focus) }} alt={img.caption || ""} />
+                            <SmallPhoto src={img.url} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: photoPosition(img.focus) }} alt={img.caption || ""} />
                             {img.caption && (
                               <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "1.5rem 1rem 0.75rem", background: "linear-gradient(to top, rgba(0,0,0,0.65), transparent)", color: "white", fontSize: "0.85rem", textAlign: "center" }}>
                                 {img.caption}
@@ -544,7 +547,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                             boxShadow: "0 10px 30px rgba(0,0,0,0.05)"
                           }}
                         >
-                          <img src={img.url} loading="lazy" decoding="async" style={{ width: "100%", display: "block" }} alt={img.caption || ""} />
+                          <SmallPhoto src={img.url} loading="lazy" decoding="async" style={{ width: "100%", display: "block" }} alt={img.caption || ""} />
                           {img.caption && (
                             <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "1.5rem 1rem 0.75rem", background: "linear-gradient(to top, rgba(0,0,0,0.65), transparent)", color: "white", fontSize: "0.85rem", textAlign: "center" }}>
                               {img.caption}
@@ -564,7 +567,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                           className="polaroid-card"
                         >
                           <div style={{ width: "100%", height: "85%", overflow: "hidden", marginBottom: "0.5rem" }}>
-                            <img src={img.url} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: photoPosition(img.focus) }} alt={img.caption || ""} />
+                            <SmallPhoto src={img.url} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: photoPosition(img.focus) }} alt={img.caption || ""} />
                           </div>
                           <div style={{ fontSize: "0.7rem", color: "#666", textAlign: "center", fontFamily: "var(--serif)" }}>{img.caption || "Momentos Especiais"}</div>
                         </div>

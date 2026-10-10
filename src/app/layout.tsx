@@ -3,6 +3,7 @@ import "./globals.css";
 import { ToastProvider } from "@/components/ui/Toast";
 import { PostHogProvider } from "@/components/PostHogProvider";
 import { InstanceProvider } from "@/lib/InstanceContext";
+import { storageBaseFromEnv } from "@/lib/photo-variants";
 import { getInstanceMode, getSalesContact } from "@/lib/instance-mode";
 import { getPostHogConfig } from "@/lib/posthog-config";
 import { getSiteUrl } from "@/lib/site-url";
@@ -64,7 +65,7 @@ export default function RootLayout({
   return (
     <html lang="pt-MZ" suppressHydrationWarning>
       <body suppressHydrationWarning>
-        <InstanceProvider value={{ mode: getInstanceMode(), sales: getSalesContact() }}>
+        <InstanceProvider value={{ mode: getInstanceMode(), sales: getSalesContact(), photoBase: storageBaseFromEnv() }}>
           <PostHogProvider config={getPostHogConfig()}>
             <ToastProvider>
               {children}

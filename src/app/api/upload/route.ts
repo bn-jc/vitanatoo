@@ -5,6 +5,7 @@ import { nanoid } from "nanoid";
 import { requireSession } from "@/lib/apiAuth";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { logError } from "@/lib/logger";
+import { storeSmallPhoto } from "@/lib/photo-variants-server";
 
 export async function POST(req: NextRequest) {
   try {
@@ -63,6 +64,16 @@ export async function POST(req: NextRequest) {
     });
 
     await s3.send(command);
+
+    // The small copy guests' phones load (src/lib/photo-variants.ts). Not
+    // worth failing the upload over: the invitation falls back to the photo.
+    if (!isAudio) {
+      try {
+        await storeSmallPhoto(fileName, buffer);
+      } catch (error) {
+        logError("Upload small copy", error);
+      }
+    }
 
     const fileUrl = `${getStoragePublicUrl()}/${fileName}`;
 

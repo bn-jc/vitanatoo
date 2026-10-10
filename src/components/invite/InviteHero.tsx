@@ -6,6 +6,7 @@ import { type Template } from "@/lib/templates";
 import CalendarDate from "./CalendarDate";
 import VerseLine from "./VerseLine";
 import { photoPosition } from "@/lib/cover-focus";
+import SmallPhoto from "./SmallPhoto";
 
 interface InviteHeroProps {
   inv: Invitation;
@@ -117,7 +118,7 @@ export default function InviteHero({
                 background: isContainFit ? "transparent" : undefined
               }}
             >
-              <img src={inv.groomImage || undefined} style={getImgStyle(inv.groomFocus)} alt="" />
+              <SmallPhoto src={inv.groomImage} style={getImgStyle(inv.groomFocus)} alt="" />
             </div>
           </div>
           {!isDefaultNames && (
@@ -142,7 +143,7 @@ export default function InviteHero({
                 background: isContainFit ? "transparent" : undefined
               }}
             >
-              <img src={inv.brideImage || undefined} style={getImgStyle(inv.brideFocus)} alt="" />
+              <SmallPhoto src={inv.brideImage} style={getImgStyle(inv.brideFocus)} alt="" />
             </div>
           </div>
           {!isDefaultNames && (

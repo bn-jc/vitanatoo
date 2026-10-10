@@ -53,6 +53,15 @@ describe("<GuestDrawer />", () => {
     expect(screen.getByText("Histórico")).toBeInTheDocument();
   });
 
+  it("says when the guest last opened their link", () => {
+    const lastOpenedAt = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+    render(
+      <GuestDrawer show guest={{ id: "g1", name: "Ana Silva", openedCount: 2, lastOpenedAt }} guestForm={baseForm({ name: "Ana Silva" })}
+        setGuestForm={vi.fn()} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />
+    );
+    expect(screen.getByTestId("guest-last-opened")).toHaveTextContent("· aberto há 2 dias");
+  });
+
   it("offers any guest's card as a photo or a PDF, noting when they haven't confirmed", () => {
     const props = { show: true, guestForm: baseForm({ name: "Ana Silva" }), setGuestForm: vi.fn(), tables, onSubmit: vi.fn(), onClose: vi.fn() };
     const { rerender } = render(<GuestDrawer {...props} guest={{ id: "g1", name: "Ana Silva", status: "PENDING" }} />);

@@ -92,14 +92,19 @@ describe("getGalleryImageUrl", () => {
 });
 
 describe("deleteStorageAsset", () => {
-  it("sends a DeleteObjectCommand for a resolvable URL", async () => {
+  it("deletes the photo and its small copy", async () => {
     s3Mock.on(DeleteObjectCommand).resolves({});
     await deleteStorageAsset("https://cdn.example.com/users/u1/photo.jpg");
+    expect(s3Mock.commandCalls(DeleteObjectCommand).map(c => c.args[0].input)).toEqual([
+      { Bucket: STORAGE_BUCKET, Key: "users/u1/photo.jpg" },
+      { Bucket: STORAGE_BUCKET, Key: "users/u1/photo.w800.webp" },
+    ]);
+  });
+
+  it("deletes just the file for audio and other non-photos", async () => {
+    s3Mock.on(DeleteObjectCommand).resolves({});
+    await deleteStorageAsset("https://cdn.example.com/users/u1/song.mp3");
     expect(s3Mock.commandCalls(DeleteObjectCommand)).toHaveLength(1);
-    expect(s3Mock.commandCalls(DeleteObjectCommand)[0].args[0].input).toEqual({
-      Bucket: STORAGE_BUCKET,
-      Key: "users/u1/photo.jpg",
-    });
   });
 
   it("does nothing for a null/unresolvable URL", async () => {
@@ -127,7 +132,8 @@ describe("deleteInvitationAssets", () => {
       storyImage: null,
       musicUrl: null,
     });
-    expect(s3Mock.commandCalls(DeleteObjectCommand)).toHaveLength(3);
+    // a.jpg and b.jpg with their small copies, and the video.
+    expect(s3Mock.commandCalls(DeleteObjectCommand)).toHaveLength(5);
   });
 
   it("parses a JSON-string galleryImages field and deletes each image", async () => {
@@ -135,13 +141,13 @@ describe("deleteInvitationAssets", () => {
     await deleteInvitationAssets({
       galleryImages: JSON.stringify(["https://cdn.example.com/g1.jpg", "https://cdn.example.com/g2.jpg"]),
     });
-    expect(s3Mock.commandCalls(DeleteObjectCommand)).toHaveLength(2);
+    expect(s3Mock.commandCalls(DeleteObjectCommand)).toHaveLength(4); // each photo and its small copy
   });
 
   it("accepts galleryImages already as an array", async () => {
     s3Mock.on(DeleteObjectCommand).resolves({});
     await deleteInvitationAssets({ galleryImages: ["https://cdn.example.com/g1.jpg"] });
-    expect(s3Mock.commandCalls(DeleteObjectCommand)).toHaveLength(1);
+    expect(s3Mock.commandCalls(DeleteObjectCommand)).toHaveLength(2); // each photo and its small copy
   });
 
   it("deletes gallery images stored as {url, caption} objects", async () => {
@@ -152,7 +158,7 @@ describe("deleteInvitationAssets", () => {
         { url: "https://cdn.example.com/g2.jpg" },
       ]),
     });
-    expect(s3Mock.commandCalls(DeleteObjectCommand)).toHaveLength(2);
+    expect(s3Mock.commandCalls(DeleteObjectCommand)).toHaveLength(4); // each photo and its small copy
   });
 
   it("swallows malformed galleryImages JSON instead of throwing", async () => {
@@ -168,6 +174,6 @@ describe("deleteInvitationAssets", () => {
       brideImage: "https://cdn.example.com/same.jpg",
       groomImage: "https://cdn.example.com/same.jpg",
     });
-    expect(s3Mock.commandCalls(DeleteObjectCommand)).toHaveLength(1);
+    expect(s3Mock.commandCalls(DeleteObjectCommand)).toHaveLength(2); // the photo and its small copy, once
   });
 });
