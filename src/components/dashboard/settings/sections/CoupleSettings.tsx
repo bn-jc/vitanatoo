@@ -53,7 +53,6 @@ export default function CoupleSettings() {
             onChange={(focus) => updateInv({ [focusField]: focus })}
             label={label}
             hint="Com este formato os lados da foto são cortados. Toque na parte que deve ficar à vista."
-            defaultPoint={{ x: 50, y: 50 }}
             previews={[cropShape]}
           />
         );

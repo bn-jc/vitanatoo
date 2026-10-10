@@ -24,7 +24,7 @@ describe("GallerySettings focus point", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ponto de foco da foto 2" }));
     const slider = screen.getByRole("slider", { name: "Ponto de foco da foto 2" });
     fireEvent.keyDown(slider, { key: "ArrowUp" });
-    expect(updateInv).toHaveBeenCalledWith({ galleryImages: [{ url: "a.jpg", caption: "Primeira" }, { url: "b.jpg", focus: "50% 45%" }] });
+    expect(updateInv).toHaveBeenCalledWith({ galleryImages: [{ url: "a.jpg", caption: "Primeira" }, { url: "b.jpg", focus: "50% 20%" }] });
   });
 
   it("crops the photo's tile at its point and can reset it", () => {

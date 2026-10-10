@@ -63,7 +63,7 @@ export function revealsCoverPhoto(inv: Pick<Invitation, "splashReveal" | "splash
     && (REVEAL_COVER_STYLES as readonly string[]).includes(inv.splashStyle || "envelope");
 }
 
-/** A gallery photo's own focus point, or null when it has none (centre). */
+/** A gallery photo's own focus point, or null when it has none. */
 export function galleryPhotoFocus(img: { focus?: string } | undefined): string | null {
   return img?.focus && isCoverFocus(img.focus) ? img.focus : null;
 }
@@ -73,11 +73,16 @@ export function storyPhotoFocus(inv: Pick<Invitation, "storyFocus">): string | n
   return inv.storyFocus && isCoverFocus(inv.storyFocus) ? inv.storyFocus : null;
 }
 
-/** Where "Nossa História" shows its photo: the couple's focus point, else the
- * cover's default. Its box is often wider than the photo (a band on phones and
- * tablets), and centring it cut off the couple's heads. */
+/** Where a cropped photo sits: its own focus point, else the cover's default
+ * (centre 25%). Every photo box crops some photo top and bottom (a wide band
+ * on a phone, a square for a tall photo), and centring cut off heads. */
+export function photoPosition(focus: string | null | undefined): string {
+  return validFocus(focus) ?? COVER_PHOTO_POSITION;
+}
+
+/** Where "Nossa História" shows its photo (see photoPosition). */
 export function storyPhotoPosition(inv: Pick<Invitation, "storyFocus">): string {
-  return storyPhotoFocus(inv) ?? COVER_PHOTO_POSITION;
+  return photoPosition(inv.storyFocus);
 }
 
 /** A stored focus point if it's valid, else null (the photo's default). */
