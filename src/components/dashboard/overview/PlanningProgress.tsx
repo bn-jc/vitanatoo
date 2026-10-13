@@ -5,6 +5,7 @@ import type { Invitation, Guest } from "@/lib/invitations";
 import { getGuestMessageBucket } from "@/lib/guests/messageTemplates";
 import { countPeople } from "@/lib/guests/headcount";
 import { getRsvpDeadline, daysUntil, formatRsvpDeadline, isRsvpDeadlineToday, DEFAULT_RSVP_DAYS_BEFORE_EVENT } from "@/lib/rsvp-deadline";
+import { peopleComing } from "@/lib/guests/attending";
 
 const RING_RADIUS = 36;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -89,7 +90,7 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
   // Seating calculations
   const confirmedGuests = guests.filter(g => g.status === "CONFIRMED");
   const totalConfirmedSeats = confirmed;
-  const seatedConfirmedSeats = confirmedGuests.filter(g => !!g.tableId).reduce((acc, g) => acc + g.count, 0);
+  const seatedConfirmedSeats = confirmedGuests.filter(g => !!g.tableId).reduce((acc, g) => acc + peopleComing(g), 0);
   const seatingPercentage = totalConfirmedSeats > 0 ? Math.round((seatedConfirmedSeats / totalConfirmedSeats) * 100) : 0;
   const seatingDesc = totalConfirmedSeats === 0
     ? "Sem convidados confirmados para sentar ainda."

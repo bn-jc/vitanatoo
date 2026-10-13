@@ -4,6 +4,7 @@ import { resolveInviteColors } from "@/lib/invite-colors";
 import { coupleInitials, inCoupleOrder } from "@/lib/couple-names";
 import { getShortPartySizeText } from "@/lib/date-utils";
 import { formatRsvpDeadline, getRsvpDeadline } from "@/lib/rsvp-deadline";
+import { peopleComing } from "@/lib/guests/attending";
 
 /**
  * The image invite's "seal" style (Invitation.inviteImageStyle "seal", see
@@ -87,7 +88,7 @@ function truncate(text: string, max: number): string {
 
 export function buildSealInviteData(
   inv: Invitation,
-  guest: { name: string; count: number; slug?: string | null },
+  guest: { name: string; count: number; attendingCount?: number | null; slug?: string | null },
   options: {
     /** This instance's own address (getSiteUrl()). */
     siteUrl: string;
@@ -104,7 +105,8 @@ export function buildSealInviteData(
     place: [i.location?.trim(), i.directions?.trim()].filter(Boolean).join(" · "),
   }));
   const [first, second] = inCoupleOrder(inv.groomName?.trim() || "", inv.brideName?.trim() || "", inv.nameOrder);
-  const count = Math.max(1, guest.count || 1);
+  // Their chairs on the seat map: as many as are coming.
+  const count = Math.max(1, peopleComing(guest));
   const table = options.table && isTableRevealed(inv, options.now)
     ? {
         name: options.table.name,

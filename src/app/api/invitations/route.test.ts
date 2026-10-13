@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi, type Mock } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
@@ -10,12 +10,9 @@ import { logError } from "@/lib/logger";
 
 const sessionUser = { id: "owner1", phone: "841234567", name: "Ana" };
 
-// guest.groupBy's generic signature defeats the deep mock's typing.
-const guestGroupByMock = () => prismaMock.guest.groupBy as unknown as Mock;
-
 beforeEach(() => {
   resetPrismaMock();
-  guestGroupByMock().mockResolvedValue([]);
+  prismaMock.guest.findMany.mockResolvedValue([]);
 });
 
 describe("GET /api/invitations", () => {
@@ -35,25 +32,24 @@ describe("GET /api/invitations", () => {
     );
   });
 
-  it("adds each invitation's people counts (confirmed, pending, total) from one grouped query", async () => {
+  it("adds each invitation's people counts (confirmed, pending, total) from one query, counting only who's coming", async () => {
     prismaMock.invitation.findMany.mockResolvedValue([
       makeInvitation({ id: "sat", userId: sessionUser.id }),
       makeInvitation({ id: "sun", userId: sessionUser.id }),
     ]);
-    guestGroupByMock().mockResolvedValue([
-      { invitationId: "sat", status: "CONFIRMED", _sum: { count: 9 } },
-      { invitationId: "sat", status: "PENDING", _sum: { count: 6 } },
-      { invitationId: "sat", status: "DECLINED", _sum: { count: 1 } },
-      { invitationId: "sun", status: "PENDING", _sum: { count: null } },
-    ]);
+    prismaMock.guest.findMany.mockResolvedValue([
+      { invitationId: "sat", status: "CONFIRMED", count: 5, attendingCount: null },
+      { invitationId: "sat", status: "CONFIRMED", count: 4, attendingCount: 3 },
+      { invitationId: "sat", status: "PENDING", count: 6, attendingCount: null },
+      { invitationId: "sat", status: "DECLINED", count: 1, attendingCount: null },
+    ] as never);
     const res = await withSession({ user: sessionUser }, () => GET());
     const json = await res.json();
-    expect(prismaMock.guest.groupBy).toHaveBeenCalledWith({
-      by: ["invitationId", "status"],
+    expect(prismaMock.guest.findMany).toHaveBeenCalledWith({
       where: { invitationId: { in: ["sat", "sun"] } },
-      _sum: { count: true },
+      select: { invitationId: true, status: true, count: true, attendingCount: true },
     });
-    expect(json[0].guestStats).toEqual({ total: 16, confirmed: 9, pending: 6 });
+    expect(json[0].guestStats).toEqual({ total: 16, confirmed: 8, pending: 6 });
     expect(json[1].guestStats).toEqual({ total: 0, confirmed: 0, pending: 0 });
   });
 

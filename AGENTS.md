@@ -243,6 +243,16 @@ invitation, no signup funnel, no payments, no admin surface.
      de acompanhantes" filter lists who isn't fully named
      (`isMissingCompanionNames()`), and the printed guest list names
      everyone.
+   - With `Invitation.askAttendingCount` on (Settings > Confirmar Presença,
+     off by default), a guest invited for more than one person can confirm
+     for fewer ("Quantos vêm?", from 1 to `count`, never more), stored in
+     `Guest.attendingCount` (null = everyone; the owner can set it in the
+     guest drawer whatever the setting). Anything that adds up people who'll
+     be there goes through `peopleComing()` (`src/lib/guests/attending.ts`):
+     the headcounts (`countPeople()` counts the seats given up as declined,
+     so the four numbers still add up), seats at a table (`seatsTaken()`),
+     the confirmation card and the printed list. The companion names then
+     have room for `peopleComing() - 1`. `count` itself stays the couple's.
      The public RSVP PUT refuses them while the setting is off; `count`
      stays the couple's to set.
 

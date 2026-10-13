@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi, type Mock } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
@@ -19,7 +19,7 @@ describe("GET /api/tables", () => {
 
   it("returns the tables for the invitation, sorted by name", async () => {
     prismaMock.table.findMany.mockResolvedValue([]);
-    (prismaMock.guest.groupBy as unknown as Mock).mockResolvedValue([] as never);
+    prismaMock.guest.findMany.mockResolvedValue([]);
     const res = await GET(new Request("http://localhost/x?invitationId=inv1"));
     expect(res.status).toBe(200);
     expect(prismaMock.table.findMany).toHaveBeenCalledWith({ where: { invitationId: "inv1" }, orderBy: { name: "asc" } });
@@ -30,11 +30,15 @@ describe("GET /api/tables", () => {
       { id: "t1", name: "Alegria", capacity: 8, invitationId: "inv1" },
       { id: "t2", name: "Paz", capacity: 10, invitationId: "inv1" },
     ] as never);
-    (prismaMock.guest.groupBy as unknown as Mock).mockResolvedValue([{ tableId: "t1", _sum: { count: 5 } }] as never);
+    // A party of 4 where only 3 are coming takes 3 seats.
+    prismaMock.guest.findMany.mockResolvedValue([
+      { tableId: "t1", status: "CONFIRMED", count: 2, attendingCount: null },
+      { tableId: "t1", status: "CONFIRMED", count: 4, attendingCount: 3 },
+    ] as never);
     const res = await GET(new Request("http://localhost/x?invitationId=inv1"));
     const body = await res.json();
     expect(body.map((t: { name: string; seated: number }) => [t.name, t.seated])).toEqual([["Alegria", 5], ["Paz", 0]]);
-    expect(prismaMock.guest.groupBy).toHaveBeenCalledWith(expect.objectContaining({
+    expect(prismaMock.guest.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { invitationId: "inv1", tableId: { not: null }, status: { not: "DECLINED" } },
     }));
     expect(JSON.stringify(body)).not.toMatch(/guest/i);

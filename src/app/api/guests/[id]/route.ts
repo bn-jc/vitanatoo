@@ -16,6 +16,7 @@ import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 import { isRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { serializeCompanionNames } from "@/lib/companion-names";
+import { normalizeAttendingCount, peopleComing } from "@/lib/guests/attending";
 
 /** Public RSVP updates allowed per IP per minute — far more than a guest
  * clicking through the form needs. */
@@ -81,9 +82,10 @@ export async function PUT(
       // Public guest RSVP flow: the guest's answer, and nothing else. Not
       // `count`: how many people the invite is for is the couple's to set (it
       // goes on the confirmation card and into their headcount), and the
-      // invite never sends it. The names of the others in their party, when
-      // the couple asks for them (Invitation.askCompanionNames).
-      const allowedKeys = ["status", "companionNames"];
+      // invite never sends it. But how many of them are coming, when fewer
+      // and the couple asks (Invitation.askAttendingCount), and the names of
+      // the others in their party (Invitation.askCompanionNames).
+      const allowedKeys = ["status", "companionNames", "attendingCount"];
       const keysToUpdate = Object.keys(data).filter(k => data[k] !== undefined);
       const isPublicRsvpUpdate = keysToUpdate.every(k => allowedKeys.includes(k));
       
@@ -107,13 +109,26 @@ export async function PUT(
       }
 
       // Validate the answer
-      const restrictedData: { status?: string; respondedAt?: Date; companionNames?: string | null } = {};
+      const restrictedData: { status?: string; respondedAt?: Date; companionNames?: string | null; attendingCount?: number | null } = {};
+
+      if (data.attendingCount !== undefined) {
+        if (!guest.invitation.askAttendingCount) {
+          return NextResponse.json({ error: "Unauthorized field update" }, { status: 401 });
+        }
+        const attendingCount = normalizeAttendingCount(data.attendingCount, guest.count);
+        if (attendingCount === undefined) {
+          return NextResponse.json({ error: "Número de pessoas inválido." }, { status: 400 });
+        }
+        restrictedData.attendingCount = attendingCount;
+      }
 
       if (data.companionNames !== undefined) {
         if (!guest.invitation.askCompanionNames) {
           return NextResponse.json({ error: "Unauthorized field update" }, { status: 401 });
         }
-        const companionNames = serializeCompanionNames(data.companionNames, guest.count);
+        // One name per other person coming, fewer if they said fewer.
+        const coming = peopleComing({ count: guest.count, attendingCount: restrictedData.attendingCount !== undefined ? restrictedData.attendingCount : guest.attendingCount });
+        const companionNames = serializeCompanionNames(data.companionNames, coming);
         if (companionNames === undefined) {
           return NextResponse.json({ error: "Nomes dos acompanhantes inválidos." }, { status: 400 });
         }
@@ -175,7 +190,7 @@ export async function PUT(
             const cardStyle = resolveRsvpCardStyle(guest.invitation.rsvpCardStyle);
             if (status === "CONFIRMED" && cardStyle !== "none") {
               try {
-                const image = await renderRsvpCard(buildRsvpCardData(invitation, { name: guest.name, count: updated.count }, cardStyle));
+                const image = await renderRsvpCard(buildRsvpCardData(invitation, { name: guest.name, count: peopleComing(updated) }, cardStyle));
                 result = await sendWhatsAppImage({
                   recipient: phone,
                   image,
@@ -230,6 +245,7 @@ export async function PUT(
       groupId?: string | null;
       message?: string | null;
       companionNames?: string | null;
+      attendingCount?: number | null;
     } = {};
 
     if (data.name !== undefined) {
@@ -318,6 +334,21 @@ export async function PUT(
         return NextResponse.json({ error: "Nomes dos acompanhantes inválidos (no máximo um por cada pessoa além do convidado)." }, { status: 400 });
       }
       ownerData.companionNames = companionNames;
+    }
+
+    // How many are coming, when fewer than invited: the owner can set it
+    // whatever askAttendingCount (a guest who answered by phone). As with the
+    // names, an unchanged value sent back by another edit is left alone,
+    // except that a smaller party can make it "everyone".
+    const newCount = ownerData.count ?? guest.count;
+    if (data.attendingCount !== undefined && data.attendingCount !== guest.attendingCount) {
+      const attendingCount = normalizeAttendingCount(data.attendingCount, newCount);
+      if (attendingCount === undefined) {
+        return NextResponse.json({ error: `Quantos vêm: de 1 a ${newCount}.` }, { status: 400 });
+      }
+      ownerData.attendingCount = attendingCount;
+    } else if (ownerData.count !== undefined && guest.attendingCount != null && guest.attendingCount >= ownerData.count) {
+      ownerData.attendingCount = null;
     }
 
     const updated = await prisma.guest.update({

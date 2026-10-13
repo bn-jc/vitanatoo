@@ -141,7 +141,7 @@ test.describe("owner's invitation", () => {
     // chips the guest can leave, fix or remove, on the confirmed screen and
     // in the field to change them.
     const owner = await playwright.request.newContext({ baseURL, storageState: auth });
-    expect((await owner.put(`/api/invitations/${invitationId}`, { data: { askCompanionNames: true } })).ok(), "ask for companion names").toBe(true);
+    expect((await owner.put(`/api/invitations/${invitationId}`, { data: { askCompanionNames: true, askAttendingCount: true } })).ok(), "ask how many are coming, and their names").toBe(true);
     const companions = await owner.put(`/api/guests/${guestId}`, {
       data: { count: 4, companionNames: JSON.stringify(["Maria da Conceição Nhantumbo Tembe Cossa", "Hermenegildo-Bartolomeu-Fernandes-Machava"]) },
     });
@@ -164,6 +164,13 @@ test.describe("owner's invitation", () => {
         await page.getByRole("button", { name: "Hermenegildo-Bartolomeu-Fernandes-Machava", exact: true }).click();
         await expect(page.getByLabel("Nome do acompanhante")).toHaveValue("Hermenegildo-Bartolomeu-Fernandes-Machava");
         await expect(page.getByLabel("Nome do acompanhante")).toBeFocused();
+        // Fewer coming than names given: the guest is asked to take some out.
+        await expect(page.getByTestId("rsvp-attending-count")).toHaveText("4 de 4");
+        await page.getByRole("button", { name: "Menos uma pessoa" }).click();
+        await page.getByRole("button", { name: "Menos uma pessoa" }).click();
+        await expect(page.getByTestId("rsvp-attending-count")).toHaveText("2 de 4");
+        await expect(page.getByTestId("rsvp-companions-extra")).toBeVisible();
+        await expectNoOverflow(page);
         await page.context().close();
       });
     }

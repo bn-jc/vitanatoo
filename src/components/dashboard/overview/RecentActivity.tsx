@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Activity, CheckCircle2, XCircle, MessageSquare } from "lucide-react";
 import type { Guest, Message } from "@/lib/invitations";
 import { formatRelativeTime } from "@/lib/date-utils";
+import { peopleComing } from "@/lib/guests/attending";
 
 const MAX_ITEMS = 6;
 
@@ -90,7 +91,7 @@ function ActivityText({ item, requireMessageModeration }: { item: ActivityItem; 
     return (
       <span>
         <strong>{guest.name}</strong> confirmou presença
-        {guest.count > 1 && <span style={{ color: "hsl(var(--fg2))" }}> · {guest.count} pessoas</span>}
+        {peopleComing(guest) > 1 && <span style={{ color: "hsl(var(--fg2))" }}> · {peopleComing(guest)} pessoas</span>}
       </span>
     );
   }

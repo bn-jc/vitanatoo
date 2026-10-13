@@ -142,6 +142,8 @@ export interface Invitation {
   rsvpDeadlineDate?: string;
   /** Auto-sends a WhatsApp message to the guest when they confirm/decline via the public RSVP form. Defaults to true. */
   notifyGuestOnRsvp?: boolean;
+  /** The RSVP form lets a guest invited with others say fewer are coming (Guest.attendingCount). Defaults to false. */
+  askAttendingCount?: boolean;
   /** The RSVP form asks a guest invited with others for their names (Guest.companionNames). Defaults to false. */
   askCompanionNames?: boolean;
   /** Personalised card sent with that WhatsApp when the guest confirms (src/lib/rsvp-card.ts): "framed" (default), "photo" or "none". */
@@ -239,6 +241,8 @@ export interface Guest {
   /** When the guest last opened their link (ISO), owner-only. */
   lastOpenedAt?: string | null;
   message?: string | null;
+  /** How many of `count` are coming, when the guest (or owner) said fewer; null/undefined = all. See src/lib/guests/attending.ts. */
+  attendingCount?: number | null;
   /** The others in their party, named by the guest on the RSVP form: a JSON
    * array, read with parseCompanionNames() (src/lib/companion-names.ts). */
   companionNames?: string | null;

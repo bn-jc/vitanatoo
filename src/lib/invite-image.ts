@@ -3,6 +3,7 @@ import { buildRsvpCardData, resolveRsvpCardStyle, type RsvpCardData } from "@/li
 import { formatRsvpDeadline, getRsvpDeadline } from "@/lib/rsvp-deadline";
 import type { InviteCardExtras } from "@/lib/rsvp-card-render";
 import { buildSealInviteData, isTableRevealed, type SealInviteData } from "@/lib/invite-image-seal";
+import { peopleComing } from "@/lib/guests/attending";
 
 export { isTableRevealed };
 
@@ -41,7 +42,7 @@ export function invitePill(count: number): string {
 
 export function buildInviteImageData(
   inv: Invitation,
-  guest: { name: string; count: number; slug?: string | null },
+  guest: { name: string; count: number; attendingCount?: number | null; slug?: string | null },
   options: {
     /** This instance's own address (getSiteUrl()). */
     siteUrl: string;
@@ -55,7 +56,7 @@ export function buildInviteImageData(
   const style = options.style ?? resolveInviteImageStyle(inv.inviteImageStyle);
   if (style === "seal") return { style, seal: buildSealInviteData(inv, guest, options) };
 
-  const count = Math.max(1, guest.count || 1);
+  const count = Math.max(1, peopleComing(guest));
   // The card's own style; with the confirmation card turned off ("none") it's
   // the framed one, as when the owner prints a card.
   const savedStyle = resolveRsvpCardStyle(inv.rsvpCardStyle);

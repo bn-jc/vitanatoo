@@ -67,14 +67,14 @@ describe("GET /api/guests/[id]/invite-image", () => {
 
   it("puts the guest's table on it once it's revealed", async () => {
     mockGuest({ table: { id: "t1", name: "Alegria", capacity: 8, invitationId: "inv1" } }, { showSeating: true, seatingRevealDate: null });
-    prismaMock.guest.aggregate.mockResolvedValue({ _sum: { count: 6 } } as never);
+    prismaMock.guest.findMany.mockResolvedValue([{ status: "CONFIRMED", count: 6, attendingCount: null }] as never);
     await withSession(owner, () => get());
     expect(drawn().invite.details).toMatch(/^Mesa Alegria/);
   });
 
   it("draws the seal style when the couple chose it, with who sits at the table counted", async () => {
     mockGuest({ table: { id: "t1", name: "Alegria", capacity: 8, invitationId: "inv1" } }, { inviteImageStyle: "seal", showSeating: true, showSeatMap: true, seatingRevealDate: null });
-    prismaMock.guest.aggregate.mockResolvedValue({ _sum: { count: 6 } } as never);
+    prismaMock.guest.findMany.mockResolvedValue([{ status: "CONFIRMED", count: 6, attendingCount: null }] as never);
     await withSession(owner, () => get());
     expect(drawnSeal().style).toBe("seal");
     expect(drawnSeal().seal.table).toEqual({ name: "Alegria", seats: { capacity: 8, seated: 6, mine: 3 } });

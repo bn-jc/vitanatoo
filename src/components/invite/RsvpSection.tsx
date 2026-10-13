@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useSyncExternalStore } from "react";
-import { Clock, Check, X, Loader2 } from "lucide-react";
+import { Clock, Check, X, Loader2, Minus, Plus } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import SectionTitle from "./SectionTitle";
 import Countdown from "./Countdown";
@@ -8,8 +8,17 @@ import { type Invitation, type InviteColors, type InviteFonts, type Guest } from
 import { getGoogleCalendarUrl, getIcsUrl, getOutlookUrl, getPartySizeText } from "@/lib/date-utils";
 import { parseCompanionNames, COMPANION_NAME_MAX_LENGTH } from "@/lib/companion-names";
 import NameChipsInput from "@/components/ui/NameChipsInput";
+import { peopleComing, isComingWithFewer } from "@/lib/guests/attending";
 
 const noSubscribe = () => () => {};
+
+/** What a confirmation carries besides the answer, when the couple asks. */
+export interface RsvpDetails {
+  /** How many of the people invited are coming (Invitation.askAttendingCount). */
+  attendingCount?: number;
+  /** The names of the others coming (Invitation.askCompanionNames). */
+  companionNames?: string[];
+}
 
 interface RsvpSectionProps {
   inv: Invitation;
@@ -22,9 +31,8 @@ interface RsvpSectionProps {
    * (only mentioned to the guest when they confirmed). */
   whatsappReplyComing?: boolean;
   setRsvpDone: (v: boolean) => void;
-  /** `companionNames`: the names typed for the others in the party, sent
-   * with a confirmation when the couple asks for them (Invitation.askCompanionNames). */
-  handleRSVP: (status: "CONFIRMED" | "DECLINED", companionNames?: string[]) => Promise<void>;
+  /** `details`: sent with a confirmation when the couple asks for them. */
+  handleRSVP: (status: "CONFIRMED" | "DECLINED", details?: RsvpDetails) => Promise<void>;
   isRsvpDeadlinePassed: () => boolean;
   getRsvpDeadlineText: () => string;
   renderScrollButton: (id: string) => React.ReactNode;
@@ -41,21 +49,35 @@ export default function RsvpSection({
 
   const partySizeText = getPartySizeText(guest);
 
-  // One field per other person the invite is for, when the couple asks.
-  const companionSlots = inv.askCompanionNames && guest && guest.count > 1 ? guest.count - 1 : 0;
+  const invitedWithOthers = !!guest && guest.count > 1;
+  // How many are coming, when the couple lets the guest say fewer: from 1 to
+  // everyone invited, starting from their earlier answer (or everyone).
+  const askAttending = !!inv.askAttendingCount && invitedWithOthers;
+  const [chosenComing, setChosenComing] = useState<number | null>(null);
+  const coming = guest ? (askAttending && chosenComing !== null ? chosenComing : peopleComing(guest)) : 1;
+
+  // One name per other person coming, when the couple asks.
+  const askCompanions = !!inv.askCompanionNames && invitedWithOthers;
+  const companionSlots = askCompanions ? Math.max(coming - 1, 0) : 0;
   const savedCompanions = parseCompanionNames(guest?.companionNames);
   // What the guest typed; the names saved earlier until they do (the guest
   // can arrive after the first render, fetched by id).
   const [typedCompanions, setTypedCompanions] = useState<string[] | null>(null);
-  const companions = (typedCompanions ?? savedCompanions).slice(0, companionSlots);
+  const companions = typedCompanions ?? savedCompanions;
   // Names already on the invite (the couple's, or the guest's own from
   // before): the guest confirms them as they are, fixes or removes them.
   const prefilled = savedCompanions.length > 0;
+  // Fewer coming than names given: the guest says which to take out.
+  const extraNames = companionSlots > 0 ? Math.max(companions.length - companionSlots, 0) : 0;
 
   const handleRsvpClick = async (status: "CONFIRMED" | "DECLINED") => {
     setLoadingStatus(status);
     try {
-      if (status === "CONFIRMED" && companionSlots > 0) await handleRSVP(status, companions);
+      const details: RsvpDetails = {};
+      if (status === "CONFIRMED" && askAttending) details.attendingCount = coming;
+      // Coming alone: no one to name, so any names given before go.
+      if (status === "CONFIRMED" && askCompanions) details.companionNames = companionSlots > 0 ? companions : [];
+      if (Object.keys(details).length) await handleRSVP(status, details);
       else await handleRSVP(status);
     } finally {
       setLoadingStatus(null);
@@ -128,7 +150,12 @@ export default function RsvpSection({
                   <p style={{ color: c.text, opacity: 0.9, fontSize: "1.05rem", marginBottom: "1.5rem" }}>
                     Obrigado pelo seu feedback. A vossa presença é o nosso melhor presente!
                   </p>
-                  {companionSlots > 0 && savedCompanions.length > 0 && (
+                  {guest && isComingWithFewer(guest) && (
+                    <p data-testid="rsvp-attending-done" style={{ color: c.text, fontSize: "0.95rem", lineHeight: 1.5, marginBottom: "0.5rem" }}>
+                      Para {peopleComing(guest)} {peopleComing(guest) === 1 ? "pessoa" : "pessoas"} (de {guest.count}).
+                    </p>
+                  )}
+                  {askCompanions && savedCompanions.length > 0 && (
                     <p data-testid="rsvp-companions-done" style={{ color: c.muted, fontSize: "0.9rem", lineHeight: 1.5, marginBottom: "1.5rem" }}>
                       Com {savedCompanions.join(", ")}
                     </p>
@@ -238,6 +265,44 @@ export default function RsvpSection({
               <p style={{ color: c.muted, fontSize: "0.8rem", fontStyle: "italic", lineHeight: 1.5, textAlign: "center", opacity: 0.85 }}>
                 Este convite não é extensível a crianças fora do número de pessoas indicado. Crianças incluídas no convite devem vir sempre acompanhadas por um responsável.
               </p>
+              {askAttending && guest && (
+                <div data-testid="rsvp-attending" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.6rem" }}>
+                  <p id="rsvp-attending-label" style={{ color: c.text, fontWeight: 600, fontSize: "0.9rem", lineHeight: 1.5, textAlign: "center", margin: 0 }}>
+                    Quantos vêm?
+                  </p>
+                  <div role="group" aria-labelledby="rsvp-attending-label" style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+                    {([
+                      { label: "Menos uma pessoa", icon: <Minus size={18} />, next: coming - 1, disabled: coming <= 1 },
+                      null,
+                      { label: "Mais uma pessoa", icon: <Plus size={18} />, next: coming + 1, disabled: coming >= guest.count },
+                    ] as const).map((b, i) => b ? (
+                      <button
+                        key={b.label}
+                        type="button"
+                        aria-label={b.label}
+                        disabled={b.disabled || isLoading}
+                        onClick={() => setChosenComing(b.next)}
+                        style={{
+                          width: 44, height: 44, borderRadius: "50%", flexShrink: 0,
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                          background: "transparent", border: `1px solid ${c.primary}40`, color: c.primary,
+                          opacity: b.disabled ? 0.35 : 1, cursor: b.disabled ? "default" : "pointer",
+                          touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
+                        }}
+                      >
+                        {b.icon}
+                      </button>
+                    ) : (
+                      <span key={i} data-testid="rsvp-attending-count" aria-live="polite" style={{ minWidth: "4.5rem", textAlign: "center", color: c.text, fontSize: "1.1rem", fontWeight: 700 }}>
+                        {coming} <span style={{ fontWeight: 400, fontSize: "0.9rem", color: c.muted }}>de {guest.count}</span>
+                      </span>
+                    ))}
+                  </div>
+                  <p style={{ color: c.muted, fontSize: "0.8rem", lineHeight: 1.5, textAlign: "center", margin: 0 }}>
+                    {coming === guest.count ? "Vêm todos. Se vierem menos, diga-nos aqui." : `Vêm ${coming} das ${guest.count} pessoas convidadas.`}
+                  </p>
+                </div>
+              )}
               {companionSlots > 0 && (
                 <div data-testid="rsvp-companions" style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
                   <p style={{ color: c.text, fontWeight: 600, fontSize: "0.9rem", lineHeight: 1.5, textAlign: "center", margin: 0 }}>
@@ -259,11 +324,21 @@ export default function RsvpSection({
                     centered
                     colors={{ accent: c.primary, text: c.text, muted: c.muted }}
                     inputStyle={{
-                      padding: "0.85rem 1.1rem", borderRadius: "999px",
+                      // Each side on its own: the field adds room on the right
+                      // for its + button, which a `padding` shorthand would clash with.
+                      paddingTop: "0.85rem", paddingBottom: "0.85rem", paddingLeft: "1.1rem", paddingRight: "1.1rem",
+                      borderRadius: "999px",
                       background: "transparent", border: `1px solid ${c.primary}40`,
                       color: c.text, fontSize: "1rem", textAlign: "center",
                     }}
                   />
+                  {extraNames > 0 && (
+                    <p role="alert" data-testid="rsvp-companions-extra" style={{ color: c.primary, fontWeight: 600, fontSize: "0.85rem", lineHeight: 1.5, textAlign: "center", margin: 0 }}>
+                      {extraNames === 1
+                        ? `Vêm ${coming} pessoas: retire 1 nome.`
+                        : `Vêm ${coming} pessoas: retire ${extraNames} nomes.`}
+                    </p>
+                  )}
                   {companions.length >= 2 && (
                     <button
                       type="button"
@@ -282,7 +357,7 @@ export default function RsvpSection({
               )}
               <button
                 onClick={() => handleRsvpClick("CONFIRMED")}
-                disabled={isLoading}
+                disabled={isLoading || extraNames > 0}
                 style={{
                   padding: "1.2rem",
                   borderRadius: "999px",
@@ -290,7 +365,7 @@ export default function RsvpSection({
                   color: "white",
                   border: "none",
                   fontWeight: 700,
-                  cursor: isLoading ? "not-allowed" : "pointer",
+                  cursor: isLoading || extraNames > 0 ? "not-allowed" : "pointer",
                   touchAction: "manipulation",
                   WebkitTapHighlightColor: "transparent",
                   display: "flex",
@@ -298,7 +373,7 @@ export default function RsvpSection({
                   justifyContent: "center",
                   gap: "0.5rem",
                   transition: "all 0.2s",
-                  opacity: isLoading && loadingStatus !== "CONFIRMED" ? 0.5 : 1,
+                  opacity: (isLoading && loadingStatus !== "CONFIRMED") || extraNames > 0 ? 0.5 : 1,
                 }}
               >
                 {loadingStatus === "CONFIRMED" ? (

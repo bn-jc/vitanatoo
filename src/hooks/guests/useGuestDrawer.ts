@@ -58,6 +58,7 @@ export function useGuestDrawer({ guests, groups, groupFilter, loadLogs, addGuest
       message: guest.message || "",
       slug: guest.slug || "",
       companionNames: parseCompanionNames(guest.companionNames),
+      attendingCount: guest.attendingCount ?? null,
     });
     setDrawerGuest(guest);
     loadLogs();

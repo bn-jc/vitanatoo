@@ -19,6 +19,14 @@ export interface GuestFormValues {
   slug: string;
   /** The others in the party, one field per person beyond the guest. */
   companionNames?: string[];
+  /** How many of `count` are coming; null/undefined = all of them. */
+  attendingCount?: number | null;
+}
+
+/** The form's "quantos vêm" as Guest.attendingCount stores it: null for everyone. */
+function attendingCountForSave(form: GuestFormValues): number | null {
+  const n = form.attendingCount;
+  return n != null && n >= 1 && n < form.count ? n : null;
 }
 
 /** The form's companion names as Guest.companionNames stores them: only the
@@ -65,6 +73,7 @@ export function useGuestCrud({
       message: guestForm.message || undefined,
       slug: guestForm.slug.trim() || undefined,
       companionNames: companionNamesForSave(guestForm),
+      attendingCount: attendingCountForSave(guestForm),
     };
 
     try {
@@ -97,6 +106,7 @@ export function useGuestCrud({
         message: guestForm.message || undefined,
         slug: guestForm.slug.trim() || undefined,
         companionNames: companionNamesForSave(guestForm),
+        attendingCount: attendingCountForSave(guestForm),
       });
       if (saved) {
         setGuests((prev) => prev.map((g) => (g.id === guestId ? saved : g)));

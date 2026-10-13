@@ -24,6 +24,7 @@ export default function RsvpSettings() {
   const summary = [
     deadline && `Até ${formatDate(deadline.date.toISOString())}`,
     notify && "confirmação por WhatsApp",
+    inv.askAttendingCount && "quantos vêm",
     inv.askCompanionNames && "nomes dos acompanhantes",
     inv.rsvpReminderEnabled && "lembrete automático",
   ].filter(Boolean).join(" · ");
@@ -35,6 +36,13 @@ export default function RsvpSettings() {
         <label className="label">Prazo para responder</label>
         <input type="date" className="input" value={inv.rsvpDeadlineDate?.split("T")[0] || ""} onChange={(e) => updateInv({ rsvpDeadlineDate: e.target.value })} />
         <p className="settings-hint">Depois desta data já não se pode confirmar. Sem data, o prazo é {DEFAULT_RSVP_DAYS_BEFORE_EVENT} dias antes do casamento.</p>
+      </div>
+      <div className="settings-option-row">
+        <div>
+          <label className="label">Deixar dizer quantos vêm</label>
+          <p className="settings-hint" style={{ margin: 0 }}>Quem é convidado para mais de uma pessoa pode confirmar para menos (por exemplo, 3 de 4). Nunca para mais. As contagens e as mesas passam a contar só quem vem.</p>
+        </div>
+        <Toggle label="Deixar dizer quantos vêm" enabled={inv.askAttendingCount === true} onToggle={(v) => updateInv({ askAttendingCount: v })} />
       </div>
       <div className="settings-option-row">
         <div>

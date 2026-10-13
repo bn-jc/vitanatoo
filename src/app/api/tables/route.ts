@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireSession, checkOwnership } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
+import { seatsTaken } from "@/lib/guests/attending";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -17,14 +18,12 @@ export async function GET(req: Request) {
       }),
       // How many people sit at each table, for the guest's seat map: a count
       // per table, never who.
-      prisma.guest.groupBy({
-        by: ["tableId"],
+      prisma.guest.findMany({
         where: { invitationId, tableId: { not: null }, status: { not: "DECLINED" } },
-        _sum: { count: true },
+        select: { tableId: true, status: true, count: true, attendingCount: true },
       }),
     ]);
-    const seated = new Map(seats.map((s) => [s.tableId, s._sum.count ?? 0]));
-    return NextResponse.json(tables.map((t) => ({ ...t, seated: seated.get(t.id) ?? 0 })));
+    return NextResponse.json(tables.map((t) => ({ ...t, seated: seatsTaken(seats.filter((s) => s.tableId === t.id)) })));
   } catch {
     return NextResponse.json({ error: "Error" }, { status: 500 });
   }

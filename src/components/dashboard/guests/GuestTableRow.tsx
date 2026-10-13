@@ -8,6 +8,7 @@ import GuestStatusBadge, { type GuestStatus } from "./GuestStatusBadge";
 import GuestActionButtons from "./GuestActionButtons";
 import GuestGroupChip from "./GuestGroupChip";
 import { companionsLine } from "@/lib/companion-names";
+import { peopleComing, isComingWithFewer } from "@/lib/guests/attending";
 
 export const WhatsAppIcon = ({ size = 18 }: { size?: number }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor">
@@ -123,9 +124,9 @@ export default function GuestTableRow({
                     borderRadius: "999px",
                     fontWeight: 700,
                   }}
-                  title={`Grupo de ${g.count} pessoas`}
+                  title={isComingWithFewer(g) ? `Vêm ${peopleComing(g)} das ${g.count} pessoas convidadas` : `Grupo de ${g.count} pessoas`}
                 >
-                  👥 ×{g.count}
+                  👥 {isComingWithFewer(g) ? `${peopleComing(g)} de ${g.count}` : `×${g.count}`}
                 </span>
               )}
               {groupName && <GuestGroupChip name={groupName} />}
