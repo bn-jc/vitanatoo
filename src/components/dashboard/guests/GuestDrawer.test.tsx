@@ -270,14 +270,20 @@ describe("<GuestDrawer />", () => {
     });
   });
 
-  it("has one companion name field per person beyond the guest, under Mais opções", () => {
-    render(<StatefulDrawer show initial={baseForm({ name: "Ana", count: 3, companionNames: ["Rui"] })} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
+  it("edits the companion names as chips in one field, under Mais opções, without submitting on Enter", () => {
+    const onSubmit = vi.fn();
+    render(<StatefulDrawer show initial={baseForm({ name: "Ana", count: 3, companionNames: ["Rui"] })} tables={tables} onSubmit={onSubmit} onClose={vi.fn()} />);
     expect(screen.getByText(/1 acompanhante/)).toBeInTheDocument();
     openMore();
-    expect(screen.getByLabelText("Acompanhante 1")).toHaveValue("Rui");
-    fireEvent.change(screen.getByLabelText("Acompanhante 2"), { target: { value: "Sara" } });
-    expect(screen.getByLabelText("Acompanhante 2")).toHaveValue("Sara");
+    expect(screen.getByText("Rui")).toBeInTheDocument();
+    const field = screen.getByLabelText("Nome do acompanhante");
+    fireEvent.change(field, { target: { value: "Sara" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText("Sara")).toBeInTheDocument();
     expect(screen.getByText(/2 acompanhantes/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Remover Rui" }));
+    expect(screen.queryByText("Rui")).not.toBeInTheDocument();
   });
 
   it("asks for no companion names for a guest invited alone", () => {

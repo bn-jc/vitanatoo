@@ -7,6 +7,7 @@ import Countdown from "./Countdown";
 import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
 import { getGoogleCalendarUrl, getIcsUrl, getOutlookUrl, getPartySizeText } from "@/lib/date-utils";
 import { parseCompanionNames, COMPANION_NAME_MAX_LENGTH } from "@/lib/companion-names";
+import NameChipsInput from "@/components/ui/NameChipsInput";
 
 const noSubscribe = () => () => {};
 
@@ -46,7 +47,7 @@ export default function RsvpSection({
   // What the guest typed; the names saved earlier until they do (the guest
   // can arrive after the first render, fetched by id).
   const [typedCompanions, setTypedCompanions] = useState<string[] | null>(null);
-  const companions = Array.from({ length: companionSlots }, (_, i) => (typedCompanions ?? savedCompanions)[i] ?? "");
+  const companions = (typedCompanions ?? savedCompanions).slice(0, companionSlots);
 
   const handleRsvpClick = async (status: "CONFIRMED" | "DECLINED") => {
     setLoadingStatus(status);
@@ -239,27 +240,22 @@ export default function RsvpSection({
                   <p style={{ color: c.text, fontWeight: 600, fontSize: "0.9rem", lineHeight: 1.5, textAlign: "center", margin: 0 }}>
                     {companionSlots === 1 ? "Quem vem consigo?" : "Quem vem consigo? Indique os nomes."}
                   </p>
-                  {companions.map((name, i) => (
-                    <input
-                      key={i}
-                      type="text"
-                      value={name}
-                      maxLength={COMPANION_NAME_MAX_LENGTH}
-                      disabled={isLoading}
-                      aria-label={`Nome do acompanhante ${i + 1}`}
-                      placeholder={companionSlots === 1 ? "Nome do acompanhante" : `Acompanhante ${i + 1}`}
-                      onChange={(e) => setTypedCompanions(companions.map((n, j) => (j === i ? e.target.value : n)))}
-                      style={{
-                        width: "100%", boxSizing: "border-box",
-                        padding: "0.85rem 1.1rem", borderRadius: "999px",
-                        background: "transparent", border: `1px solid ${c.primary}40`,
-                        color: c.text, fontSize: "1rem", textAlign: "center",
-                      }}
-                    />
-                  ))}
-                  <p style={{ color: c.muted, fontSize: "0.75rem", lineHeight: 1.5, textAlign: "center", margin: 0 }}>
-                    Opcional.
-                  </p>
+                  <NameChipsInput
+                    names={companions}
+                    max={companionSlots}
+                    onChange={setTypedCompanions}
+                    label="Nome do acompanhante"
+                    placeholder={companionSlots === 1 ? "Nome do acompanhante (opcional)" : "Escreva um nome (opcional)"}
+                    maxLength={COMPANION_NAME_MAX_LENGTH}
+                    disabled={isLoading}
+                    centered
+                    colors={{ accent: c.primary, text: c.text, muted: c.muted }}
+                    inputStyle={{
+                      padding: "0.85rem 1.1rem", borderRadius: "999px",
+                      background: "transparent", border: `1px solid ${c.primary}40`,
+                      color: c.text, fontSize: "1rem", textAlign: "center",
+                    }}
+                  />
                 </div>
               )}
               <button

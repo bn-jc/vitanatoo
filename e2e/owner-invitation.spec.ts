@@ -136,6 +136,30 @@ test.describe("owner's invitation", () => {
         await page.context().close();
       });
     }
+
+    // The guest names who comes with them: long names as chips, on the
+    // confirmed screen and in the field to change them.
+    const owner = await playwright.request.newContext({ baseURL, storageState: auth });
+    expect((await owner.put(`/api/invitations/${invitationId}`, { data: { askCompanionNames: true } })).ok(), "ask for companion names").toBe(true);
+    const companions = await owner.put(`/api/guests/${guestId}`, {
+      data: { count: 4, companionNames: JSON.stringify(["Maria da Conceição Nhantumbo Tembe Cossa", "Hermenegildo-Bartolomeu-Fernandes-Machava"]) },
+    });
+    expect(companions.ok(), `name the guest's companions: ${await companions.text()}`).toBe(true);
+    await owner.dispose();
+
+    for (const width of WIDTHS) {
+      await test.step(`companion names at ${width}px`, async () => {
+        const page = await phonePage(browser, width);
+        await visit(page, `/${eventSlug}/${guestSlug}`);
+        await openInvitation(page);
+        await expect(page.getByTestId("rsvp-companions-done")).toBeVisible();
+        await page.getByRole("button", { name: "Alterar Confirmação" }).click();
+        await expect(page.getByRole("button", { name: "Remover Hermenegildo-Bartolomeu-Fernandes-Machava" })).toBeVisible();
+        await expect(page.getByLabel("Nome do acompanhante")).toBeVisible();
+        await expectNoOverflow(page);
+        await page.context().close();
+      });
+    }
   });
 
   // Portrait photos everywhere a box crops them (story, couple, gallery):

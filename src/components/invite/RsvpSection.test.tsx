@@ -133,19 +133,34 @@ describe("<RsvpSection />", () => {
       expect(screen.queryByTestId("rsvp-companions")).not.toBeInTheDocument();
     });
 
-    it("shows one field per other person and sends the names with a confirmation", () => {
+    it("takes the names in one field, however many the party has room for, and sends them with a confirmation", () => {
       const handleRSVP = vi.fn().mockResolvedValue(undefined);
-      render(<RsvpSection {...baseProps({ handleRSVP, inv: makeInvitation({ askCompanionNames: true }), guest: makeGuest({ count: 3 }) })} />);
-      fireEvent.change(screen.getByLabelText("Nome do acompanhante 1"), { target: { value: "Carlos" } });
-      expect(screen.getByLabelText("Nome do acompanhante 2")).toHaveValue("");
+      render(<RsvpSection {...baseProps({ handleRSVP, inv: makeInvitation({ askCompanionNames: true }), guest: makeGuest({ count: 10 }) })} />);
+      expect(screen.getAllByRole("textbox")).toHaveLength(1);
+      const field = screen.getByLabelText("Nome do acompanhante");
+      fireEvent.change(field, { target: { value: "Carlos" } });
+      fireEvent.keyDown(field, { key: "Enter" });
+      expect(screen.getByText("1 de 9 nomes · pode separar com vírgulas")).toBeInTheDocument();
       fireEvent.click(screen.getByText("Confirmar Presença"));
-      expect(handleRSVP).toHaveBeenCalledWith("CONFIRMED", ["Carlos", ""]);
+      expect(handleRSVP).toHaveBeenCalledWith("CONFIRMED", ["Carlos"]);
+    });
+
+    it("adds a name still being typed when the guest leaves the field to confirm", () => {
+      const handleRSVP = vi.fn().mockResolvedValue(undefined);
+      render(<RsvpSection {...baseProps({ handleRSVP, inv: makeInvitation({ askCompanionNames: true }), guest: makeGuest({ count: 2 }) })} />);
+      const field = screen.getByLabelText("Nome do acompanhante");
+      fireEvent.change(field, { target: { value: "Dora" } });
+      fireEvent.blur(field);
+      fireEvent.click(screen.getByText("Confirmar Presença"));
+      expect(handleRSVP).toHaveBeenCalledWith("CONFIRMED", ["Dora"]);
     });
 
     it("fills in the names saved before, and doesn't send them with a decline", () => {
       const handleRSVP = vi.fn().mockResolvedValue(undefined);
       render(<RsvpSection {...baseProps({ handleRSVP, inv: makeInvitation({ askCompanionNames: true }), guest: makeGuest({ count: 2, companionNames: JSON.stringify(["Carlos"]) }) })} />);
-      expect(screen.getByLabelText("Nome do acompanhante 1")).toHaveValue("Carlos");
+      expect(screen.getByText("Carlos")).toBeInTheDocument();
+      // One companion and they're named: no field left to type in.
+      expect(screen.queryByLabelText("Nome do acompanhante")).not.toBeInTheDocument();
       fireEvent.click(screen.getByText("Não poderei ir"));
       expect(handleRSVP).toHaveBeenCalledWith("DECLINED");
     });
