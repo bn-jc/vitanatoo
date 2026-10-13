@@ -25,6 +25,11 @@ const baseProps = {
 };
 
 describe("<GuestMobileCard />", () => {
+  it("shows who comes with the guest", () => {
+    render(<GuestMobileCard {...baseProps} g={makeGuest({ count: 3, companionNames: JSON.stringify(["Rui", "Sara"]) })} />);
+    expect(screen.getByTestId("guest-card-companions")).toHaveTextContent("com Rui e Sara");
+  });
+
   it("renders the guest's name and phone", () => {
     render(<GuestMobileCard {...baseProps} g={makeGuest({ name: "Ana Costa", phone: "841234567" })} />);
     expect(screen.getByText("Ana Costa")).toBeInTheDocument();

@@ -40,3 +40,23 @@ export function serializeCompanionNames(input: unknown, count: number): string |
   if (names.some((n) => n.length > COMPANION_NAME_MAX_LENGTH)) return undefined;
   return names.length ? JSON.stringify(names) : null;
 }
+
+/**
+ * "com Rui, Sara e Tó": the names for a line under the guest's own. Past
+ * `shown` names it ends "e mais N" (the guest list); leave `shown` out for
+ * every name (the printed list). Null when there are none.
+ */
+export function companionsLine(raw: string | null | undefined, shown = Infinity): string | null {
+  const names = parseCompanionNames(raw);
+  if (!names.length) return null;
+  const listed = names.slice(0, shown);
+  const more = names.length - listed.length;
+  const parts = more > 0 ? [...listed, `mais ${more}`] : listed;
+  const text = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} e ${parts[parts.length - 1]}`;
+  return `com ${text}`;
+}
+
+/** Invited with others, not declined, and not all of them named yet. */
+export function isMissingCompanionNames(guest: { count: number; status: string; companionNames?: string | null }): boolean {
+  return guest.count > 1 && guest.status !== "DECLINED" && parseCompanionNames(guest.companionNames).length < guest.count - 1;
+}

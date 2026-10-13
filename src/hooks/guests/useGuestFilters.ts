@@ -1,16 +1,17 @@
 import { useEffect, useState } from "react";
 import type { Guest } from "@/lib/invitations";
 import { matchesGroupFilter } from "@/lib/guests/groups";
+import { parseCompanionNames, isMissingCompanionNames } from "@/lib/companion-names";
 
 /** How many guests the list shows before "Mostrar mais". */
 export const GUEST_PAGE_SIZE = 50;
 
 /**
  * Narrower views for working through a long list: who still needs a table,
- * a phone number, their invite, or hasn't opened it yet; or one table's guests
- * (`table:<id>`).
+ * a phone number, their invite, the names of who comes with them, or hasn't
+ * opened it yet; or one table's guests (`table:<id>`).
  */
-export type GuestQuickFilter = "ALL" | "NO_TABLE" | "NO_PHONE" | "NOT_SENT" | "NOT_OPENED" | `table:${string}`;
+export type GuestQuickFilter = "ALL" | "NO_TABLE" | "NO_PHONE" | "NOT_SENT" | "NOT_OPENED" | "MISSING_COMPANIONS" | `table:${string}`;
 export type GuestSort = "name" | "recent" | "responded" | "opened";
 
 interface UseGuestFiltersParams {
@@ -31,6 +32,7 @@ export function matchesQuickFilter(g: Guest, filter: GuestQuickFilter): boolean 
     case "NO_PHONE": return !g.phone?.trim();
     case "NOT_SENT": return g.lastMessageStatus !== "SENT";
     case "NOT_OPENED": return !g.openedCount;
+    case "MISSING_COMPANIONS": return isMissingCompanionNames(g);
     case "ALL": return true;
     default: return g.tableId === filter.slice("table:".length);
   }
@@ -40,6 +42,8 @@ export function matchesSearch(g: Guest, term: string): boolean {
   const q = normalizeSearch(term);
   if (!q) return true;
   if (normalizeSearch(g.name).includes(q)) return true;
+  // "Rui" finds the Família Silva he comes with.
+  if (parseCompanionNames(g.companionNames).some((n) => normalizeSearch(n).includes(q))) return true;
   // Phone numbers match however they're spaced ("84 123" finds "84123…").
   const digits = q.replace(/\D/g, "");
   return digits.length > 0 && digits.length === q.replace(/[\s+-]/g, "").length && (g.phone ?? "").replace(/\D/g, "").includes(digits);

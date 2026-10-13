@@ -35,7 +35,12 @@ vi.mock("framer-motion", async (importOriginal) => {
 
   return {
     ...actual,
-    motion: new Proxy({}, { get: (_target, tag: string) => passthrough(tag) }),
+    // One component per tag, made once: a new one on every `motion.div`
+    // would remount everything inside it on each render, unlike the real
+    // library (losing state such as a half-typed field's).
+    motion: new Proxy({} as Record<string, ReturnType<typeof passthrough>>, {
+      get: (cache, tag: string) => (cache[tag] ??= passthrough(tag)),
+    }),
     AnimatePresence: ({ children }: { children?: React.ReactNode }) => children,
     useScroll: () => ({ scrollYProgress: { get: () => 0, on: () => () => {} } }),
     useTransform: () => 0,

@@ -39,7 +39,7 @@ export default function RsvpSettings() {
       <div className="settings-option-row">
         <div>
           <label className="label">Pedir os nomes dos acompanhantes</label>
-          <p className="settings-hint" style={{ margin: 0 }}>Quem é convidado para mais de uma pessoa pode indicar, ao confirmar, os nomes de quem vem consigo. Aparecem na ficha do convidado.</p>
+          <p className="settings-hint" style={{ margin: 0 }}>Quem é convidado para mais de uma pessoa pode indicar, ao confirmar, os nomes de quem vem consigo. Se já os escreveu na ficha do convidado, ele vê-os e pode deixá-los, corrigi-los ou retirá-los.</p>
         </div>
         <Toggle label="Pedir os nomes dos acompanhantes" enabled={inv.askCompanionNames === true} onToggle={(v) => updateInv({ askCompanionNames: v })} />
       </div>

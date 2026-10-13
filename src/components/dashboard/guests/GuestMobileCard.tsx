@@ -7,6 +7,7 @@ import { formatRelativeTime } from "@/lib/date-utils";
 import GuestStatusBadge, { type GuestStatus } from "./GuestStatusBadge";
 import GuestActionButtons from "./GuestActionButtons";
 import GuestGroupChip from "./GuestGroupChip";
+import { companionsLine } from "@/lib/companion-names";
 
 interface GuestMobileCardProps {
   eventSlug: string;
@@ -40,6 +41,8 @@ export default function GuestMobileCard({
   onCopyLink,
   onWhatsAppShare,
 }: GuestMobileCardProps) {
+  // The first few, so a long party doesn't take over the row.
+  const companions = companionsLine(g.companionNames, 3);
   return (
     <div
       className="glass"
@@ -147,6 +150,11 @@ export default function GuestMobileCard({
               )}
               {groupName && <GuestGroupChip name={groupName} />}
             </div>
+            {companions && (
+              <span data-testid="guest-card-companions" style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", marginTop: "0.15rem", overflowWrap: "anywhere" }}>
+                {companions}
+              </span>
+            )}
             {g.phone && (
               <span
                 style={{
