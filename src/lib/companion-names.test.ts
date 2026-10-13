@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseCompanionNames, serializeCompanionNames, COMPANION_NAME_MAX_LENGTH } from "./companion-names";
+import { parseCompanionNames, serializeCompanionNames, companionsLine, isMissingCompanionNames, COMPANION_NAME_MAX_LENGTH } from "./companion-names";
 
 describe("parseCompanionNames", () => {
   it("reads the stored names", () => {
@@ -39,5 +39,38 @@ describe("serializeCompanionNames", () => {
     expect(serializeCompanionNames("Carlos", 2)).toBeUndefined();
     expect(serializeCompanionNames([3], 2)).toBeUndefined();
     expect(serializeCompanionNames(["x".repeat(COMPANION_NAME_MAX_LENGTH + 1)], 2)).toBeUndefined();
+  });
+});
+
+describe("companionsLine", () => {
+  const names = (...n: string[]) => JSON.stringify(n);
+
+  it("joins the names the Portuguese way", () => {
+    expect(companionsLine(names("Rui"))).toBe("com Rui");
+    expect(companionsLine(names("Rui", "Sara"))).toBe("com Rui e Sara");
+    expect(companionsLine(names("Rui", "Sara", "Tó"))).toBe("com Rui, Sara e Tó");
+  });
+
+  it("past `shown` names, says how many more", () => {
+    expect(companionsLine(names("Rui", "Sara", "Tó", "Zé"), 2)).toBe("com Rui, Sara e mais 2");
+    expect(companionsLine(names("Rui", "Sara"), 2)).toBe("com Rui e Sara");
+  });
+
+  it("is null with no names", () => {
+    expect(companionsLine(null)).toBeNull();
+    expect(companionsLine("[]")).toBeNull();
+  });
+});
+
+describe("isMissingCompanionNames", () => {
+  it("is true while some of the others aren't named, for a guest who hasn't declined", () => {
+    expect(isMissingCompanionNames({ count: 3, status: "PENDING", companionNames: JSON.stringify(["Rui"]) })).toBe(true);
+    expect(isMissingCompanionNames({ count: 3, status: "CONFIRMED", companionNames: null })).toBe(true);
+  });
+
+  it("is false for a guest invited alone, fully named, or who declined", () => {
+    expect(isMissingCompanionNames({ count: 1, status: "PENDING" })).toBe(false);
+    expect(isMissingCompanionNames({ count: 2, status: "CONFIRMED", companionNames: JSON.stringify(["Rui"]) })).toBe(false);
+    expect(isMissingCompanionNames({ count: 3, status: "DECLINED" })).toBe(false);
   });
 });

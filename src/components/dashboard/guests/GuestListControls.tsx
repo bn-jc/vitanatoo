@@ -46,6 +46,7 @@ export default function GuestListControls({
           <option value="ALL">Todos os convidados</option>
           <option value="NOT_SENT">Convite por enviar</option>
           <option value="NOT_OPENED">Ainda não abriram</option>
+          <option value="MISSING_COMPANIONS">Faltam nomes de acompanhantes</option>
           <option value="NO_TABLE">Sem mesa</option>
           <option value="NO_PHONE">Sem telemóvel</option>
           {tables.length > 0 && (

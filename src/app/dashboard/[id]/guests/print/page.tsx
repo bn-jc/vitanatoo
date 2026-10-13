@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/users";
 import { formatDate } from "@/lib/date-utils";
 import { groupGuestsByGroup, matchesGroupFilter, UNGROUPED_FILTER, UNGROUPED_LABEL } from "@/lib/guests/groups";
 import { formatCoupleNames } from "@/lib/couple-names";
+import { companionsLine } from "@/lib/companion-names";
 
 // overflowWrap lets long names (e.g. a long group name in the Grupo
 // column) wrap mid-word rather than push the table past a phone screen.
@@ -197,7 +198,13 @@ export default function PrintGuestListPage() {
               <tbody>
                 {section.guests.map((g) => (
                   <tr key={g.id} style={{ borderBottom: "1px solid #ddd" }}>
-                    <td style={tdStyle}>{g.name}</td>
+                    <td style={tdStyle}>
+                      {g.name}
+                      {/* Everyone by name, for checking people in at the door. */}
+                      {g.companionNames && (
+                        <div data-testid="print-companions" style={{ fontSize: "0.85em", color: "#555", marginTop: "0.15rem" }}>{companionsLine(g.companionNames)}</div>
+                      )}
+                    </td>
                     <td style={tdStyle}>{g.count}</td>
                     <td style={tdStyle}>{(g.tableId && tableNameById.get(g.tableId)) || "Sem Mesa"}</td>
                     {showGroupColumn && <td style={tdStyle}>{(g.groupId && groupNameById.get(g.groupId)) || "—"}</td>}

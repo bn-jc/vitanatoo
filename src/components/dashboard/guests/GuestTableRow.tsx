@@ -7,6 +7,7 @@ import { formatRelativeTime } from "@/lib/date-utils";
 import GuestStatusBadge, { type GuestStatus } from "./GuestStatusBadge";
 import GuestActionButtons from "./GuestActionButtons";
 import GuestGroupChip from "./GuestGroupChip";
+import { companionsLine } from "@/lib/companion-names";
 
 export const WhatsAppIcon = ({ size = 18 }: { size?: number }) => (
   <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor">
@@ -49,6 +50,8 @@ export default function GuestTableRow({
   onCopyLink,
   onWhatsAppShare,
 }: GuestTableRowProps) {
+  // The first few, so a long party doesn't take over the row.
+  const companions = companionsLine(g.companionNames, 3);
   return (
     <tr
       onClick={(e) => {
@@ -127,6 +130,11 @@ export default function GuestTableRow({
               )}
               {groupName && <GuestGroupChip name={groupName} />}
             </div>
+            {companions && (
+              <span data-testid="guest-row-companions" style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", overflowWrap: "anywhere" }}>
+                {companions}
+              </span>
+            )}
             <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", fontSize: "0.78rem", color: "hsl(var(--fg2))" }}>
               <span>{g.phone || "Sem contacto"}</span>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "0.2rem" }} title={`${g.openedCount ?? 0} visualizações${g.lastOpenedAt ? `, a última ${formatRelativeTime(g.lastOpenedAt)}` : ""}`}>

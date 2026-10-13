@@ -74,6 +74,29 @@ describe("useGuestFilters", () => {
     expect(result.current.filteredGuests.map((g) => g.id)).toEqual(["2"]);
   });
 
+  it("finds a guest by the name of someone who comes with them", () => {
+    const guests = [
+      makeGuest({ id: "1", name: "Família Silva", count: 3, companionNames: JSON.stringify(["Rui Tembe", "Sara"]) }),
+      makeGuest({ id: "2", name: "Bruno" }),
+    ];
+    const { result } = renderHook(() => useGuestFilters({ guests, statusFilter: "ALL" }));
+    act(() => result.current.setSearchTerm("tembe"));
+    expect(result.current.filteredGuests.map((g) => g.id)).toEqual(["1"]);
+  });
+
+  it("'Faltam nomes de acompanhantes' lists guests invited with others not all named, unless they declined", () => {
+    const guests = [
+      makeGuest({ id: "alone", count: 1 }),
+      makeGuest({ id: "none", count: 3 }),
+      makeGuest({ id: "some", count: 3, companionNames: JSON.stringify(["Rui"]) }),
+      makeGuest({ id: "all", count: 3, companionNames: JSON.stringify(["Rui", "Sara"]) }),
+      makeGuest({ id: "declined", count: 3, status: "DECLINED" }),
+    ];
+    const { result } = renderHook(() => useGuestFilters({ guests, statusFilter: "ALL" }));
+    act(() => result.current.setQuickFilter("MISSING_COMPANIONS"));
+    expect(result.current.filteredGuests.map((g) => g.id).sort()).toEqual(["none", "some"]);
+  });
+
   it("toggleSelect adds and removes an id", () => {
     const { result } = renderHook(() => useGuestFilters({ guests: [makeGuest()], statusFilter: "ALL" }));
     act(() => result.current.toggleSelect("g1"));

@@ -36,6 +36,16 @@ function renderRow(props: Partial<React.ComponentProps<typeof GuestTableRow>> = 
 }
 
 describe("<GuestTableRow />", () => {
+  it("shows who comes with the guest, the first three and how many more", () => {
+    renderRow({ g: makeGuest({ count: 6, companionNames: JSON.stringify(["Rui", "Sara", "Tó", "Zé", "Lu"]) }) });
+    expect(screen.getByTestId("guest-row-companions")).toHaveTextContent("com Rui, Sara, Tó e mais 2");
+  });
+
+  it("shows no companions line when none are named", () => {
+    renderRow({ g: makeGuest({ count: 3 }) });
+    expect(screen.queryByTestId("guest-row-companions")).not.toBeInTheDocument();
+  });
+
   it("renders the guest's name, phone, and group badge", () => {
     renderRow({ g: makeGuest({ name: "Ana Costa", phone: "841234567", count: 3 }) });
     expect(screen.getByText("Ana Costa")).toBeInTheDocument();

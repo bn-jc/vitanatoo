@@ -238,6 +238,11 @@ invitation, no signup funnel, no payments, no admin surface.
      whatever the setting; with it on, the guest sees those names on the
      RSVP form to confirm as they are, fix or remove. Both edit them with
      `src/components/ui/NameChipsInput.tsx` (one field, a chip per name).
+     The guest list shows them under the guest's name ("com Rui, Sara e
+     mais 2", `companionsLine()`), its search matches them, its "Faltam nomes
+     de acompanhantes" filter lists who isn't fully named
+     (`isMissingCompanionNames()`), and the printed guest list names
+     everyone.
      The public RSVP PUT refuses them while the setting is off; `count`
      stays the couple's to set.
 
