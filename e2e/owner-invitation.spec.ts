@@ -137,8 +137,9 @@ test.describe("owner's invitation", () => {
       });
     }
 
-    // The guest names who comes with them: long names as chips, on the
-    // confirmed screen and in the field to change them.
+    // Names the couple wrote for who comes with the guest: long ones, as
+    // chips the guest can leave, fix or remove, on the confirmed screen and
+    // in the field to change them.
     const owner = await playwright.request.newContext({ baseURL, storageState: auth });
     expect((await owner.put(`/api/invitations/${invitationId}`, { data: { askCompanionNames: true } })).ok(), "ask for companion names").toBe(true);
     const companions = await owner.put(`/api/guests/${guestId}`, {
@@ -156,7 +157,13 @@ test.describe("owner's invitation", () => {
         await page.getByRole("button", { name: "Alterar Confirmação" }).click();
         await expect(page.getByRole("button", { name: "Remover Hermenegildo-Bartolomeu-Fernandes-Machava" })).toBeVisible();
         await expect(page.getByLabel("Nome do acompanhante")).toBeVisible();
+        await expect(page.getByTestId("rsvp-companions-hint")).toBeVisible();
+        await expect(page.getByRole("button", { name: "Retirar todos os nomes" })).toBeVisible();
         await expectNoOverflow(page);
+        // Tapping a name puts it back in the field to fix.
+        await page.getByRole("button", { name: "Hermenegildo-Bartolomeu-Fernandes-Machava", exact: true }).click();
+        await expect(page.getByLabel("Nome do acompanhante")).toHaveValue("Hermenegildo-Bartolomeu-Fernandes-Machava");
+        await expect(page.getByLabel("Nome do acompanhante")).toBeFocused();
         await page.context().close();
       });
     }

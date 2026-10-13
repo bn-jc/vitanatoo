@@ -285,7 +285,7 @@ export default function GuestDrawer({
                         inputClassName="input"
                         colors={{ accent: "hsl(var(--p))", text: "hsl(var(--fg))", muted: "hsl(var(--fg2))" }}
                       />
-                      <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0" }}>Os convidados também os podem indicar ao confirmar, se ligar «Pedir os nomes dos acompanhantes» nas definições.</p>
+                      <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0" }}>Com «Pedir os nomes dos acompanhantes» ligado nas definições, o convidado vê estes nomes ao confirmar e pode deixá-los, corrigi-los ou retirá-los.</p>
                     </div>
                   )}
                   <div className="field">

@@ -216,6 +216,15 @@ describe("PUT /api/guests/[id] — public (unauthenticated) RSVP flow", () => {
     });
   });
 
+  it("clears the names when the guest removes them all", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ count: 3, companionNames: JSON.stringify(["Rui"]) }, { askCompanionNames: true }));
+    prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED" }));
+    const body = { status: "CONFIRMED", companionNames: [] };
+    const res = await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(200);
+    expect(prismaMock.guest.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ companionNames: null }) }));
+  });
+
   it("clears the names when the guest leaves them all blank", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ count: 2 }, { askCompanionNames: true }));
     prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED" }));

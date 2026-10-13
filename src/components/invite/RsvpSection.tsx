@@ -48,6 +48,9 @@ export default function RsvpSection({
   // can arrive after the first render, fetched by id).
   const [typedCompanions, setTypedCompanions] = useState<string[] | null>(null);
   const companions = (typedCompanions ?? savedCompanions).slice(0, companionSlots);
+  // Names already on the invite (the couple's, or the guest's own from
+  // before): the guest confirms them as they are, fixes or removes them.
+  const prefilled = savedCompanions.length > 0;
 
   const handleRsvpClick = async (status: "CONFIRMED" | "DECLINED") => {
     setLoadingStatus(status);
@@ -238,8 +241,13 @@ export default function RsvpSection({
               {companionSlots > 0 && (
                 <div data-testid="rsvp-companions" style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
                   <p style={{ color: c.text, fontWeight: 600, fontSize: "0.9rem", lineHeight: 1.5, textAlign: "center", margin: 0 }}>
-                    {companionSlots === 1 ? "Quem vem consigo?" : "Quem vem consigo? Indique os nomes."}
+                    {prefilled ? "Quem vem consigo? Confirme os nomes." : companionSlots === 1 ? "Quem vem consigo?" : "Quem vem consigo? Indique os nomes."}
                   </p>
+                  {prefilled && (
+                    <p data-testid="rsvp-companions-hint" style={{ color: c.muted, fontSize: "0.8rem", lineHeight: 1.5, textAlign: "center", margin: 0 }}>
+                      Se estiver tudo certo, basta confirmar. Toque num nome para o corrigir, ou no × para o retirar.
+                    </p>
+                  )}
                   <NameChipsInput
                     names={companions}
                     max={companionSlots}
@@ -256,6 +264,20 @@ export default function RsvpSection({
                       color: c.text, fontSize: "1rem", textAlign: "center",
                     }}
                   />
+                  {companions.length >= 2 && (
+                    <button
+                      type="button"
+                      disabled={isLoading}
+                      onClick={() => setTypedCompanions([])}
+                      style={{
+                        alignSelf: "center", padding: "0.3rem 0.6rem", background: "none", border: "none",
+                        color: c.muted, fontSize: "0.8rem", textDecoration: "underline", cursor: "pointer",
+                        touchAction: "manipulation",
+                      }}
+                    >
+                      Retirar todos os nomes
+                    </button>
+                  )}
                 </div>
               )}
               <button
