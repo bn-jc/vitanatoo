@@ -151,6 +151,24 @@ describe("parseGuestRows", () => {
   });
 });
 
+describe("Grupo column", () => {
+  it("reads the group name, tidying its spaces", () => {
+    const { guests, errors } = parseGuestRows([["Nome", "Grupo"], ["Ana", "  Amigos   da  Noiva "]]);
+    expect(errors).toEqual([]);
+    expect(guests[0].groupName).toBe("Amigos da Noiva");
+  });
+
+  it("gives a blank Grupo cell as an empty name (no group)", () => {
+    const { guests } = parseGuestRows([["Nome", "Grupo"], ["Ana", ""]]);
+    expect(guests[0].groupName).toBe("");
+  });
+
+  it("leaves groupName unset when the file has no Grupo column, so groups stay as they are", () => {
+    expect(parseGuestRows([["Nome", "Mesa"], ["Ana", "Mesa 1"]]).guests[0]).not.toHaveProperty("groupName");
+    expect(parseGuestRows([["Ana", "841234567"]]).guests[0]).not.toHaveProperty("groupName");
+  });
+});
+
 describe("buildGuestExportRows", () => {
   it("builds a header + one row per guest, resolving table names and status labels", () => {
     const rows = buildGuestExportRows(
@@ -159,7 +177,32 @@ describe("buildGuestExportRows", () => {
       "https://vitana.rsvp/sabado"
     );
     expect(rows[0]).toEqual(GUEST_EXPORT_HEADERS);
-    expect(rows[1]).toEqual(["g1", "Ana", "841234567", 2, "Mesa 1", "https://vitana.rsvp/sabado/ana", "Confirmado", "Oi", "", ""]);
+    expect(rows[1]).toEqual(["g1", "Ana", "841234567", 2, "Mesa 1", "https://vitana.rsvp/sabado/ana", "Confirmado", "Oi", "", "", ""]);
+  });
+
+  it("writes the guest's group name, or blank for no group or a group that's gone", () => {
+    const rows = buildGuestExportRows(
+      [
+        { id: "g1", name: "Ana", count: 1, status: "PENDING", groupId: "grp1" },
+        { id: "g2", name: "Rui", count: 1, status: "PENDING", groupId: null },
+        { id: "g3", name: "Eva", count: 1, status: "PENDING", groupId: "deleted" },
+      ],
+      [],
+      "",
+      [{ id: "grp1", name: "Amigos" }]
+    );
+    expect(rows.slice(1).map((r) => r[10])).toEqual(["Amigos", "", ""]);
+  });
+
+  it("round-trips the group through an exported workbook", () => {
+    const rows = buildGuestExportRows(
+      [{ id: "g1", name: "Ana", count: 1, status: "PENDING", groupId: "grp1" }],
+      [],
+      "",
+      [{ id: "grp1", name: "Amigos" }]
+    );
+    const parsed = XLSX.utils.sheet_to_json<unknown[]>(XLSX.utils.aoa_to_sheet(rows), { header: 1 });
+    expect(parseGuestRows(parsed).guests[0]).toMatchObject({ id: "g1", groupName: "Amigos" });
   });
 
   it("leaves the Link column blank when no baseUrl is given", () => {
@@ -299,8 +342,8 @@ describe("Vêm and Acompanhantes columns", () => {
       { id: "g1", name: "Ana", count: 4, attendingCount: 3, status: "CONFIRMED", companionNames: JSON.stringify(["Rui", "Sara"]) },
       { id: "g2", name: "Bia", count: 2, status: "PENDING" },
     ], []);
-    expect(rows[1].slice(8)).toEqual([3, "Rui, Sara"]);
-    expect(rows[2].slice(8)).toEqual(["", ""]);
+    expect(rows[1].slice(8, 10)).toEqual([3, "Rui, Sara"]);
+    expect(rows[2].slice(8, 10)).toEqual(["", ""]);
   });
 
   it("reads them back: a number, blank for everyone and no names", () => {

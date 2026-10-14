@@ -18,6 +18,7 @@ export interface ImportPreview {
     attendingCount?: number | null;
     /** "Acompanhantes" when the file has that column. */
     companionNames?: string[];
+    groupName?: string;
   }>;
   fileName: string;
   errors: string[];
@@ -38,6 +39,8 @@ export default function BulkImportModal({
   onCancel,
 }: BulkImportModalProps) {
   if (!importPreview || !importPreview.show) return null;
+  // Only files with a "Grupo" column carry groupName at all.
+  const showGroups = importPreview.guests.some((g) => g.groupName !== undefined);
 
   const updateCount = importPreview.guests.filter((g) => g.id).length;
   const createCount = importPreview.guests.length - updateCount;
@@ -243,6 +246,17 @@ export default function BulkImportModal({
                   >
                     Mesa
                   </th>
+                  {showGroups && (
+                    <th
+                      style={{
+                        padding: "0.75rem 1rem",
+                        fontWeight: 700,
+                        color: "hsl(var(--fg2))",
+                      }}
+                    >
+                      Grupo
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -302,6 +316,16 @@ export default function BulkImportModal({
                     >
                       {g.tableName || "—"}
                     </td>
+                    {showGroups && (
+                      <td
+                        style={{
+                          padding: "0.75rem 1rem",
+                          color: "hsl(var(--fg2))",
+                        }}
+                      >
+                        {g.groupName || "—"}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

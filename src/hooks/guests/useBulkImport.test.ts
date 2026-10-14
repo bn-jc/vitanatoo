@@ -25,9 +25,10 @@ function makeChangeEvent(file: File | null) {
   return { target } as unknown as React.ChangeEvent<HTMLInputElement>;
 }
 
-function setup(overrides: { eventSlug?: string; guests?: never[]; tables?: never[] } = {}) {
+function setup(overrides: { eventSlug?: string; guests?: never[]; tables?: never[]; groups?: never[] } = {}) {
   const setGuests = vi.fn();
   const setTables = vi.fn();
+  const setGroups = vi.fn();
   const onSuccess = vi.fn();
   const onError = vi.fn();
 
@@ -37,14 +38,16 @@ function setup(overrides: { eventSlug?: string; guests?: never[]; tables?: never
       eventSlug: overrides.eventSlug ?? "sabado",
       guests: overrides.guests ?? [],
       tables: overrides.tables ?? [],
+      groups: overrides.groups ?? [],
       setGuests,
       setTables,
+      setGroups,
       onSuccess,
       onError,
     })
   );
 
-  return { result, setGuests, setTables, onSuccess, onError };
+  return { result, setGuests, setTables, setGroups, onSuccess, onError };
 }
 
 describe("useBulkImport.handleBulkUpload", () => {
@@ -133,6 +136,26 @@ describe("useBulkImport.handleConfirmImport", () => {
     expect(setGuests).toHaveBeenCalledWith(expect.any(Function));
     expect(onSuccess).toHaveBeenCalledWith("Importação concluída: 1 adicionados.");
     expect(result.current.importPreview).toBeNull();
+  });
+
+  it("takes the server's group list after an import that used the Grupo column, and leaves groups alone otherwise", async () => {
+    const { result, setGroups } = setup();
+    act(() => result.current.setImportPreview({ show: true, guests: [{ name: "Ana", groupName: "Amigos" } as never], fileName: "x.csv", errors: [], warnings: [] }));
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      json: async () => ({ createdGuests: [{ id: "g1", name: "Ana" }], updatedGuests: [], updatedTables: [], updatedGroups: [{ id: "grp1", name: "Amigos" }] }),
+    } as Response);
+    await act(() => result.current.handleConfirmImport());
+    expect(setGroups).toHaveBeenCalledWith([{ id: "grp1", name: "Amigos" }]);
+
+    setGroups.mockClear();
+    act(() => result.current.setImportPreview({ show: true, guests: [{ name: "Rui" } as never], fileName: "x.csv", errors: [], warnings: [] }));
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      json: async () => ({ createdGuests: [{ id: "g2", name: "Rui" }], updatedGuests: [], updatedTables: [] }),
+    } as Response);
+    await act(() => result.current.handleConfirmImport());
+    expect(setGroups).not.toHaveBeenCalled();
   });
 
   it("merges updated guests back into state by ID and appends created guests", async () => {
@@ -397,6 +420,29 @@ describe("useBulkImport.handleExport", () => {
 
     const flat = await readConvidadosRows(capturedBlob as Blob);
     expect(flat).toContain("/sabado/ana");
+
+    clickSpy.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it("writes each guest's group name in the Grupo column", async () => {
+    const { result } = setup({
+      guests: [{ id: "g1", name: "Ana", slug: "ana", count: 1, status: "PENDING", groupId: "grp1" } as never],
+      groups: [{ id: "grp1", name: "Amigos" } as never],
+    });
+    let capturedBlob: Blob | undefined;
+    const createObjectURL = vi.fn((blob: Blob) => {
+      capturedBlob = blob;
+      return "blob:mock-url";
+    });
+    vi.stubGlobal("URL", { ...URL, createObjectURL });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    await act(() => result.current.handleExport());
+
+    const flat = await readConvidadosRows(capturedBlob as Blob);
+    expect(flat).toContain("Grupo");
+    expect(flat).toContain("Amigos");
 
     clickSpy.mockRestore();
     vi.unstubAllGlobals();

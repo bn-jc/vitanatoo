@@ -16,6 +16,9 @@ export interface ParsedGuestRow {
   /** "Acompanhantes": the names of the others coming. [] = the cell was
    * blank; left out when the file has no such column (no change). */
   companionNames?: string[];
+  /** Only set when the file has a "Grupo" column: blank there means "no
+   * group", while a file without the column leaves groups as they are. */
+  groupName?: string;
 }
 
 export interface ParseGuestRowsResult {
@@ -25,7 +28,7 @@ export interface ParseGuestRowsResult {
 }
 
 /** Column order used by both the blank template and the "export current guests" file. */
-export const GUEST_EXPORT_HEADERS = ["ID", "Nome", "Telefone", "Pessoas", "Mesa", "Link", "Status", "Mensagem", "Vêm", "Acompanhantes"];
+export const GUEST_EXPORT_HEADERS = ["ID", "Nome", "Telefone", "Pessoas", "Mesa", "Link", "Status", "Mensagem", "Vêm", "Acompanhantes", "Grupo"];
 
 /** A worksheet cell: a plain value, or `{ f }` for a live Excel formula
  * (written without a cached value — `forceFullRecalcOnLoad` makes Excel
@@ -101,6 +104,7 @@ const HEADER_FIELD_MAP: Record<string, keyof ParsedGuestRow> = {
   mensagem: "message",
   vem: "attendingCount",
   acompanhantes: "companionNames",
+  grupo: "groupName",
 };
 
 // Legacy fixed layout when there's no recognized header row: Nome, Telefone,
@@ -150,6 +154,7 @@ export function parseGuestRows(rows: unknown[][]): ParseGuestRowsResult {
     const hasColumn = (field: keyof ParsedGuestRow) => !!columnMap && [...columnMap.values()].includes(field);
     const attendingStr = cell("attendingCount", -1);
     const companionsStr = cell("companionNames", -1);
+    const groupName = hasColumn("groupName") ? cell("groupName", -1).replace(/\s+/g, " ") : undefined;
 
     // Skip completely empty lines
     if (!name && !phone && !countStr && !tableName && !message && !id) {
@@ -230,6 +235,7 @@ export function parseGuestRows(rows: unknown[][]): ParseGuestRowsResult {
       message,
       ...(attendingCount !== undefined ? { attendingCount } : {}),
       ...(companionNames !== undefined ? { companionNames } : {}),
+      ...(groupName !== undefined ? { groupName } : {}),
     });
   }
 
@@ -247,6 +253,7 @@ export interface ExportableGuest {
   message?: string | null;
   attendingCount?: number | null;
   companionNames?: string | null;
+  groupId?: string | null;
 }
 
 export interface ExportableTable {
@@ -255,14 +262,25 @@ export interface ExportableTable {
   capacity?: number;
 }
 
+export interface ExportableGroup {
+  id: string;
+  name: string;
+}
+
 /**
  * Builds the header + data rows for the "export current guests" Excel
  * download. `baseUrl` is the invite base ("https://vitana.rsvp/{eventSlug}")
  * each guest's slug is appended to for the Link column — pass "" to leave
  * that column blank instead (e.g. no eventSlug available yet).
  */
-export function buildGuestExportRows(guests: ExportableGuest[], tables: ExportableTable[], baseUrl = ""): (string | number)[][] {
+export function buildGuestExportRows(
+  guests: ExportableGuest[],
+  tables: ExportableTable[],
+  baseUrl = "",
+  groups: ExportableGroup[] = []
+): (string | number)[][] {
   const tableNameById = new Map(tables.map((t) => [t.id, t.name]));
+  const groupNameById = new Map(groups.map((g) => [g.id, g.name]));
   const dataRows = guests.map((g) => [
     g.id,
     g.name,
@@ -275,6 +293,7 @@ export function buildGuestExportRows(guests: ExportableGuest[], tables: Exportab
     // Blank when everyone invited is coming.
     isComingWithFewer(g) ? peopleComing(g) : "",
     parseCompanionNames(g.companionNames).join(", "),
+    (g.groupId && groupNameById.get(g.groupId)) || "",
   ]);
   return [GUEST_EXPORT_HEADERS, ...dataRows];
 }
@@ -388,6 +407,7 @@ export function buildInstrucoesRows(): SheetCell[][] {
     [`Pode reimportar a folha ${CONVIDADOS_SHEET_NAME} deste ficheiro na aplicação para atualizar ou adicionar convidados em massa.`],
     ['A coluna "ID" identifica um convidado existente — deixe em branco para criar um novo.'],
     ['"Vêm": quantas das "Pessoas" vêm, se forem menos (em branco: vêm todas). "Acompanhantes": os nomes de quem vem com o convidado, separados por vírgulas.'],
+    ['A coluna "Grupo" põe o convidado num grupo (ex.: Amigos); um grupo que ainda não existe é criado. Em branco: sem grupo.'],
   ];
 }
 
@@ -396,6 +416,6 @@ export function buildInstrucoesRows(): SheetCell[][] {
  * showing the expected format for new entries. Blank ID means "create a
  * new guest" on reimport. */
 export const GUEST_TEMPLATE_EXAMPLE_ROWS: SheetCell[][] = [
-  ["", "João Silva", "841234567", 2, "Mesa 1", "", "Pendente", "Estamos muito felizes por partilhar este momento convosco!", "", "Ana Silva"],
-  ["", "Maria Oliveira", "", 1, "Mesa 2", "", "Pendente", "", "", ""],
+  ["", "João Silva", "841234567", 2, "Mesa 1", "", "Pendente", "Estamos muito felizes por partilhar este momento convosco!", "", "Ana Silva", "Amigos"],
+  ["", "Maria Oliveira", "", 1, "Mesa 2", "", "Pendente", "", "", "", ""],
 ];

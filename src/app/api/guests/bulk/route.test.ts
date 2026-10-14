@@ -21,6 +21,7 @@ beforeEach(() => {
   prismaMock.guest.findMany.mockResolvedValue([]);
   // No pre-existing slug collisions unless a test says otherwise.
   prismaMock.guest.findUnique.mockResolvedValue(null);
+  prismaMock.guestGroup.findMany.mockResolvedValue([]);
 });
 
 const guests = [{ name: "Ana", phone: "841234567", count: 2, tableName: "Mesa 1" }];
@@ -263,6 +264,61 @@ describe("POST /api/guests/bulk", () => {
     })));
 
     expect(res.status).toBe(400);
+  });
+
+  describe("Grupo column", () => {
+    const post = (rows: Record<string, unknown>[]) =>
+      withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", {
+        method: "POST", body: { invitationId: "inv1", guests: rows },
+      })));
+
+    beforeEach(() => {
+      prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+      prismaMock.guest.create.mockResolvedValue({ id: "g1" } as never);
+    });
+
+    it("puts the guest in an existing group, matched ignoring case", async () => {
+      prismaMock.guestGroup.findMany.mockResolvedValue([{ id: "grp1", name: "Amigos", invitationId: "inv1" } as never]);
+      const res = await post([{ name: "Ana", groupName: "amigos" }]);
+      expect(res.status).toBe(200);
+      expect(prismaMock.guestGroup.create).not.toHaveBeenCalled();
+      expect(prismaMock.guest.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ groupId: "grp1" }) }));
+      expect((await res.json()).updatedGroups).toEqual([{ id: "grp1", name: "Amigos", invitationId: "inv1" }]);
+    });
+
+    it("creates a group the file names that doesn't exist yet, once for the whole batch", async () => {
+      prismaMock.guestGroup.create.mockResolvedValue({ id: "grp-new", name: "Amigos", invitationId: "inv1" } as never);
+      await post([{ name: "Ana", groupName: "Amigos" }, { name: "Rui", groupName: "AMIGOS" }]);
+      expect(prismaMock.guestGroup.create).toHaveBeenCalledTimes(1);
+      expect(prismaMock.guestGroup.create).toHaveBeenCalledWith({ data: { invitationId: "inv1", name: "Amigos" } });
+      expect(prismaMock.guest.create).toHaveBeenCalledTimes(2);
+      for (const call of prismaMock.guest.create.mock.calls) {
+        expect(call[0].data).toMatchObject({ groupId: "grp-new" });
+      }
+    });
+
+    it("clears an existing guest's group when the update row's Grupo cell is blank", async () => {
+      prismaMock.guest.findMany.mockResolvedValue([{ id: "g1", invitationId: "inv1", status: "PENDING", groupId: "grp1" } as never]);
+      prismaMock.guest.update.mockResolvedValue({ id: "g1" } as never);
+      await post([{ id: "g1", name: "Ana", groupName: "" }]);
+      expect(prismaMock.guest.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ groupId: null }) }));
+    });
+
+    it("leaves groups alone, and doesn't look them up, when the file has no Grupo column", async () => {
+      prismaMock.guest.findMany.mockResolvedValue([{ id: "g1", invitationId: "inv1", status: "PENDING", groupId: "grp1" } as never]);
+      prismaMock.guest.update.mockResolvedValue({ id: "g1" } as never);
+      const res = await post([{ id: "g1", name: "Ana" }, { name: "Rui" }]);
+      expect(prismaMock.guestGroup.findMany).not.toHaveBeenCalled();
+      expect(prismaMock.guest.update.mock.calls[0][0].data).not.toHaveProperty("groupId");
+      expect(prismaMock.guest.create.mock.calls[0][0].data).not.toHaveProperty("groupId");
+      expect(await res.json()).not.toHaveProperty("updatedGroups");
+    });
+
+    it("returns 400 for a group name that's too long", async () => {
+      const res = await post([{ name: "Ana", groupName: "x".repeat(61) }]);
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toContain("Linha 1 (Ana)");
+    });
   });
 
   it("returns 500 and logs on an unexpected error", async () => {
