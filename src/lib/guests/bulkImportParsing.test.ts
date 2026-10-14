@@ -155,7 +155,7 @@ describe("buildGuestExportRows", () => {
       "https://vitana.rsvp/sabado"
     );
     expect(rows[0]).toEqual(GUEST_EXPORT_HEADERS);
-    expect(rows[1]).toEqual(["g1", "Ana", "841234567", 2, 1, "Mesa 1", "https://vitana.rsvp/sabado/ana", "Confirmado", "Oi"]);
+    expect(rows[1]).toEqual(["g1", "Ana", "841234567", 2, 1, "Mesa 1", "https://vitana.rsvp/sabado/ana", "Confirmado", "Oi", "", ""]);
   });
 
   it("leaves the Link column blank when no baseUrl is given", () => {
@@ -191,7 +191,7 @@ describe("buildTableManagementRows", () => {
       ["Lugares Livres", { f: "SUM($D$10:$D$10)" }],
       [
         "Convidados Sem Mesa",
-        { f: 'SUMIFS(Convidados!$D$2:$D$501,Convidados!$F$2:$F$501,"",Convidados!$B$2:$B$501,"<>")' },
+        { f: 'SUMIFS(Convidados!$D$2:$D$501,Convidados!$F$2:$F$501,"",Convidados!$B$2:$B$501,"<>",Convidados!$H$2:$H$501,"<>Recusado",Convidados!$J$2:$J$501,"")+SUMIFS(Convidados!$J$2:$J$501,Convidados!$F$2:$F$501,"",Convidados!$B$2:$B$501,"<>",Convidados!$H$2:$H$501,"<>Recusado")' },
       ],
       [],
       ["Mesa", "Capacidade", "Ocupados", "Livres", "Ocupação (%)", "Estado"],
@@ -211,7 +211,7 @@ describe("buildTableManagementRows", () => {
       ["Lugares Livres", { f: "SUM($D$10:$D$11)" }],
       [
         "Convidados Sem Mesa",
-        { f: 'SUMIFS(Convidados!$D$2:$D$501,Convidados!$F$2:$F$501,"",Convidados!$B$2:$B$501,"<>")' },
+        { f: 'SUMIFS(Convidados!$D$2:$D$501,Convidados!$F$2:$F$501,"",Convidados!$B$2:$B$501,"<>",Convidados!$H$2:$H$501,"<>Recusado",Convidados!$J$2:$J$501,"")+SUMIFS(Convidados!$J$2:$J$501,Convidados!$F$2:$F$501,"",Convidados!$B$2:$B$501,"<>",Convidados!$H$2:$H$501,"<>Recusado")' },
       ],
     ]);
 
@@ -219,7 +219,7 @@ describe("buildTableManagementRows", () => {
     expect(rows[9]).toEqual([
       "Mesa 1",
       4,
-      { f: 'IF($A10="","",SUMIF(Convidados!$F$2:$F$501,$A10,Convidados!$D$2:$D$501))' },
+      { f: 'IF($A10="","",SUMIFS(Convidados!$D$2:$D$501,Convidados!$F$2:$F$501,$A10,Convidados!$H$2:$H$501,"<>Recusado",Convidados!$J$2:$J$501,"")+SUMIFS(Convidados!$J$2:$J$501,Convidados!$F$2:$F$501,$A10,Convidados!$H$2:$H$501,"<>Recusado"))' },
       { f: 'IF($A10="","",$B10-$C10)' },
       { f: 'IF(OR($A10="",N($B10)=0),"",ROUND($C10/$B10*100,0))' },
       {
@@ -230,7 +230,7 @@ describe("buildTableManagementRows", () => {
     ]);
     // Row 11 = Mesa 2, same formula shape shifted down one row.
     expect(rows[10][0]).toBe("Mesa 2");
-    expect(rows[10][2]).toEqual({ f: 'IF($A11="","",SUMIF(Convidados!$F$2:$F$501,$A11,Convidados!$D$2:$D$501))' });
+    expect(rows[10][2]).toEqual({ f: 'IF($A11="","",SUMIFS(Convidados!$D$2:$D$501,Convidados!$F$2:$F$501,$A11,Convidados!$H$2:$H$501,"<>Recusado",Convidados!$J$2:$J$501,"")+SUMIFS(Convidados!$J$2:$J$501,Convidados!$F$2:$F$501,$A11,Convidados!$H$2:$H$501,"<>Recusado"))' });
   });
 
   it("treats a missing capacity as 0", () => {
@@ -249,7 +249,7 @@ describe("buildPainelRows", () => {
     expect(rows).toContainEqual(["Recusados", { f: 'COUNTIF(Convidados!$H$2:$H$501,"Recusado")' }]);
     expect(rows).toContainEqual(["Taxa de resposta (%)", { f: "IFERROR(ROUND((B5+B7)/B4*100,0),0)" }]);
     expect(rows).toContainEqual(["Pessoas convidadas", { f: "SUM(Convidados!$D$2:$D$501)" }]);
-    expect(rows).toContainEqual(["Pessoas confirmadas", { f: 'SUMIF(Convidados!$H$2:$H$501,"Confirmado",Convidados!$D$2:$D$501)' }]);
+    expect(rows).toContainEqual(["Pessoas confirmadas", { f: 'SUMIFS(Convidados!$D$2:$D$501,Convidados!$H$2:$H$501,"Confirmado",Convidados!$J$2:$J$501,"")+SUMIFS(Convidados!$J$2:$J$501,Convidados!$H$2:$H$501,"Confirmado")' }]);
     expect(rows).toContainEqual(["Crianças convidadas", { f: "SUM(Convidados!$E$2:$E$501)" }]);
     expect(rows).toContainEqual(["Média de pessoas por convite", { f: "IFERROR(B11/B4,0)" }]);
     expect(rows).toContainEqual(["Convidados sem mesa", { f: "'Gestão de Mesas'!$B$7" }]);
@@ -285,5 +285,46 @@ describe("GUEST_TEMPLATE_EXAMPLE_ROWS", () => {
       expect(row).toHaveLength(GUEST_EXPORT_HEADERS.length);
       expect(row[0]).toBe("");
     }
+  });
+});
+
+describe("Vêm and Acompanhantes columns", () => {
+  const header = ["ID", "Nome", "Pessoas", "Vêm", "Acompanhantes"];
+
+  it("exports how many are coming only when fewer, and the names comma-separated", () => {
+    const rows = buildGuestExportRows([
+      { id: "g1", name: "Ana", count: 4, attendingCount: 3, status: "CONFIRMED", companionNames: JSON.stringify(["Rui", "Sara"]) },
+      { id: "g2", name: "Bia", count: 2, status: "PENDING" },
+    ], []);
+    expect(rows[1].slice(9)).toEqual([3, "Rui, Sara"]);
+    expect(rows[2].slice(9)).toEqual(["", ""]);
+  });
+
+  it("reads them back: a number, blank for everyone and no names", () => {
+    const result = parseGuestRows([header, ["g1", "Ana", 4, 3, "Rui, Sara"], ["g2", "Bia", 2, "", ""], ["g3", "Tó", 3, 3, ""]]);
+    expect(result.errors).toEqual([]);
+    expect(result.guests[0]).toMatchObject({ attendingCount: 3, companionNames: ["Rui", "Sara"] });
+    expect(result.guests[1]).toMatchObject({ attendingCount: null, companionNames: [] });
+    // Everyone invited is stored as "everyone".
+    expect(result.guests[2]).toMatchObject({ attendingCount: null });
+  });
+
+  it("leaves both out for a file without those columns, so an older export changes neither", () => {
+    const result = parseGuestRows([["ID", "Nome", "Pessoas"], ["g1", "Ana", 4]]);
+    expect(result.guests[0]).not.toHaveProperty("attendingCount");
+    expect(result.guests[0]).not.toHaveProperty("companionNames");
+  });
+
+  it("flags more coming than invited, and more names than people coming", () => {
+    const result = parseGuestRows([header, ["", "Ana", 2, 3, ""], ["", "Bia", 3, 2, "Rui, Sara"]]);
+    expect(result.errors).toHaveLength(2);
+    expect(result.errors[0]).toMatch(/"Vêm" deve ser de 1 a 2/);
+    expect(result.errors[1]).toMatch(/2 acompanhantes para 1 lugar/);
+  });
+
+  it("round-trips through an exported workbook", () => {
+    const rows = buildGuestExportRows([{ id: "g1", name: "Ana", count: 4, attendingCount: 2, status: "CONFIRMED", companionNames: JSON.stringify(["Rui"]) }], []);
+    const parsed = XLSX.utils.sheet_to_json<unknown[]>(XLSX.utils.aoa_to_sheet(rows), { header: 1 });
+    expect(parseGuestRows(parsed).guests[0]).toMatchObject({ count: 4, attendingCount: 2, companionNames: ["Rui"] });
   });
 });

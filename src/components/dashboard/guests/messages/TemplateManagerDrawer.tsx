@@ -10,6 +10,7 @@ import {
   type TemplateField,
 } from "@/lib/guests/messageTemplates";
 import Portal from "@/components/ui/Portal";
+import { fillCompanionsPlaceholder } from "@/lib/companion-names";
 
 interface TemplateManagerDrawerProps {
   eventSlug: string;
@@ -77,10 +78,13 @@ export default function TemplateManagerDrawer({
   const previewName = "Maria Silva";
   const previewLink =
     typeof window !== "undefined" ? `${window.location.origin}/${eventSlug}/maria-silva` : `/${eventSlug}/maria-silva`;
-  const previewText = currentSuggestion
-    .replace(/\{\{nome\}\}/g, previewName)
-    .replace(/\{\{link\}\}/g, previewLink)
-    .replace(/\{\{casal\}\}/g, coupleNames);
+  const previewText = fillCompanionsPlaceholder(
+    currentSuggestion
+      .replace(/\{\{nome\}\}/g, previewName)
+      .replace(/\{\{link\}\}/g, previewLink)
+      .replace(/\{\{casal\}\}/g, coupleNames),
+    JSON.stringify(["Rui", "Sara"]),
+  );
 
   const handleSave = async () => {
     const patch: Partial<MessageTemplates> = {};
@@ -262,7 +266,7 @@ export default function TemplateManagerDrawer({
 
           <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
             <span style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", fontWeight: 500 }}>Inserir:</span>
-            {[{ label: "+ Nome", suffix: " {{nome}}" }, { label: "+ Link", suffix: " {{link}}" }, { label: "+ Casal", suffix: " {{casal}}" }].map(({ label, suffix }) => (
+            {[{ label: "+ Nome", suffix: " {{nome}}" }, { label: "+ Link", suffix: " {{link}}" }, { label: "+ Casal", suffix: " {{casal}}" }, { label: "+ Acompanhantes", suffix: " {{acompanhantes}}" }].map(({ label, suffix }) => (
               <button
                 key={suffix}
                 type="button"

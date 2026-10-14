@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseCompanionNames, serializeCompanionNames, companionsLine, isMissingCompanionNames, COMPANION_NAME_MAX_LENGTH } from "./companion-names";
+import { parseCompanionNames, serializeCompanionNames, companionsLine, isMissingCompanionNames, fillCompanionsPlaceholder, COMPANION_NAME_MAX_LENGTH } from "./companion-names";
 
 describe("parseCompanionNames", () => {
   it("reads the stored names", () => {
@@ -78,5 +78,16 @@ describe("isMissingCompanionNames", () => {
     expect(isMissingCompanionNames({ count: 1, status: "PENDING" })).toBe(false);
     expect(isMissingCompanionNames({ count: 2, status: "CONFIRMED", companionNames: JSON.stringify(["Rui"]) })).toBe(false);
     expect(isMissingCompanionNames({ count: 3, status: "DECLINED" })).toBe(false);
+  });
+});
+
+describe("fillCompanionsPlaceholder", () => {
+  it("fills {{acompanhantes}} with the names", () => {
+    expect(fillCompanionsPlaceholder("Contamos contigo {{acompanhantes}}!", JSON.stringify(["Rui", "Sara"]))).toBe("Contamos contigo com Rui e Sara!");
+  });
+
+  it("drops it, and the space before it, when no names are given", () => {
+    expect(fillCompanionsPlaceholder("Contamos contigo {{acompanhantes}}!", null)).toBe("Contamos contigo!");
+    expect(fillCompanionsPlaceholder("{{acompanhantes}}", "[]")).toBe("");
   });
 });

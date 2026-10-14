@@ -67,3 +67,13 @@ export function isMissingCompanionNames(guest: { count: number; status: string; 
   const others = peopleComing(guest) - 1;
   return others > 0 && guest.status !== "DECLINED" && parseCompanionNames(guest.companionNames).length < others;
 }
+
+/**
+ * Fills the messages' {{acompanhantes}} placeholder: "com Rui e Sara", or
+ * nothing (with the space before it) when no names are given, so "Contamos
+ * contigo {{acompanhantes}}!" reads "Contamos contigo!".
+ */
+export function fillCompanionsPlaceholder(text: string, raw: string | null | undefined): string {
+  const line = companionsLine(raw);
+  return text.replace(/( ?)\{\{acompanhantes\}\}/g, (_match, space: string) => (line ? space + line : ""));
+}
