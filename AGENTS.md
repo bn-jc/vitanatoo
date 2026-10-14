@@ -242,7 +242,8 @@ invitation, no signup funnel, no payments, no admin surface.
      mais 2", `companionsLine()`), its search matches them, its "Faltam nomes
      de acompanhantes" filter lists who isn't fully named
      (`isMissingCompanionNames()`), and the printed guest list names
-     everyone.
+     everyone. The public RSVP PUT refuses the names while the setting is
+     off; `count` stays the couple's to set.
    - With `Invitation.askAttendingCount` on (Settings > Confirmar Presença,
      off by default), a guest invited for more than one person can confirm
      for fewer ("Quantos vêm?", from 1 to `count`, never more), stored in
@@ -251,10 +252,10 @@ invitation, no signup funnel, no payments, no admin surface.
      be there goes through `peopleComing()` (`src/lib/guests/attending.ts`):
      the headcounts (`countPeople()` counts the seats given up as declined,
      so the four numbers still add up), seats at a table (`seatsTaken()`),
-     the confirmation card and the printed list. The companion names then
-     have room for `peopleComing() - 1`. `count` itself stays the couple's.
-     The public RSVP PUT refuses them while the setting is off; `count`
-     stays the couple's to set.
+     the confirmation card, the printed list and the guest's calendar entry.
+     The companion names then have room for `peopleComing() - 1`, on the
+     RSVP form, in the guest drawer and in the "Faltam nomes" filter. The
+     public RSVP PUT refuses `attendingCount` while the setting is off.
 
 4. **Directory Taxonomy**:
    - `src/app/` — Next.js App Router routes (the trimmed public landing

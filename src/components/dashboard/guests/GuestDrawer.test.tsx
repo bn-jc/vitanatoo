@@ -291,4 +291,12 @@ describe("<GuestDrawer />", () => {
     openMore();
     expect(screen.queryByTestId("guest-drawer-companions")).not.toBeInTheDocument();
   });
+
+  it("has room for one companion name per other person coming", () => {
+    render(<StatefulDrawer show initial={baseForm({ name: "Ana", count: 4, attendingCount: 2, companionNames: ["Rui"] })} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    openMore();
+    expect(screen.getByText("Rui")).toBeInTheDocument();
+    // Vêm 2: the guest and Rui, so no field left to type another name.
+    expect(screen.queryByLabelText("Nome do acompanhante")).not.toBeInTheDocument();
+  });
 });

@@ -3,6 +3,7 @@ import { saveGuest, deleteGuest, assignGuestGroup, batchUpdateGuests, type Guest
 import type { ConfirmModalState } from "@/components/ui/ConfirmModal";
 import { getStatusConfig } from "@/components/dashboard/guests/GuestStatusBadge";
 import { serializeCompanionNames } from "@/lib/companion-names";
+import { peopleComing } from "@/lib/guests/attending";
 
 export type { ConfirmModalState } from "@/components/ui/ConfirmModal";
 
@@ -32,7 +33,7 @@ function attendingCountForSave(form: GuestFormValues): number | null {
 /** The form's companion names as Guest.companionNames stores them: only the
  * fields the party size still shows, blanks dropped. */
 function companionNamesForSave(form: GuestFormValues): string | null {
-  const shown = (form.companionNames ?? []).slice(0, Math.max(form.count - 1, 0));
+  const shown = (form.companionNames ?? []).slice(0, Math.max(peopleComing(form) - 1, 0));
   return serializeCompanionNames(shown, form.count) ?? null;
 }
 

@@ -104,6 +104,14 @@ describe("useGuestCrud.handleUpdateGuest", () => {
     expect(saveGuestMock).toHaveBeenCalledWith(expect.objectContaining({ companionNames: JSON.stringify(["Rui"]) }));
   });
 
+  it("keeps only one companion name per other person coming", async () => {
+    saveGuestMock.mockResolvedValue(makeGuest());
+    const { result } = setup({ guests: [makeGuest()] });
+    const form = { name: "Ana", phone: "", count: 4, childrenCount: 0, tableId: "", groupId: "", message: "", slug: "", attendingCount: 2, companionNames: ["Rui", "Sara", "Tó"] };
+    await act(() => result.current.handleUpdateGuest("g1", form, vi.fn()));
+    expect(saveGuestMock).toHaveBeenLastCalledWith(expect.objectContaining({ companionNames: JSON.stringify(["Rui"]) }));
+  });
+
   it("sends how many are coming, or null for everyone", async () => {
     saveGuestMock.mockResolvedValue(makeGuest());
     const { result } = setup({ guests: [makeGuest()] });

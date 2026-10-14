@@ -12,6 +12,7 @@ import { formatRelativeTime } from "@/lib/date-utils";
 import { COMPANION_NAME_MAX_LENGTH } from "@/lib/companion-names";
 import NameChipsInput from "@/components/ui/NameChipsInput";
 import type { GuestFormValues } from "@/hooks/guests/useGuestCrud";
+import { peopleComing } from "@/lib/guests/attending";
 
 interface GuestDrawerGuest {
   id: string;
@@ -77,9 +78,10 @@ export default function GuestDrawer({
   const [showMore, setShowMore] = useState(false);
   const tableName = tables.find((t) => t.id === guestForm.tableId)?.name;
   const groupName = groups.find((g) => g.id === guestForm.groupId)?.name;
-  // Room for one name per person beyond the guest. If the party size drops,
-  // the names past it are only hidden (and left out when saving).
-  const companionSlots = Math.max(guestForm.count - 1, 0);
+  // Room for one name per other person coming (fewer when "Quantos vêm" is
+  // below the invite). If that drops, the names past it are only hidden (and
+  // left out when saving).
+  const companionSlots = Math.max(peopleComing(guestForm) - 1, 0);
   const companions = (guestForm.companionNames ?? []).filter((n) => n.trim()).slice(0, companionSlots);
   const namedCompanions = companions.length;
   // "Quantos vêm": blank means everyone invited.

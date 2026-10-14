@@ -68,6 +68,12 @@ describe("isMissingCompanionNames", () => {
     expect(isMissingCompanionNames({ count: 3, status: "CONFIRMED", companionNames: null })).toBe(true);
   });
 
+  it("counts only the others coming when the guest confirmed for fewer", () => {
+    expect(isMissingCompanionNames({ count: 4, attendingCount: 2, status: "CONFIRMED", companionNames: JSON.stringify(["Rui"]) })).toBe(false);
+    expect(isMissingCompanionNames({ count: 4, attendingCount: 1, status: "CONFIRMED" })).toBe(false);
+    expect(isMissingCompanionNames({ count: 4, attendingCount: 3, status: "CONFIRMED", companionNames: JSON.stringify(["Rui"]) })).toBe(true);
+  });
+
   it("is false for a guest invited alone, fully named, or who declined", () => {
     expect(isMissingCompanionNames({ count: 1, status: "PENDING" })).toBe(false);
     expect(isMissingCompanionNames({ count: 2, status: "CONFIRMED", companionNames: JSON.stringify(["Rui"]) })).toBe(false);
