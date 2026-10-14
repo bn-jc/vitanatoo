@@ -82,7 +82,14 @@ export function findOverflow(page: Page): Promise<Overflow> {
 // Retried for a few seconds: entrance animations (a splash sliding in) are
 // briefly off-screen by design. Anything still off-screen then fails.
 export async function expectNoOverflow(page: Page) {
-  await expect.poll(() => findOverflow(page), {
+  // The dev server can reload a page just after compiling it (see visit());
+  // a check caught mid-reload is retried rather than failing the test.
+  const check = () => findOverflow(page).catch(async (error: Error) => {
+    if (!/Execution context was destroyed|navigation/i.test(error.message)) throw error;
+    await page.waitForLoadState("networkidle");
+    return { page: -1, clipped: ["(page reloaded, checking again)"], hidden: [] };
+  });
+  await expect.poll(check, {
     message: `sideways overflow on ${page.url()} at ${page.viewportSize()?.width}px`,
     timeout: 5_000,
   }).toEqual({ page: 0, clipped: [], hidden: [] });
