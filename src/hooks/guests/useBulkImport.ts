@@ -16,7 +16,7 @@ import {
 import { addTableOccupancyChart } from "@/lib/guests/addTableOccupancyChart";
 import { forceFullRecalcOnLoad } from "@/lib/guests/forceFullRecalcOnLoad";
 import { applyWorkbookFormatting, type SheetFormattingSpec } from "@/lib/guests/applyWorkbookFormatting";
-import type { Guest, Table } from "@/lib/invitations";
+import type { Guest, GuestGroup, Table } from "@/lib/invitations";
 
 /** Builds the title/header/border/column-width formatting shared by both
  * downloads. `convidadosRowCount` is that sheet's total row count
@@ -28,9 +28,9 @@ function buildFormattingSpecs(convidadosRowCount: number, tableCount: number): S
     { sheetName: "Painel", columnWidths: [30, 16], titleRow: 1, sectionHeaderRows: [3, 10, 16] },
     {
       sheetName: CONVIDADOS_SHEET_NAME,
-      columnWidths: [10, 24, 14, 10, 10, 16, 34, 14, 40],
-      tableHeader: { row: 1, cols: 9 },
-      dataGrid: { startRow: 2, endRow: convidadosRowCount, cols: 9 },
+      columnWidths: [10, 24, 14, 10, 10, 16, 34, 14, 40, 20],
+      tableHeader: { row: 1, cols: 10 },
+      dataGrid: { startRow: 2, endRow: convidadosRowCount, cols: 10 },
       freezeRows: 1,
     },
     {
@@ -57,8 +57,10 @@ interface UseBulkImportParams {
   eventSlug: string;
   guests: Guest[];
   tables: Table[];
+  groups: GuestGroup[];
   setGuests: Dispatch<SetStateAction<Guest[]>>;
   setTables: Dispatch<SetStateAction<Table[]>>;
+  setGroups: Dispatch<SetStateAction<GuestGroup[]>>;
   onSuccess: (message: string) => void;
   onError: (message: string) => void;
 }
@@ -104,8 +106,10 @@ export function useBulkImport({
   eventSlug,
   guests,
   tables,
+  groups,
   setGuests,
   setTables,
+  setGroups,
   onSuccess,
   onError,
 }: UseBulkImportParams) {
@@ -177,10 +181,13 @@ export function useBulkImport({
         throw new Error(errData.error || `Erro de rede (status ${res.status})`);
       }
 
-      const { createdGuests, updatedGuests, updatedTables } = await res.json();
+      const { createdGuests, updatedGuests, updatedTables, updatedGroups } = await res.json();
 
       if (updatedTables) {
         setTables(updatedTables);
+      }
+      if (updatedGroups) {
+        setGroups(updatedGroups);
       }
       if (updatedGuests?.length) {
         const updatedById = new Map(updatedGuests.map((g: Guest) => [g.id, g]));
@@ -213,7 +220,7 @@ export function useBulkImport({
     const origin = typeof window !== "undefined" ? window.location.origin : "";
     const baseUrl = eventSlug ? `${origin}/${eventSlug}` : "";
     const convidadosRows: SheetCell[][] = [
-      ...buildGuestExportRows(guests, tables, baseUrl), // header row + one row per guest
+      ...buildGuestExportRows(guests, tables, baseUrl, groups), // header row + one row per guest
       ...(guests.length === 0 ? GUEST_TEMPLATE_EXAMPLE_ROWS : []),
     ];
     await downloadXlsx(

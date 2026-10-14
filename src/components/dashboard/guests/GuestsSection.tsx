@@ -92,8 +92,10 @@ export default function GuestsSection() {
     eventSlug,
     guests,
     tables,
+    groups,
     setGuests,
     setTables,
+    setGroups,
     onSuccess: success,
     onError: error,
   });

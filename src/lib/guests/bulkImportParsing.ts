@@ -9,6 +9,9 @@ export interface ParsedGuestRow {
   tableName: string;
   status?: string;
   message: string;
+  /** Only set when the file has a "Grupo" column: blank there means "no
+   * group", while a file without the column leaves groups as they are. */
+  groupName?: string;
 }
 
 export interface ParseGuestRowsResult {
@@ -18,7 +21,7 @@ export interface ParseGuestRowsResult {
 }
 
 /** Column order used by both the blank template and the "export current guests" file. */
-export const GUEST_EXPORT_HEADERS = ["ID", "Nome", "Telefone", "Pessoas", "Crianças", "Mesa", "Link", "Status", "Mensagem"];
+export const GUEST_EXPORT_HEADERS = ["ID", "Nome", "Telefone", "Pessoas", "Crianças", "Mesa", "Link", "Status", "Mensagem", "Grupo"];
 
 /** A worksheet cell: a plain value, or `{ f }` for a live Excel formula
  * (written without a cached value — `forceFullRecalcOnLoad` makes Excel
@@ -81,6 +84,7 @@ const HEADER_FIELD_MAP: Record<string, keyof ParsedGuestRow> = {
   mesa: "tableName",
   status: "status",
   mensagem: "message",
+  grupo: "groupName",
 };
 
 // Legacy fixed layout when there's no recognized header row: Nome, Telefone,
@@ -128,6 +132,8 @@ export function parseGuestRows(rows: unknown[][]): ParseGuestRowsResult {
     const tableName = cell("tableName", 3);
     const statusRaw = cell("status", -1);
     const message = cell("message", 4);
+    const hasGroupColumn = columnMap ? [...columnMap.values()].includes("groupName") : false;
+    const groupName = hasGroupColumn ? cell("groupName", -1).replace(/\s+/g, " ") : undefined;
 
     // Skip completely empty lines
     if (!name && !phone && !countStr && !tableName && !message && !id) {
@@ -190,6 +196,7 @@ export function parseGuestRows(rows: unknown[][]): ParseGuestRowsResult {
       tableName,
       ...(status ? { status } : {}),
       message,
+      ...(groupName !== undefined ? { groupName } : {}),
     });
   }
 
@@ -206,6 +213,7 @@ export interface ExportableGuest {
   tableId?: string | null;
   status: string;
   message?: string | null;
+  groupId?: string | null;
 }
 
 export interface ExportableTable {
@@ -214,14 +222,25 @@ export interface ExportableTable {
   capacity?: number;
 }
 
+export interface ExportableGroup {
+  id: string;
+  name: string;
+}
+
 /**
  * Builds the header + data rows for the "export current guests" Excel
  * download. `baseUrl` is the invite base ("https://vitana.rsvp/{eventSlug}")
  * each guest's slug is appended to for the Link column — pass "" to leave
  * that column blank instead (e.g. no eventSlug available yet).
  */
-export function buildGuestExportRows(guests: ExportableGuest[], tables: ExportableTable[], baseUrl = ""): (string | number)[][] {
+export function buildGuestExportRows(
+  guests: ExportableGuest[],
+  tables: ExportableTable[],
+  baseUrl = "",
+  groups: ExportableGroup[] = []
+): (string | number)[][] {
   const tableNameById = new Map(tables.map((t) => [t.id, t.name]));
+  const groupNameById = new Map(groups.map((g) => [g.id, g.name]));
   const dataRows = guests.map((g) => [
     g.id,
     g.name,
@@ -232,6 +251,7 @@ export function buildGuestExportRows(guests: ExportableGuest[], tables: Exportab
     g.slug && baseUrl ? `${baseUrl}/${g.slug}` : "",
     STATUS_LABELS[g.status] ?? g.status,
     g.message ?? "",
+    (g.groupId && groupNameById.get(g.groupId)) || "",
   ]);
   return [GUEST_EXPORT_HEADERS, ...dataRows];
 }
@@ -344,6 +364,7 @@ export function buildInstrucoesRows(): SheetCell[][] {
     ["Reimportar para a aplicação"],
     [`Pode reimportar a folha ${CONVIDADOS_SHEET_NAME} deste ficheiro na aplicação para atualizar ou adicionar convidados em massa.`],
     ['A coluna "ID" identifica um convidado existente — deixe em branco para criar um novo.'],
+    ['A coluna "Grupo" põe o convidado num grupo (ex.: Amigos); um grupo que ainda não existe é criado. Em branco: sem grupo.'],
   ];
 }
 
@@ -352,6 +373,6 @@ export function buildInstrucoesRows(): SheetCell[][] {
  * showing the expected format for new entries. Blank ID means "create a
  * new guest" on reimport. */
 export const GUEST_TEMPLATE_EXAMPLE_ROWS: SheetCell[][] = [
-  ["", "João Silva", "841234567", 2, 0, "Mesa 1", "", "Pendente", "Estamos muito felizes por partilhar este momento convosco!"],
-  ["", "Maria Oliveira", "", 1, 0, "Mesa 2", "", "Pendente", ""],
+  ["", "João Silva", "841234567", 2, 0, "Mesa 1", "", "Pendente", "Estamos muito felizes por partilhar este momento convosco!", "Amigos"],
+  ["", "Maria Oliveira", "", 1, 0, "Mesa 2", "", "Pendente", "", ""],
 ];

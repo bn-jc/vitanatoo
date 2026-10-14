@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import type { Prisma, Guest, Table } from "@prisma/client";
+import type { Prisma, Guest, Table, GuestGroup } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireSession, checkOwnership } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { validateMozambicanPhone } from "@/lib/phone";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
+import { validateGroupName, sameGroupName } from "@/lib/guests/groups";
 import { logError } from "@/lib/logger";
 
 interface ValidatedGuestRow {
@@ -17,6 +18,9 @@ interface ValidatedGuestRow {
   status: string;
   tableName: string | null;
   message: string | null;
+  /** undefined: the file had no "Grupo" column, so the guest's group is left
+   * alone; null: a blank cell, no group; otherwise the group's name. */
+  groupName?: string | null;
   /** An update whose party shrank to (or below) how many said they're
    * coming: that answer becomes "everyone", as the guest drawer does. */
   resetAttending?: boolean;
@@ -119,17 +123,34 @@ export async function POST(req: NextRequest) {
       const tableName = g.tableName ? String(g.tableName).trim() : null;
       const message = g.message ? String(g.message).trim() : null;
 
+      let groupName: string | null | undefined;
+      if (g.groupName !== undefined && g.groupName !== null) {
+        if (String(g.groupName).trim() === "") {
+          groupName = null;
+        } else {
+          const validated = validateGroupName(String(g.groupName));
+          if ("error" in validated) {
+            return NextResponse.json({ error: `Linha ${i + 1} (${name}): ${validated.error}` }, { status: 400 });
+          }
+          groupName = validated.name;
+        }
+      }
+
       if (existing) {
         // A blank Status cell leaves the guest's current confirmation status alone,
         // so accidentally clearing that column can't silently revert an RSVP.
         const resetAttending = existing.attendingCount != null && existing.attendingCount >= count;
-        validatedUpdates.push({ id, name, phone, count, childrenCount, status: status ?? existing.status, tableName, message, resetAttending });
+        validatedUpdates.push({ id, name, phone, count, childrenCount, status: status ?? existing.status, tableName, message, groupName, resetAttending });
       } else {
         const slug = await generateUniqueGuestSlug(invitationId, name, reservedSlugsThisBatch);
         reservedSlugsThisBatch.add(slug);
-        validatedCreates.push({ name, slug, phone, count, childrenCount, status: status ?? "PENDING", tableName, message });
+        validatedCreates.push({ name, slug, phone, count, childrenCount, status: status ?? "PENDING", tableName, message, groupName });
       }
     }
+
+    // Groups are only looked up when the file has a "Grupo" column at all.
+    const usesGroups = [...validatedCreates, ...validatedUpdates].some((vg) => vg.groupName !== undefined);
+    const groups: GuestGroup[] = usesGroups ? await prisma.guestGroup.findMany({ where: { invitationId } }) : [];
 
     // Commit changes inside a transaction
     const results = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
@@ -159,6 +180,21 @@ export async function POST(req: NextRequest) {
         tablesMap.set(newTableName.toLowerCase(), createdTable);
       }
 
+      // Like tables, a group named in the file that doesn't exist yet is
+      // created, matched by name ignoring case ("amigos" is "Amigos").
+      for (const vg of [...validatedCreates, ...validatedUpdates]) {
+        if (vg.groupName && !groups.some((grp) => sameGroupName(grp.name, vg.groupName as string))) {
+          groups.push(await tx.guestGroup.create({ data: { invitationId, name: vg.groupName } }));
+        }
+      }
+
+      // undefined (no "Grupo" column) leaves groupId out of the write entirely.
+      const groupData = (groupName: string | null | undefined) => {
+        if (groupName === undefined) return {};
+        if (groupName === null) return { groupId: null };
+        return { groupId: groups.find((grp) => sameGroupName(grp.name, groupName))?.id ?? null };
+      };
+
       const resolveTableId = (tableName: string | null) => {
         if (!tableName) return null;
         const tbl = tablesMap.get(tableName.toLowerCase());
@@ -178,6 +214,7 @@ export async function POST(req: NextRequest) {
             status: vg.status,
             tableId: resolveTableId(vg.tableName),
             message: vg.message,
+            ...groupData(vg.groupName),
           }
         });
         createdGuests.push(createdGuest);
@@ -198,13 +235,19 @@ export async function POST(req: NextRequest) {
             status: vg.status,
             tableId: resolveTableId(vg.tableName),
             message: vg.message,
+            ...groupData(vg.groupName),
             ...(vg.resetAttending ? { attendingCount: null } : {}),
           },
         });
         updatedGuests.push(updatedGuest);
       }
 
-      return { createdGuests, updatedGuests, updatedTables: Array.from(tablesMap.values()) };
+      return {
+        createdGuests,
+        updatedGuests,
+        updatedTables: Array.from(tablesMap.values()),
+        ...(usesGroups ? { updatedGroups: groups } : {}),
+      };
     });
 
     return NextResponse.json(results);

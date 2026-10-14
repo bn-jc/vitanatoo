@@ -31,6 +31,28 @@ describe("<BulkImportModal />", () => {
     expect(screen.getByText(/1 novo/)).toBeInTheDocument();
   });
 
+  it("shows a Grupo column only when the file has one", () => {
+    const { unmount } = render(<BulkImportModal importPreview={makePreview()} importing={false} onConfirm={vi.fn()} onCancel={vi.fn()} />);
+    expect(screen.queryByText("Grupo")).not.toBeInTheDocument();
+    unmount();
+
+    render(
+      <BulkImportModal
+        importPreview={makePreview({
+          guests: [
+            { name: "Ana", phone: "", count: 1, tableName: "", message: "", groupName: "Amigos" },
+            { name: "Rui", phone: "", count: 1, tableName: "", message: "", groupName: "" },
+          ],
+        })}
+        importing={false}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    );
+    expect(screen.getByText("Grupo")).toBeInTheDocument();
+    expect(screen.getByText("Amigos")).toBeInTheDocument();
+  });
+
   it("splits the count into new vs. updated, and badges each row accordingly", () => {
     render(
       <BulkImportModal
