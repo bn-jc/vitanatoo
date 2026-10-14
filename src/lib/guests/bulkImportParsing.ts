@@ -1,14 +1,21 @@
 import { validateMozambicanPhone } from "@/lib/phone";
+import { peopleComing, isComingWithFewer } from "@/lib/guests/attending";
+import { parseCompanionNames, COMPANION_NAME_MAX_LENGTH } from "@/lib/companion-names";
 
 export interface ParsedGuestRow {
   id?: string;
   name: string;
   phone: string;
   count: number;
-  childrenCount?: number;
   tableName: string;
   status?: string;
   message: string;
+  /** "Vêm": how many of `count` are coming. null = the cell was blank
+   * (everyone); left out when the file has no such column (no change). */
+  attendingCount?: number | null;
+  /** "Acompanhantes": the names of the others coming. [] = the cell was
+   * blank; left out when the file has no such column (no change). */
+  companionNames?: string[];
 }
 
 export interface ParseGuestRowsResult {
@@ -18,7 +25,7 @@ export interface ParseGuestRowsResult {
 }
 
 /** Column order used by both the blank template and the "export current guests" file. */
-export const GUEST_EXPORT_HEADERS = ["ID", "Nome", "Telefone", "Pessoas", "Crianças", "Mesa", "Link", "Status", "Mensagem"];
+export const GUEST_EXPORT_HEADERS = ["ID", "Nome", "Telefone", "Pessoas", "Mesa", "Link", "Status", "Mensagem", "Vêm", "Acompanhantes"];
 
 /** A worksheet cell: a plain value, or `{ f }` for a live Excel formula
  * (written without a cached value — `forceFullRecalcOnLoad` makes Excel
@@ -42,14 +49,26 @@ const CONVIDADOS_DATA_LAST_ROW = 501;
 const CONVIDADOS_COLUMNS = {
   name: "B",
   count: "D",
-  childrenCount: "E",
-  table: "F",
-  status: "H",
+  table: "E",
+  status: "G",
+  /** How many are coming when fewer than "Pessoas"; blank = all of them. */
+  attending: "I",
 } as const;
 
 /** A `'Convidados'!$COL$2:$COL$501`-style range reference for a Convidados column. */
 function convidadosRange(col: string): string {
   return `${CONVIDADOS_SHEET_NAME}!$${col}$${CONVIDADOS_DATA_FIRST_ROW}:$${col}$${CONVIDADOS_DATA_LAST_ROW}`;
+}
+
+/**
+ * People coming among the Convidados rows matching `criteria` (SUMIFS
+ * range/criterion pairs): "Pessoas" where "Vêm" is blank, plus "Vêm" where
+ * it isn't, like peopleComing() in the app.
+ */
+function peopleComingFormula(criteria: string): string {
+  const count = convidadosRange(CONVIDADOS_COLUMNS.count);
+  const attending = convidadosRange(CONVIDADOS_COLUMNS.attending);
+  return `SUMIFS(${count},${criteria},${attending},"")+SUMIFS(${attending},${criteria})`;
 }
 
 const STATUS_LABELS: Record<string, string> = {
@@ -77,10 +96,11 @@ const HEADER_FIELD_MAP: Record<string, keyof ParsedGuestRow> = {
   telefone: "phone",
   telemovel: "phone",
   pessoas: "count",
-  criancas: "childrenCount",
   mesa: "tableName",
   status: "status",
   mensagem: "message",
+  vem: "attendingCount",
+  acompanhantes: "companionNames",
 };
 
 // Legacy fixed layout when there's no recognized header row: Nome, Telefone,
@@ -124,10 +144,12 @@ export function parseGuestRows(rows: unknown[][]): ParseGuestRowsResult {
     const name = cell("name", 0);
     const phone = cell("phone", 1);
     const countStr = cell("count", 2);
-    const childrenStr = cell("childrenCount", -1);
     const tableName = cell("tableName", 3);
     const statusRaw = cell("status", -1);
     const message = cell("message", 4);
+    const hasColumn = (field: keyof ParsedGuestRow) => !!columnMap && [...columnMap.values()].includes(field);
+    const attendingStr = cell("attendingCount", -1);
+    const companionsStr = cell("companionNames", -1);
 
     // Skip completely empty lines
     if (!name && !phone && !countStr && !tableName && !message && !id) {
@@ -161,15 +183,6 @@ export function parseGuestRows(rows: unknown[][]): ParseGuestRowsResult {
       }
     }
 
-    let childrenCount: number | undefined;
-    if (childrenStr) {
-      const parsedChildren = parseInt(childrenStr);
-      if (isNaN(parsedChildren) || parsedChildren < 0 || parsedChildren > count) {
-        errors.push(`Linha ${lineNum} (${name}): O número de crianças "${childrenStr}" é inválido (não pode exceder o nº de pessoas).`);
-      } else {
-        childrenCount = parsedChildren;
-      }
-    }
 
     let status: string | undefined;
     if (statusRaw) {
@@ -181,15 +194,42 @@ export function parseGuestRows(rows: unknown[][]): ParseGuestRowsResult {
       }
     }
 
+    // "Vêm": blank = everyone; otherwise 1 to "Pessoas".
+    let attendingCount: number | null | undefined;
+    if (hasColumn("attendingCount")) {
+      if (!attendingStr) attendingCount = null;
+      else {
+        const n = Number(attendingStr);
+        if (!Number.isInteger(n) || n < 1 || n > count) {
+          errors.push(`Linha ${lineNum} (${name}): "Vêm" deve ser de 1 a ${count} (ou em branco para todos).`);
+        } else {
+          attendingCount = n >= count ? null : n;
+        }
+      }
+    }
+
+    // "Acompanhantes": names separated by commas, one per other person coming.
+    let companionNames: string[] | undefined;
+    if (hasColumn("companionNames")) {
+      companionNames = companionsStr.split(/[,;\n]+/).map((n) => n.trim()).filter(Boolean);
+      const room = peopleComing({ count, attendingCount }) - 1;
+      if (companionNames.length > room) {
+        errors.push(`Linha ${lineNum} (${name}): ${companionNames.length} acompanhantes para ${Math.max(room, 0)} ${room === 1 ? "lugar" : "lugares"} (um por cada pessoa além do convidado que vem).`);
+      } else if (companionNames.some((n) => n.length > COMPANION_NAME_MAX_LENGTH)) {
+        errors.push(`Linha ${lineNum} (${name}): nome de acompanhante com mais de ${COMPANION_NAME_MAX_LENGTH} caracteres.`);
+      }
+    }
+
     parsedGuests.push({
       ...(id ? { id } : {}),
       name,
       phone,
       count,
-      ...(childrenCount !== undefined ? { childrenCount } : {}),
       tableName,
       ...(status ? { status } : {}),
       message,
+      ...(attendingCount !== undefined ? { attendingCount } : {}),
+      ...(companionNames !== undefined ? { companionNames } : {}),
     });
   }
 
@@ -202,10 +242,11 @@ export interface ExportableGuest {
   slug?: string | null;
   phone?: string | null;
   count: number;
-  childrenCount?: number | null;
   tableId?: string | null;
   status: string;
   message?: string | null;
+  attendingCount?: number | null;
+  companionNames?: string | null;
 }
 
 export interface ExportableTable {
@@ -227,11 +268,13 @@ export function buildGuestExportRows(guests: ExportableGuest[], tables: Exportab
     g.name,
     g.phone ?? "",
     g.count,
-    g.childrenCount ?? 0,
     (g.tableId && tableNameById.get(g.tableId)) || "",
     g.slug && baseUrl ? `${baseUrl}/${g.slug}` : "",
     STATUS_LABELS[g.status] ?? g.status,
     g.message ?? "",
+    // Blank when everyone invited is coming.
+    isComingWithFewer(g) ? peopleComing(g) : "",
+    parseCompanionNames(g.companionNames).join(", "),
   ]);
   return [GUEST_EXPORT_HEADERS, ...dataRows];
 }
@@ -266,7 +309,8 @@ export function buildTableManagementRows(tables: ExportableTable[]): SheetCell[]
     [
       "Convidados Sem Mesa",
       {
-        f: `SUMIFS(${convidadosRange(CONVIDADOS_COLUMNS.count)},${convidadosRange(CONVIDADOS_COLUMNS.table)},"",${convidadosRange(CONVIDADOS_COLUMNS.name)},"<>")`,
+        // People still needing a seat: not who declined, only who's coming.
+        f: peopleComingFormula(`${convidadosRange(CONVIDADOS_COLUMNS.table)},"",${convidadosRange(CONVIDADOS_COLUMNS.name)},"<>",${convidadosRange(CONVIDADOS_COLUMNS.status)},"<>Recusado"`),
       },
     ],
     [],
@@ -275,7 +319,8 @@ export function buildTableManagementRows(tables: ExportableTable[]): SheetCell[]
 
   tables.forEach((t, i) => {
     const row = tableStartRow + i;
-    const seated = `SUMIF(${convidadosRange(CONVIDADOS_COLUMNS.table)},$A${row},${convidadosRange(CONVIDADOS_COLUMNS.count)})`;
+    // Like seatsTaken() in the app: not who declined, only who's coming.
+    const seated = peopleComingFormula(`${convidadosRange(CONVIDADOS_COLUMNS.table)},$A${row},${convidadosRange(CONVIDADOS_COLUMNS.status)},"<>Recusado"`);
     rows.push([
       t.name,
       t.capacity ?? 0,
@@ -302,7 +347,6 @@ export function buildPainelRows(): SheetCell[][] {
   const nome = convidadosRange(CONVIDADOS_COLUMNS.name);
   const status = convidadosRange(CONVIDADOS_COLUMNS.status);
   const count = convidadosRange(CONVIDADOS_COLUMNS.count);
-  const children = convidadosRange(CONVIDADOS_COLUMNS.childrenCount);
 
   return [
     ["Painel — Visão Geral"],
@@ -316,8 +360,7 @@ export function buildPainelRows(): SheetCell[][] {
     [],
     ["Convidados (pessoas)"],
     ["Pessoas convidadas", { f: `SUM(${count})` }],
-    ["Pessoas confirmadas", { f: `SUMIF(${status},"Confirmado",${count})` }],
-    ["Crianças convidadas", { f: `SUM(${children})` }],
+    ["Pessoas confirmadas", { f: peopleComingFormula(`${status},"Confirmado"`) }],
     ["Média de pessoas por convite", { f: "IFERROR(B11/B4,0)" }],
     [],
     ["Mesas"],
@@ -344,6 +387,7 @@ export function buildInstrucoesRows(): SheetCell[][] {
     ["Reimportar para a aplicação"],
     [`Pode reimportar a folha ${CONVIDADOS_SHEET_NAME} deste ficheiro na aplicação para atualizar ou adicionar convidados em massa.`],
     ['A coluna "ID" identifica um convidado existente — deixe em branco para criar um novo.'],
+    ['"Vêm": quantas das "Pessoas" vêm, se forem menos (em branco: vêm todas). "Acompanhantes": os nomes de quem vem com o convidado, separados por vírgulas.'],
   ];
 }
 
@@ -352,6 +396,6 @@ export function buildInstrucoesRows(): SheetCell[][] {
  * showing the expected format for new entries. Blank ID means "create a
  * new guest" on reimport. */
 export const GUEST_TEMPLATE_EXAMPLE_ROWS: SheetCell[][] = [
-  ["", "João Silva", "841234567", 2, 0, "Mesa 1", "", "Pendente", "Estamos muito felizes por partilhar este momento convosco!"],
-  ["", "Maria Oliveira", "", 1, 0, "Mesa 2", "", "Pendente", ""],
+  ["", "João Silva", "841234567", 2, "Mesa 1", "", "Pendente", "Estamos muito felizes por partilhar este momento convosco!", "", "Ana Silva"],
+  ["", "Maria Oliveira", "", 1, "Mesa 2", "", "Pendente", "", "", ""],
 ];

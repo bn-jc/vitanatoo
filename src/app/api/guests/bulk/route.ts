@@ -6,6 +6,8 @@ import { sanitizeObject } from "@/lib/sanitize";
 import { validateMozambicanPhone } from "@/lib/phone";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 import { logError } from "@/lib/logger";
+import { normalizeAttendingCount, peopleComing } from "@/lib/guests/attending";
+import { serializeCompanionNames } from "@/lib/companion-names";
 
 interface ValidatedGuestRow {
   id?: string | null;
@@ -13,13 +15,16 @@ interface ValidatedGuestRow {
   slug?: string;
   phone: string | null;
   count: number;
-  childrenCount: number;
   status: string;
   tableName: string | null;
   message: string | null;
   /** An update whose party shrank to (or below) how many said they're
    * coming: that answer becomes "everyone", as the guest drawer does. */
   resetAttending?: boolean;
+  /** "Vêm" and "Acompanhantes", when the file has those columns (left
+   * alone on an update when it doesn't). */
+  attendingCount?: number | null;
+  companionNames?: string | null;
 }
 
 export async function POST(req: NextRequest) {
@@ -95,16 +100,6 @@ export async function POST(req: NextRequest) {
         phone = phoneValidation.cleanPhone;
       }
 
-      // A blank cell means "0 children" — the export always writes a number here.
-      let childrenCount = 0;
-      if (g.childrenCount !== undefined && g.childrenCount !== null && String(g.childrenCount).trim() !== "") {
-        const childrenCountNum = Number(g.childrenCount);
-        if (!Number.isInteger(childrenCountNum) || childrenCountNum < 0 || childrenCountNum > count) {
-          return NextResponse.json({ error: `Linha ${i + 1} (${name}): Número de crianças inválido (não pode exceder o nº de pessoas).` }, { status: 400 });
-        }
-        childrenCount = childrenCountNum;
-      }
-
       let status: string | null = null;
       if (g.status !== undefined && g.status !== null && String(g.status).trim() !== "") {
         const statusUpper = String(g.status).trim().toUpperCase();
@@ -119,15 +114,33 @@ export async function POST(req: NextRequest) {
       const tableName = g.tableName ? String(g.tableName).trim() : null;
       const message = g.message ? String(g.message).trim() : null;
 
+      // "Vêm" (blank = everyone) and "Acompanhantes", only when the file
+      // has those columns: an older export without them changes neither.
+      let attendingCount: number | null | undefined;
+      if (g.attendingCount !== undefined) {
+        attendingCount = normalizeAttendingCount(g.attendingCount, count);
+        if (attendingCount === undefined) {
+          return NextResponse.json({ error: `Linha ${i + 1} (${name}): "Vêm" deve ser de 1 a ${count}.` }, { status: 400 });
+        }
+      }
+      let companionNames: string | null | undefined;
+      if (g.companionNames !== undefined) {
+        const coming = peopleComing({ count, attendingCount: attendingCount !== undefined ? attendingCount : existing?.attendingCount });
+        companionNames = serializeCompanionNames(g.companionNames, coming);
+        if (companionNames === undefined) {
+          return NextResponse.json({ error: `Linha ${i + 1} (${name}): Acompanhantes inválidos (no máximo um por cada pessoa além do convidado que vem).` }, { status: 400 });
+        }
+      }
+
       if (existing) {
         // A blank Status cell leaves the guest's current confirmation status alone,
         // so accidentally clearing that column can't silently revert an RSVP.
-        const resetAttending = existing.attendingCount != null && existing.attendingCount >= count;
-        validatedUpdates.push({ id, name, phone, count, childrenCount, status: status ?? existing.status, tableName, message, resetAttending });
+        const resetAttending = attendingCount === undefined && existing.attendingCount != null && existing.attendingCount >= count;
+        validatedUpdates.push({ id, name, phone, count, status: status ?? existing.status, tableName, message, resetAttending, attendingCount, companionNames });
       } else {
         const slug = await generateUniqueGuestSlug(invitationId, name, reservedSlugsThisBatch);
         reservedSlugsThisBatch.add(slug);
-        validatedCreates.push({ name, slug, phone, count, childrenCount, status: status ?? "PENDING", tableName, message });
+        validatedCreates.push({ name, slug, phone, count, status: status ?? "PENDING", tableName, message, attendingCount, companionNames });
       }
     }
 
@@ -174,10 +187,11 @@ export async function POST(req: NextRequest) {
             slug: vg.slug,
             phone: vg.phone,
             count: vg.count,
-            childrenCount: vg.childrenCount,
             status: vg.status,
             tableId: resolveTableId(vg.tableName),
             message: vg.message,
+            attendingCount: vg.attendingCount ?? null,
+            companionNames: vg.companionNames ?? null,
           }
         });
         createdGuests.push(createdGuest);
@@ -194,11 +208,12 @@ export async function POST(req: NextRequest) {
             name: vg.name,
             phone: vg.phone,
             count: vg.count,
-            childrenCount: vg.childrenCount,
             status: vg.status,
             tableId: resolveTableId(vg.tableName),
             message: vg.message,
             ...(vg.resetAttending ? { attendingCount: null } : {}),
+            ...(vg.attendingCount !== undefined ? { attendingCount: vg.attendingCount } : {}),
+            ...(vg.companionNames !== undefined ? { companionNames: vg.companionNames } : {}),
           },
         });
         updatedGuests.push(updatedGuest);

@@ -1,7 +1,7 @@
 // The public sample invitations (`/demo`, `/demo-mpingo`, ...): their content,
 // the old slugs that redirect to them, and the guestbook that keeps a
 // visitor's messages in their own browser tab instead of the database.
-import type { GalleryImage, Invitation, Message } from './invitations';
+import type { GalleryImage, Guest, Invitation, Message } from './invitations';
 
 /** The original/flagship demo id — kept stable since it's already linked
  * from the landing page, robots.txt, and sitemap.xml. */
@@ -368,6 +368,10 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     dateStyle: 'calendar',
     programStyle: 'timeline',
     coupleNote: 'Mal podemos esperar para celebrar convosco. Obrigado por fazerem parte da nossa história!',
+    // "Quantos vêm?" and the companion names, shown on the RSVP form with
+    // DEMO_RSVP_GUEST's party.
+    askAttendingCount: true,
+    askCompanionNames: true,
     programItems: [
       { id: '1', time: '09:00', title: 'Cerimónia Civil', location: 'Conservatória do Registo Civil', directions: 'Na avenida principal, perto do mercado' },
       { id: '2', time: '13:00', title: 'Cerimónia Religiosa', location: 'Igreja da Paróquia', directions: 'Ao lado da escola primária' },
@@ -397,6 +401,17 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
  * shared keep working. "demo-polana" is a name-matching alias for the
  * flagship "/demo", which stays canonical.
  */
+/**
+ * A sample party for a demo's RSVP form when it shows "Quantos vêm?" or the
+ * companion names (Invitation.askAttendingCount/askCompanionNames), which
+ * only appear for a guest invited with others. Only the RSVP form gets it:
+ * the rest of the demo stays unpersonalized, and answering stays local.
+ */
+export function demoRsvpGuest(inv: Invitation): Guest | null {
+  if (!isDemoInvitationId(inv.id) || !(inv.askAttendingCount || inv.askCompanionNames)) return null;
+  return { id: "demo-guest", invitationId: inv.id, name: "Família Silva", count: 3, status: "PENDING", companionNames: JSON.stringify(["Rui Silva"]) };
+}
+
 export const DEMO_SLUG_REDIRECTS: Record<string, string> = {
   "demo-onyx": "demo-mpingo",
   "demo-sakura": "demo-jacaranda",

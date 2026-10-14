@@ -1,5 +1,6 @@
 import { formatDate } from "@/lib/date-utils";
 import { formatCoupleNames } from "@/lib/couple-names";
+import { fillCompanionsPlaceholder } from "@/lib/companion-names";
 
 export interface RsvpMessageInput {
   guestName: string;
@@ -13,6 +14,8 @@ export interface RsvpMessageInput {
   programText?: string;
   /** Invitation.rsvpConfirmedTemplate / rsvpDeclinedTemplate. Null or blank = the built-in message below. */
   template?: string | null;
+  /** Guest.companionNames, for {{acompanhantes}} ("com Rui e Sara"). */
+  companionNames?: string | null;
 }
 
 /**
@@ -33,6 +36,7 @@ export const RSVP_MESSAGE_PLACEHOLDERS = [
   { token: "{{data}}", label: "Data do casamento" },
   { token: "{{local}}", label: "Local do casamento" },
   { token: "{{programa}}", label: "Programa do dia (só na confirmação)" },
+  { token: "{{acompanhantes}}", label: "Quem vem com o convidado («com Rui e Sara»)" },
 ] as const;
 
 /**
@@ -48,7 +52,7 @@ export function renderRsvpTemplate(template: string, input: RsvpMessageInput, wi
     local: input.location || "",
     programa: withProgram ? input.programText || "" : "",
   };
-  return template
+  return fillCompanionsPlaceholder(template, input.companionNames)
     .replace(/\{\{(\w+)\}\}/g, (_match, key: string) => vars[key] ?? "")
     .split(/\n{2,}/)
     .map(paragraph => paragraph.trim())

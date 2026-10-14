@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
           rsvpReminderNotifiedAt: null,
           sentMessages: { none: { status: "SENT", createdAt: { gte: recentContactCutoff(now) } } },
         },
-        select: { id: true, name: true, phone: true, slug: true },
+        select: { id: true, name: true, phone: true, slug: true, companionNames: true },
       },
     },
   });
@@ -76,7 +76,8 @@ export async function POST(req: NextRequest) {
         guest.slug,
         appUrl,
         inv.slug,
-        casal
+        casal,
+        guest.companionNames
       );
 
       const sent = await sendAutoGuestMessage({

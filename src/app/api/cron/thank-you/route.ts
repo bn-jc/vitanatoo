@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
         // Already thanked by hand since the wedding — see manualThankYouCutoff.
         sentMessages: { none: { status: "SENT", createdAt: { gte: manualThankYouCutoff(inv.eventDate) } } },
       },
-      select: { id: true, name: true, phone: true, slug: true },
+      select: { id: true, name: true, phone: true, slug: true, companionNames: true },
     });
 
     const casal = formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder);
@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
     for (const guest of guests) {
       if (!guest.phone || !guest.slug) continue;
 
-      const message = getMessagePreview(template, guest.name, guest.slug, appUrl, inv.slug, casal);
+      const message = getMessagePreview(template, guest.name, guest.slug, appUrl, inv.slug, casal, guest.companionNames);
 
       const sent = await sendAutoGuestMessage({
         guestId: guest.id,

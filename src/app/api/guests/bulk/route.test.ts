@@ -101,7 +101,7 @@ describe("POST /api/guests/bulk", () => {
     expect(res.status).toBe(200);
     expect(prismaMock.table.create).toHaveBeenCalledWith({ data: { invitationId: "inv1", name: "Mesa 1", capacity: 10 } });
     expect(prismaMock.guest.create).toHaveBeenCalledWith({
-      data: { invitationId: "inv1", name: "Ana", slug: expect.stringMatching(/^ana-[a-z]{8}$/), phone: "841234567", count: 2, childrenCount: 0, status: "PENDING", tableId: "t-new", message: null },
+      data: { invitationId: "inv1", name: "Ana", slug: expect.stringMatching(/^ana-[a-z]{8}$/), phone: "841234567", count: 2, status: "PENDING", tableId: "t-new", message: null, attendingCount: null, companionNames: null },
     });
   });
 
@@ -149,7 +149,7 @@ describe("POST /api/guests/bulk", () => {
     expect(prismaMock.guest.create).not.toHaveBeenCalled();
     expect(prismaMock.guest.update).toHaveBeenCalledWith({
       where: { id: "g1" },
-      data: { name: "Ana Silva", phone: null, count: 2, childrenCount: 0, status: "CONFIRMED", tableId: null, message: null },
+      data: { name: "Ana Silva", phone: null, count: 2, status: "CONFIRMED", tableId: null, message: null },
     });
     const json = await res.json();
     expect(json.updatedGuests).toEqual([{ id: "g1", name: "Ana Silva" }]);
@@ -172,6 +172,36 @@ describe("POST /api/guests/bulk", () => {
     // Ana: 3 coming of a party now 2, so everyone. Rui: 2 of 3 still means fewer.
     expect(prismaMock.guest.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "g1" }, data: expect.objectContaining({ count: 2, attendingCount: null }) }));
     expect(prismaMock.guest.update.mock.calls[1][0].data).not.toHaveProperty("attendingCount");
+  });
+
+  it("saves 'Vêm' and 'Acompanhantes' from the file, on new and existing guests", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    prismaMock.guest.findMany.mockResolvedValue([{ id: "g1", invitationId: "inv1", name: "Ana", status: "CONFIRMED", count: 4, attendingCount: null } as never]);
+    prismaMock.guest.update.mockResolvedValue({ id: "g1" } as never);
+    prismaMock.guest.create.mockResolvedValue({ id: "g2" } as never);
+
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", {
+      method: "POST",
+      body: { invitationId: "inv1", guests: [
+        { id: "g1", name: "Ana", count: 4, attendingCount: 3, companionNames: ["Rui", "Sara"] },
+        { name: "Bia", count: 2, attendingCount: null, companionNames: [] },
+      ] },
+    })));
+
+    expect(res.status).toBe(200);
+    expect(prismaMock.guest.update.mock.calls[0][0].data).toMatchObject({ attendingCount: 3, companionNames: JSON.stringify(["Rui", "Sara"]) });
+    expect(prismaMock.guest.create.mock.calls[0][0].data).toMatchObject({ attendingCount: null, companionNames: null });
+  });
+
+  it("refuses more names than people coming", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    prismaMock.guest.findMany.mockResolvedValue([]);
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", {
+      method: "POST",
+      body: { invitationId: "inv1", guests: [{ name: "Ana", count: 3, attendingCount: 2, companionNames: ["Rui", "Sara"] }] },
+    })));
+    expect(res.status).toBe(400);
+    expect(prismaMock.guest.create).not.toHaveBeenCalled();
   });
 
   it("rejects a row whose ID doesn't belong to this invitation", async () => {

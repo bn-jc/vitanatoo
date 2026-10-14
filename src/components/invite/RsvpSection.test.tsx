@@ -106,9 +106,9 @@ describe("<RsvpSection />", () => {
     expect(screen.getByText("Este convite é válido para 3 pessoas.")).toBeInTheDocument();
   });
 
-  it("shows the adult/children breakdown when the guest has children", () => {
-    render(<RsvpSection {...(baseProps({ guest: makeGuest({ count: 4, childrenCount: 2 }) }))} />);
-    expect(screen.getByText("Este convite é válido para 4 pessoas (2 adultos e 2 crianças).")).toBeInTheDocument();
+  it("keeps the note that the invite isn't extensible to children", () => {
+    render(<RsvpSection {...(baseProps({ guest: makeGuest({ count: 4 }) }))} />);
+    expect(screen.getByText(/Este convite não é extensível a crianças fora do número de pessoas indicado/)).toBeInTheDocument();
   });
 
   it("tells a confirming guest to expect the WhatsApp confirmation, only when one is on its way", () => {

@@ -14,6 +14,7 @@ export const THANK_YOU_MESSAGE_PLACEHOLDERS = [
   { token: "{{nome}}", label: "Nome do convidado" },
   { token: "{{casal}}", label: "Nomes do casal" },
   { token: "{{link}}", label: "Link do convite do convidado" },
+  { token: "{{acompanhantes}}", label: "Quem vem com o convidado («com Rui e Sara»)" },
 ] as const;
 
 export const THANK_YOU_DEFAULT_DAYS_AFTER = 1;

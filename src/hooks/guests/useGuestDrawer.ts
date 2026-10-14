@@ -4,7 +4,7 @@ import type { GuestFormValues } from "./useGuestCrud";
 import { normalizeSearch } from "./useGuestFilters";
 import { parseCompanionNames } from "@/lib/companion-names";
 
-export const EMPTY_GUEST_FORM: GuestFormValues = { name: "", phone: "", count: 1, childrenCount: 0, tableId: "", groupId: "", message: "", slug: "" };
+export const EMPTY_GUEST_FORM: GuestFormValues = { name: "", phone: "", count: 1, tableId: "", groupId: "", message: "", slug: "" };
 
 /**
  * A warning (never a block) when the guest being typed looks like one already
@@ -52,7 +52,6 @@ export function useGuestDrawer({ guests, groups, groupFilter, loadLogs, addGuest
       name: guest.name,
       phone: guest.phone || "",
       count: guest.count,
-      childrenCount: guest.childrenCount || 0,
       tableId: guest.tableId || "",
       groupId: guest.groupId || "",
       message: guest.message || "",

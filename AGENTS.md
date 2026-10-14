@@ -256,6 +256,19 @@ invitation, no signup funnel, no payments, no admin surface.
      The companion names then have room for `peopleComing() - 1`, on the
      RSVP form, in the guest drawer and in the "Faltam nomes" filter. The
      public RSVP PUT refuses `attendingCount` while the setting is off.
+     The guest list's "Vêm menos do que convidados" filter lists who
+     confirmed for fewer.
+   - Both also travel through the guest Excel file
+     (`src/lib/guests/bulkImportParsing.ts`): its last two columns, "Vêm"
+     (blank = everyone) and "Acompanhantes" (comma-separated), are exported
+     and read back on import (a file without them changes neither), and the
+     "Gestão de Mesas"/"Painel" formulas count like `peopleComing()`/
+     `seatsTaken()` (not who declined, only who's coming). Messages can say
+     who comes with the guest with `{{acompanhantes}}` ("com Rui e Sara",
+     nothing when no names; `fillCompanionsPlaceholder()`), in the Messages
+     tab templates, the reminder/thank-you and the RSVP replies. The
+     `demo-marfim` demo turns both settings on, and its RSVP form alone gets
+     a sample party (`demoRsvpGuest()`) to show them.
 
 4. **Directory Taxonomy**:
    - `src/app/` — Next.js App Router routes (the trimmed public landing

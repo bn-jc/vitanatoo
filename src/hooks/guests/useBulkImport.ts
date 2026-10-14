@@ -25,12 +25,12 @@ import type { Guest, Table } from "@/lib/invitations";
 function buildFormattingSpecs(convidadosRowCount: number, tableCount: number): SheetFormattingSpec[] {
   return [
     { sheetName: "Instruções", columnWidths: [100], titleRow: 1, sectionHeaderRows: [9, 14] },
-    { sheetName: "Painel", columnWidths: [30, 16], titleRow: 1, sectionHeaderRows: [3, 10, 16] },
+    { sheetName: "Painel", columnWidths: [30, 16], titleRow: 1, sectionHeaderRows: [3, 10, 15] },
     {
       sheetName: CONVIDADOS_SHEET_NAME,
-      columnWidths: [10, 24, 14, 10, 10, 16, 34, 14, 40],
-      tableHeader: { row: 1, cols: 9 },
-      dataGrid: { startRow: 2, endRow: convidadosRowCount, cols: 9 },
+      columnWidths: [10, 24, 14, 10, 16, 34, 14, 40, 8, 40],
+      tableHeader: { row: 1, cols: 10 },
+      dataGrid: { startRow: 2, endRow: convidadosRowCount, cols: 10 },
       freezeRows: 1,
     },
     {

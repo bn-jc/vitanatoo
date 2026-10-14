@@ -181,6 +181,7 @@ export async function PUT(
               location: guest.invitation.location,
               programText: buildProgramText(invitation),
               template: status === "CONFIRMED" ? guest.invitation.rsvpConfirmedTemplate : guest.invitation.rsvpDeclinedTemplate,
+              companionNames: updated.companionNames,
             });
 
             // A confirmation also gets the guest's personalised card (the text
@@ -238,7 +239,6 @@ export async function PUT(
       name?: string;
       phone?: string | null;
       count?: number;
-      childrenCount?: number;
       status?: string;
       slug?: string;
       tableId?: string | null;
@@ -272,16 +272,6 @@ export async function PUT(
       }
 
       ownerData.count = countNum;
-    }
-
-    if (data.childrenCount !== undefined) {
-      const childrenCountNum = Number(data.childrenCount);
-      const countLimit = ownerData.count ?? guest.count;
-      if (!Number.isInteger(childrenCountNum) || childrenCountNum < 0 || childrenCountNum > countLimit) {
-        return NextResponse.json({ error: "Número de crianças inválido (não pode exceder o nº de pessoas)." }, { status: 400 });
-      }
-
-      ownerData.childrenCount = childrenCountNum;
     }
 
     if (data.status !== undefined) {

@@ -81,15 +81,6 @@ export async function POST(req: Request) {
     const customSlug = typeof data.slug === "string" ? data.slug.trim() : "";
     data.slug = await generateUniqueGuestSlug(data.invitationId, customSlug || String(data.name ?? ""));
 
-    if (data.childrenCount !== undefined) {
-      const childrenCountNum = Number(data.childrenCount);
-      const countLimit = data.count !== undefined ? Number(data.count) : 1;
-      if (!Number.isInteger(childrenCountNum) || childrenCountNum < 0 || childrenCountNum > countLimit) {
-        return NextResponse.json({ error: "Número de crianças inválido (não pode exceder o nº de pessoas)." }, { status: 400 });
-      }
-      data.childrenCount = childrenCountNum;
-    }
-
     if (data.companionNames !== undefined) {
       const companionNames = serializeCompanionNames(data.companionNames, data.count !== undefined ? Number(data.count) : 1);
       if (companionNames === undefined) {

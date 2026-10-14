@@ -97,6 +97,17 @@ describe("useGuestFilters", () => {
     expect(result.current.filteredGuests.map((g) => g.id).sort()).toEqual(["none", "some"]);
   });
 
+  it("'Vêm menos do que convidados' lists confirmed guests coming with fewer", () => {
+    const guests = [
+      makeGuest({ id: "fewer", count: 4, attendingCount: 3, status: "CONFIRMED" }),
+      makeGuest({ id: "all", count: 4, status: "CONFIRMED" }),
+      makeGuest({ id: "pending", count: 4, attendingCount: 2, status: "PENDING" }),
+    ];
+    const { result } = renderHook(() => useGuestFilters({ guests, statusFilter: "ALL" }));
+    act(() => result.current.setQuickFilter("FEWER_COMING"));
+    expect(result.current.filteredGuests.map((g) => g.id)).toEqual(["fewer"]);
+  });
+
   it("toggleSelect adds and removes an id", () => {
     const { result } = renderHook(() => useGuestFilters({ guests: [makeGuest()], statusFilter: "ALL" }));
     act(() => result.current.toggleSelect("g1"));
