@@ -156,6 +156,24 @@ describe("POST /api/guests/bulk", () => {
     expect(json.createdGuests).toEqual([]);
   });
 
+  it("makes 'quantos vêm' everyone again when a re-import shrinks the party to it", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    prismaMock.guest.findMany.mockResolvedValue([
+      { id: "g1", invitationId: "inv1", name: "Ana", status: "CONFIRMED", count: 4, attendingCount: 3 } as never,
+      { id: "g2", invitationId: "inv1", name: "Rui", status: "CONFIRMED", count: 4, attendingCount: 2 } as never,
+    ]);
+    prismaMock.guest.update.mockResolvedValue({ id: "g1" } as never);
+
+    await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", {
+      method: "POST",
+      body: { invitationId: "inv1", guests: [{ id: "g1", name: "Ana", count: 2 }, { id: "g2", name: "Rui", count: 3 }] },
+    })));
+
+    // Ana: 3 coming of a party now 2, so everyone. Rui: 2 of 3 still means fewer.
+    expect(prismaMock.guest.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "g1" }, data: expect.objectContaining({ count: 2, attendingCount: null }) }));
+    expect(prismaMock.guest.update.mock.calls[1][0].data).not.toHaveProperty("attendingCount");
+  });
+
   it("rejects a row whose ID doesn't belong to this invitation", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
     prismaMock.guest.findMany.mockResolvedValue([]);

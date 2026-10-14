@@ -17,6 +17,9 @@ interface ValidatedGuestRow {
   status: string;
   tableName: string | null;
   message: string | null;
+  /** An update whose party shrank to (or below) how many said they're
+   * coming: that answer becomes "everyone", as the guest drawer does. */
+  resetAttending?: boolean;
 }
 
 export async function POST(req: NextRequest) {
@@ -119,7 +122,8 @@ export async function POST(req: NextRequest) {
       if (existing) {
         // A blank Status cell leaves the guest's current confirmation status alone,
         // so accidentally clearing that column can't silently revert an RSVP.
-        validatedUpdates.push({ id, name, phone, count, childrenCount, status: status ?? existing.status, tableName, message });
+        const resetAttending = existing.attendingCount != null && existing.attendingCount >= count;
+        validatedUpdates.push({ id, name, phone, count, childrenCount, status: status ?? existing.status, tableName, message, resetAttending });
       } else {
         const slug = await generateUniqueGuestSlug(invitationId, name, reservedSlugsThisBatch);
         reservedSlugsThisBatch.add(slug);
@@ -194,6 +198,7 @@ export async function POST(req: NextRequest) {
             status: vg.status,
             tableId: resolveTableId(vg.tableName),
             message: vg.message,
+            ...(vg.resetAttending ? { attendingCount: null } : {}),
           },
         });
         updatedGuests.push(updatedGuest);
