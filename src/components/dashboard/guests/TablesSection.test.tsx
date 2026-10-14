@@ -62,6 +62,15 @@ describe("seatedCount", () => {
     const guests = [makeGuest({ tableId: "t1", count: 2 }), makeGuest({ id: "g2", tableId: "t1", count: 3 }), makeGuest({ id: "g3", tableId: "t2", count: 5 })];
     expect(seatedCount("t1", guests)).toBe(5);
   });
+
+  it("leaves out who declined, and counts only who's coming", () => {
+    const guests = [
+      makeGuest({ tableId: "t1", count: 4, attendingCount: 3, status: "CONFIRMED" }),
+      makeGuest({ id: "g2", tableId: "t1", count: 2, status: "DECLINED" }),
+      makeGuest({ id: "g3", tableId: "t1", count: 1, status: "PENDING" }),
+    ];
+    expect(seatedCount("t1", guests)).toBe(4);
+  });
 });
 
 describe("<TablesSection />", () => {

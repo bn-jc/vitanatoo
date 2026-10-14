@@ -12,15 +12,16 @@ import { saveTable, deleteTable, saveGuest, type Table, type Guest } from "@/lib
 import { useToast } from "@/components/ui/Toast";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import GroupSeatingCard from "./GroupSeatingCard";
-import { peopleComing } from "@/lib/guests/attending";
+import { peopleComing, seatsTaken } from "@/lib/guests/attending";
 
 /** dropId -> tableId (null = the unassigned pool). Exported for testing. */
 export function resolveTableIdFromDropId(dropId: string): string | null {
   return dropId.startsWith("t:") ? dropId.slice(2) : null;
 }
 
+/** People sitting at a table: not who declined, and only as many as are coming. */
 export function seatedCount(tableId: string, guests: Guest[]): number {
-  return guests.filter((g) => g.tableId === tableId).reduce((a, g) => a + peopleComing(g), 0);
+  return seatsTaken(guests.filter((g) => g.tableId === tableId));
 }
 
 function GuestChip({ guest, dragging, picker }: { guest: Guest; dragging?: boolean; picker?: React.ReactNode }) {
@@ -147,7 +148,7 @@ function TableCard({ table, guestsAtTable, onDelete, onSave, tables, onMove }: T
   const [editing, setEditing] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [form, setForm] = useState({ name: table.name, capacity: table.capacity });
-  const seated = guestsAtTable.reduce((a, g) => a + peopleComing(g), 0);
+  const seated = seatsTaken(guestsAtTable);
   const overCapacity = seated > table.capacity;
 
   const startEdit = () => {
@@ -294,7 +295,7 @@ export default function TablesSection() {
     if (newTableId) {
       const table = tables.find((t) => t.id === newTableId);
       if (table) {
-        const projected = seatedCount(newTableId, guests) + peopleComing(guest);
+        const projected = seatedCount(newTableId, guests) + seatsTaken([guest]);
         if (projected > table.capacity) {
           info(`${table.name} vai ficar com ${projected - table.capacity} lugar(es) a mais que a capacidade.`);
         }
