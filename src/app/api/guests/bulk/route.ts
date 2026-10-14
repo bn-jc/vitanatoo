@@ -15,7 +15,6 @@ interface ValidatedGuestRow {
   slug?: string;
   phone: string | null;
   count: number;
-  childrenCount: number;
   status: string;
   tableName: string | null;
   message: string | null;
@@ -101,16 +100,6 @@ export async function POST(req: NextRequest) {
         phone = phoneValidation.cleanPhone;
       }
 
-      // A blank cell means "0 children" — the export always writes a number here.
-      let childrenCount = 0;
-      if (g.childrenCount !== undefined && g.childrenCount !== null && String(g.childrenCount).trim() !== "") {
-        const childrenCountNum = Number(g.childrenCount);
-        if (!Number.isInteger(childrenCountNum) || childrenCountNum < 0 || childrenCountNum > count) {
-          return NextResponse.json({ error: `Linha ${i + 1} (${name}): Número de crianças inválido (não pode exceder o nº de pessoas).` }, { status: 400 });
-        }
-        childrenCount = childrenCountNum;
-      }
-
       let status: string | null = null;
       if (g.status !== undefined && g.status !== null && String(g.status).trim() !== "") {
         const statusUpper = String(g.status).trim().toUpperCase();
@@ -147,11 +136,11 @@ export async function POST(req: NextRequest) {
         // A blank Status cell leaves the guest's current confirmation status alone,
         // so accidentally clearing that column can't silently revert an RSVP.
         const resetAttending = attendingCount === undefined && existing.attendingCount != null && existing.attendingCount >= count;
-        validatedUpdates.push({ id, name, phone, count, childrenCount, status: status ?? existing.status, tableName, message, resetAttending, attendingCount, companionNames });
+        validatedUpdates.push({ id, name, phone, count, status: status ?? existing.status, tableName, message, resetAttending, attendingCount, companionNames });
       } else {
         const slug = await generateUniqueGuestSlug(invitationId, name, reservedSlugsThisBatch);
         reservedSlugsThisBatch.add(slug);
-        validatedCreates.push({ name, slug, phone, count, childrenCount, status: status ?? "PENDING", tableName, message, attendingCount, companionNames });
+        validatedCreates.push({ name, slug, phone, count, status: status ?? "PENDING", tableName, message, attendingCount, companionNames });
       }
     }
 
@@ -198,7 +187,6 @@ export async function POST(req: NextRequest) {
             slug: vg.slug,
             phone: vg.phone,
             count: vg.count,
-            childrenCount: vg.childrenCount,
             status: vg.status,
             tableId: resolveTableId(vg.tableName),
             message: vg.message,
@@ -220,7 +208,6 @@ export async function POST(req: NextRequest) {
             name: vg.name,
             phone: vg.phone,
             count: vg.count,
-            childrenCount: vg.childrenCount,
             status: vg.status,
             tableId: resolveTableId(vg.tableName),
             message: vg.message,

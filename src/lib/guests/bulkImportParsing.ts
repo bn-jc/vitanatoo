@@ -7,7 +7,6 @@ export interface ParsedGuestRow {
   name: string;
   phone: string;
   count: number;
-  childrenCount?: number;
   tableName: string;
   status?: string;
   message: string;
@@ -26,7 +25,7 @@ export interface ParseGuestRowsResult {
 }
 
 /** Column order used by both the blank template and the "export current guests" file. */
-export const GUEST_EXPORT_HEADERS = ["ID", "Nome", "Telefone", "Pessoas", "Crianças", "Mesa", "Link", "Status", "Mensagem", "Vêm", "Acompanhantes"];
+export const GUEST_EXPORT_HEADERS = ["ID", "Nome", "Telefone", "Pessoas", "Mesa", "Link", "Status", "Mensagem", "Vêm", "Acompanhantes"];
 
 /** A worksheet cell: a plain value, or `{ f }` for a live Excel formula
  * (written without a cached value — `forceFullRecalcOnLoad` makes Excel
@@ -50,11 +49,10 @@ const CONVIDADOS_DATA_LAST_ROW = 501;
 const CONVIDADOS_COLUMNS = {
   name: "B",
   count: "D",
-  childrenCount: "E",
-  table: "F",
-  status: "H",
+  table: "E",
+  status: "G",
   /** How many are coming when fewer than "Pessoas"; blank = all of them. */
-  attending: "J",
+  attending: "I",
 } as const;
 
 /** A `'Convidados'!$COL$2:$COL$501`-style range reference for a Convidados column. */
@@ -98,7 +96,6 @@ const HEADER_FIELD_MAP: Record<string, keyof ParsedGuestRow> = {
   telefone: "phone",
   telemovel: "phone",
   pessoas: "count",
-  criancas: "childrenCount",
   mesa: "tableName",
   status: "status",
   mensagem: "message",
@@ -147,7 +144,6 @@ export function parseGuestRows(rows: unknown[][]): ParseGuestRowsResult {
     const name = cell("name", 0);
     const phone = cell("phone", 1);
     const countStr = cell("count", 2);
-    const childrenStr = cell("childrenCount", -1);
     const tableName = cell("tableName", 3);
     const statusRaw = cell("status", -1);
     const message = cell("message", 4);
@@ -187,15 +183,6 @@ export function parseGuestRows(rows: unknown[][]): ParseGuestRowsResult {
       }
     }
 
-    let childrenCount: number | undefined;
-    if (childrenStr) {
-      const parsedChildren = parseInt(childrenStr);
-      if (isNaN(parsedChildren) || parsedChildren < 0 || parsedChildren > count) {
-        errors.push(`Linha ${lineNum} (${name}): O número de crianças "${childrenStr}" é inválido (não pode exceder o nº de pessoas).`);
-      } else {
-        childrenCount = parsedChildren;
-      }
-    }
 
     let status: string | undefined;
     if (statusRaw) {
@@ -238,7 +225,6 @@ export function parseGuestRows(rows: unknown[][]): ParseGuestRowsResult {
       name,
       phone,
       count,
-      ...(childrenCount !== undefined ? { childrenCount } : {}),
       tableName,
       ...(status ? { status } : {}),
       message,
@@ -256,7 +242,6 @@ export interface ExportableGuest {
   slug?: string | null;
   phone?: string | null;
   count: number;
-  childrenCount?: number | null;
   tableId?: string | null;
   status: string;
   message?: string | null;
@@ -283,7 +268,6 @@ export function buildGuestExportRows(guests: ExportableGuest[], tables: Exportab
     g.name,
     g.phone ?? "",
     g.count,
-    g.childrenCount ?? 0,
     (g.tableId && tableNameById.get(g.tableId)) || "",
     g.slug && baseUrl ? `${baseUrl}/${g.slug}` : "",
     STATUS_LABELS[g.status] ?? g.status,
@@ -363,7 +347,6 @@ export function buildPainelRows(): SheetCell[][] {
   const nome = convidadosRange(CONVIDADOS_COLUMNS.name);
   const status = convidadosRange(CONVIDADOS_COLUMNS.status);
   const count = convidadosRange(CONVIDADOS_COLUMNS.count);
-  const children = convidadosRange(CONVIDADOS_COLUMNS.childrenCount);
 
   return [
     ["Painel — Visão Geral"],
@@ -378,7 +361,6 @@ export function buildPainelRows(): SheetCell[][] {
     ["Convidados (pessoas)"],
     ["Pessoas convidadas", { f: `SUM(${count})` }],
     ["Pessoas confirmadas", { f: peopleComingFormula(`${status},"Confirmado"`) }],
-    ["Crianças convidadas", { f: `SUM(${children})` }],
     ["Média de pessoas por convite", { f: "IFERROR(B11/B4,0)" }],
     [],
     ["Mesas"],
@@ -414,6 +396,6 @@ export function buildInstrucoesRows(): SheetCell[][] {
  * showing the expected format for new entries. Blank ID means "create a
  * new guest" on reimport. */
 export const GUEST_TEMPLATE_EXAMPLE_ROWS: SheetCell[][] = [
-  ["", "João Silva", "841234567", 2, 0, "Mesa 1", "", "Pendente", "Estamos muito felizes por partilhar este momento convosco!", "", "Ana Silva"],
-  ["", "Maria Oliveira", "", 1, 0, "Mesa 2", "", "Pendente", "", "", ""],
+  ["", "João Silva", "841234567", 2, "Mesa 1", "", "Pendente", "Estamos muito felizes por partilhar este momento convosco!", "", "Ana Silva"],
+  ["", "Maria Oliveira", "", 1, "Mesa 2", "", "Pendente", "", "", ""],
 ];

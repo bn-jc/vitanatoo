@@ -101,7 +101,7 @@ describe("POST /api/guests/bulk", () => {
     expect(res.status).toBe(200);
     expect(prismaMock.table.create).toHaveBeenCalledWith({ data: { invitationId: "inv1", name: "Mesa 1", capacity: 10 } });
     expect(prismaMock.guest.create).toHaveBeenCalledWith({
-      data: { invitationId: "inv1", name: "Ana", slug: expect.stringMatching(/^ana-[a-z]{8}$/), phone: "841234567", count: 2, childrenCount: 0, status: "PENDING", tableId: "t-new", message: null, attendingCount: null, companionNames: null },
+      data: { invitationId: "inv1", name: "Ana", slug: expect.stringMatching(/^ana-[a-z]{8}$/), phone: "841234567", count: 2, status: "PENDING", tableId: "t-new", message: null, attendingCount: null, companionNames: null },
     });
   });
 
@@ -149,7 +149,7 @@ describe("POST /api/guests/bulk", () => {
     expect(prismaMock.guest.create).not.toHaveBeenCalled();
     expect(prismaMock.guest.update).toHaveBeenCalledWith({
       where: { id: "g1" },
-      data: { name: "Ana Silva", phone: null, count: 2, childrenCount: 0, status: "CONFIRMED", tableId: null, message: null },
+      data: { name: "Ana Silva", phone: null, count: 2, status: "CONFIRMED", tableId: null, message: null },
     });
     const json = await res.json();
     expect(json.updatedGuests).toEqual([{ id: "g1", name: "Ana Silva" }]);

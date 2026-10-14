@@ -232,7 +232,6 @@ export interface Guest {
   slug?: string | null;
   phone?: string;
   count: number;
-  childrenCount?: number;
   status: 'PENDING' | 'CONFIRMED' | 'DECLINED';
   tableId?: string | null;
   /** Which of the invitation's guest groups this guest belongs to. Null/undefined = no group. */

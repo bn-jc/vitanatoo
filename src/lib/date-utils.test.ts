@@ -35,7 +35,6 @@ const invitationWithProgram = {
 const guestOfThree = {
   id: "g1",
   count: 3,
-  childrenCount: 1,
 } as unknown as Guest;
 
 describe("formatDate", () => {
@@ -84,10 +83,8 @@ describe("getPartySizeText", () => {
     expect(getPartySizeText({ id: "g", count: 1 } as unknown as Guest)).toBeNull();
   });
 
-  it("mentions children separately from adults", () => {
-    expect(getPartySizeText(guestOfThree)).toBe(
-      "Este convite é válido para 3 pessoas (2 adultos e 1 criança)."
-    );
+  it("says how many people the invite is for", () => {
+    expect(getPartySizeText(guestOfThree)).toBe("Este convite é válido para 3 pessoas.");
   });
 
   it("omits the adults/children breakdown when the whole party is adults", () => {
@@ -123,7 +120,7 @@ describe("getGoogleCalendarUrl", () => {
     expect(details).toBe(
       "💍 Casamento de Bruno & Ana\nSexta-feira, 25 de Dezembro de 2026\n📍 Maputo\n\n" +
         "Convidamos-vos com todo o carinho para celebrarmos este dia especial convosco!\n\n" +
-        "👥 Este convite é válido para 3 pessoas (2 adultos e 1 criança).\n\n" +
+        "👥 Este convite é válido para 3 pessoas.\n\n" +
         "🗓️ Programa do Dia\n16:00 — Cerimónia (Igreja Central)\n19:00 — Jantar\n\n" +
         "🔗 Ver convite:"
     );
@@ -180,7 +177,7 @@ describe("getIcsUrl", () => {
     const url = getIcsUrl(invitationWithProgram, guestOfThree);
     const decoded = decodeURIComponent(url.replace("data:text/calendar;charset=utf-8,", ""));
     expect(decoded).toContain(
-      "DESCRIPTION:💍 Casamento de Bruno & Ana\\nSexta-feira\\, 25 de Dezembro de 2026\\n📍 Maputo\\n\\nConvidamos-vos com todo o carinho para celebrarmos este dia especial convosco!\\n\\n👥 Este convite é válido para 3 pessoas (2 adultos e 1 criança).\\n\\n🗓️ Programa do Dia\\n16:00 — Cerimónia (Igreja Central)\\n19:00 — Jantar\\n\\n🔗 Ver convite:"
+      "DESCRIPTION:💍 Casamento de Bruno & Ana\\nSexta-feira\\, 25 de Dezembro de 2026\\n📍 Maputo\\n\\nConvidamos-vos com todo o carinho para celebrarmos este dia especial convosco!\\n\\n👥 Este convite é válido para 3 pessoas.\\n\\n🗓️ Programa do Dia\\n16:00 — Cerimónia (Igreja Central)\\n19:00 — Jantar\\n\\n🔗 Ver convite:"
     );
   });
 });

@@ -9,7 +9,7 @@ import type { Table, GuestGroup, SentMessage } from "@/lib/invitations";
 const tables: Table[] = [{ id: "t1", name: "Mesa 1", invitationId: "inv1", capacity: 8 } as Table];
 
 function baseForm(overrides: Partial<GuestFormValues> = {}): GuestFormValues {
-  return { name: "", phone: "", count: 1, childrenCount: 0, tableId: "", groupId: "", message: "", slug: "", ...overrides };
+  return { name: "", phone: "", count: 1, tableId: "", groupId: "", message: "", slug: "", ...overrides };
 }
 
 function StatefulDrawer({ initial, ...rest }: Omit<React.ComponentProps<typeof GuestDrawer>, "guestForm" | "setGuestForm"> & { initial: GuestFormValues }) {
@@ -118,16 +118,6 @@ describe("<GuestDrawer />", () => {
     const input = screen.getByPlaceholderText("Ex: Família Silva") as HTMLInputElement;
     await user.type(input, "Ana");
     expect(input.value).toBe("Ana");
-  });
-
-  it("clamps children count to the party size when count is lowered", () => {
-    render(<StatefulDrawer show initial={baseForm({ count: 3, childrenCount: 2 })} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
-    openMore();
-    const countInput = screen.getByLabelText("Quantas pessoas") as HTMLInputElement;
-    const childrenInput = screen.getByLabelText("Quantas são crianças") as HTMLInputElement;
-    expect(childrenInput.value).toBe("2");
-    fireEvent.change(countInput, { target: { value: "1" } });
-    expect(childrenInput.value).toBe("1");
   });
 
   it("renders one table option per table plus 'Sem Mesa'", () => {
@@ -265,8 +255,8 @@ describe("<GuestDrawer />", () => {
 
     it("says what's already set behind 'Mais opções'", () => {
       const groups: GuestGroup[] = [{ id: "grp1", name: "Amigos", invitationId: "inv1" }];
-      render(<GuestDrawer show guestForm={baseForm({ count: 3, childrenCount: 1, groupId: "grp1", tableId: "t1" })} setGuestForm={vi.fn()} tables={tables} groups={groups} onSubmit={vi.fn()} onClose={vi.fn()} />);
-      expect(screen.getByRole("button", { name: /Mais opções/ })).toHaveTextContent("1 criança · Amigos · Mesa 1");
+      render(<GuestDrawer show guestForm={baseForm({ count: 3, groupId: "grp1", tableId: "t1" })} setGuestForm={vi.fn()} tables={tables} groups={groups} onSubmit={vi.fn()} onClose={vi.fn()} />);
+      expect(screen.getByRole("button", { name: /Mais opções/ })).toHaveTextContent("Amigos · Mesa 1");
     });
   });
 
