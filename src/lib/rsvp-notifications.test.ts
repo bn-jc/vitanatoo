@@ -55,6 +55,13 @@ describe("buildRsvpDeclinedMessage", () => {
   });
 });
 
+describe("{{acompanhantes}} in the couple's own reply", () => {
+  it("names who comes with the guest", () => {
+    const message = buildRsvpConfirmedMessage({ ...base, template: "Olá {{nome}}, contamos contigo {{acompanhantes}}!", companionNames: JSON.stringify(["Rui"]) });
+    expect(message).toBe("Olá Ana, contamos contigo com Rui!");
+  });
+});
+
 describe("buildRsvpStatusMessage", () => {
   it("dispatches to the confirmed builder for CONFIRMED", () => {
     expect(buildRsvpStatusMessage("CONFIRMED", base)).toBe(buildRsvpConfirmedMessage(base));

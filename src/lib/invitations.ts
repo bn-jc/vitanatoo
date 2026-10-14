@@ -3,6 +3,7 @@ import type { RsvpCardStyle, RsvpCardTheme } from './rsvp-card';
 import type { NameOrder } from './couple-names';
 import type { TemplateDecoration } from './templates';
 import { DEMO_INVITATIONS_BY_ID, addDemoMessage, getDemoMessages, isDemoInvitationId } from './demo-invitations';
+import { fillCompanionsPlaceholder } from "@/lib/companion-names";
 
 export interface GalleryImage {
   url: string;
@@ -231,7 +232,6 @@ export interface Guest {
   slug?: string | null;
   phone?: string;
   count: number;
-  childrenCount?: number;
   status: 'PENDING' | 'CONFIRMED' | 'DECLINED';
   tableId?: string | null;
   /** Which of the invitation's guest groups this guest belongs to. Null/undefined = no group. */
@@ -674,9 +674,11 @@ export async function getSentMessages(invitationId: string): Promise<SentMessage
   }
 }
 
-export function getMessagePreview(template: string, name: string, guestSlug: string, origin: string, eventSlug: string, coupleNames: string = ""): string {
+/** `companionNames`: the guest's (Guest.companionNames), for {{acompanhantes}}. */
+export function getMessagePreview(template: string, name: string, guestSlug: string, origin: string, eventSlug: string, coupleNames: string = "", companionNames: string | null = null): string {
   const url = `${origin}/${eventSlug}/${guestSlug}`;
-  return template.replace(/\{\{nome\}\}/g, name).replace(/\{\{link\}\}/g, url).replace(/\{\{casal\}\}/g, coupleNames);
+  const filled = template.replace(/\{\{nome\}\}/g, name).replace(/\{\{link\}\}/g, url).replace(/\{\{casal\}\}/g, coupleNames);
+  return fillCompanionsPlaceholder(filled, companionNames);
 }
 
 /** Sends (WhatsApp) or records (MANUAL) a message to a guest. `withImage`

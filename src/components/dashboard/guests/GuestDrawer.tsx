@@ -89,7 +89,6 @@ export default function GuestDrawer({
   const moreSummary = [
     fewerComing != null && `vêm ${fewerComing} de ${guestForm.count}`,
     namedCompanions > 0 && `${namedCompanions} ${namedCompanions === 1 ? "acompanhante" : "acompanhantes"}`,
-    guestForm.childrenCount > 0 && `${guestForm.childrenCount} ${guestForm.childrenCount === 1 ? "criança" : "crianças"}`,
     groupName,
     tableName,
     guestForm.message.trim() && "mensagem própria",
@@ -259,7 +258,7 @@ export default function GuestDrawer({
                       value={guestForm.count}
                       onChange={(e) => {
                         const count = parseInt(e.target.value) || 1;
-                        setGuestForm((p) => ({ ...p, count, childrenCount: Math.min(p.childrenCount, count) }));
+                        setGuestForm((p) => ({ ...p, count }));
                       }}
                     />
                   </div>
@@ -272,7 +271,7 @@ export default function GuestDrawer({
                   onClick={() => setShowMore((v) => !v)}
                 >
                   <span style={{ fontWeight: 700 }}>Mais opções</span>
-                  <span className="guest-drawer-more-summary">{moreSummary || "crianças, grupo, mesa, link, mensagem"}</span>
+                  <span className="guest-drawer-more-summary">{moreSummary || "grupo, mesa, link, mensagem"}</span>
                   <ChevronDown size={16} style={{ flexShrink: 0, transform: showMore ? "rotate(180deg)" : undefined, transition: "transform 0.15s ease" }} />
                 </button>
                 {showMore && (
@@ -311,20 +310,6 @@ export default function GuestDrawer({
                       <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0" }}>Se confirmaram para menos pessoas do que o convite. Vazio: vêm todos.</p>
                     </div>
                   )}
-                  <div className="field">
-                    <label className="label" htmlFor="guest-drawer-children">Quantas são crianças</label>
-                    <div className="input-wrap">
-                      <Users className="input-icon" size={17} />
-                      <input
-                        id="guest-drawer-children" type="number" min="0" max={guestForm.count} className="input"
-                        value={guestForm.childrenCount}
-                        onChange={(e) => setGuestForm((p) => ({
-                          ...p,
-                          childrenCount: Math.min(Math.max(parseInt(e.target.value) || 0, 0), p.count),
-                        }))}
-                      />
-                    </div>
-                  </div>
                 <div className="field">
                   <label className="label" htmlFor="guest-drawer-group">Grupo (Opcional)</label>
                   <div className="input-wrap">

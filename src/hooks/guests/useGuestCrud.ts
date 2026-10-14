@@ -11,7 +11,6 @@ export interface GuestFormValues {
   name: string;
   phone: string;
   count: number;
-  childrenCount: number;
   tableId: string;
   /** Guest group id; blank = no group. */
   groupId: string;
@@ -67,7 +66,6 @@ export function useGuestCrud({
       name: guestForm.name,
       phone: guestForm.phone,
       count: guestForm.count,
-      childrenCount: guestForm.childrenCount,
       status: "PENDING",
       tableId: guestForm.tableId || undefined,
       groupId: guestForm.groupId || null,
@@ -99,7 +97,6 @@ export function useGuestCrud({
         name: guestForm.name,
         phone: guestForm.phone,
         count: guestForm.count,
-        childrenCount: guestForm.childrenCount,
         // null (not undefined, which JSON drops) so choosing "Sem mesa" /
         // "Sem grupo" actually clears it.
         tableId: guestForm.tableId || null,

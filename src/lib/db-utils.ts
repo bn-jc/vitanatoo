@@ -16,7 +16,6 @@ export function toPublicGuest(dbGuest: PrismaGuest): Guest {
     name: dbGuest.name,
     status: dbGuest.status as Guest["status"],
     count: dbGuest.count,
-    childrenCount: dbGuest.childrenCount,
     createdAt: dbGuest.createdAt.toISOString(),
     tableId: dbGuest.tableId,
     message: dbGuest.message,

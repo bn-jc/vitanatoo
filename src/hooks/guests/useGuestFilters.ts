@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Guest } from "@/lib/invitations";
 import { matchesGroupFilter } from "@/lib/guests/groups";
 import { parseCompanionNames, isMissingCompanionNames } from "@/lib/companion-names";
+import { isComingWithFewer } from "@/lib/guests/attending";
 
 /** How many guests the list shows before "Mostrar mais". */
 export const GUEST_PAGE_SIZE = 50;
@@ -11,7 +12,7 @@ export const GUEST_PAGE_SIZE = 50;
  * a phone number, their invite, the names of who comes with them, or hasn't
  * opened it yet; or one table's guests (`table:<id>`).
  */
-export type GuestQuickFilter = "ALL" | "NO_TABLE" | "NO_PHONE" | "NOT_SENT" | "NOT_OPENED" | "MISSING_COMPANIONS" | `table:${string}`;
+export type GuestQuickFilter = "ALL" | "NO_TABLE" | "NO_PHONE" | "NOT_SENT" | "NOT_OPENED" | "MISSING_COMPANIONS" | "FEWER_COMING" | `table:${string}`;
 export type GuestSort = "name" | "recent" | "responded" | "opened";
 
 interface UseGuestFiltersParams {
@@ -33,6 +34,8 @@ export function matchesQuickFilter(g: Guest, filter: GuestQuickFilter): boolean 
     case "NOT_SENT": return g.lastMessageStatus !== "SENT";
     case "NOT_OPENED": return !g.openedCount;
     case "MISSING_COMPANIONS": return isMissingCompanionNames(g);
+    // Confirmed for fewer than invited: the seats to rework.
+    case "FEWER_COMING": return g.status === "CONFIRMED" && isComingWithFewer(g);
     case "ALL": return true;
     default: return g.tableId === filter.slice("table:".length);
   }

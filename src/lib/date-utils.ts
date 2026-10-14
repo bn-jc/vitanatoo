@@ -49,18 +49,13 @@ export function formatDateBeautifully(dateStr: string | undefined): string {
 }
 
 /**
- * "Este convite é válido para 3 pessoas (2 adultos e 1 criança)." — null when
- * the invite is for a single guest, or when there's no guest context at all
- * (e.g. the couple's own unpersonalized preview link).
+ * "Este convite é válido para 3 pessoas." — null when the invite is for a
+ * single guest, or when there's no guest context at all (e.g. the couple's
+ * own unpersonalized preview link).
  */
 export function getPartySizeText(guest?: Guest | null): string | null {
   if (!guest || !guest.count || guest.count <= 1) return null;
-  const adults = guest.count - (guest.childrenCount || 0);
-  let text = `Este convite é válido para ${guest.count} pessoas`;
-  if (guest.childrenCount && guest.childrenCount > 0) {
-    text += ` (${adults} ${adults === 1 ? "adulto" : "adultos"} e ${guest.childrenCount} ${guest.childrenCount === 1 ? "criança" : "crianças"})`;
-  }
-  return text + ".";
+  return `Este convite é válido para ${guest.count} pessoas.`;
 }
 
 /** "Válido para 3 pessoas": getPartySizeText()'s short form, for the splash.

@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore, type KeyboardEvent } from "r
 import { Heart, ArrowLeft, Copy } from "lucide-react";
 import Link from "next/link";
 import { type Invitation, type Guest } from "@/lib/invitations";
-import { isDemoInvitationId } from "@/lib/demo-invitations";
+import { isDemoInvitationId, demoRsvpGuest } from "@/lib/demo-invitations";
 import { getTemplate, resolveDecoration, type Template } from "@/lib/templates";
 import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { patternBackground } from "@/lib/templatePatterns";
@@ -638,7 +638,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
               )}
               <RsvpSection
                 inv={inv}
-                guest={guest}
+                guest={guest ?? demoRsvpGuest(inv)}
                 c={c}
                 f={f}
                 rsvpDone={rsvpDone}

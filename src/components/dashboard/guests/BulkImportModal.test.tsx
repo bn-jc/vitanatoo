@@ -129,4 +129,15 @@ describe("<BulkImportModal />", () => {
     fireEvent.click(backdrop);
     expect(onCancel).toHaveBeenCalled();
   });
+
+  it("shows how many are coming and who, from the file's Vêm and Acompanhantes columns", () => {
+    render(
+      <BulkImportModal
+        importPreview={makePreview({ guests: [{ name: "Ana", phone: "", count: 4, tableName: "", message: "", attendingCount: 3, companionNames: ["Rui", "Sara"] }] })}
+        importing={false} onConfirm={vi.fn()} onCancel={vi.fn()}
+      />
+    );
+    expect(screen.getByText("3 de 4")).toBeInTheDocument();
+    expect(screen.getByTestId("import-preview-companions")).toHaveTextContent("com Rui e Sara");
+  });
 });

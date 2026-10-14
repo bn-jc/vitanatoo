@@ -2,6 +2,8 @@
 import React from "react";
 import { X, Upload, Loader2 } from "lucide-react";
 import Portal from "@/components/ui/Portal";
+import { companionsLine } from "@/lib/companion-names";
+import { peopleComing, isComingWithFewer } from "@/lib/guests/attending";
 
 export interface ImportPreview {
   show: boolean;
@@ -12,6 +14,10 @@ export interface ImportPreview {
     count: number;
     tableName: string;
     message: string;
+    /** "Vêm" when the file has that column; null = everyone. */
+    attendingCount?: number | null;
+    /** "Acompanhantes" when the file has that column. */
+    companionNames?: string[];
     groupName?: string;
   }>;
   fileName: string;
@@ -275,6 +281,11 @@ export default function BulkImportModal({
                     </td>
                     <td style={{ padding: "0.75rem 1rem", fontWeight: 600 }}>
                       {g.name}
+                      {!!g.companionNames?.length && (
+                        <div data-testid="import-preview-companions" style={{ fontSize: "0.78rem", fontWeight: 400, color: "hsl(var(--fg2))", marginTop: "0.15rem", overflowWrap: "anywhere" }}>
+                          {companionsLine(JSON.stringify(g.companionNames))}
+                        </div>
+                      )}
                     </td>
                     <td
                       style={{
@@ -293,7 +304,7 @@ export default function BulkImportModal({
                           fontWeight: 700,
                         }}
                       >
-                        {g.count}
+                        {isComingWithFewer(g) ? `${peopleComing(g)} de ${g.count}` : g.count}
                       </span>
                     </td>
                     <td
