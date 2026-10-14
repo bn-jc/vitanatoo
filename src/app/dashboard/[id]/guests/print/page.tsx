@@ -8,6 +8,7 @@ import { formatDate } from "@/lib/date-utils";
 import { groupGuestsByGroup, matchesGroupFilter, UNGROUPED_FILTER, UNGROUPED_LABEL } from "@/lib/guests/groups";
 import { formatCoupleNames } from "@/lib/couple-names";
 import { companionsLine } from "@/lib/companion-names";
+import { peopleComing, isComingWithFewer } from "@/lib/guests/attending";
 
 // overflowWrap lets long names (e.g. a long group name in the Grupo
 // column) wrap mid-word rather than push the table past a phone screen.
@@ -15,7 +16,7 @@ const thStyle: React.CSSProperties = { textAlign: "left", padding: "0.6rem 0.5re
 const tdStyle: React.CSSProperties = { padding: "0.6rem 0.5rem", fontSize: "0.95rem", overflowWrap: "anywhere" };
 
 function peopleCount(guests: Guest[]) {
-  return guests.reduce((sum, g) => sum + g.count, 0);
+  return guests.reduce((sum, g) => sum + peopleComing(g), 0);
 }
 
 function countsLabel(guests: Guest[]) {
@@ -205,7 +206,7 @@ export default function PrintGuestListPage() {
                         <div data-testid="print-companions" style={{ fontSize: "0.85em", color: "#555", marginTop: "0.15rem" }}>{companionsLine(g.companionNames)}</div>
                       )}
                     </td>
-                    <td style={tdStyle}>{g.count}</td>
+                    <td style={tdStyle}>{isComingWithFewer(g) ? `${peopleComing(g)} de ${g.count}` : g.count}</td>
                     <td style={tdStyle}>{(g.tableId && tableNameById.get(g.tableId)) || "Sem Mesa"}</td>
                     {showGroupColumn && <td style={tdStyle}>{(g.groupId && groupNameById.get(g.groupId)) || "—"}</td>}
                   </tr>

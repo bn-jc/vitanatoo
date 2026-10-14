@@ -6,6 +6,7 @@ import { buildRsvpCardData, resolveRsvpCardStyle } from "@/lib/rsvp-card";
 import { renderRsvpCard } from "@/lib/rsvp-card-render";
 import { pngToPdf } from "@/lib/png-to-pdf";
 import { logError } from "@/lib/logger";
+import { peopleComing } from "@/lib/guests/attending";
 
 /**
  * GET /api/guests/[id]/rsvp-card?format=png|pdf — owner-only: a guest's
@@ -39,7 +40,7 @@ export async function GET(
     const savedStyle = resolveRsvpCardStyle(guest.invitation.rsvpCardStyle);
     const style = savedStyle === "none" ? "framed" : savedStyle;
     const png = await renderRsvpCard(
-      buildRsvpCardData(toClientInvitation(guest.invitation), { name: guest.name, count: guest.count }, style)
+      buildRsvpCardData(toClientInvitation(guest.invitation), { name: guest.name, count: peopleComing(guest) }, style)
     );
     const body = format === "pdf" ? pngToPdf(png, `Convite — ${guest.name}`) : png;
     const fileName = `convite-${guest.slug || "confirmado"}.${format}`;

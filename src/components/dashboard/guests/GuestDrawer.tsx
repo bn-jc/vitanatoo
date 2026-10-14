@@ -12,6 +12,7 @@ import { formatRelativeTime } from "@/lib/date-utils";
 import { COMPANION_NAME_MAX_LENGTH } from "@/lib/companion-names";
 import NameChipsInput from "@/components/ui/NameChipsInput";
 import type { GuestFormValues } from "@/hooks/guests/useGuestCrud";
+import { peopleComing } from "@/lib/guests/attending";
 
 interface GuestDrawerGuest {
   id: string;
@@ -77,12 +78,16 @@ export default function GuestDrawer({
   const [showMore, setShowMore] = useState(false);
   const tableName = tables.find((t) => t.id === guestForm.tableId)?.name;
   const groupName = groups.find((g) => g.id === guestForm.groupId)?.name;
-  // Room for one name per person beyond the guest. If the party size drops,
-  // the names past it are only hidden (and left out when saving).
-  const companionSlots = Math.max(guestForm.count - 1, 0);
+  // Room for one name per other person coming (fewer when "Quantos vêm" is
+  // below the invite). If that drops, the names past it are only hidden (and
+  // left out when saving).
+  const companionSlots = Math.max(peopleComing(guestForm) - 1, 0);
   const companions = (guestForm.companionNames ?? []).filter((n) => n.trim()).slice(0, companionSlots);
   const namedCompanions = companions.length;
+  // "Quantos vêm": blank means everyone invited.
+  const fewerComing = guestForm.attendingCount != null && guestForm.attendingCount < guestForm.count ? guestForm.attendingCount : null;
   const moreSummary = [
+    fewerComing != null && `vêm ${fewerComing} de ${guestForm.count}`,
     namedCompanions > 0 && `${namedCompanions} ${namedCompanions === 1 ? "acompanhante" : "acompanhantes"}`,
     guestForm.childrenCount > 0 && `${guestForm.childrenCount} ${guestForm.childrenCount === 1 ? "criança" : "crianças"}`,
     groupName,
@@ -286,6 +291,24 @@ export default function GuestDrawer({
                         colors={{ accent: "hsl(var(--p))", text: "hsl(var(--fg))", muted: "hsl(var(--fg2))" }}
                       />
                       <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0" }}>Com «Pedir os nomes dos acompanhantes» ligado nas definições, o convidado vê estes nomes ao confirmar e pode deixá-los, corrigi-los ou retirá-los.</p>
+                    </div>
+                  )}
+                  {guestForm.count > 1 && (
+                    <div className="field">
+                      <label className="label" htmlFor="guest-drawer-attending">Quantos vêm</label>
+                      <div className="input-wrap">
+                        <Users className="input-icon" size={17} />
+                        <input
+                          id="guest-drawer-attending" type="number" min="1" max={guestForm.count} className="input"
+                          placeholder={`Todos (${guestForm.count})`}
+                          value={fewerComing ?? ""}
+                          onChange={(e) => {
+                            const n = parseInt(e.target.value);
+                            setGuestForm((p) => ({ ...p, attendingCount: Number.isNaN(n) ? null : Math.min(Math.max(n, 1), p.count) }));
+                          }}
+                        />
+                      </div>
+                      <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0" }}>Se confirmaram para menos pessoas do que o convite. Vazio: vêm todos.</p>
                     </div>
                   )}
                   <div className="field">

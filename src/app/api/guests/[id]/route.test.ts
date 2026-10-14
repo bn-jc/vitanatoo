@@ -79,7 +79,7 @@ describe("GET /api/guests/[id]", () => {
     const res = await withSession(null, () => GET(new Request("http://localhost/x"), makeParams({ id: "g1" })));
     expect(res.status).toBe(200);
     const json = await res.json();
-    expect(Object.keys(json).sort()).toEqual(["childrenCount", "companionNames", "count", "createdAt", "id", "invitationId", "message", "name", "status", "tableId"].sort());
+    expect(Object.keys(json).sort()).toEqual(["attendingCount", "childrenCount", "companionNames", "count", "createdAt", "id", "invitationId", "message", "name", "status", "tableId"].sort());
     expect(json.tableId).toBe("t1");
     expect(json.message).toBe("Mal posso esperar!");
   });
@@ -233,6 +233,47 @@ describe("PUT /api/guests/[id] — public (unauthenticated) RSVP flow", () => {
     expect(prismaMock.guest.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ companionNames: null }) }));
   });
 
+  it("saves how many are coming when fewer, and the couple asks", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ count: 4 }, { askAttendingCount: true }));
+    prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED" }));
+    const body = { status: "CONFIRMED", attendingCount: 3 };
+    const res = await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(200);
+    expect(prismaMock.guest.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ attendingCount: 3 }) }));
+  });
+
+  it("stores 'everyone' as null", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ count: 4, attendingCount: 2 }, { askAttendingCount: true }));
+    prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED" }));
+    const body = { status: "CONFIRMED", attendingCount: 4 };
+    await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body }), makeParams({ id: "g1" })));
+    expect(prismaMock.guest.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ attendingCount: null }) }));
+  });
+
+  it("refuses more people than invited", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ count: 2 }, { askAttendingCount: true }));
+    const body = { status: "CONFIRMED", attendingCount: 3 };
+    const res = await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(400);
+    expect(prismaMock.guest.update).not.toHaveBeenCalled();
+  });
+
+  it("refuses how many are coming when the couple doesn't ask", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ count: 4 }));
+    const body = { status: "CONFIRMED", attendingCount: 3 };
+    const res = await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(401);
+    expect(prismaMock.guest.update).not.toHaveBeenCalled();
+  });
+
+  it("checks companion names against how many are coming", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ count: 4 }, { askAttendingCount: true, askCompanionNames: true }));
+    const body = { status: "CONFIRMED", attendingCount: 2, companionNames: ["Rui", "Sara"] };
+    const res = await withSession(null, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(400);
+    expect(prismaMock.guest.update).not.toHaveBeenCalled();
+  });
+
   it("refuses companion names when the couple doesn't ask for them", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ count: 2 }));
     const body = { status: "CONFIRMED", companionNames: ["Carlos"] };
@@ -271,6 +312,14 @@ describe("PUT /api/guests/[id] — auto WhatsApp notification on RSVP decision",
 
     await runAfterTasks();
     expect(sendWhatsAppImageMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts on the card only the people coming", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "849876543", status: "PENDING", count: 4 }, { askAttendingCount: true }));
+    prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED", count: 4, attendingCount: 3 }));
+    prismaMock.sentMessage.create.mockResolvedValue({} as never);
+    await withSession(null, () => putAndNotify(makeRequest("http://localhost/x", { method: "PUT", body: { status: "CONFIRMED", attendingCount: 3 } }), makeParams({ id: "g1" })));
+    expect(renderRsvpCardMock.mock.calls[0][0]).toMatchObject({ count: 3 });
   });
 
   it("sends the guest's confirmation card, captioned with the confirmation text, and logs a SentMessage", async () => {
@@ -429,6 +478,17 @@ describe("PUT /api/guests/[id] — auto WhatsApp notification on RSVP decision",
 });
 
 describe("PUT /api/guests/[id] — authenticated owner flow", () => {
+  it("lets the owner set how many are coming, and resets it to everyone when the party shrinks to it", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ count: 4 }));
+    prismaMock.guest.update.mockResolvedValue(makeGuest());
+    await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { attendingCount: 2 } }), makeParams({ id: "g1" })));
+    expect(prismaMock.guest.update).toHaveBeenLastCalledWith({ where: { id: "g1" }, data: { attendingCount: 2 } });
+
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ count: 4, attendingCount: 2 }));
+    await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { count: 2, attendingCount: 2 } }), makeParams({ id: "g1" })));
+    expect(prismaMock.guest.update).toHaveBeenLastCalledWith({ where: { id: "g1" }, data: { count: 2, attendingCount: null } });
+  });
+
   it("lets the owner set companion names even with askCompanionNames off", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ count: 3 }));
     prismaMock.guest.update.mockResolvedValue(makeGuest());

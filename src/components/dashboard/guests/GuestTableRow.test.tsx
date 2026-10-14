@@ -41,6 +41,11 @@ describe("<GuestTableRow />", () => {
     expect(screen.getByTestId("guest-row-companions")).toHaveTextContent("com Rui, Sara, Tó e mais 2");
   });
 
+  it("shows '3 de 4' when fewer are coming than invited", () => {
+    renderRow({ g: makeGuest({ count: 4, attendingCount: 3, status: "CONFIRMED" }) });
+    expect(screen.getByText("👥 3 de 4")).toBeInTheDocument();
+  });
+
   it("shows no companions line when none are named", () => {
     renderRow({ g: makeGuest({ count: 3 }) });
     expect(screen.queryByTestId("guest-row-companions")).not.toBeInTheDocument();

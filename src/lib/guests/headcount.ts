@@ -1,6 +1,9 @@
+import { peopleComing } from "./attending";
+
 /**
  * People per RSVP status — the sum of each guest entry's `count` (an entry
- * can be a couple or a family), not the number of entries. The one place the
+ * can be a couple or a family; fewer when they confirmed for fewer, see
+ * src/lib/guests/attending.ts), not the number of entries. The one place the
  * dashboard overview, the guest list, the planning progress card and the
  * invitation list (GET /api/invitations) get their numbers from, so they
  * always agree.
@@ -12,12 +15,17 @@ export interface Headcount {
   declined: number;
 }
 
-export function countPeople(guests: Iterable<{ status: string; count: number }>): Headcount {
+export function countPeople(guests: Iterable<{ status: string; count: number; attendingCount?: number | null }>): Headcount {
   const h: Headcount = { total: 0, confirmed: 0, pending: 0, declined: 0 };
   for (const g of guests) {
     h.total += g.count;
-    if (g.status === "CONFIRMED") h.confirmed += g.count;
-    else if (g.status === "PENDING") h.pending += g.count;
+    if (g.status === "CONFIRMED") {
+      // A guest who confirmed for fewer than invited: the rest aren't
+      // coming, so they count as declined and the four numbers still add up.
+      const coming = peopleComing(g);
+      h.confirmed += coming;
+      h.declined += g.count - coming;
+    } else if (g.status === "PENDING") h.pending += g.count;
     else if (g.status === "DECLINED") h.declined += g.count;
   }
   return h;

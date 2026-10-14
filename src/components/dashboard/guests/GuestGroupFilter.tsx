@@ -3,6 +3,7 @@ import React from "react";
 import { Settings2 } from "lucide-react";
 import type { Guest, GuestGroup } from "@/lib/invitations";
 import { UNGROUPED_FILTER, UNGROUPED_LABEL, matchesGroupFilter } from "@/lib/guests/groups";
+import { peopleComing } from "@/lib/guests/attending";
 
 interface GuestGroupFilterProps {
   guests: Guest[];
@@ -19,7 +20,7 @@ function headcount(guests: Guest[], filter: string) {
   for (const g of guests) {
     if (!matchesGroupFilter(g, filter)) continue;
     total += g.count;
-    if (g.status === "CONFIRMED") confirmed += g.count;
+    if (g.status === "CONFIRMED") confirmed += peopleComing(g);
   }
   return { total, confirmed };
 }

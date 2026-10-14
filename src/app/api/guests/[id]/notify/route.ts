@@ -4,6 +4,7 @@ import { requireOwnedEntity } from "@/lib/apiAuth";
 import { sendWhatsApp, sendWhatsAppImage, type WhatsAppResult } from "@/lib/whatsapp";
 import { toClientInvitation } from "@/lib/db-utils";
 import { buildInviteImageData, GUEST_FOR_INVITE_IMAGE, seatedAtTableWhere } from "@/lib/invite-image";
+import { seatsTaken } from "@/lib/guests/attending";
 import { renderInviteImage } from "@/lib/invite-image-render";
 import { getSiteUrl } from "@/lib/site-url";
 import { logError } from "@/lib/logger";
@@ -37,7 +38,7 @@ export async function POST(
       if (withImage) {
         try {
           const seated = guest.table
-            ? (await prisma.guest.aggregate({ where: seatedAtTableWhere(guest.table.id), _sum: { count: true } }))._sum.count ?? 0
+            ? seatsTaken(await prisma.guest.findMany({ where: seatedAtTableWhere(guest.table.id), select: { status: true, count: true, attendingCount: true } }))
             : 0;
           const image = await renderInviteImage(buildInviteImageData(
             toClientInvitation(guest.invitation),

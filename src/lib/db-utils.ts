@@ -21,6 +21,7 @@ export function toPublicGuest(dbGuest: PrismaGuest): Guest {
     tableId: dbGuest.tableId,
     message: dbGuest.message,
     companionNames: dbGuest.companionNames,
+    attendingCount: dbGuest.attendingCount,
   };
 }
 

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireOwnedEntity } from "@/lib/apiAuth";
 import { toClientInvitation } from "@/lib/db-utils";
 import { buildInviteImageData, GUEST_FOR_INVITE_IMAGE, seatedAtTableWhere } from "@/lib/invite-image";
+import { seatsTaken } from "@/lib/guests/attending";
 import { renderInviteImage } from "@/lib/invite-image-render";
 import { pngToPdf } from "@/lib/png-to-pdf";
 import { getSiteUrl } from "@/lib/site-url";
@@ -32,7 +33,7 @@ export async function GET(
     if (response) return response;
 
     const seated = guest.table
-      ? (await prisma.guest.aggregate({ where: seatedAtTableWhere(guest.table.id), _sum: { count: true } }))._sum.count ?? 0
+      ? seatsTaken(await prisma.guest.findMany({ where: seatedAtTableWhere(guest.table.id), select: { status: true, count: true, attendingCount: true } }))
       : 0;
     const png = await renderInviteImage(buildInviteImageData(
       toClientInvitation(guest.invitation),

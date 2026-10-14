@@ -147,7 +147,9 @@ export default function NameChipsInput({
                 edit(names.length - 1);
               }
             }}
-            style={{ width: "100%", boxSizing: "border-box", paddingRight: draft.trim() ? "2.75rem" : undefined, ...inputStyle }}
+            // paddingRight after inputStyle, which must not use the `padding`
+            // shorthand (React warns when the two are mixed).
+            style={{ width: "100%", boxSizing: "border-box", ...inputStyle, ...(draft.trim() ? { paddingRight: "2.75rem" } : {}) }}
           />
           {draft.trim() && (
             <button
@@ -170,7 +172,9 @@ export default function NameChipsInput({
       )}
       {max > 1 && (
         <p aria-live="polite" style={{ margin: 0, fontSize: "0.75rem", color: colors.muted, textAlign: centered ? "center" : "left" }}>
-          {full ? `Todos os ${max} nomes indicados.` : `${names.length} de ${max} nomes · pode separar com vírgulas`}
+          {names.length > max
+            ? `${names.length} nomes para ${max} ${max === 1 ? "lugar" : "lugares"}`
+            : full ? `Todos os ${max} nomes indicados.` : `${names.length} de ${max} nomes · pode separar com vírgulas`}
         </p>
       )}
     </div>

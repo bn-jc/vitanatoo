@@ -3,6 +3,7 @@ import { saveGuest, deleteGuest, assignGuestGroup, batchUpdateGuests, type Guest
 import type { ConfirmModalState } from "@/components/ui/ConfirmModal";
 import { getStatusConfig } from "@/components/dashboard/guests/GuestStatusBadge";
 import { serializeCompanionNames } from "@/lib/companion-names";
+import { peopleComing } from "@/lib/guests/attending";
 
 export type { ConfirmModalState } from "@/components/ui/ConfirmModal";
 
@@ -19,12 +20,20 @@ export interface GuestFormValues {
   slug: string;
   /** The others in the party, one field per person beyond the guest. */
   companionNames?: string[];
+  /** How many of `count` are coming; null/undefined = all of them. */
+  attendingCount?: number | null;
+}
+
+/** The form's "quantos vêm" as Guest.attendingCount stores it: null for everyone. */
+function attendingCountForSave(form: GuestFormValues): number | null {
+  const n = form.attendingCount;
+  return n != null && n >= 1 && n < form.count ? n : null;
 }
 
 /** The form's companion names as Guest.companionNames stores them: only the
  * fields the party size still shows, blanks dropped. */
 function companionNamesForSave(form: GuestFormValues): string | null {
-  const shown = (form.companionNames ?? []).slice(0, Math.max(form.count - 1, 0));
+  const shown = (form.companionNames ?? []).slice(0, Math.max(peopleComing(form) - 1, 0));
   return serializeCompanionNames(shown, form.count) ?? null;
 }
 
@@ -65,6 +74,7 @@ export function useGuestCrud({
       message: guestForm.message || undefined,
       slug: guestForm.slug.trim() || undefined,
       companionNames: companionNamesForSave(guestForm),
+      attendingCount: attendingCountForSave(guestForm),
     };
 
     try {
@@ -97,6 +107,7 @@ export function useGuestCrud({
         message: guestForm.message || undefined,
         slug: guestForm.slug.trim() || undefined,
         companionNames: companionNamesForSave(guestForm),
+        attendingCount: attendingCountForSave(guestForm),
       });
       if (saved) {
         setGuests((prev) => prev.map((g) => (g.id === guestId ? saved : g)));

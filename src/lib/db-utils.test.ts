@@ -151,6 +151,7 @@ describe("toPublicGuest", () => {
       tableId: "t1",
       message: "Olá!",
       companionNames: '["Rui"]',
+      attendingCount: null,
     });
   });
 

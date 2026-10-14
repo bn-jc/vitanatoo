@@ -6,6 +6,7 @@ import { validateMozambicanPhone } from "@/lib/phone";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 import { normalizeSendStatus } from "@/lib/sent-message-status";
 import { serializeCompanionNames } from "@/lib/companion-names";
+import { normalizeAttendingCount } from "@/lib/guests/attending";
 
 export async function GET(req: Request) {
   const { session, response: sessionError } = await requireSession();
@@ -95,6 +96,14 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "Nomes dos acompanhantes inválidos (no máximo um por cada pessoa além do convidado)." }, { status: 400 });
       }
       data.companionNames = companionNames;
+    }
+
+    if (data.attendingCount !== undefined) {
+      const attendingCount = normalizeAttendingCount(data.attendingCount, data.count !== undefined ? Number(data.count) : 1);
+      if (attendingCount === undefined) {
+        return NextResponse.json({ error: "Número de pessoas que vêm inválido." }, { status: 400 });
+      }
+      data.attendingCount = attendingCount;
     }
 
     if (data.groupId) {

@@ -28,7 +28,7 @@ import GalleryLightbox from "@/components/invite/GalleryLightbox";
 import InviteHero from "@/components/invite/InviteHero";
 import StorySection from "@/components/invite/StorySection";
 import ProgramSection from "@/components/invite/ProgramSection";
-import RsvpSection from "@/components/invite/RsvpSection";
+import RsvpSection, { type RsvpDetails } from "@/components/invite/RsvpSection";
 import InviteFooter from "@/components/invite/InviteFooter";
 import WelcomeHeader from "@/components/invite/WelcomeHeader";
 import { InviteLayoutContext } from "@/components/invite/InviteLayoutContext";
@@ -231,7 +231,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
     return formatRsvpDeadline(deadline.date);
   };
 
-  const handleRSVP = async (status: 'CONFIRMED' | 'DECLINED', companionNames?: string[]) => {
+  const handleRSVP = async (status: 'CONFIRMED' | 'DECLINED', details?: RsvpDetails) => {
     setRsvpError(null);
     setWhatsappReplyComing(false);
     if (isRsvpDeadlinePassed()) {
@@ -243,7 +243,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
         const res = await fetch(`/api/guests/${guestId}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(companionNames ? { status, companionNames } : { status }),
+          body: JSON.stringify({ status, ...details }),
         });
         if (!res.ok) {
           setRsvpError("Ocorreu um erro ao guardar a sua confirmação. Por favor, tente novamente.");
@@ -252,7 +252,10 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
         }
         const saved = await res.json().catch(() => null);
         setWhatsappReplyComing(saved?.whatsappReply === "SENDING");
-        if (saved && "companionNames" in saved) setGuest({ ...guest, companionNames: saved.companionNames });
+        // What the server kept, for the confirmed screen and "Alterar".
+        if (saved && ("companionNames" in saved || "attendingCount" in saved)) {
+          setGuest({ ...guest, companionNames: saved.companionNames ?? null, attendingCount: saved.attendingCount ?? null });
+        }
       } catch {
         setRsvpError("Ocorreu um erro ao guardar a sua confirmação. Por favor, tente novamente.");
         if (posthog.__loaded) posthog.capture("rsvp_submitted", { status, success: false, eventSlug: inv.slug });

@@ -5,6 +5,8 @@
  * invited for `count` people can name up to `count - 1` others.
  */
 
+import { peopleComing } from "./guests/attending";
+
 export const COMPANION_NAME_MAX_LENGTH = 100;
 
 /** The stored names, or [] for none or anything malformed. */
@@ -56,7 +58,12 @@ export function companionsLine(raw: string | null | undefined, shown = Infinity)
   return `com ${text}`;
 }
 
-/** Invited with others, not declined, and not all of them named yet. */
-export function isMissingCompanionNames(guest: { count: number; status: string; companionNames?: string | null }): boolean {
-  return guest.count > 1 && guest.status !== "DECLINED" && parseCompanionNames(guest.companionNames).length < guest.count - 1;
+/**
+ * Coming with others, not declined, and not all of them named yet: one name
+ * per other person coming, fewer when they confirmed for fewer
+ * (Guest.attendingCount).
+ */
+export function isMissingCompanionNames(guest: { count: number; status: string; attendingCount?: number | null; companionNames?: string | null }): boolean {
+  const others = peopleComing(guest) - 1;
+  return others > 0 && guest.status !== "DECLINED" && parseCompanionNames(guest.companionNames).length < others;
 }

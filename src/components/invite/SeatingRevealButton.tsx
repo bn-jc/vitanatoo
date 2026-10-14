@@ -7,6 +7,7 @@ import { trackInviteFeature, type InviteTrackingContext } from "@/lib/posthog-cl
 import { isRegistryRevealed } from "@/lib/registry-reveal";
 import { formatDate } from "@/lib/date-utils";
 import SeatMap from "./SeatMap";
+import { peopleComing } from "@/lib/guests/attending";
 
 interface SeatingRevealButtonProps {
   invitationId: string;
@@ -213,7 +214,7 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
                   <h3 id="seating-reveal-title" style={{ fontFamily: `'${fonts.heading}', serif`, fontSize: "1.5rem", marginBottom: "0.75rem" }}>Lugar Reservado!</h3>
                   <p style={{ color: c.muted, marginBottom: "1.25rem" }}>Olá {guest.name}, temos um lugar especial para si na:</p>
                   {showSeatMap ? (
-                    <SeatMap tableName={table.name} capacity={table.capacity} seated={table.seated ?? guest.count ?? 1} mine={guest.count || 1} c={c} f={fonts} />
+                    <SeatMap tableName={table.name} capacity={table.capacity} seated={table.seated ?? peopleComing(guest)} mine={peopleComing(guest) || 1} c={c} f={fonts} />
                   ) : (
                     <div style={{ fontSize: "2.4rem", fontWeight: 900, color: c.primary, background: `${c.primary}10`, padding: "1.25rem", borderRadius: "1.25rem", letterSpacing: "-0.02em" }}>
                       {table.name}

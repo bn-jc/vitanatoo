@@ -110,6 +110,13 @@ describe("getGoogleCalendarUrl", () => {
     expect(url).toContain(`location=${encodeURIComponent("Maputo")}`);
   });
 
+  it("says how many are coming when the guest confirmed for fewer", () => {
+    const url = getGoogleCalendarUrl(invitationWithProgram, { ...guestOfThree, attendingCount: 2 });
+    const details = decodeURIComponent(url.match(/details=([^&]*)/)![1]);
+    expect(details).toContain("👥 Vêm 2 das 3 pessoas convidadas.");
+    expect(details).not.toContain("válido para 3");
+  });
+
   it("includes the guest's party size and the program schedule, joined with plain newlines, in the details when given", () => {
     const url = getGoogleCalendarUrl(invitationWithProgram, guestOfThree);
     const details = decodeURIComponent(url.match(/details=([^&]*)/)![1]);

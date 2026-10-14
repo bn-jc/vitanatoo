@@ -11,6 +11,13 @@ describe("countPeople", () => {
     ])).toEqual({ total: 10, confirmed: 3, pending: 4, declined: 3 });
   });
 
+  it("counts the people not coming from a smaller confirmation as declined, so the numbers still add up", () => {
+    expect(countPeople([
+      { status: "CONFIRMED", count: 4, attendingCount: 3 },
+      { status: "PENDING", count: 2, attendingCount: null },
+    ])).toEqual({ total: 6, confirmed: 3, pending: 2, declined: 1 });
+  });
+
   it("is all zeros with no guests", () => {
     expect(countPeople([])).toEqual({ total: 0, confirmed: 0, pending: 0, declined: 0 });
   });

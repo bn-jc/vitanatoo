@@ -8,6 +8,7 @@ import GuestStatusBadge, { type GuestStatus } from "./GuestStatusBadge";
 import GuestActionButtons from "./GuestActionButtons";
 import GuestGroupChip from "./GuestGroupChip";
 import { companionsLine } from "@/lib/companion-names";
+import { peopleComing, isComingWithFewer } from "@/lib/guests/attending";
 
 interface GuestMobileCardProps {
   eventSlug: string;
@@ -145,7 +146,7 @@ export default function GuestMobileCard({
                     fontWeight: 700,
                   }}
                 >
-                  👥 ×{g.count}
+                  👥 {isComingWithFewer(g) ? `${peopleComing(g)} de ${g.count}` : `×${g.count}`}
                 </span>
               )}
               {groupName && <GuestGroupChip name={groupName} />}

@@ -19,20 +19,15 @@ export async function GET() {
       orderBy: { updatedAt: 'desc' },
     });
 
-    // People (sum of Guest.count) per invitation and RSVP status, in one
-    // query, for the invitation list's confirmed/pending line.
-    const peopleByStatus = await prisma.guest.groupBy({
-      by: ["invitationId", "status"],
+    // Every guest's party size and answer, in one query, for the invitation
+    // list's confirmed/pending line (a sum can't apply attendingCount).
+    const parties = await prisma.guest.findMany({
       where: { invitationId: { in: invitations.map(inv => inv.id) } },
-      _sum: { count: true },
+      select: { invitationId: true, status: true, count: true, attendingCount: true },
     });
 
     return NextResponse.json(invitations.map(inv => {
-      const { total, confirmed, pending } = countPeople(
-        peopleByStatus
-          .filter(row => row.invitationId === inv.id)
-          .map(row => ({ status: row.status, count: row._sum.count ?? 0 }))
-      );
+      const { total, confirmed, pending } = countPeople(parties.filter(g => g.invitationId === inv.id));
       const guestStats = { total, confirmed, pending };
       return { ...toClientInvitation(inv), guestStats };
     }));

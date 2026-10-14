@@ -142,7 +142,7 @@ describe("<RsvpSection />", () => {
       fireEvent.keyDown(field, { key: "Enter" });
       expect(screen.getByText("1 de 9 nomes · pode separar com vírgulas")).toBeInTheDocument();
       fireEvent.click(screen.getByText("Confirmar Presença"));
-      expect(handleRSVP).toHaveBeenCalledWith("CONFIRMED", ["Carlos"]);
+      expect(handleRSVP).toHaveBeenCalledWith("CONFIRMED", { companionNames: ["Carlos"] });
     });
 
     it("adds a name still being typed when the guest leaves the field to confirm", () => {
@@ -152,7 +152,7 @@ describe("<RsvpSection />", () => {
       fireEvent.change(field, { target: { value: "Dora" } });
       fireEvent.blur(field);
       fireEvent.click(screen.getByText("Confirmar Presença"));
-      expect(handleRSVP).toHaveBeenCalledWith("CONFIRMED", ["Dora"]);
+      expect(handleRSVP).toHaveBeenCalledWith("CONFIRMED", { companionNames: ["Dora"] });
     });
 
     it("fills in the names saved before, and doesn't send them with a decline", () => {
@@ -171,7 +171,7 @@ describe("<RsvpSection />", () => {
       expect(screen.getByText("Quem vem consigo? Confirme os nomes.")).toBeInTheDocument();
       expect(screen.getByTestId("rsvp-companions-hint")).toBeInTheDocument();
       fireEvent.click(screen.getByText("Confirmar Presença"));
-      expect(handleRSVP).toHaveBeenCalledWith("CONFIRMED", ["Rui", "Sara"]);
+      expect(handleRSVP).toHaveBeenCalledWith("CONFIRMED", { companionNames: ["Rui", "Sara"] });
     });
 
     it("lets the guest fix one of those names", () => {
@@ -183,7 +183,7 @@ describe("<RsvpSection />", () => {
       fireEvent.change(field, { target: { value: "Sara Machava" } });
       fireEvent.keyDown(field, { key: "Enter" });
       fireEvent.click(screen.getByText("Confirmar Presença"));
-      expect(handleRSVP).toHaveBeenCalledWith("CONFIRMED", ["Rui", "Sara Machava"]);
+      expect(handleRSVP).toHaveBeenCalledWith("CONFIRMED", { companionNames: ["Rui", "Sara Machava"] });
     });
 
     it("lets the guest remove them all, and confirms with none", () => {
@@ -192,12 +192,58 @@ describe("<RsvpSection />", () => {
       fireEvent.click(screen.getByText("Retirar todos os nomes"));
       expect(screen.queryByText("Rui")).not.toBeInTheDocument();
       fireEvent.click(screen.getByText("Confirmar Presença"));
-      expect(handleRSVP).toHaveBeenCalledWith("CONFIRMED", []);
+      expect(handleRSVP).toHaveBeenCalledWith("CONFIRMED", { companionNames: [] });
+    });
+
+    it("lets fewer people come only after the guest removes the extra names", () => {
+      const handleRSVP = vi.fn().mockResolvedValue(undefined);
+      render(<RsvpSection {...baseProps({ handleRSVP, inv: makeInvitation({ askCompanionNames: true, askAttendingCount: true }), guest: makeGuest({ count: 3, companionNames: JSON.stringify(["Rui", "Sara"]) }) })} />);
+      fireEvent.click(screen.getByRole("button", { name: "Menos uma pessoa" }));
+      expect(screen.getByTestId("rsvp-companions-extra")).toHaveTextContent("Vêm 2 pessoas: retire 1 nome.");
+      expect(screen.getByText("Confirmar Presença").closest("button")).toBeDisabled();
+      fireEvent.click(screen.getByRole("button", { name: "Remover Sara" }));
+      fireEvent.click(screen.getByText("Confirmar Presença"));
+      expect(handleRSVP).toHaveBeenCalledWith("CONFIRMED", { attendingCount: 2, companionNames: ["Rui"] });
     });
 
     it("names them on the confirmed screen", () => {
       render(<RsvpSection {...baseProps({ rsvpDone: true, rsvpStatus: "CONFIRMED", inv: makeInvitation({ askCompanionNames: true }), guest: makeGuest({ count: 3, companionNames: JSON.stringify(["Carlos", "Dora"]) }) })} />);
       expect(screen.getByTestId("rsvp-companions-done")).toHaveTextContent("Com Carlos, Dora");
+    });
+  });
+
+  describe("how many are coming (Invitation.askAttendingCount)", () => {
+    it("asks nothing when the setting is off, or the guest is invited alone", () => {
+      const { rerender } = render(<RsvpSection {...baseProps({ guest: makeGuest({ count: 4 }) })} />);
+      expect(screen.queryByTestId("rsvp-attending")).not.toBeInTheDocument();
+      rerender(<RsvpSection {...baseProps({ inv: makeInvitation({ askAttendingCount: true }), guest: makeGuest({ count: 1 }) })} />);
+      expect(screen.queryByTestId("rsvp-attending")).not.toBeInTheDocument();
+    });
+
+    it("starts at everyone, goes from 1 to the invite and sends the number", () => {
+      const handleRSVP = vi.fn().mockResolvedValue(undefined);
+      render(<RsvpSection {...baseProps({ handleRSVP, inv: makeInvitation({ askAttendingCount: true }), guest: makeGuest({ count: 3 }) })} />);
+      expect(screen.getByTestId("rsvp-attending-count")).toHaveTextContent("3 de 3");
+      expect(screen.getByRole("button", { name: "Mais uma pessoa" })).toBeDisabled();
+      fireEvent.click(screen.getByRole("button", { name: "Menos uma pessoa" }));
+      fireEvent.click(screen.getByRole("button", { name: "Menos uma pessoa" }));
+      expect(screen.getByTestId("rsvp-attending-count")).toHaveTextContent("1 de 3");
+      expect(screen.getByRole("button", { name: "Menos uma pessoa" })).toBeDisabled();
+      fireEvent.click(screen.getByText("Confirmar Presença"));
+      expect(handleRSVP).toHaveBeenCalledWith("CONFIRMED", { attendingCount: 1 });
+    });
+
+    it("starts from the guest's earlier answer, and a decline sends no number", () => {
+      const handleRSVP = vi.fn().mockResolvedValue(undefined);
+      render(<RsvpSection {...baseProps({ handleRSVP, inv: makeInvitation({ askAttendingCount: true }), guest: makeGuest({ count: 4, attendingCount: 2 }) })} />);
+      expect(screen.getByTestId("rsvp-attending-count")).toHaveTextContent("2 de 4");
+      fireEvent.click(screen.getByText("Não poderei ir"));
+      expect(handleRSVP).toHaveBeenCalledWith("DECLINED");
+    });
+
+    it("says how many on the confirmed screen when fewer are coming", () => {
+      render(<RsvpSection {...baseProps({ rsvpDone: true, rsvpStatus: "CONFIRMED", inv: makeInvitation({ askAttendingCount: true }), guest: makeGuest({ count: 4, attendingCount: 3 }) })} />);
+      expect(screen.getByTestId("rsvp-attending-done")).toHaveTextContent("Para 3 pessoas (de 4).");
     });
   });
 });

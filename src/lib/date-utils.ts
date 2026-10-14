@@ -1,5 +1,6 @@
 import type { Invitation, Guest } from "@/lib/invitations";
 import { formatCoupleNames } from "@/lib/couple-names";
+import { peopleComing, isComingWithFewer } from "@/lib/guests/attending";
 
 /**
  * Formats a date string to a localized Portuguese date string.
@@ -224,7 +225,10 @@ function normalizeCalendarText(text: string): string {
  */
 function buildCalendarText(inv: Invitation, guest: Guest | null | undefined, link: string): string {
   const template = inv.calendarMessage?.trim() || DEFAULT_CALENDAR_MESSAGE;
-  const partySizeText = getPartySizeText(guest);
+  // A guest who confirmed for fewer than invited: how many are coming.
+  const partySizeText = guest && isComingWithFewer(guest)
+    ? `Vêm ${peopleComing(guest)} das ${guest.count} pessoas convidadas.`
+    : getPartySizeText(guest);
   const vars: Record<string, string> = {
     casal: getCoupleNames(inv),
     data: inv.eventDate ? formatDateBeautifully(inv.eventDate) : "",
