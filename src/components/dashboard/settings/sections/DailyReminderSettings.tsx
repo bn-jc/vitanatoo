@@ -54,6 +54,7 @@ export default function DailyReminderSettings() {
               </div>
               <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
                 Normalmente o seu número e o do seu par. Requer o WhatsApp (Evolution API) configurado no servidor.
+                Se um convite ou uma confirmação não chegar a um convidado pelo WhatsApp, a mensagem vem para estes números, para a reencaminharem.
               </p>
             </div>
 

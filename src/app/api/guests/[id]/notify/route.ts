@@ -8,6 +8,7 @@ import { seatsTaken } from "@/lib/guests/attending";
 import { renderInviteImage } from "@/lib/invite-image-render";
 import { getSiteUrl } from "@/lib/site-url";
 import { logError } from "@/lib/logger";
+import { forwardFailedToCouple } from "@/lib/whatsapp-couple-fallback";
 
 export async function POST(
   req: NextRequest,
@@ -35,17 +36,19 @@ export async function POST(
       // Any failure drawing or sending the image falls back to the plain
       // text, so the message still goes out.
       let result: WhatsAppResult | null = null;
+      let image: Buffer | null = null;
+      const fileName = `convite-${guest.slug || "convidado"}.png`;
       if (withImage) {
         try {
           const seated = guest.table
             ? seatsTaken(await prisma.guest.findMany({ where: seatedAtTableWhere(guest.table.id), select: { status: true, count: true, attendingCount: true } }))
             : 0;
-          const image = await renderInviteImage(buildInviteImageData(
+          image = await renderInviteImage(buildInviteImageData(
             toClientInvitation(guest.invitation),
             guest,
             { siteUrl: getSiteUrl(), table: guest.table ? { ...guest.table, seated } : null },
           ));
-          result = await sendWhatsAppImage({ recipient: guest.phone || "", image, caption: messageText, fileName: `convite-${guest.slug || "convidado"}.png` });
+          result = await sendWhatsAppImage({ recipient: guest.phone || "", image, caption: messageText, fileName });
         } catch (imageError) {
           logError("Invite Image", imageError);
         }
@@ -63,6 +66,16 @@ export async function POST(
             message: messageText,
             status: "FAILED",
           }
+        });
+        // So the invite still reaches them: the couple get it to forward by hand.
+        await forwardFailedToCouple({
+          couplePhonesJson: guest.invitation.countdownRecipientPhones,
+          guestName: guest.name,
+          guestPhone: guest.phone,
+          kind: "INVITE",
+          message: messageText,
+          image: image ? { data: image, fileName } : null,
+          notOnWhatsApp: result.notOnWhatsApp,
         });
         return NextResponse.json({ error: "Falha ao enviar mensagem via WhatsApp." }, { status: 502 });
       }

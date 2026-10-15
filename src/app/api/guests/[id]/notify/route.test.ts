@@ -70,6 +70,29 @@ describe("POST /api/guests/[id]/notify", () => {
     );
   });
 
+  it("sends the couple the invite to forward when the guest's number fails", async () => {
+    sendWhatsAppMock.mockImplementation(async ({ recipient }) => recipient === "849876543" ? { success: false, notOnWhatsApp: true } : { success: true, messageId: "wamid.fwd" });
+    sendWhatsAppImageMock.mockImplementation(async ({ recipient }) => recipient === "849876543" ? { success: false } : { success: true, messageId: "wamid.fwd" });
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation(
+      { phone: "849876543", name: "Rui", slug: "rui" },
+      { countdownRecipientPhones: JSON.stringify(["841111111"]) },
+    ));
+    prismaMock.sentMessage.create.mockResolvedValue({} as never);
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: { message: "hi", withImage: true } }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(502);
+    expect(sendWhatsAppMock).toHaveBeenCalledWith({ recipient: "841111111", message: expect.stringContaining("o convite de *Rui* não lhe chegou: o número 849876543 não tem WhatsApp") });
+    expect(sendWhatsAppImageMock).toHaveBeenCalledWith({ recipient: "841111111", image: Buffer.from("png"), caption: "hi", fileName: "convite-rui.png" });
+  });
+
+  it("forwards nothing when the couple have no numbers set", async () => {
+    sendWhatsAppMock.mockResolvedValue({ success: false });
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "849876543" }));
+    prismaMock.sentMessage.create.mockResolvedValue({} as never);
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: { message: "hi" } }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(502);
+    expect(sendWhatsAppMock).toHaveBeenCalledTimes(1);
+  });
+
   it("logs a MANUAL channel entry (mark as contacted) without dispatching anything", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "841234567" }));
     prismaMock.sentMessage.create.mockResolvedValue({} as never);

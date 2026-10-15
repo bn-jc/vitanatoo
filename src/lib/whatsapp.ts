@@ -14,12 +14,22 @@ export interface WhatsAppResult {
   messageId?: string;
   /** Raw status string from Evolution API (e.g. "PENDING"). */
   apiStatus?: string;
+  /** Set on a failure Evolution API pinned on the number having no WhatsApp account. */
+  notOnWhatsApp?: boolean;
 }
 
 /** Response shape shared by sendText and sendMedia. */
 interface EvolutionSendTextResponse {
   key?: { id?: string };
   status?: string;
+  /** On a 400 for a number with no WhatsApp account: `{ message: [{ jid, exists: false, number }] }`. */
+  response?: { message?: unknown };
+}
+
+/** Whether a failed send's body says the number has no WhatsApp account. */
+export function isNotOnWhatsApp(body: EvolutionSendTextResponse): boolean {
+  const entries = body.response?.message;
+  return Array.isArray(entries) && entries.some((e) => typeof e === "object" && e !== null && (e as { exists?: unknown }).exists === false);
 }
 
 /**
@@ -112,7 +122,7 @@ async function postToEvolution({ endpoint, recipient, body, mockDescription }: {
         `Failed to send WhatsApp${media ? " image" : ""} to ${recipient}. HTTP ${response.status} | body: ${JSON.stringify(responseBody)}`
       );
       captureServerEvent("whatsapp_message_sent", { success: false, reason: "http_error", httpStatus: response.status, media });
-      return { success: false, apiStatus: responseBody.status };
+      return { success: false, apiStatus: responseBody.status, ...(isNotOnWhatsApp(responseBody) && { notOnWhatsApp: true }) };
     }
 
     logInfo(
