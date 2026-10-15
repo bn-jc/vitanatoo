@@ -71,7 +71,7 @@ describe("POST /api/guests/[id]/notify", () => {
   });
 
   it("sends the couple the invite to forward when the guest's number fails", async () => {
-    sendWhatsAppMock.mockImplementation(async ({ recipient }) => recipient === "849876543" ? { success: false } : { success: true, messageId: "wamid.fwd" });
+    sendWhatsAppMock.mockImplementation(async ({ recipient }) => recipient === "849876543" ? { success: false, notOnWhatsApp: true } : { success: true, messageId: "wamid.fwd" });
     sendWhatsAppImageMock.mockImplementation(async ({ recipient }) => recipient === "849876543" ? { success: false } : { success: true, messageId: "wamid.fwd" });
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation(
       { phone: "849876543", name: "Rui", slug: "rui" },
@@ -80,7 +80,7 @@ describe("POST /api/guests/[id]/notify", () => {
     prismaMock.sentMessage.create.mockResolvedValue({} as never);
     const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: { message: "hi", withImage: true } }), makeParams({ id: "g1" })));
     expect(res.status).toBe(502);
-    expect(sendWhatsAppMock).toHaveBeenCalledWith({ recipient: "841111111", message: expect.stringContaining("o convite a *Rui*") });
+    expect(sendWhatsAppMock).toHaveBeenCalledWith({ recipient: "841111111", message: expect.stringContaining("o convite de *Rui* não lhe chegou: o número 849876543 não tem WhatsApp") });
     expect(sendWhatsAppImageMock).toHaveBeenCalledWith({ recipient: "841111111", image: Buffer.from("png"), caption: "hi", fileName: "convite-rui.png" });
   });
 

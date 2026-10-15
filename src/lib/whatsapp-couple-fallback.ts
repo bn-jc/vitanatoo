@@ -15,6 +15,8 @@ export interface CoupleFallbackParams {
   message: string;
   /** The image that went with it (invite image or confirmation card), if any. */
   image?: { data: Buffer; fileName: string } | null;
+  /** WhatsApp said the guest's number has no WhatsApp account. */
+  notOnWhatsApp?: boolean;
 }
 
 /** The couple's own numbers, from the "Contagem diária" settings. */
@@ -27,29 +29,41 @@ export function parseCouplePhones(raw: string | null | undefined): string[] {
   }
 }
 
-/** The note sent ahead of the forwarded message, saying what failed. */
-export function buildCoupleFallbackNote(kind: CoupleFallbackKind, guestName: string, guestPhone: string | null | undefined): string {
-  const phone = guestPhone?.trim() ? guestPhone.trim() : "sem número";
+/**
+ * The note sent ahead of the forwarded message: why the couple are getting
+ * a message meant for a guest, and what to do with it.
+ */
+export function buildCoupleFallbackNote(kind: CoupleFallbackKind, guestName: string, guestPhone: string | null | undefined, notOnWhatsApp = false): string {
   const name = `*${guestName}*`;
   const what =
-    kind === "INVITE" ? `o convite a ${name}` :
-    kind === "CONFIRMED" ? `a confirmação a ${name}, que confirmou presença` :
-    `a resposta a ${name}, que disse que não pode ir`;
-  return `⚠️ Não foi possível enviar ${what} pelo WhatsApp (${phone}). A mensagem vai a seguir, é só reencaminhar.`;
+    kind === "INVITE" ? `o convite de ${name} não lhe chegou` :
+    kind === "CONFIRMED" ? `${name} confirmou presença, mas a confirmação não lhe chegou` :
+    `${name} disse que não pode ir, mas a nossa resposta não lhe chegou`;
+  const phone = guestPhone?.trim();
+  const why =
+    !phone ? "não tem número de telefone guardado" :
+    notOnWhatsApp ? `o número ${phone} não tem WhatsApp` :
+    `o WhatsApp não aceitou o envio para o número ${phone}`;
+  return [
+    `⚠️ Estão a receber esta mensagem porque ${what}: ${why}.`,
+    "A mensagem que era para o convidado vem a seguir. Reencaminhem-lha por outro número ou outro meio.",
+    "Nas Mensagens continua marcado como \"Falhou\".",
+  ].join("\n\n");
 }
 
 /**
  * When a WhatsApp to a guest fails (a number not on WhatsApp, say), sends it
  * to the couple's own numbers (Settings > Contagem diária) instead, after a
- * note saying who it was for, so they can forward it by hand. The image, if
- * any, goes with the message as its caption, as the guest would have got it.
+ * note saying who it was for and why it didn't reach them, so they can
+ * forward it by hand. The image, if any, goes with the message as its
+ * caption, as the guest would have got it.
  * Skips a couple number that is the guest's own. Returns how many numbers it
  * reached; never throws.
  */
-export async function forwardFailedToCouple({ couplePhonesJson, guestName, guestPhone, kind, message, image }: CoupleFallbackParams): Promise<number> {
+export async function forwardFailedToCouple({ couplePhonesJson, guestName, guestPhone, kind, message, image, notOnWhatsApp }: CoupleFallbackParams): Promise<number> {
   const guestFormatted = guestPhone?.trim() ? formatPhoneNumber(guestPhone) : null;
   const recipients = parseCouplePhones(couplePhonesJson).filter((p) => formatPhoneNumber(p) !== guestFormatted);
-  const note = buildCoupleFallbackNote(kind, guestName, guestPhone);
+  const note = buildCoupleFallbackNote(kind, guestName, guestPhone, notOnWhatsApp);
 
   let reached = 0;
   for (const recipient of recipients) {

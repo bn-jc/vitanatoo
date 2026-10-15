@@ -84,6 +84,18 @@ describe("sendWhatsApp", () => {
 
     const result = await sendWhatsApp({ recipient: "841234567", message: "hi" });
     expect(result.success).toBe(false);
+    expect(result.notOnWhatsApp).toBeUndefined();
+  });
+
+  it("flags a number with no WhatsApp account", async () => {
+    vi.stubEnv("EVOLUTION_API_URL", "https://evo.example.com");
+    vi.stubEnv("EVOLUTION_API_KEY", "secret");
+    vi.stubEnv("EVOLUTION_INSTANCE_NAME", "Vitana");
+    const body = { status: 400, error: "Bad Request", response: { message: [{ jid: "258841234567@s.whatsapp.net", exists: false, number: "258841234567" }] } };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(mockEvolutionResponse(body, false, 400)));
+
+    const result = await sendWhatsApp({ recipient: "841234567", message: "hi" });
+    expect(result).toMatchObject({ success: false, notOnWhatsApp: true });
   });
 
   it("fails gracefully (no throw) when fetch itself rejects", async () => {

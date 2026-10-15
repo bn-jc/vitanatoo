@@ -229,6 +229,7 @@ export async function PUT(
                 kind: status,
                 message,
                 image: image ? { data: image, fileName } : null,
+                notOnWhatsApp: result.notOnWhatsApp,
               });
             }
           } catch (notifyError) {

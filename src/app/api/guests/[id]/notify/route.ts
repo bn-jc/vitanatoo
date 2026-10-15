@@ -75,6 +75,7 @@ export async function POST(
           kind: "INVITE",
           message: messageText,
           image: image ? { data: image, fileName } : null,
+          notOnWhatsApp: result.notOnWhatsApp,
         });
         return NextResponse.json({ error: "Falha ao enviar mensagem via WhatsApp." }, { status: 502 });
       }

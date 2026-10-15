@@ -26,16 +26,30 @@ describe("parseCouplePhones", () => {
 });
 
 describe("buildCoupleFallbackNote", () => {
-  it("says what failed, for whom and on which number", () => {
-    expect(buildCoupleFallbackNote("INVITE", "Rui", "849876543")).toContain("o convite a *Rui* pelo WhatsApp (849876543)");
-    expect(buildCoupleFallbackNote("CONFIRMED", "Rui", "849876543")).toContain("que confirmou presença");
-    expect(buildCoupleFallbackNote("DECLINED", "Rui", "849876543")).toContain("que disse que não pode ir");
-    expect(buildCoupleFallbackNote("INVITE", "Rui", "")).toContain("(sem número)");
+  it("tells the couple why they're getting it, for whom, and what to do", () => {
+    const note = buildCoupleFallbackNote("INVITE", "Rui", "849876543", true);
+    expect(note).toContain("Estão a receber esta mensagem porque o convite de *Rui* não lhe chegou: o número 849876543 não tem WhatsApp.");
+    expect(note).toContain("Reencaminhem-lha");
+  });
+
+  it("names the answer the guest gave", () => {
+    expect(buildCoupleFallbackNote("CONFIRMED", "Rui", "849876543")).toContain("*Rui* confirmou presença, mas a confirmação não lhe chegou");
+    expect(buildCoupleFallbackNote("DECLINED", "Rui", "849876543")).toContain("*Rui* disse que não pode ir");
+  });
+
+  it("gives the reason it has", () => {
+    expect(buildCoupleFallbackNote("INVITE", "Rui", "849876543")).toContain("o WhatsApp não aceitou o envio para o número 849876543");
+    expect(buildCoupleFallbackNote("INVITE", "Rui", "")).toContain("não tem número de telefone guardado");
   });
 });
 
 describe("forwardFailedToCouple", () => {
   const base = { guestName: "Rui", guestPhone: "849876543", kind: "INVITE" as const, message: "Olá Rui" };
+
+  it("says in the note when the number has no WhatsApp", async () => {
+    await forwardFailedToCouple({ ...base, couplePhonesJson: JSON.stringify(["841111111"]), notOnWhatsApp: true });
+    expect(sendWhatsAppMock.mock.calls[0][0].message).toContain("o número 849876543 não tem WhatsApp");
+  });
 
   it("sends each couple number the note, then the message", async () => {
     const reached = await forwardFailedToCouple({ ...base, couplePhonesJson: JSON.stringify(["841111111", "842222222"]) });
