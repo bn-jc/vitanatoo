@@ -11,6 +11,7 @@ import { buildRsvpStatusMessage } from "@/lib/rsvp-notifications";
 import { buildProgramText } from "@/lib/date-utils";
 import { toClientInvitation, toPublicGuest } from "@/lib/db-utils";
 import { logError } from "@/lib/logger";
+import { forwardFailedToCouple } from "@/lib/whatsapp-couple-fallback";
 import { slugifyName } from "@/lib/slug";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 import { isRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
@@ -188,15 +189,17 @@ export async function PUT(
             // becomes its caption). Any failure drawing or sending it falls
             // back to the plain text, so the guest always hears back.
             let result: WhatsAppResult | null = null;
+            let image: Buffer | null = null;
+            const fileName = `convite-${guest.slug || "confirmado"}.png`;
             const cardStyle = resolveRsvpCardStyle(guest.invitation.rsvpCardStyle);
             if (status === "CONFIRMED" && cardStyle !== "none") {
               try {
-                const image = await renderRsvpCard(buildRsvpCardData(invitation, { name: guest.name, count: peopleComing(updated) }, cardStyle));
+                image = await renderRsvpCard(buildRsvpCardData(invitation, { name: guest.name, count: peopleComing(updated) }, cardStyle));
                 result = await sendWhatsAppImage({
                   recipient: phone,
                   image,
                   caption: message,
-                  fileName: `convite-${guest.slug || "confirmado"}.png`,
+                  fileName,
                 });
               } catch (cardError) {
                 logError("RSVP Card", cardError);
@@ -217,6 +220,17 @@ export async function PUT(
                 messageId: result.messageId,
               }
             });
+            // So the reply still reaches them: the couple get it to forward by hand.
+            if (!result.success) {
+              await forwardFailedToCouple({
+                couplePhonesJson: guest.invitation.countdownRecipientPhones,
+                guestName: guest.name,
+                guestPhone: phone,
+                kind: status,
+                message,
+                image: image ? { data: image, fileName } : null,
+              });
+            }
           } catch (notifyError) {
             logError("RSVP Auto-Notify", notifyError);
           }

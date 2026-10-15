@@ -197,7 +197,12 @@ invitation, no signup funnel, no payments, no admin surface.
      caption when `Invitation.sendInviteImage` is on (Settings > Capa & Aspeto
      > Convite em imagem) or the single-guest send ticks it
      (`POST /api/guests/[id]/notify` with `withImage`); drawing or sending it
-     failing falls back to the plain text. The owner can preview/download any
+     failing falls back to the plain text. If the invite or the RSVP reply
+     still can't reach the guest (e.g. a number not on WhatsApp), it goes to
+     the couple's own numbers (`Invitation.countdownRecipientPhones`, Settings
+     > Contagem diária, whether or not that reminder is on) after a note
+     naming the guest, for them to forward by hand
+     (`src/lib/whatsapp-couple-fallback.ts`). The owner can preview/download any
      guest's as PNG or A4 PDF from the guest drawer
      (`GET /api/guests/[id]/invite-image`), and preview a sample in Settings
      (`GET /api/invitations/[id]/invite-image`). The old
