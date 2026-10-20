@@ -13,7 +13,7 @@ vi.mock("@/lib/invitations", async (importOriginal) => {
 
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import { saveTable, deleteTable, saveGuest } from "@/lib/invitations";
-import TablesSection, { resolveTableIdFromDropId, seatedCount } from "./TablesSection";
+import TablesSection, { resolveTableIdFromDropId, seatedCount, dragMoveDescription } from "./TablesSection";
 
 const useGuestContextMock = vi.mocked(useGuestContext);
 const saveTableMock = vi.mocked(saveTable);
@@ -54,6 +54,14 @@ describe("resolveTableIdFromDropId", () => {
   });
   it("extracts the table id for a table drop id", () => {
     expect(resolveTableIdFromDropId("t:abc123")).toBe("abc123");
+  });
+});
+
+describe("dragMoveDescription", () => {
+  it("names the guest and both places, with \"Sem mesa\" for no table", () => {
+    const guest = makeGuest({ name: "Ana" });
+    expect(dragMoveDescription(guest, null, makeTable({ name: "Mesa 2" }))).toBe('Mover Ana de "Sem mesa" para "Mesa 2"?');
+    expect(dragMoveDescription(guest, makeTable({ name: "Mesa 1" }), null)).toBe('Mover Ana de "Mesa 1" para "Sem mesa"?');
   });
 });
 
