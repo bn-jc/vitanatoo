@@ -165,7 +165,11 @@ invitation, no signup funnel, no payments, no admin surface.
      that instance's URL/key/instance-name in `.env`. This is optional —
      falls back to mock logging when those env vars are blank, same
      bypass pattern as `sendEmail()` below, so the app works without a
-     WhatsApp channel configured at all. `sendWhatsAppImage()` (Evolution's
+     WhatsApp channel configured at all. Sending to many guests at once
+     (Messages tab) goes one guest at a time with random, person-like gaps
+     (`humanSendGaps()` in `src/lib/whatsapp-pacing.ts`: 15–45s, plus a
+     1.5–4 min break every 8–12 messages), because WhatsApp bans numbers
+     that send in quick bursts; don't shorten them. `sendWhatsAppImage()` (Evolution's
      `sendMedia`, PNG sent inline as base64) carries the guest's personalised
      confirmation card when they confirm via the public RSVP form: drawn with
      `next/og` from `src/lib/rsvp-card.ts` (what goes on it) +

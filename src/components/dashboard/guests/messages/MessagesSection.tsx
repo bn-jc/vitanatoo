@@ -396,6 +396,7 @@ export default function MessagesSection() {
           done={bulkSend.done}
           sentCount={bulkSend.sentCount}
           failedCount={bulkSend.failedCount}
+          nextSendAt={bulkSend.nextSendAt}
           onCancel={bulkSend.cancel}
           onClose={handleCloseBulkProgress}
           onRetryFailed={handleRetryFailed}
