@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import { useToast } from "@/components/ui/Toast";
-import { getMessagePreview, type Guest } from "@/lib/invitations";
+import { getMessagePreview, resendRsvpReplies, type Guest } from "@/lib/invitations";
 import { resolveTemplateForGuest, getAutoMessageOverlap, type TemplateField } from "@/lib/guests/messageTemplates";
 import { formatCoupleNames } from "@/lib/couple-names";
 import { exportMassSendingCsv } from "@/lib/exportMassSendingCsv";
@@ -21,6 +21,7 @@ import BulkSendProgressModal from "./BulkSendProgressModal";
 import TemplateManagerDrawer from "./TemplateManagerDrawer";
 import AutoReminderNotice from "./AutoReminderNotice";
 import AutoThankYouNotice from "./AutoThankYouNotice";
+import RsvpReplyQueueNotice from "./RsvpReplyQueueNotice";
 import { useWhatsAppStatus } from "@/hooks/guests/useWhatsAppStatus";
 import { AlertTriangle, Send } from "lucide-react";
 
@@ -84,6 +85,10 @@ export default function MessagesSection() {
   const [showBulkProgress, setShowBulkProgress] = useState(false);
   const [bulkGuests, setBulkGuests] = useState<Guest[]>([]);
   const [markingManual, setMarkingManual] = useState(false);
+  const [resendingConfirmation, setResendingConfirmation] = useState(false);
+  // Bumped after queuing resends, so the waiting-replies notice looks again,
+  // knowing whether the server started sending them.
+  const [replyQueue, setReplyQueue] = useState({ version: 0, sending: false });
 
   const { sendOne } = useSendMessage();
   const bulkSend = useBulkWhatsAppSend();
@@ -143,6 +148,25 @@ export default function MessagesSection() {
   };
 
   const eligibleForWhatsApp = selectedGuests.filter((g) => g.phone);
+
+  // Goes through the server's reply queue, which paces them like a bulk send
+  // and carries on if this page is closed.
+  const handleResendConfirmation = async () => {
+    if (!inv || eligibleForWhatsApp.length === 0) return;
+    if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
+    setResendingConfirmation(true);
+    try {
+      const result = await resendRsvpReplies(inv.id, eligibleForWhatsApp.map((g) => g.id));
+      if ("error" in result) { error(result.error); return; }
+      const what = result.queued === 1 ? "1 confirmação" : `${result.queued} confirmações`;
+      if (result.sending) success(`${what} a reenviar, com pausas entre mensagens. Pode sair desta página.`);
+      else info(`O WhatsApp não está ligado agora: ${what} em espera, saem quando ele voltar.`);
+      clear();
+      setReplyQueue((q) => ({ version: q.version + 1, sending: result.sending }));
+    } finally {
+      setResendingConfirmation(false);
+    }
+  };
 
   const startBulkWhatsApp = (eligible: Guest[]) => {
     if (eligible.length === 0) return;
@@ -279,6 +303,7 @@ export default function MessagesSection() {
         </div>
       )}
 
+      <RsvpReplyQueueNotice key={replyQueue.version} invitationId={inv.id} whatsAppState={whatsAppState} sendingStarted={replyQueue.sending} />
       {filter === "NUDGE" && <AutoReminderNotice inv={inv} />}
       {filter === "CONFIRMED" && <AutoThankYouNotice inv={inv} guests={guests} />}
 
@@ -373,6 +398,8 @@ export default function MessagesSection() {
         onSendWhatsApp={handleBulkWhatsApp}
         onMarkManual={handleBulkMarkManual}
         markingManual={markingManual}
+        onResendConfirmation={filter === "CONFIRMED" ? handleResendConfirmation : undefined}
+        resendingConfirmation={resendingConfirmation}
         onClear={clear}
       />
 
@@ -396,6 +423,7 @@ export default function MessagesSection() {
           done={bulkSend.done}
           sentCount={bulkSend.sentCount}
           failedCount={bulkSend.failedCount}
+          nextSendAt={bulkSend.nextSendAt}
           onCancel={bulkSend.cancel}
           onClose={handleCloseBulkProgress}
           onRetryFailed={handleRetryFailed}

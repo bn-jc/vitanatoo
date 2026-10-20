@@ -69,3 +69,25 @@ describe("<BulkSendProgressModal />", () => {
     expect(onRetryFailed).toHaveBeenCalled();
   });
 });
+
+describe("<BulkSendProgressModal /> pacing", () => {
+  it("counts down to the next message while waiting between guests", () => {
+    const guests = [makeGuest({ id: "1", name: "Ana" }), makeGuest({ id: "2", name: "Bruno" })];
+    render(
+      <BulkSendProgressModal
+        guests={guests}
+        statuses={{ "1": "sent", "2": "queued" }}
+        running
+        done={false}
+        sentCount={1}
+        failedCount={0}
+        nextSendAt={Date.now() + 75_000}
+        onCancel={vi.fn()}
+        onClose={vi.fn()}
+        onRetryFailed={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/Próxima mensagem em 1:15/)).toBeTruthy();
+    expect(screen.getByText(/Mantenha esta página aberta/)).toBeTruthy();
+  });
+});

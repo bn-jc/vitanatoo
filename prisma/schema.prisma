@@ -171,6 +171,7 @@ model Invitation {
   tables        Table[]
   guestGroups   GuestGroup[]
   sentMessages  SentMessage[]
+  queuedRsvpReplies QueuedRsvpReply[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -207,6 +208,7 @@ model Guest {
   updatedAt     DateTime    @updatedAt
 
   sentMessages  SentMessage[]
+  queuedRsvpReply QueuedRsvpReply?
 
   @@index([invitationId])
   @@index([tableId])
@@ -297,5 +299,25 @@ model SentMessage {
   createdAt     DateTime    @default(now())
 
   @@index([guestId])
+  @@index([invitationId])
+}
+
+// The WhatsApp reply to a guest's RSVP, waiting because WhatsApp is set up
+// but wasn't connected when they answered (number banned, phone unpaired).
+// Sent once it's back, as it was written then, with the same pauses as a
+// bulk send (src/lib/rsvp-reply-queue.ts). One per guest: a new answer
+// replaces the old one.
+model QueuedRsvpReply {
+  id            String      @id @default(cuid())
+  guestId       String      @unique
+  guest         Guest       @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  invitationId  String
+  invitation    Invitation  @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+
+  status        String      // CONFIRMED | DECLINED: the answer the reply is for
+  message       String      // the reply's text, as built when the guest answered
+  createdAt     DateTime    @default(now())
+
   @@index([invitationId])
 }

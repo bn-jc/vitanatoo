@@ -76,6 +76,24 @@ describe("<GuestDrawer />", () => {
     expect(screen.getByTestId("rsvp-card-preview")).toHaveAttribute("href", "/api/guests/g1/rsvp-card?format=png&inline=1");
   });
 
+  it("resends the reply to a guest who answered and has a phone, and only then", async () => {
+    const onResendRsvpReply = vi.fn().mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    const props = { show: true, guestForm: baseForm({ name: "Ana Silva" }), setGuestForm: vi.fn(), tables, onSubmit: vi.fn(), onClose: vi.fn(), onResendRsvpReply };
+    const { rerender } = render(<GuestDrawer {...props} guest={{ id: "g1", name: "Ana Silva", status: "PENDING", phone: "841234567" }} />);
+    expect(screen.queryByTestId("guest-drawer-resend-rsvp")).not.toBeInTheDocument();
+
+    rerender(<GuestDrawer {...props} guest={{ id: "g1", name: "Ana Silva", status: "CONFIRMED", phone: null }} />);
+    expect(screen.queryByTestId("guest-drawer-resend-rsvp")).not.toBeInTheDocument();
+
+    rerender(<GuestDrawer {...props} guest={{ id: "g1", name: "Ana Silva", status: "DECLINED", phone: "841234567" }} />);
+    expect(screen.getByTestId("guest-drawer-resend-rsvp")).toHaveTextContent("Reenviar resposta por WhatsApp");
+
+    rerender(<GuestDrawer {...props} guest={{ id: "g1", name: "Ana Silva", status: "CONFIRMED", phone: "841234567" }} />);
+    await user.click(screen.getByRole("button", { name: /Reenviar confirmação por WhatsApp/ }));
+    expect(onResendRsvpReply).toHaveBeenCalledTimes(1);
+  });
+
   it("offers the guest's image invite as a photo or a PDF, with a preview", () => {
     render(<GuestDrawer show guestForm={baseForm({ name: "Ana Silva" })} setGuestForm={vi.fn()} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} guest={{ id: "g1", name: "Ana Silva", status: "PENDING" }} />);
     const block = within(screen.getByTestId("guest-drawer-invite-image"));

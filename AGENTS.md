@@ -165,7 +165,11 @@ invitation, no signup funnel, no payments, no admin surface.
      that instance's URL/key/instance-name in `.env`. This is optional —
      falls back to mock logging when those env vars are blank, same
      bypass pattern as `sendEmail()` below, so the app works without a
-     WhatsApp channel configured at all. `sendWhatsAppImage()` (Evolution's
+     WhatsApp channel configured at all. Sending to many guests at once
+     (Messages tab) goes one guest at a time with random, person-like gaps
+     (`humanSendGaps()` in `src/lib/whatsapp-pacing.ts`: 15–45s, plus a
+     1.5–4 min break every 8–12 messages), because WhatsApp bans numbers
+     that send in quick bursts; don't shorten them. `sendWhatsAppImage()` (Evolution's
      `sendMedia`, PNG sent inline as base64) carries the guest's personalised
      confirmation card when they confirm via the public RSVP form: drawn with
      `next/og` from `src/lib/rsvp-card.ts` (what goes on it) +
@@ -202,7 +206,22 @@ invitation, no signup funnel, no payments, no admin surface.
      the couple's own numbers (`Invitation.countdownRecipientPhones`, Settings
      > Contagem diária, whether or not that reminder is on) after a note
      naming the guest, for them to forward by hand
-     (`src/lib/whatsapp-couple-fallback.ts`). The owner can preview/download any
+     (`src/lib/whatsapp-couple-fallback.ts`). But when WhatsApp itself is
+     down (set up, yet Evolution doesn't report the instance connected: a
+     banned number, an unpaired phone), the RSVP reply isn't failed or
+     forwarded: it's kept, text as written then, in `QueuedRsvpReply`
+     (`src/lib/rsvp-reply-queue.ts`) and sent once WhatsApp is back, paced
+     like a bulk send, by `POST /api/cron/rsvp-replies`, the next reply
+     that goes through, or the owner's "Enviar agora" in the Messages tab
+     (`RsvpReplyQueueNotice`). A reply whose guest has changed their answer
+     since is dropped. With WhatsApp not set up at all, nothing is queued.
+     The owner can resend that reply to any guest who answered, whenever
+     and whatever the automatic-reply setting: one at a time from the guest
+     drawer (`POST /api/guests/[id]/rsvp-reply`, sent now or queued), or
+     several from the Messages tab's Confirmados list
+     (`POST /api/invitations/[id]/rsvp-replies/resend`, always through the
+     queue, so they're paced).
+     The owner can preview/download any
      guest's as PNG or A4 PDF from the guest drawer
      (`GET /api/guests/[id]/invite-image`), and preview a sample in Settings
      (`GET /api/invitations/[id]/invite-image`). The old
