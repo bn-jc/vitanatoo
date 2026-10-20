@@ -4,14 +4,8 @@ import { getSession } from "@/lib/session";
 import { requireOwnedEntity } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { validateMozambicanPhone } from "@/lib/phone";
-import { sendWhatsApp, sendWhatsAppImage, type WhatsAppResult } from "@/lib/whatsapp";
-import { buildRsvpCardData, resolveRsvpCardStyle } from "@/lib/rsvp-card";
-import { renderRsvpCard } from "@/lib/rsvp-card-render";
-import { buildRsvpStatusMessage } from "@/lib/rsvp-notifications";
-import { buildProgramText } from "@/lib/date-utils";
-import { toClientInvitation, toPublicGuest } from "@/lib/db-utils";
-import { logError } from "@/lib/logger";
-import { forwardFailedToCouple } from "@/lib/whatsapp-couple-fallback";
+import { toPublicGuest } from "@/lib/db-utils";
+import { replyToRsvp } from "@/lib/rsvp-reply-queue";
 import { slugifyName } from "@/lib/slug";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 import { isRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
@@ -171,70 +165,8 @@ export async function PUT(
         const phone = guest.phone;
         const status = restrictedData.status as "CONFIRMED" | "DECLINED";
         after(async () => {
-          try {
-            const invitation = toClientInvitation(guest.invitation);
-            const message = buildRsvpStatusMessage(status, {
-              guestName: guest.name,
-              brideName: guest.invitation.brideName,
-              groomName: guest.invitation.groomName,
-              nameOrder: guest.invitation.nameOrder,
-              eventDate: guest.invitation.eventDate,
-              location: guest.invitation.location,
-              programText: buildProgramText(invitation),
-              template: status === "CONFIRMED" ? guest.invitation.rsvpConfirmedTemplate : guest.invitation.rsvpDeclinedTemplate,
-              companionNames: updated.companionNames,
-            });
-
-            // A confirmation also gets the guest's personalised card (the text
-            // becomes its caption). Any failure drawing or sending it falls
-            // back to the plain text, so the guest always hears back.
-            let result: WhatsAppResult | null = null;
-            let image: Buffer | null = null;
-            const fileName = `convite-${guest.slug || "confirmado"}.png`;
-            const cardStyle = resolveRsvpCardStyle(guest.invitation.rsvpCardStyle);
-            if (status === "CONFIRMED" && cardStyle !== "none") {
-              try {
-                image = await renderRsvpCard(buildRsvpCardData(invitation, { name: guest.name, count: peopleComing(updated) }, cardStyle));
-                result = await sendWhatsAppImage({
-                  recipient: phone,
-                  image,
-                  caption: message,
-                  fileName,
-                });
-              } catch (cardError) {
-                logError("RSVP Card", cardError);
-              }
-            }
-            if (!result?.success) {
-              result = await sendWhatsApp({ recipient: phone, message });
-            }
-
-            await prisma.sentMessage.create({
-              data: {
-                guestId: guest.id,
-                invitationId: guest.invitationId,
-                channel: "WHATSAPP",
-                recipient: phone,
-                message,
-                status: result.success ? "SENT" : "FAILED", // provider-agnostic; see src/lib/sent-message-status.ts
-                messageId: result.messageId,
-              }
-            });
-            // So the reply still reaches them: the couple get it to forward by hand.
-            if (!result.success) {
-              await forwardFailedToCouple({
-                couplePhonesJson: guest.invitation.countdownRecipientPhones,
-                guestName: guest.name,
-                guestPhone: phone,
-                kind: status,
-                message,
-                image: image ? { data: image, fileName } : null,
-                notOnWhatsApp: result.notOnWhatsApp,
-              });
-            }
-          } catch (notifyError) {
-            logError("RSVP Auto-Notify", notifyError);
-          }
+          // Sent now, or kept until WhatsApp is back if it's down.
+          await replyToRsvp({ ...guest, phone, companionNames: updated.companionNames, attendingCount: updated.attendingCount, count: updated.count }, status);
         });
       }
 

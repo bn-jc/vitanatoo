@@ -206,7 +206,16 @@ invitation, no signup funnel, no payments, no admin surface.
      the couple's own numbers (`Invitation.countdownRecipientPhones`, Settings
      > Contagem diária, whether or not that reminder is on) after a note
      naming the guest, for them to forward by hand
-     (`src/lib/whatsapp-couple-fallback.ts`). The owner can preview/download any
+     (`src/lib/whatsapp-couple-fallback.ts`). But when WhatsApp itself is
+     down (set up, yet Evolution doesn't report the instance connected: a
+     banned number, an unpaired phone), the RSVP reply isn't failed or
+     forwarded: it's kept, text as written then, in `QueuedRsvpReply`
+     (`src/lib/rsvp-reply-queue.ts`) and sent once WhatsApp is back, paced
+     like a bulk send, by `POST /api/cron/rsvp-replies`, the next reply
+     that goes through, or the owner's "Enviar agora" in the Messages tab
+     (`RsvpReplyQueueNotice`). A reply whose guest has changed their answer
+     since is dropped. With WhatsApp not set up at all, nothing is queued.
+     The owner can preview/download any
      guest's as PNG or A4 PDF from the guest drawer
      (`GET /api/guests/[id]/invite-image`), and preview a sample in Settings
      (`GET /api/invitations/[id]/invite-image`). The old

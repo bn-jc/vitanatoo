@@ -21,6 +21,7 @@ import BulkSendProgressModal from "./BulkSendProgressModal";
 import TemplateManagerDrawer from "./TemplateManagerDrawer";
 import AutoReminderNotice from "./AutoReminderNotice";
 import AutoThankYouNotice from "./AutoThankYouNotice";
+import RsvpReplyQueueNotice from "./RsvpReplyQueueNotice";
 import { useWhatsAppStatus } from "@/hooks/guests/useWhatsAppStatus";
 import { AlertTriangle, Send } from "lucide-react";
 
@@ -279,6 +280,7 @@ export default function MessagesSection() {
         </div>
       )}
 
+      <RsvpReplyQueueNotice invitationId={inv.id} whatsAppState={whatsAppState} />
       {filter === "NUDGE" && <AutoReminderNotice inv={inv} />}
       {filter === "CONFIRMED" && <AutoThankYouNotice inv={inv} guests={guests} />}
 
