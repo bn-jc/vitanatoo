@@ -215,6 +215,12 @@ invitation, no signup funnel, no payments, no admin surface.
      that goes through, or the owner's "Enviar agora" in the Messages tab
      (`RsvpReplyQueueNotice`). A reply whose guest has changed their answer
      since is dropped. With WhatsApp not set up at all, nothing is queued.
+     The owner can resend that reply to any guest who answered, whenever
+     and whatever the automatic-reply setting: one at a time from the guest
+     drawer (`POST /api/guests/[id]/rsvp-reply`, sent now or queued), or
+     several from the Messages tab's Confirmados list
+     (`POST /api/invitations/[id]/rsvp-replies/resend`, always through the
+     queue, so they're paced).
      The owner can preview/download any
      guest's as PNG or A4 PDF from the guest drawer
      (`GET /api/guests/[id]/invite-image`), and preview a sample in Settings

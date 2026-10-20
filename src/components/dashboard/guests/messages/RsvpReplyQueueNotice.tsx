@@ -19,9 +19,14 @@ function namesLine(replies: QueuedRsvpReply[]): string {
  * WhatsApp is connected again, a button to send them now rather than wait
  * for the next automatic run. Nothing when none wait.
  */
-export default function RsvpReplyQueueNotice({ invitationId, whatsAppState }: { invitationId: string; whatsAppState: IntegrationState | null }) {
+export default function RsvpReplyQueueNotice({ invitationId, whatsAppState, sendingStarted = false }: {
+  invitationId: string;
+  whatsAppState: IntegrationState | null;
+  /** The page just queued replies and the server started sending them. */
+  sendingStarted?: boolean;
+}) {
   const [replies, setReplies] = useState<QueuedRsvpReply[]>([]);
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState(sendingStarted);
   const [refused, setRefused] = useState(false);
 
   useEffect(() => {

@@ -17,7 +17,7 @@ import { NoGuestMatches, NoGuestsYet } from "./GuestListEmptyStates";
 import UnpublishedNotice from "./UnpublishedNotice";
 import { useToast } from "@/components/ui/Toast";
 import Portal from "@/components/ui/Portal";
-import type { Guest } from "@/lib/invitations";
+import { resendRsvpReply, type Guest } from "@/lib/invitations";
 import { formatCoupleNames } from "@/lib/couple-names";
 import { countPeople } from "@/lib/guests/headcount";
 import { useSendMessage } from "@/hooks/guests/useSendMessage";
@@ -32,7 +32,7 @@ import { useGuestRowActions } from "@/hooks/guests/useGuestRowActions";
 export default function GuestsSection() {
   const { id } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
-  const { success, error } = useToast();
+  const { success, error, info } = useToast();
 
   const {
     inv,
@@ -190,6 +190,17 @@ export default function GuestsSection() {
       await loadLogs();
     }
     return ok;
+  };
+
+  const handleResendRsvpReply = async () => {
+    const guest = drawer.editing;
+    if (!guest) return;
+    const result = await resendRsvpReply(guest.id);
+    if ("error" in result) error(result.error);
+    else if (result.outcome === "sent") success(`Confirmação reenviada para ${guest.name}.`);
+    else if (result.outcome === "queued") info("O WhatsApp não está ligado agora: a mensagem fica em espera e sai quando ele voltar.");
+    else error(`A mensagem não chegou a ${guest.name}. Se tiver os vossos números em Contagem diária, foi-vos enviada para a reencaminharem.`);
+    await loadLogs();
   };
 
   if (!inv) return null;
@@ -350,6 +361,7 @@ export default function GuestsSection() {
           onSendMessage={() => {
             if (drawer.editing) openSend(drawer.editing);
           }}
+          onResendRsvpReply={handleResendRsvpReply}
           sentMessages={sentMessages}
           loadingHistory={loadingLogs}
         />

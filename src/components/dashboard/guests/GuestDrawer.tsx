@@ -1,6 +1,6 @@
 "use client";
 import React, { useRef, useState } from "react";
-import { X, User, Phone, Users, UserPlus, ChevronDown, Check, Loader2, Trash2, MessageSquare, Eye, Link as LinkIcon, Tag, Image as ImageIcon, FileText } from "lucide-react";
+import { X, User, Phone, Users, UserPlus, ChevronDown, Check, Loader2, Trash2, MessageSquare, Eye, Link as LinkIcon, Tag, Image as ImageIcon, FileText, Send } from "lucide-react";
 import Portal from "@/components/ui/Portal";
 import RsvpCardPreview from "./RsvpCardPreview";
 import { type Table, type GuestGroup, type SentMessage } from "@/lib/invitations";
@@ -24,6 +24,7 @@ interface GuestDrawerGuest {
   /** RSVP status; the card can be printed whatever it is, with a note
    * when the guest hasn't confirmed. */
   status?: string;
+  phone?: string | null;
 }
 
 interface GuestDrawerProps {
@@ -47,6 +48,8 @@ interface GuestDrawerProps {
   onClose: () => void;
   onDelete?: () => void;
   onSendMessage?: () => void;
+  /** WhatsApps the guest the reply to their answer again (confirmed or declined). */
+  onResendRsvpReply?: () => Promise<void>;
   sentMessages?: SentMessage[];
   loadingHistory?: boolean;
 }
@@ -66,6 +69,7 @@ export default function GuestDrawer({
   onClose,
   onDelete,
   onSendMessage,
+  onResendRsvpReply,
   sentMessages = [],
   loadingHistory = false,
 }: GuestDrawerProps) {
@@ -76,6 +80,17 @@ export default function GuestDrawer({
   // Only name, phone and party size show at first; the rest waits behind
   // "Mais opções", whose label lists whatever is already set there.
   const [showMore, setShowMore] = useState(false);
+  const [resending, setResending] = useState(false);
+  const answered = guest?.status === "CONFIRMED" || guest?.status === "DECLINED";
+  const handleResend = async () => {
+    if (!onResendRsvpReply) return;
+    setResending(true);
+    try {
+      await onResendRsvpReply();
+    } finally {
+      setResending(false);
+    }
+  };
   const tableName = tables.find((t) => t.id === guestForm.tableId)?.name;
   const groupName = groups.find((g) => g.id === guestForm.groupId)?.name;
   // Room for one name per other person coming (fewer when "Quantos vêm" is
@@ -450,6 +465,20 @@ export default function GuestDrawer({
                         </a>
                       ))}
                     </div>
+                    {onResendRsvpReply && answered && guest!.phone && (
+                      <button
+                        type="button"
+                        onClick={handleResend}
+                        disabled={resending}
+                        className="btn btn-ghost"
+                        data-testid="guest-drawer-resend-rsvp"
+                        style={{ width: "100%", marginTop: "0.75rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", fontSize: "0.85rem", padding: "0.7rem" }}
+                        title="Envia outra vez a mensagem que o convidado recebeu quando respondeu ao convite"
+                      >
+                        {resending ? <Loader2 size={15} className="spin" /> : <Send size={15} />}
+                        {guest!.status === "CONFIRMED" ? "Reenviar confirmação por WhatsApp" : "Reenviar resposta por WhatsApp"}
+                      </button>
+                    )}
                   </div>
                 )}
 

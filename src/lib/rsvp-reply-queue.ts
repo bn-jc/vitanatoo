@@ -21,6 +21,11 @@ async function whatsAppDown(): Promise<boolean> {
 
 export type RsvpReplyOutcome = "sent" | "failed" | "queued";
 
+/** The answer a guest's status has a reply for, if any. */
+export function rsvpAnswerOf(status: string): RsvpAnswer | null {
+  return status === "CONFIRMED" || status === "DECLINED" ? status : null;
+}
+
 /** Keeps the reply for later; a newer answer replaces the one waiting. */
 export async function queueRsvpReply(guest: Pick<RsvpReplyGuest, "id" | "invitationId">, status: RsvpAnswer, message: string): Promise<void> {
   await prisma.queuedRsvpReply.upsert({
@@ -65,7 +70,7 @@ export async function replyToRsvp(guest: RsvpReplyGuest, status: RsvpAnswer): Pr
 export interface DrainResult {
   sent: number;
   failed: number;
-  /** Dropped: the guest changed their answer since, has no phone, or the couple turned the replies off. */
+  /** Dropped: the guest changed their answer since, or has no phone any more. */
   skipped: number;
   /** Still waiting, because WhatsApp is (or went) down. */
   remaining: number;
@@ -115,7 +120,7 @@ async function drain({ gaps = humanSendGaps, wait = sleep }: DrainOptions): Prom
     if (!item) { result.remaining--; continue; }
     const { guest } = item;
     const status = item.status as RsvpAnswer;
-    if (guest.status !== status || !guest.phone || guest.invitation.notifyGuestOnRsvp === false) {
+    if (guest.status !== status || !guest.phone) {
       await prisma.queuedRsvpReply.delete({ where: { id } });
       result.skipped++;
       result.remaining--;

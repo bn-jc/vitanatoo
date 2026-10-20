@@ -703,6 +703,32 @@ export async function sendQueuedRsvpReplies(invitationId: string): Promise<boole
   }
 }
 
+/** Resends one guest the reply to their answer, or says why it couldn't. */
+export async function resendRsvpReply(guestId: string): Promise<{ outcome: "sent" | "failed" | "queued" } | { error: string }> {
+  try {
+    const res = await fetch(`/api/guests/${guestId}/rsvp-reply`, { method: "POST" });
+    const body = await res.json().catch(() => ({}));
+    return res.ok ? { outcome: body.outcome } : { error: body.error || "Não foi possível reenviar a confirmação." };
+  } catch {
+    return { error: "Não foi possível reenviar a confirmação." };
+  }
+}
+
+/** Queues the reply to each guest's answer again, to go out with pauses between them. */
+export async function resendRsvpReplies(invitationId: string, guestIds: string[]): Promise<{ queued: number; sending: boolean } | { error: string }> {
+  try {
+    const res = await fetch(`/api/invitations/${invitationId}/rsvp-replies/resend`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ guestIds }),
+    });
+    const body = await res.json().catch(() => ({}));
+    return res.ok ? { queued: body.queued, sending: body.sending } : { error: body.error || "Não foi possível reenviar as confirmações." };
+  } catch {
+    return { error: "Não foi possível reenviar as confirmações." };
+  }
+}
+
 /** `companionNames`: the guest's (Guest.companionNames), for {{acompanhantes}}. */
 export function getMessagePreview(template: string, name: string, guestSlug: string, origin: string, eventSlug: string, coupleNames: string = "", companionNames: string | null = null): string {
   const url = `${origin}/${eventSlug}/${guestSlug}`;
