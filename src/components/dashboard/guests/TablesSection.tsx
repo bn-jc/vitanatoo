@@ -6,7 +6,7 @@ import {
   PointerSensor, useSensor, useSensors,
   type DragEndEvent, type DragStartEvent,
 } from "@dnd-kit/core";
-import { Plus, Trash2, X, Check, Pencil, Search, GripVertical, Users as UsersIcon, ChevronDown, Printer } from "lucide-react";
+import { Plus, Trash2, X, Check, Pencil, Search, GripVertical, Users as UsersIcon, ChevronDown, Printer, ArrowRightLeft } from "lucide-react";
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import { saveTable, deleteTable, saveGuest, type Table, type Guest } from "@/lib/invitations";
 import { useToast } from "@/components/ui/Toast";
@@ -17,6 +17,13 @@ import { peopleComing, seatsTaken } from "@/lib/guests/attending";
 /** dropId -> tableId (null = the unassigned pool). Exported for testing. */
 export function resolveTableIdFromDropId(dropId: string): string | null {
   return dropId.startsWith("t:") ? dropId.slice(2) : null;
+}
+
+/** The question asked before a dragged guest is moved, since a drag is
+ * easy to drop in the wrong place by mistake. Exported for testing. */
+export function dragMoveDescription(guest: Guest, from: Table | null, to: Table | null): string {
+  const where = (t: Table | null) => (t ? t.name : "Sem mesa");
+  return `Mover ${guest.name} de "${where(from)}" para "${where(to)}"?`;
 }
 
 /** People sitting at a table: not who declined, and only as many as are coming. */
@@ -320,7 +327,20 @@ export default function TablesSection() {
     if (!over) return;
     const guest = guests.find((g) => g.id === String(active.id));
     if (!guest) return;
-    await moveGuest(guest, resolveTableIdFromDropId(String(over.id)));
+    const newTableId = resolveTableIdFromDropId(String(over.id));
+    if ((guest.tableId ?? null) === newTableId) return;
+    const findTable = (tableId: string | null | undefined) => tables.find((t) => t.id === tableId) ?? null;
+    // Dropping doesn't move anyone until confirmed: a drag (especially on a
+    // phone, mid-scroll) easily lands somewhere it wasn't meant to.
+    setConfirmModal({
+      show: true,
+      title: "Mover convidado",
+      description: dragMoveDescription(guest, findTable(guest.tableId), findTable(newTableId)),
+      confirmText: "Mover",
+      icon: ArrowRightLeft,
+      tone: "primary",
+      onConfirm: () => moveGuest(guest, newTableId),
+    });
   };
 
   const handleCreateTable = async (e: React.FormEvent) => {
