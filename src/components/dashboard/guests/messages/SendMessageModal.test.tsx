@@ -4,9 +4,6 @@ import userEvent from "@testing-library/user-event";
 import SendMessageModal from "./SendMessageModal";
 import type { Guest } from "@/lib/invitations";
 
-const saveGuest = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/invitations", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/invitations")>()), saveGuest }));
-
 function makeGuest(overrides: Partial<Guest> = {}): Guest {
   return {
     id: "g1",
@@ -29,7 +26,7 @@ describe("<SendMessageModal />", () => {
     render(
       <SendMessageModal guest={makeGuest()} eventSlug="sabado" templates={templates} onClose={vi.fn()} onSend={vi.fn()} />
     );
-    const textarea = screen.getByLabelText(/Texto da mensagem/) as HTMLTextAreaElement;
+    const textarea = screen.getByRole("textbox") as HTMLTextAreaElement;
     expect(textarea.value).toContain("Ana Costa");
     expect(textarea.value).toContain("/sabado/ana-costa");
   });
@@ -55,7 +52,7 @@ describe("<SendMessageModal />", () => {
       <SendMessageModal guest={makeGuest()} eventSlug="sabado" templates={templates} onClose={onClose} onSend={onSend} />
     );
 
-    const textarea = screen.getByLabelText(/Texto da mensagem/);
+    const textarea = screen.getByRole("textbox");
     await user.clear(textarea);
     await user.type(textarea, "mensagem editada");
 
@@ -85,55 +82,13 @@ describe("<SendMessageModal />", () => {
     expect(screen.getByText("WhatsApp").closest("button")).toBeDisabled();
   });
 
-  it("sends once a number is typed for a guest without one, saving it on the guest first", async () => {
-    saveGuest.mockReset().mockResolvedValue({ id: "g1", phone: "841112223" });
-    const onSend = vi.fn().mockResolvedValue(true);
-    const onPhoneSaved = vi.fn();
-    const user = userEvent.setup();
-    render(<SendMessageModal guest={makeGuest({ phone: undefined })} eventSlug="sabado" templates={templates} onClose={vi.fn()} onSend={onSend} onPhoneSaved={onPhoneSaved} />);
-    await user.type(screen.getByLabelText(/Telemóvel/), "84 111 2223");
-    await user.click(screen.getByText("WhatsApp"));
-    await waitFor(() => expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ id: "g1", phone: "841112223" }), "WHATSAPP", expect.any(String), false));
-    expect(saveGuest).toHaveBeenCalledWith({ id: "g1", phone: "841112223" });
-    expect(onPhoneSaved).toHaveBeenCalled();
-  });
-
-  it("after a failed send, says so and resends to the corrected number", async () => {
-    saveGuest.mockReset().mockResolvedValue({ id: "g1", phone: "851234567" });
+  it("after a failed send, offers to resend and names the number it didn't reach", async () => {
     const onSend = vi.fn().mockResolvedValue(true);
     const user = userEvent.setup();
     render(<SendMessageModal guest={makeGuest({ lastMessageStatus: "FAILED", lastMessageChannel: "WHATSAPP" })} eventSlug="sabado" templates={templates} onClose={vi.fn()} onSend={onSend} />);
     expect(screen.getByText("Reenviar para Ana Costa")).toBeInTheDocument();
-    expect(screen.getByText(/O último envio não chegou/)).toBeInTheDocument();
-    const phone = screen.getByLabelText(/Telemóvel/);
-    expect(phone).toHaveValue("841234567");
-    await user.clear(phone);
-    await user.type(phone, "851234567");
+    expect(screen.getByText(/O último envio para/)).toHaveTextContent("841234567");
     await user.click(screen.getByText("WhatsApp"));
-    await waitFor(() => expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ phone: "851234567" }), "WHATSAPP", expect.any(String), false));
-  });
-
-  it("refuses an invalid number without saving or sending", async () => {
-    saveGuest.mockReset();
-    const onSend = vi.fn();
-    const user = userEvent.setup();
-    render(<SendMessageModal guest={makeGuest()} eventSlug="sabado" templates={templates} onClose={vi.fn()} onSend={onSend} />);
-    const phone = screen.getByLabelText(/Telemóvel/);
-    await user.clear(phone);
-    await user.type(phone, "123");
-    await user.click(screen.getByText("WhatsApp"));
-    expect(await screen.findByText(/Telemóvel inválido/)).toBeInTheDocument();
-    expect(saveGuest).not.toHaveBeenCalled();
-    expect(onSend).not.toHaveBeenCalled();
-  });
-
-  it("doesn't save anything when the number is left as it was", async () => {
-    saveGuest.mockReset();
-    const onSend = vi.fn().mockResolvedValue(true);
-    const user = userEvent.setup();
-    render(<SendMessageModal guest={makeGuest()} eventSlug="sabado" templates={templates} onClose={vi.fn()} onSend={onSend} />);
-    await user.click(screen.getByText("WhatsApp"));
-    await waitFor(() => expect(onSend).toHaveBeenCalled());
-    expect(saveGuest).not.toHaveBeenCalled();
+    await waitFor(() => expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ id: "g1" }), "WHATSAPP", expect.any(String), false));
   });
 });

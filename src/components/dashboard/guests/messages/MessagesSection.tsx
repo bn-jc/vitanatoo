@@ -412,7 +412,6 @@ export default function MessagesSection() {
           coupleNames={coupleNames}
           onClose={() => setSendModalGuest(null)}
           onSend={handleSingleSend}
-          onPhoneSaved={refreshData}
         />
       )}
 

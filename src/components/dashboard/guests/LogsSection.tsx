@@ -256,7 +256,6 @@ export default function LogsSection() {
           coupleNames={coupleNames}
           onClose={() => setRetryGuest(null)}
           onSend={handleRetrySend}
-          onPhoneSaved={refreshData}
         />
       )}
     </>

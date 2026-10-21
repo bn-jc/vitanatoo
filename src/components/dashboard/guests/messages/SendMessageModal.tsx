@@ -2,9 +2,8 @@
 import { useState } from "react";
 import { AlertTriangle, Loader2, X } from "lucide-react";
 import type { Guest } from "@/lib/invitations";
-import { getMessagePreview, saveGuest } from "@/lib/invitations";
+import { getMessagePreview } from "@/lib/invitations";
 import { resolveTemplateForGuest, type MessageTemplates } from "@/lib/guests/messageTemplates";
-import { validateMozambicanPhone } from "@/lib/phone";
 import { WhatsAppIcon } from "@/components/dashboard/guests/GuestTableRow";
 import MessagePhonePreview from "./MessagePhonePreview";
 import Portal from "@/components/ui/Portal";
@@ -18,15 +17,12 @@ interface SendMessageModalProps {
   defaultWithImage?: boolean;
   onClose: () => void;
   onSend: (guest: Guest, channel: "WHATSAPP", message: string, withImage: boolean) => Promise<boolean>;
-  /** Called after a number typed or fixed here was saved on the guest, so
-   * the list shows it (even if the send itself then fails). */
-  onPhoneSaved?: () => void | Promise<void>;
 }
 
 /** Single-guest send: always previews the actual, context-aware message
  * before dispatching — replacing the old one-click "send whatever the
  * invite template says" button that ignored the guest's real status. */
-export default function SendMessageModal({ guest, eventSlug, templates, coupleNames = "", defaultWithImage = false, onClose, onSend, onPhoneSaved }: SendMessageModalProps) {
+export default function SendMessageModal({ guest, eventSlug, templates, coupleNames = "", defaultWithImage = false, onClose, onSend }: SendMessageModalProps) {
   const template = resolveTemplateForGuest(guest, templates);
   const defaultMessage =
     typeof window !== "undefined"
@@ -37,37 +33,15 @@ export default function SendMessageModal({ guest, eventSlug, templates, coupleNa
   const [withImage, setWithImage] = useState(defaultWithImage);
   const [sending, setSending] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [phone, setPhone] = useState(guest.phone ?? "");
 
+  const hasPhone = !!guest.phone;
   const lastFailed = guest.lastMessageStatus === "FAILED";
-  const hasPhone = phone.trim() !== "";
 
   const handleSend = async () => {
     setErrorMsg(null);
-    let target = guest;
-    if (phone.trim() !== (guest.phone ?? "")) {
-      const check = validateMozambicanPhone(phone);
-      if (!check.valid) {
-        setErrorMsg(check.error);
-        return;
-      }
-      if (check.cleanPhone !== guest.phone) {
-        setSending(true);
-        try {
-          // Saved first: the server sends to the number on the guest.
-          const saved = await saveGuest({ id: guest.id, phone: check.cleanPhone } as Guest);
-          target = { ...guest, ...saved, phone: check.cleanPhone };
-          await onPhoneSaved?.();
-        } catch (err) {
-          setErrorMsg(err instanceof Error ? err.message : "Não foi possível guardar o número.");
-          setSending(false);
-          return;
-        }
-      }
-    }
     setSending(true);
     try {
-      const ok = await onSend(target, "WHATSAPP", message, withImage);
+      const ok = await onSend(guest, "WHATSAPP", message, withImage);
       if (ok) {
         onClose();
       } else {
@@ -137,40 +111,22 @@ export default function SendMessageModal({ guest, eventSlug, templates, coupleNa
             </button>
           </div>
 
-          {lastFailed && (
+          {lastFailed && hasPhone && (
             <div style={{ display: "flex", gap: "0.6rem", alignItems: "flex-start", padding: "0.75rem 0.9rem", borderRadius: "1rem", border: "1px solid hsl(350 75% 55% / 0.3)", background: "hsl(350 75% 55% / 0.06)", fontSize: "0.84rem", lineHeight: 1.45 }}>
               <AlertTriangle size={16} style={{ color: "hsl(350 75% 55%)", flexShrink: 0, marginTop: "0.1rem" }} />
-              <span>O último envio não chegou. Confirme o número (está certo e tem WhatsApp?) ou corrija-o abaixo antes de reenviar.</span>
+              <span>O último envio para <strong>{guest.phone}</strong> não chegou. Se o número estiver errado ou sem WhatsApp, corrija-o no convidado antes de reenviar.</span>
+            </div>
+          )}
+
+          {!hasPhone && (
+            <div style={{ color: "hsl(0 80% 60%)", fontSize: "0.85rem", fontWeight: 600 }}>
+              ⚠️ Este convidado não tem telemóvel configurado.
             </div>
           )}
 
           <div className="field" style={{ margin: 0 }}>
-            <label className="label" htmlFor="send-message-phone">Telemóvel (WhatsApp)</label>
-            <input
-              id="send-message-phone"
-              className="input"
-              type="tel"
-              inputMode="tel"
-              placeholder="Ex: 84 123 4567"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              style={{ borderRadius: "1rem", width: "100%", boxSizing: "border-box" }}
-            />
-            {!hasPhone ? (
-              <span style={{ display: "block", marginTop: "0.35rem", color: "hsl(0 80% 60%)", fontSize: "0.8rem", fontWeight: 600 }}>
-                ⚠️ Este convidado não tem telemóvel configurado.
-              </span>
-            ) : phone.trim() !== (guest.phone ?? "") ? (
-              <span style={{ display: "block", marginTop: "0.35rem", color: "hsl(var(--fg2))", fontSize: "0.78rem" }}>
-                O novo número fica guardado no convidado.
-              </span>
-            ) : null}
-          </div>
-
-          <div className="field" style={{ margin: 0 }}>
-            <label className="label" htmlFor="send-message-text">Texto da mensagem (só para este envio)</label>
+            <label className="label">Texto da mensagem (só para este envio)</label>
             <textarea
-              id="send-message-text"
               className="input"
               rows={4}
               style={{ borderRadius: "1rem", width: "100%", fontFamily: "var(--font)", resize: "vertical", boxSizing: "border-box" }}
