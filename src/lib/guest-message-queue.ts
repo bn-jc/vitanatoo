@@ -1,8 +1,7 @@
 import { prisma } from "@/lib/db";
 import { checkWhatsAppStatus } from "@/lib/integrations";
 import { logError, logInfo } from "@/lib/logger";
-import { humanSendGaps } from "@/lib/whatsapp-pacing";
-import { inWhatsAppLane } from "@/lib/whatsapp-lane";
+import { sendPaced } from "@/lib/whatsapp-lane";
 import { sendAutoGuestMessage, type GuestNotifiedField } from "@/lib/guest-auto-message";
 
 /**
@@ -12,7 +11,7 @@ import { sendAutoGuestMessage, type GuestNotifiedField } from "@/lib/guest-auto-
  * seconds, which is just what gets a number banned. Now it only queues
  * them in QueuedGuestMessage, and drainGuestMessageQueue() sends them one
  * at a time with the same person-like pauses as a bulk send
- * (humanSendGaps()), from the job itself or POST /api/cron/rsvp-replies.
+ * (sendPaced()), from the job itself or POST /api/cron/rsvp-replies.
  */
 
 const LOG_LABELS: Record<GuestNotifiedField, string> = {
@@ -52,24 +51,17 @@ export interface DrainResult {
   remaining: number;
 }
 
-export interface DrainOptions {
-  gaps?: (count: number) => number[];
-  wait?: (ms: number) => Promise<void>;
-}
-
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
 let draining: Promise<DrainResult> | null = null;
 
 /**
- * Sends the queued messages, oldest first, pausing before each one (the
- * first too: it may follow straight on from another batch). Stops, keeping
- * the rest, while WhatsApp is down. Only one run at a time, and never
- * alongside the RSVP reply queue (inWhatsAppLane()). Never throws.
+ * Sends the queued messages, oldest first, each in its turn in sendPaced(),
+ * so they're spaced out from each other and from any other send to guests
+ * (an RSVP reply). Stops, keeping the rest, while WhatsApp is down. Only one
+ * run at a time. Never throws.
  */
-export function drainGuestMessageQueue(options: DrainOptions = {}): Promise<DrainResult> {
+export function drainGuestMessageQueue(): Promise<DrainResult> {
   if (!draining) {
-    draining = inWhatsAppLane(() => drain(options))
+    draining = drain()
       .catch((error) => {
         logError("Guest Message Queue", error);
         return { sent: 0, failed: 0, skipped: 0, remaining: -1 };
@@ -79,13 +71,11 @@ export function drainGuestMessageQueue(options: DrainOptions = {}): Promise<Drai
   return draining;
 }
 
-async function drain({ gaps = humanSendGaps, wait = sleep }: DrainOptions): Promise<DrainResult> {
+async function drain(): Promise<DrainResult> {
   const queued = await prisma.queuedGuestMessage.findMany({ orderBy: { createdAt: "asc" }, select: { id: true } });
   const result: DrainResult = { sent: 0, failed: 0, skipped: 0, remaining: queued.length };
   if (queued.length === 0 || (await whatsAppDown())) return result;
 
-  const pauses = gaps(queued.length + 1);
-  let sends = 0;
   for (const { id } of queued) {
     // Read fresh: the guest may have answered or changed number since it was queued.
     const item = await prisma.queuedGuestMessage.findUnique({
@@ -102,19 +92,20 @@ async function drain({ gaps = humanSendGaps, wait = sleep }: DrainOptions): Prom
       continue;
     }
 
-    await wait(pauses[sends] ?? 0);
-    sends++;
-    if (await whatsAppDown()) break;
-
-    const sent = await sendAutoGuestMessage({
-      guestId: item.guestId,
-      invitationId: item.invitationId,
-      phone: guest.phone,
-      message: item.message,
-      markField: kind,
-      now: new Date(),
-      logLabel: LOG_LABELS[kind],
-    });
+    const phone = guest.phone;
+    // null: WhatsApp went down while it waited its turn.
+    const sent = await sendPaced(async () => (await whatsAppDown())
+      ? null
+      : sendAutoGuestMessage({
+        guestId: item.guestId,
+        invitationId: item.invitationId,
+        phone,
+        message: item.message,
+        markField: kind,
+        now: new Date(),
+        logLabel: LOG_LABELS[kind],
+      }));
+    if (sent === null) break;
     await prisma.queuedGuestMessage.delete({ where: { id } });
     result.remaining--;
     if (sent) result.sent++;

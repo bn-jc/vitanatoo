@@ -4,9 +4,11 @@ import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/integrations", () => ({ checkWhatsAppStatus: vi.fn() }));
 vi.mock("@/lib/guest-auto-message", () => ({ sendAutoGuestMessage: vi.fn() }));
+vi.mock("@/lib/whatsapp-lane", () => ({ sendPaced: vi.fn((send: () => Promise<unknown>) => send()) }));
 
 import { checkWhatsAppStatus, type IntegrationState } from "@/lib/integrations";
 import { sendAutoGuestMessage } from "@/lib/guest-auto-message";
+import { sendPaced } from "@/lib/whatsapp-lane";
 import { queueGuestMessage, drainGuestMessageQueue } from "./guest-message-queue";
 
 const statusMock = vi.mocked(checkWhatsAppStatus);
@@ -40,6 +42,7 @@ beforeEach(() => {
   resetPrismaMock();
   whatsApp("connected");
   sendMock.mockReset().mockResolvedValue(true);
+  vi.mocked(sendPaced).mockClear();
 });
 
 describe("queueGuestMessage", () => {
@@ -54,14 +57,13 @@ describe("queueGuestMessage", () => {
 });
 
 describe("drainGuestMessageQueue", () => {
-  it("sends each one with the text it was queued with, pausing before every send", async () => {
+  it("sends each one with the text it was queued with, each in its turn in the paced lane", async () => {
     queue(queued("a"), queued("b", { kind: "thankYouNotifiedAt" }));
-    const wait = vi.fn().mockResolvedValue(undefined);
 
-    const result = await drainGuestMessageQueue({ gaps: () => [10_000, 20_000, 30_000], wait });
+    const result = await drainGuestMessageQueue();
 
     expect(result).toEqual({ sent: 2, failed: 0, skipped: 0, remaining: 0 });
-    expect(wait.mock.calls).toEqual([[10_000], [20_000]]);
+    expect(sendPaced).toHaveBeenCalledTimes(2);
     expect(sendMock).toHaveBeenNthCalledWith(1, expect.objectContaining({ guestId: "guest-a", phone: "849876543", message: "Olá a!", markField: "tableRevealNotifiedAt" }));
     expect(sendMock).toHaveBeenNthCalledWith(2, expect.objectContaining({ guestId: "guest-b", message: "Olá b!", markField: "thankYouNotifiedAt" }));
     expect(prismaMock.queuedGuestMessage.delete).toHaveBeenCalledTimes(2);
@@ -70,24 +72,23 @@ describe("drainGuestMessageQueue", () => {
   it("counts a failed send and drops it: the guest is marked and it shows in the Messages tab", async () => {
     queue(queued("a"));
     sendMock.mockResolvedValue(false);
-    const result = await drainGuestMessageQueue({ gaps: () => [0, 0], wait: async () => {} });
+    const result = await drainGuestMessageQueue();
     expect(result).toEqual({ sent: 0, failed: 1, skipped: 0, remaining: 0 });
     expect(prismaMock.queuedGuestMessage.delete).toHaveBeenCalledWith({ where: { id: "a" } });
   });
 
-  it("drops a reminder for a guest who has answered since, and anything already sent or with no phone, without a pause", async () => {
+  it("drops a reminder for a guest who has answered since, and anything already sent or with no phone, without taking a turn", async () => {
     queue(
       queued("answered", { kind: "rsvpReminderNotifiedAt", guest: { status: "CONFIRMED" } }),
       queued("sent", { guest: { tableRevealNotifiedAt: new Date() } }),
       queued("no-phone", { guest: { phone: null } }),
       queued("ok", { kind: "rsvpReminderNotifiedAt", guest: { status: "PENDING" } }),
     );
-    const wait = vi.fn().mockResolvedValue(undefined);
 
-    const result = await drainGuestMessageQueue({ gaps: () => [5_000, 0, 0, 0, 0], wait });
+    const result = await drainGuestMessageQueue();
 
     expect(result).toEqual({ sent: 1, failed: 0, skipped: 3, remaining: 0 });
-    expect(wait.mock.calls).toEqual([[5_000]]);
+    expect(sendPaced).toHaveBeenCalledTimes(1);
     expect(sendMock).toHaveBeenCalledTimes(1);
     expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({ guestId: "guest-ok" }));
   });
@@ -95,7 +96,7 @@ describe("drainGuestMessageQueue", () => {
   it("keeps everything while WhatsApp is down", async () => {
     whatsApp("error");
     queue(queued("a"));
-    const result = await drainGuestMessageQueue({ gaps: () => [0, 0], wait: async () => {} });
+    const result = await drainGuestMessageQueue();
     expect(result).toEqual({ sent: 0, failed: 0, skipped: 0, remaining: 1 });
     expect(sendMock).not.toHaveBeenCalled();
     expect(prismaMock.queuedGuestMessage.delete).not.toHaveBeenCalled();
@@ -104,7 +105,7 @@ describe("drainGuestMessageQueue", () => {
   it("stops, keeping the rest, if WhatsApp goes down partway", async () => {
     whatsApp("connected", "connected", "error");
     queue(queued("a"), queued("b"));
-    const result = await drainGuestMessageQueue({ gaps: () => [0, 0, 0], wait: async () => {} });
+    const result = await drainGuestMessageQueue();
     expect(result).toEqual({ sent: 1, failed: 0, skipped: 0, remaining: 1 });
     expect(sendMock).toHaveBeenCalledTimes(1);
   });
@@ -112,15 +113,15 @@ describe("drainGuestMessageQueue", () => {
   it("sends with WhatsApp not set up at all (mocked sends), unlike the RSVP reply queue", async () => {
     whatsApp("not_configured");
     queue(queued("a"));
-    const result = await drainGuestMessageQueue({ gaps: () => [0, 0], wait: async () => {} });
+    const result = await drainGuestMessageQueue();
     expect(result.sent).toBe(1);
   });
 
   it("runs once at a time: a second call gets the running one's result", async () => {
     queue(queued("a"));
     const [first, second] = [
-      drainGuestMessageQueue({ gaps: () => [0, 0], wait: async () => {} }),
-      drainGuestMessageQueue({ gaps: () => [0, 0], wait: async () => {} }),
+      drainGuestMessageQueue(),
+      drainGuestMessageQueue(),
     ];
     expect(await first).toBe(await second);
     expect(sendMock).toHaveBeenCalledTimes(1);

@@ -4,6 +4,8 @@ import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/whatsapp", () => ({ sendWhatsApp: vi.fn(), sendWhatsAppImage: vi.fn() }));
 vi.mock("@/lib/rsvp-card-render", () => ({ renderRsvpCard: vi.fn() }));
+// Pacing is whatsapp-lane.test.ts's job; here each reply goes at once.
+vi.mock("@/lib/whatsapp-lane", () => ({ sendPaced: (send: () => Promise<unknown>) => send() }));
 // after() only works inside a real request scope; queue its tasks instead so
 // tests can check the response is sent before they run.
 const afterTasks = vi.hoisted(() => [] as Array<() => unknown>);

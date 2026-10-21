@@ -1,8 +1,7 @@
 import { prisma } from "@/lib/db";
 import { checkWhatsAppStatus } from "@/lib/integrations";
 import { logError, logInfo } from "@/lib/logger";
-import { humanSendGaps } from "@/lib/whatsapp-pacing";
-import { inWhatsAppLane } from "@/lib/whatsapp-lane";
+import { sendPaced } from "@/lib/whatsapp-lane";
 import { buildRsvpReplyMessage, sendRsvpReply, recordRsvpReply, type RsvpAnswer, type RsvpReplyGuest } from "@/lib/rsvp-reply";
 
 /**
@@ -37,8 +36,9 @@ export async function queueRsvpReply(guest: Pick<RsvpReplyGuest, "id" | "invitat
 }
 
 /**
- * Replies to a guest who just answered: sends now if WhatsApp is up, else
- * queues it. A send that fails because WhatsApp went down meanwhile is
+ * Replies to a guest who just answered: sends if WhatsApp is up, else
+ * queues it. "Now" means its turn in sendPaced(): when several guests answer
+ * at once, each reply goes a random gap after the one before, not in a burst. A send that fails because WhatsApp went down meanwhile is
  * queued too; any other failure is logged and forwarded to the couple, as
  * before. Never throws.
  */
@@ -49,7 +49,7 @@ export async function replyToRsvp(guest: RsvpReplyGuest, status: RsvpAnswer): Pr
       await queueRsvpReply(guest, status, message);
       return "queued";
     }
-    const attempt = await sendRsvpReply(guest, status, message);
+    const attempt = await sendPaced(() => sendRsvpReply(guest, status, message));
     if (!attempt.result.success && !attempt.result.notOnWhatsApp && (await whatsAppDown())) {
       await queueRsvpReply(guest, status, message);
       return "queued";
@@ -77,26 +77,19 @@ export interface DrainResult {
   remaining: number;
 }
 
-export interface DrainOptions {
-  gaps?: (count: number) => number[];
-  wait?: (ms: number) => Promise<void>;
-}
-
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
 let draining: Promise<DrainResult> | null = null;
 
 /**
  * Sends the queued replies, oldest first, with the same person-like pauses
- * as a bulk send (humanSendGaps()), since a burst of them right after
+ * as a bulk send (sendPaced()), since a burst of them right after
  * WhatsApp comes back is just what gets a number banned. Each goes with the
  * text it was queued with. Stops, keeping the rest, if
  * WhatsApp goes down again. Only one run at a time: a second call while one
  * runs gets that run's result. Never throws.
  */
-export function drainRsvpReplyQueue(options: DrainOptions = {}): Promise<DrainResult> {
+export function drainRsvpReplyQueue(): Promise<DrainResult> {
   if (!draining) {
-    draining = inWhatsAppLane(() => drain(options))
+    draining = drain()
       .catch((error) => {
         logError("RSVP Reply Queue", error);
         return { sent: 0, failed: 0, skipped: 0, remaining: -1 };
@@ -106,17 +99,13 @@ export function drainRsvpReplyQueue(options: DrainOptions = {}): Promise<DrainRe
   return draining;
 }
 
-async function drain({ gaps = humanSendGaps, wait = sleep }: DrainOptions): Promise<DrainResult> {
+async function drain(): Promise<DrainResult> {
   const queued = await prisma.queuedRsvpReply.findMany({ orderBy: { createdAt: "asc" }, select: { id: true } });
   const result: DrainResult = { sent: 0, failed: 0, skipped: 0, remaining: queued.length };
   if (queued.length === 0 || (await checkWhatsAppStatus()).state !== "connected") return result;
 
-  const pauses = gaps(queued.length);
-  let sends = 0;
   for (const { id } of queued) {
-    if (sends > 0) await wait(pauses[sends - 1] ?? 0);
-
-    // Read fresh after the wait: the guest may have answered again since.
+    // Read fresh: the guest may have answered again since.
     const item = await prisma.queuedRsvpReply.findUnique({ where: { id }, include: { guest: { include: { invitation: true } } } });
     if (!item) { result.remaining--; continue; }
     const { guest } = item;
@@ -129,8 +118,7 @@ async function drain({ gaps = humanSendGaps, wait = sleep }: DrainOptions): Prom
     }
 
     const replyGuest = { ...guest, phone: guest.phone };
-    const attempt = await sendRsvpReply(replyGuest, status, item.message);
-    sends++;
+    const attempt = await sendPaced(() => sendRsvpReply(replyGuest, status, item.message));
     if (!attempt.result.success && !attempt.result.notOnWhatsApp && (await whatsAppDown())) break;
     await recordRsvpReply(replyGuest, status, attempt);
     await prisma.queuedRsvpReply.delete({ where: { id } });

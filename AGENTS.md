@@ -174,9 +174,12 @@ invitation, no signup funnel, no payments, no admin surface.
      are paced the same way: the daily job only queues them in
      `QueuedGuestMessage` and `drainGuestMessageQueue()`
      (`src/lib/guest-message-queue.ts`) sends them, also picked up by
-     `POST /api/cron/rsvp-replies`; it and the RSVP reply queue never run at
-     once (`inWhatsAppLane()`, `src/lib/whatsapp-lane.ts`). Never add a job
-     that WhatsApps guests in a loop without pauses. `sendWhatsAppImage()` (Evolution's
+     `POST /api/cron/rsvp-replies`. Every server-side send to guests (those,
+     the RSVP replies, so guests confirming at once aren't answered in a
+     burst, and the RSVP reply queue) waits its turn in `sendPaced()`
+     (`src/lib/whatsapp-lane.ts`): one at a time, a random 15–45s after the
+     one before (breaks every 8–12), straight away after 10 quiet minutes.
+     Never add a server-side send to guests that skips it. `sendWhatsAppImage()` (Evolution's
      `sendMedia`, PNG sent inline as base64) carries the guest's personalised
      confirmation card when they confirm via the public RSVP form: drawn with
      `next/og` from `src/lib/rsvp-card.ts` (what goes on it) +

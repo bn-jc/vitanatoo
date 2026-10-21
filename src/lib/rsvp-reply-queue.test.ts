@@ -6,12 +6,14 @@ vi.mock("@/lib/whatsapp", () => ({ sendWhatsApp: vi.fn(), sendWhatsAppImage: vi.
 vi.mock("@/lib/rsvp-card-render", () => ({ renderRsvpCard: vi.fn() }));
 vi.mock("@/lib/integrations", () => ({ checkWhatsAppStatus: vi.fn() }));
 vi.mock("@/lib/whatsapp-couple-fallback", () => ({ forwardFailedToCouple: vi.fn() }));
+vi.mock("@/lib/whatsapp-lane", () => ({ sendPaced: vi.fn((send: () => Promise<unknown>) => send()) }));
 
 import { makeInvitation, makeGuest } from "@/test/fixtures";
 import { sendWhatsApp, sendWhatsAppImage } from "@/lib/whatsapp";
 import { renderRsvpCard } from "@/lib/rsvp-card-render";
 import { checkWhatsAppStatus, type IntegrationState } from "@/lib/integrations";
 import { forwardFailedToCouple } from "@/lib/whatsapp-couple-fallback";
+import { sendPaced } from "@/lib/whatsapp-lane";
 import { replyToRsvp, drainRsvpReplyQueue } from "./rsvp-reply-queue";
 
 const sendWhatsAppMock = vi.mocked(sendWhatsApp);
@@ -30,21 +32,22 @@ function replyGuest(overrides = {}) {
   return { ...guest, phone: guest.phone!, invitation: makeInvitation({ id: guest.invitationId, rsvpCardStyle: "none" }) };
 }
 
-const noGaps = (count: number) => Array(Math.max(count - 1, 0)).fill(0);
-
 beforeEach(() => {
   resetPrismaMock();
   sendWhatsAppMock.mockReset().mockResolvedValue({ success: true, messageId: "wamid.1" });
   sendWhatsAppImageMock.mockReset().mockResolvedValue({ success: true, messageId: "wamid.card" });
   vi.mocked(renderRsvpCard).mockReset().mockResolvedValue(Buffer.from("card"));
   forwardMock.mockReset().mockResolvedValue(0);
+  vi.mocked(sendPaced).mockClear();
   prismaMock.queuedRsvpReply.count.mockResolvedValue(0);
 });
 
 describe("replyToRsvp", () => {
-  it("sends straight away while WhatsApp is connected", async () => {
+  it("sends in its turn in the paced lane while WhatsApp is connected", async () => {
     whatsApp("connected");
     expect(await replyToRsvp(replyGuest(), "CONFIRMED")).toBe("sent");
+    // Several guests confirming at once get their replies a gap apart (whatsapp-lane.test.ts).
+    expect(sendPaced).toHaveBeenCalledTimes(1);
     expect(sendWhatsAppMock).toHaveBeenCalledTimes(1);
     expect(prismaMock.sentMessage.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: "SENT" }) }));
     expect(prismaMock.queuedRsvpReply.upsert).not.toHaveBeenCalled();
@@ -103,19 +106,18 @@ describe("drainRsvpReplyQueue", () => {
   it("does nothing while WhatsApp is still down", async () => {
     whatsApp("error");
     queue(queued("a"));
-    expect(await drainRsvpReplyQueue({ gaps: noGaps })).toEqual({ sent: 0, failed: 0, skipped: 0, remaining: 1 });
+    expect(await drainRsvpReplyQueue()).toEqual({ sent: 0, failed: 0, skipped: 0, remaining: 1 });
     expect(sendWhatsAppMock).not.toHaveBeenCalled();
   });
 
-  it("sends each waiting reply with the text it was queued with, pausing between them", async () => {
+  it("sends each waiting reply with the text it was queued with, each in its turn in the paced lane", async () => {
     whatsApp("connected");
     queue(queued("a"), queued("b"), queued("c"));
-    const wait = vi.fn().mockResolvedValue(undefined);
-    const result = await drainRsvpReplyQueue({ gaps: () => [20_000, 30_000], wait });
+    const result = await drainRsvpReplyQueue();
 
     expect(result).toEqual({ sent: 3, failed: 0, skipped: 0, remaining: 0 });
     expect(sendWhatsAppMock.mock.calls.map(([p]) => p.message)).toEqual(["reply a", "reply b", "reply c"]);
-    expect(wait.mock.calls).toEqual([[20_000], [30_000]]);
+    expect(sendPaced).toHaveBeenCalledTimes(3);
     expect(prismaMock.queuedRsvpReply.delete).toHaveBeenCalledTimes(3);
     expect(prismaMock.sentMessage.create).toHaveBeenCalledTimes(3);
   });
@@ -123,19 +125,18 @@ describe("drainRsvpReplyQueue", () => {
   it("drops a reply whose guest has since changed their answer, without pausing for it", async () => {
     whatsApp("connected");
     queue(queued("a", { status: "DECLINED" }), queued("b"));
-    const wait = vi.fn().mockResolvedValue(undefined);
-    const result = await drainRsvpReplyQueue({ gaps: () => [20_000], wait });
+    const result = await drainRsvpReplyQueue();
 
     expect(result).toEqual({ sent: 1, failed: 0, skipped: 1, remaining: 0 });
     expect(sendWhatsAppMock.mock.calls.map(([p]) => p.message)).toEqual(["reply b"]);
-    expect(wait).not.toHaveBeenCalled();
+    expect(sendPaced).toHaveBeenCalledTimes(1);
   });
 
   it("stops and keeps the rest if WhatsApp goes down again", async () => {
     whatsApp("connected", "error");
     sendWhatsAppMock.mockResolvedValue({ success: false });
     queue(queued("a"), queued("b"));
-    const result = await drainRsvpReplyQueue({ gaps: noGaps });
+    const result = await drainRsvpReplyQueue();
 
     expect(result).toEqual({ sent: 0, failed: 0, skipped: 0, remaining: 2 });
     expect(sendWhatsAppMock).toHaveBeenCalledTimes(1);
@@ -146,7 +147,7 @@ describe("drainRsvpReplyQueue", () => {
   it("runs once at a time", async () => {
     whatsApp("connected");
     queue(queued("a"));
-    const [first, second] = [drainRsvpReplyQueue({ gaps: noGaps }), drainRsvpReplyQueue({ gaps: noGaps })];
+    const [first, second] = [drainRsvpReplyQueue(), drainRsvpReplyQueue()];
     expect(await first).toBe(await second);
     expect(sendWhatsAppMock).toHaveBeenCalledTimes(1);
   });
