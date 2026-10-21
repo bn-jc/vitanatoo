@@ -20,6 +20,15 @@ function countsLabel(guests: Guest[]) {
   return `${plural(t.invites, "convite", "convites")} · ${plural(t.people, "pessoa", "pessoas")}`;
 }
 
+/** Who the door list leaves out, said on screen so it's no surprise. */
+function leftOutNote(pending: number, declined: number) {
+  const parts = [
+    pending > 0 && plural(pending, "convite por confirmar", "convites por confirmar"),
+    declined > 0 && plural(declined, "convite que não vem", "convites que não vêm"),
+  ].filter(Boolean);
+  return `Só aparece quem confirmou presença: ficam de fora ${parts.join(" e ")}.`;
+}
+
 /** Line — diamond — line, under the couple's names and at the end of the list. */
 function Ornament({ color, width = 150 }: { color: string; width?: number }) {
   return (
@@ -53,8 +62,6 @@ function Stat({ value, label, s }: { value: number; label: string; s: PrintPalet
   );
 }
 
-const STATUS_TAG: Record<Guest["status"], string> = { CONFIRMED: "Confirmado", PENDING: "Por confirmar", DECLINED: "Não vem" };
-
 /** "Convite criado com Vitana.rsvp", at the foot of the list and of every printed page. */
 function VitanaCredit({ s }: { s: PrintPalette }) {
   return (
@@ -64,17 +71,15 @@ function VitanaCredit({ s }: { s: PrintPalette }) {
   );
 }
 
-/** One guest and everyone coming with them, each with a box to tick. */
+/** One confirmed guest and everyone coming with them, each with a box to tick. */
 function DoorGuest({ g, s, tableName, groupName }: { g: Guest; s: PrintPalette; tableName: string | null; groupName: string | null }) {
   const party = doorParty(g);
-  const declined = !party.coming;
   return (
-    <tr className="door-guest" data-testid="door-guest" style={{ opacity: declined ? 0.5 : 1 }}>
-      <td className="door-check"><CheckBox color={declined ? s.muted : s.primary} /></td>
+    <tr className="door-guest" data-testid="door-guest">
+      <td className="door-check"><CheckBox color={s.primary} /></td>
       <td className="door-name">
         <span style={{
           fontFamily: `'${s.heading}', 'Playfair Display', serif`, fontSize: "1.05em", color: s.text,
-          textDecoration: declined ? "line-through" : undefined,
         }}>{g.name}</span>
         {/* Everyone by name, for checking people in at the door. */}
         {(party.named.length > 0 || party.unnamed > 0) && (
@@ -101,13 +106,10 @@ function DoorGuest({ g, s, tableName, groupName }: { g: Guest; s: PrintPalette; 
         )}
       </td>
       <td className="door-cell door-people" data-label="Pessoas" style={{ color: s.text }}>
-        {declined ? `${g.count} conv.` : isComingWithFewer(g) ? `${peopleComing(g)} de ${g.count}` : party.people}
+        {isComingWithFewer(g) ? `${peopleComing(g)} de ${g.count}` : party.people}
       </td>
       <td className="door-cell" data-label="Mesa" style={{ color: tableName ? s.text : s.muted }}>{tableName ?? "Sem mesa"}</td>
       {groupName !== null && <td className="door-cell" data-label="Grupo" style={{ color: s.muted }}>{groupName}</td>}
-      <td className="door-cell door-status" data-label="Estado" style={{ color: g.status === "CONFIRMED" ? s.primary : s.muted }}>
-        {STATUS_TAG[g.status]}
-      </td>
     </tr>
   );
 }
@@ -124,7 +126,7 @@ function DoorList({ guests, s, tableNameById, groupNameById, showGroup }: {
     if (last && last.letter === letter) last.entries.push(entry);
     else byLetter.push({ letter, entries: [entry] });
   }
-  const columns = showGroup ? 6 : 5;
+  const columns = showGroup ? 5 : 4;
   const th = (label: string, className = "") => (
     <th className={className} style={{ color: s.muted, borderBottom: `1.5px solid ${s.primary}` }}>{label}</th>
   );
@@ -134,9 +136,8 @@ function DoorList({ guests, s, tableNameById, groupNameById, showGroup }: {
         <col style={{ width: "2.4rem" }} />
         <col />
         <col style={{ width: "4.2rem" }} />
-        <col style={{ width: "7.5rem" }} />
-        {showGroup && <col style={{ width: "7.5rem" }} />}
-        <col style={{ width: "6.8rem" }} />
+        <col style={{ width: "9rem" }} />
+        {showGroup && <col style={{ width: "9rem" }} />}
       </colgroup>
       <thead>
         <tr>
@@ -145,7 +146,6 @@ function DoorList({ guests, s, tableNameById, groupNameById, showGroup }: {
           {th("Pessoas", "door-people")}
           {th("Mesa")}
           {showGroup && th("Grupo")}
-          {th("Estado")}
         </tr>
       </thead>
       {byLetter.map(({ letter, entries }) => {
@@ -255,12 +255,16 @@ export default function PrintGuestListPage() {
   const groupNameById = new Map(groups.map((g) => [g.id, g.name]));
   // A group deleted since the link was made just drops out of the selection.
   const activeKeys = selectedKeys.filter((k) => k === UNGROUPED_FILTER || groupNameById.has(k));
-  const hasUngrouped = guests.some((g) => !g.groupId || !groupNameById.has(g.groupId));
+  // Only those who confirmed are expected at the door.
+  const confirmed = guests.filter((g) => g.status === "CONFIRMED");
+  const hasUngrouped = confirmed.some((g) => !g.groupId || !groupNameById.has(g.groupId));
   const selectableKeys = [...groups.map((g) => ({ key: g.id, name: g.name })), ...(hasUngrouped ? [{ key: UNGROUPED_FILTER, name: UNGROUPED_LABEL }] : [])];
 
-  const sortedGuests = [...guests]
+  const inGroups = guests
     .map((g) => (g.groupId && !groupNameById.has(g.groupId) ? { ...g, groupId: null } : g))
-    .filter((g) => activeKeys.length === 0 || activeKeys.some((k) => matchesGroupFilter(g, k)))
+    .filter((g) => activeKeys.length === 0 || activeKeys.some((k) => matchesGroupFilter(g, k)));
+  const sortedGuests = inGroups
+    .filter((g) => g.status === "CONFIRMED")
     .sort((a, b) => a.name.localeCompare(b.name, "pt-PT"));
 
   const sections = split
@@ -273,7 +277,8 @@ export default function PrintGuestListPage() {
   const showGroupColumn = !split && groups.length > 0 && activeKeys.length !== 1;
 
   const s = printPalette(inv);
-  const totals = doorTotals(sortedGuests);
+  // Of everyone in the chosen groups, so the screen can say who's left out.
+  const totals = doorTotals(inGroups);
   const place = [formatDate(inv.eventDate), inv.location].filter(Boolean).join(" · ");
 
   const chipStyle = (active: boolean): React.CSSProperties => ({
@@ -294,7 +299,6 @@ export default function PrintGuestListPage() {
         .door-table .door-people { text-align: center; font-weight: 600; }
         .door-table td.door-check { padding-top: 0.7rem; }
         .door-guest:nth-child(odd) td { background: color-mix(in srgb, var(--door-accent) 4%, transparent); }
-        .door-status { font-size: 0.6rem; letter-spacing: 0.08em; white-space: nowrap; text-transform: uppercase; font-weight: 600; padding-top: 0.75rem !important; }
         .door-letter td { padding: 0.75rem 0.5rem 0.15rem; font-size: 1.15rem; line-height: 1; border-bottom: 1px solid color-mix(in srgb, var(--door-accent) 45%, transparent); }
         .door-companions { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.4rem; }
         .door-companion { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; }
@@ -333,7 +337,6 @@ export default function PrintGuestListPage() {
           .door-table td, .door-table th { padding-top: 0.12rem; padding-bottom: 0.12rem; line-height: 1.3; }
           .door-table th { padding-top: 0.25rem; padding-bottom: 0.25rem; }
           .door-table td.door-check { padding-top: 0.16rem; }
-          .door-status { font-size: 0.52rem !important; padding-top: 0.2rem !important; }
           .door-table .door-letter td { padding: 0.3rem 0.5rem 0.02rem; font-size: 0.85rem; }
           .door-pointer td { padding-top: 0.08rem; padding-bottom: 0.08rem; }
           .door-companions { display: inline-flex; flex-direction: row; flex-wrap: wrap; gap: 0.1rem 0.8rem; margin: 0 0 0 0.8rem; vertical-align: baseline; }
@@ -395,7 +398,7 @@ export default function PrintGuestListPage() {
         <div className="door-sheet" style={{ maxWidth: 820, margin: "0 auto", padding: "2.75rem clamp(1rem, 5vw, 3rem)" }}>
           <header className="door-header" style={{ textAlign: "center", marginBottom: "1.75rem" }}>
             <div style={{ fontSize: "0.68rem", letterSpacing: "0.32em", textTransform: "uppercase", color: s.muted, overflowWrap: "anywhere" }}>
-              Lista de Convidados{listLabel}
+              Convidados confirmados{listLabel}
             </div>
             <h1 style={{
               fontFamily: "'Great Vibes', cursive", fontWeight: 400, fontSize: "clamp(2.2rem, 9vw, 3.4rem)",
@@ -416,12 +419,14 @@ export default function PrintGuestListPage() {
               display: "flex", flexWrap: "wrap", justifyContent: "center", margin: "0 auto 1.25rem", maxWidth: 560,
               borderTop: `1px solid ${s.primary}55`, borderBottom: `1px solid ${s.primary}55`, padding: "0.6rem 0",
             }}>
-              <Stat value={totals.invites} label={totals.invites === 1 ? "Convite" : "Convites"} s={s} />
-              <Stat value={totals.people} label="Pessoas esperadas" s={s} />
-              <Stat value={totals.confirmed} label={totals.confirmed === 1 ? "Confirmado" : "Confirmados"} s={s} />
-              <Stat value={totals.pending} label="Por confirmar" s={s} />
-              {totals.declined > 0 && <Stat value={totals.declined} label="Não vêm" s={s} />}
+              <Stat value={totals.confirmed} label={totals.confirmed === 1 ? "Convite confirmado" : "Convites confirmados"} s={s} />
+              <Stat value={doorTotals(sortedGuests).people} label="Pessoas a receber" s={s} />
             </div>
+          )}
+          {(totals.pending > 0 || totals.declined > 0) && (
+            <p className="door-screen-only" style={{ textAlign: "center", fontSize: "0.82rem", color: s.muted, margin: "0 auto 1.25rem", maxWidth: 520 }}>
+              {leftOutNote(totals.pending, totals.declined)}
+            </p>
           )}
 
           {sections.map((section) => (
@@ -444,7 +449,11 @@ export default function PrintGuestListPage() {
 
           {sortedGuests.length === 0 ? (
             <p style={{ color: s.muted, padding: "2rem 0", textAlign: "center" }}>
-              {guests.length === 0 ? "Ainda não há convidados para listar." : "Nenhum convidado nos grupos escolhidos."}
+              {guests.length === 0
+                ? "Ainda não há convidados para listar."
+                : confirmed.length === 0
+                  ? "Ainda ninguém confirmou presença."
+                  : "Nenhum convidado confirmado nos grupos escolhidos."}
             </p>
           ) : (
             <footer className="door-screen-only" style={{ marginTop: "2.25rem", textAlign: "center" }}>

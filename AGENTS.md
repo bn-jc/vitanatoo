@@ -265,8 +265,8 @@ invitation, no signup funnel, no payments, no admin surface.
      The guest list shows them under the guest's name ("com Rui, Sara e
      mais 2", `companionsLine()`), its search matches them, its "Faltam nomes
      de acompanhantes" filter lists who isn't fully named
-     (`isMissingCompanionNames()`), and the printed door list gives
-     everyone coming a box to tick, by name or as an unnamed companion
+     (`isMissingCompanionNames()`), and the printed door list (confirmed
+     guests only) gives everyone coming a box to tick, by name or as an unnamed companion
      (`doorParty()`, `src/lib/guests/door-list.ts`), and files each named
      companion under their own initial too, pointing to the guest they come
      with (`doorEntries()`). The public RSVP PUT refuses the names while the setting is
