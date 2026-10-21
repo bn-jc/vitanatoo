@@ -125,7 +125,9 @@ export function useBulkImport({
       try {
         const data = new Uint8Array(event.target?.result as ArrayBuffer);
         const workbook = XLSX.read(data, { type: "array" });
-        const sheetName = workbook.SheetNames[0];
+        // Our own export puts Instruções/Painel before the guest list, so read
+        // its Convidados sheet; any other file, its first sheet.
+        const sheetName = workbook.SheetNames.includes(CONVIDADOS_SHEET_NAME) ? CONVIDADOS_SHEET_NAME : workbook.SheetNames[0];
         const worksheet = workbook.Sheets[sheetName];
         if (!worksheet) {
           onError("Ficheiro inválido ou sem folhas de cálculo.");
