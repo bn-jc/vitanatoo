@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/date-utils";
 import { groupGuestsByGroup, matchesGroupFilter, UNGROUPED_FILTER, UNGROUPED_LABEL } from "@/lib/guests/groups";
 import { formatCoupleNames } from "@/lib/couple-names";
 import { peopleComing, isComingWithFewer } from "@/lib/guests/attending";
-import { doorParty, doorTotals, nameInitial } from "@/lib/guests/door-list";
+import { doorEntries, doorParty, doorTotals, nameInitial, type DoorEntry } from "@/lib/guests/door-list";
 import { printPalette, type PrintPalette } from "@/lib/print-palette";
 
 function plural(n: number, one: string, many: string) {
@@ -48,7 +48,7 @@ function Stat({ value, label, s }: { value: number; label: string; s: PrintPalet
   return (
     <div style={{ flex: "1 1 5.5rem", minWidth: 0, padding: "0.35rem 0.25rem", textAlign: "center" }}>
       <div style={{ fontFamily: `'${s.heading}', 'Playfair Display', serif`, fontSize: "1.6rem", lineHeight: 1.1, color: s.text }}>{value}</div>
-      <div style={{ fontSize: "0.62rem", letterSpacing: "0.12em", textTransform: "uppercase", color: s.muted, marginTop: "0.2rem", overflowWrap: "break-word" }}>{label}</div>
+      <div className="door-stat-label" style={{ fontSize: "0.62rem", letterSpacing: "0.12em", textTransform: "uppercase", color: s.muted, marginTop: "0.2rem", overflowWrap: "break-word" }}>{label}</div>
     </div>
   );
 }
@@ -112,16 +112,17 @@ function DoorGuest({ g, s, tableName, groupName }: { g: Guest; s: PrintPalette; 
   );
 }
 
-/** A section's guests as one table, filed under the letter their name starts with. */
+/** A section's guests as one table, filed under the letter their name starts with,
+ * with each named companion also filed under theirs. */
 function DoorList({ guests, s, tableNameById, groupNameById, showGroup }: {
   guests: Guest[]; s: PrintPalette; tableNameById: Map<string, string>; groupNameById: Map<string, string>; showGroup: boolean;
 }) {
-  const byLetter: { letter: string; guests: Guest[] }[] = [];
-  for (const g of guests) {
-    const letter = nameInitial(g.name);
+  const byLetter: { letter: string; entries: DoorEntry<Guest>[] }[] = [];
+  for (const entry of doorEntries(guests)) {
+    const letter = nameInitial(entry.name);
     const last = byLetter[byLetter.length - 1];
-    if (last && last.letter === letter) last.guests.push(g);
-    else byLetter.push({ letter, guests: [g] });
+    if (last && last.letter === letter) last.entries.push(entry);
+    else byLetter.push({ letter, entries: [entry] });
   }
   const columns = showGroup ? 6 : 5;
   const th = (label: string, className = "") => (
@@ -147,20 +148,30 @@ function DoorList({ guests, s, tableNameById, groupNameById, showGroup }: {
           {th("Estado")}
         </tr>
       </thead>
-      {byLetter.map(({ letter, guests: list }) => (
+      {byLetter.map(({ letter, entries }) => (
         <tbody key={letter}>
           <tr className="door-letter">
             <td colSpan={columns}>
               <span style={{ fontFamily: `'${s.heading}', 'Playfair Display', serif`, color: s.primary }}>{letter}</span>
             </td>
           </tr>
-          {list.map((g) => (
+          {entries.map((e, i) => e.kind === "pointer" ? (
+            <tr key={`${e.guest.id}-${i}`} className="door-pointer" data-testid="door-pointer">
+              <td className="door-check" />
+              <td colSpan={columns - 1}>
+                <span style={{ fontSize: "0.97em", color: s.text, overflowWrap: "anywhere" }}>{e.name}</span>
+                <span style={{ fontSize: "0.85em", fontStyle: "italic", color: s.muted, marginLeft: "0.5rem" }}>
+                  → vem com {e.guest.name}
+                </span>
+              </td>
+            </tr>
+          ) : (
             <DoorGuest
-              key={g.id}
-              g={g}
+              key={e.guest.id}
+              g={e.guest}
               s={s}
-              tableName={(g.tableId && tableNameById.get(g.tableId)) || null}
-              groupName={showGroup ? (g.groupId && groupNameById.get(g.groupId)) || UNGROUPED_LABEL : null}
+              tableName={(e.guest.tableId && tableNameById.get(e.guest.tableId)) || null}
+              groupName={showGroup ? (e.guest.groupId && groupNameById.get(e.guest.groupId)) || UNGROUPED_LABEL : null}
             />
           ))}
         </tbody>
@@ -279,12 +290,17 @@ export default function PrintGuestListPage() {
         .door-letter td { padding: 0.75rem 0.5rem 0.15rem; font-size: 1.15rem; line-height: 1; border-bottom: 1px solid color-mix(in srgb, var(--door-accent) 45%, transparent); }
         .door-companions { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.4rem; }
         .door-companion { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; }
+        .door-pointer td { padding-top: 0.4rem; padding-bottom: 0.4rem; }
         .door-print-only { display: none; }
+        @media (max-width: 360px) { .door-stat-label { letter-spacing: 0.03em !important; } }
         @media screen and (max-width: 560px) {
           .door-table, .door-table tbody, .door-table tr, .door-table td { display: block; width: 100%; }
           .door-table thead, .door-table colgroup { display: none; }
           .door-guest { position: relative; padding: 0.6rem 0 0.6rem 2.2rem; border-bottom: 1px solid color-mix(in srgb, var(--door-accent) 16%, transparent); }
           .door-guest td { border: none; padding: 0; background: none !important; }
+          .door-pointer { padding: 0.45rem 0 0.45rem 2.2rem; border-bottom: 1px solid color-mix(in srgb, var(--door-accent) 16%, transparent); }
+          .door-pointer td { border: none; padding: 0 !important; }
+          .door-pointer td.door-check { display: none; }
           .door-table td.door-check { position: absolute; left: 0.35rem; top: 0.75rem; width: auto; padding: 0; }
           .door-guest .door-cell { display: inline-block; width: auto; margin: 0.45rem 0.9rem 0 0; font-size: 0.8rem; text-align: left; padding: 0 !important; }
           .door-guest .door-cell::before { content: attr(data-label) " "; font-size: 0.58rem; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.7; font-weight: 500; }

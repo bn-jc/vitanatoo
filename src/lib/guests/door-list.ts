@@ -54,3 +54,22 @@ export function nameInitial(name: string): string {
   const first = name.trim().normalize("NFD").replace(/[̀-ͯ]/g, "").charAt(0).toUpperCase();
   return /[A-Z]/.test(first) ? first : "#";
 }
+
+export type DoorEntry<G> =
+  | { kind: "guest"; name: string; guest: G }
+  /** A companion filed under their own name, pointing to who they come with. */
+  | { kind: "pointer"; name: string; guest: G };
+
+/**
+ * The door list in name order: every guest, plus a pointer for each named
+ * companion of a guest who's coming, so they can be found by their own name
+ * as well as under the guest's.
+ */
+export function doorEntries<G extends { name: string; count: number; status: string; attendingCount?: number | null; companionNames?: string | null }>(guests: G[]): DoorEntry<G>[] {
+  const entries: DoorEntry<G>[] = [];
+  for (const guest of guests) {
+    entries.push({ kind: "guest", name: guest.name, guest });
+    for (const name of doorParty(guest).named) entries.push({ kind: "pointer", name, guest });
+  }
+  return entries.sort((a, b) => a.name.localeCompare(b.name, "pt-PT"));
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { doorParty, doorTotals, nameInitial } from "./door-list";
+import { doorEntries, doorParty, doorTotals, nameInitial } from "./door-list";
 
 describe("doorParty", () => {
   it("lists named companions and leaves room for the unnamed ones", () => {
@@ -38,5 +38,18 @@ describe("nameInitial", () => {
     expect(nameInitial("Ângela")).toBe("A");
     expect(nameInitial(" élio")).toBe("E");
     expect(nameInitial("123")).toBe("#");
+  });
+});
+
+describe("doorEntries", () => {
+  it("files each named companion under their own name, pointing to their guest", () => {
+    const beatriz = { name: "Beatriz Cossa", count: 3, status: "CONFIRMED", companionNames: JSON.stringify(["Carlos Cossa", "Ana Cossa"]) };
+    const duarte = { name: "Duarte Lopes", count: 2, status: "DECLINED", companionNames: JSON.stringify(["Zé"]) };
+    expect(doorEntries([beatriz, duarte]).map((e) => [e.kind, e.name, e.guest.name])).toEqual([
+      ["pointer", "Ana Cossa", "Beatriz Cossa"],
+      ["guest", "Beatriz Cossa", "Beatriz Cossa"],
+      ["pointer", "Carlos Cossa", "Beatriz Cossa"],
+      ["guest", "Duarte Lopes", "Duarte Lopes"],
+    ]);
   });
 });
