@@ -70,6 +70,26 @@ describe("useBulkImport.handleBulkUpload", () => {
     expect(result.current.importPreview?.errors).toEqual([]);
   });
 
+  it("reads the Convidados sheet of an exported file, not the Instruções sheet before it", async () => {
+    const { result } = setup({
+      guests: [{ id: "g1", name: "Ana", count: 2, tableId: "t1", status: "CONFIRMED" } as never],
+      tables: [{ id: "t1", name: "Mesa 1", capacity: 4 } as never],
+    });
+    let capturedBlob: Blob | undefined;
+    vi.stubGlobal("URL", { ...URL, createObjectURL: vi.fn((blob: Blob) => ((capturedBlob = blob), "blob:mock-url")) });
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    await act(() => result.current.handleExport());
+    clickSpy.mockRestore();
+    vi.unstubAllGlobals();
+
+    const exported = new File([capturedBlob as Blob], "convidados.xlsx");
+    await act(() => result.current.handleBulkUpload(makeChangeEvent(exported)));
+
+    await waitFor(() => expect(result.current.importPreview).not.toBeNull());
+    expect(result.current.importPreview?.guests).toEqual([expect.objectContaining({ id: "g1", name: "Ana", count: 2, tableName: "Mesa 1" })]);
+    expect(result.current.importPreview?.errors).toEqual([]);
+  });
+
   it("resets the input's value after processing", async () => {
     const { result } = setup();
     const event = makeChangeEvent(aoaFile([["Ana", "", "1"]]));
