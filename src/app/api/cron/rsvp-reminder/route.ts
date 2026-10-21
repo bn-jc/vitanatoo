@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { prisma } from "@/lib/db";
-import { sendAutoGuestMessage } from "@/lib/guest-auto-message";
+import { queueGuestMessage, drainGuestMessageQueue } from "@/lib/guest-message-queue";
 import { isSameUtcDay } from "@/lib/date-utils";
 import { getMessagePreview } from "@/lib/invitations";
 import { DEFAULT_NUDGE_TEMPLATE } from "@/lib/guests/messageTemplates";
@@ -18,10 +18,11 @@ import { requireCronSecret } from "@/lib/cron-auth";
  *
  * For every invitation with rsvpReminderEnabled and an rsvpDeadlineDate
  * landing RSVP_REMINDER_DAYS_BEFORE days from today (UTC calendar day),
- * WhatsApps every still-PENDING guest who has a phone number and hasn't
- * already been reminded, using the invitation's nudgeTemplate — the same
- * template the Messages tab's manual "Nudge" send uses — and marks them so
- * a later run on the same day (or a retry) never double-sends. Guests the
+ * queues a WhatsApp for every still-PENDING guest who has a phone number and
+ * hasn't already been reminded, using the invitation's nudgeTemplate — the
+ * same template the Messages tab's manual "Nudge" send uses. They go out one
+ * at a time with pauses (src/lib/guest-message-queue.ts), and each guest is
+ * marked once theirs has, so a later run or a retry never double-sends. Guests the
  * owner already messaged successfully in the last
  * RSVP_REMINDER_RECENT_CONTACT_DAYS days (e.g. a manual "Lembretes" send) are
  * skipped too — they were just nudged.
@@ -58,8 +59,7 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  let notified = 0;
-  let failed = 0;
+  let queued = 0;
 
   for (const inv of invitations) {
     if (!inv.rsvpDeadlineDate || !isSameUtcDay(computeReminderTriggerDate(inv.rsvpDeadlineDate), now)) continue;
@@ -80,20 +80,13 @@ export async function POST(req: NextRequest) {
         guest.companionNames
       );
 
-      const sent = await sendAutoGuestMessage({
-        guestId: guest.id,
-        invitationId: inv.id,
-        phone: guest.phone,
-        message,
-        markField: "rsvpReminderNotifiedAt",
-        now,
-        logLabel: "RSVP Reminder Auto-Notify",
-      });
-      if (sent) notified++;
-      else failed++;
+      await queueGuestMessage({ guestId: guest.id, invitationId: inv.id, kind: "rsvpReminderNotifiedAt", message });
+      queued++;
     }
   }
 
-  logInfo("RSVP Reminder Cron", `Notified ${notified} guest(s), ${failed} failure(s).`);
-  return NextResponse.json({ notified, failed });
+  // Sent after the response, one at a time with pauses: see guest-message-queue.ts.
+  if (queued > 0) after(() => drainGuestMessageQueue());
+  logInfo("RSVP Reminder Cron", `Queued ${queued} guest message(s).`);
+  return NextResponse.json({ queued });
 }

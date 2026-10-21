@@ -2,13 +2,18 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
-vi.mock("@/lib/whatsapp", () => ({ sendWhatsApp: vi.fn() }));
+vi.mock("@/lib/guest-message-queue", () => ({ queueGuestMessage: vi.fn(), drainGuestMessageQueue: vi.fn() }));
+const afterTasks = vi.hoisted(() => [] as Array<() => unknown>);
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (task: () => unknown) => { afterTasks.push(task); },
+}));
 
 import { makeRequest } from "@/test/apiTestUtils";
-import { sendWhatsApp } from "@/lib/whatsapp";
+import { queueGuestMessage, drainGuestMessageQueue } from "@/lib/guest-message-queue";
 import { POST } from "./route";
 
-const sendWhatsAppMock = vi.mocked(sendWhatsApp);
+const queueMock = vi.mocked(queueGuestMessage);
 
 function invitationWithGuests(guests: unknown[], overrides: Record<string, unknown> = {}) {
   return {
@@ -32,7 +37,9 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2026-06-15T09:00:00Z"));
   process.env.CRON_SECRET = "test-secret";
   process.env.APP_URL = "https://vitana.rsvp";
-  sendWhatsAppMock.mockReset().mockResolvedValue({ success: true, messageId: "wamid.1", apiStatus: "PENDING" });
+  queueMock.mockReset().mockResolvedValue(undefined);
+  vi.mocked(drainGuestMessageQueue).mockReset();
+  afterTasks.length = 0;
 });
 
 afterEach(() => {
@@ -45,7 +52,7 @@ describe("POST /api/cron/table-reveal", () => {
   it("returns 401 without the correct bearer secret", async () => {
     const res = await callRoute({ authorization: "Bearer wrong" });
     expect(res.status).toBe(401);
-    expect(sendWhatsAppMock).not.toHaveBeenCalled();
+    expect(queueMock).not.toHaveBeenCalled();
   });
 
   it("returns 500 when CRON_SECRET isn't configured", async () => {
@@ -55,7 +62,7 @@ describe("POST /api/cron/table-reveal", () => {
     expect(res.status).toBe(500);
   });
 
-  it("sends a WhatsApp table-reveal message and marks the guest notified", async () => {
+  it("queues a WhatsApp table-reveal message and starts sending after answering", async () => {
     prismaMock.invitation.findMany.mockResolvedValue([
       invitationWithGuests([
         { id: "g1", name: "Ana", phone: "849876543", slug: "ana-silva", table: { name: "Mesa 5" } },
@@ -65,21 +72,13 @@ describe("POST /api/cron/table-reveal", () => {
     const res = await callRoute();
     expect(res.status).toBe(200);
     const json = await res.json();
-    expect(json).toEqual({ notified: 1, failed: 0 });
+    expect(json).toEqual({ queued: 1 });
 
-    expect(sendWhatsAppMock).toHaveBeenCalledWith({
-      recipient: "849876543",
-      message: expect.stringContaining("Mesa 5"),
-    });
-    expect(prismaMock.sentMessage.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ guestId: "g1", channel: "WHATSAPP", status: "SENT" }),
-      })
-    );
-    expect(prismaMock.guest.update).toHaveBeenCalledWith({
-      where: { id: "g1" },
-      data: { tableRevealNotifiedAt: expect.any(Date) },
-    });
+    expect(queueMock).toHaveBeenCalledWith({ guestId: "g1", invitationId: "inv1", kind: "tableRevealNotifiedAt", message: expect.stringContaining("Mesa 5") });
+    expect(prismaMock.guest.update).not.toHaveBeenCalled();
+    expect(afterTasks).toHaveLength(1);
+    await afterTasks[0]();
+    expect(drainGuestMessageQueue).toHaveBeenCalledTimes(1);
   });
 
   it("skips an invitation whose reveal date isn't today", async () => {
@@ -92,21 +91,8 @@ describe("POST /api/cron/table-reveal", () => {
 
     const res = await callRoute();
     const json = await res.json();
-    expect(json).toEqual({ notified: 0, failed: 0 });
-    expect(sendWhatsAppMock).not.toHaveBeenCalled();
-  });
-
-  it("counts a failed WhatsApp send without throwing, but still marks the guest notified", async () => {
-    sendWhatsAppMock.mockResolvedValue({ success: false });
-    prismaMock.invitation.findMany.mockResolvedValue([
-      invitationWithGuests([
-        { id: "g1", name: "Ana", phone: "849876543", slug: "ana-silva", table: { name: "Mesa 5" } },
-      ]),
-    ] as never);
-
-    const res = await callRoute();
-    const json = await res.json();
-    expect(json).toEqual({ notified: 0, failed: 1 });
-    expect(prismaMock.guest.update).toHaveBeenCalled();
+    expect(json).toEqual({ queued: 0 });
+    expect(afterTasks).toHaveLength(0);
+    expect(queueMock).not.toHaveBeenCalled();
   });
 });

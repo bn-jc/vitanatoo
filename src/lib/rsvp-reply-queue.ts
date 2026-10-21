@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { checkWhatsAppStatus } from "@/lib/integrations";
 import { logError, logInfo } from "@/lib/logger";
 import { humanSendGaps } from "@/lib/whatsapp-pacing";
+import { inWhatsAppLane } from "@/lib/whatsapp-lane";
 import { buildRsvpReplyMessage, sendRsvpReply, recordRsvpReply, type RsvpAnswer, type RsvpReplyGuest } from "@/lib/rsvp-reply";
 
 /**
@@ -95,7 +96,7 @@ let draining: Promise<DrainResult> | null = null;
  */
 export function drainRsvpReplyQueue(options: DrainOptions = {}): Promise<DrainResult> {
   if (!draining) {
-    draining = drain(options)
+    draining = inWhatsAppLane(() => drain(options))
       .catch((error) => {
         logError("RSVP Reply Queue", error);
         return { sent: 0, failed: 0, skipped: 0, remaining: -1 };

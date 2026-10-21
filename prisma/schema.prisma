@@ -172,6 +172,7 @@ model Invitation {
   guestGroups   GuestGroup[]
   sentMessages  SentMessage[]
   queuedRsvpReplies QueuedRsvpReply[]
+  queuedGuestMessages QueuedGuestMessage[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -209,6 +210,7 @@ model Guest {
 
   sentMessages  SentMessage[]
   queuedRsvpReply QueuedRsvpReply?
+  queuedGuestMessages QueuedGuestMessage[]
 
   @@index([invitationId])
   @@index([tableId])
@@ -319,5 +321,26 @@ model QueuedRsvpReply {
   message       String      // the reply's text, as built when the guest answered
   createdAt     DateTime    @default(now())
 
+  @@index([invitationId])
+}
+
+// An automatic guest message (RSVP reminder, table reveal, thank-you) waiting
+// its turn. The daily jobs queue them rather than send them back to back, and
+// drainGuestMessageQueue() sends them with the same pauses as a bulk send
+// (src/lib/guest-message-queue.ts), since WhatsApp bans numbers that send in
+// bursts. One per guest and kind; the guest is marked once it has gone out.
+model QueuedGuestMessage {
+  id            String      @id @default(cuid())
+  guestId       String
+  guest         Guest       @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  invitationId  String
+  invitation    Invitation  @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+
+  kind          String      // the Guest column it marks once sent: tableRevealNotifiedAt | rsvpReminderNotifiedAt | thankYouNotifiedAt
+  message       String      // the text, as built when it was queued
+  createdAt     DateTime    @default(now())
+
+  @@unique([guestId, kind])
   @@index([invitationId])
 }

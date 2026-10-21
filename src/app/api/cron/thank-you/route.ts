@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { prisma } from "@/lib/db";
-import { sendAutoGuestMessage } from "@/lib/guest-auto-message";
+import { queueGuestMessage, drainGuestMessageQueue } from "@/lib/guest-message-queue";
 import { getMessagePreview } from "@/lib/invitations";
 import { formatCoupleNames } from "@/lib/couple-names";
 import {
@@ -21,9 +21,10 @@ import { requireCronSecret } from "@/lib/cron-auth";
  *
  * For every invitation with thankYouEnabled whose eventDate + thankYouDaysAfter
  * is today (or up to THANK_YOU_GRACE_DAYS ago, so a missed run still sends),
- * WhatsApps every guest in thankYouAudience who has a phone number and hasn't
- * been thanked yet, using thankYouTemplate, and marks them so a later run or a
- * retry never double-sends. Guests the owner already messaged successfully
+ * queues a WhatsApp for every guest in thankYouAudience who has a phone number
+ * and hasn't been thanked yet, using thankYouTemplate. They go out one at a
+ * time with pauses (src/lib/guest-message-queue.ts), and each guest is marked
+ * once theirs has, so a later run or a retry never double-sends. Guests the owner already messaged successfully
  * after the wedding day are skipped too: that message was their thank-you.
  */
 export async function POST(req: NextRequest) {
@@ -51,8 +52,7 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  let notified = 0;
-  let failed = 0;
+  let queued = 0;
 
   for (const inv of invitations) {
     if (!inv.eventDate || !inv.slug) continue;
@@ -78,20 +78,13 @@ export async function POST(req: NextRequest) {
 
       const message = getMessagePreview(template, guest.name, guest.slug, appUrl, inv.slug, casal, guest.companionNames);
 
-      const sent = await sendAutoGuestMessage({
-        guestId: guest.id,
-        invitationId: inv.id,
-        phone: guest.phone,
-        message,
-        markField: "thankYouNotifiedAt",
-        now,
-        logLabel: "Thank-You Auto-Notify",
-      });
-      if (sent) notified++;
-      else failed++;
+      await queueGuestMessage({ guestId: guest.id, invitationId: inv.id, kind: "thankYouNotifiedAt", message });
+      queued++;
     }
   }
 
-  logInfo("Thank-You Cron", `Notified ${notified} guest(s), ${failed} failure(s).`);
-  return NextResponse.json({ notified, failed });
+  // Sent after the response, one at a time with pauses: see guest-message-queue.ts.
+  if (queued > 0) after(() => drainGuestMessageQueue());
+  logInfo("Thank-You Cron", `Queued ${queued} guest message(s).`);
+  return NextResponse.json({ queued });
 }
