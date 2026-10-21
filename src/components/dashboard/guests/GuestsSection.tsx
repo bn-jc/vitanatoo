@@ -392,6 +392,7 @@ export default function GuestsSection() {
             coupleNames={coupleNames}
             onClose={() => setSendModalGuest(null)}
             onSend={handleSendMessage}
+            onPhoneSaved={refreshData}
           />
         )}
 

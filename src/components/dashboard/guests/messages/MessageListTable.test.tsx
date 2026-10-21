@@ -48,4 +48,16 @@ describe("<MessageListTable />", () => {
     );
     expect(screen.getByText(/Sem contacto/)).toBeInTheDocument();
   });
+
+  it("offers to resend to a guest whose last message failed", async () => {
+    const onSend = vi.fn();
+    const user = userEvent.setup();
+    const guest = makeGuest({ lastMessageStatus: "FAILED", lastMessageChannel: "WHATSAPP", lastMessageAt: "2026-10-01T10:00:00Z" } as Partial<Guest>);
+    render(
+      <MessageListTable eventSlug="sabado" guests={[guest]} selectedIds={[]} isAllSelected={false} onToggle={vi.fn()} onToggleAll={vi.fn()} onSend={onSend} />
+    );
+    expect(screen.queryByText("Enviar")).not.toBeInTheDocument();
+    await user.click(screen.getByText("Reenviar"));
+    expect(onSend).toHaveBeenCalledWith(guest);
+  });
 });
