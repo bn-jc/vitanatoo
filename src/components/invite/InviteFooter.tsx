@@ -20,6 +20,10 @@ const subscribeNever = () => () => {};
  * to the brand site. Every guest who opens an invitation sees it, so it's
  * our main referral path; the link carries UTM params naming the referring
  * couple's instance (see buildVitanaReferralUrl).
+ *
+ * Opens in the same tab, never a new one: guests read invitations in
+ * WhatsApp's in-app browser, where a target="_blank" link often does nothing
+ * at all. Back brings them to the invitation.
  */
 export default function InviteFooter({ colors: c, source, tracking }: InviteFooterProps) {
   // The couple's hostname only exists in the browser (one image serves every
@@ -66,10 +70,10 @@ export default function InviteFooter({ colors: c, source, tracking }: InviteFoot
         fontSize: "0.72rem",
         fontWeight: 600
       }}>
-        <a href={href} target="_blank" rel="noopener" onClick={onClick} style={{ color: c.text, textDecoration: "none" }}>
+        <a href={href} onClick={onClick} style={{ color: c.text, textDecoration: "none" }}>
           Convite criado com <span style={{ color: c.primary, fontWeight: 800 }}>Vitana.rsvp</span>
         </a>
-        <a href={href} target="_blank" rel="noopener" onClick={onClick} style={{
+        <a href={href} onClick={onClick} style={{
           color: c.primary,
           fontSize: "0.65rem",
           fontWeight: 700,

@@ -23,7 +23,8 @@ describe("<InviteFooter />", () => {
     const expected = `https://vitana.rsvp/?utm_source=invite&utm_medium=referral&utm_campaign=${window.location.hostname}`;
     expect(credit).toHaveAttribute("href", expected);
     expect(cta).toHaveAttribute("href", expected);
-    expect(credit).toHaveAttribute("target", "_blank");
+    // Same tab: WhatsApp's in-app browser often ignores target="_blank".
+    expect(credit).not.toHaveAttribute("target");
   });
 
   it("tags demos as demo, without a campaign", () => {

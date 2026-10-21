@@ -9,12 +9,12 @@ vi.mock("@/lib/posthog-client", () => ({
 import SalesContactLink from "./SalesContactLink";
 
 describe("<SalesContactLink />", () => {
-  it("opens the contact link in a new tab and records the click with its placement", () => {
+  it("opens the contact link in the same tab and records the click with its placement", () => {
     render(<SalesContactLink href="https://wa.me/258841234567?text=Ol%C3%A1" placement="hero">Fale Connosco</SalesContactLink>);
 
     const link = screen.getByRole("link", { name: "Fale Connosco" });
     expect(link).toHaveAttribute("href", "https://wa.me/258841234567?text=Ol%C3%A1");
-    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).not.toHaveAttribute("target");
 
     fireEvent.click(link);
     expect(trackSalesContact).toHaveBeenCalledWith("hero");

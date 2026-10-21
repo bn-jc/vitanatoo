@@ -6,6 +6,10 @@ import { trackSalesContact, type SalesContactPlacement } from "@/lib/posthog-cli
  * An external link to our sales WhatsApp/email that records the click
  * (`sales_contact_clicked`) — a client island so MarketingLanding itself
  * can stay a server component.
+ *
+ * Same tab, not a new one: visitors often arrive from an invitation, still
+ * inside WhatsApp's in-app browser, where a target="_blank" link often does
+ * nothing. A wa.me/mailto: link hands over to the app either way.
  */
 export default function SalesContactLink({ href, placement, className, style, children }: {
   href: string;
@@ -15,7 +19,7 @@ export default function SalesContactLink({ href, placement, className, style, ch
   children: ReactNode;
 }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={className} style={style} onClick={() => trackSalesContact(placement)}>
+    <a href={href} rel="noreferrer" className={className} style={style} onClick={() => trackSalesContact(placement)}>
       {children}
     </a>
   );

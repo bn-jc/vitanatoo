@@ -54,7 +54,8 @@ function TemplatesContent() {
       const href = buildSalesContactUrl(instance.sales, `Olá! Gostaria do modelo ${name} para o nosso casamento.`);
       if (href) {
         trackSalesContact("templates", { templateId: selected });
-        window.open(href, "_blank", "noopener,noreferrer");
+        // Same tab, like SalesContactLink: in-app browsers often block new windows.
+        window.location.href = href;
       }
       return;
     }

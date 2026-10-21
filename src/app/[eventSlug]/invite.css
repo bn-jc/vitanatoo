@@ -451,6 +451,18 @@ body::-webkit-scrollbar {
   z-index: 1000;
 }
 
+/* ── Demo "Quero/Usar Este Modelo" button ──
+   Beside the theme toggle (3rem round, z-index 1000), never under it: a tap
+   on the part it covered toggled the theme instead of following the link.
+   On phones the music player's buttons share the top row, so it drops
+   below the toggle. */
+.invite-demo-cta {
+  position: fixed;
+  top: 1.75rem;
+  right: 5.25rem;
+  z-index: 50;
+}
+
 /* ── Seating reveal button ──
    Sits above the floating bottom nav (.invite-nav) instead of on top of
    it — bottom offset is tuned per breakpoint to clear the nav's own
@@ -562,6 +574,7 @@ body::-webkit-scrollbar {
   .invite-nav-btn svg { width: 16px !important; height: 16px !important; }
   .invite-nav-label   { font-size: 0.52rem; font-weight: 700; letter-spacing: 0.02em; }
   .invite-theme-toggle { top: 1rem; right: 1rem; }
+  .invite-demo-cta { top: 4.75rem; right: 1rem; }
   .seating-reveal-btn { bottom: 5.5rem !important; }
 }
 

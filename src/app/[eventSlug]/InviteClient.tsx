@@ -409,21 +409,22 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
         {demoSlug && (() => {
           // On a couple's own instance the owner copies the demo straight
           // into a new draft invitation; on the brand site (no owner, no DB)
-          // the same button asks us for this model instead.
+          // the same button asks us for this model instead (same tab, like
+          // SalesContactLink: in-app browsers often ignore target="_blank").
           const style: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "0.5rem", padding: "0.6rem 1.2rem", borderRadius: "999px", background: c.primary, color: "#fff", textDecoration: "none", fontSize: "0.9rem", fontWeight: 600, boxShadow: `0 4px 18px ${c.primary}50`, touchAction: "manipulation", WebkitTapHighlightColor: "transparent" };
           if (instance.mode === "marketing") {
             const href = buildSalesContactUrl(instance.sales, `Olá! Gostaria do modelo ${tmpl.name} (${demoSlug}) para o nosso casamento.`);
             if (!href) return null;
             return (
-              <div style={{ position: "fixed", top: "1.5rem", right: "1.5rem", zIndex: 50 }}>
-                <a href={href} target="_blank" rel="noopener noreferrer" style={style} onClick={() => trackSalesContact("demo", { demoSlug, templateId: tmpl.id })}>
+              <div className="invite-demo-cta">
+                <a href={href} rel="noreferrer" style={style} onClick={() => trackSalesContact("demo", { demoSlug, templateId: tmpl.id })}>
                   <Heart size={15} /> Quero Este Modelo
                 </a>
               </div>
             );
           }
           return (
-            <div style={{ position: "fixed", top: "1.5rem", right: "1.5rem", zIndex: 50 }}>
+            <div className="invite-demo-cta">
               <Link href={`/dashboard/new/from-demo/${demoSlug}`} style={style}>
                 <Copy size={15} /> Usar Este Modelo
               </Link>
