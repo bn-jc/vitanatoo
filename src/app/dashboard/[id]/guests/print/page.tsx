@@ -37,7 +37,7 @@ function Ornament({ color, width = 150 }: { color: string; width?: number }) {
 /** An empty box to tick on paper as each person arrives. */
 function CheckBox({ color, size = 16 }: { color: string; size?: number }) {
   return (
-    <span aria-hidden="true" style={{
+    <span aria-hidden="true" className={size < 16 ? "door-box door-box-sm" : "door-box"} style={{
       display: "inline-block", flex: "none", width: size, height: size, borderRadius: 3,
       border: `1.5px solid ${color}`, background: "#fff",
     }} />
@@ -148,14 +148,8 @@ function DoorList({ guests, s, tableNameById, groupNameById, showGroup }: {
           {th("Estado")}
         </tr>
       </thead>
-      {byLetter.map(({ letter, entries }) => (
-        <tbody key={letter}>
-          <tr className="door-letter">
-            <td colSpan={columns}>
-              <span style={{ fontFamily: `'${s.heading}', 'Playfair Display', serif`, color: s.primary }}>{letter}</span>
-            </td>
-          </tr>
-          {entries.map((e, i) => e.kind === "pointer" ? (
+      {byLetter.map(({ letter, entries }) => {
+        const row = (e: DoorEntry<Guest>, i: number) => e.kind === "pointer" ? (
             <tr key={`${e.guest.id}-${i}`} className="door-pointer" data-testid="door-pointer">
               <td className="door-check" />
               <td colSpan={columns - 1}>
@@ -173,9 +167,23 @@ function DoorList({ guests, s, tableNameById, groupNameById, showGroup }: {
               tableName={(e.guest.tableId && tableNameById.get(e.guest.tableId)) || null}
               groupName={showGroup ? (e.guest.groupId && groupNameById.get(e.guest.groupId)) || UNGROUPED_LABEL : null}
             />
-          ))}
-        </tbody>
-      ))}
+          );
+        // The letter shares a body with its first name, which printing
+        // keeps together, so a letter is never left alone at a page's foot.
+        return (
+          <React.Fragment key={letter}>
+            <tbody className="door-keep">
+              <tr className="door-letter">
+                <td colSpan={columns}>
+                  <span style={{ fontFamily: `'${s.heading}', 'Playfair Display', serif`, color: s.primary }}>{letter}</span>
+                </td>
+              </tr>
+              {row(entries[0], 0)}
+            </tbody>
+            {entries.length > 1 && <tbody>{entries.slice(1).map((e, i) => row(e, i + 1))}</tbody>}
+          </React.Fragment>
+        );
+      })}
       <tfoot className="door-print-only">
         <tr><td colSpan={columns} style={{ textAlign: "center", paddingTop: "0.6rem" }}><VitanaCredit s={s} /></td></tr>
       </tfoot>
@@ -307,18 +315,30 @@ export default function PrintGuestListPage() {
         }
         @media print {
           .no-print { display: none !important; }
-          @page { margin: 1.4cm; }
+          @page {
+            margin: 1.1cm 1.2cm 1.3cm;
+            @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 7pt 'Outfit', sans-serif; letter-spacing: 0.08em; color: #8a8378; }
+          }
           html, body { background: #fff !important; }
           * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .door-root, .door-page { background: #fff !important; min-height: 0 !important; padding: 0 !important; }
           .door-sheet { box-shadow: none; border-radius: 0; padding: 0 !important; margin: 0 !important; max-width: none !important; }
-          .door-guest { break-inside: avoid; }
+          .door-guest, .door-pointer, .door-keep { break-inside: avoid; }
           .door-letter, .door-section-title { break-after: avoid; }
           .door-print-only { display: table-footer-group; }
           .door-screen-only { display: none !important; }
-          .door-table { font-size: 0.82rem; }
-          .door-table td, .door-table th { padding-top: 0.38rem; padding-bottom: 0.38rem; }
-          .door-table .door-letter td { padding: 0.45rem 0.5rem 0.1rem; font-size: 1rem; }
+          /* Dense, so even a few hundred guests fit on few sheets: one line
+             per guest, companions on the same line as their name. */
+          .door-table { font-size: 0.7rem; }
+          .door-table td, .door-table th { padding-top: 0.12rem; padding-bottom: 0.12rem; line-height: 1.3; }
+          .door-table th { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+          .door-table td.door-check { padding-top: 0.16rem; }
+          .door-status { font-size: 0.52rem !important; padding-top: 0.2rem !important; }
+          .door-table .door-letter td { padding: 0.3rem 0.5rem 0.02rem; font-size: 0.85rem; }
+          .door-pointer td { padding-top: 0.08rem; padding-bottom: 0.08rem; }
+          .door-companions { display: inline-flex; flex-direction: row; flex-wrap: wrap; gap: 0.1rem 0.8rem; margin: 0 0 0 0.8rem; vertical-align: baseline; }
+          .door-box { width: 11px !important; height: 11px !important; border-width: 1.2px !important; vertical-align: middle; }
+          .door-box-sm { width: 9px !important; height: 9px !important; }
           .door-stats { display: none !important; }
           .door-header { margin-bottom: 0.6rem !important; }
           .door-header h1 { font-size: 2rem !important; margin: 0.15rem 0 0.25rem !important; }
