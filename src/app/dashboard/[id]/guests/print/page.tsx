@@ -149,23 +149,36 @@ function DoorList({ guests, s, tableNameById, groupNameById, showGroup }: {
         </tr>
       </thead>
       {byLetter.map(({ letter, entries }) => {
-        const row = (e: DoorEntry<Guest>, i: number) => e.kind === "pointer" ? (
-            <tr key={`${e.guest.id}-${i}`} className="door-pointer" data-testid="door-pointer">
+        // Pointers that follow one another go two to a line: half the rows.
+        const lines: DoorEntry<Guest>[][] = [];
+        for (const e of entries) {
+          const last = lines[lines.length - 1];
+          if (e.kind === "pointer" && last && last.length === 1 && last[0].kind === "pointer") last.push(e);
+          else lines.push([e]);
+        }
+        const row = (line: DoorEntry<Guest>[], i: number) => line[0].kind === "pointer" ? (
+            <tr key={`p-${line[0].guest.id}-${i}`} className="door-pointer">
               <td className="door-check" />
               <td colSpan={columns - 1}>
-                <span style={{ fontSize: "0.97em", color: s.text, overflowWrap: "anywhere" }}>{e.name}</span>
-                <span style={{ fontSize: "0.85em", fontStyle: "italic", color: s.muted, marginLeft: "0.5rem" }}>
-                  → vem com {e.guest.name}
-                </span>
+                <div className="door-pointer-pair">
+                  {line.map((p) => (
+                    <span key={`${p.guest.id}-${p.name}`} data-testid="door-pointer" style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                      <span style={{ fontSize: "0.97em", color: s.text }}>{p.name}</span>
+                      <span style={{ fontSize: "0.85em", fontStyle: "italic", color: s.muted, marginLeft: "0.5rem" }}>
+                        → vem com {p.guest.name}
+                      </span>
+                    </span>
+                  ))}
+                </div>
               </td>
             </tr>
           ) : (
             <DoorGuest
-              key={e.guest.id}
-              g={e.guest}
+              key={line[0].guest.id}
+              g={line[0].guest}
               s={s}
-              tableName={(e.guest.tableId && tableNameById.get(e.guest.tableId)) || null}
-              groupName={showGroup ? (e.guest.groupId && groupNameById.get(e.guest.groupId)) || UNGROUPED_LABEL : null}
+              tableName={(line[0].guest.tableId && tableNameById.get(line[0].guest.tableId)) || null}
+              groupName={showGroup ? (line[0].guest.groupId && groupNameById.get(line[0].guest.groupId)) || UNGROUPED_LABEL : null}
             />
           );
         // The letter shares a body with its first name, which printing
@@ -178,9 +191,9 @@ function DoorList({ guests, s, tableNameById, groupNameById, showGroup }: {
                   <span style={{ fontFamily: `'${s.heading}', 'Playfair Display', serif`, color: s.primary }}>{letter}</span>
                 </td>
               </tr>
-              {row(entries[0], 0)}
+              {row(lines[0], 0)}
             </tbody>
-            {entries.length > 1 && <tbody>{entries.slice(1).map((e, i) => row(e, i + 1))}</tbody>}
+            {lines.length > 1 && <tbody>{lines.slice(1).map((line, i) => row(line, i + 1))}</tbody>}
           </React.Fragment>
         );
       })}
@@ -303,6 +316,7 @@ export default function PrintGuestListPage() {
         .door-companions { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.4rem; }
         .door-companion { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; }
         .door-pointer td { padding-top: 0.4rem; padding-bottom: 0.4rem; }
+        .door-pointer-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem 1.5rem; }
         .door-print-only { display: none; }
         @media (max-width: 360px) { .door-stat-label { letter-spacing: 0.03em !important; } }
         @media screen and (max-width: 560px) {
@@ -313,6 +327,7 @@ export default function PrintGuestListPage() {
           .door-pointer { padding: 0.45rem 0 0.45rem 2.2rem; border-bottom: 1px solid color-mix(in srgb, var(--door-accent) 16%, transparent); }
           .door-pointer td { border: none; padding: 0 !important; }
           .door-pointer td.door-check { display: none; }
+          .door-pointer-pair { grid-template-columns: 1fr; }
           .door-table td.door-check { position: absolute; left: 0.35rem; top: 0.75rem; width: auto; padding: 0; }
           .door-guest .door-cell { display: inline-block; width: auto; margin: 0.45rem 0.9rem 0 0; font-size: 0.8rem; text-align: left; padding: 0 !important; }
           .door-guest .door-cell::before { content: attr(data-label) " "; font-size: 0.58rem; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.7; font-weight: 500; }
