@@ -4,11 +4,18 @@ import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/whatsapp", () => ({ sendWhatsApp: vi.fn(), sendWhatsAppImage: vi.fn() }));
 vi.mock("@/lib/invite-image-render", () => ({ renderInviteImage: vi.fn() }));
+// Pacing is whatsapp-lane.test.ts's job; here each send goes at once.
+const sendPacedMock = vi.hoisted(() => vi.fn((...[send]: [() => Promise<unknown>, unknown?]) => send()));
+vi.mock("@/lib/whatsapp-lane", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/whatsapp-lane")>()),
+  sendPaced: sendPacedMock,
+}));
 
 import { withSession, makeRequest, makeParams } from "@/test/apiTestUtils";
 import { makeInvitation, makeGuest } from "@/test/fixtures";
 import { sendWhatsApp, sendWhatsAppImage } from "@/lib/whatsapp";
 import { renderInviteImage } from "@/lib/invite-image-render";
+import { WhatsAppBusyError } from "@/lib/whatsapp-lane";
 import { POST } from "./route";
 
 const sendWhatsAppMock = vi.mocked(sendWhatsApp);
@@ -21,6 +28,7 @@ beforeEach(() => {
   sendWhatsAppMock.mockReset().mockResolvedValue({ success: true, messageId: "wamid.1", apiStatus: "PENDING" });
   sendWhatsAppImageMock.mockReset().mockResolvedValue({ success: true, messageId: "wamid.img", apiStatus: "PENDING" });
   renderInviteImageMock.mockReset().mockResolvedValue(Buffer.from("png"));
+  sendPacedMock.mockClear();
 });
 
 function guestWithInvitation(guestOverrides = {}, invitationOverrides = {}) {
@@ -57,6 +65,23 @@ describe("POST /api/guests/[id]/notify", () => {
     expect(prismaMock.sentMessage.create).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ channel: "WHATSAPP", message: "hi", status: "SENT", messageId: "wamid.1" }) })
     );
+  });
+
+  it("sends in its turn in the shared WhatsApp line, waiting at most a minute for it", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "841234567" }));
+    await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: { message: "hi" } }), makeParams({ id: "g1" })));
+    expect(sendPacedMock).toHaveBeenCalledWith(expect.any(Function), { maxWaitMs: 60_000 });
+  });
+
+  it("answers 429 with when to try again, sending and logging nothing, while the line is busy", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "841234567" }));
+    sendPacedMock.mockRejectedValueOnce(new WhatsAppBusyError(95_000));
+    const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: { message: "hi" } }), makeParams({ id: "g1" })));
+    expect(res.status).toBe(429);
+    expect(res.headers.get("Retry-After")).toBe("95");
+    expect(await res.json()).toMatchObject({ retryAfterMs: 95_000 });
+    expect(sendWhatsAppMock).not.toHaveBeenCalled();
+    expect(prismaMock.sentMessage.create).not.toHaveBeenCalled();
   });
 
   it("returns 502 and logs a FAILED message when sendWhatsApp fails", async () => {

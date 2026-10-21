@@ -148,7 +148,7 @@ describe("<MessagesSection />", () => {
     await user.click(tableCheckboxes[1]);
 
     await user.click(screen.getByText(/Enviar por WhatsApp \(1\)/));
-    await waitFor(() => expect(logSentMessageMock).toHaveBeenCalledWith(expect.any(String), "WHATSAPP", expect.any(String), false));
+    await waitFor(() => expect(logSentMessageMock).toHaveBeenCalledWith(expect.any(String), "WHATSAPP", expect.any(String), false, expect.any(Function)));
     expect(screen.getByText(/A enviar mensagens|Envio concluído/)).toBeInTheDocument();
   });
 
@@ -169,7 +169,7 @@ describe("<MessagesSection />", () => {
     await user.click(screen.getByText(/Enviar por WhatsApp \(2\)/));
 
     await waitFor(() => expect(logSentMessageMock).toHaveBeenCalledTimes(1));
-    expect(logSentMessageMock).toHaveBeenCalledWith("2", "WHATSAPP", expect.any(String), false);
+    expect(logSentMessageMock).toHaveBeenCalledWith("2", "WHATSAPP", expect.any(String), false, expect.any(Function));
     expect(toastInfo).toHaveBeenCalledWith("1 convidado ficou de fora: já recebeu a mensagem automática.");
   });
 

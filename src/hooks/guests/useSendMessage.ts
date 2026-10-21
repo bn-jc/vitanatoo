@@ -30,8 +30,11 @@ export type BulkSendStatus = "queued" | "sending" | "sent" | "failed";
  * automated to many recipients. Waits a random, person-like gap between
  * messages (`humanSendGaps()`), since WhatsApp bans numbers that send many
  * messages back to back; `nextSendAt` says when the next one goes, for a
- * countdown. Cancellable mid-run, including during a wait; already-sent
- * guests keep their result. `gaps` is only swapped out by tests.
+ * countdown. The server spaces it out from any other send to guests too
+ * (an RSVP reply, the automatic messages): when it answers that WhatsApp is
+ * busy, the same guest is tried again after the wait it gives, shown in the
+ * same countdown. Cancellable mid-run, including during a wait;
+ * already-sent guests keep their result. `gaps` is only swapped out by tests.
  */
 export function useBulkWhatsAppSend(gaps: (count: number) => number[] = humanSendGaps) {
   const [statuses, setStatuses] = useState<Record<string, BulkSendStatus>>({});
@@ -52,6 +55,14 @@ export function useBulkWhatsAppSend(gaps: (count: number) => number[] = humanSen
       stopWaitRef.current = done;
     });
 
+  /** The server's "busy, try again in ms": wait (cancellable), then go on unless cancelled. */
+  const waitWhileBusy = async (ms: number) => {
+    setNextSendAt(Date.now() + ms);
+    await wait(ms);
+    setNextSendAt(null);
+    return !cancelledRef.current;
+  };
+
   const start = async (guests: Guest[], resolveMessage: (guest: Guest) => string, withImage = false) => {
     cancelledRef.current = false;
     setRunning(true);
@@ -66,7 +77,12 @@ export function useBulkWhatsAppSend(gaps: (count: number) => number[] = humanSen
       }
       if (cancelledRef.current) break;
       setStatuses((prev) => ({ ...prev, [guest.id]: "sending" }));
-      const ok = await logSentMessage(guest.id, "WHATSAPP", resolveMessage(guest), withImage);
+      const ok = await logSentMessage(guest.id, "WHATSAPP", resolveMessage(guest), withImage, waitWhileBusy);
+      if (!ok && cancelledRef.current) {
+        // Cancelled while it waited for WhatsApp: never sent.
+        setStatuses((prev) => ({ ...prev, [guest.id]: "queued" }));
+        break;
+      }
       setStatuses((prev) => ({ ...prev, [guest.id]: ok ? "sent" : "failed" }));
     }
 

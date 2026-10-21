@@ -64,9 +64,9 @@ describe("useBulkWhatsAppSend", () => {
       await result.current.start(guests, (g) => `olá ${g.id}`);
     });
 
-    expect(logSentMessageMock).toHaveBeenNthCalledWith(1, "1", "WHATSAPP", "olá 1", false);
-    expect(logSentMessageMock).toHaveBeenNthCalledWith(2, "2", "WHATSAPP", "olá 2", false);
-    expect(logSentMessageMock).toHaveBeenNthCalledWith(3, "3", "WHATSAPP", "olá 3", false);
+    expect(logSentMessageMock).toHaveBeenNthCalledWith(1, "1", "WHATSAPP", "olá 1", false, expect.any(Function));
+    expect(logSentMessageMock).toHaveBeenNthCalledWith(2, "2", "WHATSAPP", "olá 2", false, expect.any(Function));
+    expect(logSentMessageMock).toHaveBeenNthCalledWith(3, "3", "WHATSAPP", "olá 3", false, expect.any(Function));
     expect(result.current.statuses).toEqual({ "1": "sent", "2": "failed", "3": "sent" });
     expect(result.current.sentCount).toBe(2);
     expect(result.current.failedCount).toBe(1);
@@ -98,6 +98,47 @@ describe("useBulkWhatsAppSend", () => {
     expect(result.current.statuses["3"]).toBe("queued");
     expect(logSentMessageMock).toHaveBeenCalledTimes(2);
     expect(result.current.running).toBe(false);
+  });
+
+  it("waits out the server's busy answer in the countdown, then tries the same guest again", async () => {
+    let busy: (ms: number) => Promise<boolean> = async () => true;
+    let goOn: Promise<boolean> = Promise.resolve(false);
+    logSentMessageMock.mockImplementationOnce(async (_id, _channel, _message, _withImage, onBusy) => {
+      busy = onBusy!;
+      goOn = busy(20_000);
+      return goOn;
+    });
+    vi.useFakeTimers();
+    try {
+      const { result } = renderHook(() => useBulkWhatsAppSend(noGaps));
+      let runPromise: Promise<void> = Promise.resolve();
+      act(() => { runPromise = result.current.start([makeGuest({ id: "1" })], () => "olá"); });
+      await act(async () => {});
+      expect(result.current.nextSendAt).not.toBeNull();
+
+      await act(async () => {
+        vi.advanceTimersByTime(20_000);
+        await runPromise;
+      });
+      expect(await goOn).toBe(true);
+      expect(result.current.nextSendAt).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("cancelling while WhatsApp is busy leaves that guest unsent", async () => {
+    logSentMessageMock.mockImplementationOnce(async (_id, _channel, _message, _withImage, onBusy) => (await onBusy!(60_000)) && true);
+    const { result } = renderHook(() => useBulkWhatsAppSend(noGaps));
+    let runPromise: Promise<void> = Promise.resolve();
+    act(() => { runPromise = result.current.start([makeGuest({ id: "1" }), makeGuest({ id: "2" })], () => "olá"); });
+    await waitFor(() => expect(result.current.nextSendAt).not.toBeNull());
+    await act(async () => {
+      result.current.cancel();
+      await runPromise;
+    });
+    expect(result.current.statuses).toEqual({ "1": "queued", "2": "queued" });
+    expect(logSentMessageMock).toHaveBeenCalledTimes(1);
   });
 
   it("reset clears statuses", async () => {

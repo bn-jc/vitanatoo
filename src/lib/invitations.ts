@@ -738,14 +738,30 @@ export function getMessagePreview(template: string, name: string, guestSlug: str
 
 /** Sends (WhatsApp) or records (MANUAL) a message to a guest. `withImage`
  * attaches the guest's image invite to a WhatsApp message (src/lib/invite-image.ts). */
-export async function logSentMessage(guestId: string, channel: 'WHATSAPP' | 'MANUAL', message: string, withImage = false): Promise<boolean> {
+/**
+ * Waits out the server's "WhatsApp is busy" (429: other sends to guests are
+ * ahead in the shared line, src/lib/whatsapp-lane.ts); resolves false to
+ * stop trying. Nothing was sent, so trying again can't send twice.
+ */
+export type OnWhatsAppBusy = (retryAfterMs: number) => Promise<boolean>;
+
+const waitBusy: OnWhatsAppBusy = (ms) => new Promise((resolve) => setTimeout(() => resolve(true), ms));
+
+/** Enough for the line to clear even behind a long break, without retrying forever. */
+const MAX_BUSY_RETRIES = 10;
+
+export async function logSentMessage(guestId: string, channel: 'WHATSAPP' | 'MANUAL', message: string, withImage = false, onBusy: OnWhatsAppBusy = waitBusy): Promise<boolean> {
   try {
-    const res = await fetch(`/api/guests/${guestId}/notify`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ channel, message, withImage })
-    });
-    return res.ok;
+    for (let attempt = 0; ; attempt++) {
+      const res = await fetch(`/api/guests/${guestId}/notify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ channel, message, withImage })
+      });
+      if (res.status !== 429 || attempt >= MAX_BUSY_RETRIES) return res.ok;
+      const { retryAfterMs } = await res.json().catch(() => ({}));
+      if (!(await onBusy(typeof retryAfterMs === "number" && retryAfterMs > 0 ? retryAfterMs : 30_000))) return false;
+    }
   } catch {
     return false;
   }
