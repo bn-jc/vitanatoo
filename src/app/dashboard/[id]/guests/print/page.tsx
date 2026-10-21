@@ -81,14 +81,15 @@ function DoorGuest({ g, s, tableName, groupName }: { g: Guest; s: PrintPalette; 
           <div data-testid="print-companions" className="door-companions">
             {party.named.map((name, i) => (
               <span key={i} className="door-companion" style={{ color: s.text }}>
-                <CheckBox color={s.primary} size={12} />
-                <span style={{ overflowWrap: "anywhere" }}>{name}</span>
+                <CheckBox color={s.primary} size={14} />
+                {/* Near the guest's own size, so a companion is easy to spot. */}
+                <span style={{ fontSize: "0.97em", overflowWrap: "anywhere" }}>{name}</span>
               </span>
             ))}
             {party.unnamed > 0 && (
-              <span className="door-companion" style={{ fontStyle: "italic", color: s.muted }}>
+              <span className="door-companion" style={{ fontStyle: "italic", color: s.muted, fontSize: "0.85em" }}>
                 <span style={{ display: "inline-flex", flexWrap: "wrap", gap: "0.25rem", flex: "none" }}>
-                  {Array.from({ length: party.unnamed }, (_, i) => <CheckBox key={i} color={s.primary} size={12} />)}
+                  {Array.from({ length: party.unnamed }, (_, i) => <CheckBox key={i} color={s.primary} size={14} />)}
                 </span>
                 <span>
                   {party.named.length > 0 ? "e mais " : "+ "}
@@ -276,7 +277,7 @@ export default function PrintGuestListPage() {
         .door-guest:nth-child(odd) td { background: color-mix(in srgb, var(--door-accent) 4%, transparent); }
         .door-status { font-size: 0.6rem; letter-spacing: 0.08em; white-space: nowrap; text-transform: uppercase; font-weight: 600; padding-top: 0.75rem !important; }
         .door-letter td { padding: 0.75rem 0.5rem 0.15rem; font-size: 1.15rem; line-height: 1; border-bottom: 1px solid color-mix(in srgb, var(--door-accent) 45%, transparent); }
-        .door-companions { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin-top: 0.35rem; font-size: 0.85em; }
+        .door-companions { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.4rem; }
         .door-companion { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; }
         .door-print-only { display: none; }
         @media screen and (max-width: 560px) {
