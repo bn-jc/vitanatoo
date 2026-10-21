@@ -1,5 +1,5 @@
 "use client";
-import { ExternalLink, Send } from "lucide-react";
+import { ExternalLink, RotateCcw, Send } from "lucide-react";
 import type { Guest } from "@/lib/invitations";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import { getStatusConfig } from "@/components/dashboard/guests/GuestStatusBadge";
@@ -48,6 +48,7 @@ export default function MessageListTable({
             const contact = getLastContactLabel(g);
             const autoReminder = getAutoReminderLabel(g);
             const autoThankYou = getAutoThankYouLabel(g);
+            const failed = contact.tone === "failed";
             return (
               <tr key={g.id} style={{ borderBottom: "1px solid hsl(var(--border))", background: isSelected ? "hsl(var(--p)/0.05)" : "transparent" }}>
                 <td style={{ padding: "1.25rem 1.5rem" }}>
@@ -111,12 +112,12 @@ export default function MessageListTable({
                       className="btn"
                       style={{
                         padding: "0.5rem 0.9rem", borderRadius: "0.75rem", border: "none",
-                        background: "#25D366", color: "white", fontSize: "0.78rem", fontWeight: 700,
+                        background: failed ? "hsl(350 75% 55%)" : "#25D366", color: "white", fontSize: "0.78rem", fontWeight: 700,
                         display: "inline-flex", alignItems: "center", gap: "0.35rem",
                       }}
-                      title="Enviar mensagem"
+                      title={failed ? "Reenviar (pode corrigir o número)" : "Enviar mensagem"}
                     >
-                      {g.phone ? <WhatsAppIcon size={14} /> : <Send size={14} />} Enviar
+                      {failed ? <RotateCcw size={14} /> : g.phone ? <WhatsAppIcon size={14} /> : <Send size={14} />} {failed ? "Reenviar" : "Enviar"}
                     </button>
                   </div>
                 </td>

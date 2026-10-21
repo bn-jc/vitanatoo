@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Search, UserPlus, Plus } from "lucide-react";
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import SendMessageModal from "./messages/SendMessageModal";
@@ -32,6 +32,7 @@ import { useGuestRowActions } from "@/hooks/guests/useGuestRowActions";
 export default function GuestsSection() {
   const { id } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
+  const router = useRouter();
   const { success, error, info } = useToast();
 
   const {
@@ -159,6 +160,19 @@ export default function GuestsSection() {
       setStatusFilter(filterParam);
     }
   }, [searchParams, setStatusFilter]);
+
+  // ?edit=<guestId> (editGuest() from another section, e.g. a failed
+  // message's "Editar convidado") opens that guest's dialog once the list
+  // has loaded, then leaves the address so it doesn't open again.
+  const editParam = searchParams.get("edit");
+  useEffect(() => {
+    if (!editParam) return;
+    const guest = guests.find((g) => g.id === editParam);
+    if (!guest) return;
+    drawer.openEdit(guest);
+    router.replace(`/dashboard/${id}/guests`, { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editParam, guests]);
 
   // A draft's guest links don't open, so sending one asks to publish first.
   const openSend = (g: Guest) => {
@@ -392,6 +406,7 @@ export default function GuestsSection() {
             coupleNames={coupleNames}
             onClose={() => setSendModalGuest(null)}
             onSend={handleSendMessage}
+            onEditGuest={() => { drawer.openEdit(sendModalGuest); setSendModalGuest(null); }}
           />
         )}
 

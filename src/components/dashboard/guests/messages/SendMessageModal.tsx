@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Loader2, X } from "lucide-react";
+import { AlertTriangle, Loader2, Pencil, X } from "lucide-react";
 import type { Guest } from "@/lib/invitations";
 import { getMessagePreview } from "@/lib/invitations";
 import { resolveTemplateForGuest, type MessageTemplates } from "@/lib/guests/messageTemplates";
@@ -17,12 +17,15 @@ interface SendMessageModalProps {
   defaultWithImage?: boolean;
   onClose: () => void;
   onSend: (guest: Guest, channel: "WHATSAPP", message: string, withImage: boolean) => Promise<boolean>;
+  /** Opens the guest's own dialog, where the number is fixed (shown when the
+   * last send failed or there's no number). */
+  onEditGuest?: () => void;
 }
 
 /** Single-guest send: always previews the actual, context-aware message
  * before dispatching — replacing the old one-click "send whatever the
  * invite template says" button that ignored the guest's real status. */
-export default function SendMessageModal({ guest, eventSlug, templates, coupleNames = "", defaultWithImage = false, onClose, onSend }: SendMessageModalProps) {
+export default function SendMessageModal({ guest, eventSlug, templates, coupleNames = "", defaultWithImage = false, onClose, onSend, onEditGuest }: SendMessageModalProps) {
   const template = resolveTemplateForGuest(guest, templates);
   const defaultMessage =
     typeof window !== "undefined"
@@ -35,6 +38,12 @@ export default function SendMessageModal({ guest, eventSlug, templates, coupleNa
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const hasPhone = !!guest.phone;
+  const lastFailed = guest.lastMessageStatus === "FAILED";
+  const editGuestButton = onEditGuest && (
+    <button type="button" className="guest-bulk-link" onClick={onEditGuest} style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", marginTop: "0.4rem", fontSize: "0.82rem" }}>
+      <Pencil size={12} /> Editar convidado
+    </button>
+  );
 
   const handleSend = async () => {
     setErrorMsg(null);
@@ -72,7 +81,7 @@ export default function SendMessageModal({ guest, eventSlug, templates, coupleNa
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Enviar mensagem a ${guest.name}`}
+          aria-label={`${lastFailed ? "Reenviar" : "Enviar"} mensagem a ${guest.name}`}
           className="modal-container anim-up"
           style={{
             background: "hsl(var(--card))",
@@ -89,7 +98,7 @@ export default function SendMessageModal({ guest, eventSlug, templates, coupleNa
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h4 style={{ margin: 0, fontWeight: 700, fontSize: "1.05rem" }}>Enviar para {guest.name}</h4>
+            <h4 style={{ margin: 0, fontWeight: 700, fontSize: "1.05rem" }}>{lastFailed ? "Reenviar" : "Enviar"} para {guest.name}</h4>
             <button
               type="button"
               onClick={onClose}
@@ -110,9 +119,19 @@ export default function SendMessageModal({ guest, eventSlug, templates, coupleNa
             </button>
           </div>
 
+          {lastFailed && hasPhone && (
+            <div style={{ display: "flex", gap: "0.6rem", alignItems: "flex-start", padding: "0.75rem 0.9rem", borderRadius: "1rem", border: "1px solid hsl(350 75% 55% / 0.3)", background: "hsl(350 75% 55% / 0.06)", fontSize: "0.84rem", lineHeight: 1.45 }}>
+              <AlertTriangle size={16} style={{ color: "hsl(350 75% 55%)", flexShrink: 0, marginTop: "0.1rem" }} />
+              <span>O último envio para <strong>{guest.phone}</strong> não chegou. Se o número estiver errado ou sem WhatsApp, corrija-o no convidado antes de reenviar.
+                {editGuestButton && <span style={{ display: "block" }}>{editGuestButton}</span>}
+              </span>
+            </div>
+          )}
+
           {!hasPhone && (
             <div style={{ color: "hsl(0 80% 60%)", fontSize: "0.85rem", fontWeight: 600 }}>
               ⚠️ Este convidado não tem telemóvel configurado.
+              {editGuestButton && <span style={{ display: "block" }}>{editGuestButton}</span>}
             </div>
           )}
 

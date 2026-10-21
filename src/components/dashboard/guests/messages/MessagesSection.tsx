@@ -53,6 +53,7 @@ export default function MessagesSection() {
     refreshData,
     loadLogs,
     togglePublish,
+    editGuest,
     setConfirmModal,
   } = useGuestContext();
   const whatsAppState = useWhatsAppStatus();
@@ -412,6 +413,7 @@ export default function MessagesSection() {
           coupleNames={coupleNames}
           onClose={() => setSendModalGuest(null)}
           onSend={handleSingleSend}
+          onEditGuest={() => editGuest(sendModalGuest.id)}
         />
       )}
 
