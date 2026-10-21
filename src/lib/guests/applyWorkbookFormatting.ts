@@ -61,6 +61,10 @@ const HEADER_FILL_RGB = "FFC2185B"; // deep rose
 const SECTION_FILL_RGB = "FFFCE4EC"; // light blush
 const BORDER_RGB = "FFBDBDBD"; // light gray grid lines
 
+function solidFillXml(rgb: string): string {
+  return `<fill><patternFill patternType="solid"><fgColor rgb="${rgb}"/><bgColor indexed="64"/></patternFill></fill>`;
+}
+
 /**
  * Post-processes an .xlsx buffer written by SheetJS — whose free/community
  * build silently drops any cell `.s` style you set, styling being a Pro-only
@@ -84,9 +88,11 @@ export async function applyWorkbookFormatting(xlsxBuffer: ArrayBuffer, sheets: S
   const { xml: withFonts, startIndex: fontStart } = appendToCountedSection(stylesXml, "fonts", fontsXml, 3);
   const [fontTitle, fontSection, fontHeader] = [fontStart, fontStart + 1, fontStart + 2];
 
-  const fillsXml =
-    `<fill><patternFill patternType="solid"><fgColor rgb="${SECTION_FILL_RGB}"/><bgColor indexed="64"/></patternFill></fill>` +
-    `<fill><patternFill patternType="solid"><fgColor rgb="${HEADER_FILL_RGB}"/><bgColor indexed="64"/></patternFill></fill>`;
+  // Not two `${CONSTANT}` template literals joined with `+`: the production
+  // minifier folded those into one string and dropped the first fill's
+  // `"/><bgColor indexed="64"/></patternFill></fill>`, leaving styles.xml
+  // malformed (Excel then offers to "recover" the file).
+  const fillsXml = [SECTION_FILL_RGB, HEADER_FILL_RGB].map(solidFillXml).join("");
   const { xml: withFills, startIndex: fillStart } = appendToCountedSection(withFonts, "fills", fillsXml, 2);
   const [fillSection, fillHeader] = [fillStart, fillStart + 1];
 
