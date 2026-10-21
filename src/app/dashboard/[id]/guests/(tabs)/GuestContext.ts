@@ -37,6 +37,8 @@ interface GuestContextType {
 
   activeSection: ActiveSection;
   setActiveSection: (s: ActiveSection) => void;
+  /** Opens a guest's edit dialog in the Convidados list, from any section. */
+  editGuest: (guestId: string) => void;
 
   loadLogs: () => Promise<void>;
   refreshData: () => Promise<void>;

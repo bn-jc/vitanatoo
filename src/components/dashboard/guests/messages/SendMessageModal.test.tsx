@@ -91,4 +91,22 @@ describe("<SendMessageModal />", () => {
     await user.click(screen.getByText("WhatsApp"));
     await waitFor(() => expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ id: "g1" }), "WHATSAPP", expect.any(String), false));
   });
+
+  it("offers to edit the guest when the last send failed or there's no number", async () => {
+    const onEditGuest = vi.fn();
+    const user = userEvent.setup();
+    const { unmount } = render(<SendMessageModal guest={makeGuest({ lastMessageStatus: "FAILED", lastMessageChannel: "WHATSAPP" })} eventSlug="sabado" templates={templates} onClose={vi.fn()} onSend={vi.fn()} onEditGuest={onEditGuest} />);
+    await user.click(screen.getByRole("button", { name: /Editar convidado/ }));
+    expect(onEditGuest).toHaveBeenCalledTimes(1);
+    unmount();
+
+    render(<SendMessageModal guest={makeGuest({ phone: undefined })} eventSlug="sabado" templates={templates} onClose={vi.fn()} onSend={vi.fn()} onEditGuest={onEditGuest} />);
+    await user.click(screen.getByRole("button", { name: /Editar convidado/ }));
+    expect(onEditGuest).toHaveBeenCalledTimes(2);
+  });
+
+  it("doesn't offer to edit the guest for an ordinary send", () => {
+    render(<SendMessageModal guest={makeGuest()} eventSlug="sabado" templates={templates} onClose={vi.fn()} onSend={vi.fn()} onEditGuest={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /Editar convidado/ })).not.toBeInTheDocument();
+  });
 });

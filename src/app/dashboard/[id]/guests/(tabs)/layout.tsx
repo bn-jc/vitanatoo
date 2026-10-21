@@ -57,6 +57,11 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
     router.replace(section === "guests" ? `/dashboard/${id}/guests` : `/dashboard/${id}/guests?section=${section}`, { scroll: false });
   }, [router, id]);
 
+  // Pushed, not replaced, so "back" returns to where it was opened from.
+  const editGuest = useCallback((guestId: string) => {
+    router.push(`/dashboard/${id}/guests?edit=${encodeURIComponent(guestId)}`, { scroll: false });
+  }, [router, id]);
+
   // Opening the history (by any route: tab, link, back button) refreshes it.
   useEffect(() => {
     // Fetching on arrival is what this effect is for (the section changes
@@ -141,7 +146,7 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
       waTemplate: templates.waTemplate, nudgeTemplate: templates.nudgeTemplate, infoTemplate: templates.infoTemplate,
       savingTemplates, saveTemplates,
       confirmModal, setConfirmModal, statusFilter, setStatusFilter, groupFilter, setGroupFilter,
-      activeSection, setActiveSection,
+      activeSection, setActiveSection, editGuest,
       loadLogs, refreshData, togglePublish
     }}>
       {children}

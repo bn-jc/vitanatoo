@@ -54,6 +54,7 @@ export default function LogsSection() {
     refreshData,
     loadLogs,
     togglePublish,
+    editGuest,
   } = useGuestContext();
   const { success } = useToast();
   const { sendOne } = useSendMessage();
@@ -256,6 +257,7 @@ export default function LogsSection() {
           coupleNames={coupleNames}
           onClose={() => setRetryGuest(null)}
           onSend={handleRetrySend}
+          onEditGuest={() => editGuest(retryGuest.id)}
         />
       )}
     </>
