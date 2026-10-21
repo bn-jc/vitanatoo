@@ -265,8 +265,9 @@ invitation, no signup funnel, no payments, no admin surface.
      The guest list shows them under the guest's name ("com Rui, Sara e
      mais 2", `companionsLine()`), its search matches them, its "Faltam nomes
      de acompanhantes" filter lists who isn't fully named
-     (`isMissingCompanionNames()`), and the printed guest list names
-     everyone. The public RSVP PUT refuses the names while the setting is
+     (`isMissingCompanionNames()`), and the printed door list gives
+     everyone coming a box to tick, by name or as an unnamed companion
+     (`doorParty()`, `src/lib/guests/door-list.ts`). The public RSVP PUT refuses the names while the setting is
      off; `count` stays the couple's to set.
    - With `Invitation.askAttendingCount` on (Settings > Confirmar Presença,
      off by default), a guest invited for more than one person can confirm

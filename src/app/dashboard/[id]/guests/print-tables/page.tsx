@@ -4,32 +4,11 @@ import { useRouter, useParams } from "next/navigation";
 import { Printer, ArrowLeft, Loader2 } from "lucide-react";
 import { getInvitation, getTables, type Invitation, type Table } from "@/lib/invitations";
 import { getCurrentUser } from "@/lib/users";
-import { getTemplate } from "@/lib/templates";
+import { printPalette, type PrintPalette } from "@/lib/print-palette";
 import { formatCoupleNames } from "@/lib/couple-names";
 import { formatDate } from "@/lib/date-utils";
 
-interface CardStyle {
-  primary: string;
-  secondary: string;
-  text: string;
-  muted: string;
-  heading: string;
-}
-
-/** The invitation's own palette and heading font, for printing on white
- * paper: a dark template keeps its accents but gets dark text. */
-function cardStyle(inv: Invitation): CardStyle {
-  const tmpl = getTemplate(inv.templateId || "onyx");
-  const c = { ...tmpl.colors, ...Object.fromEntries(Object.entries(inv.customColors ?? {}).filter(([, v]) => v)) };
-  const darkPaper = tmpl.category === "Dark" && !inv.customColors?.bg;
-  return {
-    primary: c.primary,
-    secondary: c.secondary,
-    text: darkPaper ? "#1C1A17" : c.text,
-    muted: darkPaper ? "#6B6259" : c.muted,
-    heading: tmpl.fonts.heading,
-  };
-}
+type CardStyle = PrintPalette;
 
 /** Smaller type for longer names, so they still fit on one or two lines. */
 function nameSize(name: string): string {
@@ -163,7 +142,7 @@ export default function PrintTableCardsPage() {
     );
   }
 
-  const s = cardStyle(inv);
+  const s = printPalette(inv);
 
   return (
     <div style={{ minHeight: "100vh", background: "#EFEDEA", color: "#111", fontFamily: "var(--font, sans-serif)" }}>

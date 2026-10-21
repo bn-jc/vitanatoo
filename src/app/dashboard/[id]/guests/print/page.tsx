@@ -7,21 +7,168 @@ import { getCurrentUser } from "@/lib/users";
 import { formatDate } from "@/lib/date-utils";
 import { groupGuestsByGroup, matchesGroupFilter, UNGROUPED_FILTER, UNGROUPED_LABEL } from "@/lib/guests/groups";
 import { formatCoupleNames } from "@/lib/couple-names";
-import { companionsLine } from "@/lib/companion-names";
 import { peopleComing, isComingWithFewer } from "@/lib/guests/attending";
+import { doorParty, doorTotals, nameInitial } from "@/lib/guests/door-list";
+import { printPalette, type PrintPalette } from "@/lib/print-palette";
 
-// overflowWrap lets long names (e.g. a long group name in the Grupo
-// column) wrap mid-word rather than push the table past a phone screen.
-const thStyle: React.CSSProperties = { textAlign: "left", padding: "0.6rem 0.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.03em", overflowWrap: "anywhere" };
-const tdStyle: React.CSSProperties = { padding: "0.6rem 0.5rem", fontSize: "0.95rem", overflowWrap: "anywhere" };
-
-function peopleCount(guests: Guest[]) {
-  return guests.reduce((sum, g) => sum + peopleComing(g), 0);
+function plural(n: number, one: string, many: string) {
+  return `${n} ${n === 1 ? one : many}`;
 }
 
 function countsLabel(guests: Guest[]) {
-  const people = peopleCount(guests);
-  return `${guests.length} ${guests.length === 1 ? "convite" : "convites"} · ${people} ${people === 1 ? "pessoa" : "pessoas"}`;
+  const t = doorTotals(guests);
+  return `${plural(t.invites, "convite", "convites")} · ${plural(t.people, "pessoa", "pessoas")}`;
+}
+
+/** Line — diamond — line, under the couple's names and at the end of the list. */
+function Ornament({ color, width = 150 }: { color: string; width?: number }) {
+  return (
+    <svg viewBox="0 0 120 12" style={{ width, maxWidth: "70%", height: "auto", display: "block", margin: "0 auto" }} aria-hidden="true">
+      <line x1="0" y1="6" x2="48" y2="6" stroke={color} strokeWidth="0.6" />
+      <circle cx="51" cy="6" r="1" fill={color} />
+      <path d="M60 1 65 6 60 11 55 6Z" fill="none" stroke={color} strokeWidth="0.8" />
+      <path d="M60 3.5 62.5 6 60 8.5 57.5 6Z" fill={color} />
+      <circle cx="69" cy="6" r="1" fill={color} />
+      <line x1="72" y1="6" x2="120" y2="6" stroke={color} strokeWidth="0.6" />
+    </svg>
+  );
+}
+
+/** An empty box to tick on paper as each person arrives. */
+function CheckBox({ color, size = 16 }: { color: string; size?: number }) {
+  return (
+    <span aria-hidden="true" style={{
+      display: "inline-block", flex: "none", width: size, height: size, borderRadius: 3,
+      border: `1.5px solid ${color}`, background: "#fff",
+    }} />
+  );
+}
+
+function Stat({ value, label, s }: { value: number; label: string; s: PrintPalette }) {
+  return (
+    <div style={{ flex: "1 1 5.5rem", minWidth: 0, padding: "0.35rem 0.25rem", textAlign: "center" }}>
+      <div style={{ fontFamily: `'${s.heading}', 'Playfair Display', serif`, fontSize: "1.6rem", lineHeight: 1.1, color: s.text }}>{value}</div>
+      <div style={{ fontSize: "0.62rem", letterSpacing: "0.12em", textTransform: "uppercase", color: s.muted, marginTop: "0.2rem", overflowWrap: "break-word" }}>{label}</div>
+    </div>
+  );
+}
+
+const STATUS_TAG: Record<Guest["status"], string> = { CONFIRMED: "Confirmado", PENDING: "Por confirmar", DECLINED: "Não vem" };
+
+/** "Convite criado com Vitana.rsvp", at the foot of the list and of every printed page. */
+function VitanaCredit({ s }: { s: PrintPalette }) {
+  return (
+    <span style={{ fontSize: "0.62rem", letterSpacing: "0.16em", textTransform: "uppercase", color: s.muted }}>
+      Lista criada com <span style={{ color: s.primary, fontWeight: 800, letterSpacing: "0.08em" }}>Vitana.rsvp</span>
+    </span>
+  );
+}
+
+/** One guest and everyone coming with them, each with a box to tick. */
+function DoorGuest({ g, s, tableName, groupName }: { g: Guest; s: PrintPalette; tableName: string | null; groupName: string | null }) {
+  const party = doorParty(g);
+  const declined = !party.coming;
+  return (
+    <tr className="door-guest" data-testid="door-guest" style={{ opacity: declined ? 0.5 : 1 }}>
+      <td className="door-check"><CheckBox color={declined ? s.muted : s.primary} /></td>
+      <td className="door-name">
+        <span style={{
+          fontFamily: `'${s.heading}', 'Playfair Display', serif`, fontSize: "1.05em", color: s.text,
+          textDecoration: declined ? "line-through" : undefined,
+        }}>{g.name}</span>
+        {/* Everyone by name, for checking people in at the door. */}
+        {(party.named.length > 0 || party.unnamed > 0) && (
+          <div data-testid="print-companions" className="door-companions">
+            {party.named.map((name, i) => (
+              <span key={i} className="door-companion" style={{ color: s.text }}>
+                <CheckBox color={s.primary} size={12} />
+                <span style={{ overflowWrap: "anywhere" }}>{name}</span>
+              </span>
+            ))}
+            {party.unnamed > 0 && (
+              <span className="door-companion" style={{ fontStyle: "italic", color: s.muted }}>
+                <span style={{ display: "inline-flex", flexWrap: "wrap", gap: "0.25rem", flex: "none" }}>
+                  {Array.from({ length: party.unnamed }, (_, i) => <CheckBox key={i} color={s.primary} size={12} />)}
+                </span>
+                <span>
+                  {party.named.length > 0 ? "e mais " : "+ "}
+                  {plural(party.unnamed, "acompanhante", "acompanhantes")} sem nome
+                </span>
+              </span>
+            )}
+          </div>
+        )}
+      </td>
+      <td className="door-cell door-people" data-label="Pessoas" style={{ color: s.text }}>
+        {declined ? `${g.count} conv.` : isComingWithFewer(g) ? `${peopleComing(g)} de ${g.count}` : party.people}
+      </td>
+      <td className="door-cell" data-label="Mesa" style={{ color: tableName ? s.text : s.muted }}>{tableName ?? "Sem mesa"}</td>
+      {groupName !== null && <td className="door-cell" data-label="Grupo" style={{ color: s.muted }}>{groupName}</td>}
+      <td className="door-cell door-status" data-label="Estado" style={{ color: g.status === "CONFIRMED" ? s.primary : s.muted }}>
+        {STATUS_TAG[g.status]}
+      </td>
+    </tr>
+  );
+}
+
+/** A section's guests as one table, filed under the letter their name starts with. */
+function DoorList({ guests, s, tableNameById, groupNameById, showGroup }: {
+  guests: Guest[]; s: PrintPalette; tableNameById: Map<string, string>; groupNameById: Map<string, string>; showGroup: boolean;
+}) {
+  const byLetter: { letter: string; guests: Guest[] }[] = [];
+  for (const g of guests) {
+    const letter = nameInitial(g.name);
+    const last = byLetter[byLetter.length - 1];
+    if (last && last.letter === letter) last.guests.push(g);
+    else byLetter.push({ letter, guests: [g] });
+  }
+  const columns = showGroup ? 6 : 5;
+  const th = (label: string, className = "") => (
+    <th className={className} style={{ color: s.muted, borderBottom: `1.5px solid ${s.primary}` }}>{label}</th>
+  );
+  return (
+    <table className="door-table" style={{ "--door-accent": s.primary } as React.CSSProperties}>
+      <colgroup>
+        <col style={{ width: "2.4rem" }} />
+        <col />
+        <col style={{ width: "4.2rem" }} />
+        <col style={{ width: "7.5rem" }} />
+        {showGroup && <col style={{ width: "7.5rem" }} />}
+        <col style={{ width: "6.8rem" }} />
+      </colgroup>
+      <thead>
+        <tr>
+          {th("✓", "door-check")}
+          {th("Convidado")}
+          {th("Pessoas", "door-people")}
+          {th("Mesa")}
+          {showGroup && th("Grupo")}
+          {th("Estado")}
+        </tr>
+      </thead>
+      {byLetter.map(({ letter, guests: list }) => (
+        <tbody key={letter}>
+          <tr className="door-letter">
+            <td colSpan={columns}>
+              <span style={{ fontFamily: `'${s.heading}', 'Playfair Display', serif`, color: s.primary }}>{letter}</span>
+            </td>
+          </tr>
+          {list.map((g) => (
+            <DoorGuest
+              key={g.id}
+              g={g}
+              s={s}
+              tableName={(g.tableId && tableNameById.get(g.tableId)) || null}
+              groupName={showGroup ? (g.groupId && groupNameById.get(g.groupId)) || UNGROUPED_LABEL : null}
+            />
+          ))}
+        </tbody>
+      ))}
+      <tfoot className="door-print-only">
+        <tr><td colSpan={columns} style={{ textAlign: "center", paddingTop: "0.6rem" }}><VitanaCredit s={s} /></td></tr>
+      </tfoot>
+    </table>
+  );
 }
 
 /**
@@ -105,6 +252,10 @@ export default function PrintGuestListPage() {
   // The group column is only worth its space when the one list mixes groups.
   const showGroupColumn = !split && groups.length > 0 && activeKeys.length !== 1;
 
+  const s = printPalette(inv);
+  const totals = doorTotals(sortedGuests);
+  const place = [formatDate(inv.eventDate), inv.location].filter(Boolean).join(" · ");
+
   const chipStyle = (active: boolean): React.CSSProperties => ({
     padding: "0.35rem 0.8rem", borderRadius: "999px", fontSize: "0.85rem", fontWeight: 600, cursor: "pointer",
     border: `1px solid ${active ? "#111" : "#ccc"}`, background: active ? "#111" : "#fff", color: active ? "#fff" : "#111",
@@ -112,21 +263,56 @@ export default function PrintGuestListPage() {
   });
 
   return (
-    <div style={{ minHeight: "100vh", background: "#fff", color: "#111", fontFamily: "var(--font, sans-serif)" }}>
+    <div className="door-root" style={{ minHeight: "100vh", background: "#F4F1EC", color: s.text, fontFamily: "'Outfit', var(--font, sans-serif)" }}>
       <style dangerouslySetInnerHTML={{
         __html: `
+        .door-sheet { background: #fff; box-shadow: 0 10px 40px rgba(0,0,0,0.08); border-radius: 6px; }
+        .door-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.9rem; }
+        .door-table th { text-align: left; font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; padding: 0.55rem 0.5rem; }
+        .door-table td { padding: 0.55rem 0.5rem; vertical-align: top; overflow-wrap: anywhere; border-bottom: 1px solid color-mix(in srgb, var(--door-accent) 16%, transparent); }
+        .door-table .door-check { text-align: center; }
+        .door-table .door-people { text-align: center; font-weight: 600; }
+        .door-table td.door-check { padding-top: 0.7rem; }
+        .door-guest:nth-child(odd) td { background: color-mix(in srgb, var(--door-accent) 4%, transparent); }
+        .door-status { font-size: 0.6rem; letter-spacing: 0.08em; white-space: nowrap; text-transform: uppercase; font-weight: 600; padding-top: 0.75rem !important; }
+        .door-letter td { padding: 0.75rem 0.5rem 0.15rem; font-size: 1.15rem; line-height: 1; border-bottom: 1px solid color-mix(in srgb, var(--door-accent) 45%, transparent); }
+        .door-companions { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin-top: 0.35rem; font-size: 0.85em; }
+        .door-companion { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; }
+        .door-print-only { display: none; }
+        @media screen and (max-width: 560px) {
+          .door-table, .door-table tbody, .door-table tr, .door-table td { display: block; width: 100%; }
+          .door-table thead, .door-table colgroup { display: none; }
+          .door-guest { position: relative; padding: 0.6rem 0 0.6rem 2.2rem; border-bottom: 1px solid color-mix(in srgb, var(--door-accent) 16%, transparent); }
+          .door-guest td { border: none; padding: 0; background: none !important; }
+          .door-table td.door-check { position: absolute; left: 0.35rem; top: 0.75rem; width: auto; padding: 0; }
+          .door-guest .door-cell { display: inline-block; width: auto; margin: 0.45rem 0.9rem 0 0; font-size: 0.8rem; text-align: left; padding: 0 !important; }
+          .door-guest .door-cell::before { content: attr(data-label) " "; font-size: 0.58rem; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.7; font-weight: 500; }
+        }
         @media print {
           .no-print { display: none !important; }
-          @page { margin: 1.5cm; }
-          thead { display: table-header-group; }
-          tr { break-inside: avoid; }
+          @page { margin: 1.4cm; }
+          html, body { background: #fff !important; }
+          * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          .door-root, .door-page { background: #fff !important; min-height: 0 !important; padding: 0 !important; }
+          .door-sheet { box-shadow: none; border-radius: 0; padding: 0 !important; margin: 0 !important; max-width: none !important; }
+          .door-guest { break-inside: avoid; }
+          .door-letter, .door-section-title { break-after: avoid; }
+          .door-print-only { display: table-footer-group; }
+          .door-screen-only { display: none !important; }
+          .door-table { font-size: 0.82rem; }
+          .door-table td, .door-table th { padding-top: 0.38rem; padding-bottom: 0.38rem; }
+          .door-table .door-letter td { padding: 0.45rem 0.5rem 0.1rem; font-size: 1rem; }
+          .door-stats { display: none !important; }
+          .door-header { margin-bottom: 0.6rem !important; }
+          .door-header h1 { font-size: 2rem !important; margin: 0.15rem 0 0.25rem !important; }
+          .door-header p { margin-top: 0.35rem !important; }
           .print-section + .print-section { break-before: page; }
         }
       `}} />
 
       <div className="no-print" style={{
         position: "sticky", top: 0, display: "flex", alignItems: "center", justifyContent: "space-between",
-        padding: "1rem 1.5rem", borderBottom: "1px solid #ddd", background: "#fff", zIndex: 10,
+        padding: "1rem 1.5rem", borderBottom: "1px solid #e4dfd6", background: "#fff", zIndex: 10,
       }}>
         <button
           type="button"
@@ -149,7 +335,7 @@ export default function PrintGuestListPage() {
       </div>
 
       {groups.length > 0 && (
-        <div className="no-print" style={{ maxWidth: 800, margin: "0 auto", padding: "1.25rem 1.5rem 0" }}>
+        <div className="no-print" style={{ maxWidth: 820, margin: "0 auto", padding: "1.25rem 1.5rem 0", color: "#111" }}>
           <div style={{ fontSize: "0.85rem", fontWeight: 700, marginBottom: "0.5rem" }}>Que grupos imprimir?</div>
           <div role="group" aria-label="Grupos a imprimir" style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
             <button type="button" aria-pressed={activeKeys.length === 0} style={chipStyle(activeKeys.length === 0)} onClick={() => updateUrl([], split)}>
@@ -168,59 +354,71 @@ export default function PrintGuestListPage() {
         </div>
       )}
 
-      <div style={{ maxWidth: 800, margin: "0 auto", padding: "2.5rem 1.5rem" }}>
-        <h1 style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}>
-          {formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder, "bride-first")}
-        </h1>
-        <p style={{ margin: "0.25rem 0 0", color: "#555", fontSize: "0.95rem" }}>
-          {formatDate(inv.eventDate)}{inv.location ? ` — ${inv.location}` : ""}
-        </p>
-        <p style={{ margin: "0.25rem 0 1.5rem", color: "#555", fontSize: "0.85rem" }}>
-          Lista de Convidados{listLabel} ({countsLabel(sortedGuests)}) — ordenada por nome
-        </p>
-
-        {sections.map((section) => (
-          <section key={section.key} className="print-section">
-            {split && (
-              <h2 style={{ fontSize: "1.2rem", fontWeight: 700, margin: "1.5rem 0 0.75rem", display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: "0.25rem 1rem" }}>
-                <span>{section.name}</span>
-                <span style={{ fontSize: "0.85rem", fontWeight: 500, color: "#555" }}>{countsLabel(section.guests)}</span>
-              </h2>
+      <div className="door-page" style={{ padding: "1.5rem 0.75rem 3rem" }}>
+        <div className="door-sheet" style={{ maxWidth: 820, margin: "0 auto", padding: "2.75rem clamp(1rem, 5vw, 3rem)" }}>
+          <header className="door-header" style={{ textAlign: "center", marginBottom: "1.75rem" }}>
+            <div style={{ fontSize: "0.68rem", letterSpacing: "0.32em", textTransform: "uppercase", color: s.muted, overflowWrap: "anywhere" }}>
+              Lista de Convidados{listLabel}
+            </div>
+            <h1 style={{
+              fontFamily: "'Great Vibes', cursive", fontWeight: 400, fontSize: "clamp(2.2rem, 9vw, 3.4rem)",
+              lineHeight: 1.15, color: s.primary, margin: "0.4rem 0 0.5rem", overflowWrap: "anywhere",
+            }}>
+              {formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder, "bride-first")}
+            </h1>
+            <Ornament color={s.primary} />
+            {place && (
+              <p style={{ margin: "0.75rem 0 0", fontSize: "0.72rem", letterSpacing: "0.2em", textTransform: "uppercase", color: s.muted, overflowWrap: "anywhere" }}>
+                {place}
+              </p>
             )}
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <thead>
-                <tr style={{ borderBottom: "2px solid #111" }}>
-                  <th style={thStyle}>Nome</th>
-                  <th style={thStyle}>Nº Pessoas</th>
-                  <th style={thStyle}>Mesa</th>
-                  {showGroupColumn && <th style={thStyle}>Grupo</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {section.guests.map((g) => (
-                  <tr key={g.id} style={{ borderBottom: "1px solid #ddd" }}>
-                    <td style={tdStyle}>
-                      {g.name}
-                      {/* Everyone by name, for checking people in at the door. */}
-                      {g.companionNames && (
-                        <div data-testid="print-companions" style={{ fontSize: "0.85em", color: "#555", marginTop: "0.15rem" }}>{companionsLine(g.companionNames)}</div>
-                      )}
-                    </td>
-                    <td style={tdStyle}>{isComingWithFewer(g) ? `${peopleComing(g)} de ${g.count}` : g.count}</td>
-                    <td style={tdStyle}>{(g.tableId && tableNameById.get(g.tableId)) || "Sem Mesa"}</td>
-                    {showGroupColumn && <td style={tdStyle}>{(g.groupId && groupNameById.get(g.groupId)) || "—"}</td>}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-        ))}
+          </header>
 
-        {sortedGuests.length === 0 && (
-          <p style={{ color: "#555", padding: "2rem 0", textAlign: "center" }}>
-            {guests.length === 0 ? "Ainda não há convidados para listar." : "Nenhum convidado nos grupos escolhidos."}
-          </p>
-        )}
+          {sortedGuests.length > 0 && (
+            <div className="door-stats" style={{
+              display: "flex", flexWrap: "wrap", justifyContent: "center", margin: "0 auto 1.25rem", maxWidth: 560,
+              borderTop: `1px solid ${s.primary}55`, borderBottom: `1px solid ${s.primary}55`, padding: "0.6rem 0",
+            }}>
+              <Stat value={totals.invites} label={totals.invites === 1 ? "Convite" : "Convites"} s={s} />
+              <Stat value={totals.people} label="Pessoas esperadas" s={s} />
+              <Stat value={totals.confirmed} label={totals.confirmed === 1 ? "Confirmado" : "Confirmados"} s={s} />
+              <Stat value={totals.pending} label="Por confirmar" s={s} />
+              {totals.declined > 0 && <Stat value={totals.declined} label="Não vêm" s={s} />}
+            </div>
+          )}
+
+          {sections.map((section) => (
+            <section key={section.key} className="print-section">
+              {split && (
+                <h2 className="door-section-title" style={{
+                  fontFamily: `'${s.heading}', 'Playfair Display', serif`, fontWeight: 500, fontSize: "1.35rem", color: s.text,
+                  margin: "2rem 0 0.25rem", display: "flex", justifyContent: "space-between", alignItems: "baseline",
+                  flexWrap: "wrap", gap: "0.25rem 1rem", overflowWrap: "anywhere",
+                }}>
+                  <span>{section.name}</span>
+                  <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: "0.72rem", letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 500, color: s.muted }}>
+                    {countsLabel(section.guests)}
+                  </span>
+                </h2>
+              )}
+              <DoorList guests={section.guests} s={s} tableNameById={tableNameById} groupNameById={groupNameById} showGroup={showGroupColumn} />
+            </section>
+          ))}
+
+          {sortedGuests.length === 0 ? (
+            <p style={{ color: s.muted, padding: "2rem 0", textAlign: "center" }}>
+              {guests.length === 0 ? "Ainda não há convidados para listar." : "Nenhum convidado nos grupos escolhidos."}
+            </p>
+          ) : (
+            <footer className="door-screen-only" style={{ marginTop: "2.25rem", textAlign: "center" }}>
+              <Ornament color={s.primary} width={110} />
+              <p style={{ margin: "0.6rem 0 0.9rem", fontSize: "0.72rem", letterSpacing: "0.14em", textTransform: "uppercase", color: s.muted }}>
+                Assinale cada pessoa à chegada · ordenada por nome
+              </p>
+              <VitanaCredit s={s} />
+            </footer>
+          )}
+        </div>
       </div>
     </div>
   );
