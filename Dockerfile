@@ -1,5 +1,7 @@
 # Stage 1: Build stage
-FROM node:22 AS builder
+# Pinned at or above 22.23.4, the fix for CVE-2026-111497 (Brotli
+# decompression RCE), so a cached older node:22 layer can't be reused.
+FROM node:22.23.4 AS builder
 WORKDIR /app
 
 # Install dependencies first (leverage Docker caching)
@@ -25,7 +27,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 RUN npm run build
 
 # Stage 2: Production runner stage
-FROM node:22-slim AS runner
+FROM node:22.23.4-slim AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
