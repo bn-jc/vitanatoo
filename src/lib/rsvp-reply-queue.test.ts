@@ -37,10 +37,11 @@ beforeEach(() => {
 });
 
 describe("replyToRsvp", () => {
-  it("sends straight away while WhatsApp is connected", async () => {
+  it("sends straight away, without first asking Meta whether WhatsApp is up", async () => {
     whatsApp("connected");
     expect(await replyToRsvp(replyGuest(), "CONFIRMED")).toBe("sent");
     expect(sendWhatsAppMock).toHaveBeenCalledTimes(1);
+    expect(statusMock).not.toHaveBeenCalled();
     expect(prismaMock.sentMessage.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: "SENT" }) }));
     expect(prismaMock.queuedRsvpReply.upsert).not.toHaveBeenCalled();
     // Any older answer still waiting is dropped: the guest just heard back.
@@ -54,22 +55,16 @@ describe("replyToRsvp", () => {
     expect(prismaMock.queuedRsvpReply.upsert).not.toHaveBeenCalled();
   });
 
-  it("queues the reply, with its text for the log, when WhatsApp is set up but not connected", async () => {
+  it("queues the reply, with its text for the log, when the send fails because WhatsApp is down", async () => {
     whatsApp("error");
+    sendWhatsAppMock.mockResolvedValue({ success: false });
     expect(await replyToRsvp(replyGuest(), "CONFIRMED")).toBe("queued");
-    expect(sendWhatsAppMock).not.toHaveBeenCalled();
+    expect(sendWhatsAppMock).toHaveBeenCalledTimes(1);
     expect(prismaMock.sentMessage.create).not.toHaveBeenCalled();
     const { create, update } = prismaMock.queuedRsvpReply.upsert.mock.calls[0][0];
     expect(create).toMatchObject({ guestId: "g1", status: "CONFIRMED" });
     expect(create.message).toContain("Rui");
     expect(update).toEqual({ status: "CONFIRMED", message: create.message });
-  });
-
-  it("queues instead of failing when WhatsApp drops just as it sends", async () => {
-    whatsApp("connected", "error");
-    sendWhatsAppMock.mockResolvedValue({ success: false });
-    expect(await replyToRsvp(replyGuest(), "DECLINED")).toBe("queued");
-    expect(prismaMock.queuedRsvpReply.upsert).toHaveBeenCalled();
   });
 
   it("logs a failure, to resend from the Messages tab, when WhatsApp is up but refuses the send", async () => {

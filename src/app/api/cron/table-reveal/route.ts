@@ -4,7 +4,7 @@ import { sendAutoGuestMessage } from "@/lib/guest-auto-message";
 import { isSameUtcDay } from "@/lib/date-utils";
 import { logInfo } from "@/lib/logger";
 import { requireCronSecret } from "@/lib/cron-auth";
-import { infoTemplate } from "@/lib/whatsapp-meta-templates";
+import { infoTemplate } from "@/lib/whatsapp-templates";
 
 /**
  * Daily table-reveal check, meant to be hit once a day by an external cron

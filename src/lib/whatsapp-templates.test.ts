@@ -14,7 +14,7 @@ import {
   thankYouTemplate,
   TABLE_NOT_REVEALED,
   type TemplateInvitation,
-} from "./whatsapp-meta-templates";
+} from "./whatsapp-templates";
 
 const PROGRAM = [
   { id: "1", time: "9:00", title: "Cerimónia Religiosa", location: "Igreja do Nazareno de Bagamoio", map: "https://maps.app.goo.gl/eep7w3nddt1JrpPA8" },

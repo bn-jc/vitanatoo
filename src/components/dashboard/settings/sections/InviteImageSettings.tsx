@@ -16,7 +16,7 @@ const STYLES = [
  * (src/lib/invite-image.ts), to download or print — its style and a preview
  * for a sample guest (GET /api/invitations/[id]/invite-image). The WhatsApp
  * invitation always carries it, laid out wide in the card's look
- * (src/lib/whatsapp-header-image.ts).
+ * (src/lib/whatsapp-header-image.tsx).
  */
 export default function InviteImageSettings() {
   const { inv, updateInv } = useSettingsContext();

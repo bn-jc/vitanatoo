@@ -4,7 +4,7 @@ import { sendWhatsAppTemplate, type WhatsAppResult, type WhatsAppTemplate } from
 import { toClientInvitation } from "@/lib/db-utils";
 import { logError } from "@/lib/logger";
 import { peopleComing } from "@/lib/guests/attending";
-import { confirmedTemplate, declinedTemplate } from "@/lib/whatsapp-meta-templates";
+import { confirmedTemplate, declinedTemplate } from "@/lib/whatsapp-templates";
 import { renderConfirmationHeader } from "@/lib/whatsapp-header-image";
 import { getSiteUrl } from "@/lib/site-url";
 

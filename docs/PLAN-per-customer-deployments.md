@@ -296,7 +296,7 @@ the `coolify` network).
    WhatsApp number, email account and PostHog project. Nothing is shared
    between couples, and nothing goes out under a "Vitana" sender.
    - **WhatsApp:** their own WhatsApp Business number on Meta's Cloud API,
-     with the templates in `src/lib/whatsapp-meta-templates.ts` approved
+     with the templates in `src/lib/whatsapp-templates.ts` approved
      (language `pt_PT`). The "Ver convite" button's URL is fixed in each
      template, so each couple's templates point at their own subdomain.
    - **Email:** their own SMTP account (e.g. Gmail + app password), so

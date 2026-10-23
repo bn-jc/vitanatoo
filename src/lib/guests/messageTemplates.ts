@@ -1,5 +1,5 @@
 import type { Guest, Invitation, Table } from "@/lib/invitations";
-import { chooseGuestTemplate } from "@/lib/whatsapp-meta-templates";
+import { chooseGuestTemplate } from "@/lib/whatsapp-templates";
 import { isTableRevealed } from "@/lib/invite-image-seal";
 import { wasRecentlyAutoReminded } from "@/lib/rsvp-reminder-notifications";
 

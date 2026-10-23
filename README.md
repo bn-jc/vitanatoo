@@ -100,7 +100,7 @@ specific feature each one enables. Set up only what you actually want:
 
 **WhatsApp setup**: in a Meta app with the WhatsApp product, add the
 number the wedding sends from and get approved the templates listed in
-`src/lib/whatsapp-meta-templates.ts` (language `pt_PT`, named variables).
+`src/lib/whatsapp-templates.ts` (language `pt_PT`, named variables).
 Put the phone number ID and a permanent access token in `.env`, then point
 the app's webhook at `https://<your-domain>/api/whatsapp/webhook`
 (subscribed to `messages`, with `META_WHATSAPP_VERIFY_TOKEN`) and set

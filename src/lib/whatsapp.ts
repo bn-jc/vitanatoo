@@ -11,7 +11,7 @@ import type { IntegrationStatus } from "@/lib/integrations";
  *
  * Meta only delivers free text to someone who wrote to the number in the
  * last 24 hours; everything else goes as one of the couple's approved
- * templates (src/lib/whatsapp-meta-templates.ts), filled in per guest.
+ * templates (src/lib/whatsapp-templates.ts), filled in per guest.
  *
  * Falls back to mock logging when META_WHATSAPP_PHONE_NUMBER_ID /
  * META_WHATSAPP_ACCESS_TOKEN aren't set (local dev / CI, or an owner who
@@ -40,10 +40,6 @@ export function getWhatsAppConfig(): WhatsAppConfig | null {
     apiVersion: process.env.META_GRAPH_API_VERSION?.trim() || DEFAULT_GRAPH_API_VERSION,
     templateLanguage: process.env.META_WHATSAPP_TEMPLATE_LANGUAGE?.trim() || DEFAULT_TEMPLATE_LANGUAGE,
   };
-}
-
-export function isWhatsAppConfigured(): boolean {
-  return getWhatsAppConfig() !== null;
 }
 
 /** Structured result of a send. */

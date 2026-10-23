@@ -78,7 +78,7 @@ removed and why the git history still shows traces of it.
 | Data layer | Prisma 7 | `prisma/schema.prisma` declares `provider = "sqlite"`; the Docker build `sed`-replaces it to `"postgresql"` for production |
 | Auth | `jose` (JWT) + `httpOnly` cookie | Phone + password login; OTP is reset-only (see §4) |
 | Password hashing | `bcryptjs` | Actively used — see §4, the schema's "deprecated" comment on `User.password` is wrong |
-| WhatsApp | Meta's WhatsApp Cloud API with approved templates (`src/lib/whatsapp.ts`, `src/lib/whatsapp-meta-templates.ts`) | The couple's WhatsApp Business number. Optional; falls back to a local mock log if `META_WHATSAPP_PHONE_NUMBER_ID`/`META_WHATSAPP_ACCESS_TOKEN` aren't both set (see §7) |
+| WhatsApp | Meta's WhatsApp Cloud API with approved templates (`src/lib/whatsapp.ts`, `src/lib/whatsapp-templates.ts`) | The couple's WhatsApp Business number. Optional; falls back to a local mock log if `META_WHATSAPP_PHONE_NUMBER_ID`/`META_WHATSAPP_ACCESS_TOKEN` aren't both set (see §7) |
 | Email | SMTP via `nodemailer` (`src/lib/email.ts`) | Owner's own mail account — no vendor lock-in. Optional; falls back to console log if `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASSWORD` aren't all set |
 | File storage | Any S3-compatible object storage via `@aws-sdk/client-s3` | `src/lib/storage.ts`; files go through `POST /api/upload` (`uploadWithProgress()` in `src/lib/upload.ts`). Owner's own bucket (R2, MinIO, B2, Spaces, S3...) — **not optional**, unlike the channels above |
 | Spreadsheet import | `xlsx` | Guest bulk import (`src/lib/guests/bulkImportParsing.ts`) |
@@ -228,7 +228,7 @@ UI label is "Mensagens" (Messages).
   outreach status (not-sent / nudge / confirmed / failed / all), with
   single or bulk selection, each guest getting the approved WhatsApp
   template that fits them (not editable in the app; see
-  `src/lib/whatsapp-meta-templates.ts`), a WhatsApp-mockup preview of it
+  `src/lib/whatsapp-templates.ts`), a WhatsApp-mockup preview of it
   (`MessagePhonePreview.tsx`), bulk WhatsApp send with a progress modal
   (`BulkSendProgressModal.tsx`, retry-failed support), bulk "mark as
   contacted manually", and CSV export

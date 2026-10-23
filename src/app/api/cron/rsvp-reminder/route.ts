@@ -5,7 +5,7 @@ import { isSameUtcDay } from "@/lib/date-utils";
 import { computeReminderTriggerDate, recentContactCutoff } from "@/lib/rsvp-reminder-notifications";
 import { logInfo } from "@/lib/logger";
 import { requireCronSecret } from "@/lib/cron-auth";
-import { reminderTemplate } from "@/lib/whatsapp-meta-templates";
+import { reminderTemplate } from "@/lib/whatsapp-templates";
 
 /**
  * Daily RSVP-reminder check, meant to be hit once a day by an external cron

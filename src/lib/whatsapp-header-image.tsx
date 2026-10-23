@@ -1,17 +1,54 @@
 import type { CSSProperties } from "react";
 import { ImageResponse } from "next/og";
-import type { RsvpCardData } from "@/lib/rsvp-card";
+import type { Invitation } from "@/lib/invitations";
+import { buildInviteImageData } from "@/lib/invite-image";
+import { buildRsvpCardData, resolveRsvpCardStyle, type RsvpCardData } from "@/lib/rsvp-card";
 import { loadCardFonts, loadCardPhoto } from "@/lib/rsvp-card-render";
 
 /**
- * The image at the top of a Meta template message (the invitation and the
- * confirmation reply, src/lib/whatsapp-meta-templates.ts). WhatsApp shows a
- * template's header image at about 1.91:1, so the portrait card
- * (src/lib/rsvp-card-render.tsx) would lose its top and bottom; this is the
- * same card laid out wide: the couple photo on the left, the guest, names,
- * date and programme beside it, in the card's own colours and fonts. The
- * portrait card and image invite are unchanged and still used everywhere else.
+ * The image at the top of the WhatsApp templates that have one
+ * (src/lib/whatsapp-templates.ts), drawn per guest: the invitation and the
+ * confirmation reply. WhatsApp shows a template's header image at about
+ * 1.91:1, so the portrait card (src/lib/rsvp-card-render.tsx) would lose
+ * its top and bottom; this is the same card laid out wide: the couple photo
+ * on the left, the guest, names, date and programme beside it, in the
+ * card's own colours and fonts. The portrait card and image invite are
+ * unchanged and still used everywhere else.
  */
+
+function bareLink(siteUrl: string, inv: Pick<Invitation, "slug">, guestSlug: string | null | undefined): string {
+  const host = siteUrl.replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  return guestSlug && inv.slug ? `${host}/${inv.slug}/${guestSlug}` : host;
+}
+
+/** The invitation's header: the guest's image invite, laid out wide. */
+export async function renderInviteHeader(
+  inv: Invitation,
+  guest: { name: string; count: number; attendingCount?: number | null; slug?: string | null },
+  options: { siteUrl: string; table?: { name: string; capacity: number; seated: number } | null },
+): Promise<Buffer> {
+  // Always the card's look: the seal style has no wide layout.
+  const data = buildInviteImageData(inv, guest, { ...options, style: "card" });
+  if (data.style !== "card") throw new Error("unreachable");
+  return renderWhatsAppBanner(data.card, { ...data.invite, linkLabel: "Confirme em" });
+}
+
+/** The confirmation reply's header: the confirmation card, laid out wide. */
+export async function renderConfirmationHeader(
+  inv: Invitation,
+  guest: { name: string; slug?: string | null },
+  peopleComing: number,
+  siteUrl: string,
+): Promise<Buffer> {
+  const count = Math.max(1, peopleComing);
+  const card = buildRsvpCardData(inv, { name: guest.name, count }, resolveRsvpCardStyle(inv.rsvpCardStyle));
+  return renderWhatsAppBanner(card, {
+    pill: `Presença confirmada · ${count} ${count === 1 ? "pessoa" : "pessoas"}`,
+    details: "",
+    link: bareLink(siteUrl, inv, guest.slug),
+    linkLabel: "Convite em",
+  });
+}
 
 export const BANNER_SIZE = { width: 1200, height: 628 };
 

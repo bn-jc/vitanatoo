@@ -167,7 +167,7 @@ invitation, no signup funnel, no payments, no admin surface.
      and thank-you texts. Don't bring them back.)
    - Meta only delivers free text within 24 hours of the person writing to
      the number, so every message goes as one of the couple's **approved
-     templates** (`src/lib/whatsapp-meta-templates.ts`: names, named
+     templates** (`src/lib/whatsapp-templates.ts`: names, named
      variables and bodies must match WhatsApp Manager exactly, language
      `pt_PT`; Meta refuses an empty variable or one with a line break, so
      every value goes through `cleanParam()`):
@@ -193,8 +193,7 @@ invitation, no signup funnel, no payments, no admin surface.
      `sendAutoGuestMessage()`) send their templates; the thank-you only to
      guests who confirmed.
    - Header images are drawn wide, 1200×628
-     (`src/lib/whatsapp-banner-render.tsx`, via
-     `src/lib/whatsapp-header-image.ts`), since WhatsApp crops a template's
+     (`src/lib/whatsapp-header-image.tsx`), since WhatsApp crops a template's
      image to about 1.91:1: the invitation's from the guest's image invite,
      the confirmation's from their confirmation card, both in the card's
      look. A template with an image header can't go without one, so a
@@ -234,8 +233,9 @@ invitation, no signup funnel, no payments, no admin surface.
      form, only from the guest's own number
      (`src/lib/whatsapp-rsvp-buttons.ts`). Either way the guest gets the
      confirmation or refusal template (`src/lib/rsvp-reply.ts`) unless the
-     couple turned replies off. When WhatsApp is set up but Meta refuses it
-     (an expired token, a disconnected number), the reply isn't failed: it's
+     couple turned replies off. The reply is sent straight away; only when
+     that fails does it ask Meta whether WhatsApp itself is down (an expired
+     token, a disconnected number), and then the reply isn't failed: it's
      kept in `QueuedRsvpReply` (`src/lib/rsvp-reply-queue.ts`) and sent once
      WhatsApp is back, by `POST /api/cron/rsvp-replies`, the next reply that
      goes through, or the owner's "Enviar agora" in the Messages tab
@@ -246,7 +246,15 @@ invitation, no signup funnel, no payments, no admin surface.
      drawer (`POST /api/guests/[id]/rsvp-reply`, sent now or queued), or
      several from the Messages tab's Confirmados list
      (`POST /api/invitations/[id]/rsvp-replies/resend`, always through the
-     queue). The old `wa.me` deep-link approach (`openWhatsAppShare`) was
+     queue).
+   - Meta accepting a message isn't delivering it: a message is logged SENT
+     when Meta accepts it, and a delivery failure Meta reports later (a
+     number not on WhatsApp, template variables that don't match the
+     approved ones, the number's daily limit of new conversations) arrives
+     as a `failed` status on the same webhook, which turns that
+     `SentMessage` (by `messageId`) to FAILED (`src/lib/whatsapp-delivery.ts`),
+     so the guest shows under "Falhou" in the Messages tab to fix and
+     resend. The old `wa.me` deep-link approach (`openWhatsAppShare`) was
      removed, and so was the `sms:` deep-link approach (`openSMSShare`) —
      there is no deep-link-based messaging channel left.
    - Transactional email via **SMTP** (`src/lib/email.ts`, `nodemailer`),

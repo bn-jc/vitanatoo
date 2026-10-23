@@ -34,17 +34,13 @@ export async function queueRsvpReply(guest: RsvpReplyGuest, status: RsvpAnswer):
 }
 
 /**
- * Replies to a guest who just answered: sends now if WhatsApp is up, else
- * queues it. A send that fails because WhatsApp went down meanwhile is
- * queued too; any other failure is logged, to resend from the Messages tab.
- * Never throws.
+ * Replies to a guest who just answered: sends straight away, and only if
+ * that fails asks Meta whether WhatsApp itself is down — then the reply is
+ * queued rather than failed. Any other failure is logged, to resend from
+ * the Messages tab. Never throws.
  */
 export async function replyToRsvp(guest: RsvpReplyGuest, status: RsvpAnswer): Promise<RsvpReplyOutcome> {
   try {
-    if (await whatsAppDown()) {
-      await queueRsvpReply(guest, status);
-      return "queued";
-    }
     const attempt = await sendRsvpReply(guest, status);
     if (!attempt.result.success && (await whatsAppDown())) {
       await queueRsvpReply(guest, status);

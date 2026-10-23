@@ -2,7 +2,7 @@ import type { Guest as PrismaGuest, Invitation as PrismaInvitation, Table as Pri
 import { prisma } from "@/lib/db";
 import { isTableRevealed } from "@/lib/invite-image";
 import type { WhatsAppTemplate } from "@/lib/whatsapp";
-import { chooseGuestTemplate } from "@/lib/whatsapp-meta-templates";
+import { chooseGuestTemplate } from "@/lib/whatsapp-templates";
 
 type GuestWithInvitation = Pick<PrismaGuest, "id" | "name" | "slug" | "count" | "status"> & {
   invitation: PrismaInvitation;

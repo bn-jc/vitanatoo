@@ -4,7 +4,7 @@ import { sendAutoGuestMessage } from "@/lib/guest-auto-message";
 import { manualThankYouCutoff, computeThankYouTriggerDate, isWithinThankYouWindow } from "@/lib/thank-you-notifications";
 import { logInfo } from "@/lib/logger";
 import { requireCronSecret } from "@/lib/cron-auth";
-import { thankYouTemplate } from "@/lib/whatsapp-meta-templates";
+import { thankYouTemplate } from "@/lib/whatsapp-templates";
 
 /**
  * Daily post-wedding thank-you check, meant to be hit once a day by an

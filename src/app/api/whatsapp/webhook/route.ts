@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import { isValidWebhookSignature } from "@/lib/whatsapp";
 import { extractButtonTaps, handleRsvpButtonTap } from "@/lib/whatsapp-rsvp-buttons";
+import { extractDeliveryFailures, recordDeliveryFailure } from "@/lib/whatsapp-delivery";
 import { logError } from "@/lib/logger";
 
 /**
@@ -8,9 +9,10 @@ import { logError } from "@/lib/logger";
  * app, subscribed to "messages"). Public, like any webhook: GET is Meta's
  * one-time check that the URL is ours (META_WHATSAPP_VERIFY_TOKEN), and
  * every POST must be signed with the app secret (META_WHATSAPP_APP_SECRET).
- * The only thing acted on is a guest tapping a confirm/decline button
- * (src/lib/whatsapp-rsvp-buttons.ts); Meta gets its 200 straight away and
- * the RSVP and the reply happen after.
+ * Two things are acted on: a guest tapping a confirm/decline button
+ * (src/lib/whatsapp-rsvp-buttons.ts), and a message Meta couldn't deliver
+ * (src/lib/whatsapp-delivery.ts). Meta gets its 200 straight away and the
+ * rest happens after.
  */
 
 export async function GET(req: NextRequest) {
@@ -39,8 +41,10 @@ export async function POST(req: NextRequest) {
   }
 
   const taps = extractButtonTaps(body);
-  if (taps.length > 0) {
+  const failures = extractDeliveryFailures(body);
+  if (taps.length > 0 || failures.length > 0) {
     after(async () => {
+      for (const failure of failures) await recordDeliveryFailure(failure);
       for (const tap of taps) {
         try {
           await handleRsvpButtonTap(tap);

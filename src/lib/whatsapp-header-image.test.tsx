@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { makeInvitation } from "@/test/fixtures";
 import { toClientInvitation } from "@/lib/db-utils";
-import { BANNER_SIZE } from "./whatsapp-banner-render";
+import { BANNER_SIZE } from "./whatsapp-header-image";
 import { renderConfirmationHeader, renderInviteHeader } from "./whatsapp-header-image";
 
 /** Width and height from a PNG's IHDR chunk. */

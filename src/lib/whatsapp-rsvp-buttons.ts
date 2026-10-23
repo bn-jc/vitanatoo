@@ -5,11 +5,11 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { replyToRsvp } from "@/lib/rsvp-reply-queue";
 import { sendWhatsAppText } from "@/lib/whatsapp";
 import { logError, logInfo } from "@/lib/logger";
-import { parseRsvpButtonPayload } from "@/lib/whatsapp-meta-templates";
+import { parseRsvpButtonPayload } from "@/lib/whatsapp-templates";
 
 /**
  * A guest answering with the buttons on the invitation or reminder template
- * (src/lib/whatsapp-meta-templates.ts): Meta posts the tap to
+ * (src/lib/whatsapp-templates.ts): Meta posts the tap to
  * POST /api/whatsapp/webhook, and this records it like an answer from the
  * RSVP form, then replies.
  */
