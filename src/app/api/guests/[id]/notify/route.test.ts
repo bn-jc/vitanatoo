@@ -1,19 +1,22 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/whatsapp", () => ({ sendWhatsApp: vi.fn(), sendWhatsAppImage: vi.fn() }));
 vi.mock("@/lib/invite-image-render", () => ({ renderInviteImage: vi.fn() }));
+vi.mock("@/lib/whatsapp-header-image", () => ({ renderInviteHeader: vi.fn() }));
 
 import { withSession, makeRequest, makeParams } from "@/test/apiTestUtils";
 import { makeInvitation, makeGuest } from "@/test/fixtures";
 import { sendWhatsApp, sendWhatsAppImage } from "@/lib/whatsapp";
 import { renderInviteImage } from "@/lib/invite-image-render";
+import { renderInviteHeader } from "@/lib/whatsapp-header-image";
 import { POST } from "./route";
 
 const sendWhatsAppMock = vi.mocked(sendWhatsApp);
 const sendWhatsAppImageMock = vi.mocked(sendWhatsAppImage);
 const renderInviteImageMock = vi.mocked(renderInviteImage);
+const renderInviteHeaderMock = vi.mocked(renderInviteHeader);
 const sessionUser = { id: "owner1", phone: "841234567", name: "Ana", role: "USER" };
 
 beforeEach(() => {
@@ -152,5 +155,79 @@ describe("POST /api/guests/[id]/notify", () => {
       expect(renderInviteImageMock).not.toHaveBeenCalled();
       expect(sendWhatsAppImageMock).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("POST /api/guests/[id]/notify with Meta's Cloud API", () => {
+  const send = () => withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: { message: "texto escrito no separador" } }), makeParams({ id: "g1" })));
+
+  beforeEach(() => {
+    vi.stubEnv("META_WHATSAPP_PHONE_NUMBER_ID", "123");
+    vi.stubEnv("META_WHATSAPP_ACCESS_TOKEN", "token");
+    vi.stubEnv("APP_URL", "https://luyben.vitana.rsvp");
+    renderInviteHeaderMock.mockReset().mockResolvedValue(Buffer.from("banner"));
+    prismaMock.sentMessage.create.mockResolvedValue({} as never);
+    prismaMock.sentMessage.count.mockResolvedValue(0);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("sends a guest never reached the invitation template, with their image", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ id: "g1", name: "Felix Machango", phone: "841234567", status: "PENDING" }, { slug: "sabado" }));
+
+    const res = await send();
+
+    expect(res.status).toBe(200);
+    expect(sendWhatsAppMock).not.toHaveBeenCalled();
+    expect(sendWhatsAppImageMock).toHaveBeenCalledWith(expect.objectContaining({
+      recipient: "841234567",
+      image: Buffer.from("banner"),
+      template: expect.objectContaining({ name: "vitana_convite_casamento", quickReplies: ["rsvp:g1:CONFIRMED", "rsvp:g1:DECLINED"] }),
+    }));
+    // The log shows what the guest got, not the tab's text.
+    expect(prismaMock.sentMessage.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ status: "SENT", message: expect.stringContaining("Estimado(a) Felix Machango") }),
+    }));
+  });
+
+  it("sends the reminder template to a guest already reached who hasn't answered", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ id: "g1", phone: "841234567", status: "PENDING" }));
+    prismaMock.sentMessage.count.mockResolvedValue(1);
+
+    await send();
+
+    expect(sendWhatsAppMock).toHaveBeenCalledWith(expect.objectContaining({ template: expect.objectContaining({ name: "vitana_lembrete_convite" }) }));
+    expect(renderInviteHeaderMock).not.toHaveBeenCalled();
+  });
+
+  it("sends the day's details to a guest who confirmed", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ id: "g1", phone: "841234567", status: "CONFIRMED" }));
+
+    await send();
+
+    expect(sendWhatsAppMock).toHaveBeenCalledWith(expect.objectContaining({ template: expect.objectContaining({ name: "vitana_informacao_convidado" }) }));
+  });
+
+  it("refuses a guest who declined: there's no template for them", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ id: "g1", phone: "841234567", status: "DECLINED" }));
+
+    const res = await send();
+
+    expect(res.status).toBe(400);
+    expect(sendWhatsAppMock).not.toHaveBeenCalled();
+    expect(sendWhatsAppImageMock).not.toHaveBeenCalled();
+  });
+
+  it("fails rather than sending the invitation without its image", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ id: "g1", phone: "841234567", status: "PENDING" }));
+    renderInviteHeaderMock.mockRejectedValue(new Error("no fonts"));
+
+    const res = await send();
+
+    expect(res.status).toBe(502);
+    expect(sendWhatsAppMock).not.toHaveBeenCalled();
+    expect(prismaMock.sentMessage.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: "FAILED" }) }));
   });
 });

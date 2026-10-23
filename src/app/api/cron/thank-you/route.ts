@@ -13,6 +13,8 @@ import {
 import { logInfo } from "@/lib/logger";
 import { getSiteUrl } from "@/lib/site-url";
 import { requireCronSecret } from "@/lib/cron-auth";
+import { thankYouTemplate } from "@/lib/whatsapp-meta-templates";
+import { isMetaWhatsAppConfigured } from "@/lib/whatsapp-meta";
 
 /**
  * Daily post-wedding thank-you check, meant to be hit once a day by an
@@ -32,6 +34,7 @@ export async function POST(req: NextRequest) {
 
   const now = new Date();
   const appUrl = getSiteUrl();
+  const meta = isMetaWhatsAppConfigured();
 
   const invitations = await prisma.invitation.findMany({
     where: {
@@ -67,7 +70,7 @@ export async function POST(req: NextRequest) {
         // Already thanked by hand since the wedding — see manualThankYouCutoff.
         sentMessages: { none: { status: "SENT", createdAt: { gte: manualThankYouCutoff(inv.eventDate) } } },
       },
-      select: { id: true, name: true, phone: true, slug: true, companionNames: true },
+      select: { id: true, name: true, phone: true, slug: true, companionNames: true, status: true },
     });
 
     const casal = formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder);
@@ -75,6 +78,8 @@ export async function POST(req: NextRequest) {
 
     for (const guest of guests) {
       if (!guest.phone || !guest.slug) continue;
+      // The Meta template thanks them for coming: not for those who didn't.
+      if (meta && guest.status !== "CONFIRMED") continue;
 
       const message = getMessagePreview(template, guest.name, guest.slug, appUrl, inv.slug, casal, guest.companionNames);
 
@@ -83,6 +88,7 @@ export async function POST(req: NextRequest) {
         invitationId: inv.id,
         phone: guest.phone,
         message,
+        template: thankYouTemplate(inv, guest),
         markField: "thankYouNotifiedAt",
         now,
         logLabel: "Thank-You Auto-Notify",

@@ -7,6 +7,7 @@ import { storageBaseFromEnv } from "@/lib/photo-variants";
 import { getInstanceMode, getSalesContact } from "@/lib/instance-mode";
 import { getPostHogConfig } from "@/lib/posthog-config";
 import { getSiteUrl } from "@/lib/site-url";
+import { isMetaWhatsAppConfigured } from "@/lib/whatsapp-meta";
 
 // Every page depends on per-deployment runtime env (APP_URL, INSTANCE_MODE,
 // POSTHOG_KEY...) — the same built image runs as vitana.rsvp and as every
@@ -65,7 +66,7 @@ export default function RootLayout({
   return (
     <html lang="pt-MZ" suppressHydrationWarning>
       <body suppressHydrationWarning>
-        <InstanceProvider value={{ mode: getInstanceMode(), sales: getSalesContact(), photoBase: storageBaseFromEnv() }}>
+        <InstanceProvider value={{ mode: getInstanceMode(), sales: getSalesContact(), photoBase: storageBaseFromEnv(), whatsAppTemplates: isMetaWhatsAppConfigured() }}>
           <PostHogProvider config={getPostHogConfig()}>
             <ToastProvider>
               {children}

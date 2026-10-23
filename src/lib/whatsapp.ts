@@ -1,16 +1,26 @@
 import { logError, logInfo } from "@/lib/logger";
 import { formatPhoneNumber } from "@/lib/phone";
 import { captureServerEvent } from "@/lib/posthog-server";
+import { getMetaConfig, sendMetaImage, sendMetaTemplate, sendMetaText, type WhatsAppTemplate } from "@/lib/whatsapp-meta";
+
+export type { WhatsAppTemplate } from "@/lib/whatsapp-meta";
 
 interface SendWhatsAppParams {
   recipient: string;
   message: string;
+  /**
+   * The approved Meta template this message goes as, when the instance uses
+   * Meta's Cloud API (src/lib/whatsapp-meta.ts). Without one, Meta only
+   * delivers to someone who wrote in the last 24 hours. Evolution API
+   * ignores it and sends `message`.
+   */
+  template?: WhatsAppTemplate | null;
 }
 
 /** Structured result returned by sendWhatsApp. */
 export interface WhatsAppResult {
   success: boolean;
-  /** Evolution API WhatsApp message id, present when the API accepted the request. */
+  /** The provider's message id (Evolution's key.id, or Meta's wamid), present when the API accepted the request. */
   messageId?: string;
   /** Raw status string from Evolution API (e.g. "PENDING"). */
   apiStatus?: string;
@@ -33,16 +43,21 @@ export function isNotOnWhatsApp(body: EvolutionSendTextResponse): boolean {
 }
 
 /**
- * Sends a WhatsApp message via a self-hosted Evolution API instance
- * (https://doc.evolution-api.com), using its sendText endpoint.
+ * Sends a WhatsApp message: as its Meta template through the Cloud API when
+ * META_WHATSAPP_* is set (free text when there's no template), else via a
+ * self-hosted Evolution API instance (https://doc.evolution-api.com), using
+ * its sendText endpoint.
  *
- * Falls back to mock logging when EVOLUTION_API_URL / EVOLUTION_API_KEY /
- * EVOLUTION_INSTANCE_NAME aren't configured (local dev / CI, or an owner
- * who chooses not to set up WhatsApp at all) — same bypass pattern
+ * Falls back to mock logging when neither is configured (local dev / CI, or
+ * an owner who chooses not to set up WhatsApp at all) — same bypass pattern
  * sendEmail() uses.
  */
-export async function sendWhatsApp({ recipient, message }: SendWhatsAppParams): Promise<WhatsAppResult> {
+export async function sendWhatsApp({ recipient, message, template }: SendWhatsAppParams): Promise<WhatsAppResult> {
   const formattedRecipient = formatPhoneNumber(recipient);
+  const meta = getMetaConfig();
+  if (meta) {
+    return template ? sendMetaTemplate(meta, formattedRecipient, template) : sendMetaText(meta, formattedRecipient, message);
+  }
   return postToEvolution({
     endpoint: "sendText",
     recipient: formattedRecipient,
@@ -59,15 +74,24 @@ interface SendWhatsAppImageParams {
   /** Text shown under the image in WhatsApp. */
   caption: string;
   fileName: string;
+  /** As in sendWhatsApp(); a template with an image header gets `image` there. */
+  template?: WhatsAppTemplate | null;
 }
 
 /**
- * Sends a PNG with a caption via Evolution API's sendMedia endpoint (v2
- * payload, the same API version sendText's `{number, text}` body targets).
- * Same mock bypass as sendWhatsApp() when Evolution isn't configured.
+ * Sends a PNG with a caption: with Meta, as the template's header image
+ * (or a free image when there's no template); else via Evolution API's
+ * sendMedia endpoint (v2 payload, the same API version sendText's
+ * `{number, text}` body targets). Same mock bypass as sendWhatsApp().
  */
-export async function sendWhatsAppImage({ recipient, image, caption, fileName }: SendWhatsAppImageParams): Promise<WhatsAppResult> {
+export async function sendWhatsAppImage({ recipient, image, caption, fileName, template }: SendWhatsAppImageParams): Promise<WhatsAppResult> {
   const formattedRecipient = formatPhoneNumber(recipient);
+  const meta = getMetaConfig();
+  if (meta) {
+    return template
+      ? sendMetaTemplate(meta, formattedRecipient, template, { data: image, fileName })
+      : sendMetaImage(meta, formattedRecipient, image, caption, fileName);
+  }
   return postToEvolution({
     endpoint: "sendMedia",
     recipient: formattedRecipient,

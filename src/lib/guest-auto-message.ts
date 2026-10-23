@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
-import { sendWhatsApp } from "@/lib/whatsapp";
+import { sendWhatsApp, type WhatsAppTemplate } from "@/lib/whatsapp";
 import { logError } from "@/lib/logger";
+import { isMetaWhatsAppConfigured } from "@/lib/whatsapp-meta";
 
 /** The Guest column each automatic guest message marks once it has gone out, so it's never sent twice. */
 export type GuestNotifiedField = "tableRevealNotifiedAt" | "rsvpReminderNotifiedAt" | "thankYouNotifiedAt";
@@ -10,6 +11,8 @@ export interface AutoGuestMessage {
   invitationId: string;
   phone: string;
   message: string;
+  /** The approved Meta template it goes as, with Meta's Cloud API (its text is then what's logged). */
+  template?: WhatsAppTemplate | null;
   markField: GuestNotifiedField;
   now: Date;
   /** Names the job in the error log, e.g. "Thank-You Auto-Notify". */
@@ -25,9 +28,10 @@ export interface AutoGuestMessage {
  * Messages tab for the owner to retry by hand. Returns whether it was sent;
  * never throws.
  */
-export async function sendAutoGuestMessage({ guestId, invitationId, phone, message, markField, now, logLabel }: AutoGuestMessage): Promise<boolean> {
+export async function sendAutoGuestMessage({ guestId, invitationId, phone, message, template, markField, now, logLabel }: AutoGuestMessage): Promise<boolean> {
   try {
-    const result = await sendWhatsApp({ recipient: phone, message });
+    const result = await sendWhatsApp({ recipient: phone, message, template });
+    const logged = template && isMetaWhatsAppConfigured() ? template.preview : message;
     await prisma.$transaction([
       prisma.sentMessage.create({
         data: {
@@ -35,7 +39,7 @@ export async function sendAutoGuestMessage({ guestId, invitationId, phone, messa
           invitationId,
           channel: "WHATSAPP",
           recipient: phone,
-          message,
+          message: logged,
           status: result.success ? "SENT" : "FAILED", // provider-agnostic; see src/lib/sent-message-status.ts
           messageId: result.messageId,
         },

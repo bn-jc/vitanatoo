@@ -9,12 +9,17 @@ export interface InstanceInfo {
   /** This instance's storage address, to know which photos have a small copy
    * (src/lib/photo-variants.ts); null without storage. */
   photoBase: string | null;
+  /** WhatsApp goes through Meta's Cloud API, as the couple's approved
+   * templates (src/lib/whatsapp-meta.ts): the message texts written in the
+   * dashboard don't apply then. */
+  whatsAppTemplates: boolean;
 }
 
 const InstanceContext = createContext<InstanceInfo>({
   mode: "couple",
   sales: { whatsapp: null, email: null },
   photoBase: null,
+  whatsAppTemplates: false,
 });
 
 /**

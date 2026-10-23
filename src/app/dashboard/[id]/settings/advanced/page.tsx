@@ -180,7 +180,7 @@ export default function SettingsAdvancedPage() {
             <RefreshCw size={14} className={checkingIntegrations ? "spin" : ""} /> Verificar
           </button>
         </div>
-        <IntegrationRow icon={<MessageCircle size={16} className="grad" />} label="WhatsApp (Evolution API)" status={integrations?.whatsapp} />
+        <IntegrationRow icon={<MessageCircle size={16} className="grad" />} label={integrations?.whatsapp?.provider === "meta" ? "WhatsApp (Meta)" : "WhatsApp (Evolution API)"} status={integrations?.whatsapp} />
         <IntegrationRow icon={<Database size={16} className="grad" />} label="Armazenamento (S3/R2)" status={integrations?.storage} />
         <IntegrationRow icon={<Mail size={16} className="grad" />} label="Email (SMTP)" status={integrations?.email} />
       </div>

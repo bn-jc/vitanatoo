@@ -4,11 +4,15 @@ import { Heart, Plus, Trash2 } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 import SettingsSection from "../SettingsSection";
 import { DEFAULT_COUNTDOWN_TEMPLATE, COUNTDOWN_MESSAGE_PLACEHOLDERS } from "@/lib/countdown-notifications";
+import { useInstance } from "@/lib/InstanceContext";
 
-/** The daily countdown WhatsApp to the couple themselves (not to guests). */
+/** The daily countdown WhatsApp to the couple themselves (not to guests).
+ * Hidden when WhatsApp goes through Meta's Cloud API: there's no approved
+ * template for it, so it isn't sent (POST /api/cron/countdown). */
 export default function DailyReminderSettings() {
   const { inv, updateInv } = useSettingsContext();
-  if (!inv) return null;
+  const { whatsAppTemplates } = useInstance();
+  if (!inv || whatsAppTemplates) return null;
   const phones = inv.countdownRecipientPhones.filter((p) => p.trim()).length;
   return (
     <SettingsSection
@@ -53,7 +57,7 @@ export default function DailyReminderSettings() {
                 </button>
               </div>
               <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
-                Normalmente o seu número e o do seu par. Requer o WhatsApp (Evolution API) configurado no servidor.
+                Normalmente o seu número e o do seu par. Requer o WhatsApp configurado no servidor.
                 Se um convite ou uma confirmação não chegar a um convidado pelo WhatsApp, a mensagem vem para estes números, para a reencaminharem.
               </p>
             </div>

@@ -71,6 +71,7 @@ describe("POST /api/cron/rsvp-reminder", () => {
     expect(sendWhatsAppMock).toHaveBeenCalledWith({
       recipient: "849876543",
       message: expect.stringContaining("O prazo para confirmares presença no nosso casamento está a terminar"),
+      template: expect.objectContaining({ name: "vitana_lembrete_convite" }),
     });
     expect(prismaMock.sentMessage.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -112,6 +113,7 @@ describe("POST /api/cron/rsvp-reminder", () => {
     expect(sendWhatsAppMock).toHaveBeenCalledWith({
       recipient: "849876543",
       message: expect.stringContaining("Oi Ana! Falta confirmares: https://vitana.rsvp/sabado/ana-silva"),
+      template: expect.objectContaining({ name: "vitana_lembrete_convite" }),
     });
   });
 

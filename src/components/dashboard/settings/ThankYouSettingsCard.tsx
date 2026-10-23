@@ -2,6 +2,7 @@
 import { Gift } from "lucide-react";
 import type { Invitation } from "@/lib/invitations";
 import SettingsSection from "./SettingsSection";
+import WhatsAppTemplatesNote from "@/components/dashboard/WhatsAppTemplatesNote";
 import {
   DEFAULT_THANK_YOU_TEMPLATE,
   THANK_YOU_AUDIENCES,
@@ -138,8 +139,13 @@ export default function ThankYouSettingsCard({ inv, updateInv }: { inv: Invitati
               ))}
             </div>
             <p style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
-              Só recebem os convidados com número de telefone, uma única vez. Requer o WhatsApp (Evolution API) configurado no servidor.
+              Só recebem os convidados com número de telefone, uma única vez. Requer o WhatsApp configurado no servidor.
             </p>
+            <div style={{ marginTop: "0.75rem" }}>
+              <WhatsAppTemplatesNote>
+                O WhatsApp envia o modelo de agradecimento aprovado pela Meta, só a quem confirmou presença. Este texto não se aplica ao WhatsApp.
+              </WhatsAppTemplatesNote>
+            </div>
           </div>
       </>
     </SettingsSection>

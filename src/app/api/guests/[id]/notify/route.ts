@@ -9,6 +9,9 @@ import { renderInviteImage } from "@/lib/invite-image-render";
 import { getSiteUrl } from "@/lib/site-url";
 import { logError } from "@/lib/logger";
 import { forwardFailedToCouple } from "@/lib/whatsapp-couple-fallback";
+import { isMetaWhatsAppConfigured, type WhatsAppTemplate } from "@/lib/whatsapp-meta";
+import { guestMessageTemplate } from "@/lib/whatsapp-guest-template";
+import { renderInviteHeader } from "@/lib/whatsapp-header-image";
 
 export async function POST(
   req: NextRequest,
@@ -31,39 +34,66 @@ export async function POST(
     const withImage = body.withImage === true;
 
     let messageId: string | undefined;
+    // With Meta's Cloud API the message goes as one of the couple's approved
+    // templates, picked from the guest's state; the text typed in the
+    // Messages tab only applies to Evolution API.
+    let template: WhatsAppTemplate | null = null;
+    if (channel === "WHATSAPP" && isMetaWhatsAppConfigured()) {
+      template = await guestMessageTemplate(guest, `${getSiteUrl()}/${guest.invitation.slug}/${guest.slug}`);
+      if (!template) {
+        return NextResponse.json({ error: "Não há um modelo aprovado do WhatsApp para convidados que recusaram o convite." }, { status: 400 });
+      }
+    }
+    const loggedText = template?.preview ?? messageText;
 
     if (channel === "WHATSAPP") {
       // Any failure drawing or sending the image falls back to the plain
-      // text, so the message still goes out.
+      // text, so the message still goes out (with Meta, a template that
+      // needs its image fails instead: it can't go without one).
       let result: WhatsAppResult | null = null;
       let image: Buffer | null = null;
       const fileName = `convite-${guest.slug || "convidado"}.png`;
-      if (withImage) {
+      const seatedAtTable = async () => guest.table
+        ? seatsTaken(await prisma.guest.findMany({ where: seatedAtTableWhere(guest.table.id), select: { status: true, count: true, attendingCount: true } }))
+        : 0;
+      if (template?.imageHeader) {
         try {
-          const seated = guest.table
-            ? seatsTaken(await prisma.guest.findMany({ where: seatedAtTableWhere(guest.table.id), select: { status: true, count: true, attendingCount: true } }))
-            : 0;
+          image = await renderInviteHeader(
+            toClientInvitation(guest.invitation),
+            guest,
+            { siteUrl: getSiteUrl(), table: guest.table ? { ...guest.table, seated: await seatedAtTable() } : null },
+          );
+        } catch (imageError) {
+          logError("Invite Image", imageError);
+        }
+        result = image
+          ? await sendWhatsAppImage({ recipient: guest.phone || "", image, caption: loggedText, fileName, template })
+          : { success: false };
+      } else if (template) {
+        result = await sendWhatsApp({ recipient: guest.phone || "", message: loggedText, template });
+      } else if (withImage) {
+        try {
           image = await renderInviteImage(buildInviteImageData(
             toClientInvitation(guest.invitation),
             guest,
-            { siteUrl: getSiteUrl(), table: guest.table ? { ...guest.table, seated } : null },
+            { siteUrl: getSiteUrl(), table: guest.table ? { ...guest.table, seated: await seatedAtTable() } : null },
           ));
           result = await sendWhatsAppImage({ recipient: guest.phone || "", image, caption: messageText, fileName });
         } catch (imageError) {
           logError("Invite Image", imageError);
         }
       }
-      if (!result?.success) {
+      if (!result?.success && !template) {
         result = await sendWhatsApp({ recipient: guest.phone || "", message: messageText });
       }
-      if (!result.success) {
+      if (!result?.success) {
         await prisma.sentMessage.create({
           data: {
             guestId: guest.id,
             invitationId: guest.invitationId,
             channel,
             recipient: guest.phone || "n/a",
-            message: messageText,
+            message: loggedText,
             status: "FAILED",
           }
         });
@@ -75,7 +105,7 @@ export async function POST(
           kind: "INVITE",
           message: messageText,
           image: image ? { data: image, fileName } : null,
-          notOnWhatsApp: result.notOnWhatsApp,
+          notOnWhatsApp: result?.notOnWhatsApp,
         });
         return NextResponse.json({ error: "Falha ao enviar mensagem via WhatsApp." }, { status: 502 });
       }
@@ -89,7 +119,7 @@ export async function POST(
         invitationId: guest.invitationId,
         channel: channel,
         recipient: guest.phone || "n/a",
-        message: messageText,
+        message: channel === "WHATSAPP" ? loggedText : messageText,
         status: "SENT", // a failed send returned above with its own FAILED row
         messageId,
       }

@@ -6,6 +6,7 @@ import { buildTableRevealMessage } from "@/lib/table-reveal-notifications";
 import { logInfo } from "@/lib/logger";
 import { getSiteUrl } from "@/lib/site-url";
 import { requireCronSecret } from "@/lib/cron-auth";
+import { infoTemplate } from "@/lib/whatsapp-meta-templates";
 
 /**
  * Daily table-reveal check, meant to be hit once a day by an external cron
@@ -75,6 +76,7 @@ export async function POST(req: NextRequest) {
         invitationId: inv.id,
         phone: guest.phone,
         message,
+        template: infoTemplate(inv, guest, "table", guest.table.name),
         markField: "tableRevealNotifiedAt",
         now,
         logLabel: "Table Reveal Auto-Notify",

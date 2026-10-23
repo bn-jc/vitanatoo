@@ -9,6 +9,7 @@ import { computeReminderTriggerDate, recentContactCutoff } from "@/lib/rsvp-remi
 import { logInfo } from "@/lib/logger";
 import { getSiteUrl } from "@/lib/site-url";
 import { requireCronSecret } from "@/lib/cron-auth";
+import { reminderTemplate } from "@/lib/whatsapp-meta-templates";
 
 /**
  * Daily RSVP-reminder check, meant to be hit once a day by an external cron
@@ -45,6 +46,7 @@ export async function POST(req: NextRequest) {
       groomName: true,
       nameOrder: true,
       rsvpDeadlineDate: true,
+      eventDate: true,
       nudgeTemplate: true,
       guests: {
         where: {
@@ -85,6 +87,7 @@ export async function POST(req: NextRequest) {
         invitationId: inv.id,
         phone: guest.phone,
         message,
+        template: reminderTemplate(inv, guest),
         markField: "rsvpReminderNotifiedAt",
         now,
         logLabel: "RSVP Reminder Auto-Notify",

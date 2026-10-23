@@ -5,6 +5,7 @@ import { isSameUtcDay } from "@/lib/date-utils";
 import { buildCountdownMessage, computeDaysRemaining } from "@/lib/countdown-notifications";
 import { logError, logInfo } from "@/lib/logger";
 import { requireCronSecret } from "@/lib/cron-auth";
+import { isMetaWhatsAppConfigured } from "@/lib/whatsapp-meta";
 
 /**
  * Daily "days left until the wedding" WhatsApp, sent to the couple
@@ -17,10 +18,15 @@ import { requireCronSecret } from "@/lib/cron-auth";
  * hasn't passed yet, and at least one recipient phone configured, WhatsApps
  * every recipient the day's countdown message and marks the invitation so a
  * later run on the same day (or a retry) never double-sends.
+ *
+ * Not with Meta's Cloud API: the countdown has no approved template, and
+ * Meta doesn't deliver free text to someone who hasn't written to the
+ * number in the last 24 hours.
  */
 export async function POST(req: NextRequest) {
   const unauthorized = requireCronSecret(req);
   if (unauthorized) return unauthorized;
+  if (isMetaWhatsAppConfigured()) return NextResponse.json({ notified: 0, failed: 0, skipped: "meta" });
 
   const now = new Date();
   const startOfToday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));

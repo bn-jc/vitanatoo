@@ -84,6 +84,7 @@ describe("POST /api/cron/thank-you", () => {
     expect(sendWhatsAppMock).toHaveBeenCalledWith({
       recipient: "849876543",
       message: expect.stringContaining("Obrigado por fazeres parte do nosso grande dia"),
+      template: expect.objectContaining({ name: "vitana_agradecimento" }),
     });
     expect(sendWhatsAppMock.mock.calls[0][0].message).toContain("https://vitana.rsvp/sabado/ana-silva");
     expect(prismaMock.sentMessage.create).toHaveBeenCalledWith(

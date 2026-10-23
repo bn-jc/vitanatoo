@@ -95,6 +95,7 @@ specific feature each one enables. Set up only what you actually want:
 
 | Channel | Env vars | What it enables | Without it |
 |---|---|---|---|
+| **WhatsApp via Meta** (guest messaging, official API) | `META_WHATSAPP_PHONE_NUMBER_ID`, `META_WHATSAPP_ACCESS_TOKEN`, `META_WHATSAPP_APP_SECRET`, `META_WHATSAPP_VERIFY_TOKEN` | Sends every guest WhatsApp as your approved Meta templates (see `.env.example`), with confirm/decline buttons answered through `/api/whatsapp/webhook`; takes precedence over Evolution | Falls back to Evolution below, if set |
 | **WhatsApp** (guest messaging) | `EVOLUTION_API_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCE_NAME` | Sends guest WhatsApp messages (Broadcast tab, single-guest composer) server-side, from a number you control | Sending is a local no-op (logs instead of delivering); the Broadcast tab's CSV export still works as a manual alternative |
 | **Email** (password reset) | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Delivers the "forgot password" reset code to your own email address | No self-service password reset — you'd reset it directly in the database (see above) |
 

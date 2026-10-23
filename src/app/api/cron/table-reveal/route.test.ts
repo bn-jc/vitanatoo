@@ -70,6 +70,7 @@ describe("POST /api/cron/table-reveal", () => {
     expect(sendWhatsAppMock).toHaveBeenCalledWith({
       recipient: "849876543",
       message: expect.stringContaining("Mesa 5"),
+      template: expect.objectContaining({ name: "vitana_informacao_convidado" }),
     });
     expect(prismaMock.sentMessage.create).toHaveBeenCalledWith(
       expect.objectContaining({

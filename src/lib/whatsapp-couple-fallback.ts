@@ -1,4 +1,5 @@
 import { sendWhatsApp, sendWhatsAppImage } from "@/lib/whatsapp";
+import { isMetaWhatsAppConfigured } from "@/lib/whatsapp-meta";
 import { formatPhoneNumber } from "@/lib/phone";
 import { logError } from "@/lib/logger";
 
@@ -59,8 +60,13 @@ export function buildCoupleFallbackNote(kind: CoupleFallbackKind, guestName: str
  * caption, as the guest would have got it.
  * Skips a couple number that is the guest's own. Returns how many numbers it
  * reached; never throws.
+ *
+ * Not with Meta's Cloud API: there the note and the forwarded message would
+ * be free text, which Meta only delivers within 24 hours of the couple
+ * writing to the number. The failure stays in the Messages tab instead.
  */
 export async function forwardFailedToCouple({ couplePhonesJson, guestName, guestPhone, kind, message, image, notOnWhatsApp }: CoupleFallbackParams): Promise<number> {
+  if (isMetaWhatsAppConfigured()) return 0;
   const guestFormatted = guestPhone?.trim() ? formatPhoneNumber(guestPhone) : null;
   const recipients = parseCouplePhones(couplePhonesJson).filter((p) => formatPhoneNumber(p) !== guestFormatted);
   const note = buildCoupleFallbackNote(kind, guestName, guestPhone, notOnWhatsApp);

@@ -9,6 +9,10 @@ import { toClientInvitation } from "@/lib/db-utils";
 import { logError } from "@/lib/logger";
 import { forwardFailedToCouple } from "@/lib/whatsapp-couple-fallback";
 import { peopleComing } from "@/lib/guests/attending";
+import { isMetaWhatsAppConfigured } from "@/lib/whatsapp-meta";
+import { confirmedTemplate, declinedTemplate } from "@/lib/whatsapp-meta-templates";
+import { renderConfirmationHeader } from "@/lib/whatsapp-header-image";
+import { getSiteUrl } from "@/lib/site-url";
 
 export type RsvpAnswer = "CONFIRMED" | "DECLINED";
 
@@ -48,6 +52,7 @@ export function buildRsvpReplyMessage(guest: RsvpReplyGuest, status: RsvpAnswer)
  * hears back. Doesn't log anything: see recordRsvpReply().
  */
 export async function sendRsvpReply(guest: RsvpReplyGuest, status: RsvpAnswer, message: string): Promise<RsvpReplyAttempt> {
+  if (isMetaWhatsAppConfigured()) return sendRsvpReplyTemplate(guest, status);
   const invitation = toClientInvitation(guest.invitation);
   let result: WhatsAppResult | null = null;
   let image: Buffer | null = null;
@@ -65,6 +70,33 @@ export async function sendRsvpReply(guest: RsvpReplyGuest, status: RsvpAnswer, m
     result = await sendWhatsApp({ recipient: guest.phone, message });
   }
   return { result, message, image, fileName };
+}
+
+/**
+ * With Meta's Cloud API: the reply goes as the couple's approved template
+ * for that answer, the confirmation with the card (laid out wide) as its
+ * image. The text the couple wrote in Settings doesn't apply; the
+ * template's own text is what's sent, and logged.
+ */
+async function sendRsvpReplyTemplate(guest: RsvpReplyGuest, status: RsvpAnswer): Promise<RsvpReplyAttempt> {
+  const fileName = `confirmacao-${guest.slug || "convidado"}.png`;
+  if (status === "DECLINED") {
+    const template = declinedTemplate(guest.invitation, guest);
+    const result = await sendWhatsApp({ recipient: guest.phone, message: template.preview, template });
+    return { result, message: template.preview, image: null, fileName };
+  }
+  const coming = peopleComing(guest);
+  const template = confirmedTemplate(guest.invitation, guest, coming);
+  let image: Buffer | null = null;
+  try {
+    image = await renderConfirmationHeader(toClientInvitation(guest.invitation), guest, coming, getSiteUrl());
+  } catch (cardError) {
+    logError("RSVP Card", cardError);
+  }
+  const result = image
+    ? await sendWhatsAppImage({ recipient: guest.phone, image, caption: template.preview, fileName, template })
+    : { success: false };
+  return { result, message: template.preview, image, fileName };
 }
 
 /**

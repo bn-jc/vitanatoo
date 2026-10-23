@@ -23,6 +23,7 @@ import AutoReminderNotice from "./AutoReminderNotice";
 import AutoThankYouNotice from "./AutoThankYouNotice";
 import RsvpReplyQueueNotice from "./RsvpReplyQueueNotice";
 import { useWhatsAppStatus } from "@/hooks/guests/useWhatsAppStatus";
+import WhatsAppTemplatesNote from "@/components/dashboard/WhatsAppTemplatesNote";
 import { AlertTriangle, Send } from "lucide-react";
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -304,6 +305,9 @@ export default function MessagesSection() {
         </div>
       )}
 
+      <WhatsAppTemplatesNote>
+        O WhatsApp é enviado com os modelos aprovados pela Meta, escolhidos pela situação de cada convidado: o convite (com a imagem e os botões para responder) a quem ainda não o recebeu, o lembrete a quem não respondeu e a informação do dia a quem confirmou. Os textos escritos aqui não se aplicam ao WhatsApp.
+      </WhatsAppTemplatesNote>
       <RsvpReplyQueueNotice key={replyQueue.version} invitationId={inv.id} whatsAppState={whatsAppState} sendingStarted={replyQueue.sending} />
       {filter === "NUDGE" && <AutoReminderNotice inv={inv} />}
       {filter === "CONFIRMED" && <AutoThankYouNotice inv={inv} guests={guests} />}

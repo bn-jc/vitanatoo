@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
+import WhatsAppTemplatesNote from "@/components/dashboard/WhatsAppTemplatesNote";
 import { DEFAULT_RSVP_CONFIRMED_TEMPLATE, DEFAULT_RSVP_DECLINED_TEMPLATE, RSVP_MESSAGE_PLACEHOLDERS } from "@/lib/rsvp-notifications";
 
 const KINDS = {
@@ -21,6 +22,11 @@ export default function RsvpMessageEditor() {
 
   return (
     <div className="field">
+      <div style={{ marginBottom: "0.75rem" }}>
+        <WhatsAppTemplatesNote>
+          O WhatsApp envia os modelos aprovados pela Meta (confirmação, com o cartão, e recusa). Este texto não se aplica ao WhatsApp.
+        </WhatsAppTemplatesNote>
+      </div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "0.5rem" }}>
         <label className="label" htmlFor="rsvp-message-template" style={{ margin: 0 }}>Texto da mensagem</label>
         {saved != null && (

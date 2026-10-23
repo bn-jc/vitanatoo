@@ -155,10 +155,10 @@ invitation, no signup funnel, no payments, no admin surface.
      now only `"WHATSAPP" | "MANUAL"`; don't reintroduce an `"SMS"`
      channel value or a `sms:` deep-link helper.
    - Guest WhatsApp messages (Messages tab, single-guest composer) are
-     sent **server-side** via a self-hosted **Evolution API** instance
-     (`src/lib/whatsapp.ts`'s `sendWhatsApp()`, called from
-     `POST /api/guests/[id]/notify` when `channel === "WHATSAPP"`) —
-     not the official WhatsApp Business/Cloud API. `EVOLUTION_API_URL` /
+     sent **server-side** (`src/lib/whatsapp.ts`'s `sendWhatsApp()`, called
+     from `POST /api/guests/[id]/notify` when `channel === "WHATSAPP"`),
+     through Meta's official **Cloud API** when it's configured (next point),
+     else via a self-hosted **Evolution API** instance. `EVOLUTION_API_URL` /
      `EVOLUTION_API_KEY` / `EVOLUTION_INSTANCE_NAME` are the owner's own
      setup: they stand up their own Evolution API instance, QR-pair
      whichever phone number they want the wedding to send from, and put
@@ -228,6 +228,35 @@ invitation, no signup funnel, no payments, no admin surface.
      `wa.me` deep-link approach (`openWhatsAppShare`) was removed, and so was the `sms:` deep-link
      approach (`openSMSShare`) — there is no deep-link-based messaging
      channel left.
+   - **Meta's WhatsApp Cloud API** (`src/lib/whatsapp-meta.ts`) takes over
+     every send when `META_WHATSAPP_PHONE_NUMBER_ID` +
+     `META_WHATSAPP_ACCESS_TOKEN` are set; Evolution is then unused. Meta
+     only delivers free text within 24 hours of the person writing to the
+     number, so each message goes as one of the couple's **approved
+     templates** (`src/lib/whatsapp-meta-templates.ts`: names, named
+     variables and bodies must match WhatsApp Manager exactly, language
+     `pt_PT`): `vitana_convite_casamento` (image header, confirm/decline
+     quick replies, "Ver convite" URL button), `vitana_lembrete_convite`,
+     `vitana_informacao_convidado` (table reveal + day details),
+     `vitana_confirmacao_presenca` (image header), `vitana_recusa_presenca`
+     and `vitana_agradecimento`. Callers pass `template` to
+     `sendWhatsApp()`/`sendWhatsAppImage()` alongside the text, which
+     Evolution still uses; the Messages tab picks the template from the
+     guest's state (`src/lib/whatsapp-guest-template.ts`) and refuses
+     declined guests (no template). The texts written in the dashboard
+     (Messages tab, RSVP replies, reminder, thank-you) don't apply then, and
+     `WhatsAppTemplatesNote` says so (`useInstance().whatsAppTemplates`).
+     Header images are drawn wide, 1200×628
+     (`src/lib/whatsapp-banner-render.tsx`, via
+     `src/lib/whatsapp-header-image.ts`), since WhatsApp crops a template's
+     image to about 1.91:1; the portrait card and image invite are
+     unchanged. A guest's button tap reaches the public
+     `POST /api/whatsapp/webhook` (signed with `META_WHATSAPP_APP_SECRET`;
+     `GET` answers Meta's verification with `META_WHATSAPP_VERIFY_TOKEN`),
+     which records the answer like the RSVP form and replies
+     (`src/lib/whatsapp-rsvp-buttons.ts`), only from the guest's own number.
+     With Meta, the daily countdown isn't sent (no template; its Settings
+     section is hidden) and failures aren't forwarded to the couple.
    - Transactional email via **SMTP** (`src/lib/email.ts`, `nodemailer`),
      using whatever mail account the owner configures
      (`SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASSWORD`/`SMTP_FROM`) —

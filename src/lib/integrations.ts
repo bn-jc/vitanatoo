@@ -1,6 +1,7 @@
 import { HeadBucketCommand } from "@aws-sdk/client-s3";
 import nodemailer from "nodemailer";
 import { s3, STORAGE_BUCKET } from "./storage";
+import { checkMetaStatus, getMetaConfig } from "./whatsapp-meta";
 
 export type IntegrationState = "connected" | "error" | "not_configured";
 
@@ -8,6 +9,8 @@ export interface IntegrationStatus {
   state: IntegrationState;
   /** Human-readable detail for the "error" state (HTTP status, exception message, etc). */
   detail?: string;
+  /** WhatsApp only: "meta" when the official Cloud API sends (approved templates); absent for Evolution API. */
+  provider?: "meta";
 }
 
 export interface IntegrationsStatusResult {
@@ -17,6 +20,12 @@ export interface IntegrationsStatusResult {
 }
 
 export async function checkWhatsAppStatus(): Promise<IntegrationStatus> {
+  const meta = getMetaConfig();
+  if (meta) return { ...(await checkMetaStatus(meta)), provider: "meta" };
+  return checkEvolutionStatus();
+}
+
+async function checkEvolutionStatus(): Promise<IntegrationStatus> {
   const apiUrl = process.env.EVOLUTION_API_URL;
   const apiKey = process.env.EVOLUTION_API_KEY;
   const instance = process.env.EVOLUTION_INSTANCE_NAME;
@@ -85,7 +94,7 @@ async function checkEmailStatus(): Promise<IntegrationStatus> {
 }
 
 /**
- * Actively probes each optional integration (Evolution API WhatsApp, S3/R2
+ * Actively probes each optional integration (WhatsApp via Meta or Evolution API, S3/R2
  * storage, SMTP email) and reports whether it's unconfigured, reachable, or
  * configured-but-failing — as opposed to sendWhatsApp/sendEmail/storage.ts,
  * which only check "are the env vars present" before attempting a real send.
