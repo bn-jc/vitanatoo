@@ -14,7 +14,6 @@ describe("<MessageSearchBar />", () => {
         onExport={vi.fn()}
         exportDisabled={false}
         exportLabel="Exportar"
-        onEditTemplates={vi.fn()}
       />
     );
     await user.type(screen.getByPlaceholderText("Procurar convidados..."), "a");
@@ -29,15 +28,12 @@ describe("<MessageSearchBar />", () => {
         onExport={vi.fn()}
         exportDisabled
         exportLabel="Exportar"
-        onEditTemplates={vi.fn()}
       />
     );
     expect(screen.getByText("Exportar").closest("button")).toBeDisabled();
   });
 
-  it("calls onEditTemplates when the templates button is clicked", async () => {
-    const onEditTemplates = vi.fn();
-    const user = userEvent.setup();
+  it("offers no way to edit the messages: WhatsApp sends the approved templates", () => {
     render(
       <MessageSearchBar
         searchTerm=""
@@ -45,10 +41,8 @@ describe("<MessageSearchBar />", () => {
         onExport={vi.fn()}
         exportDisabled={false}
         exportLabel="Exportar"
-        onEditTemplates={onEditTemplates}
       />
     );
-    await user.click(screen.getByRole("button", { name: "Editar mensagens" }));
-    expect(onEditTemplates).toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Editar mensagens" })).toBeNull();
   });
 });

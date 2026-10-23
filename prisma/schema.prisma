@@ -137,14 +137,6 @@ model Invitation {
   thankYouEnabled   Boolean @default(false)
   thankYouDaysAfter Int     @default(1)
 
-  // The Messages tab's texts ({{nome}}/{{link}} placeholders), for sending by
-  // hand ("Exportar", "marcar como contactado"); WhatsApp sends the approved
-  // templates instead. Null means "use the app default" — see
-  // DEFAULT_*_TEMPLATE in src/lib/guests/messageTemplates.ts.
-  waTemplate    String?
-  nudgeTemplate String?
-  infoTemplate  String?
-
   // "Add to calendar" event description template ({{casal}}/{{data}}/
   // {{local}}/{{convidados}}/{{programa}}/{{link}} placeholders), rendered
   // into the Google/Outlook/.ics event description. Null means "use the app

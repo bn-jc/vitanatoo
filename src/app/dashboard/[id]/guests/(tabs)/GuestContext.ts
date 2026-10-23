@@ -20,12 +20,6 @@ interface GuestContextType {
   loadingLogs: boolean;
   setLoadingLogs: Dispatch<SetStateAction<boolean>>;
 
-  waTemplate: string;
-  nudgeTemplate: string;
-  infoTemplate: string;
-  savingTemplates: boolean;
-  saveTemplates: (patch: Partial<{ waTemplate: string; nudgeTemplate: string; infoTemplate: string }>) => Promise<boolean>;
-
   confirmModal: ConfirmModalState | null;
   setConfirmModal: Dispatch<SetStateAction<ConfirmModalState | null>>;
 

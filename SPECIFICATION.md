@@ -226,9 +226,9 @@ UI label is "Mensagens" (Messages).
   useMessageSelection,useSendMessage}.ts`): a searchable, filterable
   list/table (desktop) or card list (mobile) of guests bucketed by
   outreach status (not-sent / nudge / confirmed / failed / all), with
-  single or bulk selection, per-category editable message templates
-  (`RECOMMENDATIONS_BY_TYPE` in `src/lib/whatsapp-templates.ts` via a
-  `TemplateManagerDrawer`), a WhatsApp-mockup live preview
+  single or bulk selection, each guest getting the approved WhatsApp
+  template that fits them (not editable in the app; see
+  `src/lib/whatsapp-meta-templates.ts`), a WhatsApp-mockup preview of it
   (`MessagePhonePreview.tsx`), bulk WhatsApp send with a progress modal
   (`BulkSendProgressModal.tsx`, retry-failed support), bulk "mark as
   contacted manually", and CSV export

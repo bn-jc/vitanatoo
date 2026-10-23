@@ -2,7 +2,7 @@ import type { Guest as PrismaGuest, Invitation as PrismaInvitation, Table as Pri
 import { prisma } from "@/lib/db";
 import { isTableRevealed } from "@/lib/invite-image";
 import type { WhatsAppTemplate } from "@/lib/whatsapp";
-import { infoTemplate, inviteTemplate, reminderTemplate } from "@/lib/whatsapp-meta-templates";
+import { chooseGuestTemplate } from "@/lib/whatsapp-meta-templates";
 
 type GuestWithInvitation = Pick<PrismaGuest, "id" | "name" | "slug" | "count" | "status"> & {
   invitation: PrismaInvitation;
@@ -10,20 +10,13 @@ type GuestWithInvitation = Pick<PrismaGuest, "id" | "name" | "slug" | "count" | 
 };
 
 /**
- * Which approved template a WhatsApp from the Messages tab goes as:
- * mirrors the tab's own buckets (getGuestMessageBucket()) — the invitation
- * to a guest never reached before, the reminder to one who was (by
- * WhatsApp or by hand) but hasn't answered, the day's details (and table,
- * once revealed) to one who confirmed. Null for a guest who declined:
- * there's no template for them.
+ * Which approved template a WhatsApp from the Messages tab goes as
+ * (chooseGuestTemplate()): a guest counts as reached once any message to
+ * them went out, by WhatsApp or by hand.
  */
 export async function guestMessageTemplate(guest: GuestWithInvitation, inviteLink: string, now: Date = new Date()): Promise<WhatsAppTemplate | null> {
   const inv = guest.invitation;
-  if (guest.status === "CONFIRMED") {
-    const tableName = guest.table && isTableRevealed({ showSeating: inv.showSeating, seatingRevealDate: inv.seatingRevealDate?.toISOString() }, now) ? guest.table.name : null;
-    return infoTemplate(inv, guest, "details", tableName);
-  }
-  if (guest.status !== "PENDING") return null;
-  const reached = await prisma.sentMessage.count({ where: { guestId: guest.id, status: "SENT" } });
-  return reached > 0 ? reminderTemplate(inv, guest) : inviteTemplate(inv, guest, inviteLink);
+  const revealed = isTableRevealed({ showSeating: inv.showSeating, seatingRevealDate: inv.seatingRevealDate?.toISOString() }, now);
+  const reached = guest.status === "PENDING" && (await prisma.sentMessage.count({ where: { guestId: guest.id, status: "SENT" } })) > 0;
+  return chooseGuestTemplate(inv, guest, { reached, tableName: revealed ? guest.table?.name ?? null : null, inviteLink });
 }

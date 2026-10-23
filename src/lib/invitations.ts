@@ -3,7 +3,6 @@ import type { RsvpCardStyle, RsvpCardTheme } from './rsvp-card';
 import type { NameOrder } from './couple-names';
 import type { TemplateDecoration } from './templates';
 import { DEMO_INVITATIONS_BY_ID, addDemoMessage, getDemoMessages, isDemoInvitationId } from './demo-invitations';
-import { fillCompanionsPlaceholder } from "@/lib/companion-names";
 
 export interface GalleryImage {
   url: string;
@@ -158,14 +157,6 @@ export interface Invitation {
   thankYouEnabled?: boolean;
   /** Days after eventDate the thank-you goes out (0–30). Defaults to 1. */
   thankYouDaysAfter?: number;
-
-  // Guest messaging templates ({{nome}}/{{link}} placeholders), persisted
-  // server-side so they're consistent across devices/browsers. Null/undefined
-  // means "use the app default" — see DEFAULT_*_TEMPLATE in
-  // src/lib/guests/messageTemplates.ts.
-  waTemplate?: string | null;
-  nudgeTemplate?: string | null;
-  infoTemplate?: string | null;
 
   /** "Add to calendar" event description template ({{casal}}/{{data}}/
    * {{local}}/{{convidados}}/{{programa}}/{{link}} placeholders). Null means
@@ -710,13 +701,6 @@ export async function resendRsvpReplies(invitationId: string, guestIds: string[]
   } catch {
     return { error: "Não foi possível reenviar as confirmações." };
   }
-}
-
-/** `companionNames`: the guest's (Guest.companionNames), for {{acompanhantes}}. */
-export function getMessagePreview(template: string, name: string, guestSlug: string, origin: string, eventSlug: string, coupleNames: string = "", companionNames: string | null = null): string {
-  const url = `${origin}/${eventSlug}/${guestSlug}`;
-  const filled = template.replace(/\{\{nome\}\}/g, name).replace(/\{\{link\}\}/g, url).replace(/\{\{casal\}\}/g, coupleNames);
-  return fillCompanionsPlaceholder(filled, companionNames);
 }
 
 /** Sends (WhatsApp: the approved template that fits the guest) or records

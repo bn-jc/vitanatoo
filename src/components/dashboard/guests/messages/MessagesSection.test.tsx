@@ -49,11 +49,7 @@ function mockContext(overrides: Record<string, unknown> = {}) {
     togglePublish: vi.fn(),
     setConfirmModal: vi.fn(),
     guests: [] as Guest[],
-    waTemplate: "WA {{nome}} {{link}}",
-    nudgeTemplate: "Nudge {{nome}}",
-    infoTemplate: "Info {{nome}}",
-    savingTemplates: false,
-    saveTemplates: vi.fn().mockResolvedValue(true),
+    tables: [],
     refreshData: vi.fn().mockResolvedValue(undefined),
     loadLogs: vi.fn().mockResolvedValue(undefined),
     ...overrides,
@@ -116,12 +112,11 @@ describe("<MessagesSection />", () => {
     expect(toastSuccess).toHaveBeenCalledWith("Lista exportada com sucesso!");
   });
 
-  it("opens the template manager drawer", async () => {
+  it("has no message editor: WhatsApp sends the approved templates", () => {
     mockContext({ guests: [makeGuest()] });
-    const user = userEvent.setup();
     render(<MessagesSection />);
-    await user.click(screen.getByRole("button", { name: "Editar mensagens" }));
-    expect(screen.getByText("📩 Convite Inicial")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Editar mensagens" })).not.toBeInTheDocument();
+    expect(screen.getByText(/Recebem o modelo/)).toBeInTheDocument();
   });
 
   it("sends a single guest via the row action modal and refreshes data on success", async () => {

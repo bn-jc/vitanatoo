@@ -1,35 +1,24 @@
 "use client";
-import { Pencil } from "lucide-react";
-import type { MessageFilter, TemplateField } from "@/lib/guests/messageTemplates";
+import type { MessageFilter } from "@/lib/guests/messageTemplates";
 
-/** Who is in each list and which message they get. */
-export const BUCKET_HINTS: Record<MessageFilter, { text: string; template?: { field: TemplateField; name: string } }> = {
-  NOT_SENT: { text: "Convidados que ainda não receberam o convite.", template: { field: "waTemplate", name: "Convite Inicial" } },
-  NUDGE: { text: "Já receberam o convite mas ainda não responderam.", template: { field: "nudgeTemplate", name: "Lembrete" } },
-  OPENED: { text: "Abriram o convite mas ainda não responderam: os mais prováveis de confirmar com um lembrete. Recebem o «Lembrete», ou o «Convite Inicial» se ainda não lhes enviou o convite pela app." },
-  CONFIRMED: { text: "Já confirmaram presença. Pode enviar-lhes informações do dia (local, horário…).", template: { field: "infoTemplate", name: "Confirmados" } },
+/** Who is in each list and which approved WhatsApp template they get. */
+export const BUCKET_HINTS: Record<MessageFilter, { text: string; template?: string }> = {
+  NOT_SENT: { text: "Convidados que ainda não receberam o convite.", template: "Convite, com a imagem e os botões para responder" },
+  NUDGE: { text: "Já receberam o convite mas ainda não responderam.", template: "Lembrete" },
+  OPENED: { text: "Abriram o convite mas ainda não responderam: os mais prováveis de confirmar com um lembrete. Recebem o «Lembrete», ou o «Convite» se ainda não lhes enviou o convite." },
+  CONFIRMED: { text: "Já confirmaram presença. Pode enviar-lhes as informações do dia, com a mesa quando já revelada.", template: "Informação do dia" },
   FAILED: { text: "O último envio não chegou (número errado ou sem WhatsApp?). Corrija o número no convidado, se for preciso, e use «Reenviar»." },
-  ALL: { text: "Todos os convidados. Cada um recebe a mensagem certa para a sua resposta." },
+  ALL: { text: "Todos os convidados. Cada um recebe o modelo certo para a sua resposta." },
 };
 
-interface MessageBucketHintProps {
-  filter: MessageFilter;
-  onEditTemplate: (field: TemplateField) => void;
-}
-
-export default function MessageBucketHint({ filter, onEditTemplate }: MessageBucketHintProps) {
+export default function MessageBucketHint({ filter }: { filter: MessageFilter }) {
   const hint = BUCKET_HINTS[filter];
   return (
     <p className="msg-bucket-hint">
       <span>
         {hint.text}
-        {hint.template && <> Recebem a mensagem <strong>«{hint.template.name}»</strong>.</>}
+        {hint.template && <> Recebem o modelo <strong>«{hint.template}»</strong>.</>}
       </span>
-      {hint.template && (
-        <button type="button" className="guest-bulk-link" onClick={() => onEditTemplate(hint.template!.field)}>
-          <Pencil size={12} /> Ver / editar mensagem
-        </button>
-      )}
     </p>
   );
 }

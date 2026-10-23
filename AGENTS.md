@@ -179,13 +179,16 @@ invitation, no signup funnel, no payments, no admin surface.
      `sendWhatsAppTemplate()` sends one; `sendWhatsAppText()` (free text) is
      only for replying inside the 24-hour window, e.g. to a button tap.
      The Messages tab (`POST /api/guests/[id]/notify`) picks the template
-     from the guest's state (`src/lib/whatsapp-guest-template.ts`: the
-     invitation to a guest never reached, the reminder once reached, by
-     WhatsApp or by hand, the day's details once confirmed) and refuses
-     declined guests (no template); the single-send modal shows exactly what
-     will go (`GET /api/guests/[id]/whatsapp-preview`). The Messages tab's
-     own texts (`waTemplate`/`nudgeTemplate`/`infoTemplate`) are only for
-     sending by hand: the export and "marcar como contactado". The automatic
+     from the guest's state (`chooseGuestTemplate()`, via
+     `src/lib/whatsapp-guest-template.ts`: the invitation to a guest never
+     reached, the reminder once reached, by WhatsApp or by hand, the day's
+     details once confirmed) and refuses declined guests (no template); the
+     single-send modal shows exactly what will go
+     (`GET /api/guests/[id]/whatsapp-preview`). The couple can't edit the
+     messages in the app: the texts are the templates Meta approved. Sending
+     by hand (the export, "marcar como contactado") uses the same template's
+     text (`guestMessageText()`), so a guest reads the same thing however it
+     reaches them. Don't reintroduce editable message texts. The automatic
      reminder, table reveal and thank-you (`/api/cron/*`, via
      `sendAutoGuestMessage()`) send their templates; the thank-you only to
      guests who confirmed.
@@ -305,10 +308,7 @@ invitation, no signup funnel, no payments, no admin surface.
      (blank = everyone) and "Acompanhantes" (comma-separated), are exported
      and read back on import (a file without them changes neither), and the
      "Gestão de Mesas"/"Painel" formulas count like `peopleComing()`/
-     `seatsTaken()` (not who declined, only who's coming). Messages can say
-     who comes with the guest with `{{acompanhantes}}` ("com Rui e Sara",
-     nothing when no names; `fillCompanionsPlaceholder()`), in the Messages
-     tab texts for sending by hand (the WhatsApp templates don't carry it). The
+     `seatsTaken()` (not who declined, only who's coming). The
      `demo-marfim` demo turns both settings on, and its RSVP form alone gets
      a sample party (`demoRsvpGuest()`) to show them.
 

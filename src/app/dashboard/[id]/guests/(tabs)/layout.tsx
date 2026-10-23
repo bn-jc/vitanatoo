@@ -10,7 +10,6 @@ import { useToast } from "@/components/ui/Toast";
 import { getCurrentUser } from "@/lib/users";
 import ConfirmModal, { type ConfirmModalState } from "@/components/ui/ConfirmModal";
 import Portal from "@/components/ui/Portal";
-import { useInvitationTemplates } from "@/hooks/guests/useInvitationTemplates";
 import { GuestContext, type ActiveSection } from "./GuestContext";
 
 export default function GuestsTabsLayout({ children }: { children: React.ReactNode }) {
@@ -33,7 +32,6 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
   const activeSection: ActiveSection =
     sectionParam === "tables" || sectionParam === "broadcast" || sectionParam === "logs" ? sectionParam : "guests";
 
-  const { templates, saving: savingTemplates, saveTemplates } = useInvitationTemplates(inv, setInv);
 
   const [confirmModal, setConfirmModal] = useState<ConfirmModalState | null>(null);
 
@@ -143,8 +141,6 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
     <GuestContext.Provider value={{
       inv, setInv, guests, setGuests, tables, setTables, groups, setGroups, sentMessages, setSentMessages,
       loading, setLoading, loadingLogs, setLoadingLogs,
-      waTemplate: templates.waTemplate, nudgeTemplate: templates.nudgeTemplate, infoTemplate: templates.infoTemplate,
-      savingTemplates, saveTemplates,
       confirmModal, setConfirmModal, statusFilter, setStatusFilter, groupFilter, setGroupFilter,
       activeSection, setActiveSection, editGuest,
       loadLogs, refreshData, togglePublish

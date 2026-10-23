@@ -244,3 +244,22 @@ export function thankYouTemplate(inv: TemplateInvitation, guest: TemplateGuest):
     data: formatTemplateDate(inv.eventDate),
   }, { urlSuffix: inviteUrlSuffix(inv, guest) });
 }
+
+/**
+ * The template a message from the Messages tab goes as, whether sent by
+ * WhatsApp or by hand: the invitation to a guest never reached before, the
+ * reminder to one who was but hasn't answered, the day's details (and their
+ * table, once revealed) to one who confirmed. Null for a guest who declined:
+ * there's no template for them. The server decides `reached` from the
+ * guest's sent messages (src/lib/whatsapp-guest-template.ts); the dashboard
+ * from their last one.
+ */
+export function chooseGuestTemplate(
+  inv: TemplateInvitation,
+  guest: TemplateGuest & { count: number; status: string },
+  { reached, tableName, inviteLink }: { reached: boolean; tableName: string | null; inviteLink: string },
+): WhatsAppTemplate | null {
+  if (guest.status === "CONFIRMED") return infoTemplate(inv, guest, "details", tableName);
+  if (guest.status !== "PENDING") return null;
+  return reached ? reminderTemplate(inv, guest) : inviteTemplate(inv, guest, inviteLink);
+}
