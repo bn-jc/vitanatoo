@@ -74,7 +74,6 @@ export function toClientInvitation(dbInv: PrismaInvitation): Invitation {
     registryItems: safeJsonParse(dbInv.registryItems, []),
     registryAccounts: safeJsonParse(dbInv.registryAccounts, []),
     customColors: safeJsonParse(dbInv.customColors, undefined),
-    countdownRecipientPhones: safeJsonParse<string[]>(dbInv.countdownRecipientPhones, []),
   } as unknown as Invitation;
 }
 
@@ -82,11 +81,11 @@ export function toClientInvitation(dbInv: PrismaInvitation): Invitation {
  * Strips what only the owner should see from an invitation sent to anyone
  * else (the invite page's data and the public GET /api/invitations/[id]):
  * the preview link's code, which would otherwise let any guest open the
- * preview, and the countdown recipients' phone numbers.
+ * preview.
  */
 export function hideOwnerOnlyFields(inv: Invitation, isOwner: boolean): Invitation {
   if (isOwner) return inv;
-  return { ...inv, previewCode: null, countdownRecipientPhones: [] };
+  return { ...inv, previewCode: null };
 }
 
 export function toDbInvitation(clientInv: Partial<Invitation>): Record<string, unknown> {
@@ -104,7 +103,6 @@ export function toDbInvitation(clientInv: Partial<Invitation>): Record<string, u
   if (clientInv.registryItems !== undefined) dbData.registryItems = JSON.stringify(clientInv.registryItems);
   if (clientInv.registryAccounts !== undefined) dbData.registryAccounts = JSON.stringify(clientInv.registryAccounts);
   if (clientInv.customColors !== undefined) dbData.customColors = clientInv.customColors ? JSON.stringify(clientInv.customColors) : null;
-  if (clientInv.countdownRecipientPhones !== undefined) dbData.countdownRecipientPhones = JSON.stringify(clientInv.countdownRecipientPhones);
 
   // Remove id from update data
   delete dbData.id;

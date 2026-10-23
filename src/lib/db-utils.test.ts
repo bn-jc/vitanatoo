@@ -163,12 +163,11 @@ describe("toPublicGuest", () => {
 });
 
 describe("hideOwnerOnlyFields", () => {
-  const inv = { title: "x", previewCode: "yeuejhjs", countdownRecipientPhones: ["841234567"] } as unknown as Invitation;
+  const inv = { title: "x", previewCode: "yeuejhjs" } as unknown as Invitation;
 
-  it("hides the preview code and countdown phones from guests", () => {
+  it("hides the preview code from guests", () => {
     const hidden = hideOwnerOnlyFields(inv, false);
     expect(hidden.previewCode).toBeNull();
-    expect(hidden.countdownRecipientPhones).toEqual([]);
     expect(hidden.title).toBe("x");
   });
 

@@ -157,7 +157,7 @@ export async function PUT(
         guest.phone &&
         checkRateLimit(guest.id, "rsvp-notify", RSVP_NOTIFICATIONS_PER_GUEST_PER_HOUR, 60 * 60 * 1000)
       ) {
-        // Drawing the card and the round-trip to Evolution API take seconds;
+        // Drawing the card and the round-trip to Meta take seconds;
         // run them after the response so the guest's RSVP button doesn't
         // wait on (or fail with) the WhatsApp reply. The response flags that
         // one is on its way so the invite can tell the guest to expect it.

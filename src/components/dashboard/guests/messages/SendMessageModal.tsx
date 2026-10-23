@@ -1,41 +1,44 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertTriangle, Loader2, Pencil, X } from "lucide-react";
 import type { Guest } from "@/lib/invitations";
-import { getMessagePreview } from "@/lib/invitations";
-import { resolveTemplateForGuest, type MessageTemplates } from "@/lib/guests/messageTemplates";
 import { WhatsAppIcon } from "@/components/dashboard/guests/GuestTableRow";
 import MessagePhonePreview from "./MessagePhonePreview";
 import Portal from "@/components/ui/Portal";
 
 interface SendMessageModalProps {
   guest: Guest;
-  eventSlug: string;
-  templates: MessageTemplates;
-  coupleNames?: string;
-  /** Whether "with the image invite" starts ticked (Invitation.sendInviteImage). */
-  defaultWithImage?: boolean;
   onClose: () => void;
-  onSend: (guest: Guest, channel: "WHATSAPP", message: string, withImage: boolean) => Promise<boolean>;
+  onSend: (guest: Guest) => Promise<boolean>;
   /** Opens the guest's own dialog, where the number is fixed (shown when the
    * last send failed or there's no number). */
   onEditGuest?: () => void;
 }
 
-/** Single-guest send: always previews the actual, context-aware message
- * before dispatching — replacing the old one-click "send whatever the
- * invite template says" button that ignored the guest's real status. */
-export default function SendMessageModal({ guest, eventSlug, templates, coupleNames = "", defaultWithImage = false, onClose, onSend, onEditGuest }: SendMessageModalProps) {
-  const template = resolveTemplateForGuest(guest, templates);
-  const defaultMessage =
-    typeof window !== "undefined"
-      ? getMessagePreview(template, guest.name, guest.slug ?? "", window.location.origin, eventSlug, coupleNames, guest.companionNames ?? null)
-      : template;
+interface TemplatePreview {
+  name: string;
+  preview: string;
+  imageHeader: boolean;
+}
 
-  const [message, setMessage] = useState(defaultMessage);
-  const [withImage, setWithImage] = useState(defaultWithImage);
+/** Single-guest WhatsApp send: shows the approved template that fits the
+ * guest right now (invitation, reminder or the day's details), exactly as
+ * it will go (GET /api/guests/[id]/whatsapp-preview), before sending it. */
+export default function SendMessageModal({ guest, onClose, onSend, onEditGuest }: SendMessageModalProps) {
+  // undefined while loading, null for a guest no template fits (declined).
+  const [template, setTemplate] = useState<TemplatePreview | null | undefined>(undefined);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [sending, setSending] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/guests/${encodeURIComponent(guest.id)}/whatsapp-preview`)
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+      .then((data: { template: TemplatePreview | null }) => { if (!cancelled) setTemplate(data.template); })
+      .catch(() => { if (!cancelled) setLoadFailed(true); });
+    return () => { cancelled = true; };
+  }, [guest.id]);
 
   const hasPhone = !!guest.phone;
   const lastFailed = guest.lastMessageStatus === "FAILED";
@@ -49,7 +52,7 @@ export default function SendMessageModal({ guest, eventSlug, templates, coupleNa
     setErrorMsg(null);
     setSending(true);
     try {
-      const ok = await onSend(guest, "WHATSAPP", message, withImage);
+      const ok = await onSend(guest);
       if (ok) {
         onClose();
       } else {
@@ -135,31 +138,35 @@ export default function SendMessageModal({ guest, eventSlug, templates, coupleNa
             </div>
           )}
 
-          <div className="field" style={{ margin: 0 }}>
-            <label className="label">Texto da mensagem (só para este envio)</label>
-            <textarea
-              className="input"
-              rows={4}
-              style={{ borderRadius: "1rem", width: "100%", fontFamily: "var(--font)", resize: "vertical", boxSizing: "border-box" }}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-            />
-          </div>
-
-          <label style={{ display: "flex", alignItems: "flex-start", gap: "0.6rem", cursor: "pointer", fontSize: "0.88rem", lineHeight: 1.4 }}>
-            <input type="checkbox" checked={withImage} onChange={(e) => setWithImage(e.target.checked)} style={{ marginTop: "0.2rem", width: 16, height: 16, accentColor: "hsl(var(--p))" }} />
-            <span>
-              <strong>Com o convite em imagem</strong>
-              <span style={{ display: "block", color: "hsl(var(--fg2))", fontSize: "0.78rem" }}>O texto vai como legenda da imagem, personalizada para {guest.name}.</span>
-            </span>
-          </label>
-          {withImage && (
-            <a href={`/api/guests/${encodeURIComponent(guest.id)}/invite-image?format=png&inline=1`} target="_blank" rel="noopener noreferrer" aria-label="Ver o convite em imagem em tamanho real" style={{ display: "block", width: 140, aspectRatio: "4 / 5", margin: "0 auto", borderRadius: "0.6rem", overflow: "hidden", border: "1px solid hsl(var(--border))", background: "hsl(var(--card2))" }}>
-              <img src={`/api/guests/${encodeURIComponent(guest.id)}/invite-image?format=png&inline=1`} alt={`Convite em imagem para ${guest.name}`} data-testid="send-invite-image-preview" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-            </a>
+          {template === undefined && !loadFailed && (
+            <p role="status" style={{ margin: 0, fontSize: "0.85rem", color: "hsl(var(--fg2))", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              <Loader2 className="spin" size={16} /> A preparar a mensagem…
+            </p>
           )}
-
-          <MessagePhonePreview guestName={guest.name} message={message} />
+          {loadFailed && (
+            <div style={{ color: "hsl(0 80% 60%)", fontSize: "0.85rem", fontWeight: 600 }}>Não foi possível preparar a mensagem. Tente novamente.</div>
+          )}
+          {template === null && (
+            <div style={{ fontSize: "0.85rem", color: "hsl(var(--fg2))" }}>
+              {guest.name} recusou o convite e não há um modelo aprovado do WhatsApp para lhe enviar.
+            </div>
+          )}
+          {template && (
+            <>
+              {template.imageHeader && (
+                <img
+                  src={`/api/guests/${encodeURIComponent(guest.id)}/whatsapp-preview?image=1`}
+                  alt={`Convite em imagem para ${guest.name}`}
+                  data-testid="send-invite-image-preview"
+                  style={{ display: "block", width: "100%", aspectRatio: "1200 / 628", objectFit: "cover", borderRadius: "0.75rem", border: "1px solid hsl(var(--border))", background: "hsl(var(--card2))" }}
+                />
+              )}
+              <MessagePhonePreview guestName={guest.name} message={template.preview} />
+              <p style={{ margin: 0, fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>
+                Vai com o modelo aprovado pela Meta «{template.name}».
+              </p>
+            </>
+          )}
 
           {errorMsg && (
             <div style={{ color: "hsl(0 80% 60%)", fontSize: "0.82rem", fontWeight: 600 }}>{errorMsg}</div>
@@ -168,7 +175,7 @@ export default function SendMessageModal({ guest, eventSlug, templates, coupleNa
           <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
             <button
               type="button"
-              disabled={!hasPhone || sending}
+              disabled={!hasPhone || sending || !template}
               onClick={handleSend}
               className="btn"
               style={{
@@ -180,7 +187,7 @@ export default function SendMessageModal({ guest, eventSlug, templates, coupleNa
                 alignItems: "center",
                 justifyContent: "center",
                 gap: "0.5rem",
-                opacity: !hasPhone ? 0.5 : 1,
+                opacity: !hasPhone || !template ? 0.5 : 1,
               }}
             >
               {sending ? <Loader2 className="spin" size={18} /> : <WhatsAppIcon size={18} />}

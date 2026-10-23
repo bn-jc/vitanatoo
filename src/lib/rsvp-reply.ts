@@ -1,14 +1,12 @@
 import type { Invitation as PrismaInvitation, Guest as PrismaGuest } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { sendWhatsApp, sendWhatsAppImage, type WhatsAppResult } from "@/lib/whatsapp";
-import { buildRsvpCardData, resolveRsvpCardStyle } from "@/lib/rsvp-card";
-import { renderRsvpCard } from "@/lib/rsvp-card-render";
-import { buildRsvpStatusMessage } from "@/lib/rsvp-notifications";
-import { buildProgramText } from "@/lib/date-utils";
+import { sendWhatsAppTemplate, type WhatsAppResult, type WhatsAppTemplate } from "@/lib/whatsapp";
 import { toClientInvitation } from "@/lib/db-utils";
 import { logError } from "@/lib/logger";
-import { forwardFailedToCouple } from "@/lib/whatsapp-couple-fallback";
 import { peopleComing } from "@/lib/guests/attending";
+import { confirmedTemplate, declinedTemplate } from "@/lib/whatsapp-templates";
+import { renderConfirmationHeader } from "@/lib/whatsapp-header-image";
+import { getSiteUrl } from "@/lib/site-url";
 
 export type RsvpAnswer = "CONFIRMED" | "DECLINED";
 
@@ -20,58 +18,42 @@ export type RsvpReplyGuest = Pick<PrismaGuest, "id" | "name" | "slug" | "invitat
 
 export interface RsvpReplyAttempt {
   result: WhatsAppResult;
+  /** The text the guest got (the template's body, filled in). */
   message: string;
-  /** The confirmation card, when one was drawn. */
-  image: Buffer | null;
-  fileName: string;
 }
 
-/** The reply's text, from the couple's template for that answer. */
-export function buildRsvpReplyMessage(guest: RsvpReplyGuest, status: RsvpAnswer): string {
-  return buildRsvpStatusMessage(status, {
-    guestName: guest.name,
-    brideName: guest.invitation.brideName,
-    groomName: guest.invitation.groomName,
-    nameOrder: guest.invitation.nameOrder,
-    eventDate: guest.invitation.eventDate,
-    location: guest.invitation.location,
-    programText: buildProgramText(toClientInvitation(guest.invitation)),
-    template: status === "CONFIRMED" ? guest.invitation.rsvpConfirmedTemplate : guest.invitation.rsvpDeclinedTemplate,
-    companionNames: guest.companionNames,
-  });
+/** The approved template for the answer: confirmation or refusal. */
+export function rsvpReplyTemplate(guest: RsvpReplyGuest, status: RsvpAnswer): WhatsAppTemplate {
+  return status === "CONFIRMED"
+    ? confirmedTemplate(guest.invitation, guest, peopleComing(guest))
+    : declinedTemplate(guest.invitation, guest);
 }
 
 /**
- * WhatsApps the guest the reply to their RSVP. A confirmation also gets the
- * guest's personalised card (the text becomes its caption). Any failure
- * drawing or sending it falls back to the plain text, so the guest always
- * hears back. Doesn't log anything: see recordRsvpReply().
+ * WhatsApps the guest the reply to their RSVP, as the couple's approved
+ * template for that answer; the confirmation carries the guest's
+ * confirmation card, laid out wide, as its image. The confirmation can't go
+ * without it, so a card that can't be drawn fails the send. Doesn't log
+ * anything: see recordRsvpReply().
  */
-export async function sendRsvpReply(guest: RsvpReplyGuest, status: RsvpAnswer, message: string): Promise<RsvpReplyAttempt> {
-  const invitation = toClientInvitation(guest.invitation);
-  let result: WhatsAppResult | null = null;
-  let image: Buffer | null = null;
-  const fileName = `convite-${guest.slug || "confirmado"}.png`;
-  const cardStyle = resolveRsvpCardStyle(guest.invitation.rsvpCardStyle);
-  if (status === "CONFIRMED" && cardStyle !== "none") {
+export async function sendRsvpReply(guest: RsvpReplyGuest, status: RsvpAnswer): Promise<RsvpReplyAttempt> {
+  const template = rsvpReplyTemplate(guest, status);
+  let headerImage: { data: Buffer; fileName: string } | null = null;
+  if (template.imageHeader) {
     try {
-      image = await renderRsvpCard(buildRsvpCardData(invitation, { name: guest.name, count: peopleComing(guest) }, cardStyle));
-      result = await sendWhatsAppImage({ recipient: guest.phone, image, caption: message, fileName });
+      const data = await renderConfirmationHeader(toClientInvitation(guest.invitation), guest, peopleComing(guest), getSiteUrl());
+      headerImage = { data, fileName: `confirmacao-${guest.slug || "convidado"}.png` };
     } catch (cardError) {
       logError("RSVP Card", cardError);
+      return { result: { success: false }, message: template.preview };
     }
   }
-  if (!result?.success) {
-    result = await sendWhatsApp({ recipient: guest.phone, message });
-  }
-  return { result, message, image, fileName };
+  const result = await sendWhatsAppTemplate({ recipient: guest.phone, template, headerImage });
+  return { result, message: template.preview };
 }
 
-/**
- * Logs the reply as a SentMessage and, when it didn't go through, sends it
- * to the couple to forward by hand, so it still reaches the guest.
- */
-export async function recordRsvpReply(guest: RsvpReplyGuest, status: RsvpAnswer, { result, message, image, fileName }: RsvpReplyAttempt): Promise<void> {
+/** Logs the reply as a SentMessage; a failed one shows in the Messages tab to resend. */
+export async function recordRsvpReply(guest: RsvpReplyGuest, { result, message }: RsvpReplyAttempt): Promise<void> {
   await prisma.sentMessage.create({
     data: {
       guestId: guest.id,
@@ -79,19 +61,8 @@ export async function recordRsvpReply(guest: RsvpReplyGuest, status: RsvpAnswer,
       channel: "WHATSAPP",
       recipient: guest.phone,
       message,
-      status: result.success ? "SENT" : "FAILED", // provider-agnostic; see src/lib/sent-message-status.ts
+      status: result.success ? "SENT" : "FAILED", // see src/lib/sent-message-status.ts
       messageId: result.messageId,
     },
   });
-  if (!result.success) {
-    await forwardFailedToCouple({
-      couplePhonesJson: guest.invitation.countdownRecipientPhones,
-      guestName: guest.name,
-      guestPhone: guest.phone,
-      kind: status,
-      message,
-      image: image ? { data: image, fileName } : null,
-      notOnWhatsApp: result.notOnWhatsApp,
-    });
-  }
 }

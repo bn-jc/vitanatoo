@@ -180,7 +180,7 @@ sitemap entries and email links that point to the marketing site.
      `build.args` in `docker-compose.yml`, so the published image contains
      no one's key.
 
-   WhatsApp (`EVOLUTION_*`) and email (`SMTP_*`) are already read at
+   WhatsApp (`META_WHATSAPP_*`) and email (`SMTP_*`) are already read at
    runtime from `process.env` on the server, so per-instance values work
    without code changes.
 
@@ -238,7 +238,7 @@ so the landing, demos and templates are one codebase.
    (+ `https://www.vitana.rsvp` redirecting to the apex).
 2. Env: `INSTANCE_MODE=marketing`, `APP_URL=https://vitana.rsvp`,
    `SALES_WHATSAPP`, `SALES_EMAIL`, PostHog keys. **No** `DATABASE_URL`,
-   `JWT_SECRET`, `OWNER_*`, `S3_*` credentials, SMTP, Evolution or cron.
+   `JWT_SECRET`, `OWNER_*`, `S3_*` credentials, SMTP, WhatsApp or cron.
    If a secret isn't there, it can't leak from the public-facing container.
 3. `robots.ts`/`sitemap.ts` in marketing mode list the landing, `/demos`,
    `/templates`, `/demo` and `/terms` (today's behaviour, just built from
@@ -284,23 +284,21 @@ the `coolify` network).
    RAM, still isolated). Domain: `https://<couple>.vitana.rsvp`.
 4. **Reserved subdomains:** `www`, `demo`, `app`, `admin`, `api`, `mail`,
    `status`. Never give these to a customer.
-5. **Cron:** `/api/cron/{countdown,rsvp-reminder,table-reveal,thank-you}` are
+5. **Cron:** `/api/cron/{rsvp-reminder,table-reveal,thank-you}` are
    HTTP-triggered with `CRON_SECRET`, daily; `/api/cron/rsvp-replies` (RSVP
    replies that waited while WhatsApp was down) every 10–15 minutes. Use Coolify's scheduled tasks
    per resource, or one external scheduler that loops over the instance list.
    Each instance gets its own `CRON_SECRET`.
    `GET /api/health/whatsapp` (same bearer token) is the uptime-monitor probe
-   for the couple's WhatsApp pairing: 200 while Evolution reports the
-   instance `open`, 503 otherwise. Add one Uptime Kuma monitor per instance.
+   for the couple's WhatsApp: 200 while Meta accepts their number and token,
+   503 otherwise. Add one Uptime Kuma monitor per instance.
 6. **Per-couple channels (decided, Q3):** every couple brings their own
    WhatsApp number, email account and PostHog project. Nothing is shared
    between couples, and nothing goes out under a "Vitana" sender.
-   - **WhatsApp:** their own number, QR-paired to an Evolution API instance.
-     As a convenience you can run *one* Evolution API server and create one
-     Evolution instance per couple (`EVOLUTION_INSTANCE_NAME=ana-joao`, each with
-     its own instance-level API key where the Evolution version supports it).
-     A couple that already runs their own Evolution server just gives you
-     its URL/key.
+   - **WhatsApp:** their own WhatsApp Business number on Meta's Cloud API,
+     with the templates in `src/lib/whatsapp-templates.ts` approved
+     (language `pt_PT`). The "Ver convite" button's URL is fixed in each
+     template, so each couple's templates point at their own subdomain.
    - **Email:** their own SMTP account (e.g. Gmail + app password), so
      password-reset emails come from an address they own.
    - **PostHog:** their own project key (needs Phase 1 §5).
@@ -323,7 +321,7 @@ API) once it has been run by hand 2–3 times.
 | `CRON_SECRET` | `openssl rand -hex 32` | unique per instance |
 | `OWNER_PHONE` / `OWNER_PASSWORD` / `OWNER_NAME` / `OWNER_EMAIL` | couple's details | temp password, ask them to change it |
 | `S3_*` | shared bucket | `S3_KEY_PREFIX=ana-joao/` |
-| `EVOLUTION_API_URL` / `_KEY` / `_INSTANCE_NAME` | couple's own number, paired during onboarding | optional; blank = mock |
+| `META_WHATSAPP_PHONE_NUMBER_ID` / `_ACCESS_TOKEN` / `_APP_SECRET` / `_VERIFY_TOKEN` | couple's own WhatsApp Business number and Meta app | optional; blank = mock |
 | `SMTP_*` | couple's own mail account | optional; blank = no password reset |
 | `POSTHOG_KEY` / `POSTHOG_HOST` | couple's own PostHog project | optional; blank = no analytics |
 
@@ -337,9 +335,10 @@ Steps:
    it, so the couple's first login already shows the design they chose.
    (If this becomes routine, automate it with an `INITIAL_DEMO=<slug>` env
    var read next to `ensureOwnerCreated()`.)
-3c. If the couple wants WhatsApp: create their Evolution instance, have them
-   scan the QR code with their phone (in person or on a call), and set the
-   `EVOLUTION_*` env. Send one test message from the Messages tab.
+3c. If the couple wants WhatsApp: add their number to a Meta app, submit
+   the templates for approval, set the `META_WHATSAPP_*` env and point the
+   app's webhook at `https://<couple>.vitana.rsvp/api/whatsapp/webhook`
+   (subscribed to `messages`). Send one test message from the Messages tab.
 4. Smoke test: `/` shows only the branding, the "use your personal link"
    message and the link to `https://vitana.rsvp`,
    `/api/health`, login, create an invitation via onboarding, upload
@@ -351,8 +350,8 @@ Steps:
 
 **Offboarding** (e.g. 3 months after the wedding): `pg_dump` → archive,
 optionally export guest list/photos for the couple, stop the container,
-delete the `S3_KEY_PREFIX/` objects, drop the DB, log out and delete the
-couple's Evolution instance (this unpairs their phone).
+delete the `S3_KEY_PREFIX/` objects, drop the DB, and revoke the couple's
+WhatsApp access token and webhook in their Meta app.
 
 ---
 

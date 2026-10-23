@@ -104,7 +104,7 @@ describe("PUT /api/invitations/[id]", () => {
 
   it("rejects invalid thank-you settings", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }) as never);
-    for (const bad of [{ thankYouDaysAfter: 31 }, { thankYouDaysAfter: "2" }, { thankYouAudience: "DECLINED" }]) {
+    for (const bad of [{ thankYouDaysAfter: 31 }, { thankYouDaysAfter: "2" }]) {
       const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: bad }), makeParams({ id: "inv1" })));
       expect(res.status).toBe(400);
     }

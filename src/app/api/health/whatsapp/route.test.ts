@@ -35,7 +35,7 @@ describe("GET /api/health/whatsapp", () => {
     expect(checkWhatsAppStatusMock).not.toHaveBeenCalled();
   });
 
-  it("returns 200 while the Evolution instance is connected", async () => {
+  it("returns 200 while WhatsApp is connected", async () => {
     checkWhatsAppStatusMock.mockResolvedValue({ state: "connected" });
     const res = await callRoute();
     expect(res.status).toBe(200);

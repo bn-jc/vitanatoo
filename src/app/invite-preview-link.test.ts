@@ -14,7 +14,7 @@ beforeEach(() => {
   resetPrismaMock();
   getSession.mockResolvedValue(null);
   prismaMock.invitation.findUnique.mockResolvedValue(
-    makeInvitation({ slug: "sabado", userId: "owner", previewCode: "yeuejhjs", countdownRecipientPhones: "[\"841234567\"]" })
+    makeInvitation({ slug: "sabado", userId: "owner", previewCode: "yeuejhjs" })
   );
   prismaMock.guest.findUnique.mockResolvedValue(null);
 });
@@ -48,14 +48,13 @@ describe("invite preview link", () => {
     await expect(render("preview-")).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
-  it("doesn't hand the code or the countdown phones to a guest", async () => {
+  it("doesn't hand the code to a guest", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(
-      makeInvitation({ slug: "sabado", userId: "owner", status: "PUBLISHED", previewCode: "yeuejhjs", countdownRecipientPhones: "[\"841234567\"]" })
+      makeInvitation({ slug: "sabado", userId: "owner", status: "PUBLISHED", previewCode: "yeuejhjs" })
     );
     prismaMock.guest.findUnique.mockResolvedValue(makeGuest({ slug: "ana-silva-qwertyui" }));
     const inv = clientInvitation(await render("ana-silva-qwertyui")).props.initialInvitation;
     expect(inv.previewCode).toBeNull();
-    expect(inv.countdownRecipientPhones).toEqual([]);
   });
 
   it("still gives the owner the code", async () => {

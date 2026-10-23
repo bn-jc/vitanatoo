@@ -18,8 +18,8 @@ describe("buildInviteImageData", () => {
     expect(build({ rsvpCardTheme: "dark" }).card).toEqual(buildRsvpCardData({ ...base, rsvpCardTheme: "dark" }, { name: guest.name, count: 3 }, "framed"));
   });
 
-  it("uses the framed card when the confirmation card is turned off", () => {
-    expect(build({ rsvpCardStyle: "none" }).card.style).toBe("framed");
+  it("uses the framed card for a style no longer offered (the old text-only one)", () => {
+    expect(build({ rsvpCardStyle: "none" as never }).card.style).toBe("framed");
   });
 
   it("changes only the bottom: the invitation pill and where to confirm", () => {

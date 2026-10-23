@@ -33,9 +33,9 @@ describe("<AutoThankYouNotice />", () => {
     expect(screen.getByRole("link", { name: /Definir data/ })).toHaveAttribute("href", "/dashboard/inv1/settings");
   });
 
-  it("shows the send day and audience before the wedding", () => {
-    renderAt("2026-06-10T12:00:00Z", inv({ thankYouAudience: "RESPONDED" }));
-    expect(screen.getByRole("note")).toHaveTextContent("a 21/06, os convidados que responderam com telefone");
+  it("shows the send day before the wedding", () => {
+    renderAt("2026-06-10T12:00:00Z", inv());
+    expect(screen.getByRole("note")).toHaveTextContent("a 21/06, os convidados confirmados com telefone");
   });
 
   it("counts guests already thanked while sending", () => {

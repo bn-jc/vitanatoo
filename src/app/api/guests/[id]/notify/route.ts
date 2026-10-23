@@ -1,15 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireOwnedEntity } from "@/lib/apiAuth";
-import { sendWhatsApp, sendWhatsAppImage, type WhatsAppResult } from "@/lib/whatsapp";
+import { sendWhatsAppTemplate } from "@/lib/whatsapp";
 import { toClientInvitation } from "@/lib/db-utils";
-import { buildInviteImageData, GUEST_FOR_INVITE_IMAGE, seatedAtTableWhere } from "@/lib/invite-image";
+import { GUEST_FOR_INVITE_IMAGE, seatedAtTableWhere } from "@/lib/invite-image";
 import { seatsTaken } from "@/lib/guests/attending";
-import { renderInviteImage } from "@/lib/invite-image-render";
 import { getSiteUrl } from "@/lib/site-url";
 import { logError } from "@/lib/logger";
-import { forwardFailedToCouple } from "@/lib/whatsapp-couple-fallback";
+import { guestMessageTemplate } from "@/lib/whatsapp-guest-template";
+import { renderInviteHeader } from "@/lib/whatsapp-header-image";
 
+/**
+ * Messages a guest from the dashboard: "WHATSAPP" sends the approved
+ * template that fits the guest's state (src/lib/whatsapp-guest-template.ts),
+ * "MANUAL" only records that the owner sent `message` by hand. Either way
+ * it's logged as a SentMessage.
+ */
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -23,39 +29,39 @@ export async function POST(
     );
     if (response) return response;
 
-    // Parse payload to determine channel
     const body = await req.json().catch(() => ({}));
     const channel = body.channel === "MANUAL" ? "MANUAL" : "WHATSAPP";
-    const messageText = body.message || "";
-    // Attach the guest's image invite, with the text as its caption.
-    const withImage = body.withImage === true;
-
+    let message: string = body.message || "";
     let messageId: string | undefined;
 
     if (channel === "WHATSAPP") {
-      // Any failure drawing or sending the image falls back to the plain
-      // text, so the message still goes out.
-      let result: WhatsAppResult | null = null;
-      let image: Buffer | null = null;
-      const fileName = `convite-${guest.slug || "convidado"}.png`;
-      if (withImage) {
+      const template = await guestMessageTemplate(guest, `${getSiteUrl()}/${guest.invitation.slug}/${guest.slug}`);
+      if (!template) {
+        return NextResponse.json({ error: "Não há um modelo aprovado do WhatsApp para convidados que recusaram o convite." }, { status: 400 });
+      }
+      message = template.preview;
+
+      // The invitation can't go without its image: a failure drawing it fails the send.
+      let headerImage: { data: Buffer; fileName: string } | null = null;
+      let drawn = true;
+      if (template.imageHeader) {
         try {
           const seated = guest.table
             ? seatsTaken(await prisma.guest.findMany({ where: seatedAtTableWhere(guest.table.id), select: { status: true, count: true, attendingCount: true } }))
             : 0;
-          image = await renderInviteImage(buildInviteImageData(
+          const data = await renderInviteHeader(
             toClientInvitation(guest.invitation),
             guest,
             { siteUrl: getSiteUrl(), table: guest.table ? { ...guest.table, seated } : null },
-          ));
-          result = await sendWhatsAppImage({ recipient: guest.phone || "", image, caption: messageText, fileName });
+          );
+          headerImage = { data, fileName: `convite-${guest.slug || "convidado"}.png` };
         } catch (imageError) {
           logError("Invite Image", imageError);
+          drawn = false;
         }
       }
-      if (!result?.success) {
-        result = await sendWhatsApp({ recipient: guest.phone || "", message: messageText });
-      }
+      const result = drawn ? await sendWhatsAppTemplate({ recipient: guest.phone || "", template, headerImage }) : { success: false };
+
       if (!result.success) {
         await prisma.sentMessage.create({
           data: {
@@ -63,33 +69,22 @@ export async function POST(
             invitationId: guest.invitationId,
             channel,
             recipient: guest.phone || "n/a",
-            message: messageText,
+            message,
             status: "FAILED",
           }
-        });
-        // So the invite still reaches them: the couple get it to forward by hand.
-        await forwardFailedToCouple({
-          couplePhonesJson: guest.invitation.countdownRecipientPhones,
-          guestName: guest.name,
-          guestPhone: guest.phone,
-          kind: "INVITE",
-          message: messageText,
-          image: image ? { data: image, fileName } : null,
-          notOnWhatsApp: result.notOnWhatsApp,
         });
         return NextResponse.json({ error: "Falha ao enviar mensagem via WhatsApp." }, { status: 502 });
       }
       messageId = result.messageId;
     }
 
-    // Log the (now actually dispatched, for WhatsApp) message
     await prisma.sentMessage.create({
       data: {
         guestId: guest.id,
         invitationId: guest.invitationId,
-        channel: channel,
+        channel,
         recipient: guest.phone || "n/a",
-        message: messageText,
+        message,
         status: "SENT", // a failed send returned above with its own FAILED row
         messageId,
       }

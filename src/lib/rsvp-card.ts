@@ -15,9 +15,10 @@ import { COVER_PHOTO_POSITION, photoPosition } from "@/lib/cover-focus";
  */
 
 /** `Invitation.rsvpCardStyle`: "framed" = the couple's photo in their
- * hero photo shape (the default), "photo" = the photo fills the card,
- * "none" = text-only confirmation, no image. */
-export const RSVP_CARD_STYLES = ["framed", "photo", "none"] as const;
+ * hero photo shape (the default), "photo" = the photo fills the card.
+ * (A stored "none", from when the WhatsApp reply could go without a card,
+ * reads as "framed": the confirmation template always carries it.) */
+export const RSVP_CARD_STYLES = ["framed", "photo"] as const;
 export type RsvpCardStyle = (typeof RSVP_CARD_STYLES)[number];
 
 export function isRsvpCardStyle(value: unknown): value is RsvpCardStyle {
@@ -54,8 +55,8 @@ export type CardPhotoShape = NonNullable<Invitation["photoShape"]>;
  * - `columns`: 2–3 items in more than one place, one column each (like the
  *   invite's own programme).
  * - `rows`: 4 items, one row each.
- * - `summary`: 5+ items don't fit; the card points at the WhatsApp caption,
- *   which always carries the full programme (buildProgramText()). */
+ * - `summary`: 5+ items don't fit; the card points at the guest's
+ *   invitation, which always carries the full programme. */
 export type CardProgramme =
   | { kind: "venue"; venue: string }
   | { kind: "columns" | "rows"; items: ProgramItem[] }
@@ -106,7 +107,7 @@ export function splitMemorial(name: string): { name: string; memorial?: string }
 }
 
 export interface RsvpCardData {
-  style: Exclude<RsvpCardStyle, "none">;
+  style: RsvpCardStyle;
   guestName: string;
   /** People confirmed (Guest.count); shown as "N pessoa(s)". */
   count: number;
@@ -135,7 +136,7 @@ export interface RsvpCardData {
 export function buildRsvpCardData(
   inv: Invitation,
   guest: { name: string; count: number },
-  style: Exclude<RsvpCardStyle, "none">,
+  style: RsvpCardStyle,
   /** Overrides inv.rsvpCardTheme (the Settings preview, before autosave). */
   theme?: RsvpCardTheme,
 ): RsvpCardData {

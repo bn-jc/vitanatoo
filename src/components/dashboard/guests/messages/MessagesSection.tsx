@@ -2,9 +2,8 @@
 import { useEffect, useState } from "react";
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import { useToast } from "@/components/ui/Toast";
-import { getMessagePreview, resendRsvpReplies, type Guest } from "@/lib/invitations";
-import { resolveTemplateForGuest, getAutoMessageOverlap, type TemplateField } from "@/lib/guests/messageTemplates";
-import { formatCoupleNames } from "@/lib/couple-names";
+import { resendRsvpReplies, type Guest } from "@/lib/invitations";
+import { guestMessageText, getAutoMessageOverlap } from "@/lib/guests/messageTemplates";
 import { exportMassSendingCsv } from "@/lib/exportMassSendingCsv";
 import { useMessageBuckets } from "@/hooks/guests/useMessageBuckets";
 import { useMessageSelection } from "@/hooks/guests/useMessageSelection";
@@ -18,7 +17,6 @@ import MessageListEmptyState from "./MessageListEmptyState";
 import MessageSelectionToolbar from "./MessageSelectionToolbar";
 import SendMessageModal from "./SendMessageModal";
 import BulkSendProgressModal from "./BulkSendProgressModal";
-import TemplateManagerDrawer from "./TemplateManagerDrawer";
 import AutoReminderNotice from "./AutoReminderNotice";
 import AutoThankYouNotice from "./AutoThankYouNotice";
 import RsvpReplyQueueNotice from "./RsvpReplyQueueNotice";
@@ -36,7 +34,6 @@ const CATEGORY_LABEL: Record<string, string> = {
 
 const PAGE_SIZE = 10;
 
-const BUCKET_FIELD: Partial<Record<string, TemplateField>> = { NOT_SENT: "waTemplate", NUDGE: "nudgeTemplate", CONFIRMED: "infoTemplate" };
 
 const WHATSAPP_MISSING = "O WhatsApp ainda não está ligado, por isso as mensagens não seriam enviadas. Use \"Exportar\" ou copie o link de cada convidado.";
 
@@ -45,11 +42,7 @@ export default function MessagesSection() {
   const {
     inv,
     guests,
-    waTemplate,
-    nudgeTemplate,
-    infoTemplate,
-    savingTemplates,
-    saveTemplates,
+    tables,
     refreshData,
     loadLogs,
     togglePublish,
@@ -57,12 +50,10 @@ export default function MessagesSection() {
     setConfirmModal,
   } = useGuestContext();
   const whatsAppState = useWhatsAppStatus();
-  // Only a definite "not set up" blocks sending: with no Evolution API the
+  // Only a definite "not set up" blocks sending: with no WhatsApp the
   // server only pretends to send, and the guest would be marked contacted.
   const whatsAppMissing = whatsAppState === "not_configured";
   const isDraft = inv?.status !== "PUBLISHED";
-
-  const templates = { waTemplate, nudgeTemplate, infoTemplate };
 
   const { filter, setFilter, searchTerm, setSearchTerm, counts, bucketGuests } = useMessageBuckets(guests);
   const { selectedIds, selectedGuests, isAllSelected, toggle, toggleAll, clear } = useMessageSelection(bucketGuests);
@@ -79,9 +70,6 @@ export default function MessagesSection() {
   const currentPage = Math.min(page, totalPages);
   const pageGuests = bucketGuests.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-  const [showTemplateDrawer, setShowTemplateDrawer] = useState(false);
-  const [templateField, setTemplateField] = useState<TemplateField>("waTemplate");
-  const openTemplates = (field: TemplateField) => { setTemplateField(field); setShowTemplateDrawer(true); };
   const [sendModalGuest, setSendModalGuest] = useState<Guest | null>(null);
   const [showBulkProgress, setShowBulkProgress] = useState(false);
   const [bulkGuests, setBulkGuests] = useState<Guest[]>([]);
@@ -95,13 +83,10 @@ export default function MessagesSection() {
   const bulkSend = useBulkWhatsAppSend();
 
   const eventSlug = inv?.slug ?? "";
-  const coupleNames = formatCoupleNames(inv?.groomName, inv?.brideName, inv?.nameOrder);
 
-  const resolveMessage = (g: Guest) => {
-    const template = resolveTemplateForGuest(g, templates);
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
-    return getMessagePreview(template, g.name, g.slug ?? "", origin, eventSlug, coupleNames, g.companionNames ?? null);
-  };
+  // What a guest marked as contacted was sent by hand: the same text as their WhatsApp template.
+  const resolveMessage = (g: Guest) =>
+    inv ? guestMessageText(inv, g, { tables, origin: typeof window !== "undefined" ? window.location.origin : "" }) : "";
 
   const afterSend = async () => {
     await refreshData();
@@ -124,8 +109,8 @@ export default function MessagesSection() {
     setSendModalGuest(guest);
   };
 
-  const handleSingleSend = async (guest: Guest, channel: "WHATSAPP", message: string, withImage: boolean) => {
-    const ok = await sendOne(guest, channel, message, withImage);
+  const handleSingleSend = async (guest: Guest) => {
+    const ok = await sendOne(guest, "WHATSAPP");
     if (ok) {
       success(`Mensagem enviada para ${guest.name}!`);
       await afterSend();
@@ -160,7 +145,7 @@ export default function MessagesSection() {
       const result = await resendRsvpReplies(inv.id, eligibleForWhatsApp.map((g) => g.id));
       if ("error" in result) { error(result.error); return; }
       const what = result.queued === 1 ? "1 confirmação" : `${result.queued} confirmações`;
-      if (result.sending) success(`${what} a reenviar, com pausas entre mensagens. Pode sair desta página.`);
+      if (result.sending) success(`${what} a reenviar. Pode sair desta página.`);
       else info(`O WhatsApp não está ligado agora: ${what} em espera, saem quando ele voltar.`);
       clear();
       setReplyQueue((q) => ({ version: q.version + 1, sending: result.sending }));
@@ -187,7 +172,7 @@ export default function MessagesSection() {
     if (toSend.length === 0) return;
     setBulkGuests(toSend);
     setShowBulkProgress(true);
-    bulkSend.start(toSend, resolveMessage, !!inv?.sendInviteImage);
+    bulkSend.start(toSend);
   };
 
   const handleBulkWhatsApp = () => startBulkWhatsApp(eligibleForWhatsApp);
@@ -197,7 +182,7 @@ export default function MessagesSection() {
   const bucketWithPhone = bucketGuests.filter((g) => g.phone);
   const canSendAll = filter !== "ALL" && filter !== "CONFIRMED" && bucketWithPhone.length > 0;
   const sendAllNoun = filter === "NUDGE" ? "lembrete" : filter === "OPENED" ? "mensagem" : "convite";
-  const sendAllTemplate = filter === "NUDGE" ? "Lembrete" : filter === "OPENED" ? "Lembrete, ou Convite a quem ainda não o recebeu" : "Convite";
+  const sendAllTemplate = filter === "NUDGE" ? "lembrete" : filter === "OPENED" ? "lembrete, ou convite a quem ainda não o recebeu" : "convite, com a imagem e os botões para responder";
   const handleSendAll = () => {
     if (isDraft) { togglePublish(); return; }
     if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
@@ -207,7 +192,7 @@ export default function MessagesSection() {
       tone: "primary",
       icon: Send,
       title: `Enviar ${n} ${n === 1 ? sendAllNoun : `${sendAllNoun}s`} por WhatsApp?`,
-      description: `Cada convidado recebe a mensagem do seu modelo (${sendAllTemplate}) com o seu link pessoal${inv?.sendInviteImage ? " e o convite em imagem" : ""}. Pode acompanhar o envio e repetir os que falharem.${bucketGuests.length > n ? ` ${bucketGuests.length - n} sem número de telemóvel ficam de fora.` : ""}`,
+      description: `Cada convidado recebe o modelo aprovado (${sendAllTemplate}) com o seu link pessoal. Pode acompanhar o envio e repetir os que falharem.${bucketGuests.length > n ? ` ${bucketGuests.length - n} sem número de telemóvel ficam de fora.` : ""}`,
       confirmText: "Enviar",
       onConfirm: () => startBulkWhatsApp(bucketWithPhone),
     });
@@ -216,7 +201,7 @@ export default function MessagesSection() {
   const handleRetryFailed = () => {
     const failedGuests = bulkGuests.filter((g) => bulkSend.statuses[g.id] === "failed");
     if (failedGuests.length === 0) return;
-    bulkSend.start(failedGuests, resolveMessage, !!inv?.sendInviteImage);
+    bulkSend.start(failedGuests);
   };
 
   const handleCloseBulkProgress = () => {
@@ -232,12 +217,12 @@ export default function MessagesSection() {
       : `Exportar (${bucketGuests.length})`;
 
   const handleExport = () => {
+    if (!inv) return;
     const exported = exportMassSendingCsv({
-      eventSlug,
+      inv,
       guests: exportSource,
+      tables,
       label: selectedGuests.length > 0 ? "selecionados" : CATEGORY_LABEL[filter],
-      templates,
-      coupleNames,
     });
     if (!exported) {
       error("Não há convidados para exportar.");
@@ -270,7 +255,7 @@ export default function MessagesSection() {
       />
 
       <MessageCategoryPills counts={counts} filter={filter} onFilterChange={setFilter} />
-      <MessageBucketHint filter={filter} onEditTemplate={openTemplates} />
+      <MessageBucketHint filter={filter} />
 
       {isDraft && (
         <div className="glass msg-notice">
@@ -304,6 +289,11 @@ export default function MessagesSection() {
         </div>
       )}
 
+      {!whatsAppMissing && (
+        <p style={{ margin: 0, padding: "0.85rem 1.1rem", borderRadius: "1rem", border: "1px solid hsl(210 80% 55% / 0.35)", background: "hsl(210 80% 55% / 0.08)", fontSize: "0.82rem", lineHeight: 1.45 }}>
+          ℹ️ O WhatsApp envia os modelos aprovados pela Meta, escolhidos pela situação de cada convidado: o convite (com a imagem e os botões para responder) a quem ainda não o recebeu, o lembrete a quem não respondeu e a informação do dia a quem confirmou. A exportação dá o mesmo texto, para enviar à mão do seu telemóvel.
+        </p>
+      )}
       <RsvpReplyQueueNotice key={replyQueue.version} invitationId={inv.id} whatsAppState={whatsAppState} sendingStarted={replyQueue.sending} />
       {filter === "NUDGE" && <AutoReminderNotice inv={inv} />}
       {filter === "CONFIRMED" && <AutoThankYouNotice inv={inv} guests={guests} />}
@@ -314,7 +304,6 @@ export default function MessagesSection() {
         onExport={handleExport}
         exportDisabled={bucketGuests.length === 0}
         exportLabel={exportLabelText}
-        onEditTemplates={() => openTemplates(BUCKET_FIELD[filter] ?? "waTemplate")}
       />
 
       {bucketGuests.length === 0 ? (
@@ -407,10 +396,6 @@ export default function MessagesSection() {
       {sendModalGuest && (
         <SendMessageModal
           guest={sendModalGuest}
-          eventSlug={eventSlug}
-          defaultWithImage={!!inv?.sendInviteImage}
-          templates={templates}
-          coupleNames={coupleNames}
           onClose={() => setSendModalGuest(null)}
           onSend={handleSingleSend}
           onEditGuest={() => editGuest(sendModalGuest.id)}
@@ -425,29 +410,12 @@ export default function MessagesSection() {
           done={bulkSend.done}
           sentCount={bulkSend.sentCount}
           failedCount={bulkSend.failedCount}
-          nextSendAt={bulkSend.nextSendAt}
           onCancel={bulkSend.cancel}
           onClose={handleCloseBulkProgress}
           onRetryFailed={handleRetryFailed}
         />
       )}
 
-      {showTemplateDrawer && (
-        <TemplateManagerDrawer
-          eventSlug={eventSlug}
-          coupleNames={coupleNames}
-          onClose={() => setShowTemplateDrawer(false)}
-          initialField={templateField}
-          templates={templates}
-          saving={savingTemplates}
-          onSave={async (patch) => {
-            const ok = await saveTemplates(patch);
-            if (ok) success("Modelos guardados!");
-            else error("Erro ao guardar os modelos.");
-            return ok;
-          }}
-        />
-      )}
     </div>
   );
 }

@@ -3,10 +3,8 @@ import {
   manualThankYouCutoff,
   computeThankYouTriggerDate,
   getThankYouState,
-  isThankYouAudience,
   isValidThankYouDaysAfter,
   isWithinThankYouWindow,
-  statusesForAudience,
 } from "./thank-you-notifications";
 
 const wedding = new Date("2026-06-20T15:00:00Z");
@@ -33,16 +31,6 @@ describe("isWithinThankYouWindow", () => {
   });
 });
 
-describe("statusesForAudience", () => {
-  it("maps each audience to guest statuses, defaulting to CONFIRMED", () => {
-    expect(statusesForAudience("CONFIRMED")).toEqual(["CONFIRMED"]);
-    expect(statusesForAudience("RESPONDED")).toEqual(["CONFIRMED", "DECLINED"]);
-    expect(statusesForAudience("ALL")).toEqual(["CONFIRMED", "DECLINED", "PENDING"]);
-    expect(statusesForAudience("bogus")).toEqual(["CONFIRMED"]);
-    expect(statusesForAudience(null)).toEqual(["CONFIRMED"]);
-  });
-});
-
 describe("validators", () => {
   it("accepts whole days from 0 to 30 only", () => {
     expect(isValidThankYouDaysAfter(0)).toBe(true);
@@ -51,11 +39,6 @@ describe("validators", () => {
     expect(isValidThankYouDaysAfter(-1)).toBe(false);
     expect(isValidThankYouDaysAfter(1.5)).toBe(false);
     expect(isValidThankYouDaysAfter("2")).toBe(false);
-  });
-
-  it("accepts only the known audiences", () => {
-    expect(isThankYouAudience("RESPONDED")).toBe(true);
-    expect(isThankYouAudience("DECLINED")).toBe(false);
   });
 });
 

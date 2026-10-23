@@ -3,7 +3,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Image as ImageIcon } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
-import Toggle from "@/components/ui/Toggle";
 import SettingsSection from "../SettingsSection";
 import { resolveInviteImageStyle } from "@/lib/invite-image";
 
@@ -14,9 +13,10 @@ const STYLES = [
 
 /**
  * "Convite em imagem": the invitation as one image per guest
- * (src/lib/invite-image.ts) — its style, whether WhatsApp messages carry it
- * by default, and a preview for a sample guest
- * (GET /api/invitations/[id]/invite-image).
+ * (src/lib/invite-image.ts), to download or print — its style and a preview
+ * for a sample guest (GET /api/invitations/[id]/invite-image). The WhatsApp
+ * invitation always carries it, laid out wide in the card's look
+ * (src/lib/whatsapp-header-image.tsx).
  */
 export default function InviteImageSettings() {
   const { inv, updateInv } = useSettingsContext();
@@ -35,7 +35,7 @@ export default function InviteImageSettings() {
   return (
     <SettingsSection
       id="invite-image" icon={<ImageIcon size={18} />} title="Convite em imagem"
-      summary={`${STYLES.find((st) => st.id === style)!.label}${inv.sendInviteImage ? " · vai com as mensagens de WhatsApp" : ""}`}
+      summary={STYLES.find((st) => st.id === style)!.label}
     >
       <div className="field">
         <label className="label">Estilo</label>
@@ -56,13 +56,6 @@ export default function InviteImageSettings() {
         Cada convidado tem o seu, com o nome dele, o link pessoal para confirmar e a mesa, quando já revelada.
         O de cada um pode ser descarregado em foto ou PDF na ficha do convidado, em <Link href={`/dashboard/${inv.id}/guests`} style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Convidados</Link>.
       </p>
-      <div className="settings-option-row">
-        <div>
-          <label className="label">Enviar com as mensagens de WhatsApp</label>
-          <p className="settings-hint" style={{ margin: 0 }}>A mensagem vai como legenda da imagem. Ao enviar a um só convidado, pode tirá-la nesse envio.</p>
-        </div>
-        <Toggle label="Enviar o convite em imagem com as mensagens de WhatsApp" enabled={!!inv.sendInviteImage} onToggle={(v) => updateInv({ sendInviteImage: v })} />
-      </div>
       <div>
         <button
           type="button"

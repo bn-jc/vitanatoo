@@ -2,7 +2,6 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireOwnedEntity } from "@/lib/apiAuth";
 import { checkWhatsAppStatus } from "@/lib/integrations";
-import { buildRsvpReplyMessage } from "@/lib/rsvp-reply";
 import { drainRsvpReplyQueue, queueRsvpReply, rsvpAnswerOf } from "@/lib/rsvp-reply-queue";
 
 const MAX_GUESTS = 500;
@@ -43,7 +42,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       const answer = rsvpAnswerOf(guest.status);
       if (!answer || !guest.phone) continue;
       const replyGuest = { ...guest, phone: guest.phone, invitation };
-      await queueRsvpReply(replyGuest, answer, buildRsvpReplyMessage(replyGuest, answer));
+      await queueRsvpReply(replyGuest, answer);
       queued++;
     }
 

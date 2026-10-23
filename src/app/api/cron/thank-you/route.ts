@@ -1,18 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { sendAutoGuestMessage } from "@/lib/guest-auto-message";
-import { getMessagePreview } from "@/lib/invitations";
-import { formatCoupleNames } from "@/lib/couple-names";
-import {
-  manualThankYouCutoff,
-  DEFAULT_THANK_YOU_TEMPLATE,
-  computeThankYouTriggerDate,
-  isWithinThankYouWindow,
-  statusesForAudience,
-} from "@/lib/thank-you-notifications";
+import { manualThankYouCutoff, computeThankYouTriggerDate, isWithinThankYouWindow } from "@/lib/thank-you-notifications";
 import { logInfo } from "@/lib/logger";
-import { getSiteUrl } from "@/lib/site-url";
 import { requireCronSecret } from "@/lib/cron-auth";
+import { thankYouTemplate } from "@/lib/whatsapp-templates";
 
 /**
  * Daily post-wedding thank-you check, meant to be hit once a day by an
@@ -21,8 +13,8 @@ import { requireCronSecret } from "@/lib/cron-auth";
  *
  * For every invitation with thankYouEnabled whose eventDate + thankYouDaysAfter
  * is today (or up to THANK_YOU_GRACE_DAYS ago, so a missed run still sends),
- * WhatsApps every guest in thankYouAudience who has a phone number and hasn't
- * been thanked yet, using thankYouTemplate, and marks them so a later run or a
+ * WhatsApps every guest who confirmed, has a phone number and hasn't been
+ * thanked yet the vitana_agradecimento template, and marks them so a later run or a
  * retry never double-sends. Guests the owner already messaged successfully
  * after the wedding day are skipped too: that message was their thank-you.
  */
@@ -31,7 +23,6 @@ export async function POST(req: NextRequest) {
   if (unauthorized) return unauthorized;
 
   const now = new Date();
-  const appUrl = getSiteUrl();
 
   const invitations = await prisma.invitation.findMany({
     where: {
@@ -46,8 +37,6 @@ export async function POST(req: NextRequest) {
       nameOrder: true,
       eventDate: true,
       thankYouDaysAfter: true,
-      thankYouAudience: true,
-      thankYouTemplate: true,
     },
   });
 
@@ -61,28 +50,23 @@ export async function POST(req: NextRequest) {
     const guests = await prisma.guest.findMany({
       where: {
         invitationId: inv.id,
-        status: { in: statusesForAudience(inv.thankYouAudience) },
+        // The template thanks them for coming.
+        status: "CONFIRMED",
         phone: { not: null },
         thankYouNotifiedAt: null,
         // Already thanked by hand since the wedding — see manualThankYouCutoff.
         sentMessages: { none: { status: "SENT", createdAt: { gte: manualThankYouCutoff(inv.eventDate) } } },
       },
-      select: { id: true, name: true, phone: true, slug: true, companionNames: true },
+      select: { id: true, name: true, phone: true, slug: true },
     });
-
-    const casal = formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder);
-    const template = inv.thankYouTemplate?.trim() || DEFAULT_THANK_YOU_TEMPLATE;
 
     for (const guest of guests) {
       if (!guest.phone || !guest.slug) continue;
-
-      const message = getMessagePreview(template, guest.name, guest.slug, appUrl, inv.slug, casal, guest.companionNames);
-
       const sent = await sendAutoGuestMessage({
         guestId: guest.id,
         invitationId: inv.id,
         phone: guest.phone,
-        message,
+        template: thankYouTemplate(inv, guest),
         markField: "thankYouNotifiedAt",
         now,
         logLabel: "Thank-You Auto-Notify",

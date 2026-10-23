@@ -1,5 +1,5 @@
 "use client";
-import { Search, Download, MessageSquare } from "lucide-react";
+import { Search, Download } from "lucide-react";
 
 interface MessageSearchBarProps {
   searchTerm: string;
@@ -7,7 +7,6 @@ interface MessageSearchBarProps {
   onExport: () => void;
   exportDisabled: boolean;
   exportLabel: string;
-  onEditTemplates: () => void;
 }
 
 export default function MessageSearchBar({
@@ -16,7 +15,6 @@ export default function MessageSearchBar({
   onExport,
   exportDisabled,
   exportLabel,
-  onEditTemplates,
 }: MessageSearchBarProps) {
   return (
     <div className="msg-search-bar" style={{ display: "flex", gap: "0.75rem", alignItems: "stretch", width: "100%" }}>
@@ -60,29 +58,6 @@ export default function MessageSearchBar({
         aria-label={exportLabel}
       >
         <Download size={16} /> <span className="msg-search-btn-text">{exportLabel}</span>
-      </button>
-      <button
-        type="button"
-        onClick={onEditTemplates}
-        aria-label="Editar mensagens"
-        title="Editar o texto das mensagens"
-        className="btn"
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: "0.5rem",
-          padding: "0.85rem 1.25rem",
-          background: "hsl(var(--card))",
-          border: "1px solid hsl(var(--border))",
-          borderRadius: "14px",
-          fontSize: "0.85rem",
-          fontWeight: 700,
-          color: "hsl(var(--p))",
-          cursor: "pointer",
-          whiteSpace: "nowrap",
-        }}
-      >
-        <MessageSquare size={15} /> <span className="msg-search-btn-text">Editar mensagens</span>
       </button>
     </div>
   );

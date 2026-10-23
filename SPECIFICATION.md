@@ -78,7 +78,7 @@ removed and why the git history still shows traces of it.
 | Data layer | Prisma 7 | `prisma/schema.prisma` declares `provider = "sqlite"`; the Docker build `sed`-replaces it to `"postgresql"` for production |
 | Auth | `jose` (JWT) + `httpOnly` cookie | Phone + password login; OTP is reset-only (see §4) |
 | Password hashing | `bcryptjs` | Actively used — see §4, the schema's "deprecated" comment on `User.password` is wrong |
-| WhatsApp | Self-hosted Evolution API (`src/lib/whatsapp.ts`) | Owner's own instance + QR-paired number. Optional; falls back to a local mock log if `EVOLUTION_API_URL`/`EVOLUTION_API_KEY`/`EVOLUTION_INSTANCE_NAME` aren't all set (see §7) |
+| WhatsApp | Meta's WhatsApp Cloud API with approved templates (`src/lib/whatsapp.ts`, `src/lib/whatsapp-templates.ts`) | The couple's WhatsApp Business number. Optional; falls back to a local mock log if `META_WHATSAPP_PHONE_NUMBER_ID`/`META_WHATSAPP_ACCESS_TOKEN` aren't both set (see §7) |
 | Email | SMTP via `nodemailer` (`src/lib/email.ts`) | Owner's own mail account — no vendor lock-in. Optional; falls back to console log if `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASSWORD` aren't all set |
 | File storage | Any S3-compatible object storage via `@aws-sdk/client-s3` | `src/lib/storage.ts`; files go through `POST /api/upload` (`uploadWithProgress()` in `src/lib/upload.ts`). Owner's own bucket (R2, MinIO, B2, Spaces, S3...) — **not optional**, unlike the channels above |
 | Spreadsheet import | `xlsx` | Guest bulk import (`src/lib/guests/bulkImportParsing.ts`) |
@@ -226,9 +226,9 @@ UI label is "Mensagens" (Messages).
   useMessageSelection,useSendMessage}.ts`): a searchable, filterable
   list/table (desktop) or card list (mobile) of guests bucketed by
   outreach status (not-sent / nudge / confirmed / failed / all), with
-  single or bulk selection, per-category editable message templates
-  (`RECOMMENDATIONS_BY_TYPE` in `src/lib/whatsapp-templates.ts` via a
-  `TemplateManagerDrawer`), a WhatsApp-mockup live preview
+  single or bulk selection, each guest getting the approved WhatsApp
+  template that fits them (not editable in the app; see
+  `src/lib/whatsapp-templates.ts`), a WhatsApp-mockup preview of it
   (`MessagePhonePreview.tsx`), bulk WhatsApp send with a progress modal
   (`BulkSendProgressModal.tsx`, retry-failed support), bulk "mark as
   contacted manually", and CSV export
@@ -312,7 +312,7 @@ See `.env.example` for the authoritative list. Summary:
 | `DATABASE_URL` | Prisma connection string (SQLite path locally, Postgres URL in prod) |
 | `JWT_SECRET` | Session-signing secret — **must** be set in production |
 | `OWNER_PHONE`, `OWNER_PASSWORD`, `OWNER_NAME`, `OWNER_EMAIL` | One-time bootstrap for the single owner account (see §4) — only takes effect while the `User` table is empty |
-| `EVOLUTION_API_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCE_NAME` | The owner's own self-hosted Evolution API instance for WhatsApp guest messaging — set these up and QR-pair a number during installation. Optional; blank = mock log fallback, no guest WhatsApp sending |
+| `META_WHATSAPP_PHONE_NUMBER_ID`, `META_WHATSAPP_ACCESS_TOKEN`, `META_WHATSAPP_APP_SECRET`, `META_WHATSAPP_VERIFY_TOKEN` (+ optional `META_WHATSAPP_TEMPLATE_LANGUAGE`, `META_GRAPH_API_VERSION`) | Meta's official WhatsApp Cloud API: with the first two set, every WhatsApp goes as the couple's approved templates. The other two secure `/api/whatsapp/webhook`, where guests' confirm/decline button taps arrive |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | The owner's own email account, used only to deliver password-reset codes. Optional; blank = console-log fallback, no self-service password reset |
 | `S3_ENDPOINT`, `S3_BUCKET_NAME`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION`, `S3_PUBLIC_URL` | The owner's own S3-compatible object storage bucket (R2, MinIO, B2, Spaces, S3...) for photo/media uploads. **Not optional** — there's no bypass; uploads fail without it |
 
@@ -321,7 +321,7 @@ password-reset flow that depends on SMTP) are optional and independent —
 the owner sets up only the ones they want during installation. With none
 of them configured, the app still works end-to-end for guest management,
 RSVP, guestbook, and registry. What's lost without each one: without
-Evolution API, server-side WhatsApp sending is a no-op (it logs and
+WhatsApp configured, server-side sending is a no-op (it logs and
 reports success locally but delivers nothing — the Messages tab's CSV
 export remains available as a manual alternative); without SMTP,
 self-service password reset isn't available (the owner would need to

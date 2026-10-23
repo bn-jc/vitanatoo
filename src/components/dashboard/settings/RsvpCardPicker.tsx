@@ -6,7 +6,6 @@ import { resolveRsvpCardStyle, resolveRsvpCardTheme, type RsvpCardStyle, type Rs
 const OPTIONS: { value: RsvpCardStyle; label: string; desc: string }[] = [
   { value: "framed", label: "Moldura", desc: "A vossa foto no formato das fotos do casal" },
   { value: "photo", label: "Foto inteira", desc: "A foto de capa ocupa o cartão todo" },
-  { value: "none", label: "Só texto", desc: "Sem imagem, apenas a mensagem" },
 ];
 
 const THEMES: { value: RsvpCardTheme; label: string }[] = [
@@ -54,7 +53,7 @@ export default function RsvpCardPicker({ inv, updateInv }: RsvpCardPickerProps) 
               aria-checked={selected}
               onClick={() => {
                 updateInv({ rsvpCardStyle: o.value });
-                if (previewVersion !== null && o.value !== "none") showPreview();
+                if (previewVersion !== null) showPreview();
               }}
               style={{
                 padding: "0.75rem",
@@ -110,35 +109,33 @@ export default function RsvpCardPicker({ inv, updateInv }: RsvpCardPickerProps) 
         </div>
       )}
 
-      {style !== "none" && (
-        <div style={{ marginTop: "0.75rem" }}>
-          <button
-            type="button"
-            onClick={showPreview}
-            style={{ background: "transparent", border: "none", color: "hsl(var(--p))", fontSize: "0.8rem", fontWeight: 700, cursor: "pointer", padding: 0, textDecoration: "underline" }}
-          >
-            {previewVersion === null ? "Ver pré-visualização" : "Atualizar pré-visualização"}
-          </button>
-          {previewVersion !== null && (
-            <div style={{ marginTop: "0.75rem", maxWidth: 320 }}>
-              {previewState === "loading" && (
-                <p role="status" style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>A gerar o cartão…</p>
-              )}
-              {previewState === "error" && (
-                <p role="status" style={{ fontSize: "0.75rem", color: "hsl(var(--error))" }}>Não foi possível gerar a pré-visualização.</p>
-              )}
-              <img
-                key={previewVersion}
-                src={`/api/invitations/${inv.id}/rsvp-card?style=${style}&theme=${theme}&v=${previewVersion}`}
-                alt="Pré-visualização do cartão de confirmação"
-                onLoad={() => setPreviewState("ready")}
-                onError={() => setPreviewState("error")}
-                style={{ width: "100%", height: "auto", borderRadius: "0.75rem", border: "1px solid hsl(var(--border))", display: previewState === "ready" ? "block" : "none" }}
-              />
-            </div>
-          )}
-        </div>
-      )}
+      <div style={{ marginTop: "0.75rem" }}>
+        <button
+          type="button"
+          onClick={showPreview}
+          style={{ background: "transparent", border: "none", color: "hsl(var(--p))", fontSize: "0.8rem", fontWeight: 700, cursor: "pointer", padding: 0, textDecoration: "underline" }}
+        >
+          {previewVersion === null ? "Ver pré-visualização" : "Atualizar pré-visualização"}
+        </button>
+        {previewVersion !== null && (
+          <div style={{ marginTop: "0.75rem", maxWidth: 320 }}>
+            {previewState === "loading" && (
+              <p role="status" style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>A gerar o cartão…</p>
+            )}
+            {previewState === "error" && (
+              <p role="status" style={{ fontSize: "0.75rem", color: "hsl(var(--error))" }}>Não foi possível gerar a pré-visualização.</p>
+            )}
+            <img
+              key={previewVersion}
+              src={`/api/invitations/${inv.id}/rsvp-card?style=${style}&theme=${theme}&v=${previewVersion}`}
+              alt="Pré-visualização do cartão de confirmação"
+              onLoad={() => setPreviewState("ready")}
+              onError={() => setPreviewState("error")}
+              style={{ width: "100%", height: "auto", borderRadius: "0.75rem", border: "1px solid hsl(var(--border))", display: previewState === "ready" ? "block" : "none" }}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

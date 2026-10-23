@@ -49,11 +49,7 @@ function mockContext(overrides: Record<string, unknown> = {}) {
     togglePublish: vi.fn(),
     setConfirmModal: vi.fn(),
     guests: [] as Guest[],
-    waTemplate: "WA {{nome}} {{link}}",
-    nudgeTemplate: "Nudge {{nome}}",
-    infoTemplate: "Info {{nome}}",
-    savingTemplates: false,
-    saveTemplates: vi.fn().mockResolvedValue(true),
+    tables: [],
     refreshData: vi.fn().mockResolvedValue(undefined),
     loadLogs: vi.fn().mockResolvedValue(undefined),
     ...overrides,
@@ -116,12 +112,11 @@ describe("<MessagesSection />", () => {
     expect(toastSuccess).toHaveBeenCalledWith("Lista exportada com sucesso!");
   });
 
-  it("opens the template manager drawer", async () => {
+  it("has no message editor: WhatsApp sends the approved templates", () => {
     mockContext({ guests: [makeGuest()] });
-    const user = userEvent.setup();
     render(<MessagesSection />);
-    await user.click(screen.getByRole("button", { name: "Editar mensagens" }));
-    expect(screen.getByText("📩 Convite Inicial")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Editar mensagens" })).not.toBeInTheDocument();
+    expect(screen.getByText(/Recebem o modelo/)).toBeInTheDocument();
   });
 
   it("sends a single guest via the row action modal and refreshes data on success", async () => {
@@ -130,10 +125,16 @@ describe("<MessagesSection />", () => {
     const user = userEvent.setup();
     render(<MessagesSection />);
 
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ template: { name: "vitana_lembrete_convite", preview: "Estimado(a) Ana, ainda não recebemos a sua resposta.", imageHeader: false } }),
+    } as Response));
     await user.click(within(screen.getByRole("table")).getByText("Enviar"));
+    await screen.findByText(/ainda não recebemos a sua resposta/);
     await user.click(screen.getByText("WhatsApp"));
 
-    await waitFor(() => expect(logSentMessageMock).toHaveBeenCalledWith("g1", "WHATSAPP", expect.any(String), false));
+    await waitFor(() => expect(logSentMessageMock).toHaveBeenCalledWith("g1", "WHATSAPP", ""));
+    vi.unstubAllGlobals();
     await waitFor(() => expect(refreshData).toHaveBeenCalled());
     expect(toastSuccess).toHaveBeenCalledWith("Mensagem enviada para Ana!");
   });
@@ -148,7 +149,7 @@ describe("<MessagesSection />", () => {
     await user.click(tableCheckboxes[1]);
 
     await user.click(screen.getByText(/Enviar por WhatsApp \(1\)/));
-    await waitFor(() => expect(logSentMessageMock).toHaveBeenCalledWith(expect.any(String), "WHATSAPP", expect.any(String), false));
+    await waitFor(() => expect(logSentMessageMock).toHaveBeenCalledWith(expect.any(String), "WHATSAPP"));
     expect(screen.getByText(/A enviar mensagens|Envio concluído/)).toBeInTheDocument();
   });
 
@@ -169,7 +170,7 @@ describe("<MessagesSection />", () => {
     await user.click(screen.getByText(/Enviar por WhatsApp \(2\)/));
 
     await waitFor(() => expect(logSentMessageMock).toHaveBeenCalledTimes(1));
-    expect(logSentMessageMock).toHaveBeenCalledWith("2", "WHATSAPP", expect.any(String), false);
+    expect(logSentMessageMock).toHaveBeenCalledWith("2", "WHATSAPP");
     expect(toastInfo).toHaveBeenCalledWith("1 convidado ficou de fora: já recebeu a mensagem automática.");
   });
 

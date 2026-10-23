@@ -1,17 +1,7 @@
-import type { Guest } from "@/lib/invitations";
+import type { Guest, Invitation, Table } from "@/lib/invitations";
+import { chooseGuestTemplate } from "@/lib/whatsapp-templates";
+import { isTableRevealed } from "@/lib/invite-image-seal";
 import { wasRecentlyAutoReminded } from "@/lib/rsvp-reminder-notifications";
-
-// All three address the guest in the singular ("te"/"tua"), matching the
-// single {{nome}} they're personalized with — the old waTemplate default
-// mixed in plural forms ("vos convidar", "confirmem", "vossa presença") left
-// over from an earlier draft aimed at a whole family, which read as a typo
-// when sent to one guest.
-export const DEFAULT_WA_TEMPLATE =
-  "Olá *{{nome}}*! Temos o prazer de te convidar para o nosso casamento 💍 Confirma a tua presença aqui: {{link}}\n\n— {{casal}}";
-export const DEFAULT_NUDGE_TEMPLATE =
-  "Olá *{{nome}}*! ⏰ O prazo para confirmares presença no nosso casamento está a terminar — não queremos que fiques de fora! Confirma aqui: {{link}}\n\n— {{casal}}";
-export const DEFAULT_INFO_TEMPLATE =
-  "Olá *{{nome}}*! 🎉 Obrigado por confirmares presença no nosso casamento! Aqui tens o mapa de mesas e outras novidades: {{link}}\n\n— {{casal}}";
 
 /** Every guest bucket shown in the Messages tab. FAILED groups guests whose
  * most recent send attempt failed, regardless of RSVP status, so a failure
@@ -25,14 +15,6 @@ export type MessageFilter = "NOT_SENT" | "NUDGE" | "OPENED" | "CONFIRMED" | "FAI
 export function isOpenedWithoutReply(guest: Guest): boolean {
   return guest.status === "PENDING" && (guest.openedCount ?? 0) > 0;
 }
-
-export interface MessageTemplates {
-  waTemplate: string;
-  nudgeTemplate: string;
-  infoTemplate: string;
-}
-
-export type TemplateField = keyof MessageTemplates;
 
 /**
  * Which bucket a guest currently belongs to, by priority: a failed send
@@ -49,25 +31,24 @@ export function getGuestMessageBucket(guest: Guest): MessageFilter {
 }
 
 /**
- * Single source of truth for "which of the 3 templates applies to this
- * guest right now" — previously duplicated across the broadcast queue, the
- * CSV export, and the send handlers, each with its own copy of this
- * branching. On retry (FAILED bucket) this falls back to whichever
- * template the guest's underlying RSVP status implies, since a failed send
- * isn't itself a message category.
+ * The text of the approved template a guest would get from the Messages tab
+ * right now (chooseGuestTemplate()), for sending by hand: the export and
+ * "marcar como contactado". The same text WhatsApp sends, so a message is
+ * the same however it goes. Empty for a guest who declined (no template).
  */
-export function resolveTemplateForGuest(guest: Guest, templates: MessageTemplates): string {
-  const bucket = getGuestMessageBucket(guest);
-  if (bucket === "CONFIRMED") return templates.infoTemplate;
-  if (bucket === "NUDGE") return templates.nudgeTemplate;
-  if (bucket === "FAILED") {
-    // Retry with the template that matches everything except the failure.
-    if (guest.status === "CONFIRMED") return templates.infoTemplate;
-    if (guest.status === "PENDING" && guest.lastMessageChannel) return templates.nudgeTemplate;
-  }
-  return templates.waTemplate;
+export function guestMessageText(
+  inv: Invitation,
+  guest: Guest,
+  { tables, origin, now = new Date() }: { tables: Pick<Table, "id" | "name">[]; origin: string; now?: Date },
+): string {
+  const table = guest.tableId ? tables.find((t) => t.id === guest.tableId) : undefined;
+  const template = chooseGuestTemplate(inv, guest, {
+    reached: guest.lastMessageStatus === "SENT",
+    tableName: table && isTableRevealed(inv, now) ? table.name : null,
+    inviteLink: `${origin}/${inv.slug ?? ""}/${guest.slug ?? ""}`,
+  });
+  return template?.preview ?? "";
 }
-
 
 /**
  * Whether an automatic message already reached this guest with what a bulk

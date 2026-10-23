@@ -3,7 +3,6 @@ import type { RsvpCardStyle, RsvpCardTheme } from './rsvp-card';
 import type { NameOrder } from './couple-names';
 import type { TemplateDecoration } from './templates';
 import { DEMO_INVITATIONS_BY_ID, addDemoMessage, getDemoMessages, isDemoInvitationId } from './demo-invitations';
-import { fillCompanionsPlaceholder } from "@/lib/companion-names";
 
 export interface GalleryImage {
   url: string;
@@ -111,8 +110,6 @@ export interface Invitation {
   coupleNote?: string | null;
   /** Draw the guest's table from above in the "A Minha Mesa" modal. */
   showSeatMap?: boolean;
-  /** WhatsApp messages to guests carry their image invite by default. */
-  sendInviteImage?: boolean;
   /** The image invite's look: "card" (unset, like the confirmation card) or "seal" (arched panel with the wax seal). */
   inviteImageStyle?: 'card' | 'seal' | null;
   showSplash?: boolean;
@@ -141,48 +138,25 @@ export interface Invitation {
   coupleTitle?: string;
   coupleSubtitle?: string;
   rsvpDeadlineDate?: string;
-  /** Auto-sends a WhatsApp message to the guest when they confirm/decline via the public RSVP form. Defaults to true. */
+  /** Auto-sends the confirmation/refusal WhatsApp template when the guest answers (RSVP form or the invitation's buttons). Defaults to true. */
   notifyGuestOnRsvp?: boolean;
   /** The RSVP form lets a guest invited with others say fewer are coming (Guest.attendingCount). Defaults to false. */
   askAttendingCount?: boolean;
   /** The RSVP form asks a guest invited with others for their names (Guest.companionNames). Defaults to false. */
   askCompanionNames?: boolean;
-  /** Personalised card sent with that WhatsApp when the guest confirms (src/lib/rsvp-card.ts): "framed" (default), "photo" or "none". */
+  /** The personalised confirmation card (src/lib/rsvp-card.ts): "framed" (default), "photo" or "none". */
   rsvpCardStyle?: RsvpCardStyle;
   /** That card's colours, "light" (default) or "dark" — see src/lib/rsvp-card.ts. */
   rsvpCardTheme?: RsvpCardTheme;
   /** Auto-sends a WhatsApp message with the guest's table once seatingRevealDate arrives (see POST /api/cron/table-reveal). Defaults to true. */
   notifyGuestOnTableReveal?: boolean;
-  /** Auto-sends the nudgeTemplate WhatsApp to still-PENDING guests a few days before rsvpDeadlineDate (see POST /api/cron/rsvp-reminder). Defaults to false. */
+  /** Auto-sends the reminder template WhatsApp to still-PENDING guests a few days before rsvpDeadlineDate (see POST /api/cron/rsvp-reminder). Defaults to false. */
   rsvpReminderEnabled?: boolean;
 
-  /** Daily "days left" WhatsApp sent to the couple themselves, not a guest (see POST /api/cron/countdown). Defaults to false. */
-  countdownReminderEnabled?: boolean;
-  /** Phone numbers (local 9-digit format) to receive the daily countdown — typically the owner and their partner. */
-  countdownRecipientPhones: string[];
-  /** Null means "use the app default" — see DEFAULT_COUNTDOWN_TEMPLATE in src/lib/countdown-notifications.ts. */
-  countdownReminderTemplate?: string | null;
-
-  /** Post-wedding thank-you WhatsApp to guests (see POST /api/cron/thank-you). Defaults to false. */
+  /** Post-wedding thank-you WhatsApp to guests who confirmed (see POST /api/cron/thank-you). Defaults to false. */
   thankYouEnabled?: boolean;
   /** Days after eventDate the thank-you goes out (0–30). Defaults to 1. */
   thankYouDaysAfter?: number;
-  /** "CONFIRMED" | "RESPONDED" | "ALL" — see src/lib/thank-you-notifications.ts. Defaults to "CONFIRMED". */
-  thankYouAudience?: string;
-  /** Null means "use the app default" — see DEFAULT_THANK_YOU_TEMPLATE. */
-  thankYouTemplate?: string | null;
-
-  /** The WhatsApp a guest gets on confirming/declining via the RSVP form. Null = the built-in text, see src/lib/rsvp-notifications.ts. */
-  rsvpConfirmedTemplate?: string | null;
-  rsvpDeclinedTemplate?: string | null;
-
-  // Guest messaging templates ({{nome}}/{{link}} placeholders), persisted
-  // server-side so they're consistent across devices/browsers. Null/undefined
-  // means "use the app default" — see DEFAULT_*_TEMPLATE in
-  // src/lib/guests/messageTemplates.ts.
-  waTemplate?: string | null;
-  nudgeTemplate?: string | null;
-  infoTemplate?: string | null;
 
   /** "Add to calendar" event description template ({{casal}}/{{data}}/
    * {{local}}/{{convidados}}/{{programa}}/{{link}} placeholders). Null means
@@ -729,21 +703,14 @@ export async function resendRsvpReplies(invitationId: string, guestIds: string[]
   }
 }
 
-/** `companionNames`: the guest's (Guest.companionNames), for {{acompanhantes}}. */
-export function getMessagePreview(template: string, name: string, guestSlug: string, origin: string, eventSlug: string, coupleNames: string = "", companionNames: string | null = null): string {
-  const url = `${origin}/${eventSlug}/${guestSlug}`;
-  const filled = template.replace(/\{\{nome\}\}/g, name).replace(/\{\{link\}\}/g, url).replace(/\{\{casal\}\}/g, coupleNames);
-  return fillCompanionsPlaceholder(filled, companionNames);
-}
-
-/** Sends (WhatsApp) or records (MANUAL) a message to a guest. `withImage`
- * attaches the guest's image invite to a WhatsApp message (src/lib/invite-image.ts). */
-export async function logSentMessage(guestId: string, channel: 'WHATSAPP' | 'MANUAL', message: string, withImage = false): Promise<boolean> {
+/** Sends (WhatsApp: the approved template that fits the guest) or records
+ * (MANUAL: `message`, sent by hand) a message to a guest. */
+export async function logSentMessage(guestId: string, channel: 'WHATSAPP' | 'MANUAL', message = ""): Promise<boolean> {
   try {
     const res = await fetch(`/api/guests/${guestId}/notify`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ channel, message, withImage })
+      body: JSON.stringify({ channel, message })
     });
     return res.ok;
   } catch {

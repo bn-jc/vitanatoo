@@ -2,15 +2,9 @@ import { describe, it, expect } from "vitest";
 import {
   getAutoMessageOverlap,
   getGuestMessageBucket,
-  resolveTemplateForGuest,
+  guestMessageText,
 } from "./messageTemplates";
-import type { Guest } from "@/lib/invitations";
-
-const templates = {
-  waTemplate: "WA",
-  nudgeTemplate: "NUDGE",
-  infoTemplate: "INFO",
-};
+import type { Guest, Invitation } from "@/lib/invitations";
 
 function makeGuest(overrides: Partial<Guest> = {}): Guest {
   return {
@@ -51,36 +45,36 @@ describe("getGuestMessageBucket", () => {
   });
 });
 
-describe("resolveTemplateForGuest", () => {
-  it("uses waTemplate for a never-contacted pending guest", () => {
-    expect(resolveTemplateForGuest(makeGuest(), templates)).toBe("WA");
+describe("guestMessageText", () => {
+  const inv = {
+    slug: "sabado",
+    groomName: "Benjamim",
+    brideName: "Luísa",
+    nameOrder: "bride-first",
+    eventDate: "2026-11-28T00:00:00.000Z",
+    showSeating: true,
+    programItems: [],
+  } as unknown as Invitation;
+  const tables = [{ id: "t1", name: "Citrino" }];
+  const text = (overrides: Partial<Guest>) => guestMessageText(inv, makeGuest({ name: "Felix", slug: "felix", ...overrides }), { tables, origin: "https://luyben.vitana.rsvp" });
+
+  it("is the approved invitation for a guest never reached, with their link", () => {
+    expect(text({})).toContain("Luísa & Benjamim têm a honra de o(a) convidar");
+    expect(text({})).toContain("https://luyben.vitana.rsvp/sabado/felix");
   });
 
-  it("uses nudgeTemplate for a pending guest already contacted", () => {
-    const guest = makeGuest({ lastMessageStatus: "SENT" });
-    expect(resolveTemplateForGuest(guest, templates)).toBe("NUDGE");
+  it("is the reminder once reached, and stays the invitation after a failed first send", () => {
+    expect(text({ lastMessageStatus: "SENT" })).toContain("Ainda não recebemos a sua resposta");
+    expect(text({ lastMessageStatus: "FAILED", lastMessageChannel: "WHATSAPP" })).toContain("têm a honra");
   });
 
-  it("uses infoTemplate for a confirmed guest", () => {
-    const guest = makeGuest({ status: "CONFIRMED" });
-    expect(resolveTemplateForGuest(guest, templates)).toBe("INFO");
+  it("is the day's details for a guest who confirmed, with their table once revealed", () => {
+    expect(text({ status: "CONFIRMED", tableId: "t1" })).toContain("A sua mesa: Citrino");
+    expect(text({ status: "CONFIRMED" })).toContain("A sua mesa: será revelada em breve");
   });
 
-  describe("retrying a failed send", () => {
-    it("uses infoTemplate when the failed guest is confirmed", () => {
-      const guest = makeGuest({ status: "CONFIRMED", lastMessageStatus: "FAILED" });
-      expect(resolveTemplateForGuest(guest, templates)).toBe("INFO");
-    });
-
-    it("uses nudgeTemplate when the failed guest was previously contacted", () => {
-      const guest = makeGuest({ status: "PENDING", lastMessageStatus: "FAILED", lastMessageChannel: "WHATSAPP" });
-      expect(resolveTemplateForGuest(guest, templates)).toBe("NUDGE");
-    });
-
-    it("falls back to waTemplate when the failed guest was never contacted before", () => {
-      const guest = makeGuest({ status: "PENDING", lastMessageStatus: "FAILED", lastMessageChannel: null });
-      expect(resolveTemplateForGuest(guest, templates)).toBe("WA");
-    });
+  it("is empty for a guest who declined", () => {
+    expect(text({ status: "DECLINED" })).toBe("");
   });
 });
 

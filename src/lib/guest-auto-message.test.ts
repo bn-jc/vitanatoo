@@ -2,20 +2,20 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
-vi.mock("@/lib/whatsapp", () => ({ sendWhatsApp: vi.fn() }));
+vi.mock("@/lib/whatsapp", () => ({ sendWhatsAppTemplate: vi.fn() }));
 vi.mock("@/lib/logger", () => ({ logError: vi.fn() }));
 
-import { sendWhatsApp } from "@/lib/whatsapp";
+import { sendWhatsAppTemplate } from "@/lib/whatsapp";
 import { logError } from "@/lib/logger";
 import { sendAutoGuestMessage, type AutoGuestMessage } from "./guest-auto-message";
 
-const sendWhatsAppMock = vi.mocked(sendWhatsApp);
+const sendWhatsAppMock = vi.mocked(sendWhatsAppTemplate);
 const now = new Date("2026-06-15T09:00:00Z");
 const input: AutoGuestMessage = {
   guestId: "g1",
   invitationId: "inv1",
   phone: "849876543",
-  message: "Olá Ana!",
+  template: { name: "vitana_agradecimento", params: { nome: "Ana" }, imageHeader: false, preview: "Estimado(a) Ana, obrigado." },
   markField: "thankYouNotifiedAt",
   now,
   logLabel: "Test Auto-Notify",
@@ -23,16 +23,16 @@ const input: AutoGuestMessage = {
 
 beforeEach(() => {
   resetPrismaMock();
-  sendWhatsAppMock.mockReset().mockResolvedValue({ success: true, messageId: "wamid.1", apiStatus: "PENDING" });
+  sendWhatsAppMock.mockReset().mockResolvedValue({ success: true, messageId: "wamid.1" });
   vi.mocked(logError).mockReset();
 });
 
 describe("sendAutoGuestMessage", () => {
-  it("sends, logs the message as SENT and marks the guest", async () => {
+  it("sends the template, logs its text as SENT and marks the guest", async () => {
     expect(await sendAutoGuestMessage(input)).toBe(true);
-    expect(sendWhatsAppMock).toHaveBeenCalledWith({ recipient: "849876543", message: "Olá Ana!" });
+    expect(sendWhatsAppMock).toHaveBeenCalledWith({ recipient: "849876543", template: input.template });
     expect(prismaMock.sentMessage.create).toHaveBeenCalledWith({
-      data: { guestId: "g1", invitationId: "inv1", channel: "WHATSAPP", recipient: "849876543", message: "Olá Ana!", status: "SENT", messageId: "wamid.1" },
+      data: { guestId: "g1", invitationId: "inv1", channel: "WHATSAPP", recipient: "849876543", message: "Estimado(a) Ana, obrigado.", status: "SENT", messageId: "wamid.1" },
     });
     expect(prismaMock.guest.update).toHaveBeenCalledWith({ where: { id: "g1" }, data: { thankYouNotifiedAt: now } });
   });

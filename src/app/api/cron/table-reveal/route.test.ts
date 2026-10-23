@@ -2,13 +2,13 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
-vi.mock("@/lib/whatsapp", () => ({ sendWhatsApp: vi.fn() }));
+vi.mock("@/lib/whatsapp", () => ({ sendWhatsAppTemplate: vi.fn() }));
 
 import { makeRequest } from "@/test/apiTestUtils";
-import { sendWhatsApp } from "@/lib/whatsapp";
+import { sendWhatsAppTemplate } from "@/lib/whatsapp";
 import { POST } from "./route";
 
-const sendWhatsAppMock = vi.mocked(sendWhatsApp);
+const sendWhatsAppMock = vi.mocked(sendWhatsAppTemplate);
 
 function invitationWithGuests(guests: unknown[], overrides: Record<string, unknown> = {}) {
   return {
@@ -32,7 +32,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2026-06-15T09:00:00Z"));
   process.env.CRON_SECRET = "test-secret";
   process.env.APP_URL = "https://vitana.rsvp";
-  sendWhatsAppMock.mockReset().mockResolvedValue({ success: true, messageId: "wamid.1", apiStatus: "PENDING" });
+  sendWhatsAppMock.mockReset().mockResolvedValue({ success: true, messageId: "wamid.1" });
 });
 
 afterEach(() => {
@@ -69,7 +69,7 @@ describe("POST /api/cron/table-reveal", () => {
 
     expect(sendWhatsAppMock).toHaveBeenCalledWith({
       recipient: "849876543",
-      message: expect.stringContaining("Mesa 5"),
+      template: expect.objectContaining({ name: "vitana_informacao_convidado" }),
     });
     expect(prismaMock.sentMessage.create).toHaveBeenCalledWith(
       expect.objectContaining({

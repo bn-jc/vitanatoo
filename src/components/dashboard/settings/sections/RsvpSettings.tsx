@@ -6,7 +6,6 @@ import Toggle from "@/components/ui/Toggle";
 import SettingsSection, { SectionHeadingField } from "../SettingsSection";
 import RsvpCardPicker from "../RsvpCardPicker";
 import CalendarMessageEditor from "./CalendarMessageEditor";
-import RsvpMessageEditor from "./RsvpMessageEditor";
 import { formatDate } from "@/lib/date-utils";
 import { getRsvpDeadline, DEFAULT_RSVP_DAYS_BEFORE_EVENT } from "@/lib/rsvp-deadline";
 
@@ -54,16 +53,15 @@ export default function RsvpSettings() {
       <div className="settings-option-row">
         <div>
           <label className="label">Mensagem de WhatsApp a quem responde</label>
-          <p className="settings-hint" style={{ margin: 0 }}>Assim que um convidado confirma ou recusa, recebe uma mensagem a agradecer.</p>
+          <p className="settings-hint" style={{ margin: 0 }}>Assim que um convidado confirma ou recusa, pelo convite ou pelos botões da mensagem, recebe o modelo aprovado de confirmação (com o cartão) ou de recusa.</p>
         </div>
         <Toggle label="Mensagem de WhatsApp a quem responde" enabled={notify} onToggle={(v) => updateInv({ notifyGuestOnRsvp: v })} />
       </div>
-      {notify && <RsvpMessageEditor />}
       {notify && <RsvpCardPicker inv={inv} updateInv={updateInv} />}
       <div className="settings-option-row">
         <div>
           <label className="label">Lembrete automático a quem ainda não respondeu</label>
-          <p className="settings-hint" style={{ margin: 0 }}>Envia por WhatsApp a mensagem «Lembrete» (em Mensagens) 3 dias antes do prazo.</p>
+          <p className="settings-hint" style={{ margin: 0 }}>Envia por WhatsApp o modelo de lembrete aprovado 3 dias antes do prazo.</p>
         </div>
         <Toggle label="Lembrete automático a quem ainda não respondeu" enabled={inv.rsvpReminderEnabled === true} onToggle={(v) => updateInv({ rsvpReminderEnabled: v })} />
       </div>

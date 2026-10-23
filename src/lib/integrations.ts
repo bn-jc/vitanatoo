@@ -1,6 +1,7 @@
 import { HeadBucketCommand } from "@aws-sdk/client-s3";
 import nodemailer from "nodemailer";
 import { s3, STORAGE_BUCKET } from "./storage";
+import { checkWhatsAppConnection, getWhatsAppConfig } from "./whatsapp";
 
 export type IntegrationState = "connected" | "error" | "not_configured";
 
@@ -16,32 +17,10 @@ export interface IntegrationsStatusResult {
   email: IntegrationStatus;
 }
 
+/** Not set up, or whether Meta accepts the configured number and token. */
 export async function checkWhatsAppStatus(): Promise<IntegrationStatus> {
-  const apiUrl = process.env.EVOLUTION_API_URL;
-  const apiKey = process.env.EVOLUTION_API_KEY;
-  const instance = process.env.EVOLUTION_INSTANCE_NAME;
-  if (!apiUrl || !apiKey || !instance) {
-    return { state: "not_configured" };
-  }
-
-  const baseUrl = apiUrl.endsWith("/") ? apiUrl.slice(0, -1) : apiUrl;
-  try {
-    const response = await fetch(`${baseUrl}/instance/connectionState/${instance}`, {
-      headers: { apikey: apiKey },
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!response.ok) {
-      return { state: "error", detail: `HTTP ${response.status}` };
-    }
-    const body = await response.json().catch(() => ({}));
-    const connectionState = body?.instance?.state ?? body?.state;
-    if (connectionState === "open") {
-      return { state: "connected" };
-    }
-    return { state: "error", detail: connectionState ? `Estado: ${connectionState}` : "Instância não conectada" };
-  } catch (error) {
-    return { state: "error", detail: error instanceof Error ? error.message : "Falha na ligação" };
-  }
+  const config = getWhatsAppConfig();
+  return config ? checkWhatsAppConnection(config) : { state: "not_configured" };
 }
 
 async function checkStorageStatus(): Promise<IntegrationStatus> {
@@ -85,9 +64,9 @@ async function checkEmailStatus(): Promise<IntegrationStatus> {
 }
 
 /**
- * Actively probes each optional integration (Evolution API WhatsApp, S3/R2
+ * Actively probes each optional integration (WhatsApp via Meta's Cloud API, S3/R2
  * storage, SMTP email) and reports whether it's unconfigured, reachable, or
- * configured-but-failing — as opposed to sendWhatsApp/sendEmail/storage.ts,
+ * configured-but-failing — as opposed to sendWhatsAppTemplate/sendEmail/storage.ts,
  * which only check "are the env vars present" before attempting a real send.
  */
 export async function getIntegrationsStatus(): Promise<IntegrationsStatusResult> {

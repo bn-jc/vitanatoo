@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { IntegrationState } from "@/lib/integrations";
 
 /**
- * Whether this instance's WhatsApp (Evolution API) is set up and connected,
+ * Whether this instance's WhatsApp (Meta's Cloud API) is set up and accepted,
  * from /api/integrations/status. Null until known (or if the check itself
  * fails), so callers only act on a definite answer.
  */

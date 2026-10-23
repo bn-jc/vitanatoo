@@ -142,7 +142,7 @@ invitation, no signup funnel, no payments, no admin surface.
      `verifyOtpCode`, used by `otp.ts`). Phone-number validation/formatting
      (`validateMozambicanPhone`, `formatPhoneNumber`) lives in
      `src/lib/phone.ts`, the one copy shared by the API routes,
-     `sendWhatsApp()` and the client-side bulk import (kept apart from
+     `src/lib/whatsapp.ts` and the client-side bulk import (kept apart from
      `sms.ts` so client bundles don't pull in bcryptjs). The Africa's
      Talking `sendSMS()` implementation that used to live in `sms.ts` was
      removed outright (not just unconfigured) once password reset moved to
@@ -154,65 +154,91 @@ invitation, no signup funnel, no payments, no admin surface.
      (server-side, below) covers the same need. `SentMessage.channel` is
      now only `"WHATSAPP" | "MANUAL"`; don't reintroduce an `"SMS"`
      channel value or a `sms:` deep-link helper.
-   - Guest WhatsApp messages (Messages tab, single-guest composer) are
-     sent **server-side** via a self-hosted **Evolution API** instance
-     (`src/lib/whatsapp.ts`'s `sendWhatsApp()`, called from
-     `POST /api/guests/[id]/notify` when `channel === "WHATSAPP"`) —
-     not the official WhatsApp Business/Cloud API. `EVOLUTION_API_URL` /
-     `EVOLUTION_API_KEY` / `EVOLUTION_INSTANCE_NAME` are the owner's own
-     setup: they stand up their own Evolution API instance, QR-pair
-     whichever phone number they want the wedding to send from, and put
-     that instance's URL/key/instance-name in `.env`. This is optional —
-     falls back to mock logging when those env vars are blank, same
-     bypass pattern as `sendEmail()` below, so the app works without a
-     WhatsApp channel configured at all. Sending to many guests at once
-     (Messages tab) goes one guest at a time with random, person-like gaps
-     (`humanSendGaps()` in `src/lib/whatsapp-pacing.ts`: 15–45s, plus a
-     1.5–4 min break every 8–12 messages), because WhatsApp bans numbers
-     that send in quick bursts; don't shorten them. `sendWhatsAppImage()` (Evolution's
-     `sendMedia`, PNG sent inline as base64) carries the guest's personalised
-     confirmation card when they confirm via the public RSVP form: drawn with
-     `next/og` from `src/lib/rsvp-card.ts` (what goes on it) +
-     `src/lib/rsvp-card-render.tsx` (layout; fonts bundled in `public/fonts`),
-     styled per `Invitation.rsvpCardStyle` (`framed`/`photo`/`none`) and
+   - Guest WhatsApp messages are sent **server-side** through Meta's
+     official **WhatsApp Cloud API** (`src/lib/whatsapp.ts`), from the
+     couple's own WhatsApp Business number. `META_WHATSAPP_PHONE_NUMBER_ID`
+     + `META_WHATSAPP_ACCESS_TOKEN` turn it on; it's optional — blank falls
+     back to mock logging, same bypass pattern as `sendEmail()` below, so the
+     app works without a WhatsApp channel at all. (It used to go through a
+     self-hosted Evolution API instance; that was removed, along with
+     everything that only existed because Evolution could send any text: the
+     person-like pauses between sends, forwarding failed messages to the
+     couple, the daily countdown to the couple, and the editable RSVP-reply
+     and thank-you texts. Don't bring them back.)
+   - Meta only delivers free text within 24 hours of the person writing to
+     the number, so every message goes as one of the couple's **approved
+     templates** (`src/lib/whatsapp-templates.ts`: names, named
+     variables and bodies must match WhatsApp Manager exactly, language
+     `pt_PT`; Meta refuses an empty variable or one with a line break, so
+     every value goes through `cleanParam()`):
+     `vitana_convite_casamento` (image header, a programme line per moment
+     with its map link, confirm/decline quick replies, "Ver convite" URL
+     button), `vitana_lembrete_convite`, `vitana_informacao_convidado`
+     (table reveal + the day's details), `vitana_confirmacao_presenca`
+     (image header), `vitana_recusa_presenca` and `vitana_agradecimento`.
+     `sendWhatsAppTemplate()` sends one; `sendWhatsAppText()` (free text) is
+     only for replying inside the 24-hour window, e.g. to a button tap.
+     The Messages tab (`POST /api/guests/[id]/notify`) picks the template
+     from the guest's state (`chooseGuestTemplate()`, via
+     `src/lib/whatsapp-guest-template.ts`: the invitation to a guest never
+     reached, the reminder once reached, by WhatsApp or by hand, the day's
+     details once confirmed) and refuses declined guests (no template); the
+     single-send modal shows exactly what will go
+     (`GET /api/guests/[id]/whatsapp-preview`). The couple can't edit the
+     messages in the app: the texts are the templates Meta approved. Sending
+     by hand (the export, "marcar como contactado") uses the same template's
+     text (`guestMessageText()`), so a guest reads the same thing however it
+     reaches them. Don't reintroduce editable message texts. The automatic
+     reminder, table reveal and thank-you (`/api/cron/*`, via
+     `sendAutoGuestMessage()`) send their templates; the thank-you only to
+     guests who confirmed.
+   - Header images are drawn wide, 1200×628
+     (`src/lib/whatsapp-header-image.tsx`), since WhatsApp crops a template's
+     image to about 1.91:1: the invitation's from the guest's image invite,
+     the confirmation's from their confirmation card, both in the card's
+     look. A template with an image header can't go without one, so a
+     failure drawing it fails the send (it shows as failed in the Messages
+     tab, to resend). The confirmation card itself (`src/lib/rsvp-card.ts`
+     what goes on it + `src/lib/rsvp-card-render.tsx` layout; fonts bundled
+     in `public/fonts`) is styled per `Invitation.rsvpCardStyle`
+     (`framed`/`photo`; a stored legacy `none` reads as `framed`) and
      `rsvpCardTheme` (`light`/`dark`: an image can't follow each guest's
      light/dark mode like the invite does; colours from the same
      `resolveInviteColors()` as the invite), chosen in Settings with a
-     preview from `GET /api/invitations/[id]/rsvp-card`. If
-     the card can't be drawn or sent, the plain text goes instead. The same card
+     preview from `GET /api/invitations/[id]/rsvp-card`. The portrait card
      can be printed or saved by the owner, as a PNG or an A4 PDF
      (`src/lib/png-to-pdf.ts`, hand-rolled, no PDF library), from the guest
      drawer for any guest, whatever their answer (e.g. confirmed by phone),
      with a preview (`src/components/dashboard/guests/RsvpCardPreview.tsx`),
      via the owner-only `GET /api/guests/[id]/rsvp-card`. Guests never
-     download it themselves: they get it on WhatsApp when they confirm, or
-     from the couple. The **image invite** (`src/lib/invite-image.ts`) is the invitation as one
-     picture per guest, in the style the couple picks
-     (`Invitation.inviteImageStyle`): `card` (the default) is that same card
-     drawn as an invitation — `renderCard()` in `src/lib/rsvp-card-render.tsx`
-     with `InviteCardExtras`, which only swaps the "Presença confirmada" pill
-     for an invitation pill and adds their table (once revealed), the RSVP
-     deadline and their personal link under the programme, so the two images
-     look alike; `seal` is its own arched-panel design with the couple's
-     initials in a wax seal (`src/lib/invite-image-seal.ts`/
-     `invite-image-seal-render.tsx`). Without the extras the card draws
-     exactly as before; never change the card's own look to suit the invite.
-     WhatsApp messages carry it as the image with the text as
-     caption when `Invitation.sendInviteImage` is on (Settings > Capa & Aspeto
-     > Convite em imagem) or the single-guest send ticks it
-     (`POST /api/guests/[id]/notify` with `withImage`); drawing or sending it
-     failing falls back to the plain text. If the invite or the RSVP reply
-     still can't reach the guest (e.g. a number not on WhatsApp), it goes to
-     the couple's own numbers (`Invitation.countdownRecipientPhones`, Settings
-     > Contagem diária, whether or not that reminder is on) after a note
-     naming the guest, for them to forward by hand
-     (`src/lib/whatsapp-couple-fallback.ts`). But when WhatsApp itself is
-     down (set up, yet Evolution doesn't report the instance connected: a
-     banned number, an unpaired phone), the RSVP reply isn't failed or
-     forwarded: it's kept, text as written then, in `QueuedRsvpReply`
-     (`src/lib/rsvp-reply-queue.ts`) and sent once WhatsApp is back, paced
-     like a bulk send, by `POST /api/cron/rsvp-replies`, the next reply
-     that goes through, or the owner's "Enviar agora" in the Messages tab
+     download it themselves. The **image invite** (`src/lib/invite-image.ts`)
+     is the invitation as one picture per guest, to download or print, in the
+     style the couple picks (`Invitation.inviteImageStyle`): `card` (the
+     default) is that same card drawn as an invitation — `renderCard()` in
+     `src/lib/rsvp-card-render.tsx` with `InviteCardExtras`, which only swaps
+     the "Presença confirmada" pill for an invitation pill and adds their
+     table (once revealed), the RSVP deadline and their personal link under
+     the programme, so the two images look alike; `seal` is its own
+     arched-panel design with the couple's initials in a wax seal
+     (`src/lib/invite-image-seal.ts`/`invite-image-seal-render.tsx`). Without
+     the extras the card draws exactly as before; never change the card's
+     own look to suit the invite. The owner can preview/download any
+     guest's as PNG or A4 PDF from the guest drawer
+     (`GET /api/guests/[id]/invite-image`), and preview a sample in Settings
+     (`GET /api/invitations/[id]/invite-image`).
+   - Guests answer with the invitation's or reminder's buttons, or the RSVP
+     form. A tap reaches the public `POST /api/whatsapp/webhook` (signed with
+     `META_WHATSAPP_APP_SECRET`; `GET` answers Meta's verification with
+     `META_WHATSAPP_VERIFY_TOKEN`), which records the answer like the RSVP
+     form, only from the guest's own number
+     (`src/lib/whatsapp-rsvp-buttons.ts`). Either way the guest gets the
+     confirmation or refusal template (`src/lib/rsvp-reply.ts`) unless the
+     couple turned replies off. The reply is sent straight away; only when
+     that fails does it ask Meta whether WhatsApp itself is down (an expired
+     token, a disconnected number), and then the reply isn't failed: it's
+     kept in `QueuedRsvpReply` (`src/lib/rsvp-reply-queue.ts`) and sent once
+     WhatsApp is back, by `POST /api/cron/rsvp-replies`, the next reply that
+     goes through, or the owner's "Enviar agora" in the Messages tab
      (`RsvpReplyQueueNotice`). A reply whose guest has changed their answer
      since is dropped. With WhatsApp not set up at all, nothing is queued.
      The owner can resend that reply to any guest who answered, whenever
@@ -220,14 +246,17 @@ invitation, no signup funnel, no payments, no admin surface.
      drawer (`POST /api/guests/[id]/rsvp-reply`, sent now or queued), or
      several from the Messages tab's Confirmados list
      (`POST /api/invitations/[id]/rsvp-replies/resend`, always through the
-     queue, so they're paced).
-     The owner can preview/download any
-     guest's as PNG or A4 PDF from the guest drawer
-     (`GET /api/guests/[id]/invite-image`), and preview a sample in Settings
-     (`GET /api/invitations/[id]/invite-image`). The old
-     `wa.me` deep-link approach (`openWhatsAppShare`) was removed, and so was the `sms:` deep-link
-     approach (`openSMSShare`) — there is no deep-link-based messaging
-     channel left.
+     queue).
+   - Meta accepting a message isn't delivering it: a message is logged SENT
+     when Meta accepts it, and a delivery failure Meta reports later (a
+     number not on WhatsApp, template variables that don't match the
+     approved ones, the number's daily limit of new conversations) arrives
+     as a `failed` status on the same webhook, which turns that
+     `SentMessage` (by `messageId`) to FAILED (`src/lib/whatsapp-delivery.ts`),
+     so the guest shows under "Falhou" in the Messages tab to fix and
+     resend. The old `wa.me` deep-link approach (`openWhatsAppShare`) was
+     removed, and so was the `sms:` deep-link approach (`openSMSShare`) —
+     there is no deep-link-based messaging channel left.
    - Transactional email via **SMTP** (`src/lib/email.ts`, `nodemailer`),
      using whatever mail account the owner configures
      (`SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASSWORD`/`SMTP_FROM`) —
@@ -287,10 +316,7 @@ invitation, no signup funnel, no payments, no admin surface.
      (blank = everyone) and "Acompanhantes" (comma-separated), are exported
      and read back on import (a file without them changes neither), and the
      "Gestão de Mesas"/"Painel" formulas count like `peopleComing()`/
-     `seatsTaken()` (not who declined, only who's coming). Messages can say
-     who comes with the guest with `{{acompanhantes}}` ("com Rui e Sara",
-     nothing when no names; `fillCompanionsPlaceholder()`), in the Messages
-     tab templates, the reminder/thank-you and the RSVP replies. The
+     `seatsTaken()` (not who declined, only who's coming). The
      `demo-marfim` demo turns both settings on, and its RSVP form alone gets
      a sample party (`demoRsvpGuest()`) to show them.
 

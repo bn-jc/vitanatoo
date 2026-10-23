@@ -43,7 +43,7 @@ describe("<RsvpReplyQueueNotice />", () => {
     render(<RsvpReplyQueueNotice invitationId="inv1" whatsAppState="connected" />);
     await user.click(await screen.findByRole("button", { name: /Enviar agora/ }));
     expect(sendMock).toHaveBeenCalledWith("inv1");
-    expect(screen.getByRole("note")).toHaveTextContent("A enviar, com pausas");
+    expect(screen.getByRole("note")).toHaveTextContent("A enviar");
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

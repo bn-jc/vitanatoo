@@ -1,169 +1,265 @@
-export interface RecommendationCategory {
+import type { ProgramItem } from "@/lib/invitations";
+import type { WhatsAppTemplate } from "@/lib/whatsapp";
+import { formatCoupleNames } from "@/lib/couple-names";
+import { getRsvpDeadline, EVENT_TIME_ZONE } from "@/lib/rsvp-deadline";
+
+/**
+ * The couple's approved WhatsApp templates on Meta, and how each is filled
+ * in. The names, variables and bodies here must match what was submitted in
+ * WhatsApp Manager exactly (language pt_PT, variable type "Name"); the
+ * bodies are only used to show in the Messages tab what the guest got.
+ *
+ * Meta refuses a variable that is empty or holds a line break, tab or more
+ * than four spaces in a row, so every value goes through cleanParam().
+ */
+
+export const META_TEMPLATE_NAMES = {
+  invite: "vitana_convite_casamento",
+  reminder: "vitana_lembrete_convite",
+  info: "vitana_informacao_convidado",
+  confirmed: "vitana_confirmacao_presenca",
+  declined: "vitana_recusa_presenca",
+  thankYou: "vitana_agradecimento",
+} as const;
+
+const BODIES = {
+  invite:
+    "Estimado(a) {{nome}},\n\n{{casal}} têm a honra de o(a) convidar para a celebração do seu casamento, que terá lugar no dia {{data}}. Este convite é válido para {{pessoas}}.\n\nPrograma do dia (o link indica a localização de cada momento):\n– {{momento_1}}\n– {{momento_2}}\n– {{momento_3}}\n\nAgradecemos que confirme a sua presença até {{prazo}}, através dos botões abaixo.\n\nCom os melhores cumprimentos.",
+  reminder:
+    "Estimado(a) {{nome}},\n\nAinda não recebemos a sua resposta ao convite para o casamento de {{casal}}, que terá lugar no dia {{data}}.\n\nAgradecemos que confirme a sua presença até {{prazo}}, através dos botões abaixo, de modo a podermos concluir a organização do evento.\n\nNo seu convite pessoal encontra o programa completo e a localização de cada momento.\n\nCom os melhores cumprimentos.",
+  info:
+    "Estimado(a) {{nome}},\n\n{{mensagem}}\n\nA sua mesa: {{mesa}}\n\nAgradecemos a confirmação da sua presença. Todos os detalhes do dia encontram-se no seu convite, disponível no botão abaixo.\n\nCom os melhores cumprimentos.",
+  confirmed:
+    "Estimado(a) {{nome}},\n\nConfirmamos a sua presença no casamento de {{casal}}, que terá lugar no dia {{data}}. A sua confirmação é válida para {{pessoas}}.\n\nAgradecemos a sua resposta. Junto enviamos o seu cartão de confirmação. No seu convite, disponível no botão abaixo, encontra o programa completo e a localização de cada momento.\n\nCom os melhores cumprimentos.",
+  declined:
+    "Estimado(a) {{nome}},\n\nRecebemos a sua resposta ao convite para o casamento de {{casal}}, que terá lugar no dia {{data}}. Lamentamos que não possa estar presente e agradecemos que nos tenha informado.\n\nCaso a sua disponibilidade se altere, poderá atualizar a sua resposta até {{prazo}}, através do seu convite, disponível no botão abaixo.\n\nCom os melhores cumprimentos.",
+  thankYou:
+    "Estimado(a) {{nome}},\n\n{{casal}} agradecem, do fundo do coração, a sua presença na celebração do seu casamento, no dia {{data}}.\n\nFoi uma honra partilhar este dia tão especial consigo. O seu carinho e a sua presença tornaram-no ainda mais memorável.\n\nCom estima e gratidão.",
+} as const;
+
+/** What the templates need of the invitation. `programItems` as stored (JSON) or parsed. */
+export interface TemplateInvitation {
+  slug?: string | null;
+  groomName?: string | null;
+  brideName?: string | null;
+  nameOrder?: string | null;
+  eventDate?: Date | string | null;
+  rsvpDeadlineDate?: Date | string | null;
+  location?: string | null;
+  showProgram?: boolean | null;
+  programItems?: ProgramItem[] | string | null;
+}
+
+export interface TemplateGuest {
   id: string;
-  label: string;
-  description: string;
-  icon: string;
-  templates: string[];
+  name: string;
+  slug?: string | null;
+}
+
+/** One line, never empty: what Meta accepts in a variable. */
+export function cleanParam(value: string | null | undefined): string {
+  const text = (value ?? "").replace(/\s+/g, " ").trim();
+  return text || "—";
+}
+
+function fill(body: string, params: Record<string, string>): string {
+  return body.replace(/\{\{(\w+)\}\}/g, (match, name: string) => params[name] ?? match);
+}
+
+function plural(count: number): string {
+  return `${count} ${count === 1 ? "pessoa" : "pessoas"}`;
+}
+
+/** "sábado, 28 de novembro de 2026" (the stored date is a calendar day). */
+export function formatTemplateDate(eventDate: Date | string | null | undefined): string {
+  if (!eventDate) return "a anunciar";
+  const iso = typeof eventDate === "string" ? eventDate : eventDate.toISOString();
+  const [y, m, d] = iso.split("T")[0].split("-").map(Number);
+  if (!y || !m || !d) return "a anunciar";
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("pt-PT", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
+  });
+}
+
+/** "14 de novembro", the last day to answer; "à véspera do casamento" when there's no date at all. */
+export function formatTemplateDeadline(inv: TemplateInvitation): string {
+  const deadline = getRsvpDeadline(inv);
+  if (!deadline) return "à véspera do casamento";
+  return deadline.date.toLocaleDateString("pt-PT", { day: "numeric", month: "long", timeZone: EVENT_TIME_ZONE });
+}
+
+function coupleNames(inv: TemplateInvitation): string {
+  return formatCoupleNames(inv.groomName?.trim(), inv.brideName?.trim(), inv.nameOrder);
+}
+
+function parseProgram(items: TemplateInvitation["programItems"]): ProgramItem[] {
+  if (Array.isArray(items)) return items;
+  if (!items) return [];
+  try {
+    const parsed = JSON.parse(items);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The map link for a place: the one the couple saved, else a Google Maps search for it. */
+export function mapLink(map: string | null | undefined, location: string | null | undefined): string {
+  const saved = map?.trim();
+  if (saved) return saved;
+  const place = location?.trim();
+  return place ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` : "";
+}
+
+/** The guest's own invitation, relative to the instance (the template holds the domain). */
+export function inviteUrlSuffix(inv: TemplateInvitation, guest: TemplateGuest): string {
+  return `${inv.slug ?? ""}/${guest.slug ?? ""}`;
 }
 
 /**
- * Keyed by which template field is being edited (not by list filter) —
- * editing "the" template is always unambiguous, regardless of which guest
- * bucket happens to be showing in the Messages tab.
- *
- * Every template here addresses the guest in the singular (matching the one
- * {{nome}} it's personalized with) and signs off with {{casal}} — the
- * invitation's own "{{casal}} & {{casal}}" reads oddly, so this placeholder
- * is always the couple's names, never the guest's.
+ * The invitation template's three programme lines, "9:00 · Cerimónia
+ * Religiosa: <map link>", one per moment. A fourth moment and beyond share
+ * the last line; with fewer than three, the rest point at the invitation,
+ * since Meta won't send an empty variable.
  */
-export const RECOMMENDATIONS_BY_TYPE: Record<string, RecommendationCategory[]> = {
-  waTemplate: [
-    {
-      id: "formal",
-      label: "Formal",
-      icon: "👔",
-      description: "Mensagens com tom de respeito e sofisticação, ideal para casamentos clássicos.",
-      templates: [
-        "Estimado(a) *{{nome}}*, é com grande alegria que o(a) convidamos para o nosso casamento. Confirme a sua presença aqui: {{link}}\n\nCom afeto, {{casal}}",
-        "Prezado(a) *{{nome}}*, teríamos a honra da sua presença no nosso casamento. Detalhes e confirmação no link: {{link}}\n\n{{casal}}",
-        "Estimado(a) *{{nome}}*, convidamo-lo(a) a partilhar este momento especial connosco. Agradecemos a confirmação através do link: {{link}}\n\n{{casal}}",
-      ],
-    },
-    {
-      id: "casual",
-      label: "Descontraído",
-      icon: "😊",
-      description: "Mensagens informais, calorosas e amigáveis, perfeitas para amigos e familiares próximos.",
-      templates: [
-        "Olá *{{nome}}*! Vamos casar e não seria a mesma festa sem ti 💛 Confirma a tua presença aqui: {{link}}\n\n{{casal}}",
-        "Oi *{{nome}}*! O grande dia está a chegar e queremos-te lá! Confirma presença neste link: {{link}}\n\n{{casal}}",
-        "Olá *{{nome}}*! Preparámos um convite especial para ti — vê os detalhes e confirma presença aqui: {{link}}\n\n{{casal}}",
-      ],
-    },
-    {
-      id: "divertido",
-      label: "Com Emojis",
-      icon: "🎉",
-      description: "Mensagens animadas, expressivas e cheias de energia positiva e emojis.",
-      templates: [
-        "Ei *{{nome}}*! 🎉 Vamos casar e a festa só fica completa contigo! 🥳 Confirma já: {{link}} 💖\n\n{{casal}}",
-        "Oi *{{nome}}*! 💍✨ Prepara a roupa boa, vamos dar o nó! Confirma presença aqui: {{link}} 🥂\n\n{{casal}}",
-        "Olá *{{nome}}*! 🎊 Já reservámos um lugar especial para ti na nossa festa! Confirma no link: {{link}} 💃\n\n{{casal}}",
-      ],
-    },
-    {
-      id: "romantico",
-      label: "Romântico",
-      icon: "💕",
-      description: "Mensagens focadas na história de amor, poesia e na beleza do compromisso.",
-      templates: [
-        "Querido(a) *{{nome}}*, decidimos seguir juntos o mesmo caminho e sonhamos ter-te a testemunhar este começo 💕 Confirma aqui: {{link}}\n\n{{casal}}",
-        "Querido(a) *{{nome}}*, o amor uniu-nos e agora queremos celebrar essa promessa contigo. RSVP no link: {{link}}\n\n{{casal}}",
-        "Querido(a) *{{nome}}*, a nossa história fica ainda mais bonita com a tua presença nela. Confirma aqui: {{link}}\n\n{{casal}}",
-      ],
-    },
-    {
-      id: "curto",
-      label: "Curto/Direto",
-      icon: "⚡",
-      description: "Mensagens minimalistas e diretas ao ponto, ideais para mensagens rápidas.",
-      templates: [
-        "Olá *{{nome}}*! Vamos casar 💍 Confirma presença aqui: {{link}}\n\n{{casal}}",
-        "Oi *{{nome}}*, o convite já está pronto! Confirma aqui: {{link}}\n\n{{casal}}",
-        "*{{nome}}*, contamos contigo! Detalhes e RSVP: {{link}}\n\n{{casal}}",
-      ],
-    },
-  ],
-  nudgeTemplate: [
-    {
-      id: "formal",
-      label: "Formal",
-      icon: "👔",
-      description: "Lembrete polido e respeitoso para confirmar a presença.",
-      templates: [
-        "Olá *{{nome}}*, o prazo para confirmar presença no nosso casamento está a aproximar-se. Agradecemos que confirme através do link: {{link}}\n\n{{casal}}",
-        "Estimado(a) *{{nome}}*, ainda não recebemos a sua confirmação. Pedimos que confirme a presença até à data indicada: {{link}}\n\n{{casal}}",
-        "Olá *{{nome}}*, para finalizarmos os preparativos precisamos da sua confirmação. Agradecemos o RSVP aqui: {{link}}\n\n{{casal}}",
-      ],
-    },
-    {
-      id: "casual",
-      label: "Descontraído",
-      icon: "😊",
-      description: "Lembrete leve e amigável para os seus convidados mais próximos.",
-      templates: [
-        "Olá *{{nome}}*! Só a lembrar — ainda precisamos de saber se vens 😊 Confirma aqui: {{link}}\n\n{{casal}}",
-        "Oi *{{nome}}*! Falta pouco e ainda não confirmaste — é rapidinho, promete! {{link}}\n\n{{casal}}",
-        "Olá *{{nome}}*! Estamos a fechar a lista e queremos garantir o teu lugar. Confirma aqui: {{link}}\n\n{{casal}}",
-      ],
-    },
-    {
-      id: "divertido",
-      label: "Com Emojis",
-      icon: "🎉",
-      description: "Lembrete engraçado e cheio de emojis para chamar a atenção.",
-      templates: [
-        "Ei *{{nome}}*! ⏰ O tempo voa e ainda não confirmaste! Garante já o teu lugar na pista de dança 💃 {{link}}\n\n{{casal}}",
-        "Oi *{{nome}}*! 🥳 Falta pouco para a festa e queremos-te lá! Confirma antes que o prazo acabe: {{link}}\n\n{{casal}}",
-        "*{{nome}}*, psst! 👀 Ainda estamos à tua espera na lista de confirmados! Clica aqui: {{link}} 🎈\n\n{{casal}}",
-      ],
-    },
-    {
-      id: "curto",
-      label: "Curto/Direto",
-      icon: "⚡",
-      description: "Lembrete curto e rápido.",
-      templates: [
-        "Olá *{{nome}}*, ainda falta confirmares presença! RSVP aqui: {{link}}\n\n{{casal}}",
-        "Lembrete rápido, *{{nome}}*: confirma presença antes do prazo terminar. {{link}}\n\n{{casal}}",
-        "*{{nome}}*, falta a tua confirmação! {{link}}\n\n{{casal}}",
-      ],
-    },
-  ],
-  infoTemplate: [
-    {
-      id: "formal",
-      label: "Formal",
-      icon: "👔",
-      description: "Agradecimento e partilha de informações formais sobre as mesas ou preparativos.",
-      templates: [
-        "Prezado(a) *{{nome}}*, agradecemos a confirmação da sua presença. Pode consultar o mapa de mesas e outras informações aqui: {{link}}\n\n{{casal}}",
-        "Olá *{{nome}}*, muito obrigado por confirmar. Os detalhes finais do evento estão disponíveis no link: {{link}}\n\n{{casal}}",
-        "Estimado(a) *{{nome}}*, é com prazer que confirmamos a sua presença na nossa lista. Mais informações aqui: {{link}}\n\n{{casal}}",
-      ],
-    },
-    {
-      id: "casual",
-      label: "Descontraído",
-      icon: "😊",
-      description: "Mensagem animada agradecendo a presença confirmada.",
-      templates: [
-        "Olá *{{nome}}*! Que alegria ter-te confirmado 🎉 Já podes ver a tua mesa aqui: {{link}}\n\n{{casal}}",
-        "Oi *{{nome}}*! Presença confirmada, boa! Vê os detalhes e novidades aqui: {{link}}\n\n{{casal}}",
-        "Olá *{{nome}}*! Ainda bem que vens! Fica a par de tudo por aqui: {{link}}\n\n{{casal}}",
-      ],
-    },
-    {
-      id: "divertido",
-      label: "Com Emojis",
-      icon: "🎉",
-      description: "Comemoração alegre com emojis pela presença confirmada.",
-      templates: [
-        "Eba, *{{nome}}* confirmado! 🎉💃 Vê a tua mesa e prepara o sorriso: {{link}} 🥂\n\n{{casal}}",
-        "Oi *{{nome}}*! 😍 Presença confirmadíssima! Detalhes e mapa de mesas aqui: {{link}} 🎈\n\n{{casal}}",
-        "*{{nome}}*, vamos festejar! 🎊 A tua mesa já está à espera: {{link}} 💖\n\n{{casal}}",
-      ],
-    },
-    {
-      id: "curto",
-      label: "Curto/Direto",
-      icon: "⚡",
-      description: "Mensagem curta de agradecimento.",
-      templates: [
-        "Olá *{{nome}}*, obrigado por confirmares! Mapa de mesas aqui: {{link}}\n\n{{casal}}",
-        "Confirmado! Obrigado, *{{nome}}*. Detalhes aqui: {{link}}\n\n{{casal}}",
-        "*{{nome}}*, presença confirmada 🎉 Novidades aqui: {{link}}\n\n{{casal}}",
-      ],
-    },
-  ],
-};
+export function programMoments(inv: TemplateInvitation, inviteLink: string): [string, string, string] {
+  const items = inv.showProgram === false ? [] : parseProgram(inv.programItems);
+  const lines = items
+    .map((item) => {
+      const label = [item.time?.trim(), item.title?.trim()].filter(Boolean).join(" · ") || item.location?.trim() || "";
+      if (!label) return "";
+      const link = mapLink(item.map, item.location);
+      return link ? `${label}: ${link}` : label;
+    })
+    .filter(Boolean);
+  if (lines.length === 0 && inv.location?.trim()) {
+    lines.push(`Local: ${inv.location.trim()}: ${mapLink(null, inv.location)}`);
+  }
+  if (lines.length > 3) lines.splice(2, lines.length - 2, lines.slice(2).join(" | "));
+  while (lines.length < 3) lines.push(`Mais detalhes no seu convite: ${inviteLink}`);
+  return [cleanParam(lines[0]), cleanParam(lines[1]), cleanParam(lines[2])];
+}
+
+export type RsvpButtonAnswer = "CONFIRMED" | "DECLINED";
+
+/** What a quick-reply button carries back in the webhook. */
+export function rsvpButtonPayload(guestId: string, answer: RsvpButtonAnswer): string {
+  return `rsvp:${guestId}:${answer}`;
+}
+
+export function parseRsvpButtonPayload(payload: string | null | undefined): { guestId: string; answer: RsvpButtonAnswer } | null {
+  const match = payload?.match(/^rsvp:([A-Za-z0-9_-]+):(CONFIRMED|DECLINED)$/);
+  return match ? { guestId: match[1], answer: match[2] as RsvpButtonAnswer } : null;
+}
+
+function template(
+  key: keyof typeof META_TEMPLATE_NAMES,
+  params: Record<string, string>,
+  extras: { imageHeader?: boolean; quickReplies?: string[]; urlSuffix?: string } = {},
+): WhatsAppTemplate {
+  const cleaned = Object.fromEntries(Object.entries(params).map(([k, v]) => [k, cleanParam(v)]));
+  return {
+    name: META_TEMPLATE_NAMES[key],
+    params: cleaned,
+    imageHeader: extras.imageHeader ?? false,
+    quickReplies: extras.quickReplies,
+    urlSuffix: extras.urlSuffix,
+    preview: fill(BODIES[key], cleaned),
+  };
+}
+
+function rsvpButtons(guest: TemplateGuest): string[] {
+  return [rsvpButtonPayload(guest.id, "CONFIRMED"), rsvpButtonPayload(guest.id, "DECLINED")];
+}
+
+/** The invitation: image (the guest's invite), programme with maps, confirm/decline buttons. */
+export function inviteTemplate(inv: TemplateInvitation, guest: TemplateGuest & { count: number }, inviteLink: string): WhatsAppTemplate {
+  const [m1, m2, m3] = programMoments(inv, inviteLink);
+  return template("invite", {
+    nome: guest.name,
+    casal: coupleNames(inv),
+    data: formatTemplateDate(inv.eventDate),
+    pessoas: plural(Math.max(1, guest.count || 1)),
+    momento_1: m1,
+    momento_2: m2,
+    momento_3: m3,
+    prazo: formatTemplateDeadline(inv),
+  }, { imageHeader: true, quickReplies: rsvpButtons(guest), urlSuffix: inviteUrlSuffix(inv, guest) });
+}
+
+/** The reminder to a guest who hasn't answered: same buttons, no image. */
+export function reminderTemplate(inv: TemplateInvitation, guest: TemplateGuest): WhatsAppTemplate {
+  return template("reminder", {
+    nome: guest.name,
+    casal: coupleNames(inv),
+    data: formatTemplateDate(inv.eventDate),
+    prazo: formatTemplateDeadline(inv),
+  }, { quickReplies: rsvpButtons(guest), urlSuffix: inviteUrlSuffix(inv, guest) });
+}
+
+/** "será revelada em breve" until the table is assigned and revealed. */
+export const TABLE_NOT_REVEALED = "será revelada em breve";
+
+/**
+ * For a guest who confirmed: their table, once revealed (`kind: "table"`),
+ * or the day's details sent from the Messages tab (`kind: "details"`).
+ */
+export function infoTemplate(inv: TemplateInvitation, guest: TemplateGuest, kind: "table" | "details", tableName: string | null): WhatsAppTemplate {
+  const casal = coupleNames(inv);
+  const mensagem = kind === "table"
+    ? `Informamos que o mapa de mesas do casamento de ${casal} já se encontra disponível.`
+    : `Aproxima-se o casamento de ${casal} e será uma honra contar com a sua presença.`;
+  return template("info", {
+    nome: guest.name,
+    mensagem,
+    mesa: tableName?.trim() || TABLE_NOT_REVEALED,
+  }, { urlSuffix: inviteUrlSuffix(inv, guest) });
+}
+
+/** The reply to a confirmation, with the confirmation card as its image. */
+export function confirmedTemplate(inv: TemplateInvitation, guest: TemplateGuest, peopleComing: number): WhatsAppTemplate {
+  return template("confirmed", {
+    nome: guest.name,
+    casal: coupleNames(inv),
+    data: formatTemplateDate(inv.eventDate),
+    pessoas: plural(Math.max(1, peopleComing)),
+  }, { imageHeader: true, urlSuffix: inviteUrlSuffix(inv, guest) });
+}
+
+/** The reply to a guest who can't come. */
+export function declinedTemplate(inv: TemplateInvitation, guest: TemplateGuest): WhatsAppTemplate {
+  return template("declined", {
+    nome: guest.name,
+    casal: coupleNames(inv),
+    data: formatTemplateDate(inv.eventDate),
+    prazo: formatTemplateDeadline(inv),
+  }, { urlSuffix: inviteUrlSuffix(inv, guest) });
+}
+
+/** The thank-you a few days after the wedding. */
+export function thankYouTemplate(inv: TemplateInvitation, guest: TemplateGuest): WhatsAppTemplate {
+  return template("thankYou", {
+    nome: guest.name,
+    casal: coupleNames(inv),
+    data: formatTemplateDate(inv.eventDate),
+  }, { urlSuffix: inviteUrlSuffix(inv, guest) });
+}
+
+/**
+ * The template a message from the Messages tab goes as, whether sent by
+ * WhatsApp or by hand: the invitation to a guest never reached before, the
+ * reminder to one who was but hasn't answered, the day's details (and their
+ * table, once revealed) to one who confirmed. Null for a guest who declined:
+ * there's no template for them. The server decides `reached` from the
+ * guest's sent messages (src/lib/whatsapp-guest-template.ts); the dashboard
+ * from their last one.
+ */
+export function chooseGuestTemplate(
+  inv: TemplateInvitation,
+  guest: TemplateGuest & { count: number; status: string },
+  { reached, tableName, inviteLink }: { reached: boolean; tableName: string | null; inviteLink: string },
+): WhatsAppTemplate | null {
+  if (guest.status === "CONFIRMED") return infoTemplate(inv, guest, "details", tableName);
+  if (guest.status !== "PENDING") return null;
+  return reached ? reminderTemplate(inv, guest) : inviteTemplate(inv, guest, inviteLink);
+}

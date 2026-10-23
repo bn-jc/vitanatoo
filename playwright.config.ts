@@ -44,8 +44,8 @@ export default defineConfig({
       // run should send analytics or reach their WhatsApp, mail or storage.
       POSTHOG_KEY: "",
       NEXT_PUBLIC_POSTHOG_KEY: "",
-      EVOLUTION_API_URL: "",
-      EVOLUTION_API_KEY: "",
+      META_WHATSAPP_PHONE_NUMBER_ID: "",
+      META_WHATSAPP_ACCESS_TOKEN: "",
       SMTP_HOST: "",
       SMTP_USER: "",
       SMTP_PASSWORD: "",

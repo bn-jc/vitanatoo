@@ -38,11 +38,6 @@ describe("<RsvpCardPicker />", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Não foi possível");
   });
 
-  it("has nothing to preview for text-only", () => {
-    render(<RsvpCardPicker inv={inv({ rsvpCardStyle: "none" })} updateInv={vi.fn()} />);
-    expect(screen.queryByRole("button", { name: "Ver pré-visualização" })).not.toBeInTheDocument();
-  });
-
   it("offers a light/dark choice for the framed card, defaulting to light", () => {
     const updateInv = vi.fn();
     render(<RsvpCardPicker inv={inv()} updateInv={updateInv} />);

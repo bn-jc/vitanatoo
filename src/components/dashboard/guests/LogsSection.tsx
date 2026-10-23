@@ -7,7 +7,6 @@ import { useSendMessage } from "@/hooks/guests/useSendMessage";
 import SendMessageModal from "@/components/dashboard/guests/messages/SendMessageModal";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import { renderFormattedText } from "@/lib/richText";
-import { formatCoupleNames } from "@/lib/couple-names";
 import { normalizeSearch } from "@/hooks/guests/useGuestFilters";
 import { groupByDay, matchesHistoryFilter, resolvedFailures, type HistoryFilter } from "@/lib/guests/messageHistory";
 import type { Guest, SentMessage } from "@/lib/invitations";
@@ -48,9 +47,6 @@ export default function LogsSection() {
     sentMessages,
     loadingLogs,
     setActiveSection,
-    waTemplate,
-    nudgeTemplate,
-    infoTemplate,
     refreshData,
     loadLogs,
     togglePublish,
@@ -97,7 +93,6 @@ export default function LogsSection() {
   const groups = groupByDay(shown);
 
   const guestById = new Map((guests ?? []).map((g) => [g.id, g]));
-  const coupleNames = formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder);
 
   // A draft's links don't open, so retrying first asks to publish.
   const retry = (guest: Guest) => {
@@ -105,8 +100,8 @@ export default function LogsSection() {
     setRetryGuest(guest);
   };
 
-  const handleRetrySend = async (guest: Guest, channel: "WHATSAPP", message: string, withImage: boolean) => {
-    const ok = await sendOne(guest, channel, message, withImage);
+  const handleRetrySend = async (guest: Guest) => {
+    const ok = await sendOne(guest, "WHATSAPP");
     if (ok) {
       success(`Mensagem enviada para ${guest.name}!`);
       await refreshData();
@@ -251,10 +246,6 @@ export default function LogsSection() {
       {retryGuest && (
         <SendMessageModal
           guest={retryGuest}
-          eventSlug={inv.slug ?? ""}
-          defaultWithImage={!!inv.sendInviteImage}
-          templates={{ waTemplate, nudgeTemplate, infoTemplate }}
-          coupleNames={coupleNames}
           onClose={() => setRetryGuest(null)}
           onSend={handleRetrySend}
           onEditGuest={() => editGuest(retryGuest.id)}

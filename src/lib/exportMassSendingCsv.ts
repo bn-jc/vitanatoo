@@ -1,25 +1,24 @@
-import type { Guest } from "@/lib/invitations";
-import { resolveTemplateForGuest, type MessageTemplates } from "@/lib/guests/messageTemplates";
-import { fillCompanionsPlaceholder } from "@/lib/companion-names";
+import type { Guest, Invitation, Table } from "@/lib/invitations";
+import { guestMessageText } from "@/lib/guests/messageTemplates";
 
 interface ExportMassSendingCsvParams {
-  eventSlug: string;
+  inv: Invitation;
   guests: Guest[];
+  /** For the table in a confirmed guest's message, once revealed. */
+  tables: Pick<Table, "id" | "name">[];
   /** Short, filename-safe label describing what's being exported (e.g. the
    * active bucket or "selecionados") — used only for the download filename. */
   label: string;
-  templates: MessageTemplates;
-  /** "Michael & Sarah", for the {{casal}} placeholder — see formatCoupleNames(). */
-  coupleNames?: string;
 }
 
-/** Returns false (no-op) when there is nothing to export. */
+/** A CSV of each guest's link and message, to send by hand: the same text
+ * as the approved WhatsApp template they'd get (guestMessageText()).
+ * Returns false (no-op) when there is nothing to export. */
 export function exportMassSendingCsv({
-  eventSlug,
+  inv,
   guests,
+  tables,
   label,
-  templates,
-  coupleNames = "",
 }: ExportMassSendingCsvParams): boolean {
   if (guests.length === 0) {
     return false;
@@ -32,13 +31,8 @@ export function exportMassSendingCsv({
   csvContent += "Nome,Telefone,Link do Convite,Mensagem\n";
 
   guests.forEach((g) => {
-    const url = `${origin}/${eventSlug}/${g.slug}`;
-
-    const template = resolveTemplateForGuest(g, templates);
-    const finalMsg = fillCompanionsPlaceholder(
-      template.replace(/\{\{nome\}\}/g, g.name).replace(/\{\{link\}\}/g, url).replace(/\{\{casal\}\}/g, coupleNames),
-      g.companionNames,
-    );
+    const url = `${origin}/${inv.slug ?? ""}/${g.slug}`;
+    const finalMsg = guestMessageText(inv, g, { tables, origin });
 
     const escapedName = `"${g.name.replace(/"/g, '""')}"`;
     const escapedPhone = `"${(g.phone || "").replace(/"/g, '""')}"`;
