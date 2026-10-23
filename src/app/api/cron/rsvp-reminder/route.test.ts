@@ -2,13 +2,13 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
-vi.mock("@/lib/whatsapp", () => ({ sendWhatsApp: vi.fn() }));
+vi.mock("@/lib/whatsapp", () => ({ sendWhatsAppTemplate: vi.fn() }));
 
 import { makeRequest } from "@/test/apiTestUtils";
-import { sendWhatsApp } from "@/lib/whatsapp";
+import { sendWhatsAppTemplate } from "@/lib/whatsapp";
 import { POST } from "./route";
 
-const sendWhatsAppMock = vi.mocked(sendWhatsApp);
+const sendWhatsAppMock = vi.mocked(sendWhatsAppTemplate);
 
 function invitationWithGuests(guests: unknown[], overrides: Record<string, unknown> = {}) {
   return {
@@ -17,7 +17,6 @@ function invitationWithGuests(guests: unknown[], overrides: Record<string, unkno
     brideName: "Maria",
     groomName: "João",
     rsvpDeadlineDate: new Date("2026-06-18T00:00:00Z"), // 3 days after "today" below
-    nudgeTemplate: null,
     guests,
     ...overrides,
   };
@@ -33,7 +32,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2026-06-15T09:00:00Z"));
   process.env.CRON_SECRET = "test-secret";
   process.env.APP_URL = "https://vitana.rsvp";
-  sendWhatsAppMock.mockReset().mockResolvedValue({ success: true, messageId: "wamid.1", apiStatus: "PENDING" });
+  sendWhatsAppMock.mockReset().mockResolvedValue({ success: true, messageId: "wamid.1" });
 });
 
 afterEach(() => {
@@ -56,7 +55,7 @@ describe("POST /api/cron/rsvp-reminder", () => {
     expect(res.status).toBe(500);
   });
 
-  it("sends the default nudge WhatsApp reminder and marks the guest notified", async () => {
+  it("sends the reminder template and marks the guest notified", async () => {
     prismaMock.invitation.findMany.mockResolvedValue([
       invitationWithGuests([
         { id: "g1", name: "Ana", phone: "849876543", slug: "ana-silva", count: 1 },
@@ -70,7 +69,6 @@ describe("POST /api/cron/rsvp-reminder", () => {
 
     expect(sendWhatsAppMock).toHaveBeenCalledWith({
       recipient: "849876543",
-      message: expect.stringContaining("O prazo para confirmares presença no nosso casamento está a terminar"),
       template: expect.objectContaining({ name: "vitana_lembrete_convite" }),
     });
     expect(prismaMock.sentMessage.create).toHaveBeenCalledWith(
@@ -98,23 +96,6 @@ describe("POST /api/cron/rsvp-reminder", () => {
         }),
       }),
     }));
-  });
-
-  it("renders the invitation's custom nudgeTemplate when set", async () => {
-    prismaMock.invitation.findMany.mockResolvedValue([
-      invitationWithGuests(
-        [{ id: "g1", name: "Ana", phone: "849876543", slug: "ana-silva", count: 1 }],
-        { nudgeTemplate: "Oi {{nome}}! Falta confirmares: {{link}}" }
-      ),
-    ] as never);
-
-    await callRoute();
-
-    expect(sendWhatsAppMock).toHaveBeenCalledWith({
-      recipient: "849876543",
-      message: expect.stringContaining("Oi Ana! Falta confirmares: https://vitana.rsvp/sabado/ana-silva"),
-      template: expect.objectContaining({ name: "vitana_lembrete_convite" }),
-    });
   });
 
   it("skips an invitation whose reminder trigger date isn't today", async () => {

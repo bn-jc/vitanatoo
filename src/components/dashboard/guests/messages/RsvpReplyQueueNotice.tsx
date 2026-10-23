@@ -4,7 +4,7 @@ import { Send } from "lucide-react";
 import { getQueuedRsvpReplies, sendQueuedRsvpReplies, type QueuedRsvpReply } from "@/lib/invitations";
 import type { IntegrationState } from "@/lib/integrations";
 
-/** How often to look again while the replies go out (they're paced, so slowly). */
+/** How often to look again while the replies go out. */
 const POLL_MS = 30_000;
 
 function namesLine(replies: QueuedRsvpReply[]): string {
@@ -54,8 +54,8 @@ export default function RsvpReplyQueueNotice({ invitationId, whatsAppState, send
   };
 
   let status: string;
-  if (sending) status = "A enviar, com pausas entre mensagens, para o WhatsApp não bloquear o número. Pode sair desta página.";
-  else if (refused || !connected) status = "Saem sozinhas, com pausas entre mensagens, quando o WhatsApp voltar a estar ligado.";
+  if (sending) status = "A enviar. Pode sair desta página.";
+  else if (refused || !connected) status = "Saem sozinhas quando o WhatsApp voltar a estar ligado.";
   else status = "O WhatsApp está ligado outra vez: saem sozinhas em breve, ou envie-as já.";
 
   return (

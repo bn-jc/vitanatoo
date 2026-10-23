@@ -1,164 +1,228 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { logError, logInfo } from "@/lib/logger";
 import { formatPhoneNumber } from "@/lib/phone";
 import { captureServerEvent } from "@/lib/posthog-server";
-import { getMetaConfig, sendMetaImage, sendMetaTemplate, sendMetaText, type WhatsAppTemplate } from "@/lib/whatsapp-meta";
+import type { IntegrationStatus } from "@/lib/integrations";
 
-export type { WhatsAppTemplate } from "@/lib/whatsapp-meta";
+/**
+ * WhatsApp through Meta's official Cloud API
+ * (https://developers.facebook.com/docs/whatsapp/cloud-api), from the
+ * couple's own WhatsApp Business number.
+ *
+ * Meta only delivers free text to someone who wrote to the number in the
+ * last 24 hours; everything else goes as one of the couple's approved
+ * templates (src/lib/whatsapp-meta-templates.ts), filled in per guest.
+ *
+ * Falls back to mock logging when META_WHATSAPP_PHONE_NUMBER_ID /
+ * META_WHATSAPP_ACCESS_TOKEN aren't set (local dev / CI, or an owner who
+ * chooses not to set up WhatsApp at all) — same bypass pattern sendEmail()
+ * uses.
+ */
 
-interface SendWhatsAppParams {
-  recipient: string;
-  message: string;
-  /**
-   * The approved Meta template this message goes as, when the instance uses
-   * Meta's Cloud API (src/lib/whatsapp-meta.ts). Without one, Meta only
-   * delivers to someone who wrote in the last 24 hours. Evolution API
-   * ignores it and sends `message`.
-   */
-  template?: WhatsAppTemplate | null;
+const DEFAULT_GRAPH_API_VERSION = "v22.0";
+const DEFAULT_TEMPLATE_LANGUAGE = "pt_PT";
+
+export interface WhatsAppConfig {
+  phoneNumberId: string;
+  accessToken: string;
+  apiVersion: string;
+  templateLanguage: string;
 }
 
-/** Structured result returned by sendWhatsApp. */
+/** The Cloud API settings, or null when WhatsApp isn't set up. */
+export function getWhatsAppConfig(): WhatsAppConfig | null {
+  const phoneNumberId = process.env.META_WHATSAPP_PHONE_NUMBER_ID?.trim();
+  const accessToken = process.env.META_WHATSAPP_ACCESS_TOKEN?.trim();
+  if (!phoneNumberId || !accessToken) return null;
+  return {
+    phoneNumberId,
+    accessToken,
+    apiVersion: process.env.META_GRAPH_API_VERSION?.trim() || DEFAULT_GRAPH_API_VERSION,
+    templateLanguage: process.env.META_WHATSAPP_TEMPLATE_LANGUAGE?.trim() || DEFAULT_TEMPLATE_LANGUAGE,
+  };
+}
+
+export function isWhatsAppConfigured(): boolean {
+  return getWhatsAppConfig() !== null;
+}
+
+/** Structured result of a send. */
 export interface WhatsAppResult {
   success: boolean;
-  /** The provider's message id (Evolution's key.id, or Meta's wamid), present when the API accepted the request. */
+  /** Meta's message id (wamid), present when Meta accepted the request. */
   messageId?: string;
-  /** Raw status string from Evolution API (e.g. "PENDING"). */
-  apiStatus?: string;
-  /** Set on a failure Evolution API pinned on the number having no WhatsApp account. */
-  notOnWhatsApp?: boolean;
 }
 
-/** Response shape shared by sendText and sendMedia. */
-interface EvolutionSendTextResponse {
-  key?: { id?: string };
-  status?: string;
-  /** On a 400 for a number with no WhatsApp account: `{ message: [{ jid, exists: false, number }] }`. */
-  response?: { message?: unknown };
+/** A template message as sent: which approved template, and what fills it. */
+export interface WhatsAppTemplate {
+  name: string;
+  /** Named body variables ({{nome}} → params.nome). */
+  params: Record<string, string>;
+  /** Whether the template's header is an image (it then can't be sent without one). */
+  imageHeader: boolean;
+  /** Payloads for the template's quick-reply buttons, in their order. */
+  quickReplies?: string[];
+  /** The end of the template's dynamic "Ver convite" URL, e.g. "sabado/ana-silva-yeuejhjs". */
+  urlSuffix?: string;
+  /** The body as the guest reads it, for the Messages tab's log. */
+  preview: string;
 }
 
-/** Whether a failed send's body says the number has no WhatsApp account. */
-export function isNotOnWhatsApp(body: EvolutionSendTextResponse): boolean {
-  const entries = body.response?.message;
-  return Array.isArray(entries) && entries.some((e) => typeof e === "object" && e !== null && (e as { exists?: unknown }).exists === false);
-}
-
-/**
- * Sends a WhatsApp message: as its Meta template through the Cloud API when
- * META_WHATSAPP_* is set (free text when there's no template), else via a
- * self-hosted Evolution API instance (https://doc.evolution-api.com), using
- * its sendText endpoint.
- *
- * Falls back to mock logging when neither is configured (local dev / CI, or
- * an owner who chooses not to set up WhatsApp at all) — same bypass pattern
- * sendEmail() uses.
- */
-export async function sendWhatsApp({ recipient, message, template }: SendWhatsAppParams): Promise<WhatsAppResult> {
-  const formattedRecipient = formatPhoneNumber(recipient);
-  const meta = getMetaConfig();
-  if (meta) {
-    return template ? sendMetaTemplate(meta, formattedRecipient, template) : sendMetaText(meta, formattedRecipient, message);
+/** The request body for a template message (exported for tests). */
+export function buildTemplatePayload(to: string, template: WhatsAppTemplate, language: string, headerImageId?: string) {
+  const components: Record<string, unknown>[] = [];
+  if (headerImageId) {
+    components.push({ type: "header", parameters: [{ type: "image", image: { id: headerImageId } }] });
   }
-  return postToEvolution({
-    endpoint: "sendText",
-    recipient: formattedRecipient,
-    body: { number: formattedRecipient, text: message },
-    mockDescription: `Message: ${message}`,
-  });
-}
-
-interface SendWhatsAppImageParams {
-  recipient: string;
-  /** PNG bytes. Sent inline (base64), so Evolution never has to fetch a URL
-   * from this instance and no guest-specific image is ever publicly hosted. */
-  image: Buffer;
-  /** Text shown under the image in WhatsApp. */
-  caption: string;
-  fileName: string;
-  /** As in sendWhatsApp(); a template with an image header gets `image` there. */
-  template?: WhatsAppTemplate | null;
-}
-
-/**
- * Sends a PNG with a caption: with Meta, as the template's header image
- * (or a free image when there's no template); else via Evolution API's
- * sendMedia endpoint (v2 payload, the same API version sendText's
- * `{number, text}` body targets). Same mock bypass as sendWhatsApp().
- */
-export async function sendWhatsAppImage({ recipient, image, caption, fileName, template }: SendWhatsAppImageParams): Promise<WhatsAppResult> {
-  const formattedRecipient = formatPhoneNumber(recipient);
-  const meta = getMetaConfig();
-  if (meta) {
-    return template
-      ? sendMetaTemplate(meta, formattedRecipient, template, { data: image, fileName })
-      : sendMetaImage(meta, formattedRecipient, image, caption, fileName);
-  }
-  return postToEvolution({
-    endpoint: "sendMedia",
-    recipient: formattedRecipient,
-    body: {
-      number: formattedRecipient,
-      mediatype: "image",
-      mimetype: "image/png",
-      media: image.toString("base64"),
-      caption,
-      fileName,
-    },
-    mockDescription: `Image: ${fileName} (${image.length} bytes) | Caption: ${caption}`,
-  });
-}
-
-async function postToEvolution({ endpoint, recipient, body, mockDescription }: {
-  endpoint: "sendText" | "sendMedia";
-  recipient: string;
-  body: Record<string, unknown>;
-  mockDescription: string;
-}): Promise<WhatsAppResult> {
-  const apiUrl = process.env.EVOLUTION_API_URL;
-  const apiKey = process.env.EVOLUTION_API_KEY;
-  const instance = process.env.EVOLUTION_INSTANCE_NAME;
-
-  if (!apiUrl || !apiKey || !instance) {
-    logInfo(
-      "WhatsApp Bypass",
-      `No EVOLUTION_API_URL/EVOLUTION_API_KEY/EVOLUTION_INSTANCE_NAME configured. Mock sending WhatsApp | To: ${recipient} | ${mockDescription}`
-    );
-    return { success: true };
-  }
-
-  const baseUrl = apiUrl.endsWith("/") ? apiUrl.slice(0, -1) : apiUrl;
-  const media = endpoint === "sendMedia";
-
-  try {
-    const response = await fetch(`${baseUrl}/message/${endpoint}/${instance}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "apikey": apiKey,
-      },
-      body: JSON.stringify(body),
+  const bodyParams = Object.entries(template.params);
+  if (bodyParams.length > 0) {
+    components.push({
+      type: "body",
+      parameters: bodyParams.map(([name, text]) => ({ type: "text", parameter_name: name, text })),
     });
+  }
+  const quickReplies = template.quickReplies ?? [];
+  quickReplies.forEach((payload, index) => {
+    components.push({ type: "button", sub_type: "quick_reply", index: String(index), parameters: [{ type: "payload", payload }] });
+  });
+  if (template.urlSuffix) {
+    components.push({ type: "button", sub_type: "url", index: String(quickReplies.length), parameters: [{ type: "text", text: template.urlSuffix }] });
+  }
+  return {
+    messaging_product: "whatsapp",
+    recipient_type: "individual",
+    to,
+    type: "template",
+    template: { name: template.name, language: { code: language }, components },
+  };
+}
 
-    const responseBody: EvolutionSendTextResponse = await response.json().catch(() => ({}));
+interface GraphError {
+  error?: { code?: number; message?: string };
+}
 
-    if (!response.ok || !responseBody.key?.id) {
-      logError(
-        "Evolution API WhatsApp",
-        `Failed to send WhatsApp${media ? " image" : ""} to ${recipient}. HTTP ${response.status} | body: ${JSON.stringify(responseBody)}`
-      );
-      captureServerEvent("whatsapp_message_sent", { success: false, reason: "http_error", httpStatus: response.status, media });
-      return { success: false, apiStatus: responseBody.status, ...(isNotOnWhatsApp(responseBody) && { notOnWhatsApp: true }) };
+interface GraphSendResponse extends GraphError {
+  messages?: { id?: string }[];
+}
+
+function graphUrl(config: WhatsAppConfig, path: string): string {
+  return `https://graph.facebook.com/${config.apiVersion}/${path}`;
+}
+
+/** Uploads an image to Meta for one send, returning its media id. */
+async function uploadMedia(config: WhatsAppConfig, image: Buffer, fileName: string): Promise<string> {
+  const form = new FormData();
+  form.append("messaging_product", "whatsapp");
+  form.append("type", "image/png");
+  form.append("file", new Blob([new Uint8Array(image)], { type: "image/png" }), fileName);
+  const response = await fetch(graphUrl(config, `${config.phoneNumberId}/media`), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${config.accessToken}` },
+    body: form,
+  });
+  const body: { id?: string } & GraphError = await response.json().catch(() => ({}));
+  if (!response.ok || !body.id) {
+    throw new Error(`Media upload failed: HTTP ${response.status} ${JSON.stringify(body.error ?? body)}`);
+  }
+  return body.id;
+}
+
+async function postMessage(config: WhatsAppConfig, recipient: string, payload: Record<string, unknown>, kind: string): Promise<WhatsAppResult> {
+  try {
+    const response = await fetch(graphUrl(config, `${config.phoneNumberId}/messages`), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${config.accessToken}` },
+      body: JSON.stringify(payload),
+    });
+    const body: GraphSendResponse = await response.json().catch(() => ({}));
+    const messageId = body.messages?.[0]?.id;
+    if (!response.ok || !messageId) {
+      logError("WhatsApp", `Failed to send ${kind} to ${recipient}. HTTP ${response.status} | body: ${JSON.stringify(body)}`);
+      captureServerEvent("whatsapp_message_sent", { success: false, reason: "http_error", httpStatus: response.status, kind });
+      return { success: false };
     }
-
-    logInfo(
-      "Evolution API WhatsApp",
-      `WhatsApp${media ? " image" : ""} dispatched to ${recipient} | messageId: ${responseBody.key.id} | status: ${responseBody.status ?? "n/a"}`
-    );
-
-    captureServerEvent("whatsapp_message_sent", { success: true, apiStatus: responseBody.status, media });
-    return { success: true, messageId: responseBody.key.id, apiStatus: responseBody.status };
+    logInfo("WhatsApp", `${kind} dispatched to ${recipient} | messageId: ${messageId}`);
+    captureServerEvent("whatsapp_message_sent", { success: true, kind });
+    return { success: true, messageId };
   } catch (error) {
-    logError("Evolution API WhatsApp", `Exception while sending WhatsApp${media ? " image" : ""} to ${recipient}: ${error}`);
-    captureServerEvent("whatsapp_message_sent", { success: false, reason: "exception", media });
+    logError("WhatsApp", `Exception while sending ${kind} to ${recipient}: ${error}`);
+    captureServerEvent("whatsapp_message_sent", { success: false, reason: "exception", kind });
     return { success: false };
   }
+}
+
+interface SendTemplateParams {
+  recipient: string;
+  template: WhatsAppTemplate;
+  /** Required by a template with an image header; without it the send fails (Meta would refuse it). */
+  headerImage?: { data: Buffer; fileName: string } | null;
+}
+
+/** Sends one of the couple's approved templates. */
+export async function sendWhatsAppTemplate({ recipient, template, headerImage }: SendTemplateParams): Promise<WhatsAppResult> {
+  const to = formatPhoneNumber(recipient);
+  if (template.imageHeader && !headerImage) {
+    logError("WhatsApp", `Template ${template.name} needs a header image and none was drawn; not sending to ${to}.`);
+    return { success: false };
+  }
+  const config = getWhatsAppConfig();
+  if (!config) {
+    logInfo("WhatsApp Bypass", `No META_WHATSAPP_PHONE_NUMBER_ID/META_WHATSAPP_ACCESS_TOKEN configured. Mock sending template ${template.name} | To: ${to} | ${template.preview}`);
+    return { success: true };
+  }
+  let headerImageId: string | undefined;
+  if (headerImage && template.imageHeader) {
+    try {
+      headerImageId = await uploadMedia(config, headerImage.data, headerImage.fileName);
+    } catch (error) {
+      logError("WhatsApp", error);
+      return { success: false };
+    }
+  }
+  return postMessage(config, to, buildTemplatePayload(to, template, config.templateLanguage, headerImageId), `template ${template.name}`);
+}
+
+/** Free text: Meta only delivers it within 24 hours of the person's last message to the number. */
+export async function sendWhatsAppText({ recipient, message }: { recipient: string; message: string }): Promise<WhatsAppResult> {
+  const to = formatPhoneNumber(recipient);
+  const config = getWhatsAppConfig();
+  if (!config) {
+    logInfo("WhatsApp Bypass", `No META_WHATSAPP_PHONE_NUMBER_ID/META_WHATSAPP_ACCESS_TOKEN configured. Mock sending WhatsApp | To: ${to} | Message: ${message}`);
+    return { success: true };
+  }
+  return postMessage(config, to, {
+    messaging_product: "whatsapp",
+    recipient_type: "individual",
+    to,
+    type: "text",
+    text: { body: message, preview_url: true },
+  }, "text");
+}
+
+/** Whether Meta accepts the token and phone number id. */
+export async function checkWhatsAppConnection(config: WhatsAppConfig): Promise<IntegrationStatus> {
+  try {
+    const response = await fetch(graphUrl(config, `${config.phoneNumberId}?fields=display_phone_number,verified_name`), {
+      headers: { Authorization: `Bearer ${config.accessToken}` },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) {
+      const body: GraphError = await response.json().catch(() => ({}));
+      return { state: "error", detail: body.error?.message || `HTTP ${response.status}` };
+    }
+    return { state: "connected" };
+  } catch (error) {
+    return { state: "error", detail: error instanceof Error ? error.message : "Falha na ligação" };
+  }
+}
+
+/**
+ * Whether a webhook body really came from Meta: its X-Hub-Signature-256
+ * header is the HMAC-SHA256 of the raw body under the app secret.
+ */
+export function isValidWebhookSignature(rawBody: string, signatureHeader: string | null, appSecret: string): boolean {
+  if (!signatureHeader?.startsWith("sha256=")) return false;
+  const expected = createHmac("sha256", appSecret).update(rawBody, "utf8").digest();
+  const given = Buffer.from(signatureHeader.slice("sha256=".length), "hex");
+  return given.length === expected.length && timingSafeEqual(given, expected);
 }

@@ -14,22 +14,21 @@ function makeGuest(overrides: Partial<Guest> = {}): Guest {
 }
 
 const logSentMessageMock = vi.mocked(invitations.logSentMessage);
-const noGaps = (count: number) => Array(Math.max(count - 1, 0)).fill(0);
 
 beforeEach(() => {
   logSentMessageMock.mockReset().mockResolvedValue(true);
 });
 
 describe("useSendMessage", () => {
-  it("logs a WhatsApp send", async () => {
+  it("sends a WhatsApp (the server picks the template)", async () => {
     const { result } = renderHook(() => useSendMessage());
     const guest = makeGuest();
     let ok: boolean = false;
     await act(async () => {
-      ok = await result.current.sendOne(guest, "WHATSAPP", "olá");
+      ok = await result.current.sendOne(guest, "WHATSAPP");
     });
     expect(ok).toBe(true);
-    expect(logSentMessageMock).toHaveBeenCalledWith("g1", "WHATSAPP", "olá", false);
+    expect(logSentMessageMock).toHaveBeenCalledWith("g1", "WHATSAPP", "");
   });
 
   it("logs a MANUAL mark-as-contacted", async () => {
@@ -37,7 +36,7 @@ describe("useSendMessage", () => {
     await act(async () => {
       await result.current.sendOne(makeGuest(), "MANUAL", "contactado por telefone");
     });
-    expect(logSentMessageMock).toHaveBeenCalledWith("g1", "MANUAL", "contactado por telefone", false);
+    expect(logSentMessageMock).toHaveBeenCalledWith("g1", "MANUAL", "contactado por telefone");
   });
 
   it("propagates a failed send", async () => {
@@ -45,7 +44,7 @@ describe("useSendMessage", () => {
     const { result } = renderHook(() => useSendMessage());
     let ok: boolean = true;
     await act(async () => {
-      ok = await result.current.sendOne(makeGuest(), "WHATSAPP", "olá");
+      ok = await result.current.sendOne(makeGuest(), "WHATSAPP");
     });
     expect(ok).toBe(false);
   });
@@ -58,15 +57,15 @@ describe("useBulkWhatsAppSend", () => {
       .mockResolvedValueOnce(false)
       .mockResolvedValueOnce(true);
     const guests = [makeGuest({ id: "1" }), makeGuest({ id: "2" }), makeGuest({ id: "3" })];
-    const { result } = renderHook(() => useBulkWhatsAppSend(noGaps));
+    const { result } = renderHook(() => useBulkWhatsAppSend());
 
     await act(async () => {
-      await result.current.start(guests, (g) => `olá ${g.id}`);
+      await result.current.start(guests);
     });
 
-    expect(logSentMessageMock).toHaveBeenNthCalledWith(1, "1", "WHATSAPP", "olá 1", false);
-    expect(logSentMessageMock).toHaveBeenNthCalledWith(2, "2", "WHATSAPP", "olá 2", false);
-    expect(logSentMessageMock).toHaveBeenNthCalledWith(3, "3", "WHATSAPP", "olá 3", false);
+    expect(logSentMessageMock).toHaveBeenNthCalledWith(1, "1", "WHATSAPP");
+    expect(logSentMessageMock).toHaveBeenNthCalledWith(2, "2", "WHATSAPP");
+    expect(logSentMessageMock).toHaveBeenNthCalledWith(3, "3", "WHATSAPP");
     expect(result.current.statuses).toEqual({ "1": "sent", "2": "failed", "3": "sent" });
     expect(result.current.sentCount).toBe(2);
     expect(result.current.failedCount).toBe(1);
@@ -80,11 +79,11 @@ describe("useBulkWhatsAppSend", () => {
       .mockResolvedValueOnce(true)
       .mockImplementationOnce(() => new Promise((resolve) => { resolveSecond = resolve; }));
     const guests = [makeGuest({ id: "1" }), makeGuest({ id: "2" }), makeGuest({ id: "3" })];
-    const { result } = renderHook(() => useBulkWhatsAppSend(noGaps));
+    const { result } = renderHook(() => useBulkWhatsAppSend());
 
     let runPromise: Promise<void> = Promise.resolve();
     act(() => {
-      runPromise = result.current.start(guests, () => "olá");
+      runPromise = result.current.start(guests);
     });
 
     await waitFor(() => expect(result.current.statuses["2"]).toBe("sending"));
@@ -102,61 +101,12 @@ describe("useBulkWhatsAppSend", () => {
 
   it("reset clears statuses", async () => {
     logSentMessageMock.mockResolvedValue(true);
-    const { result } = renderHook(() => useBulkWhatsAppSend(noGaps));
+    const { result } = renderHook(() => useBulkWhatsAppSend());
     await act(async () => {
-      await result.current.start([makeGuest({ id: "1" })], () => "olá");
+      await result.current.start([makeGuest({ id: "1" })]);
     });
     expect(Object.keys(result.current.statuses)).toHaveLength(1);
     act(() => result.current.reset());
     expect(result.current.statuses).toEqual({});
-  });
-
-  it("waits the given gap between messages, and cancelling cuts the wait short", async () => {
-    vi.useFakeTimers();
-    try {
-      const guests = [makeGuest({ id: "1" }), makeGuest({ id: "2" })];
-      const { result } = renderHook(() => useBulkWhatsAppSend(() => [30_000]));
-
-      let runPromise: Promise<void> = Promise.resolve();
-      await act(async () => {
-        runPromise = result.current.start(guests, () => "olá");
-        await vi.advanceTimersByTimeAsync(0);
-      });
-      expect(logSentMessageMock).toHaveBeenCalledTimes(1);
-      expect(result.current.nextSendAt).not.toBeNull();
-
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(10_000);
-      });
-      expect(logSentMessageMock).toHaveBeenCalledTimes(1);
-
-      await act(async () => {
-        result.current.cancel();
-        await runPromise;
-      });
-      expect(logSentMessageMock).toHaveBeenCalledTimes(1);
-      expect(result.current.statuses["2"]).toBe("queued");
-      expect(result.current.running).toBe(false);
-      expect(result.current.nextSendAt).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("sends the next message once the gap has passed", async () => {
-    vi.useFakeTimers();
-    try {
-      const guests = [makeGuest({ id: "1" }), makeGuest({ id: "2" })];
-      const { result } = renderHook(() => useBulkWhatsAppSend(() => [30_000]));
-      await act(async () => {
-        const run = result.current.start(guests, () => "olá");
-        await vi.advanceTimersByTimeAsync(30_000);
-        await run;
-      });
-      expect(logSentMessageMock).toHaveBeenCalledTimes(2);
-      expect(result.current.done).toBe(true);
-    } finally {
-      vi.useRealTimers();
-    }
   });
 });

@@ -1,6 +1,7 @@
 /**
  * SentMessage.status is "SENT" or "FAILED". Rows written before that was
- * enforced hold Evolution API's own status for a successful WhatsApp send
+ * enforced hold Evolution API's own status (the WhatsApp provider before
+ * Meta) for a successful send
  * (usually "PENDING", i.e. queued for delivery) instead of "SENT"; anything
  * that isn't a failure was sent, so the dashboard reads status through this.
  */

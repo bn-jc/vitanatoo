@@ -8,7 +8,7 @@ const PHOTO = `${BASE}/users/u1/abc.jpg`;
 
 function renderPhoto(src: string, sizes?: string, photoBase: string | null = BASE) {
   render(
-    <InstanceProvider value={{ mode: "couple", sales: { whatsapp: null, email: null }, photoBase, whatsAppTemplates: false }}>
+    <InstanceProvider value={{ mode: "couple", sales: { whatsapp: null, email: null }, photoBase }}>
       <SmallPhoto src={src} sizes={sizes} alt="foto" />
     </InstanceProvider>
   );

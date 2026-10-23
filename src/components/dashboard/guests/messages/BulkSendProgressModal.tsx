@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Check, Loader2, RotateCcw, X } from "lucide-react";
 import type { Guest } from "@/lib/invitations";
 import type { BulkSendStatus } from "@/hooks/guests/useSendMessage";
@@ -12,8 +12,6 @@ interface BulkSendProgressModalProps {
   done: boolean;
   sentCount: number;
   failedCount: number;
-  /** When the next message goes out, while the send waits between guests. */
-  nextSendAt?: number | null;
   onCancel: () => void;
   onClose: () => void;
   onRetryFailed: () => void;
@@ -26,18 +24,6 @@ const STATUS_ICON: Record<BulkSendStatus, ReactNode> = {
   failed: <X size={14} style={{ color: "hsl(350 75% 55%)" }} />,
 };
 
-/** Seconds until `at`, re-rendered every second. */
-function useSecondsUntil(at: number | null): number | null {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  return at === null ? null : Math.max(0, Math.ceil((at - now) / 1000));
-}
-
-const formatWait = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-
 export default function BulkSendProgressModal({
   guests,
   statuses,
@@ -45,7 +31,6 @@ export default function BulkSendProgressModal({
   done,
   sentCount,
   failedCount,
-  nextSendAt = null,
   onCancel,
   onClose,
   onRetryFailed,
@@ -53,7 +38,6 @@ export default function BulkSendProgressModal({
   const total = guests.length;
   const processed = sentCount + failedCount;
   const pct = total > 0 ? Math.round((processed / total) * 100) : 0;
-  const secondsToNext = useSecondsUntil(running ? nextSendAt : null);
 
   return (
     <Portal>
@@ -71,8 +55,7 @@ export default function BulkSendProgressModal({
             </p>
             {running && (
               <p style={{ margin: "0.5rem 0 0", fontSize: "0.78rem", color: "hsl(var(--fg2))", lineHeight: 1.45 }}>
-                {secondsToNext !== null && <><strong>Próxima mensagem em {formatWait(secondsToNext)}.</strong>{" "}</>}
-                Enviamos com pausas, como uma pessoa, para o WhatsApp não bloquear o número. Mantenha esta página aberta até terminar.
+                Mantenha esta página aberta até terminar.
               </p>
             )}
           </div>

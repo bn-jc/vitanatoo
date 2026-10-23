@@ -18,8 +18,7 @@ import { peopleComing } from "@/lib/guests/attending";
  *
  * Guests never download it themselves: they get it on WhatsApp when they
  * confirm, or from the couple. Any guest's card can be printed, whatever their
- * answer (e.g. someone who confirmed by phone); with the card turned off
- * ("none") it's the framed one.
+ * answer (e.g. someone who confirmed by phone).
  */
 export async function GET(
   req: Request,
@@ -37,8 +36,7 @@ export async function GET(
     );
     if (response) return response;
 
-    const savedStyle = resolveRsvpCardStyle(guest.invitation.rsvpCardStyle);
-    const style = savedStyle === "none" ? "framed" : savedStyle;
+    const style = resolveRsvpCardStyle(guest.invitation.rsvpCardStyle);
     const png = await renderRsvpCard(
       buildRsvpCardData(toClientInvitation(guest.invitation), { name: guest.name, count: peopleComing(guest) }, style)
     );

@@ -3,7 +3,7 @@ import { formatPhoneNumber } from "@/lib/phone";
 import { isRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { replyToRsvp } from "@/lib/rsvp-reply-queue";
-import { sendWhatsApp } from "@/lib/whatsapp";
+import { sendWhatsAppText } from "@/lib/whatsapp";
 import { logError, logInfo } from "@/lib/logger";
 import { parseRsvpButtonPayload } from "@/lib/whatsapp-meta-templates";
 
@@ -73,7 +73,7 @@ export async function handleRsvpButtonTap(tap: ButtonTap): Promise<ButtonTapOutc
 
     if (isRsvpDeadlinePassed(guest.invitation)) {
       // The tap opened Meta's 24-hour window, so free text reaches them.
-      await sendWhatsApp({
+      await sendWhatsAppText({
         recipient: guest.phone,
         message: "O prazo para confirmar presença já terminou. Para qualquer alteração, por favor contacte os noivos.",
       });

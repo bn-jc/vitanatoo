@@ -2,9 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { sendAutoGuestMessage } from "@/lib/guest-auto-message";
 import { isSameUtcDay } from "@/lib/date-utils";
-import { buildTableRevealMessage } from "@/lib/table-reveal-notifications";
 import { logInfo } from "@/lib/logger";
-import { getSiteUrl } from "@/lib/site-url";
 import { requireCronSecret } from "@/lib/cron-auth";
 import { infoTemplate } from "@/lib/whatsapp-meta-templates";
 
@@ -15,7 +13,8 @@ import { infoTemplate } from "@/lib/whatsapp-meta-templates";
  *
  * For every invitation with the seating map on whose seatingRevealDate lands
  * on today (UTC calendar day), WhatsApps every guest who has a table
- * assigned, a phone number, and hasn't been notified yet — and marks them so
+ * assigned, a phone number, and hasn't been notified yet (the
+ * vitana_informacao_convidado template, with their table) — and marks them so
  * a later run on the same day (or a retry) never double-sends.
  */
 export async function POST(req: NextRequest) {
@@ -23,7 +22,6 @@ export async function POST(req: NextRequest) {
   if (unauthorized) return unauthorized;
 
   const now = new Date();
-  const appUrl = getSiteUrl();
 
   const invitations = await prisma.invitation.findMany({
     where: {
@@ -61,21 +59,10 @@ export async function POST(req: NextRequest) {
     for (const guest of inv.guests) {
       if (!guest.phone || !guest.table || !guest.slug) continue;
 
-      const link = `${appUrl}/${inv.slug}/${guest.slug}`;
-      const message = buildTableRevealMessage({
-        guestName: guest.name,
-        brideName: inv.brideName,
-        groomName: inv.groomName,
-        nameOrder: inv.nameOrder,
-        tableName: guest.table.name,
-        link,
-      });
-
       const sent = await sendAutoGuestMessage({
         guestId: guest.id,
         invitationId: inv.id,
         phone: guest.phone,
-        message,
         template: infoTemplate(inv, guest, "table", guest.table.name),
         markField: "tableRevealNotifiedAt",
         now,

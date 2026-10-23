@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse, after } from "next/server";
-import { isValidWebhookSignature } from "@/lib/whatsapp-meta";
+import { isValidWebhookSignature } from "@/lib/whatsapp";
 import { extractButtonTaps, handleRsvpButtonTap } from "@/lib/whatsapp-rsvp-buttons";
 import { logError } from "@/lib/logger";
 

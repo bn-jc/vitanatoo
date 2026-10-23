@@ -18,7 +18,6 @@ import UnpublishedNotice from "./UnpublishedNotice";
 import { useToast } from "@/components/ui/Toast";
 import Portal from "@/components/ui/Portal";
 import { resendRsvpReply, type Guest } from "@/lib/invitations";
-import { formatCoupleNames } from "@/lib/couple-names";
 import { countPeople } from "@/lib/guests/headcount";
 import { useSendMessage } from "@/hooks/guests/useSendMessage";
 import { useBulkImport } from "@/hooks/guests/useBulkImport";
@@ -52,9 +51,6 @@ export default function GuestsSection() {
     loadLogs,
     loadingLogs,
     sentMessages,
-    waTemplate,
-    nudgeTemplate,
-    infoTemplate,
     togglePublish,
   } = useGuestContext();
 
@@ -196,8 +192,8 @@ export default function GuestsSection() {
     onSend: openSend,
   };
 
-  const handleSendMessage = async (guest: Guest, channel: "WHATSAPP", message: string, withImage: boolean) => {
-    const ok = await sendOne(guest, channel, message, withImage);
+  const handleSendMessage = async (guest: Guest) => {
+    const ok = await sendOne(guest, "WHATSAPP");
     if (ok) {
       success(`Mensagem enviada para ${guest.name}!`);
       await refreshData();
@@ -219,7 +215,6 @@ export default function GuestsSection() {
 
   if (!inv) return null;
 
-  const coupleNames = formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder);
   // The door list opens on whatever group is being viewed (it can be changed there).
   const printUrl = groupFilter === "ALL"
     ? `/dashboard/${id}/guests/print`
@@ -400,10 +395,6 @@ export default function GuestsSection() {
         {sendModalGuest && (
           <SendMessageModal
             guest={sendModalGuest}
-            eventSlug={eventSlug}
-            defaultWithImage={!!inv?.sendInviteImage}
-            templates={{ waTemplate, nudgeTemplate, infoTemplate }}
-            coupleNames={coupleNames}
             onClose={() => setSendModalGuest(null)}
             onSend={handleSendMessage}
             onEditGuest={() => { drawer.openEdit(sendModalGuest); setSendModalGuest(null); }}

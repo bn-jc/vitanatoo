@@ -57,10 +57,7 @@ export function buildInviteImageData(
   if (style === "seal") return { style, seal: buildSealInviteData(inv, guest, options) };
 
   const count = Math.max(1, peopleComing(guest));
-  // The card's own style; with the confirmation card turned off ("none") it's
-  // the framed one, as when the owner prints a card.
-  const savedStyle = resolveRsvpCardStyle(inv.rsvpCardStyle);
-  const card = buildRsvpCardData(inv, { name: guest.name, count }, savedStyle === "none" ? "framed" : savedStyle);
+  const card = buildRsvpCardData(inv, { name: guest.name, count }, resolveRsvpCardStyle(inv.rsvpCardStyle));
   const deadline = getRsvpDeadline(inv);
   const tableName = options.table?.name?.trim();
   const table = tableName && isTableRevealed(inv, options.now) ? `Mesa ${tableName}` : null;

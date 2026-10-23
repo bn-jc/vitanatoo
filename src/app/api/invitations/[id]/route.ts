@@ -10,7 +10,7 @@ import { sanitizeObject } from "@/lib/sanitize";
 import { deleteInvitationAssets } from "@/lib/storage";
 import { hideUnrevealedRegistry } from "@/lib/registry-reveal";
 import { slugifyName, RESERVED_SLUGS } from "@/lib/slug";
-import { THANK_YOU_MAX_DAYS_AFTER, isThankYouAudience, isValidThankYouDaysAfter } from "@/lib/thank-you-notifications";
+import { THANK_YOU_MAX_DAYS_AFTER, isValidThankYouDaysAfter } from "@/lib/thank-you-notifications";
 import { isRsvpCardStyle, isRsvpCardTheme } from "@/lib/rsvp-card";
 import { SHARE_TITLE_MAX_LENGTH, isNameOrder } from "@/lib/couple-names";
 import { logError } from "@/lib/logger";
@@ -83,9 +83,6 @@ export async function PUT(
       return NextResponse.json({
         error: `O agradecimento deve ser enviado entre 0 e ${THANK_YOU_MAX_DAYS_AFTER} dias após o casamento.`
       }, { status: 400 });
-    }
-    if (data.thankYouAudience !== undefined && !isThankYouAudience(data.thankYouAudience)) {
-      return NextResponse.json({ error: "Destinatários do agradecimento inválidos." }, { status: 400 });
     }
     if (data.rsvpCardStyle !== undefined && !isRsvpCardStyle(data.rsvpCardStyle)) {
       return NextResponse.json({ error: "Cartão de confirmação inválido." }, { status: 400 });

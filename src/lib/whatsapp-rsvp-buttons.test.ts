@@ -2,17 +2,17 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
-vi.mock("@/lib/whatsapp", () => ({ sendWhatsApp: vi.fn() }));
+vi.mock("@/lib/whatsapp", () => ({ sendWhatsAppText: vi.fn() }));
 vi.mock("@/lib/rsvp-reply-queue", () => ({ replyToRsvp: vi.fn() }));
 
 import { makeGuest, makeInvitation } from "@/test/fixtures";
 import { resetRateLimits } from "@/lib/rate-limit";
-import { sendWhatsApp } from "@/lib/whatsapp";
+import { sendWhatsAppText } from "@/lib/whatsapp";
 import { replyToRsvp } from "@/lib/rsvp-reply-queue";
 import { extractButtonTaps, handleRsvpButtonTap } from "./whatsapp-rsvp-buttons";
 
 const replyMock = vi.mocked(replyToRsvp);
-const sendMock = vi.mocked(sendWhatsApp);
+const sendMock = vi.mocked(sendWhatsAppText);
 
 let tapId = 0;
 function tap(payload: string, from = "258849876543") {

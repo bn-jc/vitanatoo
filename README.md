@@ -22,7 +22,7 @@ dev, PostgreSQL in production) · JWT sessions (`jose`) · Docker / Coolify
 deployment.
 
 Optional, owner-configured communication channels (work fine left unset —
-see below): self-hosted Evolution API for WhatsApp, SMTP (`nodemailer`)
+see below): Meta's WhatsApp Cloud API, SMTP (`nodemailer`)
 for password-reset email. Media storage is owner-configured too, but
 *not* optional — any S3-compatible object storage works (Cloudflare R2,
 MinIO, Backblaze B2, DigitalOcean Spaces, AWS S3 itself...), but uploads
@@ -95,14 +95,16 @@ specific feature each one enables. Set up only what you actually want:
 
 | Channel | Env vars | What it enables | Without it |
 |---|---|---|---|
-| **WhatsApp via Meta** (guest messaging, official API) | `META_WHATSAPP_PHONE_NUMBER_ID`, `META_WHATSAPP_ACCESS_TOKEN`, `META_WHATSAPP_APP_SECRET`, `META_WHATSAPP_VERIFY_TOKEN` | Sends every guest WhatsApp as your approved Meta templates (see `.env.example`), with confirm/decline buttons answered through `/api/whatsapp/webhook`; takes precedence over Evolution | Falls back to Evolution below, if set |
-| **WhatsApp** (guest messaging) | `EVOLUTION_API_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCE_NAME` | Sends guest WhatsApp messages (Broadcast tab, single-guest composer) server-side, from a number you control | Sending is a local no-op (logs instead of delivering); the Broadcast tab's CSV export still works as a manual alternative |
+| **WhatsApp** (guest messaging) | `META_WHATSAPP_PHONE_NUMBER_ID`, `META_WHATSAPP_ACCESS_TOKEN`, `META_WHATSAPP_APP_SECRET`, `META_WHATSAPP_VERIFY_TOKEN` | Sends every guest WhatsApp as your approved Meta templates (see `.env.example`), from your WhatsApp Business number, with confirm/decline buttons answered through `/api/whatsapp/webhook` | Sending is a local no-op (logs instead of delivering); the Messages tab's export still works for sending by hand |
 | **Email** (password reset) | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Delivers the "forgot password" reset code to your own email address | No self-service password reset — you'd reset it directly in the database (see above) |
 
-**WhatsApp setup**: stand up your own [Evolution API](https://doc.evolution-api.com)
-instance (there's a Docker image), QR-pair the phone number you want the
-wedding to send from inside its instance manager, then put that
-instance's URL, API key, and instance name in `.env`.
+**WhatsApp setup**: in a Meta app with the WhatsApp product, add the
+number the wedding sends from and get approved the templates listed in
+`src/lib/whatsapp-meta-templates.ts` (language `pt_PT`, named variables).
+Put the phone number ID and a permanent access token in `.env`, then point
+the app's webhook at `https://<your-domain>/api/whatsapp/webhook`
+(subscribed to `messages`, with `META_WHATSAPP_VERIFY_TOKEN`) and set
+`META_WHATSAPP_APP_SECRET`, so guests' confirm/decline taps are recorded.
 
 **Email setup**: use any email account that offers SMTP — a Gmail
 account with an [app password](https://support.google.com/accounts/answer/185833),

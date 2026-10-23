@@ -1,13 +1,7 @@
 "use client";
 import Link from "next/link";
 import type { Guest, Invitation } from "@/lib/invitations";
-import { getThankYouState, isThankYouAudience, THANK_YOU_DEFAULT_AUDIENCE, type ThankYouAudience } from "@/lib/thank-you-notifications";
-
-const AUDIENCE_PHRASE: Record<ThankYouAudience, string> = {
-  CONFIRMED: "os convidados confirmados",
-  RESPONDED: "os convidados que responderam",
-  ALL: "todos os convidados",
-};
+import { getThankYouState } from "@/lib/thank-you-notifications";
 
 // The send date is a UTC calendar day, so format it in UTC too.
 function formatDay(date: Date): string {
@@ -26,7 +20,7 @@ function guestsPhrase(n: number): string {
 export default function AutoThankYouNotice({ inv, guests }: { inv: Invitation; guests: Guest[] }) {
   const state = getThankYouState(inv);
   const thanked = guests.filter((g) => g.thankYouNotifiedAt).length;
-  const audience = AUDIENCE_PHRASE[isThankYouAudience(inv.thankYouAudience) ? inv.thankYouAudience : THANK_YOU_DEFAULT_AUDIENCE];
+  const audience = "os convidados confirmados";
 
   let text: string;
   let action = "Configurar";

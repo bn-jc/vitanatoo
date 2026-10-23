@@ -308,7 +308,7 @@ function Confirmation({ data, palette, invite }: { data: RsvpCardData; palette: 
           {data.dateText && <div style={{ ...flex, fontFamily: SANS, fontWeight: 600, fontSize: 24, letterSpacing: 4, color: palette.soft }}>{data.dateText.toUpperCase()}</div>}
           {p.kind === "columns" && <ProgrammeColumns items={p.items} palette={palette} />}
           {p.kind === "rows" && <ProgrammeRows items={p.items} palette={palette} />}
-          {p.kind === "summary" && <div style={{ ...flex, marginTop: 10, fontFamily: SERIF, fontStyle: "italic", fontSize: 26, color: palette.soft }}>Programa completo na mensagem</div>}
+          {p.kind === "summary" && <div style={{ ...flex, marginTop: 10, fontFamily: SERIF, fontStyle: "italic", fontSize: 26, color: palette.soft }}>Programa completo no convite</div>}
         </div>
       )}
       {invite && <InviteFooter invite={invite} palette={palette} />}

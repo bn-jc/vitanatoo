@@ -1,17 +1,15 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 
 vi.mock("@/lib/db", () => ({ prisma: {} }));
-vi.mock("@/lib/whatsapp", () => ({ sendWhatsApp: vi.fn(), sendWhatsAppImage: vi.fn() }));
+vi.mock("@/lib/whatsapp", () => ({ sendWhatsAppTemplate: vi.fn() }));
 vi.mock("@/lib/whatsapp-header-image", () => ({ renderConfirmationHeader: vi.fn() }));
-vi.mock("@/lib/rsvp-card-render", () => ({ renderRsvpCard: vi.fn() }));
 
 import { makeGuest, makeInvitation } from "@/test/fixtures";
-import { sendWhatsApp, sendWhatsAppImage } from "@/lib/whatsapp";
+import { sendWhatsAppTemplate } from "@/lib/whatsapp";
 import { renderConfirmationHeader } from "@/lib/whatsapp-header-image";
 import { sendRsvpReply, type RsvpReplyGuest } from "./rsvp-reply";
 
-const sendMock = vi.mocked(sendWhatsApp);
-const sendImageMock = vi.mocked(sendWhatsAppImage);
+const sendMock = vi.mocked(sendWhatsAppTemplate);
 const headerMock = vi.mocked(renderConfirmationHeader);
 
 function replyGuest(overrides = {}): RsvpReplyGuest {
@@ -22,46 +20,43 @@ function replyGuest(overrides = {}): RsvpReplyGuest {
   } as never;
 }
 
-describe("sendRsvpReply with Meta's Cloud API", () => {
+describe("sendRsvpReply", () => {
   beforeEach(() => {
-    vi.stubEnv("META_WHATSAPP_PHONE_NUMBER_ID", "123");
-    vi.stubEnv("META_WHATSAPP_ACCESS_TOKEN", "token");
-    sendMock.mockReset().mockResolvedValue({ success: true, messageId: "wamid.t" });
-    sendImageMock.mockReset().mockResolvedValue({ success: true, messageId: "wamid.i" });
+    sendMock.mockReset().mockResolvedValue({ success: true, messageId: "wamid.1" });
     headerMock.mockReset().mockResolvedValue(Buffer.from("banner"));
   });
 
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
+  it("confirms with the approved template and the wide card", async () => {
+    const attempt = await sendRsvpReply(replyGuest(), "CONFIRMED");
 
-  it("confirms with the approved template and the wide card, whatever the couple's own text", async () => {
-    const attempt = await sendRsvpReply(replyGuest(), "CONFIRMED", "texto das Definições");
-
-    expect(sendImageMock).toHaveBeenCalledWith(expect.objectContaining({
+    expect(sendMock).toHaveBeenCalledWith({
       recipient: "841234567",
-      image: Buffer.from("banner"),
       template: expect.objectContaining({ name: "vitana_confirmacao_presenca", params: expect.objectContaining({ pessoas: "2 pessoas" }) }),
-    }));
+      headerImage: { data: Buffer.from("banner"), fileName: "confirmacao-felix.png" },
+    });
     expect(attempt.message).toContain("Confirmamos a sua presença");
     expect(attempt.result.success).toBe(true);
   });
 
-  it("answers a refusal with its template, no image", async () => {
-    const attempt = await sendRsvpReply(replyGuest(), "DECLINED", "texto das Definições");
+  it("counts only the people coming when the guest said fewer", async () => {
+    await sendRsvpReply(replyGuest({ count: 4, attendingCount: 1 }), "CONFIRMED");
+    expect(sendMock.mock.calls[0][0].template.params.pessoas).toBe("1 pessoa");
+  });
 
-    expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({ template: expect.objectContaining({ name: "vitana_recusa_presenca" }) }));
+  it("answers a refusal with its template, no image", async () => {
+    const attempt = await sendRsvpReply(replyGuest(), "DECLINED");
+
+    expect(sendMock).toHaveBeenCalledWith({ recipient: "841234567", template: expect.objectContaining({ name: "vitana_recusa_presenca" }), headerImage: null });
     expect(headerMock).not.toHaveBeenCalled();
-    expect(attempt.image).toBeNull();
+    expect(attempt.message).toContain("Lamentamos que não possa estar presente");
   });
 
   it("doesn't send the confirmation when its image can't be drawn", async () => {
     headerMock.mockRejectedValue(new Error("boom"));
 
-    const attempt = await sendRsvpReply(replyGuest(), "CONFIRMED", "x");
+    const attempt = await sendRsvpReply(replyGuest(), "CONFIRMED");
 
     expect(attempt.result.success).toBe(false);
-    expect(sendImageMock).not.toHaveBeenCalled();
     expect(sendMock).not.toHaveBeenCalled();
   });
 });

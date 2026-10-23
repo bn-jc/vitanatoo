@@ -33,9 +33,8 @@ export async function renderConfirmationHeader(
   peopleComing: number,
   siteUrl: string,
 ): Promise<Buffer> {
-  const style = resolveRsvpCardStyle(inv.rsvpCardStyle);
   const count = Math.max(1, peopleComing);
-  const card = buildRsvpCardData(inv, { name: guest.name, count }, style === "none" ? "framed" : style);
+  const card = buildRsvpCardData(inv, { name: guest.name, count }, resolveRsvpCardStyle(inv.rsvpCardStyle));
   return renderWhatsAppBanner(card, {
     pill: `Presença confirmada · ${count} ${count === 1 ? "pessoa" : "pessoas"}`,
     details: "",

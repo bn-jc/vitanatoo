@@ -1,5 +1,5 @@
 import type { ProgramItem } from "@/lib/invitations";
-import type { WhatsAppTemplate } from "@/lib/whatsapp-meta";
+import type { WhatsAppTemplate } from "@/lib/whatsapp";
 import { formatCoupleNames } from "@/lib/couple-names";
 import { getRsvpDeadline, EVENT_TIME_ZONE } from "@/lib/rsvp-deadline";
 

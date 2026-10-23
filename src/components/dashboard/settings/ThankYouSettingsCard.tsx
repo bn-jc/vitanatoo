@@ -2,17 +2,7 @@
 import { Gift } from "lucide-react";
 import type { Invitation } from "@/lib/invitations";
 import SettingsSection from "./SettingsSection";
-import WhatsAppTemplatesNote from "@/components/dashboard/WhatsAppTemplatesNote";
-import {
-  DEFAULT_THANK_YOU_TEMPLATE,
-  THANK_YOU_AUDIENCES,
-  THANK_YOU_AUDIENCE_LABELS,
-  THANK_YOU_DEFAULT_AUDIENCE,
-  THANK_YOU_DEFAULT_DAYS_AFTER,
-  THANK_YOU_GRACE_DAYS,
-  THANK_YOU_MESSAGE_PLACEHOLDERS,
-  getThankYouState,
-} from "@/lib/thank-you-notifications";
+import { THANK_YOU_DEFAULT_DAYS_AFTER, THANK_YOU_GRACE_DAYS, getThankYouState } from "@/lib/thank-you-notifications";
 
 const DAYS_AFTER_OPTIONS = [0, 1, 2, 3, 5, 7, 14, 30];
 
@@ -30,7 +20,6 @@ function formatDay(date: Date): string {
 /** Settings > Avançado card for the post-wedding thank-you WhatsApp (POST /api/cron/thank-you). */
 export default function ThankYouSettingsCard({ inv, updateInv }: { inv: Invitation; updateInv: (patch: Partial<Invitation>) => void }) {
   const daysAfter = inv.thankYouDaysAfter ?? THANK_YOU_DEFAULT_DAYS_AFTER;
-  const audience = inv.thankYouAudience ?? THANK_YOU_DEFAULT_AUDIENCE;
   const dayOptions = DAYS_AFTER_OPTIONS.includes(daysAfter) ? DAYS_AFTER_OPTIONS : [...DAYS_AFTER_OPTIONS, daysAfter].sort((a, b) => a - b);
   const state = getThankYouState(inv);
 
@@ -53,7 +42,7 @@ export default function ThankYouSettingsCard({ inv, updateInv }: { inv: Invitati
   return (
     <SettingsSection
       id="thank-you" icon={<Gift size={18} />} title="Agradecimento depois do casamento"
-      summary={status ?? "Uma mensagem de agradecimento por WhatsApp aos convidados, depois do casamento."}
+      summary={status ?? "Uma mensagem de agradecimento por WhatsApp a quem confirmou presença, depois do casamento."}
       enabled={!!inv.thankYouEnabled} onToggle={v => updateInv({ thankYouEnabled: v })}
     >
       <>
@@ -74,79 +63,9 @@ export default function ThankYouSettingsCard({ inv, updateInv }: { inv: Invitati
             )}
           </div>
 
-          <div className="field" style={{ margin: 0 }}>
-            <label className="label">Quem recebe</label>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(8rem, 1fr))", gap: "0.5rem" }}>
-              {THANK_YOU_AUDIENCES.map(a => {
-                const selected = audience === a;
-                return (
-                  <button
-                    key={a}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => updateInv({ thankYouAudience: a })}
-                    style={{
-                      padding: "0.75rem",
-                      borderRadius: "0.75rem",
-                      textAlign: "left",
-                      cursor: "pointer",
-                      border: selected ? "2px solid hsl(var(--p))" : "1px solid hsl(var(--border))",
-                      background: selected ? "hsl(var(--p) / 0.08)" : "hsl(var(--card2))",
-                    }}
-                  >
-                    <div style={{ fontWeight: 700, fontSize: "0.85rem" }}>{THANK_YOU_AUDIENCE_LABELS[a].label}</div>
-                    <div style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))" }}>{THANK_YOU_AUDIENCE_LABELS[a].desc}</div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="field" style={{ margin: 0 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "0.5rem", marginBottom: "0.5rem" }}>
-              <label className="label" htmlFor="thank-you-template" style={{ margin: 0 }}>Mensagem</label>
-              {inv.thankYouTemplate != null && (
-                <button
-                  type="button"
-                  onClick={() => updateInv({ thankYouTemplate: null })}
-                  style={{ background: "transparent", border: "none", color: "hsl(var(--fg2))", fontSize: "0.72rem", fontWeight: 600, cursor: "pointer", textDecoration: "underline", padding: 0 }}
-                >
-                  ↺ Restaurar padrão
-                </button>
-              )}
-            </div>
-            <textarea
-              id="thank-you-template"
-              className="input"
-              rows={5}
-              style={{ borderRadius: "1rem", width: "100%", fontFamily: "var(--font)", resize: "vertical", boxSizing: "border-box" }}
-              value={inv.thankYouTemplate ?? DEFAULT_THANK_YOU_TEMPLATE}
-              onChange={e => updateInv({ thankYouTemplate: e.target.value })}
-            />
-            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center", marginTop: "0.75rem" }}>
-              <span style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", fontWeight: 500 }}>Inserir:</span>
-              {THANK_YOU_MESSAGE_PLACEHOLDERS.map(({ token, label }) => (
-                <button
-                  key={token}
-                  type="button"
-                  className="btn btn-ghost"
-                  title={label}
-                  style={{ padding: "0.4rem 0.8rem", fontSize: "0.75rem", borderRadius: "999px" }}
-                  onClick={() => updateInv({ thankYouTemplate: `${inv.thankYouTemplate ?? DEFAULT_THANK_YOU_TEMPLATE} ${token}` })}
-                >
-                  {token}
-                </button>
-              ))}
-            </div>
-            <p style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
-              Só recebem os convidados com número de telefone, uma única vez. Requer o WhatsApp configurado no servidor.
-            </p>
-            <div style={{ marginTop: "0.75rem" }}>
-              <WhatsAppTemplatesNote>
-                O WhatsApp envia o modelo de agradecimento aprovado pela Meta, só a quem confirmou presença. Este texto não se aplica ao WhatsApp.
-              </WhatsAppTemplatesNote>
-            </div>
-          </div>
+          <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", margin: 0 }}>
+            Recebem-no os convidados que confirmaram presença e têm número de telefone, uma única vez, com o modelo de agradecimento aprovado pela Meta. Requer o WhatsApp configurado no servidor.
+          </p>
       </>
     </SettingsSection>
   );

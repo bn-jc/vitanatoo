@@ -22,9 +22,12 @@ function inv(overrides: Record<string, unknown> = {}) {
 }
 
 describe("rsvpCardStyle", () => {
-  it("accepts the three styles and nothing else", () => {
-    expect(["framed", "photo", "none"].every(isRsvpCardStyle)).toBe(true);
+  it("accepts the two styles and nothing else", () => {
+    expect(["framed", "photo"].every(isRsvpCardStyle)).toBe(true);
     expect(isRsvpCardStyle("full")).toBe(false);
+    // The old text-only style: the WhatsApp confirmation always carries the card now.
+    expect(isRsvpCardStyle("none")).toBe(false);
+    expect(resolveRsvpCardStyle("none")).toBe("framed");
     expect(isRsvpCardStyle(undefined)).toBe(false);
   });
 

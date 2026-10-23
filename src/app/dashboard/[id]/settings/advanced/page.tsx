@@ -6,7 +6,6 @@ import { useSettingsContext } from "../SettingsContext";
 import { useToast } from "@/components/ui/Toast";
 import CloneInvitationModal from "@/components/dashboard/settings/CloneInvitationModal";
 import ThankYouSettingsCard from "@/components/dashboard/settings/ThankYouSettingsCard";
-import DailyReminderSettings from "@/components/dashboard/settings/sections/DailyReminderSettings";
 import { cloneInvitation, deleteInvitation } from "@/lib/invitations";
 import type { IntegrationsStatusResult, IntegrationStatus } from "@/lib/integrations";
 import { formatCoupleNames } from "@/lib/couple-names";
@@ -154,7 +153,6 @@ export default function SettingsAdvancedPage() {
         <p className="settings-hint" style={{ margin: "0 0.25rem" }}>
           As que vão para os convidados quando respondem, e o lembrete antes do prazo, estão em Secções › Confirmar Presença.
         </p>
-        <DailyReminderSettings />
         <ThankYouSettingsCard inv={inv} updateInv={updateInv} />
       </div>
 
@@ -180,7 +178,7 @@ export default function SettingsAdvancedPage() {
             <RefreshCw size={14} className={checkingIntegrations ? "spin" : ""} /> Verificar
           </button>
         </div>
-        <IntegrationRow icon={<MessageCircle size={16} className="grad" />} label={integrations?.whatsapp?.provider === "meta" ? "WhatsApp (Meta)" : "WhatsApp (Evolution API)"} status={integrations?.whatsapp} />
+        <IntegrationRow icon={<MessageCircle size={16} className="grad" />} label="WhatsApp (Meta)" status={integrations?.whatsapp} />
         <IntegrationRow icon={<Database size={16} className="grad" />} label="Armazenamento (S3/R2)" status={integrations?.storage} />
         <IntegrationRow icon={<Mail size={16} className="grad" />} label="Email (SMTP)" status={integrations?.email} />
       </div>

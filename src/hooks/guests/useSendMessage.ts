@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import { logSentMessage, type Guest } from "@/lib/invitations";
-import { humanSendGaps } from "@/lib/whatsapp-pacing";
 
 export type MessageChannel = "WHATSAPP" | "MANUAL";
 
@@ -10,11 +9,12 @@ export type MessageChannel = "WHATSAPP" | "MANUAL";
 export function useSendMessage() {
   const [sending, setSending] = useState(false);
 
-  /** `withImage` attaches the guest's image invite to a WhatsApp message. */
-  const sendOne = async (guest: Guest, channel: MessageChannel, message: string, withImage = false): Promise<boolean> => {
+  /** WhatsApp sends the approved template that fits the guest; `message` is
+   * what's recorded for a MANUAL (sent-by-hand) one. */
+  const sendOne = async (guest: Guest, channel: MessageChannel, message = ""): Promise<boolean> => {
     setSending(true);
     try {
-      return await logSentMessage(guest.id, channel, message, withImage);
+      return await logSentMessage(guest.id, channel, message);
     } finally {
       setSending(false);
     }
@@ -26,47 +26,24 @@ export function useSendMessage() {
 export type BulkSendStatus = "queued" | "sending" | "sent" | "failed";
 
 /**
- * Sequential bulk WhatsApp send — the only channel that can genuinely be
- * automated to many recipients. Waits a random, person-like gap between
- * messages (`humanSendGaps()`), since WhatsApp bans numbers that send many
- * messages back to back; `nextSendAt` says when the next one goes, for a
- * countdown. Cancellable mid-run, including during a wait; already-sent
- * guests keep their result. `gaps` is only swapped out by tests.
+ * Sequential bulk WhatsApp send: one guest at a time, each as the approved
+ * template that fits them. Cancellable mid-run; already-sent guests keep
+ * their result.
  */
-export function useBulkWhatsAppSend(gaps: (count: number) => number[] = humanSendGaps) {
+export function useBulkWhatsAppSend() {
   const [statuses, setStatuses] = useState<Record<string, BulkSendStatus>>({});
   const [running, setRunning] = useState(false);
-  const [nextSendAt, setNextSendAt] = useState<number | null>(null);
   const cancelledRef = useRef(false);
-  const stopWaitRef = useRef<(() => void) | null>(null);
 
-  /** Resolves after `ms`, or as soon as the run is cancelled. */
-  const wait = (ms: number) =>
-    new Promise<void>((resolve) => {
-      const timer = setTimeout(done, ms);
-      function done() {
-        clearTimeout(timer);
-        stopWaitRef.current = null;
-        resolve();
-      }
-      stopWaitRef.current = done;
-    });
-
-  const start = async (guests: Guest[], resolveMessage: (guest: Guest) => string, withImage = false) => {
+  const start = async (guests: Guest[]) => {
     cancelledRef.current = false;
     setRunning(true);
     setStatuses(Object.fromEntries(guests.map((g) => [g.id, "queued" as BulkSendStatus])));
-    const pauses = gaps(guests.length);
 
-    for (const [i, guest] of guests.entries()) {
-      if (i > 0 && pauses[i - 1] > 0) {
-        setNextSendAt(Date.now() + pauses[i - 1]);
-        await wait(pauses[i - 1]);
-        setNextSendAt(null);
-      }
+    for (const guest of guests) {
       if (cancelledRef.current) break;
       setStatuses((prev) => ({ ...prev, [guest.id]: "sending" }));
-      const ok = await logSentMessage(guest.id, "WHATSAPP", resolveMessage(guest), withImage);
+      const ok = await logSentMessage(guest.id, "WHATSAPP");
       setStatuses((prev) => ({ ...prev, [guest.id]: ok ? "sent" : "failed" }));
     }
 
@@ -75,7 +52,6 @@ export function useBulkWhatsAppSend(gaps: (count: number) => number[] = humanSen
 
   const cancel = () => {
     cancelledRef.current = true;
-    stopWaitRef.current?.();
   };
 
   const reset = () => {
@@ -88,5 +64,5 @@ export function useBulkWhatsAppSend(gaps: (count: number) => number[] = humanSen
   const failedCount = values.filter((s) => s === "failed").length;
   const done = !running && values.length > 0 && values.every((s) => s === "sent" || s === "failed");
 
-  return { statuses, running, done, sentCount, failedCount, nextSendAt, start, cancel, reset };
+  return { statuses, running, done, sentCount, failedCount, start, cancel, reset };
 }
