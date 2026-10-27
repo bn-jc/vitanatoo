@@ -1,0 +1,343 @@
+# Plan: one shared multi-tenant app on `*.vitana.rsvp`, self-service
+
+Status: **proposal, nothing implemented.** It replaces Phases 2–5 of
+`docs/PLAN-per-customer-deployments.md` (one container per couple) as the
+route to a self-service SaaS. Phase 1 of that plan (host-agnostic app,
+runtime config) is done and is reused here.
+
+## Target topology
+
+```
+vitana.rsvp                 → landing, /demos, /templates, /terms,
+                              /signup, /account, /i/<sub>/… (WhatsApp redirect)
+<couple>.vitana.rsvp        → that couple's dashboard, login and guest invitations
+        ↘ all of them: one app (one image, one container), one PostgreSQL database
+```
+
+Guest links don't change shape: `https://ana-joao.vitana.rsvp/sabado/rui-silva-xkqpmzta`.
+
+## Why one shared app instead of a container per couple
+
+With self-service signup and one shared WhatsApp number (decided), separate
+containers would need a control-plane database, a provisioning worker that
+drives the Coolify API, a WhatsApp webhook router that forwards events to N
+containers, and N databases to migrate, back up and monitor. The shared app
+needs none of that:
+
+| | Container per couple | One shared app |
+|---|---|---|
+| New couple | Create DB + role, secrets, Coolify resource, deploy, cron, monitor | Insert one `User` row |
+| Time to live | Minutes, can fail halfway | Instant, one transaction |
+| WhatsApp webhook | Router + forwarding + `biz_opaque_callback_data` | The existing `/api/whatsapp/webhook` |
+| Releases / schema changes | N times | Once |
+| Cron, monitors, backups | N of each | 1 of each |
+| Memory | ~150–250 MB per couple | Grows with traffic, not couples |
+| Offboarding | Dump, stop, drop DB, remove cron/monitor, delete S3 prefix | Delete the `User` (cascade) + their S3 folder |
+
+What we give up: isolation by construction (a query missing its owner
+filter can leak across couples), per-couple release timing (every release
+reaches every couple at once), and blast radius (one outage takes everyone
+down). The plan below is mostly about closing the first one.
+
+The change is smaller than it sounds because the app was multi-tenant once
+and the ownership checks survived: every `Invitation` has a `userId`; owner
+API routes compare `invitation.userId === session.user.id`, most through
+`requireSession()`/`requireOwnedEntity()`/`checkOwnership()` in
+`src/lib/apiAuth.ts`; guests, tables, groups, messages, sent messages and
+queued replies hang off an invitation with `onDelete: Cascade`; uploads
+already go under `users/{userId}/` (`buildUploadKey()`).
+
+## Tenant model
+
+**Tenant = `User`.** One account per couple, no separate `Account`/`Tenant`
+table and no `tenantId` column on every model: data is already partitioned
+by `Invitation.userId`.
+
+```prisma
+model User {
+  // …existing fields…
+  subdomain  String  @unique   // "ana-joao" → ana-joao.vitana.rsvp
+  plan       String  @default("basic")
+  status     String  @default("pending") // pending (unpaid) | active | archived
+}
+```
+
+---
+
+## Phase 0: Prerequisites (before customer #1)
+
+1. **`prisma db push` → `prisma migrate deploy`.** `start.sh` runs
+   `db push --accept-data-loss`; on a shared database a rename silently
+   drops every couple's data. Generate a PostgreSQL baseline into
+   `prisma/migrations`, point the runtime `prisma.config.js` in the
+   Dockerfile at it, and from then on ship committed migrations.
+2. **Meta business verification** for Vitana's business portfolio, so the
+   shared number's daily messaging limit can grow (see Phase 6).
+3. **Consent question settled with Meta** (support or a Meta partner): can
+   Vitana, as sender, message guests whose numbers the couple collected,
+   given signup terms and template wording that name the couple? This is the
+   biggest policy risk of the shared number.
+
+## Phase 1: Data model
+
+1. `User.subdomain @unique`, `User.plan`, `User.status` (above).
+2. `Invitation.slug @unique` → `@@unique([userId, slug])`. Today two couples
+   couldn't both have "sabado". Update `src/lib/generateEventSlug.ts` and the
+   collision check in `src/app/api/invitations/[id]/route.ts:73` to look
+   within the owner's invitations only. `Guest` is already
+   `@@unique([invitationId, slug])`.
+3. Phone numbers: `User.phone @unique` and `OtpVerification.phone @unique`.
+   Decide (open question Q1) whether one phone = one account across the
+   platform (keep global unique; simplest), or unique per subdomain
+   (`@@unique([subdomain, phone])` and OTP keyed the same way).
+4. `PlatformConfig` stays global (boot-migration markers only).
+5. Optional, later: `SubdomainAlias` (old → current, for renames) and
+   `Domain` (custom domain → user, Q4).
+
+## Phase 2: Host → tenant resolution
+
+1. `src/lib/tenant.ts`: `getTenantFromHost(host)` → the apex (`null`, the
+   brand site) or `{ userId, subdomain }`, looked up by `User.subdomain`,
+   cached briefly in memory. Unknown subdomain → 404 (or redirect to the
+   apex, Q2). Reserved names are never tenants: `www`, `app`, `api`,
+   `admin`, `mail`, `status`, `demo`, `ingest`.
+2. `src/proxy.ts` replaces the `INSTANCE_MODE` switch with "apex or
+   subdomain": the apex serves today's marketing route list plus `/signup`,
+   `/account`, `/i/*`; a subdomain serves today's couple routes. Path lists
+   stay in `src/lib/instance-routes.ts`. Pass the resolved subdomain to
+   server code as a request header (set by the proxy, stripped from the
+   incoming request) or re-resolve from `headers()`.
+3. `INSTANCE_MODE` stays as an override for local dev and for running a
+   single-couple instance (`luyben` during migration); `marketing`/`couple`
+   keep meaning what they mean today.
+4. `getSiteUrl()` (`src/lib/site-url.ts`, 14 callers) becomes "this
+   tenant's URL": from the request on the web, from `user.subdomain` in
+   cron and other non-request code (`tenantUrl(user)`). `VITANA_URL` stays
+   the brand link.
+5. `/robots.txt`, `/sitemap.xml`: apex as today's marketing mode; subdomains
+   disallow everything, as today's couple mode.
+
+## Phase 3: Scope every public lookup by tenant (the leak surface)
+
+Owner routes are already scoped by the session's `userId` (Phase 4 ties the
+session to the subdomain). Public, guest-facing code is where a lookup by
+name crosses couples. Every one of these filters by the request's tenant:
+
+| Where | Today | Change |
+|---|---|---|
+| `src/app/[eventSlug]/[guestSlug]/page.tsx:32` | `invitation.findUnique({ slug })` across everyone | `findUnique({ userId_slug: { userId: tenant.userId, slug } })` |
+| Preview links (`preview-{previewCode}`, same page) | invitation by slug | as above, then `previewCode` |
+| `GET`/`PUT /api/guests/[id]` (guest view, RSVP) | guest by id | also require `guest.invitation.userId === tenant.userId` |
+| `POST /api/guests/[id]/opened` | guest by id | same |
+| `GET`/`POST /api/messages` (guestbook) | by invitation id | same |
+| `GET /api/tables` (`seated` for the seat map) | by invitation id | same |
+| `src/app/og/cover/[id]` | invitation by id | same |
+| `GET /api/invitations/[id]` (public read) | by id | same |
+| `/dashboard/new/from-demo/[slug]` | demo constant | unchanged (creates under the session user) |
+
+IDs are cuids and not guessable, so the id-based rows are defence in
+depth; the slug-based rows are real cross-tenant bugs if missed. Put the
+check in one helper (`requireTenantInvitation(invitationId)`) rather than
+repeating it.
+
+**Optional safety net, after the explicit filters:** PostgreSQL row-level
+security keyed on `app.current_user_id` set per request (a Prisma client
+extension running each query in a transaction that sets it). A forgotten
+filter then returns nothing instead of another couple's guests. Costs a
+transaction per request; evaluate once the app is live.
+
+## Phase 4: Auth, signup, onboarding
+
+1. **Session bound to the subdomain.** Cookies are already host-only
+   (`src/lib/auth.ts` sets no `domain`). Additionally, `getSession()`
+   (`src/lib/session.ts`) rejects a session whose `user.subdomain` isn't the
+   request's tenant. One shared `JWT_SECRET`.
+2. **Login and password reset** (`/api/auth/login`, `/api/auth/reset-password/*`)
+   look the phone up within the tenant (or globally, per Q1) and only log
+   into the subdomain's own user. Lockout (`src/lib/login-lockout.ts`) is
+   per user and unchanged.
+3. **Signup on the apex** (`/signup`), replacing `ensureOwnerCreated()` as
+   the way accounts appear:
+   - name, phone, email, password, subdomain, optional chosen demo;
+   - subdomain check: `^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$`, not reserved,
+     not taken (live availability check);
+   - creates `User` with `status: "pending"`, then payment (Phase 7); on
+     payment `status: "active"`, clone the chosen demo with the existing
+     from-demo logic, redirect to `https://<sub>.vitana.rsvp/login`
+     (or straight in with a one-time login token).
+   - `ensureOwnerCreated()` stays for dev and single-instance installs only.
+4. **Onboarding:** `src/app/onboarding/page.tsx`'s "redirect once any
+   invitation exists" becomes "once *this user* has one".
+5. **Account page on the apex** (`/account`): plan, renew, export, delete,
+   "open my site". Logs in against the user's subdomain session or its own
+   apex session (Q3).
+6. **`status` gating:** `pending` sees only the payment step; `archived`
+   (after the wedding + retention period) keeps guest links showing a
+   "this event has ended" page, no dashboard.
+
+## Phase 5: Per-tenant URLs, cron, other integrations
+
+1. **Cron** (`/api/cron/{rsvp-reminder,table-reveal,thank-you,rsvp-replies}`)
+   already loop over all invitations; switch their link building to
+   `tenantUrl(invitation.user)`. One `CRON_SECRET`, four scheduled tasks.
+2. **Email:** one Vitana SMTP sender for password resets (`src/lib/email.ts`
+   unchanged). The reset email links to the user's subdomain.
+3. **PostHog:** one project; add `tenant: subdomain` as a property /
+   group on every event so the couple's numbers can be filtered.
+4. **S3:** one bucket, keys already `users/{userId}/…`; `S3_KEY_PREFIX`
+   stays global. Offboarding deletes `users/{userId}/`.
+5. **Boot steps** in `src/lib/db.ts` (`migration.guestLinkCodes`, small
+   photo copies, slug backfills) already iterate all rows; keep them global.
+
+## Phase 6: WhatsApp (one shared Vitana number)
+
+Decided: one Vitana WhatsApp Business number on the Cloud API, templates
+approved once, no Tech Provider / Embedded Signup.
+
+Unchanged: `sendWhatsAppTemplate()`/`sendWhatsAppText()` with one set of
+`META_WHATSAPP_*` env vars; `/api/whatsapp/webhook` with Meta's signature
+check (every couple's events arrive at the one app); button taps
+(`guestId:ANSWER`; guest ids are globally unique, so the guest finds the
+invitation and its owner) and the own-number check; delivery failures by
+`messageId`; the RSVP reply queue and its cron; header images; template
+choice per guest; `/api/health/whatsapp`.
+
+Changes:
+
+1. **Templates re-approved under Vitana's account.**
+   - "Ver convite" button URL: `https://vitana.rsvp/i/{{1}}`. Meta lets only
+     the end of a button URL vary, so it can't point at each couple's
+     subdomain.
+   - Wording names the couple and Vitana ("Ana & João pediram à Vitana
+     para lhe enviar…"), since the sender shown is "Vitana".
+   - Keep every template strictly about the event so it stays in the
+     **utility** category; marketing templates cost more and fall under a
+     per-person daily cap across all businesses.
+   - Optional "Não quero receber mensagens" quick reply, which marks the
+     guest opted out (new `Guest.whatsappOptOut`), checked before every send.
+2. **`inviteUrlSuffix()`** (`src/lib/whatsapp-templates.ts:115`) prefixes
+   the owner's subdomain: `ana-joao/sabado/rui-xxxx`.
+3. **`/i/[sub]/[...path]`** on the apex: redirects to
+   `https://<sub>.vitana.rsvp/<path>`, only for subdomains that exist (no
+   open redirect).
+4. **Fair share of the daily limit.** Meta's messaging limit counts unique
+   people a business starts conversations with per rolling 24 h, for the
+   whole business portfolio; replies inside the 24-hour window don't count.
+   So:
+   - a daily per-couple allowance (count of business-initiated
+     `SentMessage` rows by owner over 24 h), configurable per plan;
+   - when Meta refuses for a limit reason, queue the send for later
+     instead of marking it failed.
+5. **Usage per couple** for pricing: `SentMessage` grouped by
+   `invitation.userId`, shown on `/account`.
+6. **Guests' free-text messages** now reach Vitana's number. Decide (Q5):
+   ignore as today, or an automatic "este número não lê mensagens; fale com
+   os noivos" reply.
+7. **Later, optional paid extra: the couple's own number.** A
+   `WhatsAppAccount` table (number id + encrypted token) per user;
+   `getWhatsAppConfig(userId)` uses it, else the shared config; the webhook
+   tells them apart by `entry[].changes[].value.metadata.phone_number_id`.
+   Numbers added by hand (no Embedded Signup).
+
+Meta's limit tiers, upgrade rules and category rules change often; check
+them against Meta's current docs before relying on any number.
+
+## Phase 7: Payments
+
+Out of scope for detailed design here (Q6). Shape: `/signup` → checkout
+(M-Pesa/e-Mola provider; card optional) → provider webhook on the apex
+marks the user `active`. Plans differ by WhatsApp allowance, number of
+invitations, retention period, and later custom domain / own number.
+
+## Phase 8: Infrastructure
+
+1. **DNS:** `vitana.rsvp` and `*.vitana.rsvp` → the server (as already
+   planned). No DNS change per couple.
+2. **TLS: one wildcard certificate** `*.vitana.rsvp` + apex. Let's Encrypt
+   issues wildcards only via DNS-01, so Traefik needs the DNS provider's API
+   token (Cloudflare is straightforward), or Cloudflare in front serves the
+   edge certificate with Full (strict) to the origin.
+3. **Traefik router:** `HostRegexp` for `{sub:[a-z0-9-]+}.vitana.rsvp` plus
+   the apex, all to the one container.
+4. **One PostgreSQL** with Coolify's scheduled backups; one uptime monitor
+   on `/api/health`, one on `/api/health/whatsapp`.
+5. Scale later by running more replicas of the same container behind
+   Traefik (the app keeps no in-process state that matters except
+   `src/lib/rate-limit.ts`'s in-memory counters; move those to the
+   database or Redis before adding a second replica).
+
+## Phase 9: Migrating existing instances
+
+`luyben` (and any couple instance created by then):
+
+1. `pg_dump` the instance; import into the shared database under its
+   `User`, set `subdomain = "luyben"`. Ids are cuids, no collisions.
+   Write this as a script (`scripts/import-instance.ts`) that refuses on any
+   slug conflict within the user.
+2. S3 objects already live under `[prefix]users/{userId}/`; keep the old
+   prefix readable (stored URLs are absolute) or copy and rewrite URLs.
+3. Point `luyben.vitana.rsvp` at the shared app. Guest links, preview
+   links and invitations already sent keep working: the subdomain resolves
+   and slugs don't change. Old WhatsApp buttons pointing at
+   `luyben.vitana.rsvp/...` keep working; old taps (`guestId:ANSWER`) too.
+4. The current WhatsApp number either becomes the shared Vitana number or
+   stays as luyben's own number (Phase 6 §7).
+5. Don't migrate a couple within two weeks of their wedding.
+
+## Phase 10: Operations
+
+- **Releases** reach everyone at once: run e2e against a staging copy,
+  ship risky features behind a per-user flag, deploy outside peak hours
+  (weekend evenings are when guests open invitations).
+- **Offboarding** (status `archived` → retention ends): export (guest list
+  Excel + photos zip) to the couple, delete `users/{userId}/` in S3, delete
+  the `User` (cascade).
+- **Support access:** no admin role today. Decide (Q7) whether Vitana staff
+  get a read-only support view; if so, a separate `StaffUser` with audit
+  log, never a flag on couples' `User`.
+
+## Tests
+
+- Cross-tenant tests for every Phase 3 row: a request on `a.vitana.rsvp`
+  for couple B's slug, guest id, invitation id or table must 404/401.
+- Same-slug invitations ("sabado") in two tenants resolve to each owner's.
+- Session from tenant A rejected on tenant B even with a copied cookie.
+- Signup subdomain validation (charset, reserved, taken, race on taken).
+- `inviteUrlSuffix()` includes the subdomain; `/i/` refuses unknown subdomains.
+- e2e (`e2e/`): two owner accounts on `a.localhost`/`b.localhost`
+  (Playwright can resolve `*.localhost`), plus the existing width checks.
+
+## Docs to update when implemented
+
+- `AGENTS.md` §1a (deployment model), §2 ("one owner", "no signup", the
+  `ensureOwnerCreated()` paragraph), §3 (WhatsApp: shared number, URL
+  suffix), §4, and the "no `tenantId`" rule (still true in spirit: tenant =
+  `User`, no extra column).
+- `SPECIFICATION.md`, `.env.example`, compose files.
+- Mark `docs/PLAN-per-customer-deployments.md` Phases 2–5 superseded.
+
+## Open questions
+
+- **Q1 – Phone uniqueness:** one phone = one account platform-wide, or per
+  subdomain?
+- **Q2 – Unknown subdomain:** 404, or redirect to `https://vitana.rsvp`?
+- **Q3 – Account management:** on the apex with its own login, or inside
+  each subdomain's dashboard?
+- **Q4 – Custom domains** (`anaejoao.com`): later paid extra via a `Domain`
+  table and on-demand certificates (Cloudflare for SaaS or Caddy on-demand
+  TLS).
+- **Q5 – Guests' free-text WhatsApp messages** to the shared number: ignore
+  or auto-reply?
+- **Q6 – Payments:** provider, plans, prices, refunds.
+- **Q7 – Support access** for Vitana staff.
+- **Q8 – Subdomain renames:** forbid after the first invitation is sent,
+  or allow with `SubdomainAlias` redirects?
+
+## Suggested order of work
+
+1. Phase 0 (`migrate deploy`, Meta verification, consent answer).
+2. Phase 1 + 2 + 3 + cross-tenant tests: one PR. Ship with only `luyben`
+   on it (Phase 9) as the canary, signup still off.
+3. Phase 4 (signup, session ↔ subdomain), Phase 5.
+4. Phase 6 (templates re-approved, `/i/` redirect, per-couple allowance).
+5. Phase 8 (wildcard cert, Traefik), then Phase 7 (payments) and open signup.
