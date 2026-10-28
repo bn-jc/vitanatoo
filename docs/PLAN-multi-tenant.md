@@ -3,7 +3,7 @@
 > [!IMPORTANT]
 > **Future requirement — do not implement yet.** The app stays as it is
 > (single-tenant, one container per instance) until after the couple's own
-> wedding (planned for late November 2026). Don't start any phase below, and
+> wedding (26, 28 and 29 November 2026). Don't start any phase below, and
 > don't change existing code "in preparation" for it, before then. Revisit
 > once the wedding is over.
 
