@@ -1,6 +1,13 @@
 # Plan: one shared multi-tenant app on `*.vitana.rsvp`, self-service
 
-Status: **proposal, nothing implemented.** It replaces Phases 2–5 of
+> [!IMPORTANT]
+> **Future requirement — do not implement yet.** The app stays as it is
+> (single-tenant, one container per instance) until after the couple's own
+> wedding (planned for late November 2026). Don't start any phase below, and
+> don't change existing code "in preparation" for it, before then. Revisit
+> once the wedding is over.
+
+Status: **future requirement, nothing implemented.** It would replace Phases 2–5 of
 `docs/PLAN-per-customer-deployments.md` (one container per couple) as the
 route to a self-service SaaS. Phase 1 of that plan (host-agnostic app,
 runtime config) is done and is reused here.
