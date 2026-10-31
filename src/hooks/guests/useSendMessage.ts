@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { logSentMessage, type Guest } from "@/lib/invitations";
+import { logSentMessage, resendInvitation, type Guest } from "@/lib/invitations";
 
 export type MessageChannel = "WHATSAPP" | "MANUAL";
 
@@ -27,7 +27,8 @@ export type BulkSendStatus = "queued" | "sending" | "sent" | "failed";
 
 /**
  * Sequential bulk WhatsApp send: one guest at a time, each as the approved
- * template that fits them. Cancellable mid-run; already-sent guests keep
+ * template that fits them, or, with `resendInvite`, the invitation again
+ * ("Reenviar convite"). Cancellable mid-run; already-sent guests keep
  * their result.
  */
 export function useBulkWhatsAppSend() {
@@ -35,7 +36,7 @@ export function useBulkWhatsAppSend() {
   const [running, setRunning] = useState(false);
   const cancelledRef = useRef(false);
 
-  const start = async (guests: Guest[]) => {
+  const start = async (guests: Guest[], { resendInvite = false }: { resendInvite?: boolean } = {}) => {
     cancelledRef.current = false;
     setRunning(true);
     setStatuses(Object.fromEntries(guests.map((g) => [g.id, "queued" as BulkSendStatus])));
@@ -43,7 +44,9 @@ export function useBulkWhatsAppSend() {
     for (const guest of guests) {
       if (cancelledRef.current) break;
       setStatuses((prev) => ({ ...prev, [guest.id]: "sending" }));
-      const ok = await logSentMessage(guest.id, "WHATSAPP");
+      const ok = resendInvite
+        ? !("error" in (await resendInvitation(guest.id)))
+        : await logSentMessage(guest.id, "WHATSAPP");
       setStatuses((prev) => ({ ...prev, [guest.id]: ok ? "sent" : "failed" }));
     }
 

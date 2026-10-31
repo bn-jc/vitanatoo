@@ -186,7 +186,10 @@ invitation, no signup funnel, no payments, no admin surface.
      guest drawer's "Reenviar convite" (`resendInvite: true` on the same
      route) sends a guest who hasn't answered the invitation template again,
      image and all, even once reached (for one who lost or never saw it);
-     the Messages tab itself still sends the reminder. The
+     so does the Messages tab's "Reenviar convite (N)" for the guests
+     selected in its Sem resposta/Abriram lists (a bulk run,
+     `useBulkWhatsAppSend().start(guests, { resendInvite: true })`), while
+     its ordinary send still goes as the reminder. The
      single-send modal shows exactly what will go
      (`GET /api/guests/[id]/whatsapp-preview`). The couple can't edit the
      messages in the app: the texts are the templates Meta approved. Sending

@@ -6,7 +6,7 @@ import type { Guest } from "@/lib/invitations";
 
 vi.mock("@/lib/invitations", async () => {
   const actual = await vi.importActual<typeof import("@/lib/invitations")>("@/lib/invitations");
-  return { ...actual, logSentMessage: vi.fn() };
+  return { ...actual, logSentMessage: vi.fn(), resendInvitation: vi.fn() };
 });
 
 function makeGuest(overrides: Partial<Guest> = {}): Guest {
@@ -14,6 +14,7 @@ function makeGuest(overrides: Partial<Guest> = {}): Guest {
 }
 
 const logSentMessageMock = vi.mocked(invitations.logSentMessage);
+const resendInvitationMock = vi.mocked(invitations.resendInvitation);
 
 beforeEach(() => {
   logSentMessageMock.mockReset().mockResolvedValue(true);
@@ -51,6 +52,20 @@ describe("useSendMessage", () => {
 });
 
 describe("useBulkWhatsAppSend", () => {
+  it("resends the invitation to each guest when asked to, instead of the template that fits them", async () => {
+    resendInvitationMock.mockReset()
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce({ error: "Falha ao enviar mensagem via WhatsApp." });
+    const { result } = renderHook(() => useBulkWhatsAppSend());
+    await act(async () => {
+      await result.current.start([makeGuest({ id: "1" }), makeGuest({ id: "2" })], { resendInvite: true });
+    });
+    expect(resendInvitationMock).toHaveBeenNthCalledWith(1, "1");
+    expect(resendInvitationMock).toHaveBeenNthCalledWith(2, "2");
+    expect(logSentMessageMock).not.toHaveBeenCalled();
+    expect(result.current.statuses).toEqual({ "1": "sent", "2": "failed" });
+  });
+
   it("sends every guest sequentially and reports sent/failed counts", async () => {
     logSentMessageMock
       .mockResolvedValueOnce(true)
