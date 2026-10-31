@@ -703,6 +703,22 @@ export async function resendRsvpReplies(invitationId: string, guestIds: string[]
   }
 }
 
+/** WhatsApps a guest who hasn't answered the invitation again, with its
+ * image and buttons, even after they were reached (the drawer's "Reenviar convite"). */
+export async function resendInvitation(guestId: string): Promise<{ ok: true } | { error: string }> {
+  try {
+    const res = await fetch(`/api/guests/${guestId}/notify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ channel: "WHATSAPP", resendInvite: true }),
+    });
+    const body = await res.json().catch(() => ({}));
+    return res.ok ? { ok: true } : { error: body.error || "Não foi possível reenviar o convite." };
+  } catch {
+    return { error: "Não foi possível reenviar o convite." };
+  }
+}
+
 /** Sends (WhatsApp: the approved template that fits the guest) or records
  * (MANUAL: `message`, sent by hand) a message to a guest. */
 export async function logSentMessage(guestId: string, channel: 'WHATSAPP' | 'MANUAL', message = ""): Promise<boolean> {

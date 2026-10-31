@@ -71,6 +71,29 @@ describe("POST /api/guests/[id]/notify", () => {
     }));
   });
 
+  it("resends the invitation, with its image, to a guest already reached when asked to", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation());
+    prismaMock.sentMessage.count.mockResolvedValue(3);
+
+    const res = await send({ channel: "WHATSAPP", resendInvite: true });
+
+    expect(res.status).toBe(200);
+    expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({
+      template: expect.objectContaining({ name: "vitana_convite_casamento" }),
+      headerImage: expect.objectContaining({ data: Buffer.from("banner") }),
+    }));
+  });
+
+  it("refuses to resend the invitation to a guest who already answered", async () => {
+    for (const status of ["CONFIRMED", "DECLINED"]) {
+      prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ status }));
+      const res = await send({ channel: "WHATSAPP", resendInvite: true });
+      expect(res.status).toBe(400);
+    }
+    expect(sendMock).not.toHaveBeenCalled();
+    expect(prismaMock.sentMessage.create).not.toHaveBeenCalled();
+  });
+
   it("sends the reminder template to a guest already reached who hasn't answered", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation());
     prismaMock.sentMessage.count.mockResolvedValue(1);
