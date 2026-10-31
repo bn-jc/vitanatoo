@@ -50,6 +50,8 @@ interface GuestDrawerProps {
   onSendMessage?: () => void;
   /** WhatsApps the guest the reply to their answer again (confirmed or declined). */
   onResendRsvpReply?: () => Promise<void>;
+  /** WhatsApps a guest who hasn't answered the invitation again (not the reminder). */
+  onResendInvite?: () => Promise<void>;
   sentMessages?: SentMessage[];
   loadingHistory?: boolean;
 }
@@ -70,6 +72,7 @@ export default function GuestDrawer({
   onDelete,
   onSendMessage,
   onResendRsvpReply,
+  onResendInvite,
   sentMessages = [],
   loadingHistory = false,
 }: GuestDrawerProps) {
@@ -89,6 +92,18 @@ export default function GuestDrawer({
       await onResendRsvpReply();
     } finally {
       setResending(false);
+    }
+  };
+  const [resendingInvite, setResendingInvite] = useState(false);
+  // Before anything reached them, the ordinary send already goes as the invitation.
+  const reached = sentMessages.some((m) => m.status === "SENT");
+  const handleResendInvite = async () => {
+    if (!onResendInvite) return;
+    setResendingInvite(true);
+    try {
+      await onResendInvite();
+    } finally {
+      setResendingInvite(false);
     }
   };
   const tableName = tables.find((t) => t.id === guestForm.tableId)?.name;
@@ -435,6 +450,20 @@ export default function GuestDrawer({
                         </a>
                       ))}
                     </div>
+                    {onResendInvite && guest!.status === "PENDING" && guest!.phone && (
+                      <button
+                        type="button"
+                        onClick={handleResendInvite}
+                        disabled={resendingInvite}
+                        className="btn btn-ghost"
+                        data-testid="guest-drawer-resend-invite"
+                        style={{ width: "100%", marginTop: "0.75rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", fontSize: "0.85rem", padding: "0.7rem" }}
+                        title="Envia outra vez o convite, com a imagem e os botões para responder, em vez do lembrete"
+                      >
+                        {resendingInvite ? <Loader2 size={15} className="spin" /> : <Send size={15} />}
+                        {reached ? "Reenviar convite por WhatsApp" : "Enviar convite por WhatsApp"}
+                      </button>
+                    )}
                   </div>
                 )}
                 {isEdit && (

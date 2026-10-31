@@ -182,7 +182,11 @@ invitation, no signup funnel, no payments, no admin surface.
      from the guest's state (`chooseGuestTemplate()`, via
      `src/lib/whatsapp-guest-template.ts`: the invitation to a guest never
      reached, the reminder once reached, by WhatsApp or by hand, the day's
-     details once confirmed) and refuses declined guests (no template); the
+     details once confirmed) and refuses declined guests (no template). The
+     guest drawer's "Reenviar convite" (`resendInvite: true` on the same
+     route) sends a guest who hasn't answered the invitation template again,
+     image and all, even once reached (for one who lost or never saw it);
+     the Messages tab itself still sends the reminder. The
      single-send modal shows exactly what will go
      (`GET /api/guests/[id]/whatsapp-preview`). The couple can't edit the
      messages in the app: the texts are the templates Meta approved. Sending

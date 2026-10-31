@@ -13,7 +13,8 @@ import { renderInviteHeader } from "@/lib/whatsapp-header-image";
 /**
  * Messages a guest from the dashboard: "WHATSAPP" sends the approved
  * template that fits the guest's state (src/lib/whatsapp-guest-template.ts),
- * "MANUAL" only records that the owner sent `message` by hand. Either way
+ * or, with `resendInvite`, the invitation again to a guest who hasn't
+ * answered (the guest drawer's "Reenviar convite"); "MANUAL" only records that the owner sent `message` by hand. Either way
  * it's logged as a SentMessage.
  */
 export async function POST(
@@ -35,7 +36,11 @@ export async function POST(
     let messageId: string | undefined;
 
     if (channel === "WHATSAPP") {
-      const template = await guestMessageTemplate(guest, `${getSiteUrl()}/${guest.invitation.slug}/${guest.slug}`);
+      const resendInvite = body.resendInvite === true;
+      if (resendInvite && guest.status !== "PENDING") {
+        return NextResponse.json({ error: "O convite só se reenvia a quem ainda não respondeu." }, { status: 400 });
+      }
+      const template = await guestMessageTemplate(guest, `${getSiteUrl()}/${guest.invitation.slug}/${guest.slug}`, undefined, { resendInvite });
       if (!template) {
         return NextResponse.json({ error: "Não há um modelo aprovado do WhatsApp para convidados que recusaram o convite." }, { status: 400 });
       }

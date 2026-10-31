@@ -12,11 +12,18 @@ type GuestWithInvitation = Pick<PrismaGuest, "id" | "name" | "slug" | "count" | 
 /**
  * Which approved template a WhatsApp from the Messages tab goes as
  * (chooseGuestTemplate()): a guest counts as reached once any message to
- * them went out, by WhatsApp or by hand.
+ * them went out, by WhatsApp or by hand. `resendInvite` (the guest drawer's
+ * "Reenviar convite") sends a guest who hasn't answered the invitation again,
+ * reached or not.
  */
-export async function guestMessageTemplate(guest: GuestWithInvitation, inviteLink: string, now: Date = new Date()): Promise<WhatsAppTemplate | null> {
+export async function guestMessageTemplate(
+  guest: GuestWithInvitation,
+  inviteLink: string,
+  now: Date = new Date(),
+  { resendInvite = false }: { resendInvite?: boolean } = {},
+): Promise<WhatsAppTemplate | null> {
   const inv = guest.invitation;
   const revealed = isTableRevealed({ showSeating: inv.showSeating, seatingRevealDate: inv.seatingRevealDate?.toISOString() }, now);
-  const reached = guest.status === "PENDING" && (await prisma.sentMessage.count({ where: { guestId: guest.id, status: "SENT" } })) > 0;
+  const reached = guest.status === "PENDING" && !resendInvite && (await prisma.sentMessage.count({ where: { guestId: guest.id, status: "SENT" } })) > 0;
   return chooseGuestTemplate(inv, guest, { reached, tableName: revealed ? guest.table?.name ?? null : null, inviteLink });
 }

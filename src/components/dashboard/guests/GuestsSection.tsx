@@ -17,7 +17,7 @@ import { NoGuestMatches, NoGuestsYet } from "./GuestListEmptyStates";
 import UnpublishedNotice from "./UnpublishedNotice";
 import { useToast } from "@/components/ui/Toast";
 import Portal from "@/components/ui/Portal";
-import { resendRsvpReply, type Guest } from "@/lib/invitations";
+import { resendInvitation, resendRsvpReply, type Guest } from "@/lib/invitations";
 import { countPeople } from "@/lib/guests/headcount";
 import { useSendMessage } from "@/hooks/guests/useSendMessage";
 import { useBulkImport } from "@/hooks/guests/useBulkImport";
@@ -213,6 +213,15 @@ export default function GuestsSection() {
     await loadLogs();
   };
 
+  const handleResendInvite = async () => {
+    const guest = drawer.editing;
+    if (!guest) return;
+    const result = await resendInvitation(guest.id);
+    if ("error" in result) error(result.error);
+    else success(`Convite reenviado para ${guest.name}.`);
+    await loadLogs();
+  };
+
   if (!inv) return null;
 
   // The door list opens on whatever group is being viewed (it can be changed there).
@@ -371,6 +380,7 @@ export default function GuestsSection() {
             if (drawer.editing) openSend(drawer.editing);
           }}
           onResendRsvpReply={handleResendRsvpReply}
+          onResendInvite={handleResendInvite}
           sentMessages={sentMessages}
           loadingHistory={loadingLogs}
         />
