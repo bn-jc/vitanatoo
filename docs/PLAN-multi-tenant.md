@@ -71,6 +71,88 @@ model User {
 
 ---
 
+## Product scope
+
+What the SaaS keeps, changes, leaves out and adds, compared with today's
+single-couple app. Nothing in `src` is specific to one couple, so nothing has
+to be removed just because the app becomes shared.
+
+### Keep as is (the core couples pay for)
+
+| Feature | Why it fits |
+|---|---|
+| Several invitations per account (e.g. Sábado/Domingo) | Common in the market, rare in competitors; plans can cap the count |
+| Templates, demos and optional extras (wax seal, flowers, calendar, timeline, verse, couple's note) | The "try before you buy" gallery; extras can be a premium tier |
+| Personal guest links with the random code | Selling point and protection |
+| Guest list, groups, Excel import/export | Self-service couples arrive with spreadsheets |
+| RSVP form, companion names, "Quantos vêm?" | Core value; already off by default per invitation |
+| Image invite and confirmation card (PNG/PDF) | Lets couples who don't want WhatsApp share or print; fits a cheaper plan |
+| Tables and seat map | Strong differentiator |
+| Programme with map links, guestbook, registry, photos | Standard expectations |
+| Preview link | Even more useful when the other partner has no login |
+| Opened count / last opened | Couples like seeing who opened |
+| Messages tab, WhatsApp templates, button taps, delivery failures, RSVP reply queue | The main reason to pay; moves to the shared number (Phase 6) |
+| Automatic reminder, table reveal, thank-you | "Set and forget" automation |
+| Phone + password login, lockout, sessions | Phone fits the market |
+
+### Change
+
+| Today | Problem | SaaS version |
+|---|---|---|
+| `ensureOwnerCreated()` from env | Nobody edits env for a customer | Signup on the apex (Phase 4) |
+| Install-time onboarding | Install = platform now | Once per couple, after signup/payment |
+| Demo CTA "Quero este modelo" (WhatsApp/email lead) | A sales lead, not self-service | "Começar com este modelo" → signup with that demo pre-selected |
+| Unlimited WhatsApp sends | Vitana pays Meta per message; the daily limit is shared | Allowance per plan, shown in the dashboard, with top-ups |
+| Unlimited invitations and photos | Storage and messages cost money | Plan limits: invitations, guests, photos/MB |
+| WhatsApp/SMTP/PostHog configured per couple | Couples can't set up Meta or SMTP | Platform-wide; own WhatsApp number only as a premium add-on |
+| Password reset by email, email optional | A couple without email can't recover the account | Email required at signup; later, reset via a WhatsApp authentication template on the shared number |
+| Template wording as if sent by the couple | Sender is "Vitana" | Re-word to name the couple (Phase 6) |
+| Bare `<couple>.vitana.rsvp/` page | Fine | Keep; optionally add a "Criar o meu convite" referral link |
+| Editable event slug | Unique across the whole database | Unique per couple (Phase 1) |
+| WhatsApp health probe per instance | One shared number | One probe for the platform |
+
+### Leave out
+
+- Per-couple deployment machinery (`INSTANCE_MODE` per couple, per-couple
+  `S3_KEY_PREFIX`/`CRON_SECRET`): kept only for dev and the migration period.
+- Editable message texts: still no; the Meta-approved templates are the only
+  texts, which matters even more on a shared number.
+- SMS, `wa.me` deep links, the Evolution API: stay removed.
+- Any staff view of couples' data at launch: only later, read-only with an
+  audit log (Q7).
+- Custom domains and couples' own WhatsApp numbers at launch: later paid
+  add-ons (Q4, Phase 6 §7).
+
+### Add
+
+1. **Second partner login.** Both partners will want access: a second user
+   on the same account, or an invite link.
+2. **Wedding planner account.** One login managing several couples; a
+   possible B2B market and a reason to keep tenant = account, not tenant =
+   wedding.
+3. **Account page:** plan, usage (messages, guests, storage), payment
+   history, receipts.
+4. **Payments** (Phase 7): M-Pesa/e-Mola, plans, renewals, add-ons.
+5. **End of life:** "this event has ended" page after the wedding, export
+   (guest Excel + photo zip), automatic deletion after the retention period.
+6. **Terms and privacy** for couples and guests: the couple confirms their
+   guests expect the messages; guests get an opt-out (Phase 6 §1).
+7. **In-dashboard help**, since no one is there to explain things.
+8. **Platform analytics for Vitana:** signups, conversion, active weddings,
+   messages per couple, from the one database.
+
+### Plan tiers (example, prices TBD — Q6)
+
+- **Grátis:** one invitation, demo designs, image invite and card, RSVP by
+  link, a "Vitana" mark on the page.
+- **Essencial:** two to three invitations, full guest tools, tables, a
+  WhatsApp allowance for about 150 guests.
+- **Premium:** more invitations and messages, the extras (seal, flowers,
+  timeline), second partner login, longer retention.
+- **Add-ons:** custom domain, own WhatsApp number, extra messages.
+
+---
+
 ## Phase 0: Prerequisites (before customer #1)
 
 1. **`prisma db push` → `prisma migrate deploy`.** `start.sh` runs
