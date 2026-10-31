@@ -8,6 +8,7 @@ import {
   buildInstrucoesRows,
   GUEST_EXPORT_HEADERS,
   GUEST_TEMPLATE_EXAMPLE_ROWS,
+  pickGuestSheet,
 } from "./bulkImportParsing";
 
 describe("parseGuestRows", () => {
@@ -372,5 +373,32 @@ describe("Vêm and Acompanhantes columns", () => {
     const rows = buildGuestExportRows([{ id: "g1", name: "Ana", count: 4, attendingCount: 2, status: "CONFIRMED", companionNames: JSON.stringify(["Rui"]) }], []);
     const parsed = XLSX.utils.sheet_to_json<unknown[]>(XLSX.utils.aoa_to_sheet(rows), { header: 1 });
     expect(parseGuestRows(parsed).guests[0]).toMatchObject({ count: 4, attendingCount: 2, companionNames: ["Rui"] });
+  });
+});
+
+describe("pickGuestSheet", () => {
+  it("reads Convidados without a warning, wherever it is", () => {
+    expect(pickGuestSheet(["Instruções", "Painel", "Convidados", "Gestão de Mesas"])).toEqual({ sheetName: "Convidados" });
+  });
+
+  it("reads a one-sheet file without a warning", () => {
+    expect(pickGuestSheet(["Sheet1"])).toEqual({ sheetName: "Sheet1" });
+  });
+
+  it("skips the export's own sheets and warns when Convidados was renamed", () => {
+    const { sheetName, warning } = pickGuestSheet(["Instruções", "Painel", "Lista", "Gestão de Mesas"]);
+    expect(sheetName).toBe("Lista");
+    expect(warning).toContain('"Convidados"');
+    expect(warning).toContain('"Lista"');
+  });
+
+  it("warns and reads the first sheet of another multi-sheet workbook", () => {
+    const { sheetName, warning } = pickGuestSheet(["Folha1", "Folha2"]);
+    expect(sheetName).toBe("Folha1");
+    expect(warning).toContain('"Folha1"');
+  });
+
+  it("falls back to the first sheet when only the export's own sheets are left", () => {
+    expect(pickGuestSheet(["Instruções", "Painel"]).sheetName).toBe("Instruções");
   });
 });

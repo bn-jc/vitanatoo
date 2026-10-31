@@ -7,6 +7,7 @@ import {
   buildPainelRows,
   buildInstrucoesRows,
   GUEST_TEMPLATE_EXAMPLE_ROWS,
+  pickGuestSheet,
   CONVIDADOS_SHEET_NAME,
   TABLE_MANAGEMENT_SHEET_NAME,
   TABLE_MANAGEMENT_HEADER_ROW,
@@ -125,10 +126,8 @@ export function useBulkImport({
       try {
         const data = new Uint8Array(event.target?.result as ArrayBuffer);
         const workbook = XLSX.read(data, { type: "array" });
-        // Our own export puts Instruções/Painel before the guest list, so read
-        // its Convidados sheet; any other file, its first sheet.
-        const sheetName = workbook.SheetNames.includes(CONVIDADOS_SHEET_NAME) ? CONVIDADOS_SHEET_NAME : workbook.SheetNames[0];
-        const worksheet = workbook.Sheets[sheetName];
+        const { sheetName, warning: sheetWarning } = pickGuestSheet(workbook.SheetNames);
+        const worksheet = sheetName ? workbook.Sheets[sheetName] : undefined;
         if (!worksheet) {
           onError("Ficheiro inválido ou sem folhas de cálculo.");
           return;
@@ -136,14 +135,16 @@ export function useBulkImport({
 
         const rows = XLSX.utils.sheet_to_json<unknown[]>(worksheet, { header: 1 });
         if (rows.length === 0) {
-          onError("O ficheiro está vazio.");
+          onError(sheetWarning ? `A folha "${sheetName}" está vazia. ${sheetWarning}` : "O ficheiro está vazio.");
           return;
         }
 
-        const { guests: parsedGuests, errors, warnings } = parseGuestRows(rows);
+        const parsed = parseGuestRows(rows);
+        const { guests: parsedGuests, errors } = parsed;
+        const warnings = sheetWarning ? [sheetWarning, ...parsed.warnings] : parsed.warnings;
 
         if (parsedGuests.length === 0 && errors.length === 0) {
-          onError("Nenhum convidado válido encontrado no ficheiro.");
+          onError(sheetWarning ? `Nenhum convidado válido encontrado. ${sheetWarning}` : "Nenhum convidado válido encontrado no ficheiro.");
           return;
         }
 
