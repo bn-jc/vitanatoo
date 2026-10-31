@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Invitation, Guest } from "@/lib/invitations";
 
@@ -9,13 +9,13 @@ vi.mock("@/lib/exportMassSendingCsv", () => ({ exportMassSendingCsv: vi.fn() }))
 vi.mock("@/hooks/guests/useWhatsAppStatus", () => ({ useWhatsAppStatus: vi.fn(() => "connected") }));
 vi.mock("@/lib/invitations", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/invitations")>();
-  return { ...actual, logSentMessage: vi.fn() };
+  return { ...actual, logSentMessage: vi.fn(), resendInvitation: vi.fn() };
 });
 
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import { useToast } from "@/components/ui/Toast";
 import { exportMassSendingCsv } from "@/lib/exportMassSendingCsv";
-import { logSentMessage } from "@/lib/invitations";
+import { logSentMessage, resendInvitation } from "@/lib/invitations";
 import MessagesSection from "./MessagesSection";
 import { useWhatsAppStatus } from "@/hooks/guests/useWhatsAppStatus";
 
@@ -172,6 +172,39 @@ describe("<MessagesSection />", () => {
     await waitFor(() => expect(logSentMessageMock).toHaveBeenCalledTimes(1));
     expect(logSentMessageMock).toHaveBeenCalledWith("2", "WHATSAPP");
     expect(toastInfo).toHaveBeenCalledWith("1 convidado ficou de fora: já recebeu a mensagem automática.");
+  });
+
+  it("resends the invitation to the selected guests from the Sem resposta list, after a confirmation", async () => {
+    const reached: Partial<Guest> = { status: "PENDING", lastMessageStatus: "SENT", lastMessageChannel: "WHATSAPP", lastMessageAt: "2026-06-01T10:00:00Z" };
+    const setConfirmModal = vi.fn();
+    vi.mocked(resendInvitation).mockReset().mockResolvedValue({ ok: true });
+    mockContext({
+      setConfirmModal,
+      guests: [makeGuest({ id: "1", name: "Ana", ...reached }), makeGuest({ id: "2", name: "Bruno", ...reached, phone: undefined })],
+    });
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+
+    await user.click(screen.getByText("⏰ Sem resposta"));
+    await user.click(within(screen.getByRole("table")).getAllByRole("checkbox")[0]); // select all
+    await user.click(screen.getByRole("button", { name: "Reenviar convite (1)" }));
+
+    expect(setConfirmModal).toHaveBeenCalledWith(expect.objectContaining({ title: "Reenviar o convite a 1 convidado?" }));
+    expect(resendInvitation).not.toHaveBeenCalled();
+    await act(async () => setConfirmModal.mock.calls[0][0].onConfirm());
+    await waitFor(() => expect(resendInvitation).toHaveBeenCalledWith("1"));
+    expect(resendInvitation).toHaveBeenCalledTimes(1);
+    expect(logSentMessageMock).not.toHaveBeenCalled();
+  });
+
+  it("offers Reenviar convite only on the lists of guests who haven't answered", async () => {
+    mockContext({ guests: [makeGuest({ id: "1", name: "Ana", status: "CONFIRMED" })] });
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+
+    await user.click(screen.getByText(/Confirmados/));
+    await user.click(within(screen.getByRole("table")).getAllByRole("checkbox")[1]);
+    expect(screen.queryByRole("button", { name: /Reenviar convite/ })).not.toBeInTheDocument();
   });
 
   it("starts no bulk send when every selected guest was already thanked automatically", async () => {

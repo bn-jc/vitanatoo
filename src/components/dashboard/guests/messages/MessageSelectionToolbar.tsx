@@ -11,6 +11,10 @@ interface MessageSelectionToolbarProps {
   /** Resends the selected guests the reply to their answer (the Confirmados list only). */
   onResendConfirmation?: () => void;
   resendingConfirmation?: boolean;
+  /** Sends the selected guests who haven't answered the invitation again,
+   * instead of the reminder (the Já receberam/Abriram lists only). */
+  onResendInvite?: () => void;
+  resendInviteCount?: number;
   onClear: () => void;
 }
 
@@ -25,6 +29,8 @@ export default function MessageSelectionToolbar({
   markingManual,
   onResendConfirmation,
   resendingConfirmation = false,
+  onResendInvite,
+  resendInviteCount = 0,
   onClear,
 }: MessageSelectionToolbarProps) {
   if (count === 0) return null;
@@ -74,6 +80,18 @@ export default function MessageSelectionToolbar({
             title="Envia outra vez a confirmação (com o cartão) que receberam quando confirmaram"
           >
             {resendingConfirmation && <Loader2 className="spin" size={14} />} Reenviar confirmação ({whatsappEligibleCount})
+          </button>
+        )}
+        {onResendInvite && (
+          <button
+            type="button"
+            onClick={onResendInvite}
+            disabled={resendInviteCount === 0}
+            className="btn btn-ghost"
+            style={{ fontSize: "0.82rem", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "0.4rem" }}
+            title="Envia outra vez o convite, com a imagem e os botões para responder, em vez do lembrete"
+          >
+            Reenviar convite ({resendInviteCount})
           </button>
         )}
         <button

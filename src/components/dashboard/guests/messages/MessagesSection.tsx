@@ -73,6 +73,9 @@ export default function MessagesSection() {
   const [sendModalGuest, setSendModalGuest] = useState<Guest | null>(null);
   const [showBulkProgress, setShowBulkProgress] = useState(false);
   const [bulkGuests, setBulkGuests] = useState<Guest[]>([]);
+  // Whether the bulk run resends the invitation ("Reenviar convite"), so
+  // "repetir os que falharam" sends the same thing again.
+  const [bulkResendInvite, setBulkResendInvite] = useState(false);
   const [markingManual, setMarkingManual] = useState(false);
   const [resendingConfirmation, setResendingConfirmation] = useState(false);
   // Bumped after queuing resends, so the waiting-replies notice looks again,
@@ -171,8 +174,35 @@ export default function MessagesSection() {
     }
     if (toSend.length === 0) return;
     setBulkGuests(toSend);
+    setBulkResendInvite(false);
     setShowBulkProgress(true);
     bulkSend.start(toSend);
+  };
+
+  // "Reenviar convite": the invitation again, not the reminder, to selected
+  // guests who haven't answered, for those who lost or never saw it.
+  const eligibleForInviteResend = eligibleForWhatsApp.filter((g) => g.status === "PENDING");
+  const canResendInvite = filter === "NUDGE" || filter === "OPENED";
+  const handleResendInvite = () => {
+    const toSend = eligibleForInviteResend;
+    if (toSend.length === 0) return;
+    if (isDraft) { togglePublish(); return; }
+    if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
+    const n = toSend.length;
+    setConfirmModal({
+      show: true,
+      tone: "primary",
+      icon: Send,
+      title: n === 1 ? "Reenviar o convite a 1 convidado?" : `Reenviar o convite a ${n} convidados?`,
+      description: "Recebem outra vez o convite, com a imagem e os botões para responder, em vez do lembrete. Use-o para quem perdeu ou não viu o primeiro.",
+      confirmText: "Reenviar",
+      onConfirm: () => {
+        setBulkGuests(toSend);
+        setBulkResendInvite(true);
+        setShowBulkProgress(true);
+        bulkSend.start(toSend, { resendInvite: true });
+      },
+    });
   };
 
   const handleBulkWhatsApp = () => startBulkWhatsApp(eligibleForWhatsApp);
@@ -201,7 +231,7 @@ export default function MessagesSection() {
   const handleRetryFailed = () => {
     const failedGuests = bulkGuests.filter((g) => bulkSend.statuses[g.id] === "failed");
     if (failedGuests.length === 0) return;
-    bulkSend.start(failedGuests);
+    bulkSend.start(failedGuests, { resendInvite: bulkResendInvite });
   };
 
   const handleCloseBulkProgress = () => {
@@ -390,6 +420,8 @@ export default function MessagesSection() {
         markingManual={markingManual}
         onResendConfirmation={filter === "CONFIRMED" ? handleResendConfirmation : undefined}
         resendingConfirmation={resendingConfirmation}
+        onResendInvite={canResendInvite ? handleResendInvite : undefined}
+        resendInviteCount={eligibleForInviteResend.length}
         onClear={clear}
       />
 
