@@ -43,7 +43,7 @@ interface GuestDrawerProps {
   saving?: boolean;
   /** `addAnother`: the owner chose "Guardar e adicionar outro" (create mode). */
   onSubmit: (e: React.FormEvent, addAnother?: boolean) => void;
-  /** Another guest this one looks like a duplicate of (same name or phone), to warn about. */
+  /** Another guest this one looks like a duplicate of (same name), to warn about. */
   duplicateWarning?: string | null;
   onClose: () => void;
   onDelete?: () => void;
