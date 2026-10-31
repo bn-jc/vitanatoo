@@ -90,6 +90,42 @@ describe("useBulkImport.handleBulkUpload", () => {
     expect(result.current.importPreview?.errors).toEqual([]);
   });
 
+  it("warns, and reads the guest sheet, when an exported file's Convidados sheet was renamed", async () => {
+    const book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([["Instruções"], ["Texto"]]), "Instruções");
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([["Painel"]]), "Painel");
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([["Nome", "Telefone", "Pessoas"], ["Ana", "841234567", "2"]]), "Lista");
+    const buf = XLSX.write(book, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
+    const { result } = setup();
+
+    await act(() => result.current.handleBulkUpload(makeChangeEvent(new File([buf], "convidados.xlsx"))));
+
+    await waitFor(() => expect(result.current.importPreview).not.toBeNull());
+    expect(result.current.importPreview?.guests).toEqual([expect.objectContaining({ name: "Ana" })]);
+    expect(result.current.importPreview?.warnings[0]).toContain('"Convidados"');
+    expect(result.current.importPreview?.warnings[0]).toContain('"Lista"');
+  });
+
+  it("doesn't warn about the sheet for a one-sheet file", async () => {
+    const { result } = setup();
+    await act(() => result.current.handleBulkUpload(makeChangeEvent(aoaFile([["Nome"], ["Ana"]]))));
+    await waitFor(() => expect(result.current.importPreview).not.toBeNull());
+    expect(result.current.importPreview?.warnings).toEqual([]);
+  });
+
+  it("names the missing Convidados sheet when the sheet it read has no guests", async () => {
+    const book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([["Nome", "Telefone"]]), "Folha1");
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([["Nome"], ["Ana"]]), "Folha2");
+    const buf = XLSX.write(book, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
+    const { result, onError } = setup();
+
+    await act(() => result.current.handleBulkUpload(makeChangeEvent(new File([buf], "convidados.xlsx"))));
+
+    await waitFor(() => expect(onError).toHaveBeenCalled());
+    expect(onError).toHaveBeenCalledWith(expect.stringContaining('"Convidados"'));
+  });
+
   it("resets the input's value after processing", async () => {
     const { result } = setup();
     const event = makeChangeEvent(aoaFile([["Ana", "", "1"]]));

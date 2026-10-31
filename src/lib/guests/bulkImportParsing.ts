@@ -44,6 +44,26 @@ export const CONVIDADOS_SHEET_NAME = "Convidados";
  * cross-sheet formula and by the Instruções text, so it lives here as the
  * single source of truth rather than in each download's caller. */
 export const TABLE_MANAGEMENT_SHEET_NAME = "Gestão de Mesas";
+/** The export's sheets that never hold the guest list. */
+const NON_GUEST_SHEET_NAMES = ["Instruções", "Painel", TABLE_MANAGEMENT_SHEET_NAME];
+
+/**
+ * Which sheet of an uploaded workbook to import. Our own export keeps the
+ * guests in Convidados, behind Instruções/Painel, so that's read when it's
+ * there. A one-sheet file (a CSV, a list made by hand) is just read. Any
+ * other workbook gets its first sheet that isn't one of the export's own,
+ * plus a warning naming it: e.g. an export whose Convidados was renamed,
+ * which would otherwise be read from Instruções without a word.
+ */
+export function pickGuestSheet(sheetNames: string[]): { sheetName: string | undefined; warning?: string } {
+  if (sheetNames.includes(CONVIDADOS_SHEET_NAME)) return { sheetName: CONVIDADOS_SHEET_NAME };
+  if (sheetNames.length <= 1) return { sheetName: sheetNames[0] };
+  const sheetName = sheetNames.find((name) => !NON_GUEST_SHEET_NAMES.includes(name)) ?? sheetNames[0];
+  return {
+    sheetName,
+    warning: `O ficheiro não tem uma folha chamada "${CONVIDADOS_SHEET_NAME}", por isso foi lida a folha "${sheetName}". Se não for a lista de convidados, dê o nome "${CONVIDADOS_SHEET_NAME}" à folha certa e importe de novo.`,
+  };
+}
 /** A generous fixed range (matching GUEST_EXPORT_HEADERS' row 1 header),
  * so formulas keep working if the user adds more guest rows by hand in
  * Excel later, rather than being tied to today's exact guest count. */
