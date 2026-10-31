@@ -36,13 +36,13 @@ describe("findDuplicateWarning", () => {
     expect(findDuplicateWarning(guests, { ...EMPTY_GUEST_FORM, name: "ana sílva" }, null)).toBe('Já existe um convidado chamado "Ana Silva".');
   });
 
-  it("flags the same phone number, by its last 9 digits", () => {
-    expect(findDuplicateWarning(guests, { ...EMPTY_GUEST_FORM, name: "Outro", phone: "+258 84 123 4567" }, null)).toBe('Este telemóvel já é de "Ana Silva".');
+  it("doesn't flag a phone number another guest already has", () => {
+    expect(findDuplicateWarning(guests, { ...EMPTY_GUEST_FORM, name: "Outro", phone: "+258 84 123 4567" }, null)).toBeNull();
   });
 
-  it("doesn't match the guest being edited, or input too short to tell", () => {
+  it("doesn't match the guest being edited, or a name too short to tell", () => {
     expect(findDuplicateWarning(guests, { ...EMPTY_GUEST_FORM, name: "Ana Silva" }, "g1")).toBeNull();
-    expect(findDuplicateWarning([makeGuest({ name: "Al" })], { ...EMPTY_GUEST_FORM, name: "Al", phone: "4567" }, null)).toBeNull();
+    expect(findDuplicateWarning([makeGuest({ name: "Al" })], { ...EMPTY_GUEST_FORM, name: "Al" }, null)).toBeNull();
   });
 });
 

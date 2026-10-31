@@ -8,16 +8,14 @@ export const EMPTY_GUEST_FORM: GuestFormValues = { name: "", phone: "", count: 1
 
 /**
  * A warning (never a block) when the guest being typed looks like one already
- * on the list: the same name, or the same phone number. `editingId` is the
- * guest being edited, who mustn't match themselves.
+ * on the list with the same name. A shared phone number isn't one: a family
+ * often shares a number, and each guest's WhatsApp buttons answer for that
+ * guest. `editingId` is the guest being edited, who mustn't match themselves.
  */
 export function findDuplicateWarning(guests: Guest[], form: GuestFormValues, editingId: string | null): string | null {
   const typedName = normalizeSearch(form.name);
-  const typedPhone = form.phone.replace(/\D/g, "");
   const nameTwin = typedName.length >= 3 ? guests.find(g => g.id !== editingId && normalizeSearch(g.name) === typedName) : undefined;
   if (nameTwin) return `Já existe um convidado chamado "${nameTwin.name}".`;
-  const phoneTwin = typedPhone.length >= 9 ? guests.find(g => g.id !== editingId && (g.phone ?? "").replace(/\D/g, "").endsWith(typedPhone.slice(-9))) : undefined;
-  if (phoneTwin) return `Este telemóvel já é de "${phoneTwin.name}".`;
   return null;
 }
 
