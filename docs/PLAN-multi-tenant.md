@@ -176,7 +176,7 @@ block or report lowers the number's quality rating for every couple.
 | What | Risk | Rule |
 |---|---|---|
 | Programme map links | Go into the WhatsApp message; today any URL is accepted, so a fake "couple" could send phishing links from Vitana's number | Accept only map links (Google Maps, `maps.app.goo.gl`, Apple Maps, Waze); anything else falls back to a map search for the place (`mapLink()`) |
-| Guest phone numbers | Bulk-loading strangers' numbers | Keep the Mozambique-only check (`validateMozambicanPhone()`); guests per plan and new guests per day capped |
+| Guest phone numbers | Bulk-loading strangers' numbers; messages to costly or high-fraud destinations | Valid international numbers only (Phase 6b); a platform-managed country blocklist for premium-rate/high-fraud destinations; guests per plan and new guests per day capped |
 | How often a guest is messaged | Repeated reminders lead to blocks | One invitation per guest, at most N reminders, a minimum gap between sends to the same guest |
 | Sending hours | Night-time messages lead to reports | Sends and automations only in daytime (e.g. 08:00–20:00 Maputo time), not configurable; outside it, queued |
 | "Vitana" naming and the opt-out in messages | Removing them hides who is sending | Always on |
@@ -221,7 +221,8 @@ rest of this plan, only after the wedding.
    wedding.
 3. **Account page:** plan, usage (messages, guests, storage), payment
    history, receipts.
-4. **Payments** (Phase 7): M-Pesa/e-Mola, plans, renewals, add-ons.
+4. **Payments** (Phase 7): M-Pesa/e-Mola and international cards, plans,
+   renewals, add-ons.
 5. **End of life:** "this event has ended" page after the wedding, export
    (guest Excel + photo zip), automatic deletion after the retention period.
 6. **Terms and privacy** for couples and guests: the couple confirms their
@@ -267,7 +268,8 @@ rest of this plan, only after the wedding.
 3. Phone numbers: `User.phone @unique` and `OtpVerification.phone @unique`.
    Decide (open question Q1) whether one phone = one account across the
    platform (keep global unique; simplest), or unique per subdomain
-   (`@@unique([subdomain, phone])` and OTP keyed the same way).
+   (`@@unique([subdomain, phone])` and OTP keyed the same way). All phone
+   columns move to international E.164 digits (Phase 6b).
 4. `PlatformConfig` stays global (boot-migration markers only).
 5. Optional, later: `SubdomainAlias` (old → current, for renames) and
    `Domain` (custom domain → user, Q4).
@@ -420,11 +422,112 @@ Changes:
 Meta's limit tiers, upgrade rules and category rules change often; check
 them against Meta's current docs before relying on any number.
 
+## Phase 6b: International couples and guests
+
+Couples can sign up and log in from any country, and guests can be in any
+country. Today the app assumes Mozambique in a few places; each becomes a
+setting or a per-record value. Mozambique stays the default.
+
+**1. Phone numbers (the biggest change).**
+- Today `src/lib/phone.ts` accepts only Mozambican mobiles
+  (`validateMozambicanPhone()`: 9 digits, prefixes 82–87), stores them as 9
+  local digits, and `formatPhoneNumber()` adds `258` when sending. It's used
+  by login, password reset, OTP, guest create/update, bulk import, WhatsApp
+  sending and the button-tap own-number check.
+- Replace it with one international validator (`validatePhone(input,
+  defaultCountry)`), backed by `libphonenumber-js` (its small metadata
+  build, so it stays usable in the client-side bulk import). Input without
+  a country code uses a default country: the couple's account country for
+  guests, the country picked in the login/signup form for owners.
+- Store every phone as E.164 digits (`258842217064`, `351912345678`).
+  One-time migration: existing 9-digit Mozambican numbers get `258`
+  prefixed (a boot step like `migration.guestLinkCodes` in
+  `src/lib/db.ts`, or a Prisma migration).
+- `formatPhoneNumber()` becomes a no-op on stored numbers; the webhook's
+  own-number check (`src/lib/whatsapp-rsvp-buttons.ts`) compares E.164 with
+  Meta's `from`, which is already international.
+- Forms: a country selector with flag and dialling code, defaulting to
+  Mozambique; the guest Excel accepts numbers with or without `+code`.
+- Error messages no longer name Mozambican networks.
+
+**2. Login and signup.**
+- Phone + password stays, with international numbers.
+- Email becomes required at signup (password reset is by email, and many
+  international users expect it). Optional later: login by email + password
+  as an alternative to phone.
+- Lockout, sessions and OTP don't depend on the country.
+
+**3. Time zones.**
+- `EVENT_TIME_ZONE = "Africa/Maputo"` (`src/lib/rsvp-deadline.ts`) becomes
+  `Invitation.timeZone` (IANA name, default `Africa/Maputo`, chosen at
+  creation from the couple's country, editable in Settings). Used for the
+  RSVP deadline, programme times, the calendar entry (ICS) and the cron
+  jobs' "N days before".
+- The sending-hours rule (08:00–20:00) applies in the *guest's* time zone,
+  guessed from their number's country (the invitation's zone when the
+  country has several).
+
+**4. Language and formats.**
+- The app, invitations and messages are Portuguese only (`lang="pt-MZ"`,
+  `pt-PT`/`pt-MZ` date formatting, WhatsApp templates in `pt_PT`).
+- Step 1 (with international launch): Portuguese for all Portuguese-speaking
+  couples (Mozambique, Portugal, Angola, Brazil, Cape Verde…); dates
+  formatted per the invitation's locale instead of hardcoded `pt-MZ`.
+- Step 2 (later): English. WhatsApp: the same template names submitted in
+  `en` as well (Meta keeps one name with several languages); the language
+  is chosen per guest (`Guest.language`, default the invitation's), so a
+  Mozambican wedding can message foreign guests in English. The invitation
+  page and RSVP form get a language switch; the dashboard follows the
+  couple's language. Strings are hardcoded in JSX today, so this needs a
+  translation layer, and that's the bulk of the work.
+
+**5. WhatsApp cost by country.**
+- Meta prices each message by the recipient's country, and some countries
+  cost several times more than Mozambique. The per-plan allowance counts
+  **cost units** (or credit) instead of message counts, priced per
+  destination country, so a wedding with many guests abroad uses its
+  allowance faster rather than costing Vitana more.
+- The platform blocklist of premium-rate/high-fraud destination countries
+  ("What couples can't change" §2) is managed by Vitana, not the couple.
+
+**6. Guests without WhatsApp.**
+- In some countries guests don't use WhatsApp. The image invite and the
+  personal link already work without it; add **send the invitation link by
+  email** from the guest drawer and the Messages tab (`Guest.email`
+  optional, through the platform SMTP sender, with the same consent and
+  opt-out rules). No SMS (AGENTS.md §3).
+
+**7. Payments and pricing.**
+- M-Pesa/e-Mola for Mozambique, plus international cards (Phase 7).
+- Prices in MZN and in one international currency (USD or EUR), chosen by
+  the couple's country.
+- Taxes: selling digital services to consumers abroad can bring VAT duties
+  (e.g. EU VAT on digital services). Check with an accountant before
+  opening signup outside Mozambique (Q9).
+
+**8. Data protection.**
+- Couples and guests in the EU bring GDPR into scope: privacy policy and
+  terms in each launch language, a data processing agreement for couples,
+  guests' right to access and delete their data (a "remove my data" link
+  on the invitation), and a record of where data is stored. Also check
+  Mozambique's own data-protection rules (Q9).
+
+**9. Registry and money.**
+- The registry's payment details are free text today, so any country's
+  bank or wallet works. Gift amounts, if ever shown, use the invitation's
+  currency (`Invitation.currency`, default MZN).
+
+**Tests:** E.164 parsing for several countries and the 9-digit migration;
+login and guest create with `+351`/`+44`/`+55` numbers; the button-tap
+own-number check with an international guest; RSVP deadline and cron in a
+non-Maputo time zone; e2e: a guest with a foreign number on the 320px/375px
+checks.
+
 ## Phase 7: Payments
 
 Out of scope for detailed design here (Q6). Shape: `/signup` → checkout
-(M-Pesa/e-Mola provider; card optional) → provider webhook on the apex
-marks the user `active`. Plans differ by WhatsApp allowance, number of
+(M-Pesa/e-Mola provider for Mozambique; an international card provider
+for everyone else) → provider webhook on the apex marks the user `active`. Plans differ by WhatsApp allowance, number of
 invitations, retention period, and later custom domain / own number.
 
 ## Phase 8: Infrastructure
@@ -489,8 +592,9 @@ invitations, retention period, and later custom domain / own number.
 
 - `AGENTS.md` §1a (deployment model), §2 ("one owner", "no signup", the
   `ensureOwnerCreated()` paragraph), §3 (WhatsApp: shared number, URL
-  suffix), §4, and the "no `tenantId`" rule (still true in spirit: tenant =
-  `User`, no extra column).
+  suffix; `src/lib/phone.ts` no longer Mozambique-only), §4, and the
+  "no `tenantId`" rule (still true in spirit: tenant = `User`, no extra
+  column).
 - `SPECIFICATION.md`, `.env.example`, compose files.
 - Mark `docs/PLAN-per-customer-deployments.md` Phases 2–5 superseded.
 
@@ -510,6 +614,12 @@ invitations, retention period, and later custom domain / own number.
 - **Q7 – Support access** for Vitana staff.
 - **Q8 – Subdomain renames:** forbid after the first invitation is sent,
   or allow with `SubdomainAlias` redirects?
+- **Q9 – International legal/tax:** VAT on digital services sold abroad,
+  GDPR obligations, Mozambique's data-protection rules; which countries to
+  open signup to first.
+- **Q10 – Second language:** English first, or another? Per-guest language
+  for WhatsApp from day one, or only once the invitation page is
+  translated?
 
 ## Suggested order of work
 
@@ -518,4 +628,10 @@ invitations, retention period, and later custom domain / own number.
    on it (Phase 9) as the canary, signup still off.
 3. Phase 4 (signup, session ↔ subdomain), Phase 5.
 4. Phase 6 (templates re-approved, `/i/` redirect, per-couple allowance).
-5. Phase 8 (wildcard cert, Traefik), then Phase 7 (payments) and open signup.
+5. Phase 6b steps 1–3 (international phones with the E.164 migration,
+   email at signup, per-invitation time zone): before or with open signup,
+   since they change stored data.
+6. Phase 8 (wildcard cert, Traefik), then Phase 7 (payments) and open
+   signup, Mozambique first.
+7. Phase 6b steps 4–8 (languages, cost units per country, email invites,
+   international payments, legal) before opening signup abroad.
