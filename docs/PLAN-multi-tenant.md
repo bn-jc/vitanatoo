@@ -39,7 +39,7 @@ needs none of that:
 | Releases / schema changes | N times | Once |
 | Cron, monitors, backups | N of each | 1 of each |
 | Memory | ~150–250 MB per couple | Grows with traffic, not couples |
-| Offboarding | Dump, stop, drop DB, remove cron/monitor, delete S3 prefix | Delete the `User` (cascade) + their S3 folder |
+| Offboarding | Dump, stop, drop DB, remove cron/monitor, delete S3 prefix | Delete the `User` (cascade) + their R2 folder |
 
 What we give up: isolation by construction (a query missing its owner
 filter can leak across couples), per-couple release timing (every release
@@ -104,7 +104,7 @@ to be removed just because the app becomes shared.
 | Demo CTA "Quero este modelo" (WhatsApp/email lead) | A sales lead, not self-service | "Começar com este modelo" → signup with that demo pre-selected |
 | Unlimited WhatsApp sends | Vitana pays Meta per message; the daily limit is shared | Allowance per plan, shown in the dashboard, with top-ups |
 | Unlimited invitations and photos | Storage and messages cost money | Plan limits: invitations, guests, photos/MB |
-| WhatsApp/SMTP/PostHog configured per couple | Couples can't set up Meta or SMTP | Platform-wide; own WhatsApp number only as a premium add-on |
+| WhatsApp/SMTP/PostHog/storage configured per couple | Couples can't set up Meta or SMTP | Platform-wide: one WhatsApp number, one SMTP sender, one PostHog project, one Cloudflare R2 bucket (Phase 5); own WhatsApp number only as a premium add-on |
 | Password reset by email, email optional | A couple without email can't recover the account | Email required at signup; later, reset via a WhatsApp authentication template on the shared number |
 | Template wording as if sent by the couple | Sender is "Vitana" | Re-word to name the couple (Phase 6) |
 | Bare `<couple>.vitana.rsvp/` page | Fine | Keep; optionally add a "Criar o meu convite" referral link |
@@ -197,7 +197,7 @@ block or report lowers the number's quality rating for every couple.
 
 | What | Why |
 |---|---|
-| WhatsApp, SMTP, PostHog, S3 settings | Shared platform credentials; never shown to couples |
+| WhatsApp, SMTP, PostHog, R2 settings | Shared platform credentials; never shown to couples |
 | Automation timing (reminder, table reveal, thank-you) | Couples turn them on or off; the schedule is the platform's (respects sending hours and limits) |
 | Base invitation designs | Couples pick a design and use the existing per-invitation overrides; no custom CSS/HTML/scripts (security, and the phone-width guarantee) |
 | Search indexing | Couple pages are never indexed; no setting |
@@ -362,10 +362,55 @@ transaction per request; evaluate once the app is live.
    `tenantUrl(invitation.user)`. One `CRON_SECRET`, four scheduled tasks.
 2. **Email:** one Vitana SMTP sender for password resets (`src/lib/email.ts`
    unchanged). The reset email links to the user's subdomain.
-3. **PostHog:** one project; add `tenant: subdomain` as a property /
-   group on every event so the couple's numbers can be filtered.
-4. **S3:** one bucket, keys already `users/{userId}/…`; `S3_KEY_PREFIX`
-   stays global. Offboarding deletes `users/{userId}/`.
+3. **Analytics: PostHog (decided), one platform project** shared by the
+   apex and every subdomain, through the existing runtime config
+   (`POSTHOG_KEY`/`POSTHOG_HOST`, `src/lib/posthog-config.ts`) and the
+   `/ingest` proxy route. No per-couple projects.
+   - Every event carries `tenant: <subdomain>` and `plan`, and is tied to
+     a PostHog group of type `couple` keyed by subdomain, so funnels and
+     usage can be read per couple and per plan. (Group analytics is a paid
+     PostHog add-on; the plain `tenant` property works without it.)
+   - Owners stay identified by `User.id` (`src/lib/users.ts`), as couples
+     are Vitana's customers. Guests stay anonymous (`person_profiles:
+     "identified_only"`, as today): never identify a guest, and never put
+     a guest's name, phone or RSVP text in event properties.
+   - Session replay keeps `maskAllInputs` and the network redaction; on
+     guest-facing pages, record only a sample (or turn replay off there)
+     to keep volume and privacy in check.
+   - Signup funnel on the apex: landing → demo → signup → payment →
+     first invitation → first send. Marketing-site visitors and later
+     owners are linked when the owner signs up (`identify` on signup).
+   - **Feature flags** from PostHog for gradual rollouts per couple or per
+     plan (Phase 10).
+   - Pick PostHog's EU or US cloud region once (it can't be moved later)
+     and list it in the privacy policy (Phase 6b §8). Events from EU guests
+     may need a consent banner; decide with the legal check (Q9).
+   - Couples' own numbers in the dashboard (opened, confirmed, sent) keep
+     coming from the database, not PostHog.
+4. **Storage: Cloudflare R2 (decided), one bucket** for every couple,
+   through the existing S3-compatible client (`src/lib/storage.ts`,
+   `@aws-sdk/client-s3`, `S3_ENDPOINT` set to the R2 account endpoint). No
+   code change is needed to use R2 itself.
+   - Keys stay `users/{userId}/…` (`buildUploadKey()`), with the small
+     copies next to the originals (`src/lib/photo-variants.ts`).
+     `S3_KEY_PREFIX` stays global (e.g. empty, or `prod/` to share the
+     bucket with staging).
+   - Public reads through a custom domain on the bucket (e.g.
+     `media.vitana.rsvp`, `S3_PUBLIC_URL`), so Cloudflare's cache serves
+     photos; R2 charges no egress, which matters for photo-heavy invitation
+     pages.
+   - One R2 API token scoped to this bucket only (object read/write), held
+     only by the app.
+   - **Storage per couple** for plan limits: R2 can't sum a prefix cheaply,
+     so record each upload's size in the database (a `StoredFile` row or a
+     running `User.storageBytes`) at upload and on delete, and check the
+     plan's limit before accepting an upload.
+   - Offboarding deletes every object under `users/{userId}/` (list +
+     batch delete), after the couple's export.
+   - Data location: set the bucket's location hint or jurisdiction once at
+     creation and list it in the privacy policy (Phase 6b §8).
+   - Staging and e2e use a separate bucket (or the existing blank-S3 e2e
+     setup), never the production one.
 5. **Boot steps** in `src/lib/db.ts` (`migration.guestLinkCodes`, small
    photo copies, slug backfills) already iterate all rows; keep them global.
 
@@ -607,7 +652,7 @@ invitations, retention period, and later custom domain / own number.
   ship risky features behind a per-user flag, deploy outside peak hours
   (weekend evenings are when guests open invitations).
 - **Offboarding** (status `archived` → retention ends): export (guest list
-  Excel + photos zip) to the couple, delete `users/{userId}/` in S3, delete
+  Excel + photos zip) to the couple, delete `users/{userId}/` in R2, delete
   the `User` (cascade).
 - **Support access:** no admin role today. Decide (Q7) whether Vitana staff
   get a read-only support view; if so, a separate `StaffUser` with audit
