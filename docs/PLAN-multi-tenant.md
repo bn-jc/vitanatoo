@@ -422,11 +422,30 @@ Changes:
 Meta's limit tiers, upgrade rules and category rules change often; check
 them against Meta's current docs before relying on any number.
 
-## Phase 6b: International couples and guests
+## Phase 6b: SADC couples, international guests
 
-Couples can sign up and log in from any country, and guests can be in any
-country. Today the app assumes Mozambique in a few places; each becomes a
-setting or a per-record value. Mozambique stays the default.
+**Launch scope:** subscriptions and logins (couples) are open **only to SADC
+countries** at first; **guests can be anywhere**. Opening subscriptions
+beyond SADC is a later decision (Q9).
+
+SADC members, as of writing (check the current list when implementing):
+Angola, Botswana, Comoros, DR Congo, Eswatini, Lesotho, Madagascar, Malawi,
+Mauritius, Mozambique, Namibia, Seychelles, South Africa, Tanzania, Zambia,
+Zimbabwe. Keep the list in one constant (`SUBSCRIPTION_COUNTRIES` in
+`src/lib/countries.ts`) so widening it later is a one-line change.
+
+Today the app assumes Mozambique in a few places; each becomes a setting or
+a per-record value. Mozambique stays the default.
+
+**0. Enforcing the SADC scope.**
+- Signup: the couple picks their country from the SADC list only; their
+  login phone must be a number from a SADC country; the payment's country
+  (billing country / mobile-money country) must match the list too.
+- Login: the phone country picker shows SADC dialling codes only.
+- Guests: any valid international number (minus the platform blocklist,
+  "What couples can't change" §2).
+- An account's country is set at signup and not editable by the couple
+  (support only), since it drives prices, taxes and payment methods.
 
 **1. Phone numbers (the biggest change).**
 - Today `src/lib/phone.ts` accepts only Mozambican mobiles
@@ -438,7 +457,8 @@ setting or a per-record value. Mozambique stays the default.
   defaultCountry)`), backed by `libphonenumber-js` (its small metadata
   build, so it stays usable in the client-side bulk import). Input without
   a country code uses a default country: the couple's account country for
-  guests, the country picked in the login/signup form for owners.
+  guests, the country picked in the login/signup form for owners (SADC
+  only, §0).
 - Store every phone as E.164 digits (`258842217064`, `351912345678`).
   One-time migration: existing 9-digit Mozambican numbers get `258`
   prefixed (a boot step like `migration.guestLinkCodes` in
@@ -451,13 +471,15 @@ setting or a per-record value. Mozambique stays the default.
 - Error messages no longer name Mozambican networks.
 
 **2. Login and signup.**
-- Phone + password stays, with international numbers.
+- Phone + password stays, with any SADC number (§0).
 - Email becomes required at signup (password reset is by email, and many
   international users expect it). Optional later: login by email + password
   as an alternative to phone.
 - Lockout, sessions and OTP don't depend on the country.
 
 **3. Time zones.**
+- SADC alone spans UTC+1 (Angola, western DR Congo) to UTC+4 (Mauritius,
+  Seychelles), so a fixed zone doesn't work even at launch.
 - `EVENT_TIME_ZONE = "Africa/Maputo"` (`src/lib/rsvp-deadline.ts`) becomes
   `Invitation.timeZone` (IANA name, default `Africa/Maputo`, chosen at
   creation from the couple's country, editable in Settings). Used for the
@@ -470,10 +492,15 @@ setting or a per-record value. Mozambique stays the default.
 **4. Language and formats.**
 - The app, invitations and messages are Portuguese only (`lang="pt-MZ"`,
   `pt-PT`/`pt-MZ` date formatting, WhatsApp templates in `pt_PT`).
-- Step 1 (with international launch): Portuguese for all Portuguese-speaking
-  couples (Mozambique, Portugal, Angola, Brazil, Cape Verde…); dates
+- SADC is mostly English-speaking (South Africa, Zimbabwe, Zambia,
+  Botswana, Namibia, Malawi, Tanzania…), with Portuguese (Mozambique,
+  Angola) and French (DR Congo, Madagascar, Comoros, parts of Mauritius and
+  Seychelles). So **English is the second language and is needed to open
+  SADC beyond Mozambique and Angola**; French comes later.
+- Step 1 (with signup in Mozambique and Angola): Portuguese; dates
   formatted per the invitation's locale instead of hardcoded `pt-MZ`.
-- Step 2 (later): English. WhatsApp: the same template names submitted in
+- Step 2 (before opening the English-speaking SADC countries): English.
+  WhatsApp: the same template names submitted in
   `en` as well (Meta keeps one name with several languages); the language
   is chosen per guest (`Guest.language`, default the invitation's), so a
   Mozambican wedding can message foreign guests in English. The invitation
@@ -498,19 +525,26 @@ setting or a per-record value. Mozambique stays the default.
   opt-out rules). No SMS (AGENTS.md §3).
 
 **7. Payments and pricing.**
-- M-Pesa/e-Mola for Mozambique, plus international cards (Phase 7).
-- Prices in MZN and in one international currency (USD or EUR), chosen by
-  the couple's country.
-- Taxes: selling digital services to consumers abroad can bring VAT duties
-  (e.g. EU VAT on digital services). Check with an accountant before
-  opening signup outside Mozambique (Q9).
+- Mobile money is how most SADC couples pay, and it differs per country
+  (e.g. M-Pesa/e-Mola in Mozambique; M-Pesa, Airtel Money, MTN MoMo,
+  EcoCash and others elsewhere). Pick a payment aggregator that covers
+  several SADC countries, plus cards (South Africa and Mauritius are
+  card-heavy) (Phase 7).
+- Prices in MZN for Mozambique and in one regional currency for the rest
+  (USD or ZAR), chosen by the account's country.
+- Taxes: some SADC countries tax digital services sold into them by foreign
+  suppliers (South Africa, for one, requires VAT registration above a
+  turnover threshold). Check with an accountant per country before opening
+  it (Q9).
 
 **8. Data protection.**
-- Couples and guests in the EU bring GDPR into scope: privacy policy and
-  terms in each launch language, a data processing agreement for couples,
-  guests' right to access and delete their data (a "remove my data" link
-  on the invitation), and a record of where data is stored. Also check
-  Mozambique's own data-protection rules (Q9).
+- Couples are in SADC, so the couples' side follows SADC countries'
+  data-protection laws (e.g. South Africa's POPIA, and Mozambique's own
+  rules): privacy policy and terms in each launch language, a data
+  processing agreement for couples, a record of where data is stored.
+- Guests can be anywhere, including the EU (GDPR): guests' right to access
+  and delete their data (a "remove my data" link on the invitation) covers
+  the main obligation. Confirm with a lawyer (Q9).
 
 **9. Registry and money.**
 - The registry's payment details are free text today, so any country's
@@ -518,7 +552,9 @@ setting or a per-record value. Mozambique stays the default.
   currency (`Invitation.currency`, default MZN).
 
 **Tests:** E.164 parsing for several countries and the 9-digit migration;
-login and guest create with `+351`/`+44`/`+55` numbers; the button-tap
+login and signup with SADC numbers (`+258`/`+27`/`+263`/`+244`) and refused
+with a non-SADC one (`+351`); guest create with non-SADC numbers
+(`+351`/`+44`/`+55`) accepted; the button-tap
 own-number check with an international guest; RSVP deadline and cron in a
 non-Maputo time zone; e2e: a guest with a foreign number on the 320px/375px
 checks.
@@ -614,12 +650,12 @@ invitations, retention period, and later custom domain / own number.
 - **Q7 – Support access** for Vitana staff.
 - **Q8 – Subdomain renames:** forbid after the first invitation is sent,
   or allow with `SubdomainAlias` redirects?
-- **Q9 – International legal/tax:** VAT on digital services sold abroad,
-  GDPR obligations, Mozambique's data-protection rules; which countries to
-  open signup to first.
-- **Q10 – Second language:** English first, or another? Per-guest language
-  for WhatsApp from day one, or only once the invitation page is
-  translated?
+- **Q9 – SADC rollout:** which SADC countries open first (Mozambique, then
+  Angola and South Africa?); per-country tax registration and
+  data-protection duties; when, if ever, to open subscriptions beyond SADC.
+- **Q10 – Languages:** English is the second language (SADC); when does
+  French follow? Per-guest language for WhatsApp from day one, or only once
+  the invitation page is translated?
 
 ## Suggested order of work
 
@@ -632,6 +668,8 @@ invitations, retention period, and later custom domain / own number.
    email at signup, per-invitation time zone): before or with open signup,
    since they change stored data.
 6. Phase 8 (wildcard cert, Traefik), then Phase 7 (payments) and open
-   signup, Mozambique first.
-7. Phase 6b steps 4–8 (languages, cost units per country, email invites,
-   international payments, legal) before opening signup abroad.
+   signup, Mozambique first (Portuguese, M-Pesa/e-Mola).
+7. Phase 6b steps 4–8 (English, cost units per country, email invites,
+   SADC payments, per-country legal/tax), then open the other SADC
+   countries one at a time (Q9). Guests are international from the first
+   release of step 1.
