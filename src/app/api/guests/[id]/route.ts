@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { requireOwnedEntity } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
-import { validateMozambicanPhone } from "@/lib/phone";
+import { validateGuestPhone } from "@/lib/phone";
 import { toPublicGuest } from "@/lib/db-utils";
 import { replyToRsvp } from "@/lib/rsvp-reply-queue";
 import { slugifyName } from "@/lib/slug";
@@ -203,7 +203,7 @@ export async function PUT(
     }
 
     if (data.phone !== undefined && data.phone !== null && data.phone !== "") {
-      const phoneValidation = validateMozambicanPhone(String(data.phone));
+      const phoneValidation = validateGuestPhone(String(data.phone));
       if (!phoneValidation.valid) {
         return NextResponse.json({ error: phoneValidation.error }, { status: 400 });
       }

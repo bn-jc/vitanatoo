@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireSession, checkOwnership } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
-import { validateMozambicanPhone } from "@/lib/phone";
+import { validateGuestPhone } from "@/lib/phone";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 import { normalizeSendStatus } from "@/lib/sent-message-status";
 import { serializeCompanionNames } from "@/lib/companion-names";
@@ -67,7 +67,7 @@ export async function POST(req: Request) {
 
     // Phone validation and normalization
     if (data.phone !== undefined && data.phone !== null && data.phone !== "") {
-      const phoneValidation = validateMozambicanPhone(String(data.phone));
+      const phoneValidation = validateGuestPhone(String(data.phone));
       if (!phoneValidation.valid) {
         return NextResponse.json({ error: phoneValidation.error }, { status: 400 });
       }

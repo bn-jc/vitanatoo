@@ -3,7 +3,7 @@ import type { Prisma, Guest, Table, GuestGroup } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireSession, checkOwnership } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
-import { validateMozambicanPhone } from "@/lib/phone";
+import { validateGuestPhone } from "@/lib/phone";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 import { validateGroupName, sameGroupName } from "@/lib/guests/groups";
 import { logError } from "@/lib/logger";
@@ -97,7 +97,7 @@ export async function POST(req: NextRequest) {
 
       let phone = null;
       if (g.phone !== undefined && g.phone !== null && String(g.phone).trim() !== "") {
-        const phoneValidation = validateMozambicanPhone(String(g.phone));
+        const phoneValidation = validateGuestPhone(String(g.phone));
         if (!phoneValidation.valid) {
           return NextResponse.json({ error: `Linha ${i + 1} (${name}): ${phoneValidation.error}` }, { status: 400 });
         }

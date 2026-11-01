@@ -272,7 +272,7 @@ export default function GuestDrawer({
                   <div className="input-wrap">
                     <Phone className="input-icon" size={17} />
                     <input
-                      type="tel" className="input" placeholder="84 000 0000"
+                      type="tel" className="input" placeholder="84 000 0000 ou +351 …"
                       value={guestForm.phone}
                       onChange={(e) => setGuestForm((p) => ({ ...p, phone: e.target.value }))}
                     />

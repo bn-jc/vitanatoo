@@ -1,4 +1,4 @@
-import { validateMozambicanPhone } from "@/lib/phone";
+import { validateGuestPhone } from "@/lib/phone";
 import { peopleComing, isComingWithFewer } from "@/lib/guests/attending";
 import { parseCompanionNames, COMPANION_NAME_MAX_LENGTH } from "@/lib/companion-names";
 
@@ -202,7 +202,7 @@ export function parseGuestRows(rows: unknown[][]): ParseGuestRowsResult {
     }
 
     if (phone) {
-      const phoneResult = validateMozambicanPhone(phone);
+      const phoneResult = validateGuestPhone(phone);
       if (!phoneResult.valid) {
         errors.push(`Linha ${lineNum} (${name}): ${phoneResult.error}`);
       }
