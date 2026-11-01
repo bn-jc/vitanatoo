@@ -63,7 +63,9 @@ export async function POST(req: Request) {
     const data = sanitizeObject(rawData);
     const { invitationId, author, content } = data;
     
-    if (!invitationId) {
+    // A plain id only: an object here ({ "not": "" }) would reach Prisma as
+    // a filter instead of a value.
+    if (!invitationId || typeof invitationId !== "string") {
       return NextResponse.json({ error: "Missing invitationId" }, { status: 400 });
     }
 

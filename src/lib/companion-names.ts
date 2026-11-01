@@ -6,6 +6,7 @@
  */
 
 import { peopleComing } from "./guests/attending";
+import { sanitizeString } from "./sanitize";
 
 export const COMPANION_NAME_MAX_LENGTH = 100;
 
@@ -26,6 +27,11 @@ export function parseCompanionNames(raw: string | null | undefined): string[] {
  * short strings. Takes the list itself (the guest's RSVP form) or the
  * stored JSON shape, or null (the owner's guest drawer). Blank entries are
  * dropped.
+ *
+ * Each name is sanitized here, after parsing, not only by the route's
+ * sanitizeObject(): that runs on the request body before this, and a list
+ * sent as a JSON string can hide markup in escapes (`"\u003cimg …\u003e"`)
+ * that only turn into "<" once JSON.parse() decodes them.
  */
 export function serializeCompanionNames(input: unknown, count: number): string | null | undefined {
   if (input === null || input === "") return null;
@@ -37,7 +43,7 @@ export function serializeCompanionNames(input: unknown, count: number): string |
     }
   }
   if (!Array.isArray(input) || input.some((n) => typeof n !== "string")) return undefined;
-  const names = (input as string[]).map((n) => n.trim()).filter(Boolean);
+  const names = (input as string[]).map((n) => sanitizeString(n)).filter(Boolean);
   if (names.length > Math.max(count - 1, 0)) return undefined;
   if (names.some((n) => n.length > COMPANION_NAME_MAX_LENGTH)) return undefined;
   return names.length ? JSON.stringify(names) : null;

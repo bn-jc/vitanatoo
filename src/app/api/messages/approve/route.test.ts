@@ -31,6 +31,18 @@ describe("POST /api/messages/approve", () => {
     expect(prismaMock.message.updateMany).toHaveBeenCalledWith({ where: { invitationId: "inv1", approved: false }, data: { approved: true } });
   });
 
+  it("refuses an invitationId that isn't a plain string (no Prisma filter objects)", async () => {
+    const res = await post({ invitationId: { not: "" } });
+    expect(res.status).toBe(400);
+    expect(prismaMock.message.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("refuses messageIds that aren't a list of strings", async () => {
+    expect((await post({ invitationId: "inv1", messageIds: [{ not: "" }] })).status).toBe(400);
+    expect((await post({ invitationId: "inv1", messageIds: { in: ["m1"] } })).status).toBe(400);
+    expect(prismaMock.message.updateMany).not.toHaveBeenCalled();
+  });
+
   it("can be limited to some messages", async () => {
     prismaMock.message.updateMany.mockResolvedValue({ count: 1 });
     await post({ invitationId: "inv1", messageIds: ["m1"] });

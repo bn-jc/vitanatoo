@@ -35,6 +35,20 @@ describe("serializeCompanionNames", () => {
     expect(serializeCompanionNames("not json", 2)).toBeUndefined();
   });
 
+  it("strips markup from each name", () => {
+    expect(serializeCompanionNames(["<b>Carlos</b>", "<img src=x onerror=alert(1)>Dora"], 3)).toBe(JSON.stringify(["Carlos", "Dora"]));
+    expect(serializeCompanionNames(["<script></script>"], 2)).toBeNull();
+  });
+
+  it("strips markup hidden in JSON escapes, which only decode after parsing", () => {
+    const sneaky = String.raw`["\u003cimg src=x onerror=alert(1)\u003eCarlos", "\u003cscript\u003ealert(1)\u003c/script\u003e"]`;
+    expect(serializeCompanionNames(sneaky, 3)).toBe(JSON.stringify(["Carlos", "alert(1)"]));
+  });
+
+  it("keeps ordinary punctuation in names", () => {
+    expect(serializeCompanionNames(["D'Almeida & Filhos"], 2)).toBe(JSON.stringify(["D'Almeida & Filhos"]));
+  });
+
   it("refuses anything but a list of short strings", () => {
     expect(serializeCompanionNames("Carlos", 2)).toBeUndefined();
     expect(serializeCompanionNames([3], 2)).toBeUndefined();

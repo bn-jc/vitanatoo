@@ -11,6 +11,19 @@ interface ExportMassSendingCsvParams {
   label: string;
 }
 
+/**
+ * One quoted CSV cell. A value starting with =, +, -, @ (or a tab/carriage
+ * return before one) is read as a formula by Excel/LibreOffice/Sheets, so a
+ * guest named "=HYPERLINK(...)" would run when the couple opens the file
+ * ("CSV injection"). Those get a leading apostrophe, which makes the cell
+ * plain text. A phone number ("+351 912 345 678") is left alone: it's only
+ * digits, nothing to run.
+ */
+export function csvCell(value: string): string {
+  const safe = /^[=+\-@\t\r]/.test(value) && !/^[+-]?[\d\s().]+$/.test(value) ? `'${value}` : value;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 /** A CSV of each guest's link and message, to send by hand: the same text
  * as the approved WhatsApp template they'd get (guestMessageText()).
  * Returns false (no-op) when there is nothing to export. */
@@ -34,12 +47,7 @@ export function exportMassSendingCsv({
     const url = `${origin}/${inv.slug ?? ""}/${g.slug}`;
     const finalMsg = guestMessageText(inv, g, { tables, origin });
 
-    const escapedName = `"${g.name.replace(/"/g, '""')}"`;
-    const escapedPhone = `"${(g.phone || "").replace(/"/g, '""')}"`;
-    const escapedUrl = `"${url.replace(/"/g, '""')}"`;
-    const escapedMsg = `"${finalMsg.replace(/"/g, '""')}"`;
-
-    csvContent += `${escapedName},${escapedPhone},${escapedUrl},${escapedMsg}\n`;
+    csvContent += `${[g.name, g.phone || "", url, finalMsg].map(csvCell).join(",")}\n`;
   });
 
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });

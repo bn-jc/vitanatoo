@@ -15,7 +15,9 @@ export async function POST(req: Request) {
 
   try {
     const { invitationId, messageIds } = sanitizeObject(await req.json());
-    if (!invitationId) return NextResponse.json({ error: "Missing invitationId" }, { status: 400 });
+    // A plain id only: an object here ({ "not": "" }) would reach Prisma as
+    // a filter instead of a value, and updateMany would match other invitations.
+    if (!invitationId || typeof invitationId !== "string") return NextResponse.json({ error: "Missing invitationId" }, { status: 400 });
     if (messageIds !== undefined && (!Array.isArray(messageIds) || !messageIds.every((m) => typeof m === "string"))) {
       return NextResponse.json({ error: "messageIds inválido." }, { status: 400 });
     }

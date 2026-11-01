@@ -81,6 +81,33 @@ describe("POST /api/messages", () => {
     expect(res.status).toBe(400);
   });
 
+  it("returns 400 when invitationId isn't a plain string (no Prisma filter objects)", async () => {
+    const res = await withSession(null, () => POST(makeRequest("http://localhost/x", { method: "POST", body: { ...body, invitationId: { not: "" } } })));
+    expect(res.status).toBe(400);
+    expect(prismaMock.invitation.findUnique).not.toHaveBeenCalled();
+    expect(prismaMock.message.create).not.toHaveBeenCalled();
+  });
+
+  it("strips markup from the author and the message before storing them", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue({
+      id: "inv1", status: "PUBLISHED", requireMessageModeration: false, userId: "someone-else", createdAt: new Date(),
+    } as never);
+    prismaMock.message.create.mockResolvedValue({} as never);
+    const res = await withSession(null, () => POST(makeRequest("http://localhost/x", { method: "POST", body: {
+      invitationId: "inv1",
+      author: "<img src=x onerror=alert(1)>Bruno",
+      content: "Parabéns! <script>alert(document.cookie)</script><a href=\"javascript:alert(1)\">ver</a>",
+    } })));
+    expect(res.status).toBe(200);
+    expect(prismaMock.message.create).toHaveBeenCalledWith({ data: { invitationId: "inv1", author: "Bruno", content: "Parabéns! alert(document.cookie)ver", approved: true } });
+  });
+
+  it("returns 400 for a message that's nothing but markup", async () => {
+    const res = await withSession(null, () => POST(makeRequest("http://localhost/x", { method: "POST", body: { ...body, content: "<script></script><b></b>" } })));
+    expect(res.status).toBe(400);
+    expect(prismaMock.message.create).not.toHaveBeenCalled();
+  });
+
   it("returns 400 for a too-short author name", async () => {
     const res = await withSession(null, () => POST(makeRequest("http://localhost/x", { method: "POST", body: { ...body, author: "B" } })));
     expect(res.status).toBe(400);
