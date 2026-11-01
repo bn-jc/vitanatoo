@@ -140,10 +140,14 @@ invitation, no signup funnel, no payments, no admin surface.
    - **There is no SMS integration.** `src/lib/sms.ts` (despite the
      filename) only holds the bcrypt OTP hash helpers (`hashOtpCode`/
      `verifyOtpCode`, used by `otp.ts`). Phone-number validation/formatting
-     (`validateMozambicanPhone`, `formatPhoneNumber`) lives in
-     `src/lib/phone.ts`, the one copy shared by the API routes,
+     (`validateMozambicanPhone`, `validateGuestPhone`, `formatPhoneNumber`)
+     lives in `src/lib/phone.ts`, the one copy shared by the API routes,
      `src/lib/whatsapp.ts` and the client-side bulk import (kept apart from
-     `sms.ts` so client bundles don't pull in bcryptjs). The Africa's
+     `sms.ts` so client bundles don't pull in bcryptjs). The owner's login
+     number is Mozambican only; a guest's may be from any country
+     (`validateGuestPhone`): a Mozambican one is stored as its 9 digits, any
+     other with its country code as `+` and digits (`+351912345678`), and
+     `formatPhoneNumber()` turns either into what WhatsApp wants. The Africa's
      Talking `sendSMS()` implementation that used to live in `sms.ts` was
      removed outright (not just unconfigured) once password reset moved to
      email — don't reintroduce an SMS provider as "the fix" for anything;

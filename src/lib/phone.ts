@@ -36,11 +36,72 @@ export function validateMozambicanPhone(phone: string): PhoneValidationResult {
   return { valid: true, cleanPhone: clean };
 }
 
+/** Whether the number was written with an international prefix ("+" or "00"). */
+function hasInternationalPrefix(phone: string): boolean {
+  const trimmed = phone.trim();
+  return trimmed.startsWith("+") || /^00[1-9]/.test(trimmed.replace(/\D/g, ""));
+}
+
+/** Digits of an internationally-written number, without the "+"/"00". */
+function internationalDigits(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  return phone.trim().startsWith("+") ? digits : digits.replace(/^00/, "");
+}
+
+const GUEST_PHONE_ERROR =
+  "Telemóvel inválido. Use um número moçambicano (ex.: 84 123 4567) ou um número estrangeiro com o indicativo do país (ex.: +351 912 345 678).";
+
 /**
- * Converts a validated 9-digit Mozambican number to E.164 international format.
- * e.g. "842217064" → "258842217064"
+ * Validates and normalises a guest's phone number, which may be from any
+ * country (guests abroad get their WhatsApp messages too).
+ *
+ * - A Mozambican number (with or without +258) is stored as its 9 digits,
+ *   exactly as validateMozambicanPhone() does, so existing guests are unchanged.
+ * - Any other number must carry its country code — written with "+" or "00",
+ *   or as 11 to 15 bare digits (a spreadsheet often drops the "+") — and is
+ *   stored as "+" and its digits (E.164), e.g. "+351912345678".
+ *
+ * The owner's own login number stays Mozambican (validateMozambicanPhone).
+ */
+export function validateGuestPhone(phone: string): PhoneValidationResult {
+  const digits = phone.replace(/\D/g, "");
+
+  if (hasInternationalPrefix(phone)) {
+    const intl = internationalDigits(phone);
+    if (intl.startsWith("258")) {
+      const mz = validateMozambicanPhone(intl);
+      return mz.valid ? mz : { valid: false, error: GUEST_PHONE_ERROR };
+    }
+    if (intl.length < 8 || intl.length > 15 || intl.startsWith("0")) {
+      return { valid: false, error: GUEST_PHONE_ERROR };
+    }
+    return { valid: true, cleanPhone: `+${intl}` };
+  }
+
+  const mz = validateMozambicanPhone(digits);
+  if (mz.valid) return mz;
+
+  if (digits.length >= 11 && digits.length <= 15 && !digits.startsWith("258") && !digits.startsWith("0")) {
+    return { valid: true, cleanPhone: `+${digits}` };
+  }
+
+  return { valid: false, error: GUEST_PHONE_ERROR };
+}
+
+/**
+ * Converts a stored phone number to the international digits WhatsApp wants
+ * (E.164 without the "+"):
+ * a 9-digit Mozambican number gets 258 ("842217064" → "258842217064"), and a
+ * number stored with its country code ("+351912345678") keeps it
+ * ("351912345678").
  */
 export function formatPhoneNumber(phone: string): string {
+  if (hasInternationalPrefix(phone)) {
+    const intl = internationalDigits(phone);
+    const mz = intl.startsWith("258") ? validateMozambicanPhone(intl) : null;
+    return mz?.valid ? `258${mz.cleanPhone}` : intl;
+  }
+
   const result = validateMozambicanPhone(phone);
   if (result.valid) return `258${result.cleanPhone}`;
 
