@@ -175,7 +175,7 @@ block or report lowers the number's quality rating for every couple.
 
 | What | Risk | Rule |
 |---|---|---|
-| Programme map links | Go into the WhatsApp message; today any URL is accepted, so a fake "couple" could send phishing links from Vitana's number | Accept only map links (Google Maps, `maps.app.goo.gl`, Apple Maps, Waze); anything else falls back to a map search for the place (`mapLink()`) |
+| Programme map links | Go into the WhatsApp message; today any URL is accepted, so a fake "couple" could send phishing links from Vitana's number | Accept only Google Maps, Apple Maps and OpenStreetMap links, `https` only, checked by host: Google (`maps.google.com`, `www.google.<tld>/maps`, `maps.app.goo.gl`, `goo.gl/maps`), Apple (`maps.apple.com`), OpenStreetMap (`www.openstreetmap.org`, `osm.org`). Anything else (Waze and other services included) is refused when saved, with a message naming the accepted services; links already saved that don't match fall back to a Google Maps search for the place (`mapLink()`) |
 | Guest phone numbers | Bulk-loading strangers' numbers; messages to costly or high-fraud destinations | Valid international numbers only (Phase 6b); a platform-managed country blocklist for premium-rate/high-fraud destinations; guests per plan and new guests per day capped |
 | How often a guest is messaged | Repeated reminders lead to blocks | One invitation per guest, at most N reminders, a minimum gap between sends to the same guest |
 | Sending hours | Night-time messages lead to reports | Sends and automations only in daytime (e.g. 08:00–20:00 Maputo time), not configurable; outside it, queued |
