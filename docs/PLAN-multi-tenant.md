@@ -154,6 +154,64 @@ change them:
   extras, and settings such as automatic replies on/off and the
   reminder/table-reveal/thank-you automations.
 
+### What couples can't change
+
+Besides the WhatsApp message templates, these are locked or limited in
+self-service. Every limit is enforced on the server, not only hidden in the
+dashboard.
+
+**1. Things that break links already sent**
+
+| What | Today | SaaS rule |
+|---|---|---|
+| Subdomain | Set per instance | Locked once the first invitation goes out; renames only through support, with the old name redirecting (Q8) |
+| Event slug (Settings > Avançado) | Freely editable, even after links are out | Locked once any guest has opened their link or been sent a message, or keep old slugs as redirects |
+| Guest link | Never regenerated | Keep: no "change guest link" once sent |
+
+**2. Things that could turn the shared number into a spam or scam tool**
+
+With one shared number, anyone who signs up sends as "Vitana", and every
+block or report lowers the number's quality rating for every couple.
+
+| What | Risk | Rule |
+|---|---|---|
+| Programme map links | Go into the WhatsApp message; today any URL is accepted, so a fake "couple" could send phishing links from Vitana's number | Accept only map links (Google Maps, `maps.app.goo.gl`, Apple Maps, Waze); anything else falls back to a map search for the place (`mapLink()`) |
+| Guest phone numbers | Bulk-loading strangers' numbers | Keep the Mozambique-only check (`validateMozambicanPhone()`); guests per plan and new guests per day capped |
+| How often a guest is messaged | Repeated reminders lead to blocks | One invitation per guest, at most N reminders, a minimum gap between sends to the same guest |
+| Sending hours | Night-time messages lead to reports | Sends and automations only in daytime (e.g. 08:00–20:00 Maputo time), not configurable; outside it, queued |
+| "Vitana" naming and the opt-out in messages | Removing them hides who is sending | Always on |
+| Declined and opted-out guests | Messaging them anyway | Already refused for declined guests; extend to opted-out guests; no override |
+| Text in names, title and other variables | Ads or links hidden in fields that end up in messages | Length limits and no URLs in those fields, on top of `cleanParam()` |
+| Registry payment details (M-Pesa, bank) | A fake wedding asking guests for money | Allowed, plus a "Denunciar" link on the invitation and a way for Vitana to suspend an account |
+
+**3. Things that affect billing and plans**
+
+| What | Rule |
+|---|---|
+| Wedding date | Drives end-of-event and retention, so it can only move within a window (e.g. 18 months from purchase); stops a cheap plan being stretched indefinitely |
+| Invitations, guests, photos, WhatsApp messages | Plan limits |
+| "Vitana" mark on free-plan pages | Removable only by upgrading |
+| Premium extras (seal, flowers, timeline…) | Locked to the plan; shown as previews on cheaper plans |
+
+**4. Platform-only**
+
+| What | Why |
+|---|---|
+| WhatsApp, SMTP, PostHog, S3 settings | Shared platform credentials; never shown to couples |
+| Automation timing (reminder, table reveal, thank-you) | Couples turn them on or off; the schedule is the platform's (respects sending hours and limits) |
+| Base invitation designs | Couples pick a design and use the existing per-invitation overrides; no custom CSS/HTML/scripts (security, and the phone-width guarantee) |
+| Search indexing | Couple pages are never indexed; no setting |
+| Login phone number | The account's identity; changing it requires confirming the new number or the email |
+| Uploads | Images only, size limits, photo location data stripped |
+
+**Still fully the couple's:** the invitation's content and design, guests
+and groups, tables, programme, photos, RSVP deadline and options (companion
+names, "Quantos vêm?"), automatic replies on/off, the automations on/off,
+guestbook moderation, and the second partner's access.
+
+The map-link restriction would also help today's single-couple app; like the
+rest of this plan, only after the wedding.
+
 ### Add
 
 1. **Second partner login.** Both partners will want access: a second user
