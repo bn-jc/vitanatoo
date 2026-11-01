@@ -82,7 +82,7 @@ to be removed just because the app becomes shared.
 | Feature | Why it fits |
 |---|---|
 | Several invitations per account (e.g. Sábado/Domingo) | Common in the market, rare in competitors; plans can cap the count |
-| Templates, demos and optional extras (wax seal, flowers, calendar, timeline, verse, couple's note) | The "try before you buy" gallery; extras can be a premium tier |
+| Invitation designs (`src/lib/templates.ts`), demos and optional extras (wax seal, flowers, calendar, timeline, verse, couple's note) | The "try before you buy" gallery; extras can be a premium tier. These are the page's look, not the WhatsApp message templates (see below) |
 | Personal guest links with the random code | Selling point and protection |
 | Guest list, groups, Excel import/export | Self-service couples arrive with spreadsheets |
 | RSVP form, companion names, "Quantos vêm?" | Core value; already off by default per invitation |
@@ -115,13 +115,44 @@ to be removed just because the app becomes shared.
 
 - Per-couple deployment machinery (`INSTANCE_MODE` per couple, per-couple
   `S3_KEY_PREFIX`/`CRON_SECRET`): kept only for dev and the migration period.
-- Editable message texts: still no; the Meta-approved templates are the only
-  texts, which matters even more on a shared number.
+- Couples changing WhatsApp message templates in any way (see "WhatsApp
+  message templates are fixed" below).
 - SMS, `wa.me` deep links, the Evolution API: stay removed.
 - Any staff view of couples' data at launch: only later, read-only with an
   audit log (Q7).
 - Custom domains and couples' own WhatsApp numbers at launch: later paid
   add-ons (Q4, Phase 6 §7).
+
+### WhatsApp message templates are fixed
+
+The WhatsApp messages are the templates Meta approved under Vitana's
+account (`src/lib/whatsapp-templates.ts`), so in self-service couples can't
+change them:
+
+- **No editing** of a template's text, buttons, header or language, in the
+  dashboard or anywhere else. The app has no editable message texts today
+  (AGENTS.md §3); the SaaS keeps it that way.
+- **No per-couple templates** and no couple-submitted templates: one set,
+  approved once, used by every couple. Which template goes to a guest is
+  chosen by the app from the guest's state (`chooseGuestTemplate()`), not by
+  the couple.
+- **Only the variables come from the couple's data:** names, date, venue,
+  programme lines, table, links. They go through `cleanParam()` as today.
+  Because those fields end up in Meta messages, the dashboard should show
+  where they're used (the existing single-send preview, `GET
+  /api/guests/[id]/whatsapp-preview`) and keep enforcing the length/format
+  rules Meta applies to variables.
+- **Template changes are Vitana's job:** wording, new templates or a new
+  language are edited in code, submitted to Meta, and released once
+  approved, for every couple at once. Keep the template definitions in one
+  place in code so what's submitted to Meta and what the app sends never
+  drift.
+- **A couple's own WhatsApp number** (later add-on, Phase 6 §7) uses the
+  same fixed set, submitted by Vitana under that number's account; still no
+  couple editing.
+- What couples *do* choose stays outside Meta: the invitation design,
+  extras, and settings such as automatic replies on/off and the
+  reminder/table-reveal/thank-you automations.
 
 ### Add
 
