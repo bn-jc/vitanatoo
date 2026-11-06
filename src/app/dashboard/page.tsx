@@ -94,9 +94,9 @@ export default function DashboardHome() {
                     {inv.title?.trim() || formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder, "bride-first")}
                   </span>
                   <span style={{
-                    fontSize: "0.65rem", fontWeight: 700, padding: "0.15rem 0.5rem", borderRadius: "999px",
-                    background: inv.status === "PUBLISHED" ? "hsl(145 60% 40% / 0.15)" : "hsl(var(--border)/0.5)",
-                    color: inv.status === "PUBLISHED" ? "hsl(145 60% 40%)" : "hsl(var(--fg2))",
+                    fontSize: "0.7rem", fontWeight: 700, padding: "0.15rem 0.5rem", borderRadius: "999px",
+                    background: inv.status === "PUBLISHED" ? "hsl(var(--ok) / 0.15)" : "hsl(var(--border)/0.5)",
+                    color: inv.status === "PUBLISHED" ? "hsl(var(--ok))" : "hsl(var(--fg2))",
                   }}>
                     {inv.status === "PUBLISHED" ? "Publicado" : "Rascunho"}
                   </span>
@@ -108,7 +108,7 @@ export default function DashboardHome() {
                   <p style={{ margin: "0.3rem 0 0", fontSize: "0.82rem", color: "hsl(var(--fg2))" }}>
                     {inv.guestStats.total === 0 ? "Ainda sem convidados" : (
                       <>
-                        <strong style={{ color: "hsl(145 60% 40%)" }}>{inv.guestStats.confirmed}/{inv.guestStats.total} confirmados</strong>
+                        <strong style={{ color: "hsl(var(--ok))" }}>{inv.guestStats.confirmed}/{inv.guestStats.total} confirmados</strong>
                         {inv.guestStats.pending > 0 && ` · ${inv.guestStats.pending} ${inv.guestStats.pending === 1 ? "pendente" : "pendentes"}`}
                       </>
                     )}

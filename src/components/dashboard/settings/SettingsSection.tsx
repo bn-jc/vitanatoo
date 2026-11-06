@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import Toggle from "@/components/ui/Toggle";
 
@@ -97,10 +97,11 @@ export default function SettingsSection({
 
 /** "Título no convite" field shared by every section. */
 export function SectionHeadingField({ value, placeholder, onChange, label = "Título no convite" }: { value: string | null | undefined; placeholder: string; onChange: (v: string) => void; label?: string }) {
+  const id = useId();
   return (
     <div className="field">
-      <label className="label">{label}</label>
-      <input type="text" className="input" placeholder={placeholder} value={value || ""} onChange={(e) => onChange(e.target.value)} />
+      <label htmlFor={id} className="label">{label}</label>
+      <input id={id} type="text" className="input" placeholder={placeholder} value={value || ""} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
 }

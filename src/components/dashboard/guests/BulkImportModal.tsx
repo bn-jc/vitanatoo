@@ -1,7 +1,8 @@
 "use client";
-import React from "react";
+import React, { useRef } from "react";
 import { X, Upload, Loader2 } from "lucide-react";
 import Portal from "@/components/ui/Portal";
+import { useDialogA11y } from "@/hooks/useDialogA11y";
 import { companionsLine } from "@/lib/companion-names";
 import { peopleComing, isComingWithFewer } from "@/lib/guests/attending";
 
@@ -38,6 +39,8 @@ export default function BulkImportModal({
   onConfirm,
   onCancel,
 }: BulkImportModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(dialogRef, !!importPreview?.show, importing ? undefined : onCancel);
   if (!importPreview || !importPreview.show) return null;
   // Only files with a "Grupo" column carry groupName at all.
   const showGroups = importPreview.guests.some((g) => g.groupName !== undefined);
@@ -65,8 +68,14 @@ export default function BulkImportModal({
         }}
       >
         <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bulk-import-title"
+          tabIndex={-1}
           className="auth-card modal-container anim-up"
           style={{
+            outline: "none",
             width: "100%",
             maxWidth: 650,
             background:
@@ -92,6 +101,7 @@ export default function BulkImportModal({
           >
             <div>
               <h2
+                id="bulk-import-title"
                 style={{
                   fontSize: "1.4rem",
                   fontWeight: 700,
@@ -120,6 +130,7 @@ export default function BulkImportModal({
               type="button"
               disabled={importing}
               onClick={onCancel}
+              aria-label="Fechar"
               className="btn btn-ghost"
               style={{
                 padding: "0.4rem",
@@ -273,7 +284,7 @@ export default function BulkImportModal({
                           fontSize: "0.72rem",
                           fontWeight: 700,
                           background: g.id ? "hsl(200 70% 50% / 0.12)" : "hsl(145 60% 50% / 0.12)",
-                          color: g.id ? "hsl(200 70% 45%)" : "hsl(145 60% 40%)",
+                          color: g.id ? "hsl(200 70% 45%)" : "hsl(var(--ok))",
                         }}
                       >
                         {g.id ? "Atualizar" : "Novo"}

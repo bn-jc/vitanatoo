@@ -24,14 +24,14 @@ export default function ParentsSettings() {
       enabled={inv.showParents !== false} onToggle={(v) => updateInv({ showParents: v })}
     >
       <div className="field">
-        <label className="label">Frase da bênção</label>
-        <input type="text" className="input" placeholder="Com a bênção de Deus" value={inv.parentsText || ""} onChange={(e) => updateInv({ parentsText: e.target.value })} />
+        <label htmlFor="parents-settings-frase-da-bencao" className="label">Frase da bênção</label>
+        <input id="parents-settings-frase-da-bencao" type="text" className="input" placeholder="Com a bênção de Deus" value={inv.parentsText || ""} onChange={(e) => updateInv({ parentsText: e.target.value })} />
       </div>
       <div className="settings-two-col">
         {PARENTS.map((p) => (
           <div key={p.key} className="field">
-            <label className="label">{p.label}</label>
-            <input type="text" className="input" placeholder={p.placeholder} value={inv[p.key] || ""} onChange={(e) => updateInv({ [p.key]: e.target.value })} />
+            <label htmlFor={`parents-settings-${p.key}`} className="label">{p.label}</label>
+            <input id={`parents-settings-${p.key}`} type="text" className="input" placeholder={p.placeholder} value={inv[p.key] || ""} onChange={(e) => updateInv({ [p.key]: e.target.value })} />
             {ctx[p.error] && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {ctx[p.error]}</div>}
           </div>
         ))}

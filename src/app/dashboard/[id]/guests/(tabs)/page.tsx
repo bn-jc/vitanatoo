@@ -58,7 +58,7 @@ export default function GuestListPage() {
           </button>
           <button
             type="button"
-            className="btn btn-primary" style={{ padding: "0.4rem 0.85rem", fontSize: "0.8rem", color: "white", background: inv.status === "PUBLISHED" ? "hsl(145 60% 40%)" : undefined }}
+            className="btn btn-primary" style={{ padding: "0.4rem 0.85rem", fontSize: "0.8rem", color: "white", background: inv.status === "PUBLISHED" ? "hsl(var(--ok-fill))" : undefined }}
             onClick={togglePublish}>
             {inv.status === "PUBLISHED" ? "✓ Publicado" : "Publicar"}
           </button>

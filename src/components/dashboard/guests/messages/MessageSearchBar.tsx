@@ -26,6 +26,7 @@ export default function MessageSearchBar({
         />
         <input
           type="text"
+          aria-label="Procurar convidados"
           placeholder="Procurar convidados..."
           className="input"
           value={searchTerm}

@@ -14,6 +14,16 @@
   --r: 1.25rem;
   --font: 'Outfit', sans-serif;
   --serif: 'Playfair Display', serif;
+  /* The accent under white text. Same as --p everywhere except the owner's
+     dashboard in dark mode, where --p is lightened for text (see the
+     dashboard-only block at the end). */
+  --p-fill: var(--p);
+  --s: var(--p2);
+  /* Status colours for the owner's dashboard, readable as text (WCAG AA). */
+  --ok: 145 60% 28%;
+  --ok-fill: 145 60% 28%;
+  --error: 0 72% 45%;
+  --warn: 35 92% 30%;
 }
 
 :root[data-theme='dark'] {
@@ -24,6 +34,9 @@
   --border: 230 12% 18%;
   --fg: 0 0% 96%;
   --fg2: 0 0% 65%;
+  --ok: 145 55% 55%;
+  --error: 0 85% 66%;
+  --warn: 45 90% 58%;
 }
 
 *, *::before, *::after {
@@ -1861,3 +1874,68 @@ input[type="date"].input::-webkit-date-and-time-value {
 .group-seating-row { display: flex; gap: 0.6rem; flex-wrap: wrap; }
 .group-seating-row select { flex: 1 1 10rem; width: auto; min-width: 0; padding: 0.55rem 0.9rem; font-size: 0.88rem; }
 @media (max-width: 480px) { .group-seating-row .btn { flex: 1 1 100%; justify-content: center; } }
+
+/* ── OWNER DASHBOARD ONLY ──
+   Everything below is scoped with html:has(.dash-root) (the marker in
+   src/components/dashboard/DashboardMarker.tsx): it reaches the dashboard and
+   its dialogs portalled to <body>, but never a guest's invitation, nor its
+   preview (an <iframe>, so another document). The invite keeps its look. */
+
+/* The accent as text must read on white and on its own 10% tint, and white
+   button text must read on it (WCAG AA 4.5:1); 346 87% 62% managed 3.5:1. */
+html:has(.dash-root) {
+  --p: 346 80% 44%;
+  --p2: 280 65% 50%;
+}
+/* Dark: the accent is lightened for text; fills under white keep the deep one. */
+html[data-theme='dark']:has(.dash-root) {
+  --p: 346 87% 66%;
+  --p-fill: 346 80% 44%;
+}
+html:has(.dash-root) .btn-primary,
+html:has(.dash-root) .fab {
+  background: linear-gradient(135deg, hsl(var(--p-fill)), hsl(var(--p2)));
+}
+html:has(.dash-root) .history-chip.active { background: hsl(var(--p-fill)); }
+
+/* A visible keyboard focus ring on every control (.btn drops the outline). */
+html:has(.dash-root) :is(a, button, select, summary, [role="button"], [role="tab"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid hsl(var(--p));
+  outline-offset: 2px;
+}
+html:has(.dash-root) .input:focus {
+  border-color: hsl(var(--p));
+  box-shadow: 0 0 0 3px hsl(var(--p) / 0.22);
+}
+html:has(.dash-root) .input::placeholder { color: hsl(var(--fg2)); }
+
+/* The guest list's row checkboxes: easier to hit than the browser's 13px. */
+html:has(.dash-root) input[type="checkbox"].custom-checkbox {
+  width: 20px; height: 20px; accent-color: hsl(var(--p-fill)); cursor: pointer;
+}
+
+/* No functional label under 11px. */
+html:has(.dash-root) .dash-hero-stat-label { font-size: 0.7rem; }
+html:has(.dash-root) .next-step-eyebrow { font-size: 0.72rem; }
+@media (max-width: 767px) {
+  /* Wraps rather than cutting "Total de pessoas" short. */
+  html:has(.dash-root) .guests-stats-grid .stat-label {
+    font-size: 0.7rem; line-height: 1.15; white-space: normal; overflow: visible; overflow-wrap: anywhere;
+  }
+}
+
+/* The overview hero sits on a dark scrim over the cover photo in both themes:
+   its accent text stays light there (the darker accent above is for white). */
+html:has(.dash-root) .dash-hero-meta { color: hsl(346 90% 84%); }
+html:has(.dash-root) .dash-hero-status { color: rgba(255, 255, 255, 0.95); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
+
+/* The guest list's name opens the guest: a button that reads as the name. */
+.guest-name-btn:hover { color: hsl(var(--p)); }
+
+/* Looping attention effects stop for people who ask for less motion; the
+   unsaved state keeps a still ring instead of the pulse. */
+.status-dot-pulse { animation: pulse 2s infinite; }
+@media (prefers-reduced-motion: reduce) {
+  html:has(.dash-root) :is(.btn-dirty, .beat-animation, .status-dot-pulse, .anim-float) { animation: none; }
+  html:has(.dash-root) .btn-dirty { box-shadow: 0 8px 24px hsl(var(--p) / 0.35), 0 0 0 3px hsl(var(--p) / 0.3); }
+}

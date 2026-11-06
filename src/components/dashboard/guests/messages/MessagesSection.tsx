@@ -274,7 +274,7 @@ export default function MessagesSection() {
           .msg-bucket-hint .guest-bulk-link { display: inline-flex; align-items: center; gap: 0.3rem; text-decoration: none; }
           .msg-notice, .msg-send-all { display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap; padding: 1rem 1.25rem; border-radius: 1.25rem; font-size: 0.85rem; line-height: 1.5; }
           .msg-notice { border: 1px solid hsl(38 92% 50% / 0.3); background: hsl(38 92% 50% / 0.06); }
-          .msg-send-all { border: 1px solid hsl(145 60% 40% / 0.25); background: hsl(145 60% 40% / 0.05); }
+          .msg-send-all { border: 1px solid hsl(var(--ok) / 0.25); background: hsl(var(--ok) / 0.05); }
           @media (max-width: 640px) { .msg-notice .btn, .msg-send-all .btn { width: 100%; justify-content: center; } }
           @media (max-width: 768px) {
             .msg-desktop-table-only { display: none !important; }
@@ -313,7 +313,7 @@ export default function MessagesSection() {
             {bucketWithPhone.length === 1 ? `1 convidado nesta lista pode receber o ${sendAllNoun} por WhatsApp.` : `${bucketWithPhone.length} convidados nesta lista podem receber o ${sendAllNoun} por WhatsApp.`}
             <span style={{ display: "block", fontSize: "0.78rem", color: "hsl(var(--fg2))", marginTop: "0.15rem" }}>Ou escolha alguns na lista para enviar só a esses.</span>
           </p>
-          <button type="button" className="btn btn-primary" style={{ color: "white", background: "hsl(145 60% 40%)" }} onClick={handleSendAll}>
+          <button type="button" className="btn btn-primary" style={{ color: "white", background: "hsl(var(--ok-fill))" }} onClick={handleSendAll}>
             <Send size={16} /> Enviar a todos ({bucketWithPhone.length})
           </button>
         </div>

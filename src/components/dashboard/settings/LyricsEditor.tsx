@@ -443,7 +443,7 @@ function InsertGap({ onInsert }: { onInsert: () => void }) {
         title="Inserir linha aqui"
         style={{
           width: "1.25rem", height: "1.25rem", borderRadius: "50%",
-          border: "1px solid hsl(var(--p) / 0.4)", background: hover ? "hsl(var(--p))" : "hsl(var(--card))",
+          border: "1px solid hsl(var(--p) / 0.4)", background: hover ? "hsl(var(--p-fill))" : "hsl(var(--card))",
           color: hover ? "white" : "hsl(var(--p))",
           display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer",
           opacity: hover ? 1 : 0.5, transition: "all 0.15s ease", flexShrink: 0

@@ -42,7 +42,7 @@ export default function NameOrderPicker({ inv, updateInv }: NameOrderPickerProps
                 fontSize: "0.85rem",
                 fontWeight: 700,
                 overflowWrap: "anywhere",
-                background: selected ? "hsl(var(--p))" : "transparent",
+                background: selected ? "hsl(var(--p-fill))" : "transparent",
                 color: selected ? "#fff" : "hsl(var(--fg2))",
               }}
             >

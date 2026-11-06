@@ -13,6 +13,7 @@ import { COMPANION_NAME_MAX_LENGTH } from "@/lib/companion-names";
 import NameChipsInput from "@/components/ui/NameChipsInput";
 import type { GuestFormValues } from "@/hooks/guests/useGuestCrud";
 import { peopleComing } from "@/lib/guests/attending";
+import { useDialogA11y } from "@/hooks/useDialogA11y";
 
 interface GuestDrawerGuest {
   id: string;
@@ -124,6 +125,9 @@ export default function GuestDrawer({
     guestForm.message.trim() && "mensagem própria",
   ].filter(Boolean).join(" · ");
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(panelRef, show, onClose);
+
   if (!show) return null;
 
   const guestLogs = guest ? sentMessages.filter((m) => m.guestId === guest.id) : [];
@@ -136,6 +140,9 @@ export default function GuestDrawer({
         @keyframes drawerFadeIn { from { opacity: 0; } to { opacity: 1; } }
         .guest-drawer-panel { animation: drawerSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
         .guest-drawer-backdrop { animation: drawerFadeIn 0.2s ease both; }
+        @media (prefers-reduced-motion: reduce) {
+          .guest-drawer-panel { animation-name: drawerFadeIn; }
+        }
         @media (max-width: 560px) {
           .guest-drawer-panel { width: 100% !important; max-width: 100% !important; border-radius: 0 !important; }
         }
@@ -152,8 +159,14 @@ export default function GuestDrawer({
         }}
       >
         <div
+          ref={panelRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="guest-drawer-title"
+          tabIndex={-1}
           className="guest-drawer-panel"
           style={{
+            outline: "none",
             position: "fixed",
             top: 0,
             right: 0,
@@ -197,7 +210,7 @@ export default function GuestDrawer({
                 </div>
               )}
               <div style={{ minWidth: 0 }}>
-                <h2 style={{ fontSize: "1.15rem", fontWeight: 700, fontFamily: "var(--serif)", margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <h2 id="guest-drawer-title" style={{ fontSize: "1.15rem", fontWeight: 700, fontFamily: "var(--serif)", margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {isEdit ? guest!.name : "Novo Convidado"}
                 </h2>
                 {isEdit && (
@@ -249,7 +262,7 @@ export default function GuestDrawer({
             {activeTab === "details" ? (
               <form id="guest-drawer-form" onSubmit={(e) => { onSubmit(e, addAnother.current); addAnother.current = false; }} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
                 <div className="field">
-                  <label className="label">Nome do Convidado / Família</label>
+                  <label htmlFor="guest-drawer-name" className="label">Nome do Convidado / Família</label>
                   <div className="input-wrap">
                     <User className="input-icon" size={17} />
                     <input
@@ -268,10 +281,10 @@ export default function GuestDrawer({
                 </div>
 
                 <div className="field">
-                  <label className="label">Telemóvel (Opcional)</label>
+                  <label htmlFor="guest-drawer-telemovel-opcional" className="label">Telemóvel (Opcional)</label>
                   <div className="input-wrap">
                     <Phone className="input-icon" size={17} />
-                    <input
+                    <input id="guest-drawer-telemovel-opcional"
                       type="tel" className="input" placeholder="84 000 0000 ou +351 …"
                       value={guestForm.phone}
                       onChange={(e) => setGuestForm((p) => ({ ...p, phone: e.target.value }))}
@@ -371,12 +384,12 @@ export default function GuestDrawer({
                 </div>
 
                 <div className="field">
-                  <label className="label">Mesa (Opcional)</label>
+                  <label htmlFor="guest-drawer-mesa-opcional" className="label">Mesa (Opcional)</label>
                   <div className="input-wrap">
                     <svg className="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M4 12h16" /><path d="M4 18h16" /><path d="M4 6h16" /><path d="M12 6v12" />
                     </svg>
-                    <select
+                    <select id="guest-drawer-mesa-opcional"
                       className="input"
                       value={guestForm.tableId}
                       onChange={(e) => setGuestForm((p) => ({ ...p, tableId: e.target.value }))}
@@ -391,8 +404,8 @@ export default function GuestDrawer({
                 </div>
 
                 <div className="field">
-                  <label className="label">Mensagem Personalizada do Convite (Opcional)</label>
-                  <textarea
+                  <label htmlFor="guest-drawer-mensagem-personalizada-do-convite" className="label">Mensagem Personalizada do Convite (Opcional)</label>
+                  <textarea id="guest-drawer-mensagem-personalizada-do-convite"
                     className="input"
                     rows={3}
                     style={{ borderRadius: "1rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", color: "hsl(var(--fg))", padding: "1rem 1.25rem", fontSize: "0.95rem", lineHeight: 1.45, resize: "vertical" }}
@@ -403,10 +416,10 @@ export default function GuestDrawer({
                 </div>
 
                 <div className="field">
-                  <label className="label">Link Personalizado (Opcional)</label>
+                  <label htmlFor="guest-drawer-link-personalizado-opcional" className="label">Link Personalizado (Opcional)</label>
                   <div className="input-wrap">
                     <LinkIcon className="input-icon" size={17} />
-                    <input
+                    <input id="guest-drawer-link-personalizado-opcional"
                       type="text" className="input" placeholder="Ex: mauro-cumbe"
                       value={guestForm.slug}
                       onChange={(e) => setGuestForm((p) => ({ ...p, slug: e.target.value }))}
@@ -566,14 +579,14 @@ export default function GuestDrawer({
                             <span>•</span>
                             <span>{date.toLocaleDateString()} {date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                             {log.status === "SENT" ? (
-                              <span style={{ color: "hsl(145 60% 45%)", fontWeight: 700 }}>✓ Enviada</span>
+                              <span style={{ color: "hsl(var(--ok))", fontWeight: 700 }}>✓ Enviada</span>
                             ) : (
                               <span style={{ color: "hsl(0 80% 60%)", fontWeight: 700 }}>❌ Falhou</span>
                             )}
                           </div>
                           <div style={{
-                            background: isWA ? "hsl(145 60% 45% / 0.07)" : "hsl(var(--p)/0.06)",
-                            border: isWA ? "1px solid hsl(145 60% 45% / 0.15)" : "1px solid hsl(var(--p)/0.15)",
+                            background: isWA ? "hsl(var(--ok) / 0.07)" : "hsl(var(--p)/0.06)",
+                            border: isWA ? "1px solid hsl(var(--ok) / 0.15)" : "1px solid hsl(var(--p)/0.15)",
                             borderRadius: isWA ? "12px 12px 0 12px" : "12px 12px 12px 0",
                             padding: "0.85rem 1rem", fontSize: "0.84rem", color: "hsl(var(--fg))",
                             maxWidth: "85%", lineHeight: 1.45, whiteSpace: "pre-wrap", wordBreak: "break-word",

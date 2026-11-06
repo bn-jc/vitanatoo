@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { getCurrentUser } from "@/lib/users";
 import { getInvitations } from "@/lib/invitations";
 import InvitationWizard from "@/components/onboarding/InvitationWizard";
+import DashboardMarker from "@/components/dashboard/DashboardMarker";
 
 /**
  * The one-time setup wizard for a freshly installed instance — reachable
@@ -16,9 +17,12 @@ import InvitationWizard from "@/components/onboarding/InvitationWizard";
  */
 export default function OnboardingPage() {
   return (
-    <Suspense fallback={<LoadingScreen />}>
-      <OnboardingGate />
-    </Suspense>
+    <>
+      <DashboardMarker />
+      <Suspense fallback={<LoadingScreen />}>
+        <OnboardingGate />
+      </Suspense>
+    </>
   );
 }
 

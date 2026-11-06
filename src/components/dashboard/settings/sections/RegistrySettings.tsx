@@ -51,8 +51,8 @@ export default function RegistrySettings() {
             return (
               <div key={acc.id} className={`registry-account-grid ${acc.type === "IBAN" ? "has-bank" : ""}`}>
                 <div className="field">
-                  <label className="label">Tipo</label>
-                  <select className="input input-plain" value={acc.type} onChange={(e) => setAccount(i, { type: e.target.value as RegistryAccount["type"] })}>
+                  <label htmlFor={`registry-acc-${acc.id}-tipo`} className="label">Tipo</label>
+                  <select id={`registry-acc-${acc.id}-tipo`} className="input input-plain" value={acc.type} onChange={(e) => setAccount(i, { type: e.target.value as RegistryAccount["type"] })}>
                     <option value="MPESA">M-Pesa</option>
                     <option value="EMOLA">e-Mola</option>
                     <option value="MKESH">M-Kesh</option>
@@ -62,9 +62,9 @@ export default function RegistrySettings() {
                 </div>
                 {acc.type === "IBAN" && (
                   <div className="field">
-                    <label className="label">Banco</label>
+                    <label htmlFor={`registry-acc-${acc.id}-banco`} className="label">Banco</label>
                     <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                      <select className="input input-plain" value={isCustom ? "OUTRO" : acc.bankName || ""} onChange={(e) => {
+                      <select id={`registry-acc-${acc.id}-banco`} className="input input-plain" value={isCustom ? "OUTRO" : acc.bankName || ""} onChange={(e) => {
                         const val = e.target.value;
                         setCustomBanks((p) => ({ ...p, [acc.id]: val === "OUTRO" }));
                         setAccount(i, { bankName: val === "OUTRO" ? "" : val });
@@ -80,12 +80,12 @@ export default function RegistrySettings() {
                   </div>
                 )}
                 <div className="field">
-                  <label className="label">Titular</label>
-                  <input type="text" className="input input-plain" placeholder="Nome na conta" value={acc.accountHolder} onChange={(e) => setAccount(i, { accountHolder: e.target.value })} />
+                  <label htmlFor={`registry-acc-${acc.id}-titular`} className="label">Titular</label>
+                  <input id={`registry-acc-${acc.id}-titular`} type="text" className="input input-plain" placeholder="Nome na conta" value={acc.accountHolder} onChange={(e) => setAccount(i, { accountHolder: e.target.value })} />
                 </div>
                 <div className="field">
-                  <label className="label">Conta / NIB / IBAN</label>
-                  <input type="text" className="input input-plain" placeholder="Número de conta, NIB ou IBAN" value={acc.accountNumber} onChange={(e) => setAccount(i, { accountNumber: e.target.value })} />
+                  <label htmlFor={`registry-acc-${acc.id}-conta-nib-iban`} className="label">Conta / NIB / IBAN</label>
+                  <input id={`registry-acc-${acc.id}-conta-nib-iban`} type="text" className="input input-plain" placeholder="Número de conta, NIB ou IBAN" value={acc.accountNumber} onChange={(e) => setAccount(i, { accountNumber: e.target.value })} />
                 </div>
                 <button type="button" className="registry-account-delete-btn" aria-label="Remover conta" title="Remover conta" onClick={() => setConfirmModal({
                   show: true, title: "Remover Conta Bancária", description: "Tem a certeza que deseja remover esta conta para presentes?",
@@ -111,12 +111,12 @@ export default function RegistrySettings() {
           {items.map((item, i) => (
             <div key={item.id} style={{ background: "hsl(var(--card2))", padding: "1.1rem", borderRadius: "1.25rem", display: "flex", flexDirection: "column", gap: "0.85rem" }}>
               <div className="field">
-                <label className="label">Presente</label>
-                <input type="text" className="input input-plain" placeholder="Ex: Jogo de Jantar" value={item.name} onChange={(e) => setItem(i, { name: e.target.value })} />
+                <label htmlFor={`registry-item-${item.id}-presente`} className="label">Presente</label>
+                <input id={`registry-item-${item.id}-presente`} type="text" className="input input-plain" placeholder="Ex: Jogo de Jantar" value={item.name} onChange={(e) => setItem(i, { name: e.target.value })} />
               </div>
               <div className="field">
-                <label className="label">Link (opcional)</label>
-                <input type="text" className="input input-plain" placeholder="https://..." value={item.link || ""} onChange={(e) => setItem(i, { link: e.target.value })} />
+                <label htmlFor={`registry-item-${item.id}-link-opcional`} className="label">Link (opcional)</label>
+                <input id={`registry-item-${item.id}-link-opcional`} type="text" className="input input-plain" placeholder="https://..." value={item.link || ""} onChange={(e) => setItem(i, { link: e.target.value })} />
               </div>
               <button type="button" className="btn btn-ghost" style={{ color: "hsl(var(--error))", alignSelf: "flex-end", fontSize: "0.82rem", padding: "0.4rem 0.8rem" }} onClick={() => setConfirmModal({
                 show: true, title: "Remover Item de Presente", description: "Tem a certeza que deseja remover este item da lista de presentes?",
@@ -139,8 +139,8 @@ export default function RegistrySettings() {
       />
       {inv.registryRevealDate && (
         <div className="field">
-          <label className="label">Nota até lá (opcional)</label>
-          <textarea className="input" rows={3} style={{ borderRadius: "1rem", width: "100%", resize: "vertical" }} placeholder="Ex: Para quem preferir, também aceitamos presentes no dia da cerimónia." value={inv.registryRevealNote || ""} onChange={(e) => updateInv({ registryRevealNote: e.target.value })} />
+          <label htmlFor="registry-settings-nota-ate-la-opcional" className="label">Nota até lá (opcional)</label>
+          <textarea id="registry-settings-nota-ate-la-opcional" className="input" rows={3} style={{ borderRadius: "1rem", width: "100%", resize: "vertical" }} placeholder="Ex: Para quem preferir, também aceitamos presentes no dia da cerimónia." value={inv.registryRevealNote || ""} onChange={(e) => updateInv({ registryRevealNote: e.target.value })} />
           <p className="settings-hint">Aparece por baixo de «Os noivos partilharão a lista de presentes a partir do dia…» até à data.</p>
         </div>
       )}

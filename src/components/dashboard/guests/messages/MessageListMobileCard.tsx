@@ -52,14 +52,14 @@ export default function MessageListMobileCard({ eventSlug, guest: g, isSelected,
             <span style={{ fontSize: "0.78rem", color: g.phone ? "hsl(var(--fg2))" : "hsl(0 80% 60%)" }}>{g.phone || "Sem contacto"}</span>
           </div>
         </div>
-        <span style={{ padding: "0.25rem 0.65rem", borderRadius: "999px", fontSize: "0.68rem", fontWeight: 700, background: status.bg, color: status.color, border: status.border, whiteSpace: "nowrap" }}>
+        <span style={{ padding: "0.25rem 0.65rem", borderRadius: "999px", fontSize: "0.7rem", fontWeight: 700, background: status.bg, color: status.color, border: status.border, whiteSpace: "nowrap" }}>
           {status.label}
         </span>
       </div>
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", borderTop: "1px solid hsl(var(--border)/0.5)", paddingTop: "0.65rem" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem", minWidth: 0 }}>
-          <span style={{ fontSize: "0.78rem", fontWeight: 600, color: contact.tone === "failed" ? "hsl(350 75% 55%)" : contact.tone === "ok" ? "hsl(145 60% 42%)" : "hsl(var(--fg2)/0.7)" }}>
+          <span style={{ fontSize: "0.78rem", fontWeight: 600, color: contact.tone === "failed" ? "hsl(350 75% 55%)" : contact.tone === "ok" ? "hsl(var(--ok))" : "hsl(var(--fg2)/0.7)" }}>
             {contact.text}
           </span>
           {autoReminder && (

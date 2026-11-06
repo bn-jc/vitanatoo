@@ -32,8 +32,8 @@ export default function RsvpSettings() {
     <SettingsSection id="rsvp" icon={<CalendarCheck size={18} />} title="Confirmar Presença" previewTarget="rsvp" summary={summary || "Como os convidados respondem."}>
       <SectionHeadingField value={inv.rsvpTitle} placeholder="Confirmar Presença" onChange={(v) => updateInv({ rsvpTitle: v })} />
       <div className="field">
-        <label className="label">Prazo para responder</label>
-        <input type="date" className="input" value={inv.rsvpDeadlineDate?.split("T")[0] || ""} onChange={(e) => updateInv({ rsvpDeadlineDate: e.target.value })} />
+        <label htmlFor="rsvp-settings-prazo-para-responder" className="label">Prazo para responder</label>
+        <input id="rsvp-settings-prazo-para-responder" type="date" className="input" value={inv.rsvpDeadlineDate?.split("T")[0] || ""} onChange={(e) => updateInv({ rsvpDeadlineDate: e.target.value })} />
         <p className="settings-hint">Depois desta data já não se pode confirmar. Sem data, o prazo é {DEFAULT_RSVP_DAYS_BEFORE_EVENT} dias antes do casamento.</p>
       </div>
       <div className="settings-option-row">

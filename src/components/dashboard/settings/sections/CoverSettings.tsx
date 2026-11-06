@@ -65,12 +65,12 @@ export default function CoverSettings() {
       )}
       <div className="settings-two-col">
         <div className="field">
-          <label className="label">Frase da capa</label>
-          <input type="text" className="input" placeholder="Convite de Casamento" value={inv.splashIntro || ""} onChange={(e) => updateInv({ splashIntro: e.target.value })} />
+          <label htmlFor="cover-settings-frase-da-capa" className="label">Frase da capa</label>
+          <input id="cover-settings-frase-da-capa" type="text" className="input" placeholder="Convite de Casamento" value={inv.splashIntro || ""} onChange={(e) => updateInv({ splashIntro: e.target.value })} />
         </div>
         <div className="field">
-          <label className="label">Texto do botão</label>
-          <input type="text" className="input" placeholder="Abrir Convite" value={inv.splashButton || ""} onChange={(e) => updateInv({ splashButton: e.target.value })} />
+          <label htmlFor="cover-settings-texto-do-botao" className="label">Texto do botão</label>
+          <input id="cover-settings-texto-do-botao" type="text" className="input" placeholder="Abrir Convite" value={inv.splashButton || ""} onChange={(e) => updateInv({ splashButton: e.target.value })} />
         </div>
       </div>
     </SettingsSection>

@@ -14,8 +14,8 @@ export default function VideoSettings() {
       enabled={!!inv.showVideo} onToggle={(v) => updateInv({ showVideo: v, videoUrl: v ? inv.videoUrl : undefined })}
     >
       <div className="field">
-        <label className="label">Link do vídeo</label>
-        <input type="text" className="input" placeholder="https://www.youtube.com/watch?v=... ou https://vimeo.com/..." value={inv.videoUrl || ""} onChange={(e) => updateInv({ videoUrl: e.target.value })} />
+        <label htmlFor="video-settings-link-do-video" className="label">Link do vídeo</label>
+        <input id="video-settings-link-do-video" type="text" className="input" placeholder="https://www.youtube.com/watch?v=... ou https://vimeo.com/..." value={inv.videoUrl || ""} onChange={(e) => updateInv({ videoUrl: e.target.value })} />
         <p className="settings-hint">Aceita links do YouTube, Vimeo ou um link direto para um ficheiro de vídeo.</p>
       </div>
     </SettingsSection>

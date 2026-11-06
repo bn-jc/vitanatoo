@@ -35,6 +35,17 @@ invitation, no signup funnel, no payments, no admin surface.
      without replacing that reset. Don't start using Tailwind classes
      either; that would begin a second styling convention alongside the
      inline-style one everything else uses.
+   - Owner-dashboard-only CSS (its darker, AA-readable accent, focus rings,
+     etc.) lives at the end of `globals.css`, scoped with
+     `html:has(.dash-root)` — the marker `src/components/dashboard/
+     DashboardMarker.tsx` puts on every `/dashboard` and `/onboarding` page.
+     It reaches the dashboard's portalled dialogs but never a guest's
+     invitation or its preview (an `<iframe>`), so the invite's look is
+     untouched. White text on the accent uses `--p-fill` (dark mode keeps it
+     deep while `--p` lightens for text); status colours are `--ok`/
+     `--ok-fill`/`--warn`/`--error`. Every dashboard dialog or drawer uses
+     `useDialogA11y()` (`src/hooks/useDialogA11y.ts`: focus in, Tab kept
+     inside, Escape closes only the top one, focus back to the opener).
    - No client-side state management library (Redux/Zustand/etc.) — state
      is local `useState`/`useContext` per route: a route-segment
      `layout.tsx` owns data fetching and exposes it via context to its

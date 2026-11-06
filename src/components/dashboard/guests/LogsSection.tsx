@@ -32,7 +32,7 @@ function StatusLine({ log, resolved }: { log: SentMessage; resolved: boolean }) 
   if (log.channel === "MANUAL") {
     return <span className="history-status" style={{ color: "hsl(var(--fg2))" }}><Hand size={12} /> Marcado como contactado</span>;
   }
-  return <span className="history-status" style={{ color: "hsl(145 55% 38%)" }}><Check size={12} /> Enviada por WhatsApp</span>;
+  return <span className="history-status" style={{ color: "hsl(var(--ok))" }}><Check size={12} /> Enviada por WhatsApp</span>;
 }
 
 /**

@@ -71,7 +71,7 @@ export default function GuestGroupFilter({
             }}
           >
             <span style={{ overflowWrap: "anywhere", textAlign: "left" }}>{p.label}</span>
-            <span style={{ fontSize: "0.75rem", fontWeight: 700, opacity: 0.75, whiteSpace: "nowrap", fontStyle: "normal" }}>
+            <span style={{ fontSize: "0.75rem", fontWeight: 700, color: active ? undefined : "hsl(var(--fg2))", whiteSpace: "nowrap", fontStyle: "normal" }}>
               {p.confirmed}/{p.total}
             </span>
           </button>

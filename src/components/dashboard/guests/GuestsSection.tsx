@@ -293,7 +293,7 @@ export default function GuestsSection() {
             <div className="guests-actions-row">
               <div className="input-wrap guests-search-container">
                 <Search className="input-icon" size={17} />
-                <input type="text" placeholder="Procurar convidados..." className="input" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+                <input type="text" aria-label="Procurar convidados" placeholder="Procurar convidados..." className="input" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
               </div>
               <div className="guests-buttons-row">
                 <GuestToolsMenu

@@ -25,17 +25,17 @@ export default function SettingsGeralPage() {
         </h3>
         <div className="settings-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
           <div className="field" style={{ gridColumn: "1/-1" }}>
-            <label className="label">Nome do convite (só para si)</label>
-            <input type="text" className="input" value={inv.title || ""} onChange={e => updateInv({ title: e.target.value })} />
+            <label htmlFor="settings-nome-do-convite-so" className="label">Nome do convite (só para si)</label>
+            <input id="settings-nome-do-convite-so" type="text" className="input" value={inv.title || ""} onChange={e => updateInv({ title: e.target.value })} />
           </div>
           <div className="field">
-            <label className="label">Nome da Noiva</label>
-            <input type="text" className="input" placeholder="Ex: Maria" value={inv.brideName || ""} onChange={e => updateInv({ brideName: e.target.value })} />
+            <label htmlFor="settings-nome-da-noiva" className="label">Nome da Noiva</label>
+            <input id="settings-nome-da-noiva" type="text" className="input" placeholder="Ex: Maria" value={inv.brideName || ""} onChange={e => updateInv({ brideName: e.target.value })} />
             {brideNameError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideNameError}</div>}
           </div>
           <div className="field">
-            <label className="label">Nome do Noivo</label>
-            <input type="text" className="input" placeholder="Ex: João" value={inv.groomName || ""} onChange={e => updateInv({ groomName: e.target.value })} />
+            <label htmlFor="settings-nome-do-noivo" className="label">Nome do Noivo</label>
+            <input id="settings-nome-do-noivo" type="text" className="input" placeholder="Ex: João" value={inv.groomName || ""} onChange={e => updateInv({ groomName: e.target.value })} />
             {groomNameError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomNameError}</div>}
           </div>
           <div className="field" style={{ gridColumn: "1/-1" }}>
@@ -57,8 +57,8 @@ export default function SettingsGeralPage() {
             </p>
           </div>
           <div className="field">
-            <label className="label">Data do Casamento</label>
-            <input
+            <label htmlFor="settings-data-do-casamento" className="label">Data do Casamento</label>
+            <input id="settings-data-do-casamento"
               type="date"
               className="input"
               value={inv.eventDate?.split('T')[0] || ""}
@@ -66,10 +66,10 @@ export default function SettingsGeralPage() {
             />
           </div>
           <div className="field">
-            <label className="label">Local do Casamento</label>
+            <label htmlFor="settings-local-do-casamento" className="label">Local do Casamento</label>
             <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", position: "relative" }}>
               <MapPin size={16} style={{ position: "absolute", left: "0.85rem", color: "hsl(var(--fg2))" }} />
-              <input type="text" className="input" style={{ paddingLeft: "2.25rem" }} placeholder="Ex: Salão Nobre, Maputo" value={inv.location || ""} onChange={e => updateInv({ location: e.target.value })} />
+              <input id="settings-local-do-casamento" type="text" className="input" style={{ paddingLeft: "2.25rem" }} placeholder="Ex: Salão Nobre, Maputo" value={inv.location || ""} onChange={e => updateInv({ location: e.target.value })} />
             </div>
           </div>
 

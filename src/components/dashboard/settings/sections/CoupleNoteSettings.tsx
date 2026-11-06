@@ -16,8 +16,8 @@ export default function CoupleNoteSettings() {
       summary={note ? `«${note.length > 60 ? `${note.slice(0, 60)}…` : note}»` : "Uma nota escrita à mão, no fim do convite. Opcional."}
     >
       <div className="field">
-        <label className="label">A vossa nota (opcional)</label>
-        <textarea className="input" rows={3} maxLength={400} style={{ borderRadius: "1rem", width: "100%", resize: "vertical" }} placeholder="Mal podemos esperar para celebrar convosco!" value={inv.coupleNote || ""} onChange={(e) => updateInv({ coupleNote: e.target.value })} />
+        <label htmlFor="couple-note-settings-a-vossa-nota-opcional" className="label">A vossa nota (opcional)</label>
+        <textarea id="couple-note-settings-a-vossa-nota-opcional" className="input" rows={3} maxLength={400} style={{ borderRadius: "1rem", width: "100%", resize: "vertical" }} placeholder="Mal podemos esperar para celebrar convosco!" value={inv.coupleNote || ""} onChange={(e) => updateInv({ coupleNote: e.target.value })} />
         <p className="settings-hint">Aparece no fim do convite, com letra de mão e assinada «{formatCoupleFirstNames(inv) || "os noivos"}». Deixe vazio para não mostrar.</p>
       </div>
     </SettingsSection>

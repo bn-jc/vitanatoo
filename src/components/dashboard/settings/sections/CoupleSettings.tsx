@@ -68,12 +68,12 @@ export default function CoupleSettings() {
       </div>
       <div className="settings-two-col">
         <div className="field">
-          <label className="label">Título</label>
-          <input type="text" className="input" placeholder="Dois Caminhos, Um Destino" value={inv.coupleTitle || ""} onChange={(e) => updateInv({ coupleTitle: e.target.value })} />
+          <label htmlFor="couple-settings-titulo" className="label">Título</label>
+          <input id="couple-settings-titulo" type="text" className="input" placeholder="Dois Caminhos, Um Destino" value={inv.coupleTitle || ""} onChange={(e) => updateInv({ coupleTitle: e.target.value })} />
         </div>
         <div className="field">
-          <label className="label">Subtítulo</label>
-          <input type="text" className="input" placeholder="Onde o amor se une para sempre" value={inv.coupleSubtitle || ""} onChange={(e) => updateInv({ coupleSubtitle: e.target.value })} />
+          <label htmlFor="couple-settings-subtitulo" className="label">Subtítulo</label>
+          <input id="couple-settings-subtitulo" type="text" className="input" placeholder="Onde o amor se une para sempre" value={inv.coupleSubtitle || ""} onChange={(e) => updateInv({ coupleSubtitle: e.target.value })} />
         </div>
       </div>
     </SettingsSection>

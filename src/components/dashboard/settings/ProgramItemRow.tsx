@@ -75,8 +75,8 @@ export default function ProgramItemRow({
           }}
         >
           <div className="field" style={{ margin: 0 }}>
-            <label className="label" style={{ fontSize: "0.75rem" }}>Local</label>
-            <input
+            <label htmlFor={`program-${item.id}-local`} className="label" style={{ fontSize: "0.75rem" }}>Local</label>
+            <input id={`program-${item.id}-local`}
               type="text"
               className="input input-plain"
               placeholder="Ex: Catedral de Maputo"
@@ -85,8 +85,8 @@ export default function ProgramItemRow({
             />
           </div>
           <div className="field" style={{ margin: 0 }}>
-            <label className="label" style={{ fontSize: "0.75rem" }}>Link de Localização (Google Maps)</label>
-            <input
+            <label htmlFor={`program-${item.id}-link-de-localizacao-google`} className="label" style={{ fontSize: "0.75rem" }}>Link de Localização (Google Maps)</label>
+            <input id={`program-${item.id}-link-de-localizacao-google`}
               type="text"
               className="input input-plain"
               placeholder="https://maps.google.com/..."
@@ -95,8 +95,8 @@ export default function ProgramItemRow({
             />
           </div>
           <div className="field" style={{ margin: 0, gridColumn: "1 / -1" }}>
-            <label className="label" style={{ fontSize: "0.75rem" }}>Como chegar (opcional)</label>
-            <input
+            <label htmlFor={`program-${item.id}-como-chegar-opcional`} className="label" style={{ fontSize: "0.75rem" }}>Como chegar (opcional)</label>
+            <input id={`program-${item.id}-como-chegar-opcional`}
               type="text"
               className="input input-plain"
               maxLength={140}

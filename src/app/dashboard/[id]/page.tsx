@@ -128,7 +128,7 @@ export default function InvitationDetail() {
           </Link>
           <button
             type="button"
-            className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem", color: "white", background: inv.status === "PUBLISHED" ? "hsl(145 60% 40%)" : undefined }}
+            className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem", color: "white", background: inv.status === "PUBLISHED" ? "hsl(var(--ok-fill))" : undefined }}
             onClick={togglePublish}>
             {inv.status === "PUBLISHED" ? "✓ Publicado" : "Publicar"}
           </button>

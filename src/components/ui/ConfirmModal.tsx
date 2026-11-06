@@ -1,6 +1,7 @@
 "use client";
-import { useEffect } from "react";
+import { useRef } from "react";
 import { Trash2, type LucideIcon } from "lucide-react";
+import { useDialogA11y } from "@/hooks/useDialogA11y";
 
 export interface ConfirmModalState {
   show: boolean;
@@ -25,13 +26,10 @@ interface ConfirmModalProps {
 export default function ConfirmModal({ confirmModal, onCancel }: ConfirmModalProps) {
   const open = !!confirmModal?.show;
 
-  // Escape closes it, like every other dialog.
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onCancel(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onCancel]);
+  // Escape closes it, like every other dialog; focus stays inside and goes
+  // back to what opened it.
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(dialogRef, open, onCancel);
 
   if (!confirmModal || !open) return null;
 
@@ -44,7 +42,7 @@ export default function ConfirmModal({ confirmModal, onCancel }: ConfirmModalPro
       onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }}
       style={{ position: "fixed", inset: 0, zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}
     >
-      <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title" className="modal-container anim-up" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 420, width: "100%", textAlign: "center" }}>
+      <div ref={dialogRef} role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title" tabIndex={-1} className="modal-container anim-up" style={{ outline: "none", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 420, width: "100%", textAlign: "center" }}>
         <div style={{ width: "4rem", height: "4rem", borderRadius: "50%", background: danger ? "hsl(0 80% 60%/0.15)" : "hsl(var(--p) / 0.15)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.5rem" }}>
           <Icon size={24} color={danger ? "hsl(0 80% 60%)" : "hsl(var(--p))"} />
         </div>

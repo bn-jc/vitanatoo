@@ -43,7 +43,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ toast, success, error, info }}>
       {children}
-      <div style={{ position: "fixed", bottom: "2rem", right: "2rem", zIndex: 9999, display: "flex", flexDirection: "column", gap: "0.75rem", pointerEvents: "none" }}>
+      {/* Always in the page, so screen readers announce each toast as it lands. */}
+      <div role="status" aria-live="polite" style={{ position: "fixed", bottom: "2rem", right: "2rem", zIndex: 9999, display: "flex", flexDirection: "column", gap: "0.75rem", pointerEvents: "none" }}>
         <AnimatePresence>
           {toasts.map((t) => (
             <motion.div
@@ -73,7 +74,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 <div style={{ flex: 1, fontSize: "0.9rem", fontWeight: 600, color: "#1F2937" }}>
                   {t.message}
                 </div>
-                <button onClick={() => removeToast(t.id)} style={{ background: "none", border: "none", color: "#9CA3AF", cursor: "pointer", display: "flex", padding: "0.25rem" }}>
+                <button type="button" aria-label="Fechar aviso" onClick={() => removeToast(t.id)} style={{ background: "none", border: "none", color: "#9CA3AF", cursor: "pointer", display: "flex", padding: "0.25rem" }}>
                   <X size={16} />
                 </button>
               </div>

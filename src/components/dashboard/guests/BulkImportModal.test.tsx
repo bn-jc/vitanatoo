@@ -114,7 +114,7 @@ describe("<BulkImportModal />", () => {
     render(<BulkImportModal importPreview={makePreview()} importing={false} onConfirm={vi.fn()} onCancel={onCancel} />);
     await user.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(onCancel).toHaveBeenCalledTimes(1);
-    await user.click(screen.getByRole("button", { name: "" }));
+    await user.click(screen.getByRole("button", { name: "Fechar" }));
     expect(onCancel).toHaveBeenCalledTimes(2);
   });
 

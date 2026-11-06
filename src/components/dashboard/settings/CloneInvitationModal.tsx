@@ -1,7 +1,8 @@
 "use client";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { X, Copy, Users } from "lucide-react";
 import Portal from "@/components/ui/Portal";
+import { useDialogA11y } from "@/hooks/useDialogA11y";
 
 interface CloneInvitationModalProps {
   show: boolean;
@@ -15,6 +16,8 @@ export default function CloneInvitationModal({ show, defaultTitle, onClose, onCo
   const [includeGuests, setIncludeGuests] = useState(false);
   const [includeTables, setIncludeTables] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(dialogRef, show, submitting ? undefined : onClose);
 
   if (!show) return null;
 
@@ -39,8 +42,14 @@ export default function CloneInvitationModal({ show, defaultTitle, onClose, onCo
         }}
       >
         <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="clone-invitation-title"
+          tabIndex={-1}
           className="auth-card modal-container anim-up"
           style={{
+            outline: "none",
             width: "100%", maxWidth: 460, boxSizing: "border-box",
             background: "linear-gradient(135deg, hsl(var(--card)/0.9), hsl(var(--bg2)/0.9))",
             border: "1px solid hsl(var(--border))",
@@ -49,12 +58,13 @@ export default function CloneInvitationModal({ show, defaultTitle, onClose, onCo
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
-            <h2 style={{ fontSize: "1.4rem", fontWeight: 700, fontFamily: "var(--serif)", display: "flex", alignItems: "center", gap: "0.6rem" }}>
-              <Copy size={20} className="grad" /> Duplicar Convite
+            <h2 id="clone-invitation-title" style={{ fontSize: "1.4rem", fontWeight: 700, fontFamily: "var(--serif)", display: "flex", alignItems: "center", gap: "0.6rem" }}>
+              <Copy size={20} className="grad" aria-hidden="true" /> Duplicar Convite
             </h2>
             <button
               type="button"
               onClick={onClose}
+              aria-label="Fechar"
               className="btn btn-ghost"
               style={{ padding: "0.4rem", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", width: "2.25rem", height: "2.25rem" }}
             >
@@ -68,8 +78,8 @@ export default function CloneInvitationModal({ show, defaultTitle, onClose, onCo
 
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
             <div className="field">
-              <label className="label">Título do Novo Convite</label>
-              <input
+              <label htmlFor="clone-invitation-modal-titulo-do-novo-convite" className="label">Título do Novo Convite</label>
+              <input id="clone-invitation-modal-titulo-do-novo-convite"
                 type="text"
                 required
                 className="input"

@@ -224,13 +224,13 @@ export default function InvitationWizard() {
             <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
               <div className="responsive-two-col">
                 <div className="field">
-                  <label className="label">Nome da Noiva</label>
-                  <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: Maria" className="input" value={form.brideName} onChange={e => setForm(p => ({ ...p, brideName: e.target.value }))} /></div>
+                  <label htmlFor="invitation-wizard-nome-da-noiva" className="label">Nome da Noiva</label>
+                  <div className="input-wrap"><User className="input-icon" size={17} /><input id="invitation-wizard-nome-da-noiva" type="text" placeholder="Ex: Maria" className="input" value={form.brideName} onChange={e => setForm(p => ({ ...p, brideName: e.target.value }))} /></div>
                   {brideNameError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideNameError}</div>}
                 </div>
                 <div className="field">
-                  <label className="label">Nome do Noivo</label>
-                  <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: João" className="input" value={form.groomName} onChange={e => setForm(p => ({ ...p, groomName: e.target.value }))} /></div>
+                  <label htmlFor="invitation-wizard-nome-do-noivo" className="label">Nome do Noivo</label>
+                  <div className="input-wrap"><User className="input-icon" size={17} /><input id="invitation-wizard-nome-do-noivo" type="text" placeholder="Ex: João" className="input" value={form.groomName} onChange={e => setForm(p => ({ ...p, groomName: e.target.value }))} /></div>
                   {groomNameError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomNameError}</div>}
                 </div>
               </div>
@@ -249,25 +249,25 @@ export default function InvitationWizard() {
                 <div style={{ display: "flex", flexDirection: "column", gap: "1rem", paddingLeft: "0.75rem", borderLeft: "2px solid hsl(var(--p)/0.2)" }}>
                   <div className="responsive-two-col">
                     <div className="field">
-                      <label className="label">Mãe da Noiva</label>
-                      <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: Maria Silva" className="input" value={form.brideMother} onChange={e => setForm(p => ({ ...p, brideMother: e.target.value }))} /></div>
+                      <label htmlFor="invitation-wizard-mae-da-noiva" className="label">Mãe da Noiva</label>
+                      <div className="input-wrap"><User className="input-icon" size={17} /><input id="invitation-wizard-mae-da-noiva" type="text" placeholder="Ex: Maria Silva" className="input" value={form.brideMother} onChange={e => setForm(p => ({ ...p, brideMother: e.target.value }))} /></div>
                       {brideMotherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideMotherError}</div>}
                     </div>
                     <div className="field">
-                      <label className="label">Pai da Noiva</label>
-                      <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: José Silva" className="input" value={form.brideFather} onChange={e => setForm(p => ({ ...p, brideFather: e.target.value }))} /></div>
+                      <label htmlFor="invitation-wizard-pai-da-noiva" className="label">Pai da Noiva</label>
+                      <div className="input-wrap"><User className="input-icon" size={17} /><input id="invitation-wizard-pai-da-noiva" type="text" placeholder="Ex: José Silva" className="input" value={form.brideFather} onChange={e => setForm(p => ({ ...p, brideFather: e.target.value }))} /></div>
                       {brideFatherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideFatherError}</div>}
                     </div>
                   </div>
                   <div className="responsive-two-col">
                     <div className="field">
-                      <label className="label">Mãe do Noivo</label>
-                      <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: Ana Santos" className="input" value={form.groomMother} onChange={e => setForm(p => ({ ...p, groomMother: e.target.value }))} /></div>
+                      <label htmlFor="invitation-wizard-mae-do-noivo" className="label">Mãe do Noivo</label>
+                      <div className="input-wrap"><User className="input-icon" size={17} /><input id="invitation-wizard-mae-do-noivo" type="text" placeholder="Ex: Ana Santos" className="input" value={form.groomMother} onChange={e => setForm(p => ({ ...p, groomMother: e.target.value }))} /></div>
                       {groomMotherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomMotherError}</div>}
                     </div>
                     <div className="field">
-                      <label className="label">Pai do Noivo</label>
-                      <div className="input-wrap"><User className="input-icon" size={17} /><input type="text" placeholder="Ex: António Santos" className="input" value={form.groomFather} onChange={e => setForm(p => ({ ...p, groomFather: e.target.value }))} /></div>
+                      <label htmlFor="invitation-wizard-pai-do-noivo" className="label">Pai do Noivo</label>
+                      <div className="input-wrap"><User className="input-icon" size={17} /><input id="invitation-wizard-pai-do-noivo" type="text" placeholder="Ex: António Santos" className="input" value={form.groomFather} onChange={e => setForm(p => ({ ...p, groomFather: e.target.value }))} /></div>
                       {groomFatherError && <div style={{ color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomFatherError}</div>}
                     </div>
                   </div>
@@ -277,8 +277,8 @@ export default function InvitationWizard() {
               <div style={{ height: 1, background: "hsl(var(--border))", margin: "0.25rem 0" }} />
 
               <div className="field">
-                <label className="label">Data do Casamento</label>
-                <div className="input-wrap"><Calendar className="input-icon" size={17} /><input type="date" className="input" value={form.eventDate} onChange={e => setForm(p => ({ ...p, eventDate: e.target.value }))} /></div>
+                <label htmlFor="invitation-wizard-data-do-casamento" className="label">Data do Casamento</label>
+                <div className="input-wrap"><Calendar className="input-icon" size={17} /><input id="invitation-wizard-data-do-casamento" type="date" className="input" value={form.eventDate} onChange={e => setForm(p => ({ ...p, eventDate: e.target.value }))} /></div>
               </div>
             </div>
           </>
@@ -308,7 +308,7 @@ export default function InvitationWizard() {
                           </div>
                         )}
                       </div>
-                      <div style={{ padding: "0.4rem", background: "hsl(var(--card2))", fontSize: "0.65rem", fontWeight: 700, textAlign: "center", color: "hsl(var(--fg))" }}>{t.name.split(' ')[0]}</div>
+                      <div style={{ padding: "0.4rem", background: "hsl(var(--card2))", fontSize: "0.7rem", fontWeight: 700, textAlign: "center", color: "hsl(var(--fg))" }}>{t.name.split(' ')[0]}</div>
                     </button>
                   ))}
                 </div>
@@ -383,7 +383,7 @@ export default function InvitationWizard() {
                         <div style={{ fontWeight: 800, color: "hsl(var(--p))", display: "flex", alignItems: "center", gap: "0.4rem" }}>
                           <span>📸 Progresso das Fotos:</span>
                         </div>
-                        <div style={{ fontSize: "0.85rem", fontWeight: 700, color: progressPct === 100 ? "hsl(145 60% 50%)" : "hsl(var(--fg2))" }}>
+                        <div style={{ fontSize: "0.85rem", fontWeight: 700, color: progressPct === 100 ? "hsl(var(--ok))" : "hsl(var(--fg2))" }}>
                           {progressPct}% Concluído
                         </div>
                       </div>
@@ -433,7 +433,7 @@ export default function InvitationWizard() {
                               gap: "0.4rem",
                               fontSize: "0.82rem",
                               fontWeight: 600,
-                              color: item.done ? "hsl(145 60% 45%)" : "hsl(var(--fg2))",
+                              color: item.done ? "hsl(var(--ok))" : "hsl(var(--fg2))",
                               background: item.done ? "hsl(145 60% 50% / 0.08)" : "hsl(var(--card2))",
                               border: `1px solid ${item.done ? "hsl(145 60% 50% / 0.2)" : "hsl(var(--border))"}`,
                               padding: "0.35rem 0.75rem",
@@ -509,7 +509,7 @@ export default function InvitationWizard() {
                         <button onClick={() => removePhoto(i)} style={{ position: "absolute", top: "0.5rem", right: "0.5rem", background: "rgba(0,0,0,0.5)", color: "white", border: "none", borderRadius: "50%", width: "2rem", height: "2rem", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}><Trash2 size={12} /></button>
                         <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "0.5rem", background: "linear-gradient(transparent, rgba(0,0,0,0.8))", display: "flex", gap: "0.25rem", flexWrap: "wrap" }}>
                           {(["bride", "groom", "splash", "gallery"] as PhotoRole[]).map(r => (
-                            <button key={r} onClick={() => assignRole(i, r)} style={{ flex: 1, padding: "0.35rem 0.15rem", fontSize: "0.5rem", fontWeight: 800, borderRadius: "4px", border: "none", cursor: "pointer", background: p.role === r ? "hsl(var(--p))" : "rgba(255,255,255,0.2)", color: "white", textTransform: "uppercase", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
+                            <button key={r} onClick={() => assignRole(i, r)} style={{ flex: 1, padding: "0.35rem 0.15rem", fontSize: "0.5rem", fontWeight: 800, borderRadius: "4px", border: "none", cursor: "pointer", background: p.role === r ? "hsl(var(--p-fill))" : "rgba(255,255,255,0.2)", color: "white", textTransform: "uppercase", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
                               {r === "bride" ? "Noiva" : r === "groom" ? "Noivo" : r === "splash" ? "Capa" : "Par"}
                             </button>
                           ))}
@@ -528,7 +528,7 @@ export default function InvitationWizard() {
                               <div style={{ width: "80px", height: "4px", borderRadius: "999px", background: "hsl(var(--border))", overflow: "hidden" }}>
                                 <div style={{ height: "100%", width: `${uploadProgress}%`, background: "hsl(var(--p))", borderRadius: "999px", transition: "width 0.2s" }} />
                               </div>
-                              <div style={{ fontSize: "0.65rem", fontWeight: 600, color: "hsl(var(--fg2))" }}>{uploadProgress}%</div>
+                              <div style={{ fontSize: "0.7rem", fontWeight: 600, color: "hsl(var(--fg2))" }}>{uploadProgress}%</div>
                             </>
                           )}
                         </div>
@@ -553,7 +553,7 @@ export default function InvitationWizard() {
                         </div>
                         <div>
                           <div style={{ fontWeight: 700, fontSize: "0.85rem" }}>{r === "splash" ? "Capa" : r === "bride" ? "Noiva" : r === "groom" ? "Noivo" : r === "video" ? "Vídeo" : "O Casal"}</div>
-                          <div style={{ fontSize: "0.7rem", color: url ? "hsl(145 60% 50%)" : "hsl(var(--fg2))", fontWeight: 700 }}>{url ? "✓ Identificada" : "Pendente"}</div>
+                          <div style={{ fontSize: "0.7rem", color: url ? "hsl(var(--ok))" : "hsl(var(--fg2))", fontWeight: 700 }}>{url ? "✓ Identificada" : "Pendente"}</div>
                         </div>
                       </div>
                     );

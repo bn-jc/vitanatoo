@@ -218,8 +218,8 @@ export default function MessageManagementPage() {
                 <div style={{ flex: 1 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "0.5rem" }}>
                     <span style={{ fontWeight: 800, fontSize: "1.1rem" }}>{m.author}</span>
-                    {!m.approved && <span style={{ fontSize: "0.65rem", padding: "0.2rem 0.6rem", borderRadius: "99px", background: "hsl(45 90% 50%)", color: "black", fontWeight: 800, textTransform: "uppercase" }}>Pendente</span>}
-                    {m.approved && <span style={{ fontSize: "0.65rem", padding: "0.2rem 0.6rem", borderRadius: "99px", background: "hsl(145 60% 45%)", color: "white", fontWeight: 800, textTransform: "uppercase" }}>Visível</span>}
+                    {!m.approved && <span style={{ fontSize: "0.7rem", padding: "0.2rem 0.6rem", borderRadius: "99px", background: "hsl(45 90% 50%)", color: "black", fontWeight: 800, textTransform: "uppercase" }}>Pendente</span>}
+                    {m.approved && <span style={{ fontSize: "0.7rem", padding: "0.2rem 0.6rem", borderRadius: "99px", background: "hsl(var(--ok-fill))", color: "white", fontWeight: 800, textTransform: "uppercase" }}>Visível</span>}
                   </div>
                   <p style={{ color: "hsl(var(--fg))", lineHeight: 1.6, fontSize: "1rem" }}>{m.content}</p>
                   <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "1rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
