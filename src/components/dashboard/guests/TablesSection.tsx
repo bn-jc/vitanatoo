@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/Toast";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import GroupSeatingCard from "./GroupSeatingCard";
 import { peopleComing, seatsTaken } from "@/lib/guests/attending";
+import CountInput from "@/components/ui/CountInput";
 
 /** dropId -> tableId (null = the unassigned pool). Exported for testing. */
 export function resolveTableIdFromDropId(dropId: string): string | null {
@@ -180,9 +181,9 @@ function TableCard({ table, guestsAtTable, onDelete, onSave, tables, onMove }: T
             style={{ fontWeight: 700 }}
           />
           <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-            <input
-              className="input" type="number" min={1} value={form.capacity}
-              onChange={(e) => setForm((p) => ({ ...p, capacity: parseInt(e.target.value) || 1 }))}
+            <CountInput
+              className="input" aria-label="Lugares" value={form.capacity}
+              onChange={(capacity) => setForm((p) => ({ ...p, capacity }))}
               style={{ width: "5rem" }}
             />
             <span style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>lugares</span>
@@ -474,9 +475,9 @@ export default function TablesSection() {
                   onChange={(e) => setCreateForm((p) => ({ ...p, name: e.target.value }))}
                 />
                 <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-                  <input
-                    className="input" type="number" min={1} value={createForm.capacity}
-                    onChange={(e) => setCreateForm((p) => ({ ...p, capacity: parseInt(e.target.value) || 10 }))}
+                  <CountInput
+                    className="input" aria-label="Lugares" value={createForm.capacity}
+                    onChange={(capacity) => setCreateForm((p) => ({ ...p, capacity }))}
                     style={{ width: "5rem" }}
                   />
                   <span style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>lugares</span>
