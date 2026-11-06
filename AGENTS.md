@@ -453,6 +453,14 @@ invitation, no signup funnel, no payments, no admin surface.
      WASM and currently errors out; the webpack flag is required there).
    - There is no Python in this repo: no `pytest`, Ruff or `uv`.
 
+5a. **Design skills** (`.claude/skills/impeccable`, `.claude/skills/taste-skill`,
+   vendored from `pbakaus/impeccable` and `Leonxlnx/taste-skill`) are for
+   design judgement only; the rules in this file win wherever they disagree:
+   inline styles (no Tailwind classes, no starter HTML or copied skill assets
+   in the app), existing templates never restyled (§6), and the phone-width
+   e2e check (§5) for any layout change. Update them by copying the
+   upstream folder over the old one.
+
 6. **Templates (`src/lib/templates.ts`) are live designs — never restyle an
    existing one.** Couples' real invitations reference templates by id, and
    anything the invitation doesn't override (layout, photo shape, border,

@@ -61,3 +61,6 @@ dev.db
 
 # Reference files
 /demo-urls.json
+
+# Impeccable skill engine binary (downloaded on first use)
+.claude/skills/impeccable/scripts/bin/
