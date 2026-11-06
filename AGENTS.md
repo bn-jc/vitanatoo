@@ -45,7 +45,11 @@ invitation, no signup funnel, no payments, no admin surface.
      deep while `--p` lightens for text); status colours are `--ok`/
      `--ok-fill`/`--warn`/`--error`. Every dashboard dialog or drawer uses
      `useDialogA11y()` (`src/hooks/useDialogA11y.ts`: focus in, Tab kept
-     inside, Escape closes only the top one, focus back to the opener).
+     inside, Escape closes only the top one, focus back to the opener, and
+     the browser's back, a phone's swipe included, closes it too: it adds a
+     history entry while open). The guest area's sections (Lista/Mesas,
+     Enviar/Histórico) are pushed to the address, never replaced, so back
+     steps through them.
    - No client-side state management library (Redux/Zustand/etc.) — state
      is local `useState`/`useContext` per route: a route-segment
      `layout.tsx` owns data fetching and exposes it via context to its
