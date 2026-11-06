@@ -43,8 +43,8 @@ export interface HeadcountStat {
 export function headcountStats(h: Headcount, totalLabel = "Total"): HeadcountStat[] {
   return [
     { label: totalLabel, value: h.total, color: "hsl(var(--fg))", filter: "ALL" },
-    { label: "Confirmados", value: h.confirmed, color: "hsl(145 60% 50%)", filter: "CONFIRMED" },
-    { label: "Pendentes", value: h.pending, color: "hsl(45 90% 55%)", filter: "PENDING" },
-    { label: "Recusados", value: h.declined, color: "hsl(0 80% 60%)", filter: "DECLINED" },
+    { label: "Confirmados", value: h.confirmed, color: "hsl(var(--ok))", filter: "CONFIRMED" },
+    { label: "Pendentes", value: h.pending, color: "hsl(var(--warn))", filter: "PENDING" },
+    { label: "Recusados", value: h.declined, color: "hsl(var(--error))", filter: "DECLINED" },
   ];
 }

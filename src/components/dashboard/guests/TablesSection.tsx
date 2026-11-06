@@ -54,7 +54,7 @@ function GuestChip({ guest, dragging, picker }: { guest: Guest; dragging?: boole
         style={{
           width: 26, height: 26, borderRadius: "50%", flexShrink: 0,
           display: "flex", alignItems: "center", justifyContent: "center",
-          fontSize: "0.62rem", fontWeight: 700, color: "white",
+          fontSize: "0.7rem", fontWeight: 700, color: "white",
           background: `linear-gradient(135deg, hsl(${hue} 65% 55%), hsl(${(hue + 40) % 360} 70% 60%))`,
         }}
       >

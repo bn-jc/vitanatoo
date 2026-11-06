@@ -36,6 +36,21 @@ function renderRow(props: Partial<React.ComponentProps<typeof GuestTableRow>> = 
 }
 
 describe("<GuestTableRow />", () => {
+  it("opens the guest from the keyboard: the name is a button", async () => {
+    const onEdit = vi.fn();
+    const user = userEvent.setup();
+    renderRow({ onEdit });
+    const name = screen.getByRole("button", { name: "Editar Ana" });
+    name.focus();
+    await user.keyboard("{Enter}");
+    expect(onEdit).toHaveBeenCalledTimes(1);
+  });
+
+  it("names each row's checkbox after its guest", () => {
+    renderRow();
+    expect(screen.getByRole("checkbox", { name: "Selecionar Ana" })).toBeInTheDocument();
+  });
+
   it("shows who comes with the guest, the first three and how many more", () => {
     renderRow({ g: makeGuest({ count: 6, companionNames: JSON.stringify(["Rui", "Sara", "Tó", "Zé", "Lu"]) }) });
     expect(screen.getByTestId("guest-row-companions")).toHaveTextContent("com Rui, Sara, Tó e mais 2");

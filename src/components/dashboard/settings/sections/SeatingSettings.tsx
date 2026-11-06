@@ -39,8 +39,8 @@ export default function SeatingSettings() {
       {inv.seatingRevealDate && (
         <>
           <div className="field">
-            <label className="label">Nota até lá (opcional)</label>
-            <textarea className="input" rows={3} style={{ borderRadius: "1rem", width: "100%", resize: "vertical" }} placeholder="Ex: Entretanto, não se esqueça de confirmar a sua presença!" value={inv.seatingRevealNote || ""} onChange={(e) => updateInv({ seatingRevealNote: e.target.value })} />
+            <label htmlFor="seating-settings-nota-ate-la-opcional" className="label">Nota até lá (opcional)</label>
+            <textarea id="seating-settings-nota-ate-la-opcional" className="input" rows={3} style={{ borderRadius: "1rem", width: "100%", resize: "vertical" }} placeholder="Ex: Entretanto, não se esqueça de confirmar a sua presença!" value={inv.seatingRevealNote || ""} onChange={(e) => updateInv({ seatingRevealNote: e.target.value })} />
             <p className="settings-hint">Aparece por baixo de «A sua mesa será revelada no dia…» até à data.</p>
           </div>
           <div className="settings-option-row">

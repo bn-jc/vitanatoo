@@ -1,7 +1,8 @@
 "use client";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { X, Plus, Pencil, Trash2, Check, Loader2, Tag } from "lucide-react";
 import Portal from "@/components/ui/Portal";
+import { useDialogA11y } from "@/hooks/useDialogA11y";
 import type { Guest, GuestGroup } from "@/lib/invitations";
 import { DEFAULT_GUEST_GROUP_NAMES, GUEST_GROUP_NAME_MAX, sameGroupName } from "@/lib/guests/groups";
 
@@ -37,6 +38,8 @@ export default function GuestGroupsModal({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [busy, setBusy] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(dialogRef, show, onClose);
 
   if (!show) return null;
 
@@ -78,11 +81,14 @@ export default function GuestGroupsModal({
         }}
       >
         <div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="guest-groups-title"
+          tabIndex={-1}
           className="modal-container anim-up"
           style={{
+            outline: "none",
             width: "100%", maxWidth: 480, maxHeight: "90vh", overflowY: "auto",
             background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem",
             padding: "1.5rem", display: "flex", flexDirection: "column", gap: "1.25rem",
@@ -121,7 +127,7 @@ export default function GuestGroupsModal({
                         maxLength={GUEST_GROUP_NAME_MAX}
                         value={editName}
                         onChange={(e) => setEditName(e.target.value)}
-                        onKeyDown={(e) => { if (e.key === "Escape") setEditingId(null); }}
+                        onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); setEditingId(null); } }}
                         style={{ padding: "0.45rem 0.75rem", fontSize: "0.9rem", flex: 1, minWidth: 0 }}
                       />
                       <button type="submit" className="btn btn-ghost" style={iconButton} aria-label="Guardar nome" disabled={busy}>

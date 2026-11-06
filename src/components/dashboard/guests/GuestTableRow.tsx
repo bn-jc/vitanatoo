@@ -86,6 +86,7 @@ export default function GuestTableRow({
           <input
             className="custom-checkbox"
             type="checkbox"
+            aria-label={`Selecionar ${g.name}`}
             checked={isSelected}
             onChange={onSelectToggle}
             style={{ cursor: "pointer", touchAction: "manipulation" }}
@@ -113,7 +114,16 @@ export default function GuestTableRow({
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "0.35rem 0.5rem", flexWrap: "wrap" }}>
-              <span style={{ fontWeight: 600 }}>{g.name}</span>
+              <button
+                type="button"
+                className="guest-name-btn"
+                onClick={onEdit}
+                aria-haspopup="dialog"
+                aria-label={`Editar ${g.name}`}
+                style={{ fontWeight: 600, padding: "2px 0", textAlign: "left", color: "inherit", cursor: "pointer", overflowWrap: "anywhere" }}
+              >
+                {g.name}
+              </button>
               {g.count > 1 && (
                 <span
                   style={{
@@ -185,9 +195,9 @@ export default function GuestTableRow({
           {isShared && (
             <span
               style={{
-                fontSize: "0.65rem",
+                fontSize: "0.7rem",
                 fontWeight: 700,
-                color: "hsl(145 60% 42%)",
+                color: "hsl(var(--ok))",
                 background: "hsl(145 60% 50%/0.1)",
                 border: "1px solid hsl(145 60% 50%/0.2)",
                 borderRadius: "999px",

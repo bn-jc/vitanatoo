@@ -131,8 +131,8 @@ export default function GuestBulkBar({
           )}
           <button
             type="button"
-            className="btn btn-ghost"
-            style={{ fontSize: "0.85rem", color: "hsl(var(--error))", padding: "0.45rem 0.8rem" }}
+            className="btn btn-ghost btn-sm"
+            style={{ color: "hsl(var(--error))" }}
             onClick={onDelete}
             title="Eliminar selecionados"
           >

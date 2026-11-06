@@ -195,9 +195,9 @@ export default function SettingsAdvancedPage() {
           </div>
         </div>
         <div className="field" style={{ margin: 0 }}>
-          <label className="label">Identificador (ex: sabado, domingo)</label>
+          <label htmlFor="advanced-identificador-ex-sabado-domingo" className="label">Identificador (ex: sabado, domingo)</label>
           <div style={{ display: "flex", gap: "0.5rem" }}>
-            <input
+            <input id="advanced-identificador-ex-sabado-domingo"
               type="text"
               className="input"
               value={slugInput}

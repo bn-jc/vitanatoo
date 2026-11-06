@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import InvitationHeader from "@/components/dashboard/InvitationNav";
+import PublishToggleButton from "@/components/dashboard/PublishToggleButton";
 import { useGuestContext, type ActiveSection } from "./GuestContext";
 import GuestsSection from "@/components/dashboard/guests/GuestsSection";
 import TablesSection from "@/components/dashboard/guests/TablesSection";
@@ -51,17 +52,12 @@ export default function GuestListPage() {
           <ThemeToggle />
           <button
             type="button"
-            className="btn btn-ghost" style={{ padding: "0.4rem 0.75rem", fontSize: "0.8rem" }}
+            className="btn btn-ghost btn-sm btn-icon"
             title="Ver convite" aria-label="Ver convite"
             onClick={() => window.open(invitePreviewPath(inv), "_blank")}>
             <ExternalLink size={14} />
           </button>
-          <button
-            type="button"
-            className="btn btn-primary" style={{ padding: "0.4rem 0.85rem", fontSize: "0.8rem", color: "white", background: inv.status === "PUBLISHED" ? "hsl(145 60% 40%)" : undefined }}
-            onClick={togglePublish}>
-            {inv.status === "PUBLISHED" ? "✓ Publicado" : "Publicar"}
-          </button>
+          <PublishToggleButton published={inv.status === "PUBLISHED"} onToggle={togglePublish} />
         </>}
       />
 

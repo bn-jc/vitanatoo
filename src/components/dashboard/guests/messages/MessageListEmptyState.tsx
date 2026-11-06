@@ -31,7 +31,7 @@ export default function MessageListEmptyState({ searchTerm, filter }: MessageLis
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          color: searchTerm ? "hsl(var(--fg2))" : "hsl(145 60% 45%)",
+          color: searchTerm ? "hsl(var(--fg2))" : "hsl(var(--ok))",
           fontSize: "1.75rem",
         }}
       >

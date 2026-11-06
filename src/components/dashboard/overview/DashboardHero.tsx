@@ -36,7 +36,7 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
           // wedding photo, plus a way to add one.
           <>
             <div className="dash-hero-placeholder" style={{ background: `linear-gradient(135deg, ${primary}, ${secondary})` }} />
-            <Link href={`/dashboard/${id}/settings/media#cover`} className="dash-hero-add-cover">
+            <Link href={`/dashboard/${id}/settings/media#cover`} className="btn btn-ghost btn-sm dash-hero-add-cover">
               <ImagePlus size={14} /> Adicionar foto de capa
             </Link>
           </>
@@ -67,7 +67,7 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
         </div>
 
         <div className="dash-hero-actions">
-          <Link href={`/templates?invId=${inv.id}`} className="dash-hero-template hover-scale" title="Mudar template">
+          <Link href={`/templates?invId=${inv.id}`} className="btn btn-ghost dash-hero-template" title="Mudar template">
             <span className="dash-hero-template-dot" style={{ background: `linear-gradient(135deg, ${tmpl.colors.primary}, ${tmpl.colors.secondary})` }} />
             <Palette size={13} />
             {tmpl.name}

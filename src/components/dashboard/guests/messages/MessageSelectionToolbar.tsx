@@ -56,7 +56,7 @@ export default function MessageSelectionToolbar({
     >
       <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
         <span style={{ fontWeight: 700, fontSize: "0.9rem" }}>{count} selecionado{count > 1 ? "s" : ""}</span>
-        <button type="button" onClick={onClear} className="btn btn-ghost" style={{ padding: "0.35rem 0.6rem", fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
+        <button type="button" onClick={onClear} className="btn btn-ghost btn-sm" style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
           <X size={12} /> Limpar
         </button>
       </div>

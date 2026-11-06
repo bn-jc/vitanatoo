@@ -94,7 +94,7 @@ export default function GroupSeatingCard({ invitationId, guests, groups, tables,
           <option value="">{tables.length ? "Mesa…" : "Crie primeiro uma mesa"}</option>
           {tables.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
-        <button type="button" className="btn btn-primary" style={{ color: "white", fontSize: "0.85rem", padding: "0.6rem 1.1rem" }} onClick={seatGroup} disabled={!groupId || !tableId || waiting.length === 0 || busy !== null}>
+        <button type="button" className="btn btn-primary btn-sm" style={{ color: "white" }} onClick={seatGroup} disabled={!groupId || !tableId || waiting.length === 0 || busy !== null}>
           {busy === "seat" ? <Loader2 className="spin" size={15} /> : null} Sentar
         </button>
       </div>

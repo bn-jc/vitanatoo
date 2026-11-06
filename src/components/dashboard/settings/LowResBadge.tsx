@@ -19,7 +19,7 @@ export default function LowResBadge({ style }: { style?: React.CSSProperties }) 
         borderRadius: "1rem",
         background: "hsl(38 92% 50%)",
         color: "#1f1400",
-        fontSize: "0.68rem",
+        fontSize: "0.7rem",
         fontWeight: 700,
         whiteSpace: "nowrap",
         pointerEvents: "none",

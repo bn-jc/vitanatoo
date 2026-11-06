@@ -85,9 +85,11 @@ export default function SettingsHeader() {
             <Smartphone size={16} />
           </button>
           <button
-            className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }}
+            type="button"
+            aria-label="Ver convite (abre noutro separador)"
+            className="btn btn-ghost btn-sm"
             onClick={() => window.open(invitePreviewPath(inv), "_blank")}>
-            <ExtLink size={15} /> <span className="hide-mobile">Ver Convite</span>
+            <ExtLink size={15} aria-hidden="true" /> <span className="hide-mobile">Ver Convite</span>
           </button>
           <button
             type="button"

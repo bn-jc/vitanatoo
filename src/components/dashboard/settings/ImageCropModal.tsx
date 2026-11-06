@@ -1,7 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { X } from "lucide-react";
 import { cropFrame, placeInFrame } from "@/lib/crop-frame";
+import { useDialogA11y } from "@/hooks/useDialogA11y";
 
 interface ImageCropModalProps {
   cropImageSrc: string | null;
@@ -36,6 +37,8 @@ export default function ImageCropModal({
 }: ImageCropModalProps) {
   // The photo's own size, once loaded: the cover's box takes its shape.
   const [natural, setNatural] = useState({ src: "", width: 0, height: 0 });
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(dialogRef, !!(cropImageSrc && cropField), onClose);
   if (!cropImageSrc || !cropField) return null;
 
   const loaded = natural.src === cropImageSrc;
@@ -54,12 +57,12 @@ export default function ImageCropModal({
 
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 450, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.8)", backdropFilter: "blur(10px)" }}>
-      <div className="modal-container anim-up" style={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 480, width: "100%" }}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="image-crop-title" tabIndex={-1} className="modal-container anim-up" style={{ outline: "none", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 480, width: "100%" }}>
 
         {/* Header */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
           <div>
-            <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.35rem", fontWeight: 700 }}>Ajustar Imagem</h3>
+            <h3 id="image-crop-title" style={{ fontFamily: "var(--serif)", fontSize: "1.35rem", fontWeight: 700 }}>Ajustar Imagem</h3>
             <p style={{ color: "hsl(var(--fg2))", fontSize: "0.78rem", margin: 0 }}>Arraste para mover e use o slider para ampliar</p>
             {keepsShape && (
               <p style={{ color: "hsl(var(--fg2))", fontSize: "0.78rem", margin: "0.35rem 0 0" }}>
@@ -72,6 +75,7 @@ export default function ImageCropModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Fechar"
             className="btn btn-ghost"
             style={{ padding: "0.5rem" }}
           >
@@ -95,7 +99,9 @@ export default function ImageCropModal({
               if (touch) handleMove(touch.clientX, touch.clientY);
             }}
             onTouchEnd={handleEnd}
+            onTouchCancel={handleEnd}
             style={{
+              touchAction: "none",
               width: `${frame.boxWidth}px`,
               height: `${frame.boxHeight}px`,
               background: "#000",
@@ -161,6 +167,7 @@ export default function ImageCropModal({
           </div>
           <input
             type="range"
+            aria-label="Ampliar a imagem"
             min="1"
             max="3"
             step="0.05"
@@ -176,7 +183,7 @@ export default function ImageCropModal({
             <span>Tamanho original da foto:</span>
             <strong>{originalSizeMB} MB</strong>
           </div>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", marginBottom: "0.4rem", color: "hsl(145 60% 50%)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", marginBottom: "0.4rem", color: "hsl(var(--ok))" }}>
             <span>Tamanho recortado &amp; otimizado:</span>
             <strong>~{targetSizeKB} KB</strong>
           </div>

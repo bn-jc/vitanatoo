@@ -32,7 +32,7 @@ function StatusLine({ log, resolved }: { log: SentMessage; resolved: boolean }) 
   if (log.channel === "MANUAL") {
     return <span className="history-status" style={{ color: "hsl(var(--fg2))" }}><Hand size={12} /> Marcado como contactado</span>;
   }
-  return <span className="history-status" style={{ color: "hsl(145 55% 38%)" }}><Check size={12} /> Enviada por WhatsApp</span>;
+  return <span className="history-status" style={{ color: "hsl(var(--ok))" }}><Check size={12} /> Enviada por WhatsApp</span>;
 }
 
 /**
@@ -217,7 +217,7 @@ export default function LogsSection() {
                           <div className="history-detail-meta">
                             <span>Para {log.recipient}</span>
                             {canRetry && (
-                              <button type="button" className="btn btn-primary" style={{ color: "white", fontSize: "0.82rem", padding: "0.5rem 1rem" }} onClick={() => retry(guest!)}>
+                              <button type="button" className="btn btn-primary btn-sm" style={{ color: "white" }} onClick={() => retry(guest!)}>
                                 <RotateCcw size={14} /> Tentar de novo
                               </button>
                             )}

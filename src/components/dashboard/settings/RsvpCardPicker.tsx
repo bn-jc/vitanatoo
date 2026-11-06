@@ -94,7 +94,7 @@ export default function RsvpCardPicker({ inv, updateInv }: RsvpCardPickerProps) 
                     cursor: "pointer",
                     fontSize: "0.8rem",
                     fontWeight: 700,
-                    background: selected ? "hsl(var(--p))" : "transparent",
+                    background: selected ? "hsl(var(--p-fill))" : "transparent",
                     color: selected ? "#fff" : "hsl(var(--fg2))",
                   }}
                 >

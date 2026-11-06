@@ -47,7 +47,7 @@ export default function RecentActivity({ guests, messages, requireMessageModerat
           Atividade Recente
         </h3>
         {muralHref && (
-          <Link href={muralHref} className="btn btn-ghost" style={{ marginLeft: "auto", padding: "0.4rem 0.95rem", fontSize: "0.78rem", whiteSpace: "nowrap" }}>
+          <Link href={muralHref} className="btn btn-ghost btn-sm" style={{ marginLeft: "auto", whiteSpace: "nowrap" }}>
             Ver Mural
             {awaitingApproval > 0 && <span className="recent-activity-badge">{awaitingApproval} por aprovar</span>}
           </Link>
@@ -78,8 +78,8 @@ export default function RecentActivity({ guests, messages, requireMessageModerat
 function ActivityIcon({ item }: { item: ActivityItem }) {
   if (item.kind === "message") return <MessageSquare size={17} style={{ color: "hsl(var(--p))", flexShrink: 0 }} />;
   return item.guest.status === "CONFIRMED"
-    ? <CheckCircle2 size={17} style={{ color: "hsl(145 60% 45%)", flexShrink: 0 }} />
-    : <XCircle size={17} style={{ color: "hsl(0 80% 60%)", flexShrink: 0 }} />;
+    ? <CheckCircle2 size={17} style={{ color: "hsl(var(--ok))", flexShrink: 0 }} />
+    : <XCircle size={17} style={{ color: "hsl(var(--error))", flexShrink: 0 }} />;
 }
 
 function ActivityText({ item, requireMessageModeration }: { item: ActivityItem; requireMessageModeration?: boolean }) {

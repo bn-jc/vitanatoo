@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Loader2, Pencil, X } from "lucide-react";
 import type { Guest } from "@/lib/invitations";
 import { WhatsAppIcon } from "@/components/dashboard/guests/GuestTableRow";
 import MessagePhonePreview from "./MessagePhonePreview";
 import Portal from "@/components/ui/Portal";
+import { useDialogA11y } from "@/hooks/useDialogA11y";
 
 interface SendMessageModalProps {
   guest: Guest;
@@ -30,6 +31,8 @@ export default function SendMessageModal({ guest, onClose, onSend, onEditGuest }
   const [loadFailed, setLoadFailed] = useState(false);
   const [sending, setSending] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(dialogRef, true, sending ? undefined : onClose);
 
   useEffect(() => {
     let cancelled = false;
@@ -82,11 +85,14 @@ export default function SendMessageModal({ guest, onClose, onSend, onEditGuest }
         }}
       >
         <div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-label={`${lastFailed ? "Reenviar" : "Enviar"} mensagem a ${guest.name}`}
+          tabIndex={-1}
           className="modal-container anim-up"
           style={{
+            outline: "none",
             background: "hsl(var(--card))",
             border: "1px solid hsl(var(--border))",
             borderRadius: "1.75rem",
@@ -101,10 +107,11 @@ export default function SendMessageModal({ guest, onClose, onSend, onEditGuest }
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h4 style={{ margin: 0, fontWeight: 700, fontSize: "1.05rem" }}>{lastFailed ? "Reenviar" : "Enviar"} para {guest.name}</h4>
+            <h2 style={{ margin: 0, fontWeight: 700, fontSize: "1.05rem" }}>{lastFailed ? "Reenviar" : "Enviar"} para {guest.name}</h2>
             <button
               type="button"
               onClick={onClose}
+              aria-label="Fechar"
               style={{
                 background: "hsl(var(--card2))",
                 border: "1px solid hsl(var(--border))",

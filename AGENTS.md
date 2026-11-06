@@ -35,6 +35,17 @@ invitation, no signup funnel, no payments, no admin surface.
      without replacing that reset. Don't start using Tailwind classes
      either; that would begin a second styling convention alongside the
      inline-style one everything else uses.
+   - Owner-dashboard-only CSS (its darker, AA-readable accent, focus rings,
+     etc.) lives at the end of `globals.css`, scoped with
+     `html:has(.dash-root)` — the marker `src/components/dashboard/
+     DashboardMarker.tsx` puts on every `/dashboard` and `/onboarding` page.
+     It reaches the dashboard's portalled dialogs but never a guest's
+     invitation or its preview (an `<iframe>`), so the invite's look is
+     untouched. White text on the accent uses `--p-fill` (dark mode keeps it
+     deep while `--p` lightens for text); status colours are `--ok`/
+     `--ok-fill`/`--warn`/`--error`. Every dashboard dialog or drawer uses
+     `useDialogA11y()` (`src/hooks/useDialogA11y.ts`: focus in, Tab kept
+     inside, Escape closes only the top one, focus back to the opener).
    - No client-side state management library (Redux/Zustand/etc.) — state
      is local `useState`/`useContext` per route: a route-segment
      `layout.tsx` owns data fetching and exposes it via context to its
@@ -452,6 +463,14 @@ invitation, no signup funnel, no payments, no admin surface.
      has no native bindings on Windows x64 — it silently falls back to
      WASM and currently errors out; the webpack flag is required there).
    - There is no Python in this repo: no `pytest`, Ruff or `uv`.
+
+5a. **Design skills** (`.claude/skills/impeccable`, `.claude/skills/taste-skill`,
+   vendored from `pbakaus/impeccable` and `Leonxlnx/taste-skill`) are for
+   design judgement only; the rules in this file win wherever they disagree:
+   inline styles (no Tailwind classes, no starter HTML or copied skill assets
+   in the app), existing templates never restyled (§6), and the phone-width
+   e2e check (§5) for any layout change. Update them by copying the
+   upstream folder over the old one.
 
 6. **Templates (`src/lib/templates.ts`) are live designs — never restyle an
    existing one.** Couples' real invitations reference templates by id, and

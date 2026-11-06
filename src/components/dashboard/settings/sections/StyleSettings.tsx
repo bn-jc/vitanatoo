@@ -31,7 +31,7 @@ export default function StyleSettings() {
             <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>Estilo: {tmpl.category}</div>
           </div>
         </div>
-        <Link href={`/templates?invId=${inv.id}`} className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.8rem", color: "hsl(var(--p))", textDecoration: "none" }}>
+        <Link href={`/templates?invId=${inv.id}`} className="btn btn-ghost btn-sm" style={{ color: "hsl(var(--p))", textDecoration: "none" }}>
           Mudar de modelo
         </Link>
       </div>

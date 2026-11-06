@@ -6,7 +6,7 @@ export const getStatusConfig = (status: string) => {
     case "CONFIRMED":
       return {
         label: "Confirmado",
-        color: "hsl(145 60% 50%)",
+        color: "hsl(var(--ok))",
         border: "1px solid hsl(145 60% 50% / 0.2)",
         bg: "hsl(145 60% 50% / 0.06)",
         shadow: "rgba(34, 197, 94, 0.05)",
@@ -14,7 +14,7 @@ export const getStatusConfig = (status: string) => {
     case "DECLINED":
       return {
         label: "Recusado",
-        color: "hsl(350 70% 50%)",
+        color: "hsl(350 70% 45%)",
         border: "1px solid hsl(350 70% 50% / 0.2)",
         bg: "hsl(350 70% 50% / 0.06)",
         shadow: "rgba(239, 68, 68, 0.05)",
@@ -67,13 +67,14 @@ export default function GuestStatusBadge({ status, onChange, compact = false }: 
       }}
     >
       <span
+        aria-hidden="true"
+        className={compact ? undefined : "status-dot-pulse"}
         style={{
           width: compact ? 5 : 6,
           height: compact ? 5 : 6,
           borderRadius: "50%",
           background: config.color,
           boxShadow: compact ? "none" : "0 0 8px " + config.color,
-          animation: compact ? "none" : "pulse 2s infinite",
         }}
       />
       {config.label}

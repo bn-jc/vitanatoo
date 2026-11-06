@@ -71,7 +71,7 @@ export default function GuestGroupFilter({
             }}
           >
             <span style={{ overflowWrap: "anywhere", textAlign: "left" }}>{p.label}</span>
-            <span style={{ fontSize: "0.75rem", fontWeight: 700, opacity: 0.75, whiteSpace: "nowrap", fontStyle: "normal" }}>
+            <span style={{ fontSize: "0.75rem", fontWeight: 700, color: active ? undefined : "hsl(var(--fg2))", whiteSpace: "nowrap", fontStyle: "normal" }}>
               {p.confirmed}/{p.total}
             </span>
           </button>
@@ -80,8 +80,7 @@ export default function GuestGroupFilter({
       <button
         type="button"
         onClick={onManageGroups}
-        className="btn btn-ghost"
-        style={{ fontSize: "0.82rem", padding: "0.4rem 0.85rem" }}
+        className="btn btn-ghost btn-sm"
         title="Separe os convidados em grupos (ex.: Família da Noiva, Amigos) para filtrar e imprimir por grupo"
       >
         <Settings2 size={14} /> {groups.length > 0 ? "Gerir grupos" : "Criar grupos"}

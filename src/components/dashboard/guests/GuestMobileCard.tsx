@@ -92,6 +92,7 @@ export default function GuestMobileCard({
             className="custom-checkbox"
             type="checkbox"
             checked={isSelected}
+            aria-label={`Selecionar ${g.name}`}
             onChange={onSelectToggle}
             style={{
               cursor: "pointer",
@@ -125,16 +126,24 @@ export default function GuestMobileCard({
                 flexWrap: "wrap",
               }}
             >
-              <span
+              <button
+                type="button"
+                className="guest-name-btn"
+                onClick={onEdit}
+                aria-haspopup="dialog"
+                aria-label={`Editar ${g.name}`}
                 style={{
                   fontWeight: 700,
                   fontSize: "1rem",
                   color: "hsl(var(--fg))",
                   overflowWrap: "anywhere",
+                  padding: "2px 0",
+                  textAlign: "left",
+                  cursor: "pointer",
                 }}
               >
                 {g.name}
-              </span>
+              </button>
               {g.count > 1 && (
                 <span
                   style={{

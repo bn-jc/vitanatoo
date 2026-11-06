@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { ClipboardList, CalendarClock } from "lucide-react";
+import { ArrowRight, ClipboardList, CalendarClock } from "lucide-react";
 import type { Invitation, Guest } from "@/lib/invitations";
 import { getGuestMessageBucket } from "@/lib/guests/messageTemplates";
 import { countPeople } from "@/lib/guests/headcount";
@@ -29,7 +29,7 @@ function ProgressRing({ percent, label }: { percent: number; label: string }) {
       </svg>
       <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
         <span style={{ fontSize: "1rem", fontWeight: 800, color: RING_COLOR, lineHeight: 1 }}>{percent}%</span>
-        <span style={{ fontSize: "0.55rem", fontWeight: 700, color: "hsl(var(--fg2))", textTransform: "uppercase", letterSpacing: "0.05em" }}>{label}</span>
+        <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "hsl(var(--fg2))", textTransform: "uppercase", letterSpacing: "0.05em" }}>{label}</span>
       </div>
     </div>
   );
@@ -38,10 +38,10 @@ function ProgressRing({ percent, label }: { percent: number; label: string }) {
 function CardHeading({ title, badge }: { title: string; badge: string }) {
   return (
     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.35rem", marginBottom: "0.4rem" }}>
-      <span style={{ fontSize: "0.68rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>
+      <span style={{ fontSize: "0.7rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em", color: "hsl(var(--fg2))" }}>
         {title}
       </span>
-      <span className="badge" style={{ fontSize: "0.65rem", padding: "0.1rem 0.4rem", background: "hsl(var(--p) / 0.08)", color: RING_COLOR, fontWeight: 700 }}>
+      <span className="badge" style={{ fontSize: "0.7rem", padding: "0.1rem 0.4rem", background: "hsl(var(--p) / 0.08)", color: RING_COLOR, fontWeight: 700 }}>
         {badge}
       </span>
     </div>
@@ -52,7 +52,6 @@ const cardFooterStyle: CSSProperties = {
   borderTop: "1px solid hsl(var(--border)/0.3)", paddingTop: "0.85rem", marginTop: "auto",
   display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem 1rem",
 };
-const footerLinkStyle: CSSProperties = { padding: "0.45rem 1.1rem", fontSize: "0.8rem" };
 
 interface PlanningProgressProps {
   inv: Invitation;
@@ -125,7 +124,7 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
             <div style={cardFooterStyle}>
               {deadline && (
                 <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>
-                  <CalendarClock size={15} style={{ color: deadlineClosed ? "hsl(0 80% 60%)" : "hsl(var(--p))", flexShrink: 0 }} />
+                  <CalendarClock size={15} style={{ color: deadlineClosed ? "hsl(var(--error))" : "hsl(var(--p))", flexShrink: 0 }} />
                   <span>
                     {deadlineClosed ? (
                       <>RSVP encerrado a <strong style={{ color: "hsl(var(--fg))" }}>{formatRsvpDeadline(deadline.date)}</strong></>
@@ -142,10 +141,11 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
                 </div>
               )}
               {pending > 0 && (
-                <Link href={`/dashboard/${id}/guests?filter=PENDING`} className="btn btn-ghost" style={footerLinkStyle}>
+                <Link href={`/dashboard/${id}/guests?filter=PENDING`} className="dash-card-link">
                   {deadlineClosed
                     ? `${pending} sem resposta`
                     : `${pending} ${pending === 1 ? "pendente" : "pendentes"}`}
+                  <ArrowRight size={14} aria-hidden="true" />
                 </Link>
               )}
             </div>
@@ -163,7 +163,7 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
                 {invitesDesc}
               </p>
               {failed > 0 && (
-                <p style={{ color: "hsl(0 80% 60%)", fontSize: "0.8rem", fontWeight: 600, lineHeight: 1.5, margin: "0.35rem 0 0" }}>
+                <p style={{ color: "hsl(var(--error))", fontSize: "0.8rem", fontWeight: 600, lineHeight: 1.5, margin: "0.35rem 0 0" }}>
                   {failed === 1 ? "1 envio falhou." : `${failed} envios falharam.`}
                 </p>
               )}
@@ -172,8 +172,9 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
 
           {(notSent > 0 || failed > 0) && (
             <div style={{ ...cardFooterStyle, justifyContent: "flex-end" }}>
-              <Link href={`/dashboard/${id}/guests?section=broadcast`} className="btn btn-ghost" style={footerLinkStyle}>
+              <Link href={`/dashboard/${id}/guests?section=broadcast`} className="dash-card-link">
                 {notSent > 0 ? "Enviar convites" : "Ver mensagens"}
+                <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>
           )}
@@ -194,8 +195,9 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
             </div>
 
             <div style={{ ...cardFooterStyle, justifyContent: "flex-end" }}>
-              <Link href={`/dashboard/${id}/guests?section=tables`} className="btn btn-ghost" style={footerLinkStyle}>
+              <Link href={`/dashboard/${id}/guests?section=tables`} className="dash-card-link">
                 Organizar Mesas
+                <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>
           </div>

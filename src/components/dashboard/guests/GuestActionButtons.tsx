@@ -41,7 +41,7 @@ export default function GuestActionButtons({
           ...baseButtonStyle,
           fontSize: compact ? undefined : "0.75rem",
           background: isCopied ? "hsl(145 60% 50% / 0.1)" : "hsl(var(--bg2))",
-          color: isCopied ? "hsl(145 60% 50%)" : "hsl(var(--fg2))",
+          color: isCopied ? "hsl(var(--ok))" : "hsl(var(--fg2))",
         }}
         onClick={onCopyLink}
         title="Copiar Link"
@@ -56,7 +56,7 @@ export default function GuestActionButtons({
           padding,
           fontSize: compact ? undefined : "0.75rem",
           background: "hsl(145 60% 50% / 0.08)",
-          color: "hsl(145 60% 45%)",
+          color: "hsl(var(--ok))",
           border: "1px solid hsl(145 60% 50% / 0.2)",
           borderRadius,
           transition: "all 0.2s ease",

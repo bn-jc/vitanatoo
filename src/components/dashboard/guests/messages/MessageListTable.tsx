@@ -83,7 +83,7 @@ export default function MessageListTable({
                 </td>
                 <td style={{ padding: "1.25rem 1.5rem" }}>
                   <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
-                    <span style={{ fontSize: "0.82rem", fontWeight: 600, color: contact.tone === "failed" ? "hsl(350 75% 55%)" : contact.tone === "ok" ? "hsl(145 60% 42%)" : "hsl(var(--fg2)/0.7)" }}>
+                    <span style={{ fontSize: "0.82rem", fontWeight: 600, color: contact.tone === "failed" ? "hsl(350 75% 55%)" : contact.tone === "ok" ? "hsl(var(--ok))" : "hsl(var(--fg2)/0.7)" }}>
                       {contact.text}
                     </span>
                     {autoReminder && (

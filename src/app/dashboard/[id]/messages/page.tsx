@@ -134,7 +134,7 @@ export default function MessageManagementPage() {
         active="mural"
         actions={<>
           <ThemeToggle />
-          <Link href={invitePreviewPath(inv ?? {})} target="_blank" className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }} aria-label="Ver o mural no convite" title="Ver o mural no convite">
+          <Link href={invitePreviewPath(inv ?? {})} target="_blank" className="btn btn-ghost btn-sm" aria-label="Ver o mural no convite" title="Ver o mural no convite">
             <Eye size={15} /> <span className="hide-mobile">Ver no convite</span>
           </Link>
         </>}
@@ -174,7 +174,7 @@ export default function MessageManagementPage() {
                 ))}
               </div>
               {pending.length > 0 && (filter === "PENDING" || filter === "ALL") && (
-                <button type="button" className="btn btn-primary" style={{ color: "white", fontSize: "0.85rem", padding: "0.6rem 1.1rem" }} onClick={handleApproveAll} disabled={approvingAll}>
+                <button type="button" className="btn btn-primary btn-sm" style={{ color: "white" }} onClick={handleApproveAll} disabled={approvingAll}>
                   {approvingAll ? <Loader2 className="spin" size={15} /> : <Check size={15} />} Aprovar todas ({pending.length})
                 </button>
               )}
@@ -218,8 +218,8 @@ export default function MessageManagementPage() {
                 <div style={{ flex: 1 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "0.5rem" }}>
                     <span style={{ fontWeight: 800, fontSize: "1.1rem" }}>{m.author}</span>
-                    {!m.approved && <span style={{ fontSize: "0.65rem", padding: "0.2rem 0.6rem", borderRadius: "99px", background: "hsl(45 90% 50%)", color: "black", fontWeight: 800, textTransform: "uppercase" }}>Pendente</span>}
-                    {m.approved && <span style={{ fontSize: "0.65rem", padding: "0.2rem 0.6rem", borderRadius: "99px", background: "hsl(145 60% 45%)", color: "white", fontWeight: 800, textTransform: "uppercase" }}>Visível</span>}
+                    {!m.approved && <span style={{ fontSize: "0.7rem", padding: "0.2rem 0.6rem", borderRadius: "99px", background: "hsl(45 90% 50%)", color: "black", fontWeight: 800, textTransform: "uppercase" }}>Pendente</span>}
+                    {m.approved && <span style={{ fontSize: "0.7rem", padding: "0.2rem 0.6rem", borderRadius: "99px", background: "hsl(var(--ok-fill))", color: "white", fontWeight: 800, textTransform: "uppercase" }}>Visível</span>}
                   </div>
                   <p style={{ color: "hsl(var(--fg))", lineHeight: 1.6, fontSize: "1rem" }}>{m.content}</p>
                   <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "1rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>

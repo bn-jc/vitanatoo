@@ -208,8 +208,8 @@ export default function LyricsEditor({ invitationId, musicUrl, lyrics, onChange 
         <button
           type="button"
           onClick={openCopyMenu}
-          className="btn btn-ghost"
-          style={{ display: "flex", alignItems: "center", gap: "0.35rem", padding: "0.4rem 0.75rem", fontSize: "0.75rem" }}
+          className="btn btn-ghost btn-sm"
+          style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}
         >
           <Copy size={13} /> Copiar de outro convite <ChevronDown size={12} />
         </button>
@@ -269,8 +269,8 @@ export default function LyricsEditor({ invitationId, musicUrl, lyrics, onChange 
         <button
           type="button"
           onClick={() => setPasteOpen(o => !o)}
-          className="btn btn-ghost"
-          style={{ display: "flex", alignItems: "center", gap: "0.35rem", padding: "0.4rem 0.75rem", fontSize: "0.75rem" }}
+          className="btn btn-ghost btn-sm"
+          style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}
         >
           <ClipboardPaste size={13} /> Colar letra
         </button>
@@ -339,7 +339,7 @@ export default function LyricsEditor({ invitationId, musicUrl, lyrics, onChange 
           <span style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", flex: 1 }}>
             Toque a música e use &quot;Marcar tempo&quot; no momento em que a próxima linha começa.
           </span>
-          <button type="button" onClick={captureTime} className="btn btn-ghost" style={{ padding: "0.4rem 0.75rem", fontSize: "0.75rem", display: "flex", alignItems: "center", gap: "0.3rem", flexShrink: 0 }}>
+          <button type="button" onClick={captureTime} className="btn btn-ghost btn-sm" style={{ display: "flex", alignItems: "center", gap: "0.3rem", flexShrink: 0 }}>
             <Clock size={13} /> Marcar tempo
           </button>
         </div>
@@ -443,7 +443,7 @@ function InsertGap({ onInsert }: { onInsert: () => void }) {
         title="Inserir linha aqui"
         style={{
           width: "1.25rem", height: "1.25rem", borderRadius: "50%",
-          border: "1px solid hsl(var(--p) / 0.4)", background: hover ? "hsl(var(--p))" : "hsl(var(--card))",
+          border: "1px solid hsl(var(--p) / 0.4)", background: hover ? "hsl(var(--p-fill))" : "hsl(var(--card))",
           color: hover ? "white" : "hsl(var(--p))",
           display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer",
           opacity: hover ? 1 : 0.5, transition: "all 0.15s ease", flexShrink: 0
