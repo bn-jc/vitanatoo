@@ -38,7 +38,7 @@ export default function RegistrySettings() {
       <div className="field">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", marginBottom: "0.6rem" }}>
           <label className="label" style={{ margin: 0 }}>Contas para contribuição</label>
-          <button type="button" className="btn btn-ghost" style={{ padding: "0.45rem 0.9rem", fontSize: "0.8rem" }} onClick={() => {
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => {
             const acc: RegistryAccount = { id: Math.random().toString(), type: "MPESA", accountHolder: "", accountNumber: "" };
             updateInv({ registryAccounts: [...accounts, acc] });
           }}>
@@ -103,7 +103,7 @@ export default function RegistrySettings() {
       <div className="field">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", marginBottom: "0.6rem" }}>
           <label className="label" style={{ margin: 0 }}>Presentes desejados</label>
-          <button type="button" className="btn btn-ghost" style={{ padding: "0.45rem 0.9rem", fontSize: "0.8rem" }} onClick={() => updateInv({ registryItems: [...items, { id: Math.random().toString(), name: "" }] })}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => updateInv({ registryItems: [...items, { id: Math.random().toString(), name: "" }] })}>
             <Plus size={14} /> Adicionar presente
           </button>
         </div>
@@ -118,7 +118,7 @@ export default function RegistrySettings() {
                 <label htmlFor={`registry-item-${item.id}-link-opcional`} className="label">Link (opcional)</label>
                 <input id={`registry-item-${item.id}-link-opcional`} type="text" className="input input-plain" placeholder="https://..." value={item.link || ""} onChange={(e) => setItem(i, { link: e.target.value })} />
               </div>
-              <button type="button" className="btn btn-ghost" style={{ color: "hsl(var(--error))", alignSelf: "flex-end", fontSize: "0.82rem", padding: "0.4rem 0.8rem" }} onClick={() => setConfirmModal({
+              <button type="button" className="btn btn-ghost btn-sm" style={{ color: "hsl(var(--error))", alignSelf: "flex-end" }} onClick={() => setConfirmModal({
                 show: true, title: "Remover Item de Presente", description: "Tem a certeza que deseja remover este item da lista de presentes?",
                 onConfirm: () => updateInv({ registryItems: items.filter((_, idx) => idx !== i) }),
               })}>

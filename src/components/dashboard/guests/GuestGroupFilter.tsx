@@ -80,8 +80,7 @@ export default function GuestGroupFilter({
       <button
         type="button"
         onClick={onManageGroups}
-        className="btn btn-ghost"
-        style={{ fontSize: "0.82rem", padding: "0.4rem 0.85rem" }}
+        className="btn btn-ghost btn-sm"
         title="Separe os convidados em grupos (ex.: Família da Noiva, Amigos) para filtrar e imprimir por grupo"
       >
         <Settings2 size={14} /> {groups.length > 0 ? "Gerir grupos" : "Criar grupos"}

@@ -69,7 +69,7 @@ describe("<InvitationDetail /> publish toggle", () => {
   it("shows the invitation as published once the save succeeds", async () => {
     saveInvitationMock.mockResolvedValue({ ...draft, status: "PUBLISHED" } as never);
     await publish();
-    await waitFor(() => expect(screen.getByRole("button", { name: "✓ Publicado" })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Publicado" })).toBeInTheDocument());
     expect(errorMock).not.toHaveBeenCalled();
   });
 
@@ -78,7 +78,7 @@ describe("<InvitationDetail /> publish toggle", () => {
     await publish();
     await waitFor(() => expect(errorMock).toHaveBeenCalledWith("Não foi possível publicar o convite. Tente novamente."));
     expect(screen.getByRole("button", { name: "Publicar" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "✓ Publicado" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Publicado" })).not.toBeInTheDocument();
   });
 });
 

@@ -67,8 +67,8 @@ export default function InvitationHeader({ id, inv, active, actions, onNavigate 
           <div className="inv-header-brand">
             <Link
               href="/dashboard"
-              className="btn btn-ghost"
-              style={{ padding: "0.5rem 0.75rem", fontSize: "0.875rem", flexShrink: 0 }}
+              className="btn btn-ghost btn-sm"
+              style={{ flexShrink: 0 }}
               title="Os seus convites"
               aria-label="Os seus convites"
               onClick={onNavigate ? (e) => onNavigate(e, "/dashboard") : undefined}

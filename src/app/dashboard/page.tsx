@@ -62,10 +62,10 @@ export default function DashboardHome() {
             Os Seus Convites
           </h1>
           <div style={{ display: "flex", gap: "0.5rem" }}>
-            <Link href="/dashboard/profile" className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem" }}>
+            <Link href="/dashboard/profile" className="btn btn-ghost btn-sm">
               <User size={15} /> Conta
             </Link>
-            <button type="button" className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem" }} onClick={logout}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={logout}>
               <LogOut size={15} /> Sair
             </button>
           </div>

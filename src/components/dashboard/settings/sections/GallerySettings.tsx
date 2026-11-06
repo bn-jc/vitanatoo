@@ -49,7 +49,7 @@ export default function GallerySettings() {
       <div className="field">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", marginBottom: "0.6rem" }}>
           <label className="label" style={{ margin: 0 }}>Fotos</label>
-          <button type="button" className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.8rem", color: "white" }} onClick={() => document.getElementById("gal-up")?.click()} disabled={uploading === "gallery"}>
+          <button type="button" className="btn btn-primary btn-sm" style={{ color: "white" }} onClick={() => document.getElementById("gal-up")?.click()} disabled={uploading === "gallery"}>
             {uploading === "gallery"
               ? <><Loader2 size={14} className="spin" /> {uploadLabel("gallery", uploadProgress, uploadFileIndex, uploadTotalFiles)}</>
               : <><Plus size={14} /> Adicionar fotos</>}
@@ -90,7 +90,7 @@ export default function GallerySettings() {
               hint="Toque na parte da foto que deve ficar sempre à vista. A grelha, o carrossel e o polaroid cortam a foto; o mosaico e a foto ampliada mostram-na inteira."
               previews={GALLERY_PREVIEWS}
             />
-            <button type="button" className="btn btn-ghost" style={{ padding: "0.35rem 0.8rem", fontSize: "0.75rem" }} onClick={() => setFocusIndex(null)}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setFocusIndex(null)}>
               Feito
             </button>
           </div>

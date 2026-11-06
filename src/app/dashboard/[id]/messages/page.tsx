@@ -134,7 +134,7 @@ export default function MessageManagementPage() {
         active="mural"
         actions={<>
           <ThemeToggle />
-          <Link href={invitePreviewPath(inv ?? {})} target="_blank" className="btn btn-ghost" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem" }} aria-label="Ver o mural no convite" title="Ver o mural no convite">
+          <Link href={invitePreviewPath(inv ?? {})} target="_blank" className="btn btn-ghost btn-sm" aria-label="Ver o mural no convite" title="Ver o mural no convite">
             <Eye size={15} /> <span className="hide-mobile">Ver no convite</span>
           </Link>
         </>}
@@ -174,7 +174,7 @@ export default function MessageManagementPage() {
                 ))}
               </div>
               {pending.length > 0 && (filter === "PENDING" || filter === "ALL") && (
-                <button type="button" className="btn btn-primary" style={{ color: "white", fontSize: "0.85rem", padding: "0.6rem 1.1rem" }} onClick={handleApproveAll} disabled={approvingAll}>
+                <button type="button" className="btn btn-primary btn-sm" style={{ color: "white" }} onClick={handleApproveAll} disabled={approvingAll}>
                   {approvingAll ? <Loader2 className="spin" size={15} /> : <Check size={15} />} Aprovar todas ({pending.length})
                 </button>
               )}

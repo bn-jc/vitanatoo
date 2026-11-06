@@ -130,8 +130,7 @@ export default function CoverFocusPicker({
       <div style={{ marginTop: "0.5rem" }}>
         <button
           type="button"
-          className="btn btn-ghost"
-          style={{ padding: "0.35rem 0.8rem", fontSize: "0.75rem" }}
+          className="btn btn-ghost btn-sm"
           disabled={!focus}
           onClick={() => onChange(null)}
         >

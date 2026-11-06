@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { ClipboardList, CalendarClock } from "lucide-react";
+import { ArrowRight, ClipboardList, CalendarClock } from "lucide-react";
 import type { Invitation, Guest } from "@/lib/invitations";
 import { getGuestMessageBucket } from "@/lib/guests/messageTemplates";
 import { countPeople } from "@/lib/guests/headcount";
@@ -52,7 +52,6 @@ const cardFooterStyle: CSSProperties = {
   borderTop: "1px solid hsl(var(--border)/0.3)", paddingTop: "0.85rem", marginTop: "auto",
   display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem 1rem",
 };
-const footerLinkStyle: CSSProperties = { padding: "0.45rem 1.1rem", fontSize: "0.8rem" };
 
 interface PlanningProgressProps {
   inv: Invitation;
@@ -142,10 +141,11 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
                 </div>
               )}
               {pending > 0 && (
-                <Link href={`/dashboard/${id}/guests?filter=PENDING`} className="btn btn-ghost" style={footerLinkStyle}>
+                <Link href={`/dashboard/${id}/guests?filter=PENDING`} className="dash-card-link">
                   {deadlineClosed
                     ? `${pending} sem resposta`
                     : `${pending} ${pending === 1 ? "pendente" : "pendentes"}`}
+                  <ArrowRight size={14} aria-hidden="true" />
                 </Link>
               )}
             </div>
@@ -172,8 +172,9 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
 
           {(notSent > 0 || failed > 0) && (
             <div style={{ ...cardFooterStyle, justifyContent: "flex-end" }}>
-              <Link href={`/dashboard/${id}/guests?section=broadcast`} className="btn btn-ghost" style={footerLinkStyle}>
+              <Link href={`/dashboard/${id}/guests?section=broadcast`} className="dash-card-link">
                 {notSent > 0 ? "Enviar convites" : "Ver mensagens"}
+                <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>
           )}
@@ -194,8 +195,9 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
             </div>
 
             <div style={{ ...cardFooterStyle, justifyContent: "flex-end" }}>
-              <Link href={`/dashboard/${id}/guests?section=tables`} className="btn btn-ghost" style={footerLinkStyle}>
+              <Link href={`/dashboard/${id}/guests?section=tables`} className="dash-card-link">
                 Organizar Mesas
+                <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>
           </div>

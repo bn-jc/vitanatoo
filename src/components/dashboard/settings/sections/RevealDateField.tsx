@@ -16,7 +16,7 @@ export default function RevealDateField({ value, onChange, laterText, nowText, c
       <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
         <input id="reveal-date-field-mostrar-a-partir-de" type="date" className="input" style={{ flex: 1, minWidth: 0 }} value={value?.split("T")[0] || ""} onChange={(e) => onChange(e.target.value)} />
         {value && (
-          <button type="button" className="btn btn-ghost" style={{ padding: "0.6rem 1rem", fontSize: "0.8rem", color: "hsl(var(--error))", flexShrink: 0 }} onClick={() => onChange("")} title={clearTitle}>
+          <button type="button" className="btn btn-ghost btn-sm" style={{ color: "hsl(var(--error))", flexShrink: 0 }} onClick={() => onChange("")} title={clearTitle}>
             Remover data
           </button>
         )}

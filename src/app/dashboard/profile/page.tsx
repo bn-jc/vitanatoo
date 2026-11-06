@@ -80,7 +80,7 @@ export default function ProfilePage() {
       <header className="dash-header">
         <div className="dash-header-inner">
           <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-            <Link href="/dashboard" className="btn btn-ghost" style={{ padding: "0.5rem 0.875rem", fontSize: "0.875rem" }}>
+            <Link href="/dashboard" className="btn btn-ghost btn-sm">
               <ArrowLeft size={15} /> Voltar
             </Link>
             <Link href="/dashboard" className="brand">
@@ -171,7 +171,7 @@ export default function ProfilePage() {
           </form>
         </div>
 
-        <button type="button" className="btn btn-ghost" style={{ width: "100%", marginTop: "1.5rem", color: "hsl(var(--error))", borderColor: "hsl(var(--error)/0.2)" }} onClick={logout}>
+        <button type="button" className="btn btn-ghost" style={{ width: "100%", marginTop: "1.5rem", color: "hsl(var(--error))" }} onClick={logout}>
           <LogOut size={18} /> Terminar Sessão
         </button>
       </main>

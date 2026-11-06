@@ -47,7 +47,7 @@ export default function RecentActivity({ guests, messages, requireMessageModerat
           Atividade Recente
         </h3>
         {muralHref && (
-          <Link href={muralHref} className="btn btn-ghost" style={{ marginLeft: "auto", padding: "0.4rem 0.95rem", fontSize: "0.78rem", whiteSpace: "nowrap" }}>
+          <Link href={muralHref} className="btn btn-ghost btn-sm" style={{ marginLeft: "auto", whiteSpace: "nowrap" }}>
             Ver Mural
             {awaitingApproval > 0 && <span className="recent-activity-badge">{awaitingApproval} por aprovar</span>}
           </Link>

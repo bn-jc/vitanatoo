@@ -217,7 +217,7 @@ export default function LogsSection() {
                           <div className="history-detail-meta">
                             <span>Para {log.recipient}</span>
                             {canRetry && (
-                              <button type="button" className="btn btn-primary" style={{ color: "white", fontSize: "0.82rem", padding: "0.5rem 1rem" }} onClick={() => retry(guest!)}>
+                              <button type="button" className="btn btn-primary btn-sm" style={{ color: "white" }} onClick={() => retry(guest!)}>
                                 <RotateCcw size={14} /> Tentar de novo
                               </button>
                             )}

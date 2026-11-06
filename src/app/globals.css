@@ -1892,22 +1892,27 @@ html[data-theme='dark']:has(.dash-root) {
   --p: 346 87% 66%;
   --p-fill: 346 80% 44%;
 }
-html:has(.dash-root) .btn-primary,
+html:has(.dash-root) .btn-primary:not(:is(.simulator-column, body > div:has(> .anim-up iframe)) *),
 html:has(.dash-root) .fab {
   background: linear-gradient(135deg, hsl(var(--p-fill)), hsl(var(--p2)));
+}
+/* The invite preview's own chrome (the settings panel, the phone drawer): it
+   lives in the dashboard document, but keeps exactly its earlier look. */
+html:has(.dash-root) :is(.simulator-column, body > div:has(> .anim-up iframe)) {
+  --p: 346 87% 62%; --p2: 280 80% 65%; --p-fill: 346 87% 62%;
 }
 html:has(.dash-root) .history-chip.active { background: hsl(var(--p-fill)); }
 
 /* A visible keyboard focus ring on every control (.btn drops the outline). */
-html:has(.dash-root) :is(a, button, select, summary, [role="button"], [role="tab"], [tabindex]:not([tabindex="-1"])):focus-visible {
+html:has(.dash-root) :is(a, button, select, summary, [role="button"], [role="tab"], [tabindex]:not([tabindex="-1"])):not(:is(.simulator-column, body > div:has(> .anim-up iframe)) *):focus-visible {
   outline: 2px solid hsl(var(--p));
   outline-offset: 2px;
 }
-html:has(.dash-root) .input:focus {
+html:has(.dash-root) .input:not(:is(.simulator-column, body > div:has(> .anim-up iframe)) *):focus {
   border-color: hsl(var(--p));
   box-shadow: 0 0 0 3px hsl(var(--p) / 0.22);
 }
-html:has(.dash-root) .input::placeholder { color: hsl(var(--fg2)); }
+html:has(.dash-root) .input:not(:is(.simulator-column, body > div:has(> .anim-up iframe)) *)::placeholder { color: hsl(var(--fg2)); }
 
 /* The guest list's row checkboxes: easier to hit than the browser's 13px. */
 html:has(.dash-root) input[type="checkbox"].custom-checkbox {
@@ -1923,6 +1928,30 @@ html:has(.dash-root) .next-step-eyebrow { font-size: 0.72rem; }
     font-size: 0.7rem; line-height: 1.15; white-space: normal; overflow: visible; overflow-wrap: anywhere;
   }
 }
+
+/* One button system: the primary (accent fill) and the secondary (.btn-ghost),
+   each at two fixed heights, 44px and .btn-sm 36px; .btn-icon is the square
+   icon-only one. Sizes come from these classes, not inline padding. */
+html:has(.dash-root) .btn:not(:is(.simulator-column, body > div:has(> .anim-up iframe)) *) { padding: 0 1.25rem; font-size: 0.9rem; min-height: 44px; }
+html:has(.dash-root) .btn.btn-sm:not(:is(.simulator-column, body > div:has(> .anim-up iframe)) *) { padding: 0 0.9rem; font-size: 0.82rem; min-height: 36px; gap: 0.4rem; }
+html:has(.dash-root) .btn.btn-icon:not(:is(.simulator-column, body > div:has(> .anim-up iframe)) *) { padding: 0; width: 44px; flex-shrink: 0; }
+html:has(.dash-root) .btn.btn-sm.btn-icon:not(:is(.simulator-column, body > div:has(> .anim-up iframe)) *) { width: 36px; }
+/* The template chip and "add a cover" are secondary buttons too. */
+html:has(.dash-root) .dash-hero-template { color: hsl(var(--fg)); }
+html:has(.dash-root) .dash-hero-add-cover {
+  background: hsl(var(--card2)); color: hsl(var(--fg)); border: 1px solid hsl(var(--border));
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+/* A card's own follow-up action: a text link, so it never competes with the
+   page's buttons (or repeats one of them in another look). */
+.dash-card-link {
+  display: inline-flex; align-items: center; gap: 0.35rem; min-height: 32px;
+  font-size: 0.85rem; font-weight: 700; color: hsl(var(--p)); text-decoration: none;
+  text-underline-offset: 3px;
+}
+.dash-card-link:hover { text-decoration: underline; }
+.dash-card-link svg { transition: transform 0.2s ease; }
+.dash-card-link:hover svg { transform: translateX(3px); }
 
 /* The overview hero sits on a dark scrim over the cover photo in both themes:
    its accent text stays light there (the darker accent above is for white). */

@@ -12,6 +12,7 @@ import { getTemplate } from "@/lib/templates";
 import { getCurrentUser } from "@/lib/users";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import InvitationHeader from "@/components/dashboard/InvitationNav";
+import PublishToggleButton from "@/components/dashboard/PublishToggleButton";
 import ConfirmModal, { type ConfirmModalState } from "@/components/ui/ConfirmModal";
 import { useToast } from "@/components/ui/Toast";
 import DashboardHero from "@/components/dashboard/overview/DashboardHero";
@@ -123,15 +124,10 @@ export default function InvitationDetail() {
         active="home"
         actions={<>
           <ThemeToggle />
-          <Link href="/dashboard/profile" className="btn btn-ghost" style={{ padding: "0.5rem 0.75rem", fontSize: "0.875rem" }} title="Conta e terminar sessão" aria-label="Conta e terminar sessão">
+          <Link href="/dashboard/profile" className="btn btn-ghost btn-sm btn-icon" title="Conta e terminar sessão" aria-label="Conta e terminar sessão">
             <User size={15} />
           </Link>
-          <button
-            type="button"
-            className="btn btn-primary" style={{ padding: "0.5rem 1rem", fontSize: "0.875rem", color: "white", background: inv.status === "PUBLISHED" ? "hsl(var(--ok-fill))" : undefined }}
-            onClick={togglePublish}>
-            {inv.status === "PUBLISHED" ? "✓ Publicado" : "Publicar"}
-          </button>
+          <PublishToggleButton published={inv.status === "PUBLISHED"} onToggle={togglePublish} />
         </>}
       />
 
