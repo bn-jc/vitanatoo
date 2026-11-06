@@ -5,7 +5,10 @@ import { useEffect, useRef, type RefObject } from "react";
 // confirmation opened over the guest drawer closes alone.
 const openDialogs: object[] = [];
 
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+// The key a dialog's own history entry carries (see "back closes it" below).
+const HISTORY_KEY = "__dashboardDialog";
+
+const FOCUSABLE ='a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 // Hidden controls don't take part in the Tab cycle. checkVisibility() is
 // missing in older browsers (and jsdom): there, every control counts.
@@ -22,6 +25,39 @@ const isShown = (n: HTMLElement) => typeof n.checkVisibility !== "function" || n
 export function useDialogA11y(ref: RefObject<HTMLElement | null>, open: boolean, onClose?: () => void) {
   const closeRef = useRef(onClose);
   useEffect(() => { closeRef.current = onClose; }, [onClose]);
+
+  // The browser's back (a phone's swipe back included) closes the dialog
+  // instead of leaving the page: opening it adds a history entry at the same
+  // address, going back from that entry closes it, and closing it any other
+  // way (X, Escape, saving) takes that entry away again. A dialog that can't
+  // be closed when it opens (a send in progress) adds none.
+  const closable = !!onClose;
+  useEffect(() => {
+    if (!open || !closable) return;
+    const marker = `dialog-${Math.random().toString(36).slice(2)}`;
+    let pushed = false;
+    let closedByBack = false;
+    const onPop = () => {
+      if (window.history.state?.[HISTORY_KEY] === marker) return;
+      closedByBack = true;
+      closeRef.current?.();
+    };
+    // Deferred, so React's dev double-mount (mount, unmount, mount) pushes
+    // only once.
+    const timer = window.setTimeout(() => {
+      window.history.pushState({ ...window.history.state, [HISTORY_KEY]: marker }, "");
+      pushed = true;
+      window.addEventListener("popstate", onPop);
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("popstate", onPop);
+      // Still on this dialog's entry: it closed by X/Escape/saving, so step
+      // back over the entry it added. (If the dialog closed because the page
+      // navigated somewhere, that entry is no longer current: leave it.)
+      if (pushed && !closedByBack && window.history.state?.[HISTORY_KEY] === marker) window.history.back();
+    };
+  }, [open, closable]);
 
   useEffect(() => {
     if (!open) return;

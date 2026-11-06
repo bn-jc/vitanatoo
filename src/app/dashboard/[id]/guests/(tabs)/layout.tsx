@@ -51,9 +51,13 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
     }
   }, [id]);
 
+  // Pushed, not replaced: each section is a step in the history, so "back"
+  // (the phone's swipe included) returns to the section before, not to
+  // whatever page came before the guest area.
   const setActiveSection = useCallback((section: ActiveSection) => {
-    router.replace(section === "guests" ? `/dashboard/${id}/guests` : `/dashboard/${id}/guests?section=${section}`, { scroll: false });
-  }, [router, id]);
+    if (section === activeSection) return;
+    router.push(section === "guests" ? `/dashboard/${id}/guests` : `/dashboard/${id}/guests?section=${section}`, { scroll: false });
+  }, [router, id, activeSection]);
 
   // Pushed, not replaced, so "back" returns to where it was opened from.
   const editGuest = useCallback((guestId: string) => {

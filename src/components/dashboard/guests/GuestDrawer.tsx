@@ -11,6 +11,7 @@ import { slugifyName } from "@/lib/slug";
 import { formatRelativeTime } from "@/lib/date-utils";
 import { COMPANION_NAME_MAX_LENGTH } from "@/lib/companion-names";
 import NameChipsInput from "@/components/ui/NameChipsInput";
+import CountInput from "@/components/ui/CountInput";
 import type { GuestFormValues } from "@/hooks/guests/useGuestCrud";
 import { peopleComing } from "@/lib/guests/attending";
 import { useDialogA11y } from "@/hooks/useDialogA11y";
@@ -296,13 +297,10 @@ export default function GuestDrawer({
                   <label className="label" htmlFor="guest-drawer-count">Quantas pessoas</label>
                   <div className="input-wrap">
                     <Users className="input-icon" size={17} />
-                    <input
-                      id="guest-drawer-count" type="number" min="1" className="input"
+                    <CountInput
+                      id="guest-drawer-count" className="input"
                       value={guestForm.count}
-                      onChange={(e) => {
-                        const count = parseInt(e.target.value) || 1;
-                        setGuestForm((p) => ({ ...p, count }));
-                      }}
+                      onChange={(count) => setGuestForm((p) => ({ ...p, count }))}
                     />
                   </div>
                   <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0" }}>Incluindo o convidado (ex.: 2 para um casal).</p>
