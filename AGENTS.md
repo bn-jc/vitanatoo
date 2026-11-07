@@ -309,6 +309,16 @@ invitation, no signup funnel, no payments, no admin surface.
      server renders the page: link previews and reloads would count. Not
      the owner, not bots (`src/lib/link-preview-bot.ts`). Sets
      `Guest.openedCount` and `lastOpenedAt`.
+   - The mural (`Message`, `/api/messages`) belongs to one invitation, but with
+     `Invitation.shareGuestbook` on (Settings > Mural de Felicitações, off by
+     default, offered once the owner has another invitation) it shows the
+     messages of every invitation of theirs that also has it on, e.g. Sábado
+     and Domingo: guests see the approved ones of the published ones, the
+     owner's Mural page lists them all labelled with the invitation each was
+     written on, and "Aprovar todas" covers them
+     (`guestbookInvitationIds()`, `src/lib/guestbook-sharing.ts`). Each
+     message stays on the invitation it was written on (its moderation
+     setting, deleted with it), so turning it off splits the murals again.
    - With `Invitation.askCompanionNames` on (Settings > Confirmar Presença,
      off by default), a guest invited for more than one person can name the
      others when they confirm: up to `count - 1` names, optional, stored as a

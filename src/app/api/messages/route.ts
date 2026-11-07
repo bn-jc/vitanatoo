@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
+import { guestbookInvitationIds } from "@/lib/guestbook-sharing";
 import { sanitizeObject } from "@/lib/sanitize";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
@@ -31,19 +32,32 @@ export async function GET(req: Request) {
       if (invitation.status !== "PUBLISHED" && invitationId !== "demo-vitana-premium") {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       }
+      // A shared mural (Invitation.shareGuestbook) also shows the other
+      // sharing invitations' messages, of published ones only.
+      const ids = await guestbookInvitationIds({ ...invitation, id: invitationId }, { publishedOnly: true });
       const messages = await prisma.message.findMany({
-        where: { invitationId, approved: true },
+        where: { invitationId: ids.length === 1 ? ids[0] : { in: ids }, approved: true },
         orderBy: { createdAt: 'desc' }
       });
       return NextResponse.json(messages);
     }
 
     // Owner can see all messages (both approved and pending moderation)
+    const ids = await guestbookInvitationIds({ ...invitation, id: invitationId }, { publishedOnly: false });
+    if (ids.length === 1) {
+      const messages = await prisma.message.findMany({
+        where: { invitationId: ids[0] },
+        orderBy: { createdAt: 'desc' }
+      });
+      return NextResponse.json(messages);
+    }
+    // Shared: say which invitation each message was written on, for the Mural page.
     const messages = await prisma.message.findMany({
-      where: { invitationId },
-      orderBy: { createdAt: 'desc' }
+      where: { invitationId: { in: ids } },
+      orderBy: { createdAt: 'desc' },
+      include: { invitation: { select: { title: true } } },
     });
-    return NextResponse.json(messages);
+    return NextResponse.json(messages.map(({ invitation: from, ...m }) => ({ ...m, invitationTitle: from.title })));
   } catch {
     return NextResponse.json({ error: "Error" }, { status: 500 });
   }

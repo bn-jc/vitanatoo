@@ -96,6 +96,8 @@ export interface Invitation {
   borderStyle?: 'none' | 'thin' | 'ornate';
   programAlignment?: 'left' | 'center' | 'right';
   requireMessageModeration?: boolean;
+  /** The mural also shows the messages of the owner's other invitations with this on (src/lib/guestbook-sharing.ts). Defaults to false. */
+  shareGuestbook?: boolean;
   specialEffect?: 'petals' | 'confetti' | 'none';
   /** Corner flowers (src/components/invite/FloralCorners.tsx); unset = the template's. */
   decoration?: TemplateDecoration | null;
@@ -187,6 +189,8 @@ export interface Message {
   content: string;
   createdAt: string;
   approved: boolean;
+  /** The invitation it was written on: only on a shared mural, and only for the owner. */
+  invitationTitle?: string;
 }
 
 export interface ProgramItem {

@@ -100,6 +100,7 @@ model Invitation {
   shareTitle      String? // replaces "Casamento de A & B" as the invite's title (browser tab, WhatsApp link preview); null/blank = that default (src/lib/couple-names.ts)
   nameOrder       String? // who's named first in "A & B" (title, link preview, messages): "groom-first" | "bride-first"; null keeps each spot's original order (src/lib/couple-names.ts)
   requireMessageModeration Boolean @default(false)
+  shareGuestbook  Boolean @default(false) // the mural also shows the messages of the owner's other invitations that have this on (e.g. a two-day wedding); each message still belongs to the invitation it was written on (src/lib/guestbook-sharing.ts)
 
   brideFather       String?
   brideMother       String?
