@@ -162,7 +162,7 @@ export default function SettingsAdvancedPage() {
           <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
             <div className="stat-card" style={{ padding: "0.75rem", borderRadius: "0.75rem" }}><Plug size={20} className="grad" /></div>
             <div>
-              <h4 style={{ fontWeight: 700 }}>Integrações</h4>
+              <h3 style={{ fontWeight: 700 }}>Integrações</h3>
               <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>
                 Os serviços que o convite usa: WhatsApp (para enviar mensagens), fotos e música, e email (para recuperar a palavra-passe). São configurados no servidor.
               </p>
@@ -188,7 +188,7 @@ export default function SettingsAdvancedPage() {
         <div style={{ display: "flex", gap: "1rem", alignItems: "center", marginBottom: "1.25rem" }}>
           <div className="stat-card" style={{ padding: "0.75rem", borderRadius: "0.75rem" }}><Link2 size={20} className="grad" /></div>
           <div>
-            <h4 style={{ fontWeight: 700 }}>URL do Convite</h4>
+            <h3 style={{ fontWeight: 700 }}>URL do Convite</h3>
             <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>
               Identifica este convite nos links dos convidados. Útil se tiver mais de um convite (ex: casamento em dois dias).
             </p>
@@ -225,7 +225,7 @@ export default function SettingsAdvancedPage() {
         <div style={{ display: "flex", gap: "1rem", alignItems: "center", marginBottom: "1.25rem" }}>
           <div className="stat-card" style={{ padding: "0.75rem", borderRadius: "0.75rem" }}><Copy size={20} className="grad" /></div>
           <div>
-            <h4 style={{ fontWeight: 700 }}>Duplicar Convite</h4>
+            <h3 style={{ fontWeight: 700 }}>Duplicar Convite</h3>
             <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>
               Crie um novo convite com o mesmo design e configurações — ideal para um casamento em dois dias.
             </p>
@@ -254,7 +254,7 @@ export default function SettingsAdvancedPage() {
             <AlertTriangle size={20} color="hsl(0 80% 55%)" />
           </div>
           <div>
-            <h4 style={{ fontWeight: 700, color: "hsl(0 80% 55%)" }}>Zona de Perigo</h4>
+            <h3 style={{ fontWeight: 700, color: "hsl(var(--error))" }}>Zona de Perigo</h3>
             <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>
               Apagar este convite é permanente e não pode ser desfeito.
             </p>

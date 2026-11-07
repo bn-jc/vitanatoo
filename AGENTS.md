@@ -38,7 +38,8 @@ invitation, no signup funnel, no payments, no admin surface.
    - Owner-dashboard-only CSS (its darker, AA-readable accent, focus rings,
      etc.) lives at the end of `globals.css`, scoped with
      `html:has(.dash-root)` — the marker `src/components/dashboard/
-     DashboardMarker.tsx` puts on every `/dashboard` and `/onboarding` page.
+     DashboardMarker.tsx` puts on every `/dashboard` and `/onboarding` page and
+     on `/login` (all owner-only).
      It reaches the dashboard's portalled dialogs but never a guest's
      invitation or its preview (an `<iframe>`), so the invite's look is
      untouched. White text on the accent uses `--p-fill` (dark mode keeps it

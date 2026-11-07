@@ -10,9 +10,10 @@ export default function AuthAlert({
 }) {
   return (
     <div
+      role={type === "error" ? "alert" : "status"}
       style={{
-        background: type === "error" ? "rgba(248,113,113,0.08)" : "rgba(99,102,241,0.08)",
-        color: type === "error" ? "#F87171" : "hsl(var(--p))",
+        background: type === "error" ? "hsl(var(--error) / 0.08)" : "hsl(var(--p) / 0.08)",
+        color: type === "error" ? "hsl(var(--error))" : "hsl(var(--p))",
         padding: "1rem 1.25rem",
         borderRadius: "12px",
         marginBottom: "1.5rem",
@@ -20,7 +21,7 @@ export default function AuthAlert({
         alignItems: "flex-start",
         gap: "0.75rem",
         fontSize: "0.9rem",
-        border: `1px solid ${type === "error" ? "rgba(248,113,113,0.25)" : "hsl(var(--p) / 0.25)"}`,
+        border: `1px solid ${type === "error" ? "hsl(var(--error) / 0.25)" : "hsl(var(--p) / 0.25)"}`,
         fontWeight: 500,
         lineHeight: 1.45,
       }}

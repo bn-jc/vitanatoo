@@ -35,7 +35,7 @@ export default function SignInForm({
 
         <div className="field">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <label className="label">Palavra-passe</label>
+            <label className="label" htmlFor="auth-password">Palavra-passe</label>
             <button
               type="button"
               onClick={onForgotPassword}
@@ -47,7 +47,9 @@ export default function SignInForm({
           <div className="input-wrap">
             <Lock className="input-icon" size={17} />
             <input
+              id="auth-password"
               type="password"
+              autoComplete="current-password"
               required
               placeholder="Introduza a sua senha"
               className="input"

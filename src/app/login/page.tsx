@@ -6,6 +6,7 @@ import { ArrowLeft, Loader2 } from "lucide-react";
 import SignInForm from "@/components/auth/SignInForm";
 import ResetPasswordForm from "@/components/auth/ResetPasswordForm";
 import { safeNextPath } from "@/lib/safe-next-path";
+import DashboardMarker from "@/components/dashboard/DashboardMarker";
 
 /** Logging in, or resetting a forgotten password. Switching between the two
  * starts the other one afresh but keeps the phone number typed so far. */
@@ -33,6 +34,8 @@ function LoginCard() {
 export default function LoginPage() {
   return (
     <div className="auth-page" style={{ position: "relative" }}>
+      {/* The owner's side: readable accent, focus rings, one button system. */}
+      <DashboardMarker />
       <div className="mesh-bg" />
 
       <div style={{ position: "absolute", top: "1.5rem", left: "1.5rem", zIndex: 10 }}>
