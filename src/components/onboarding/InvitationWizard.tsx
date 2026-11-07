@@ -191,7 +191,7 @@ export default function InvitationWizard() {
   const previewTemplate = TEMPLATES.find(x => x.id === templateId) || TEMPLATES[0];
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "2rem" }}>
+    <main style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "2rem" }}>
       <div className="mesh-bg" />
 
       {/* Logo */}
@@ -611,6 +611,6 @@ export default function InvitationWizard() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

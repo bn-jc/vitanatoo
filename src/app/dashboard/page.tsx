@@ -56,7 +56,7 @@ export default function DashboardHome() {
 
   return (
     <div style={{ minHeight: "100vh", background: "hsl(var(--bg))", padding: "2rem 1.25rem" }}>
-      <div style={{ maxWidth: 640, margin: "0 auto" }}>
+      <main style={{ maxWidth: 640, margin: "0 auto" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap", marginBottom: "1.5rem" }}>
           <h1 style={{ fontFamily: "var(--serif)", fontSize: "1.6rem", fontWeight: 700, margin: 0 }}>
             Os Seus Convites
@@ -136,7 +136,7 @@ export default function DashboardHome() {
             <Plus size={18} /> Criar Novo Convite
           </Link>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

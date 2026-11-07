@@ -52,6 +52,8 @@ export default function OtpInput({
           ref={el => { refs.current[i] = el; }}
           type="text"
           inputMode="numeric"
+          autoComplete={i === 0 ? "one-time-code" : "off"}
+          aria-label={`Dígito ${i + 1} de 6`}
           maxLength={1}
           disabled={disabled}
           value={digits[i] || ""}

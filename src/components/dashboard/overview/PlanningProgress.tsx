@@ -49,7 +49,7 @@ function CardHeading({ title, badge }: { title: string; badge: string }) {
 }
 
 const cardFooterStyle: CSSProperties = {
-  borderTop: "1px solid hsl(var(--border)/0.3)", paddingTop: "0.85rem", marginTop: "auto",
+  borderTop: "1px solid hsl(var(--border)/0.3)", paddingTop: "0.85rem", marginTop: "1rem",
   display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem 1rem",
 };
 

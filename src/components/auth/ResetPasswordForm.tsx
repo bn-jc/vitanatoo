@@ -88,11 +88,13 @@ export default function ResetPasswordForm({
         {step === "password" && (
           <form onSubmit={reset.confirm} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
             <div className="field">
-              <label className="label">Nova Palavra-passe</label>
+              <label className="label" htmlFor="auth-new-password">Nova Palavra-passe</label>
               <div className="input-wrap">
                 <Lock className="input-icon" size={17} />
                 <input
+                  id="auth-new-password"
                   type="password"
+                  autoComplete="new-password"
                   required
                   placeholder="Mínimo 6 caracteres"
                   className="input"

@@ -1154,7 +1154,7 @@ input[type="date"].input::-webkit-date-and-time-value {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  justify-content: space-between;
+  justify-content: flex-start;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   overflow: hidden;
@@ -1304,7 +1304,8 @@ input[type="date"].input::-webkit-date-and-time-value {
   .auth-card { border-radius: 1.5rem; }
   .upload-zone { height: 140px !important; }
   .hero-section { padding: 6rem 1rem 3rem !important; }
-  .auth-page { justify-content: flex-start; padding: 3rem 1rem; }
+  /* Room above the card for the "Voltar ao Início" pill (it ends at 63px). */
+  .auth-page { justify-content: flex-start; padding: 5rem 1rem 3rem; }
 }
 
 /* ── SETTINGS LAYOUT RESPONSIVE ── */
