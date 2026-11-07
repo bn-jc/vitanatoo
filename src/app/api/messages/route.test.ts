@@ -66,6 +66,45 @@ describe("GET /api/messages", () => {
     );
   });
 
+  it("a shared mural shows guests the approved messages of the other published invitations sharing it", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ id: "inv1", status: "PUBLISHED", userId: "owner1", shareGuestbook: true }));
+    prismaMock.invitation.findMany.mockResolvedValue([{ id: "inv1" }, { id: "inv2" }] as never);
+    prismaMock.message.findMany.mockResolvedValue([]);
+    const res = await withSession(null, () => GET(new Request("http://localhost/x?invitationId=inv1")));
+    expect(res.status).toBe(200);
+    expect(prismaMock.invitation.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: "owner1", shareGuestbook: true, status: "PUBLISHED" } })
+    );
+    expect(prismaMock.message.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { invitationId: { in: ["inv1", "inv2"] }, approved: true } })
+    );
+  });
+
+  it("a shared mural shows the owner every message, with the invitation it was written on", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ id: "inv1", status: "PUBLISHED", userId: sessionUser.id, shareGuestbook: true }));
+    prismaMock.invitation.findMany.mockResolvedValue([{ id: "inv2" }] as never);
+    prismaMock.message.findMany.mockResolvedValue([
+      { id: "m1", invitationId: "inv2", author: "Rui", content: "Parabéns!", approved: false, invitation: { title: "Domingo" } },
+    ] as never);
+    const res = await withSession({ user: sessionUser }, () => GET(new Request("http://localhost/x?invitationId=inv1")));
+    expect(prismaMock.invitation.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: sessionUser.id, shareGuestbook: true } })
+    );
+    expect(prismaMock.message.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { invitationId: { in: ["inv1", "inv2"] } } })
+    );
+    expect(await res.json()).toEqual([
+      { id: "m1", invitationId: "inv2", author: "Rui", content: "Parabéns!", approved: false, invitationTitle: "Domingo" },
+    ]);
+  });
+
+  it("a mural that isn't shared never looks at the other invitations", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ status: "PUBLISHED", userId: "someone-else" }));
+    prismaMock.message.findMany.mockResolvedValue([]);
+    await withSession(null, () => GET(new Request("http://localhost/x?invitationId=inv1")));
+    expect(prismaMock.invitation.findMany).not.toHaveBeenCalled();
+  });
+
   it("returns 500 on a database error", async () => {
     prismaMock.invitation.findUnique.mockRejectedValue(new Error("db down"));
     const res = await withSession(null, () => GET(new Request("http://localhost/x?invitationId=inv1")));

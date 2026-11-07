@@ -3,11 +3,13 @@ import { prisma } from "@/lib/db";
 import { requireSession, checkOwnership } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { logError } from "@/lib/logger";
+import { guestbookInvitationIds } from "@/lib/guestbook-sharing";
 
 /**
  * "Aprovar todas" in the guestbook: approves every given message (or every
  * message still waiting, with no `messageIds`) of one invitation, in one
- * request. Only that invitation's own messages are touched.
+ * request. Only that invitation's own messages are touched, or, when its mural
+ * is shared, those of the invitations it's shared with.
  */
 export async function POST(req: Request) {
   const { session, response: sessionError } = await requireSession();
@@ -24,8 +26,11 @@ export async function POST(req: Request) {
     const ownershipError = checkOwnership(invitation?.userId, session);
     if (ownershipError) return ownershipError;
 
+    // A shared mural (Invitation.shareGuestbook) approves the other sharing
+    // invitations' messages too, as its Mural page lists them all.
+    const ids = await guestbookInvitationIds(invitation!, { publishedOnly: false });
     const result = await prisma.message.updateMany({
-      where: { invitationId, approved: false, ...(messageIds ? { id: { in: messageIds as string[] } } : {}) },
+      where: { invitationId: ids.length === 1 ? ids[0] : { in: ids }, approved: false, ...(messageIds ? { id: { in: messageIds as string[] } } : {}) },
       data: { approved: true },
     });
     return NextResponse.json({ updated: result.count });

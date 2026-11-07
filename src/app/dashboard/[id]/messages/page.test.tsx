@@ -53,4 +53,15 @@ describe("Mural page", () => {
     expect(await screen.findByRole("button", { name: /Todas 1/, pressed: true })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Aprovar todas/ })).not.toBeInTheDocument();
   });
+
+  it("labels each message of a shared mural with the invitation it was written on", async () => {
+    vi.mocked(getMessages).mockResolvedValue([
+      { ...msg("1", "Rui", true), invitationTitle: "Sábado" },
+      { ...msg("2", "Célia", true), invitationId: "inv2", invitationTitle: "Domingo" },
+    ] as never);
+    render(<MuralPage />);
+    expect(await screen.findByText(/Este mural é partilhado: mostra as mensagens de Sábado e Domingo\./)).toBeInTheDocument();
+    expect(screen.getByText("Domingo")).toBeInTheDocument();
+    expect(screen.getByText("Sábado")).toBeInTheDocument();
+  });
 });

@@ -36,4 +36,13 @@ describe("POST /api/messages/approve", () => {
     await post({ invitationId: "inv1", messageIds: ["m1"] });
     expect(prismaMock.message.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { invitationId: "inv1", approved: false, id: { in: ["m1"] } } }));
   });
+
+  it("approves the waiting messages of every invitation a shared mural shows", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ id: "inv1", userId: "owner1", shareGuestbook: true }));
+    prismaMock.invitation.findMany.mockResolvedValue([{ id: "inv1" }, { id: "inv2" }] as never);
+    prismaMock.message.updateMany.mockResolvedValue({ count: 2 });
+    await post({ invitationId: "inv1" });
+    expect(prismaMock.invitation.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: "owner1", shareGuestbook: true } }));
+    expect(prismaMock.message.updateMany).toHaveBeenCalledWith({ where: { invitationId: { in: ["inv1", "inv2"] }, approved: false }, data: { approved: true } });
+  });
 });

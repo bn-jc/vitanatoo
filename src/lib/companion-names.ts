@@ -6,6 +6,7 @@
  */
 
 import { peopleComing } from "./guests/attending";
+import { namesLine } from "./names-line";
 
 export const COMPANION_NAME_MAX_LENGTH = 100;
 
@@ -54,8 +55,7 @@ export function companionsLine(raw: string | null | undefined, shown = Infinity)
   const listed = names.slice(0, shown);
   const more = names.length - listed.length;
   const parts = more > 0 ? [...listed, `mais ${more}`] : listed;
-  const text = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} e ${parts[parts.length - 1]}`;
-  return `com ${text}`;
+  return `com ${namesLine(parts)}`;
 }
 
 /**

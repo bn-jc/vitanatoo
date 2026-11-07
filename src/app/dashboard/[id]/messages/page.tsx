@@ -7,6 +7,7 @@ import {
   Loader2, BookOpen, Trash2, Shield, Eye, Clock, Search, Check
 } from "lucide-react";
 import { getInvitation, getMessages, updateMessage, deleteMessage, approveMessages, type Invitation, type Message as GuestMessage } from "@/lib/invitations";
+import { namesLine } from "@/lib/names-line";
 import { normalizeSearch } from "@/hooks/guests/useGuestFilters";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import InvitationHeader from "@/components/dashboard/InvitationNav";
@@ -29,6 +30,9 @@ export default function MessageManagementPage() {
   const { success, error } = useToast();
 
   const pending = messages.filter(m => !m.approved);
+  // A shared mural (Invitation.shareGuestbook) lists the messages of every
+  // invitation it's shared with, each labelled with the one it was written on.
+  const sharedFrom = [...new Set(messages.map(m => m.invitationTitle).filter((t): t is string => !!t))];
   const q = normalizeSearch(searchTerm);
   const filteredMessages = messages
     .filter(m => filter === "ALL" || (filter === "PENDING" ? !m.approved : m.approved))
@@ -150,6 +154,7 @@ export default function MessageManagementPage() {
                 {inv.requireMessageModeration === false
                   ? "As mensagens dos convidados aparecem logo no convite. Pode ocultar ou eliminar qualquer uma."
                   : "As mensagens dos convidados só aparecem no convite depois de as aprovar."}
+                {sharedFrom.length > 1 && ` Este mural é partilhado: mostra as mensagens de ${namesLine(sharedFrom)}.`}
               </p>
             </div>
           </div>
@@ -216,10 +221,11 @@ export default function MessageManagementPage() {
                 transition: "all 0.3s ease"
               }}>
                 <div style={{ flex: 1 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "0.5rem" }}>
+                  <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.5rem 0.75rem", marginBottom: "0.5rem" }}>
                     <span style={{ fontWeight: 800, fontSize: "1.1rem" }}>{m.author}</span>
                     {!m.approved && <span style={{ fontSize: "0.7rem", padding: "0.2rem 0.6rem", borderRadius: "99px", background: "hsl(45 90% 50%)", color: "black", fontWeight: 800, textTransform: "uppercase" }}>Pendente</span>}
                     {m.approved && <span style={{ fontSize: "0.7rem", padding: "0.2rem 0.6rem", borderRadius: "99px", background: "hsl(var(--ok-fill))", color: "white", fontWeight: 800, textTransform: "uppercase" }}>Visível</span>}
+                    {sharedFrom.length > 1 && m.invitationTitle && <span style={{ fontSize: "0.7rem", padding: "0.2rem 0.6rem", borderRadius: "99px", border: "1px solid hsl(var(--border))", color: "hsl(var(--fg2))", fontWeight: 700 }}>{m.invitationTitle}</span>}
                   </div>
                   <p style={{ color: "hsl(var(--fg))", lineHeight: 1.6, fontSize: "1rem" }}>{m.content}</p>
                   <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "1rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>

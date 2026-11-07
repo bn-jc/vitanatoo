@@ -84,6 +84,7 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
     nameOrder: null,
     shareTitle: null,
     requireMessageModeration: false,
+    shareGuestbook: false,
     brideFather: null,
     brideMother: null,
     groomFather: null,
