@@ -23,6 +23,12 @@ describe("<ConfirmModal />", () => {
     expect(screen.getByRole("button", { name: "Confirmar" })).toHaveFocus();
   });
 
+  it("shows the exact message and a note, as part of the dialog's description", () => {
+    render(<ConfirmModal confirmModal={modal({ tone: "primary", description: "Recebe esta mensagem:", preview: "Estimado(a) Ana,\n\nInformamos…", note: "1 fica de fora." })} onCancel={vi.fn()} />);
+    const dialog = screen.getByRole("alertdialog");
+    expect(dialog).toHaveAccessibleDescription(/Recebe esta mensagem:[\s\S]*Estimado\(a\) Ana,[\s\S]*1 fica de fora\./);
+  });
+
   it("confirms, then closes", () => {
     const state = modal({ confirmText: "Apagar" });
     const onCancel = vi.fn();

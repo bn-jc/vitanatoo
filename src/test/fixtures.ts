@@ -64,6 +64,7 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
     showRegistry: false,
     registryItems: null,
     registryAccounts: null,
+    registryStore: null,
     customColors: null,
     photoShape: "square",
     layout: "classic",

@@ -13,6 +13,8 @@ export const VERSE_TEXT_MAX_LENGTH = 200;
 export const VERSE_REF_MAX_LENGTH = 60;
 export const COUPLE_NOTE_MAX_LENGTH = 400;
 export const DIRECTIONS_MAX_LENGTH = 140;
+/** The gift list's shop, a WhatsApp template variable (one line). */
+export const REGISTRY_STORE_MAX_LENGTH = 80;
 
 /** null (follow the default) or one of `allowed`. */
 export function isOptionalChoice<T extends string>(value: unknown, allowed: readonly T[]): value is T | null {

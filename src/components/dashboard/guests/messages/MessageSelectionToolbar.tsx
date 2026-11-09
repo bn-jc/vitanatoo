@@ -1,5 +1,5 @@
 "use client";
-import { Loader2, X } from "lucide-react";
+import { Gift, Loader2, X } from "lucide-react";
 import { WhatsAppIcon } from "@/components/dashboard/guests/GuestTableRow";
 
 interface MessageSelectionToolbarProps {
@@ -15,6 +15,9 @@ interface MessageSelectionToolbarProps {
    * instead of the reminder (the Já receberam/Abriram lists only). */
   onResendInvite?: () => void;
   resendInviteCount?: number;
+  /** Sends the selected guests the gift-list message. */
+  onSendRegistry?: () => void;
+  registryCount?: number;
   onClear: () => void;
 }
 
@@ -31,13 +34,15 @@ export default function MessageSelectionToolbar({
   resendingConfirmation = false,
   onResendInvite,
   resendInviteCount = 0,
+  onSendRegistry,
+  registryCount = 0,
   onClear,
 }: MessageSelectionToolbarProps) {
   if (count === 0) return null;
 
   return (
     <div
-      className="glass"
+      className="glass msg-selection-bar"
       style={{
         position: "sticky",
         bottom: "1rem",
@@ -60,7 +65,7 @@ export default function MessageSelectionToolbar({
           <X size={12} /> Limpar
         </button>
       </div>
-      <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
+      <div className="msg-selection-actions" style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
         <button
           type="button"
           onClick={onMarkManual}
@@ -94,13 +99,25 @@ export default function MessageSelectionToolbar({
             Reenviar convite ({resendInviteCount})
           </button>
         )}
+        {onSendRegistry && (
+          <button
+            type="button"
+            onClick={onSendRegistry}
+            disabled={registryCount === 0}
+            className="btn btn-ghost"
+            style={{ fontSize: "0.82rem", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "0.4rem" }}
+            title="Avisa que a lista de presentes já está disponível na loja indicada nas definições"
+          >
+            <Gift size={14} /> Lista de presentes ({registryCount})
+          </button>
+        )}
         <button
           type="button"
           onClick={onSendWhatsApp}
           disabled={whatsappEligibleCount === 0}
-          className="btn"
+          className="btn msg-selection-send"
           style={{
-            background: "#25D366",
+            background: "hsl(var(--ok-fill))",
             color: "white",
             fontSize: "0.85rem",
             fontWeight: 700,

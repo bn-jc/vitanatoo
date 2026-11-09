@@ -78,6 +78,7 @@ model Invitation {
   registryRevealNote String? // optional extra text shown under the registry's "em breve" message before registryRevealDate
   registryItems    String? // Store as JSON string
   registryAccounts String? // Store as JSON string
+  registryStore    String? // the shop holding the gift list (e.g. "Casa das Loiças"), named in the vitana_lista_presentes WhatsApp template
   
   // Styling
   customColors    String? // Store as JSON string

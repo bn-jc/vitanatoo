@@ -20,6 +20,7 @@ export const META_TEMPLATE_NAMES = {
   confirmed: "vitana_confirmacao_presenca",
   declined: "vitana_recusa_presenca",
   thankYou: "vitana_agradecimento",
+  registry: "vitana_lista_presentes",
 } as const;
 
 const BODIES = {
@@ -35,6 +36,8 @@ const BODIES = {
     "Estimado(a) {{nome}},\n\nRecebemos a sua resposta ao convite para o casamento de {{casal}}, que terá lugar no dia {{data}}. Lamentamos que não possa estar presente e agradecemos que nos tenha informado.\n\nCaso a sua disponibilidade se altere, poderá atualizar a sua resposta até {{prazo}}, através do seu convite, disponível no botão abaixo.\n\nCom os melhores cumprimentos.",
   thankYou:
     "Estimado(a) {{nome}},\n\n{{casal}} agradecem, do fundo do coração, a sua presença na celebração do seu casamento, no dia {{data}}.\n\nFoi uma honra partilhar este dia tão especial consigo. O seu carinho e a sua presença tornaram-no ainda mais memorável.\n\nCom estima e gratidão.",
+  registry:
+    "Estimado(a) {{nome}},\n\nInformamos que a lista de presentes do casamento de {{casal}}, que terá lugar no dia {{data}}, já se encontra disponível na {{loja}}, em nome dos noivos.\n\nA sua presença é o maior presente, mas, caso pretenda oferecer uma lembrança, poderá escolhê-la nesta lista. No seu convite, disponível no botão abaixo, encontra todos os detalhes do dia.\n\nCom os melhores cumprimentos.",
 } as const;
 
 /** What the templates need of the invitation. `programItems` as stored (JSON) or parsed. */
@@ -48,6 +51,8 @@ export interface TemplateInvitation {
   location?: string | null;
   showProgram?: boolean | null;
   programItems?: ProgramItem[] | string | null;
+  /** The shop holding the couple's gift list (Settings > Lista de Presentes). */
+  registryStore?: string | null;
 }
 
 export interface TemplateGuest {
@@ -243,6 +248,28 @@ export function thankYouTemplate(inv: TemplateInvitation, guest: TemplateGuest):
     casal: coupleNames(inv),
     data: formatTemplateDate(inv.eventDate),
   }, { urlSuffix: inviteUrlSuffix(inv, guest) });
+}
+
+/**
+ * Tells a guest the gift list is ready at the shop the couple chose
+ * (`registryStore`), in the same voice as the other templates. Sent on purpose from the Messages tab ("Lista de
+ * presentes"), never picked by chooseGuestTemplate(); null without a shop.
+ */
+export function registryTemplate(inv: TemplateInvitation, guest: TemplateGuest): WhatsAppTemplate | null {
+  const loja = inv.registryStore?.trim();
+  if (!loja) return null;
+  return template("registry", {
+    nome: guest.name,
+    casal: coupleNames(inv),
+    data: formatTemplateDate(inv.eventDate),
+    loja,
+  }, { urlSuffix: inviteUrlSuffix(inv, guest) });
+}
+
+/** Who the gift-list message may go to: a guest who confirmed, or one who
+ * hasn't answered but was already reached (so it never goes before the invitation). */
+export function canReceiveRegistryMessage(guest: { status: string }, reached: boolean): boolean {
+  return guest.status === "CONFIRMED" || (guest.status === "PENDING" && reached);
 }
 
 /**

@@ -112,7 +112,7 @@ export default function MessageListTable({
                       className="btn"
                       style={{
                         padding: "0.5rem 0.9rem", borderRadius: "0.75rem", border: "none",
-                        background: failed ? "hsl(350 75% 55%)" : "#25D366", color: "white", fontSize: "0.78rem", fontWeight: 700,
+                        background: failed ? "hsl(350 75% 55%)" : "hsl(var(--ok-fill))", color: "white", fontSize: "0.78rem", fontWeight: 700,
                         display: "inline-flex", alignItems: "center", gap: "0.35rem",
                       }}
                       title={failed ? "Reenviar (pode corrigir o número)" : "Enviar mensagem"}
