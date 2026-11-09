@@ -8,7 +8,9 @@ import { exportMassSendingCsv } from "@/lib/exportMassSendingCsv";
 import { useMessageBuckets } from "@/hooks/guests/useMessageBuckets";
 import { useMessageSelection } from "@/hooks/guests/useMessageSelection";
 import { useSendMessage, useBulkWhatsAppSend, type BulkSendOptions } from "@/hooks/guests/useSendMessage";
-import { canReceiveRegistryMessage } from "@/lib/whatsapp-templates";
+import { canReceiveRegistryMessage, registryTemplate } from "@/lib/whatsapp-templates";
+import { isRegistryRevealed } from "@/lib/registry-reveal";
+import { formatDate } from "@/lib/date-utils";
 import MessageCategoryPills from "./MessageCategoryPills";
 import MessageBucketHint from "./MessageBucketHint";
 import MessageSearchBar from "./MessageSearchBar";
@@ -215,8 +217,11 @@ export default function MessagesSection() {
     if (toSend.length === 0) return;
     if (isDraft) { togglePublish(); return; }
     if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
-    const store = inv?.registryStore?.trim();
-    if (!store) { error("Indique primeiro a loja da lista de presentes, em Editar › Lista de Presentes."); return; }
+    if (!inv) return;
+    // The message says the list is available: never while the invitation hides it.
+    if (!inv.registryStore?.trim()) { error("Indique primeiro a loja da lista de presentes, em Editar › Lista de Presentes."); return; }
+    if (!inv.showRegistry) { error("A lista de presentes está desligada no convite. Ligue-a em Editar › Lista de Presentes antes de avisar os convidados."); return; }
+    if (!isRegistryRevealed(inv)) { error(`A lista de presentes só aparece no convite a partir de ${formatDate(inv.registryRevealDate)}. Avise os convidados a partir desse dia.`); return; }
     const n = toSend.length;
     const left = selectedGuests.length - n;
     setConfirmModal({
@@ -224,7 +229,9 @@ export default function MessagesSection() {
       tone: "primary",
       icon: Gift,
       title: n === 1 ? "Enviar a lista de presentes a 1 convidado?" : `Enviar a lista de presentes a ${n} convidados?`,
-      description: `Recebem a mensagem a avisar que a lista de presentes já está disponível na ${store}.${left > 0 ? ` ${left} ficam de fora: sem telemóvel, recusaram, ou ainda não receberam o convite.` : ""}`,
+      description: n === 1 ? "Recebe esta mensagem por WhatsApp:" : "Cada um recebe esta mensagem por WhatsApp, com o seu nome:",
+      preview: registryTemplate(inv, toSend[0])?.preview,
+      note: left > 0 ? `${left === 1 ? "1 selecionado fica" : `${left} selecionados ficam`} de fora: sem telemóvel, recusaram, ou ainda não receberam o convite.` : undefined,
       confirmText: "Enviar",
       onConfirm: () => {
         setBulkGuests(toSend);

@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import Link from "next/link";
 import { Gift, Plus, Trash2 } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 import SettingsSection, { SectionHeadingField } from "../SettingsSection";
@@ -39,7 +40,16 @@ export default function RegistrySettings() {
       <div className="field">
         <label htmlFor="registry-settings-loja" className="label">Loja da lista (opcional)</label>
         <input id="registry-settings-loja" type="text" className="input input-plain" maxLength={REGISTRY_STORE_MAX_LENGTH} placeholder="Ex: Casa das Loiças" value={inv.registryStore || ""} onChange={(e) => updateInv({ registryStore: e.target.value })} />
-        <p className="settings-hint">Onde está a vossa lista de presentes. Com ela preenchida, pode avisar os convidados por WhatsApp em Convidados › Enviar (selecione-os e escolha «Lista de presentes»).</p>
+        {inv.registryStore?.trim() ? (
+          <p className="settings-hint">
+            Os convidados vão ler: «…já se encontra disponível na <strong style={{ color: "hsl(var(--fg))" }}>{inv.registryStore.trim()}</strong>, em nome dos noivos.»
+          </p>
+        ) : (
+          <p className="settings-hint">Escreva o nome como fica bem depois de «na», por exemplo «Casa das Loiças».</p>
+        )}
+        <p className="settings-hint">
+          Para avisar os convidados por WhatsApp: <Link href={`/dashboard/${inv.id}/guests?section=broadcast`} style={{ color: "hsl(var(--p))", fontWeight: 600 }}>Mensagens › Enviar</Link>, selecione-os e escolha «Lista de presentes».
+        </p>
       </div>
 
       <div className="field">

@@ -201,7 +201,10 @@ invitation, no signup funnel, no payments, no admin surface.
      sent only on purpose, from the Messages tab's "Lista de presentes (N)"
      for the selected guests, as `kind: "registry"` on the notify route, to
      guests who confirmed or were already reached, never before the
-     invitation; `chooseGuestTemplate()` never picks it).
+     invitation, and never while the invitation hides the list
+     (`showRegistry` off or before `registryRevealDate`); its confirmation
+     shows the exact message (`ConfirmModal`'s `preview`);
+     `chooseGuestTemplate()` never picks it).
      `sendWhatsAppTemplate()` sends one; `sendWhatsAppText()` (free text) is
      only for replying inside the 24-hour window, e.g. to a button tap.
      The Messages tab (`POST /api/guests/[id]/notify`) picks the template

@@ -9,6 +9,8 @@ import { getSiteUrl } from "@/lib/site-url";
 import { logError } from "@/lib/logger";
 import { guestMessageTemplate } from "@/lib/whatsapp-guest-template";
 import { canReceiveRegistryMessage, registryTemplate } from "@/lib/whatsapp-templates";
+import { isRegistryRevealed } from "@/lib/registry-reveal";
+import { formatDate } from "@/lib/date-utils";
 import { renderInviteHeader } from "@/lib/whatsapp-header-image";
 
 /**
@@ -47,6 +49,14 @@ export async function POST(
       if (body.kind === "registry") {
         if (!guest.invitation.registryStore?.trim()) {
           return NextResponse.json({ error: "Indique primeiro a loja da lista de presentes (Editar › Lista de Presentes)." }, { status: 400 });
+        }
+        // Never announce a list the guest can't see yet on their invitation.
+        if (!guest.invitation.showRegistry) {
+          return NextResponse.json({ error: "A lista de presentes está desligada no convite. Ligue-a em Editar › Lista de Presentes." }, { status: 400 });
+        }
+        const revealDate = guest.invitation.registryRevealDate?.toISOString();
+        if (!isRegistryRevealed({ registryRevealDate: revealDate })) {
+          return NextResponse.json({ error: `A lista de presentes só aparece no convite a partir de ${formatDate(revealDate)}.` }, { status: 400 });
         }
         const reached = guest.status === "PENDING" && (await prisma.sentMessage.count({ where: { guestId: guest.id, status: "SENT" } })) > 0;
         if (!canReceiveRegistryMessage(guest, reached)) {

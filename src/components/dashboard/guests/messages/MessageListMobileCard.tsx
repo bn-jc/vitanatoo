@@ -77,7 +77,7 @@ export default function MessageListMobileCard({ eventSlug, guest: g, isSelected,
             type="button"
             onClick={onSend}
             title={failed ? "Reenviar (pode corrigir o número)" : undefined}
-            style={{ padding: "0.4rem 0.7rem", borderRadius: "0.5rem", border: "none", background: failed ? "hsl(350 75% 55%)" : "#25D366", color: "white", fontSize: "0.72rem", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "0.3rem" }}
+            style={{ padding: "0.4rem 0.7rem", borderRadius: "0.5rem", border: "none", background: failed ? "hsl(350 75% 55%)" : "hsl(var(--ok-fill))", color: "white", fontSize: "0.72rem", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "0.3rem" }}
           >
             {failed ? <RotateCcw size={13} /> : g.phone ? <WhatsAppIcon size={13} /> : <Send size={13} />} {failed ? "Reenviar" : "Enviar"}
           </button>

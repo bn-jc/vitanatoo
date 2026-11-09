@@ -117,7 +117,7 @@ export default function MessageSelectionToolbar({
           disabled={whatsappEligibleCount === 0}
           className="btn msg-selection-send"
           style={{
-            background: "#25D366",
+            background: "hsl(var(--ok-fill))",
             color: "white",
             fontSize: "0.85rem",
             fontWeight: 700,

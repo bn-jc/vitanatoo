@@ -188,7 +188,7 @@ export default function SendMessageModal({ guest, onClose, onSend, onEditGuest }
               style={{
                 flex: 1,
                 minWidth: 160,
-                background: "#25D366",
+                background: "hsl(var(--ok-fill))",
                 color: "white",
                 display: "flex",
                 alignItems: "center",
