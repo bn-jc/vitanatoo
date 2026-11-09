@@ -42,7 +42,7 @@ export default function MessageSelectionToolbar({
 
   return (
     <div
-      className="glass"
+      className="glass msg-selection-bar"
       style={{
         position: "sticky",
         bottom: "1rem",
@@ -65,7 +65,7 @@ export default function MessageSelectionToolbar({
           <X size={12} /> Limpar
         </button>
       </div>
-      <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
+      <div className="msg-selection-actions" style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
         <button
           type="button"
           onClick={onMarkManual}
@@ -115,7 +115,7 @@ export default function MessageSelectionToolbar({
           type="button"
           onClick={onSendWhatsApp}
           disabled={whatsappEligibleCount === 0}
-          className="btn"
+          className="btn msg-selection-send"
           style={{
             background: "#25D366",
             color: "white",

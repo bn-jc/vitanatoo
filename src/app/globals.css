@@ -1696,6 +1696,12 @@ input[type="date"].input::-webkit-date-and-time-value {
 @media (max-width: 768px) {
   .guest-bulk-bar-wrap { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); padding: 0 0.75rem; }
   .guest-bulk-bar .bulk-bar-actions select { flex: 1 1 6.5rem; max-width: none !important; }
+  /* The Messages tab's selection bar too, its actions two to a row with
+     the WhatsApp send across the bottom, so it stays short. */
+  .msg-selection-bar { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)) !important; padding: 0.75rem !important; gap: 0.5rem !important; }
+  .msg-selection-actions { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem !important; width: 100%; }
+  .msg-selection-actions .btn { min-width: 0; white-space: normal; line-height: 1.25; justify-content: center; text-align: center; font-size: 0.78rem !important; padding-left: 0.5rem; padding-right: 0.5rem; }
+  .msg-selection-actions .msg-selection-send { grid-column: 1 / -1; }
 }
 
 
