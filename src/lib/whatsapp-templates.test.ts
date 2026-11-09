@@ -169,8 +169,8 @@ describe("registryTemplate", () => {
     });
     expect(t?.quickReplies).toBeUndefined();
     expect(t?.preview).toMatch(/^Estimado\(a\) Felix Machango,/);
-    expect(t?.preview).toContain("A Vitana.rsvp informa que a lista de presentes do casamento de Luísa Simbine & Benjamim Chambule, no dia sábado, 28 de novembro de 2026, já se encontra disponível na CASA DAS LOIÇAS");
-    expect(t?.preview).toMatch(/Equipa Vitana\.rsvp$/);
+    expect(t?.preview).toContain("Informamos que a lista de presentes do casamento de Luísa Simbine & Benjamim Chambule, que terá lugar no dia sábado, 28 de novembro de 2026, já se encontra disponível na CASA DAS LOIÇAS, em nome dos noivos.");
+    expect(t?.preview).toMatch(/Com os melhores cumprimentos\.$/);
     expect(t?.preview).not.toMatch(/\{\{/);
   });
 

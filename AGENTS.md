@@ -196,7 +196,7 @@ invitation, no signup funnel, no payments, no admin surface.
      button), `vitana_lembrete_convite`, `vitana_informacao_convidado`
      (table reveal + the day's details), `vitana_confirmacao_presenca`
      (image header), `vitana_recusa_presenca`, `vitana_agradecimento` and
-     `vitana_lista_presentes` (Vitana.rsvp, on the couple's behalf, telling the guest the gift list is ready at the shop the couple
+     `vitana_lista_presentes` (the gift list is ready at the shop the couple
      typed in Settings > Lista de Presentes, `Invitation.registryStore`;
      sent only on purpose, from the Messages tab's "Lista de presentes (N)"
      for the selected guests, as `kind: "registry"` on the notify route, to

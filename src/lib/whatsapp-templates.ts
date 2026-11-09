@@ -37,7 +37,7 @@ const BODIES = {
   thankYou:
     "Estimado(a) {{nome}},\n\n{{casal}} agradecem, do fundo do coração, a sua presença na celebração do seu casamento, no dia {{data}}.\n\nFoi uma honra partilhar este dia tão especial consigo. O seu carinho e a sua presença tornaram-no ainda mais memorável.\n\nCom estima e gratidão.",
   registry:
-    "Estimado(a) {{nome}},\n\nA Vitana.rsvp informa que a lista de presentes do casamento de {{casal}}, no dia {{data}}, já se encontra disponível na {{loja}}, em nome dos noivos.\n\nOs noivos agradecem a todos os que perguntaram. A sua presença é o maior presente, mas, caso pretenda oferecer uma lembrança, poderá escolhê-la nesta lista.\n\nNo seu convite, disponível no botão abaixo, encontra todos os detalhes do dia.\n\nCom os melhores cumprimentos,\nEquipa Vitana.rsvp",
+    "Estimado(a) {{nome}},\n\nInformamos que a lista de presentes do casamento de {{casal}}, que terá lugar no dia {{data}}, já se encontra disponível na {{loja}}, em nome dos noivos.\n\nA sua presença é o maior presente, mas, caso pretenda oferecer uma lembrança, poderá escolhê-la nesta lista. No seu convite, disponível no botão abaixo, encontra todos os detalhes do dia.\n\nCom os melhores cumprimentos.",
 } as const;
 
 /** What the templates need of the invitation. `programItems` as stored (JSON) or parsed. */
@@ -251,8 +251,8 @@ export function thankYouTemplate(inv: TemplateInvitation, guest: TemplateGuest):
 }
 
 /**
- * Vitana.rsvp telling a guest, on the couple's behalf, that the gift list
- * is ready at the shop they chose (`registryStore`). Sent on purpose from the Messages tab ("Lista de
+ * Tells a guest the gift list is ready at the shop the couple chose
+ * (`registryStore`), in the same voice as the other templates. Sent on purpose from the Messages tab ("Lista de
  * presentes"), never picked by chooseGuestTemplate(); null without a shop.
  */
 export function registryTemplate(inv: TemplateInvitation, guest: TemplateGuest): WhatsAppTemplate | null {
