@@ -79,6 +79,8 @@ export interface Invitation {
   registryRevealNote?: string;
   registryItems: RegistryItem[];
   registryAccounts: RegistryAccount[];
+  /** The shop holding the gift list, named in the gift-list WhatsApp ("Lista de presentes" in the Messages tab). */
+  registryStore?: string;
   
   // Advanced Styles Overrides
   customColors?: {
@@ -720,6 +722,21 @@ export async function resendInvitation(guestId: string): Promise<{ ok: true } | 
     return res.ok ? { ok: true } : { error: body.error || "Não foi possível reenviar o convite." };
   } catch {
     return { error: "Não foi possível reenviar o convite." };
+  }
+}
+
+/** WhatsApps a guest the gift-list message (the vitana_lista_presentes template). */
+export async function sendRegistryMessage(guestId: string): Promise<{ ok: true } | { error: string }> {
+  try {
+    const res = await fetch(`/api/guests/${guestId}/notify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ channel: "WHATSAPP", kind: "registry" }),
+    });
+    const body = await res.json().catch(() => ({}));
+    return res.ok ? { ok: true } : { error: body.error || "Não foi possível enviar a lista de presentes." };
+  } catch {
+    return { error: "Não foi possível enviar a lista de presentes." };
   }
 }
 

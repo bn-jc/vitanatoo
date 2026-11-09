@@ -84,6 +84,41 @@ describe("POST /api/guests/[id]/notify", () => {
     }));
   });
 
+  it("sends the gift-list template when asked, naming the shop", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ status: "CONFIRMED" }, { registryStore: "CASA DAS LOIÇAS" }));
+
+    const res = await send({ channel: "WHATSAPP", kind: "registry" });
+
+    expect(res.status).toBe(200);
+    expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({
+      template: expect.objectContaining({ name: "vitana_lista_presentes", params: expect.objectContaining({ loja: "CASA DAS LOIÇAS" }) }),
+      headerImage: null,
+    }));
+    expect(prismaMock.sentMessage.create).toHaveBeenCalledWith({ data: expect.objectContaining({ status: "SENT", message: expect.stringContaining("CASA DAS LOIÇAS") }) });
+  });
+
+  it("refuses the gift list without a shop, before the invitation, or to a guest who declined", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ status: "CONFIRMED" }));
+    expect((await send({ channel: "WHATSAPP", kind: "registry" })).status).toBe(400);
+
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({}, { registryStore: "CASA DAS LOIÇAS" }));
+    prismaMock.sentMessage.count.mockResolvedValue(0);
+    expect((await send({ channel: "WHATSAPP", kind: "registry" })).status).toBe(400);
+
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ status: "DECLINED" }, { registryStore: "CASA DAS LOIÇAS" }));
+    expect((await send({ channel: "WHATSAPP", kind: "registry" })).status).toBe(400);
+
+    expect(sendMock).not.toHaveBeenCalled();
+    expect(prismaMock.sentMessage.create).not.toHaveBeenCalled();
+  });
+
+  it("sends the gift list to a guest already reached who hasn't answered", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({}, { registryStore: "CASA DAS LOIÇAS" }));
+    prismaMock.sentMessage.count.mockResolvedValue(1);
+    expect((await send({ channel: "WHATSAPP", kind: "registry" })).status).toBe(200);
+    expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({ template: expect.objectContaining({ name: "vitana_lista_presentes" }) }));
+  });
+
   it("refuses to resend the invitation to a guest who already answered", async () => {
     for (const status of ["CONFIRMED", "DECLINED"]) {
       prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ status }));

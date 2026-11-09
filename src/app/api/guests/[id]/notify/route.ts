@@ -8,13 +8,16 @@ import { seatsTaken } from "@/lib/guests/attending";
 import { getSiteUrl } from "@/lib/site-url";
 import { logError } from "@/lib/logger";
 import { guestMessageTemplate } from "@/lib/whatsapp-guest-template";
+import { canReceiveRegistryMessage, registryTemplate } from "@/lib/whatsapp-templates";
 import { renderInviteHeader } from "@/lib/whatsapp-header-image";
 
 /**
  * Messages a guest from the dashboard: "WHATSAPP" sends the approved
  * template that fits the guest's state (src/lib/whatsapp-guest-template.ts),
  * or, with `resendInvite`, the invitation again to a guest who hasn't
- * answered (the guest drawer's "Reenviar convite"); "MANUAL" only records that the owner sent `message` by hand. Either way
+ * answered (the guest drawer's "Reenviar convite"), or, with `kind:
+ * "registry"`, the gift-list message (the Messages tab's "Lista de
+ * presentes"); "MANUAL" only records that the owner sent `message` by hand. Either way
  * it's logged as a SentMessage.
  */
 export async function POST(
@@ -40,7 +43,19 @@ export async function POST(
       if (resendInvite && guest.status !== "PENDING") {
         return NextResponse.json({ error: "O convite só se reenvia a quem ainda não respondeu." }, { status: 400 });
       }
-      const template = await guestMessageTemplate(guest, `${getSiteUrl()}/${guest.invitation.slug}/${guest.slug}`, undefined, { resendInvite });
+      let template;
+      if (body.kind === "registry") {
+        if (!guest.invitation.registryStore?.trim()) {
+          return NextResponse.json({ error: "Indique primeiro a loja da lista de presentes (Editar › Lista de Presentes)." }, { status: 400 });
+        }
+        const reached = guest.status === "PENDING" && (await prisma.sentMessage.count({ where: { guestId: guest.id, status: "SENT" } })) > 0;
+        if (!canReceiveRegistryMessage(guest, reached)) {
+          return NextResponse.json({ error: "A lista de presentes só se envia a quem confirmou ou já recebeu o convite." }, { status: 400 });
+        }
+        template = registryTemplate(guest.invitation, guest);
+      } else {
+        template = await guestMessageTemplate(guest, `${getSiteUrl()}/${guest.invitation.slug}/${guest.slug}`, undefined, { resendInvite });
+      }
       if (!template) {
         return NextResponse.json({ error: "Não há um modelo aprovado do WhatsApp para convidados que recusaram o convite." }, { status: 400 });
       }

@@ -7,7 +7,8 @@ import { guestMessageText, getAutoMessageOverlap } from "@/lib/guests/messageTem
 import { exportMassSendingCsv } from "@/lib/exportMassSendingCsv";
 import { useMessageBuckets } from "@/hooks/guests/useMessageBuckets";
 import { useMessageSelection } from "@/hooks/guests/useMessageSelection";
-import { useSendMessage, useBulkWhatsAppSend } from "@/hooks/guests/useSendMessage";
+import { useSendMessage, useBulkWhatsAppSend, type BulkSendOptions } from "@/hooks/guests/useSendMessage";
+import { canReceiveRegistryMessage } from "@/lib/whatsapp-templates";
 import MessageCategoryPills from "./MessageCategoryPills";
 import MessageBucketHint from "./MessageBucketHint";
 import MessageSearchBar from "./MessageSearchBar";
@@ -21,7 +22,7 @@ import AutoReminderNotice from "./AutoReminderNotice";
 import AutoThankYouNotice from "./AutoThankYouNotice";
 import RsvpReplyQueueNotice from "./RsvpReplyQueueNotice";
 import { useWhatsAppStatus } from "@/hooks/guests/useWhatsAppStatus";
-import { AlertTriangle, Send } from "lucide-react";
+import { AlertTriangle, Gift, Send } from "lucide-react";
 
 const CATEGORY_LABEL: Record<string, string> = {
   NOT_SENT: "não enviados",
@@ -73,9 +74,9 @@ export default function MessagesSection() {
   const [sendModalGuest, setSendModalGuest] = useState<Guest | null>(null);
   const [showBulkProgress, setShowBulkProgress] = useState(false);
   const [bulkGuests, setBulkGuests] = useState<Guest[]>([]);
-  // Whether the bulk run resends the invitation ("Reenviar convite"), so
+  // What the bulk run sends ("Reenviar convite", "Lista de presentes"), so
   // "repetir os que falharam" sends the same thing again.
-  const [bulkResendInvite, setBulkResendInvite] = useState(false);
+  const [bulkOptions, setBulkOptions] = useState<BulkSendOptions>({});
   const [markingManual, setMarkingManual] = useState(false);
   const [resendingConfirmation, setResendingConfirmation] = useState(false);
   // Bumped after queuing resends, so the waiting-replies notice looks again,
@@ -174,7 +175,7 @@ export default function MessagesSection() {
     }
     if (toSend.length === 0) return;
     setBulkGuests(toSend);
-    setBulkResendInvite(false);
+    setBulkOptions({});
     setShowBulkProgress(true);
     bulkSend.start(toSend);
   };
@@ -198,9 +199,38 @@ export default function MessagesSection() {
       confirmText: "Reenviar",
       onConfirm: () => {
         setBulkGuests(toSend);
-        setBulkResendInvite(true);
+        setBulkOptions({ resendInvite: true });
         setShowBulkProgress(true);
         bulkSend.start(toSend, { resendInvite: true });
+      },
+    });
+  };
+
+  // "Lista de presentes": tells the selected guests the gift list is ready at
+  // the couple's shop. Never before the invitation: only to guests who
+  // confirmed or were already reached.
+  const eligibleForRegistry = eligibleForWhatsApp.filter((g) => canReceiveRegistryMessage(g, g.lastMessageStatus === "SENT"));
+  const handleSendRegistry = () => {
+    const toSend = eligibleForRegistry;
+    if (toSend.length === 0) return;
+    if (isDraft) { togglePublish(); return; }
+    if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
+    const store = inv?.registryStore?.trim();
+    if (!store) { error("Indique primeiro a loja da lista de presentes, em Editar › Lista de Presentes."); return; }
+    const n = toSend.length;
+    const left = selectedGuests.length - n;
+    setConfirmModal({
+      show: true,
+      tone: "primary",
+      icon: Gift,
+      title: n === 1 ? "Enviar a lista de presentes a 1 convidado?" : `Enviar a lista de presentes a ${n} convidados?`,
+      description: `Recebem a mensagem a avisar que a lista de presentes já está disponível na ${store}.${left > 0 ? ` ${left} ficam de fora: sem telemóvel, recusaram, ou ainda não receberam o convite.` : ""}`,
+      confirmText: "Enviar",
+      onConfirm: () => {
+        setBulkGuests(toSend);
+        setBulkOptions({ registry: true });
+        setShowBulkProgress(true);
+        bulkSend.start(toSend, { registry: true });
       },
     });
   };
@@ -231,7 +261,7 @@ export default function MessagesSection() {
   const handleRetryFailed = () => {
     const failedGuests = bulkGuests.filter((g) => bulkSend.statuses[g.id] === "failed");
     if (failedGuests.length === 0) return;
-    bulkSend.start(failedGuests, { resendInvite: bulkResendInvite });
+    bulkSend.start(failedGuests, bulkOptions);
   };
 
   const handleCloseBulkProgress = () => {
@@ -422,6 +452,8 @@ export default function MessagesSection() {
         resendingConfirmation={resendingConfirmation}
         onResendInvite={canResendInvite ? handleResendInvite : undefined}
         resendInviteCount={eligibleForInviteResend.length}
+        onSendRegistry={handleSendRegistry}
+        registryCount={eligibleForRegistry.length}
         onClear={clear}
       />
 

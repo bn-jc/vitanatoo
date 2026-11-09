@@ -1,5 +1,5 @@
 "use client";
-import { Loader2, X } from "lucide-react";
+import { Gift, Loader2, X } from "lucide-react";
 import { WhatsAppIcon } from "@/components/dashboard/guests/GuestTableRow";
 
 interface MessageSelectionToolbarProps {
@@ -15,6 +15,9 @@ interface MessageSelectionToolbarProps {
    * instead of the reminder (the Já receberam/Abriram lists only). */
   onResendInvite?: () => void;
   resendInviteCount?: number;
+  /** Sends the selected guests the gift-list message. */
+  onSendRegistry?: () => void;
+  registryCount?: number;
   onClear: () => void;
 }
 
@@ -31,6 +34,8 @@ export default function MessageSelectionToolbar({
   resendingConfirmation = false,
   onResendInvite,
   resendInviteCount = 0,
+  onSendRegistry,
+  registryCount = 0,
   onClear,
 }: MessageSelectionToolbarProps) {
   if (count === 0) return null;
@@ -92,6 +97,18 @@ export default function MessageSelectionToolbar({
             title="Envia outra vez o convite, com a imagem e os botões para responder, em vez do lembrete"
           >
             Reenviar convite ({resendInviteCount})
+          </button>
+        )}
+        {onSendRegistry && (
+          <button
+            type="button"
+            onClick={onSendRegistry}
+            disabled={registryCount === 0}
+            className="btn btn-ghost"
+            style={{ fontSize: "0.82rem", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "0.4rem" }}
+            title="Avisa que a lista de presentes já está disponível na loja indicada nas definições"
+          >
+            <Gift size={14} /> Lista de presentes ({registryCount})
           </button>
         )}
         <button

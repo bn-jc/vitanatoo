@@ -6,6 +6,7 @@ import SettingsSection, { SectionHeadingField } from "../SettingsSection";
 import RevealDateField from "./RevealDateField";
 import type { RegistryItem, RegistryAccount } from "@/lib/invitations";
 import { formatDate } from "@/lib/date-utils";
+import { REGISTRY_STORE_MAX_LENGTH } from "@/lib/invite-options";
 
 const MOZ_BANKS = ["BIM", "Standard Bank", "BCI", "Socremo", "FNB", "Moza Banco", "Absa", "Nedbank", "Access Bank"];
 
@@ -34,6 +35,12 @@ export default function RegistrySettings() {
       summary={summary} enabled={!!inv.showRegistry} onToggle={(v) => updateInv({ showRegistry: v })}
     >
       <SectionHeadingField value={inv.registryTitle} placeholder="Lista de Presentes" onChange={(v) => updateInv({ registryTitle: v })} />
+
+      <div className="field">
+        <label htmlFor="registry-settings-loja" className="label">Loja da lista (opcional)</label>
+        <input id="registry-settings-loja" type="text" className="input input-plain" maxLength={REGISTRY_STORE_MAX_LENGTH} placeholder="Ex: Casa das Loiças" value={inv.registryStore || ""} onChange={(e) => updateInv({ registryStore: e.target.value })} />
+        <p className="settings-hint">Onde está a vossa lista de presentes. Com ela preenchida, pode avisar os convidados por WhatsApp em Convidados › Enviar (selecione-os e escolha «Lista de presentes»).</p>
+      </div>
 
       <div className="field">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", marginBottom: "0.6rem" }}>

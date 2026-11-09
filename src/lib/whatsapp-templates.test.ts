@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  canReceiveRegistryMessage,
   cleanParam,
   confirmedTemplate,
   declinedTemplate,
@@ -9,6 +10,7 @@ import {
   inviteTemplate,
   parseRsvpButtonPayload,
   programMoments,
+  registryTemplate,
   reminderTemplate,
   rsvpButtonPayload,
   thankYouTemplate,
@@ -153,5 +155,33 @@ describe("the other templates", () => {
   it("refusal and thank-you", () => {
     expect(declinedTemplate(INV, GUEST).params.prazo).toBe("14 de novembro");
     expect(thankYouTemplate(INV, GUEST)).toMatchObject({ name: "vitana_agradecimento", params: { nome: "Felix Machango", casal: "Luísa Simbine & Benjamim Chambule", data: "sábado, 28 de novembro de 2026" } });
+  });
+});
+
+describe("registryTemplate", () => {
+  it("names the shop and the couple, with the invite button", () => {
+    const t = registryTemplate({ ...INV, registryStore: "  CASA DAS LOIÇAS " }, GUEST);
+    expect(t).toMatchObject({
+      name: "vitana_lista_presentes",
+      imageHeader: false,
+      urlSuffix: "sabado/felix-machango-ltshpjfj",
+      params: { nome: "Felix Machango", casal: "Luísa Simbine & Benjamim Chambule", loja: "CASA DAS LOIÇAS" },
+    });
+    expect(t?.quickReplies).toBeUndefined();
+    expect(t?.preview).toMatch(/^Olá, Felix Machango! 😊/);
+    expect(t?.preview).toContain("na CASA DAS LOIÇAS, em nome de Luísa Simbine & Benjamim Chambule.");
+    expect(t?.preview).not.toMatch(/\{\{/);
+  });
+
+  it("is null without a shop", () => {
+    expect(registryTemplate(INV, GUEST)).toBeNull();
+    expect(registryTemplate({ ...INV, registryStore: "   " }, GUEST)).toBeNull();
+  });
+
+  it("goes to guests who confirmed or were already reached, never before the invitation", () => {
+    expect(canReceiveRegistryMessage({ status: "CONFIRMED" }, false)).toBe(true);
+    expect(canReceiveRegistryMessage({ status: "PENDING" }, true)).toBe(true);
+    expect(canReceiveRegistryMessage({ status: "PENDING" }, false)).toBe(false);
+    expect(canReceiveRegistryMessage({ status: "DECLINED" }, true)).toBe(false);
   });
 });

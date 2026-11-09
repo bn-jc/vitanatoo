@@ -195,7 +195,13 @@ invitation, no signup funnel, no payments, no admin surface.
      with its map link, confirm/decline quick replies, "Ver convite" URL
      button), `vitana_lembrete_convite`, `vitana_informacao_convidado`
      (table reveal + the day's details), `vitana_confirmacao_presenca`
-     (image header), `vitana_recusa_presenca` and `vitana_agradecimento`.
+     (image header), `vitana_recusa_presenca`, `vitana_agradecimento` and
+     `vitana_lista_presentes` (the gift list is ready at the shop the couple
+     typed in Settings > Lista de Presentes, `Invitation.registryStore`;
+     sent only on purpose, from the Messages tab's "Lista de presentes (N)"
+     for the selected guests, as `kind: "registry"` on the notify route, to
+     guests who confirmed or were already reached, never before the
+     invitation; `chooseGuestTemplate()` never picks it).
      `sendWhatsAppTemplate()` sends one; `sendWhatsAppText()` (free text) is
      only for replying inside the 24-hour window, e.g. to a button tap.
      The Messages tab (`POST /api/guests/[id]/notify`) picks the template

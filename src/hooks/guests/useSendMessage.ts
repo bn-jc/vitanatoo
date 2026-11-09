@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { logSentMessage, resendInvitation, type Guest } from "@/lib/invitations";
+import { logSentMessage, resendInvitation, sendRegistryMessage, type Guest } from "@/lib/invitations";
 
 export type MessageChannel = "WHATSAPP" | "MANUAL";
 
@@ -23,12 +23,18 @@ export function useSendMessage() {
   return { sending, sendOne };
 }
 
+export interface BulkSendOptions {
+  resendInvite?: boolean;
+  registry?: boolean;
+}
+
 export type BulkSendStatus = "queued" | "sending" | "sent" | "failed";
 
 /**
  * Sequential bulk WhatsApp send: one guest at a time, each as the approved
  * template that fits them, or, with `resendInvite`, the invitation again
- * ("Reenviar convite"). Cancellable mid-run; already-sent guests keep
+ * ("Reenviar convite"), or, with `registry`, the gift-list message
+ * ("Lista de presentes"). Cancellable mid-run; already-sent guests keep
  * their result.
  */
 export function useBulkWhatsAppSend() {
@@ -36,7 +42,7 @@ export function useBulkWhatsAppSend() {
   const [running, setRunning] = useState(false);
   const cancelledRef = useRef(false);
 
-  const start = async (guests: Guest[], { resendInvite = false }: { resendInvite?: boolean } = {}) => {
+  const start = async (guests: Guest[], { resendInvite = false, registry = false }: BulkSendOptions = {}) => {
     cancelledRef.current = false;
     setRunning(true);
     setStatuses(Object.fromEntries(guests.map((g) => [g.id, "queued" as BulkSendStatus])));
@@ -44,9 +50,11 @@ export function useBulkWhatsAppSend() {
     for (const guest of guests) {
       if (cancelledRef.current) break;
       setStatuses((prev) => ({ ...prev, [guest.id]: "sending" }));
-      const ok = resendInvite
-        ? !("error" in (await resendInvitation(guest.id)))
-        : await logSentMessage(guest.id, "WHATSAPP");
+      const ok = registry
+        ? !("error" in (await sendRegistryMessage(guest.id)))
+        : resendInvite
+          ? !("error" in (await resendInvitation(guest.id)))
+          : await logSentMessage(guest.id, "WHATSAPP");
       setStatuses((prev) => ({ ...prev, [guest.id]: ok ? "sent" : "failed" }));
     }
 

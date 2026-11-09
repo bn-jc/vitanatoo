@@ -21,4 +21,15 @@ describe("<MessageSelectionToolbar />", () => {
     render(<MessageSelectionToolbar {...base} whatsappEligibleCount={0} onResendConfirmation={vi.fn()} />);
     expect(screen.getByRole("button", { name: /Reenviar confirmação/ })).toBeDisabled();
   });
+
+  it("sends the gift list to the guests it can go to, disabled when none can", async () => {
+    const onSendRegistry = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(<MessageSelectionToolbar {...base} onSendRegistry={onSendRegistry} registryCount={2} />);
+    await user.click(screen.getByRole("button", { name: "Lista de presentes (2)" }));
+    expect(onSendRegistry).toHaveBeenCalledTimes(1);
+
+    rerender(<MessageSelectionToolbar {...base} onSendRegistry={onSendRegistry} registryCount={0} />);
+    expect(screen.getByRole("button", { name: "Lista de presentes (0)" })).toBeDisabled();
+  });
 });
