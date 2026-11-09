@@ -165,11 +165,12 @@ describe("registryTemplate", () => {
       name: "vitana_lista_presentes",
       imageHeader: false,
       urlSuffix: "sabado/felix-machango-ltshpjfj",
-      params: { nome: "Felix Machango", casal: "Luísa Simbine & Benjamim Chambule", loja: "CASA DAS LOIÇAS" },
+      params: { nome: "Felix Machango", casal: "Luísa Simbine & Benjamim Chambule", data: "sábado, 28 de novembro de 2026", loja: "CASA DAS LOIÇAS" },
     });
     expect(t?.quickReplies).toBeUndefined();
-    expect(t?.preview).toMatch(/^Olá, Felix Machango! 😊/);
-    expect(t?.preview).toContain("na CASA DAS LOIÇAS, em nome de Luísa Simbine & Benjamim Chambule.");
+    expect(t?.preview).toMatch(/^Estimado\(a\) Felix Machango,/);
+    expect(t?.preview).toContain("A Vitana.rsvp informa que a lista de presentes do casamento de Luísa Simbine & Benjamim Chambule, no dia sábado, 28 de novembro de 2026, já se encontra disponível na CASA DAS LOIÇAS");
+    expect(t?.preview).toMatch(/Equipa Vitana\.rsvp$/);
     expect(t?.preview).not.toMatch(/\{\{/);
   });
 

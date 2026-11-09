@@ -37,7 +37,7 @@ const BODIES = {
   thankYou:
     "Estimado(a) {{nome}},\n\n{{casal}} agradecem, do fundo do coração, a sua presença na celebração do seu casamento, no dia {{data}}.\n\nFoi uma honra partilhar este dia tão especial consigo. O seu carinho e a sua presença tornaram-no ainda mais memorável.\n\nCom estima e gratidão.",
   registry:
-    "Olá, {{nome}}! 😊\n\nA contagem decrescente já vai longa e estamos a preparar todos os detalhes com muito carinho para o nosso grande dia!\n\nPara quem nos tem perguntado sobre a lista de presentes, informamos que ela já se encontra disponível. Criámos uma lista com muito carinho para facilitar a vossa escolha na {{loja}}, em nome de {{casal}}.\n\nA vossa presença é o nosso maior presente, mas se quiserem mimar-nos com uma lembrança, agradecemos de coração! ❤️\n\nUm abraço grande!",
+    "Estimado(a) {{nome}},\n\nA Vitana.rsvp informa que a lista de presentes do casamento de {{casal}}, no dia {{data}}, já se encontra disponível na {{loja}}, em nome dos noivos.\n\nOs noivos agradecem a todos os que perguntaram. A sua presença é o maior presente, mas, caso pretenda oferecer uma lembrança, poderá escolhê-la nesta lista.\n\nNo seu convite, disponível no botão abaixo, encontra todos os detalhes do dia.\n\nCom os melhores cumprimentos,\nEquipa Vitana.rsvp",
 } as const;
 
 /** What the templates need of the invitation. `programItems` as stored (JSON) or parsed. */
@@ -251,8 +251,8 @@ export function thankYouTemplate(inv: TemplateInvitation, guest: TemplateGuest):
 }
 
 /**
- * Tells a guest the gift list is ready at the shop the couple chose
- * (`registryStore`). Sent on purpose from the Messages tab ("Lista de
+ * Vitana.rsvp telling a guest, on the couple's behalf, that the gift list
+ * is ready at the shop they chose (`registryStore`). Sent on purpose from the Messages tab ("Lista de
  * presentes"), never picked by chooseGuestTemplate(); null without a shop.
  */
 export function registryTemplate(inv: TemplateInvitation, guest: TemplateGuest): WhatsAppTemplate | null {
@@ -261,6 +261,7 @@ export function registryTemplate(inv: TemplateInvitation, guest: TemplateGuest):
   return template("registry", {
     nome: guest.name,
     casal: coupleNames(inv),
+    data: formatTemplateDate(inv.eventDate),
     loja,
   }, { urlSuffix: inviteUrlSuffix(inv, guest) });
 }
