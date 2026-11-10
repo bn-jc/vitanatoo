@@ -25,6 +25,7 @@ import AutoThankYouNotice from "./AutoThankYouNotice";
 import RsvpReplyQueueNotice from "./RsvpReplyQueueNotice";
 import RegistryMessageCard from "./RegistryMessageCard";
 import GuestGroupFilter from "../GuestGroupFilter";
+import { UNGROUPED_FILTER, UNGROUPED_LABEL } from "@/lib/guests/groups";
 import { showsRegistryCard } from "@/lib/guests/registryMessage";
 import { saveInvitation } from "@/lib/invitations";
 import { useWhatsAppStatus } from "@/hooks/guests/useWhatsAppStatus";
@@ -64,7 +65,7 @@ export default function MessagesSection() {
   const whatsAppMissing = whatsAppState === "not_configured";
   const isDraft = inv?.status !== "PUBLISHED";
 
-  const { filter, setFilter, searchTerm, setSearchTerm, counts, bucketGuests, bucketAllGroups, groupFilter, setGroupFilter } = useMessageBuckets(guests);
+  const { filter, setFilter, searchTerm, setSearchTerm, counts, bucketGuests, bucketAllGroups, groupGuests, groupFilter, setGroupFilter } = useMessageBuckets(guests);
   const { selectedIds, selectedGuests, isAllSelected, toggle, toggleAll, clear } = useMessageSelection(bucketGuests);
 
   const [page, setPage] = useState(1);
@@ -355,7 +356,7 @@ export default function MessagesSection() {
       />
 
       {groups.length > 0 && (
-        <GuestGroupFilter guests={bucketAllGroups} groups={groups} groupFilter={groupFilter} setGroupFilter={setGroupFilter} countMode="guests" />
+        <GuestGroupFilter guests={bucketAllGroups} groups={groups} groupFilter={groupFilter} setGroupFilter={setGroupFilter} countMode="guests" allLabel="Todos os grupos" />
       )}
       <MessageCategoryPills counts={counts} filter={filter} onFilterChange={setFilter} />
       <MessageBucketHint filter={filter} />
@@ -398,7 +399,13 @@ export default function MessagesSection() {
         </p>
       )}
       {showsRegistryCard(inv) && (
-        <RegistryMessageCard inv={inv} guests={guests} onSaveStore={saveRegistryStore} onSend={handleSendRegistryToPending} />
+        <RegistryMessageCard
+          inv={inv}
+          guests={groupGuests}
+          groupName={groupFilter === "ALL" ? undefined : groupFilter === UNGROUPED_FILTER ? UNGROUPED_LABEL.toLowerCase() : groups.find((g) => g.id === groupFilter)?.name}
+          onSaveStore={saveRegistryStore}
+          onSend={handleSendRegistryToPending}
+        />
       )}
       <RsvpReplyQueueNotice key={replyQueue.version} invitationId={inv.id} whatsAppState={whatsAppState} sendingStarted={replyQueue.sending} />
       {filter === "NUDGE" && <AutoReminderNotice inv={inv} />}

@@ -97,6 +97,7 @@ describe("<MessagesSection />", () => {
     });
     const user = userEvent.setup();
     render(<MessagesSection />);
+    expect(screen.getByRole("button", { name: /Todos os grupos/ })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Família da Noiva/ }));
     const table = screen.getByRole("table");
     expect(within(table).getByText("Ana")).toBeInTheDocument();

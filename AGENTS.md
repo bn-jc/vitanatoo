@@ -207,7 +207,8 @@ invitation, no signup funnel, no payments, no admin surface.
      presentes (N)" for chosen guests, leaving out those who already got it
      (pick a guest group with the Messages tab's group pills,
      `useMessageBuckets()`'s `groupFilter`, then a list, then select all;
-     phones have their own "Selecionar todos"); to
+     phones have their own "Selecionar todos"; the card follows the chosen
+     group too); to
      guests who confirmed or were already reached, never before the
      invitation, and never while the invitation hides the list
      (`showRegistry` off or before `registryRevealDate`); its confirmation

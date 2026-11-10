@@ -14,6 +14,8 @@ interface RegistryMessageCardProps {
   onSaveStore: (store: string) => Promise<boolean>;
   /** Sends the gift list to `pending` (after a confirmation). */
   onSend: (pending: Guest[], waiting: number) => void;
+  /** The guest group the Messages tab is narrowed to, if any: `guests` are then only that group's. */
+  groupName?: string;
 }
 
 function guestsPhrase(n: number): string {
@@ -26,7 +28,7 @@ function guestsPhrase(n: number): string {
  * it, and one button for everyone who can get it and hasn't. The selection
  * bar's "Lista de presentes" stays for sending to a chosen few.
  */
-export default function RegistryMessageCard({ inv, guests, onSaveStore, onSend }: RegistryMessageCardProps) {
+export default function RegistryMessageCard({ inv, guests, onSaveStore, onSend, groupName }: RegistryMessageCardProps) {
   const state = getRegistrySendState(inv, guests);
   const store = inv.registryStore?.trim() ?? "";
   const [editing, setEditing] = useState(false);
@@ -72,7 +74,7 @@ export default function RegistryMessageCard({ inv, guests, onSaveStore, onSend }
       if (pending.length > 0) {
         action = (
           <button type="button" className="btn btn-primary registry-card-send" style={{ color: "white", background: "hsl(var(--ok-fill))" }} onClick={() => onSend(pending, waiting)}>
-            <Send size={16} /> Enviar a {guestsPhrase(pending.length)}
+            <Send size={16} /> Enviar a {guestsPhrase(pending.length)}{groupName ? ` de ${groupName}` : ""}
           </button>
         );
       }

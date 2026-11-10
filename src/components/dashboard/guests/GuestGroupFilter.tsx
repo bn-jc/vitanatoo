@@ -14,6 +14,8 @@ interface GuestGroupFilterProps {
   onManageGroups?: () => void;
   /** What the pills' counts say: people confirmed of invited (the guest list), or guests in the list (the Messages tab). */
   countMode?: "people" | "guests";
+  /** The "every group" pill's label: "Todos" by default. */
+  allLabel?: string;
 }
 
 /** People (not invitations) confirmed/total for guests passing `filter`. */
@@ -40,6 +42,7 @@ export default function GuestGroupFilter({
   setGroupFilter,
   onManageGroups,
   countMode = "people",
+  allLabel = "Todos",
 }: GuestGroupFilterProps) {
   const count = (filter: string) => {
     if (countMode === "people") return headcount(guests, filter);
@@ -48,7 +51,7 @@ export default function GuestGroupFilter({
   };
   const ungrouped = count(UNGROUPED_FILTER);
   const pills = [
-    { key: "ALL", label: "Todos", ...count("ALL") },
+    { key: "ALL", label: allLabel, ...count("ALL") },
     ...groups.map((g) => ({ key: g.id, label: g.name, ...count(g.id) })),
     ...(groups.length > 0 && ungrouped.total > 0 ? [{ key: UNGROUPED_FILTER, label: UNGROUPED_LABEL, ...ungrouped }] : []),
   ];

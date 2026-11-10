@@ -56,3 +56,10 @@ describe("<RegistryMessageCard /> while changing the shop", () => {
     expect(screen.getByRole("button", { name: "Enviar a 2 convidados" })).toBeInTheDocument();
   });
 });
+
+describe("<RegistryMessageCard /> narrowed to a guest group", () => {
+  it("names the group on the button", () => {
+    render(<RegistryMessageCard inv={inv()} guests={guests} groupName="Amigos" onSaveStore={vi.fn()} onSend={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Enviar a 2 convidados de Amigos" })).toBeInTheDocument();
+  });
+});

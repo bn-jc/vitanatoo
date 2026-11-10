@@ -68,6 +68,8 @@ export function useMessageBuckets(guests: Guest[]) {
     counts,
     bucketGuests,
     bucketAllGroups,
+    /** Every guest in the chosen group, whatever their bucket. */
+    groupGuests: grouped,
     groupFilter,
     setGroupFilter,
   };
