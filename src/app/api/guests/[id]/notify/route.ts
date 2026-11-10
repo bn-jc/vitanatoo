@@ -106,6 +106,10 @@ export async function POST(
         return NextResponse.json({ error: "Falha ao enviar mensagem via WhatsApp." }, { status: 502 });
       }
       messageId = result.messageId;
+      if (body.kind === "registry") {
+        // So the gift-list card in the Messages tab doesn't send it to them again.
+        await prisma.guest.update({ where: { id: guest.id }, data: { registryNotifiedAt: new Date() } });
+      }
     }
 
     await prisma.sentMessage.create({

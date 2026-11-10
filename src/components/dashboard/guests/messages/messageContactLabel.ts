@@ -26,6 +26,13 @@ export function getAutoReminderLabel(guest: Guest): string | null {
   return `⏰ Lembrete automático · ${date.toLocaleDateString("pt-MZ", { day: "2-digit", month: "2-digit" })}`;
 }
 
+/** "🎁 Lista de presentes · 09/11" once the gift-list message went to this guest, else null. */
+export function getRegistryLabel(guest: Guest): string | null {
+  if (!guest.registryNotifiedAt) return null;
+  const date = new Date(guest.registryNotifiedAt);
+  return `🎁 Lista de presentes · ${date.toLocaleDateString("pt-MZ", { day: "2-digit", month: "2-digit" })}`;
+}
+
 /** "💛 Agradecimento automático · 21/06" when the thank-you cron already WhatsApped this guest, else null. */
 export function getAutoThankYouLabel(guest: Guest): string | null {
   if (!guest.thankYouNotifiedAt) return null;

@@ -184,6 +184,7 @@ model Guest {
   tableRevealNotifiedAt DateTime? // set once the automatic table-reveal WhatsApp message has been sent, so the daily reveal check never re-sends it
   rsvpReminderNotifiedAt DateTime? // set once the automatic RSVP-reminder WhatsApp message has been sent, so the daily check never re-sends it
   thankYouNotifiedAt     DateTime? // set once the automatic post-wedding thank-you WhatsApp message has been sent, so the daily check never re-sends it
+  registryNotifiedAt     DateTime? // last time the gift-list WhatsApp (vitana_lista_presentes) went to this guest; the Messages tab's gift-list card sends only to guests without it
   respondedAt   DateTime?   // last time the guest themselves confirmed or declined on their invite (public RSVP only — owner edits never touch it); drives the dashboard's recent activity
 
   createdAt     DateTime    @default(now())

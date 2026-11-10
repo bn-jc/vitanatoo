@@ -95,6 +95,7 @@ describe("POST /api/guests/[id]/notify", () => {
       headerImage: null,
     }));
     expect(prismaMock.sentMessage.create).toHaveBeenCalledWith({ data: expect.objectContaining({ status: "SENT", message: expect.stringContaining("CASA DAS LOIÇAS") }) });
+    expect(prismaMock.guest.update).toHaveBeenCalledWith({ where: { id: "g1" }, data: { registryNotifiedAt: expect.any(Date) } });
   });
 
   it("refuses the gift list without a shop, before the invitation, or to a guest who declined", async () => {
