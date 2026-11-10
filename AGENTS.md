@@ -198,8 +198,17 @@ invitation, no signup funnel, no payments, no admin surface.
      (image header), `vitana_recusa_presenca`, `vitana_agradecimento` and
      `vitana_lista_presentes` (the gift list is ready at the shop the couple
      typed in Settings > Lista de Presentes, `Invitation.registryStore`;
-     sent only on purpose, from the Messages tab's "Lista de presentes (N)"
-     for the selected guests, as `kind: "registry"` on the notify route, to
+     sent only on purpose, as `kind: "registry"` on the notify route: from
+     the gift-list card at the top of Mensagens › Enviar
+     (`RegistryMessageCard`, state from `getRegistrySendState()` in
+     `src/lib/guests/registryMessage.ts`: the shop, editable there, what's
+     missing, and one "Enviar a N convidados" for everyone who hasn't had it,
+     `Guest.registryNotifiedAt`), or from the selection bar's "Lista de
+     presentes (N)" for chosen guests, leaving out those who already got it
+     (pick a guest group with the Messages tab's group pills,
+     `useMessageBuckets()`'s `groupFilter`, then a list, then select all;
+     phones have their own "Selecionar todos"; the card follows the chosen
+     group too); to
      guests who confirmed or were already reached, never before the
      invitation, and never while the invitation hides the list
      (`showRegistry` off or before `registryRevealDate`); its confirmation

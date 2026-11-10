@@ -23,6 +23,11 @@ import BulkSendProgressModal from "./BulkSendProgressModal";
 import AutoReminderNotice from "./AutoReminderNotice";
 import AutoThankYouNotice from "./AutoThankYouNotice";
 import RsvpReplyQueueNotice from "./RsvpReplyQueueNotice";
+import RegistryMessageCard from "./RegistryMessageCard";
+import GuestGroupFilter from "../GuestGroupFilter";
+import { UNGROUPED_FILTER, UNGROUPED_LABEL } from "@/lib/guests/groups";
+import { showsRegistryCard } from "@/lib/guests/registryMessage";
+import { saveInvitation } from "@/lib/invitations";
 import { useWhatsAppStatus } from "@/hooks/guests/useWhatsAppStatus";
 import { AlertTriangle, Gift, Send } from "lucide-react";
 
@@ -44,7 +49,9 @@ export default function MessagesSection() {
   const { success, error, info } = useToast();
   const {
     inv,
+    setInv,
     guests,
+    groups,
     tables,
     refreshData,
     loadLogs,
@@ -58,7 +65,7 @@ export default function MessagesSection() {
   const whatsAppMissing = whatsAppState === "not_configured";
   const isDraft = inv?.status !== "PUBLISHED";
 
-  const { filter, setFilter, searchTerm, setSearchTerm, counts, bucketGuests } = useMessageBuckets(guests);
+  const { filter, setFilter, searchTerm, setSearchTerm, counts, bucketGuests, bucketAllGroups, groupGuests, groupFilter, setGroupFilter } = useMessageBuckets(guests);
   const { selectedIds, selectedGuests, isAllSelected, toggle, toggleAll, clear } = useMessageSelection(bucketGuests);
 
   const [page, setPage] = useState(1);
@@ -211,9 +218,35 @@ export default function MessagesSection() {
   // "Lista de presentes": tells the selected guests the gift list is ready at
   // the couple's shop. Never before the invitation: only to guests who
   // confirmed or were already reached.
-  const eligibleForRegistry = eligibleForWhatsApp.filter((g) => canReceiveRegistryMessage(g, g.lastMessageStatus === "SENT"));
+  // Never twice: guests who already got it are left out (their rows say when).
+  const canGetRegistry = eligibleForWhatsApp.filter((g) => canReceiveRegistryMessage(g, g.lastMessageStatus === "SENT"));
+  const eligibleForRegistry = canGetRegistry.filter((g) => !g.registryNotifiedAt);
   const handleSendRegistry = () => {
-    const toSend = eligibleForRegistry;
+    const already = canGetRegistry.length - eligibleForRegistry.length;
+    const cannot = selectedGuests.length - canGetRegistry.length;
+    const note = [
+      already > 0 && (already === 1 ? "1 selecionado já a recebeu e fica de fora." : `${already} selecionados já a receberam e ficam de fora.`),
+      cannot > 0 && `${cannot === 1 ? "1 selecionado fica" : `${cannot} selecionados ficam`} de fora: sem telemóvel, recusaram, ou ainda não receberam o convite.`,
+    ].filter(Boolean).join(" ");
+    confirmSendRegistry(eligibleForRegistry, note || undefined);
+  };
+
+  // From the gift-list card: everyone who can get it and hasn't yet.
+  const handleSendRegistryToPending = (pending: Guest[], waiting: number) =>
+    confirmSendRegistry(
+      pending,
+      waiting > 0 ? (waiting === 1 ? "1 convidado sem resposta fica de fora até receber o convite." : `${waiting} convidados sem resposta ficam de fora até receberem o convite.`) : undefined,
+    );
+
+  const saveRegistryStore = async (store: string): Promise<boolean> => {
+    if (!inv) return false;
+    const saved = await saveInvitation({ ...inv, registryStore: store });
+    if (!saved) { error("Não foi possível guardar a loja. Tente novamente."); return false; }
+    setInv({ ...inv, registryStore: store });
+    return true;
+  };
+
+  const confirmSendRegistry = (toSend: Guest[], note?: string) => {
     if (toSend.length === 0) return;
     if (isDraft) { togglePublish(); return; }
     if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
@@ -223,7 +256,6 @@ export default function MessagesSection() {
     if (!inv.showRegistry) { error("A lista de presentes está desligada no convite. Ligue-a em Editar › Lista de Presentes antes de avisar os convidados."); return; }
     if (!isRegistryRevealed(inv)) { error(`A lista de presentes só aparece no convite a partir de ${formatDate(inv.registryRevealDate)}. Avise os convidados a partir desse dia.`); return; }
     const n = toSend.length;
-    const left = selectedGuests.length - n;
     setConfirmModal({
       show: true,
       tone: "primary",
@@ -231,7 +263,7 @@ export default function MessagesSection() {
       title: n === 1 ? "Enviar a lista de presentes a 1 convidado?" : `Enviar a lista de presentes a ${n} convidados?`,
       description: n === 1 ? "Recebe esta mensagem por WhatsApp:" : "Cada um recebe esta mensagem por WhatsApp, com o seu nome:",
       preview: registryTemplate(inv, toSend[0])?.preview,
-      note: left > 0 ? `${left === 1 ? "1 selecionado fica" : `${left} selecionados ficam`} de fora: sem telemóvel, recusaram, ou ainda não receberam o convite.` : undefined,
+      note,
       confirmText: "Enviar",
       onConfirm: () => {
         setBulkGuests(toSend);
@@ -306,13 +338,15 @@ export default function MessagesSection() {
         dangerouslySetInnerHTML={{
           __html: `
           .msg-mobile-list-only { display: none; }
+          .msg-select-all { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0.6rem 1.1rem; border-radius: 1rem; border: 1px solid hsl(var(--border)); font-size: 0.88rem; font-weight: 700; cursor: pointer; }
           .msg-bucket-hint { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.75rem; margin: -0.5rem 0 0; font-size: 0.86rem; line-height: 1.5; color: hsl(var(--fg2)); }
           .msg-bucket-hint strong { color: hsl(var(--fg)); }
           .msg-bucket-hint .guest-bulk-link { display: inline-flex; align-items: center; gap: 0.3rem; text-decoration: none; }
           .msg-notice, .msg-send-all { display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap; padding: 1rem 1.25rem; border-radius: 1.25rem; font-size: 0.85rem; line-height: 1.5; }
+          .registry-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.25rem; padding: 1.1rem 1.25rem; border-radius: 1.25rem; border: 1px solid hsl(var(--border)); }
           .msg-notice { border: 1px solid hsl(38 92% 50% / 0.3); background: hsl(38 92% 50% / 0.06); }
           .msg-send-all { border: 1px solid hsl(var(--ok) / 0.25); background: hsl(var(--ok) / 0.05); }
-          @media (max-width: 640px) { .msg-notice .btn, .msg-send-all .btn { width: 100%; justify-content: center; } }
+          @media (max-width: 640px) { .msg-notice .btn, .msg-send-all .btn, .registry-card .registry-card-send { width: 100%; justify-content: center; } }
           @media (max-width: 768px) {
             .msg-desktop-table-only { display: none !important; }
             .msg-mobile-list-only { display: flex !important; flex-direction: column; gap: 1rem; }
@@ -321,6 +355,9 @@ export default function MessagesSection() {
         }}
       />
 
+      {groups.length > 0 && (
+        <GuestGroupFilter guests={bucketAllGroups} groups={groups} groupFilter={groupFilter} setGroupFilter={setGroupFilter} countMode="guests" allLabel="Todos os grupos" />
+      )}
       <MessageCategoryPills counts={counts} filter={filter} onFilterChange={setFilter} />
       <MessageBucketHint filter={filter} />
 
@@ -361,6 +398,15 @@ export default function MessagesSection() {
           ℹ️ O WhatsApp envia os modelos aprovados pela Meta, escolhidos pela situação de cada convidado: o convite (com a imagem e os botões para responder) a quem ainda não o recebeu, o lembrete a quem não respondeu e a informação do dia a quem confirmou. A exportação dá o mesmo texto, para enviar à mão do seu telemóvel.
         </p>
       )}
+      {showsRegistryCard(inv) && (
+        <RegistryMessageCard
+          inv={inv}
+          guests={groupGuests}
+          groupName={groupFilter === "ALL" ? undefined : groupFilter === UNGROUPED_FILTER ? UNGROUPED_LABEL.toLowerCase() : groups.find((g) => g.id === groupFilter)?.name}
+          onSaveStore={saveRegistryStore}
+          onSend={handleSendRegistryToPending}
+        />
+      )}
       <RsvpReplyQueueNotice key={replyQueue.version} invitationId={inv.id} whatsAppState={whatsAppState} sendingStarted={replyQueue.sending} />
       {filter === "NUDGE" && <AutoReminderNotice inv={inv} />}
       {filter === "CONFIRMED" && <AutoThankYouNotice inv={inv} guests={guests} />}
@@ -387,6 +433,10 @@ export default function MessagesSection() {
             onSend={openSend}
           />
           <div className="msg-mobile-list-only">
+            <label className="glass msg-select-all">
+              <input className="custom-checkbox" type="checkbox" checked={isAllSelected} onChange={toggleAll} />
+              <span>{isAllSelected ? "Todos selecionados" : "Selecionar todos"} ({bucketGuests.length})</span>
+            </label>
             {pageGuests.map((g) => (
               <MessageListMobileCard
                 key={g.id}

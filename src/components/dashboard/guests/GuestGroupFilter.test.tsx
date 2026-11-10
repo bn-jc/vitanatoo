@@ -56,4 +56,11 @@ describe("<GuestGroupFilter />", () => {
     await user.click(screen.getByRole("button", { name: "Criar grupos" }));
     expect(onManageGroups).toHaveBeenCalled();
   });
+
+  it("in the Messages tab: counts guests in the list, and offers no group manager", () => {
+    render(<GuestGroupFilter guests={guests} groups={groups} groupFilter="ALL" setGroupFilter={vi.fn()} countMode="guests" />);
+    expect(screen.getByRole("button", { name: /Família da Noiva/ })).toHaveTextContent("Família da Noiva2");
+    expect(screen.getByRole("button", { name: /Todos/ })).toHaveTextContent("Todos4");
+    expect(screen.queryByRole("button", { name: /Gerir grupos/ })).not.toBeInTheDocument();
+  });
 });

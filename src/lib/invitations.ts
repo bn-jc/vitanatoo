@@ -237,6 +237,8 @@ export interface Guest {
   rsvpReminderNotifiedAt?: string | null;
   /** When the automatic post-wedding thank-you (POST /api/cron/thank-you) WhatsApped this guest. Null = never. */
   thankYouNotifiedAt?: string | null;
+  /** When the gift-list WhatsApp (vitana_lista_presentes) last went to this guest. Null = never. */
+  registryNotifiedAt?: string | null;
 }
 
 export interface SentMessage {

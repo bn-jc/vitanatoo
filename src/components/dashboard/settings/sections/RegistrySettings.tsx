@@ -48,7 +48,7 @@ export default function RegistrySettings() {
           <p className="settings-hint">Escreva o nome como fica bem depois de «na», por exemplo «Casa das Loiças».</p>
         )}
         <p className="settings-hint">
-          Para avisar os convidados por WhatsApp: <Link href={`/dashboard/${inv.id}/guests?section=broadcast`} style={{ color: "hsl(var(--p))", fontWeight: 600 }}>Mensagens › Enviar</Link>, selecione-os e escolha «Lista de presentes».
+          Para avisar os convidados por WhatsApp: <Link href={`/dashboard/${inv.id}/guests?section=broadcast`} style={{ color: "hsl(var(--p))", fontWeight: 600 }}>Mensagens › Enviar</Link>, no cartão «Lista de presentes».
         </p>
       </div>
 
