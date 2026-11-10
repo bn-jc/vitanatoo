@@ -1,6 +1,13 @@
 import { useMemo, useState } from "react";
 import type { Guest } from "@/lib/invitations";
 import { getGuestMessageBucket, isOpenedWithoutReply, type MessageFilter } from "@/lib/guests/messageTemplates";
+import { matchesGroupFilter } from "@/lib/guests/groups";
+
+function inBucket(guests: Guest[], filter: MessageFilter): Guest[] {
+  return filter === "ALL" ? guests
+    : filter === "OPENED" ? guests.filter(isOpenedWithoutReply)
+    : guests.filter((g) => getGuestMessageBucket(g) === filter);
+}
 
 export interface MessageBucketCounts {
   NOT_SENT: number;
@@ -15,33 +22,38 @@ export interface MessageBucketCounts {
  * Categorizes guests into the Messages tab's buckets purely from
  * server-derived state (guest.status + guest.lastMessageStatus) — no
  * client-only "shared" flag, so the list is identical no matter which
- * device/browser the owner is on.
+ * device/browser the owner is on. `groupFilter` ("ALL", UNGROUPED_FILTER or
+ * a group id) narrows every bucket and its count to one guest group, and
+ * stays as the owner moves between buckets.
  */
 export function useMessageBuckets(guests: Guest[]) {
   const [filter, setFilter] = useState<MessageFilter>("NOT_SENT");
   const [searchTerm, setSearchTerm] = useState("");
+  const [groupFilter, setGroupFilter] = useState("ALL");
+
+  const grouped = useMemo(() => guests.filter((g) => matchesGroupFilter(g, groupFilter)), [guests, groupFilter]);
 
   const counts = useMemo<MessageBucketCounts>(() => {
-    const c: MessageBucketCounts = { NOT_SENT: 0, NUDGE: 0, OPENED: 0, CONFIRMED: 0, FAILED: 0, ALL: guests.length };
-    for (const g of guests) {
+    const c: MessageBucketCounts = { NOT_SENT: 0, NUDGE: 0, OPENED: 0, CONFIRMED: 0, FAILED: 0, ALL: grouped.length };
+    for (const g of grouped) {
       const bucket = getGuestMessageBucket(g);
       if (bucket !== "ALL") c[bucket]++;
       if (isOpenedWithoutReply(g)) c.OPENED++;
     }
     return c;
-  }, [guests]);
+  }, [grouped]);
+
+  // The current bucket across every group, for the group pills' counts.
+  const bucketAllGroups = useMemo(() => inBucket(guests, filter), [guests, filter]);
 
   const bucketGuests = useMemo(() => {
-    const base =
-      filter === "ALL" ? guests
-      : filter === "OPENED" ? guests.filter(isOpenedWithoutReply)
-      : guests.filter((g) => getGuestMessageBucket(g) === filter);
+    const base = inBucket(grouped, filter);
     if (!searchTerm.trim()) return base;
     const term = searchTerm.toLowerCase();
     return base.filter(
       (g) => g.name.toLowerCase().includes(term) || (g.phone && g.phone.includes(term))
     );
-  }, [guests, filter, searchTerm]);
+  }, [grouped, filter, searchTerm]);
 
   const changeFilter = (next: MessageFilter) => {
     setFilter(next);
@@ -55,5 +67,8 @@ export function useMessageBuckets(guests: Guest[]) {
     setSearchTerm,
     counts,
     bucketGuests,
+    bucketAllGroups,
+    groupFilter,
+    setGroupFilter,
   };
 }

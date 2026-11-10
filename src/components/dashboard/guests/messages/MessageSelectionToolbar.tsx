@@ -106,7 +106,7 @@ export default function MessageSelectionToolbar({
             disabled={registryCount === 0}
             className="btn btn-ghost"
             style={{ fontSize: "0.82rem", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "0.4rem" }}
-            title="Avisa que a lista de presentes já está disponível na loja indicada nas definições"
+            title="Avisa que a lista de presentes já está disponível, a quem confirmou ou já recebeu o convite e ainda não a recebeu"
           >
             <Gift size={14} /> Lista de presentes ({registryCount})
           </button>

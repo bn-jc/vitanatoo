@@ -24,6 +24,7 @@ import AutoReminderNotice from "./AutoReminderNotice";
 import AutoThankYouNotice from "./AutoThankYouNotice";
 import RsvpReplyQueueNotice from "./RsvpReplyQueueNotice";
 import RegistryMessageCard from "./RegistryMessageCard";
+import GuestGroupFilter from "../GuestGroupFilter";
 import { showsRegistryCard } from "@/lib/guests/registryMessage";
 import { saveInvitation } from "@/lib/invitations";
 import { useWhatsAppStatus } from "@/hooks/guests/useWhatsAppStatus";
@@ -49,6 +50,7 @@ export default function MessagesSection() {
     inv,
     setInv,
     guests,
+    groups,
     tables,
     refreshData,
     loadLogs,
@@ -62,7 +64,7 @@ export default function MessagesSection() {
   const whatsAppMissing = whatsAppState === "not_configured";
   const isDraft = inv?.status !== "PUBLISHED";
 
-  const { filter, setFilter, searchTerm, setSearchTerm, counts, bucketGuests } = useMessageBuckets(guests);
+  const { filter, setFilter, searchTerm, setSearchTerm, counts, bucketGuests, bucketAllGroups, groupFilter, setGroupFilter } = useMessageBuckets(guests);
   const { selectedIds, selectedGuests, isAllSelected, toggle, toggleAll, clear } = useMessageSelection(bucketGuests);
 
   const [page, setPage] = useState(1);
@@ -215,13 +217,17 @@ export default function MessagesSection() {
   // "Lista de presentes": tells the selected guests the gift list is ready at
   // the couple's shop. Never before the invitation: only to guests who
   // confirmed or were already reached.
-  const eligibleForRegistry = eligibleForWhatsApp.filter((g) => canReceiveRegistryMessage(g, g.lastMessageStatus === "SENT"));
+  // Never twice: guests who already got it are left out (their rows say when).
+  const canGetRegistry = eligibleForWhatsApp.filter((g) => canReceiveRegistryMessage(g, g.lastMessageStatus === "SENT"));
+  const eligibleForRegistry = canGetRegistry.filter((g) => !g.registryNotifiedAt);
   const handleSendRegistry = () => {
-    const left = selectedGuests.length - eligibleForRegistry.length;
-    confirmSendRegistry(
-      eligibleForRegistry,
-      left > 0 ? `${left === 1 ? "1 selecionado fica" : `${left} selecionados ficam`} de fora: sem telemóvel, recusaram, ou ainda não receberam o convite.` : undefined,
-    );
+    const already = canGetRegistry.length - eligibleForRegistry.length;
+    const cannot = selectedGuests.length - canGetRegistry.length;
+    const note = [
+      already > 0 && (already === 1 ? "1 selecionado já a recebeu e fica de fora." : `${already} selecionados já a receberam e ficam de fora.`),
+      cannot > 0 && `${cannot === 1 ? "1 selecionado fica" : `${cannot} selecionados ficam`} de fora: sem telemóvel, recusaram, ou ainda não receberam o convite.`,
+    ].filter(Boolean).join(" ");
+    confirmSendRegistry(eligibleForRegistry, note || undefined);
   };
 
   // From the gift-list card: everyone who can get it and hasn't yet.
@@ -331,6 +337,7 @@ export default function MessagesSection() {
         dangerouslySetInnerHTML={{
           __html: `
           .msg-mobile-list-only { display: none; }
+          .msg-select-all { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0.6rem 1.1rem; border-radius: 1rem; border: 1px solid hsl(var(--border)); font-size: 0.88rem; font-weight: 700; cursor: pointer; }
           .msg-bucket-hint { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.75rem; margin: -0.5rem 0 0; font-size: 0.86rem; line-height: 1.5; color: hsl(var(--fg2)); }
           .msg-bucket-hint strong { color: hsl(var(--fg)); }
           .msg-bucket-hint .guest-bulk-link { display: inline-flex; align-items: center; gap: 0.3rem; text-decoration: none; }
@@ -347,6 +354,9 @@ export default function MessagesSection() {
         }}
       />
 
+      {groups.length > 0 && (
+        <GuestGroupFilter guests={bucketAllGroups} groups={groups} groupFilter={groupFilter} setGroupFilter={setGroupFilter} countMode="guests" />
+      )}
       <MessageCategoryPills counts={counts} filter={filter} onFilterChange={setFilter} />
       <MessageBucketHint filter={filter} />
 
@@ -416,6 +426,10 @@ export default function MessagesSection() {
             onSend={openSend}
           />
           <div className="msg-mobile-list-only">
+            <label className="glass msg-select-all">
+              <input className="custom-checkbox" type="checkbox" checked={isAllSelected} onChange={toggleAll} />
+              <span>{isAllSelected ? "Todos selecionados" : "Selecionar todos"} ({bucketGuests.length})</span>
+            </label>
             {pageGuests.map((g) => (
               <MessageListMobileCard
                 key={g.id}

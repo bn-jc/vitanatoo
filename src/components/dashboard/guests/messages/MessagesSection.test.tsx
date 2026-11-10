@@ -49,6 +49,7 @@ function mockContext(overrides: Record<string, unknown> = {}) {
     togglePublish: vi.fn(),
     setConfirmModal: vi.fn(),
     guests: [] as Guest[],
+    groups: [],
     tables: [],
     refreshData: vi.fn().mockResolvedValue(undefined),
     loadLogs: vi.fn().mockResolvedValue(undefined),
@@ -83,6 +84,40 @@ describe("<MessagesSection />", () => {
     mockContext({ guests: [makeGuest({ status: "PENDING" })] });
     render(<MessagesSection />);
     expect(within(screen.getByRole("table")).getByText("Ana")).toBeInTheDocument();
+  });
+
+  it("filters to one guest group, and selects everyone in it from the phone list's select-all", async () => {
+    mockContext({
+      groups: [{ id: "fam", name: "Família da Noiva", invitationId: "inv1" }],
+      guests: [
+        makeGuest({ id: "1", name: "Ana", groupId: "fam" }),
+        makeGuest({ id: "2", name: "Bruno", groupId: "fam" }),
+        makeGuest({ id: "3", name: "Carla" }),
+      ],
+    });
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+    await user.click(screen.getByRole("button", { name: /Família da Noiva/ }));
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("Ana")).toBeInTheDocument();
+    expect(within(table).queryByText("Carla")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Selecionar todos (2)", hidden: true }));
+    expect(screen.getByText("2 selecionados")).toBeInTheDocument();
+  });
+
+  it("never sends the gift list twice from the selection: guests who already got it are counted out", async () => {
+    mockContext({
+      inv: { id: "inv1", slug: "sabado", status: "PUBLISHED", registryStore: "CASA DAS LOIÇAS", showRegistry: true } as Invitation,
+      guests: [
+        makeGuest({ id: "1", name: "Ana", status: "CONFIRMED" }),
+        makeGuest({ id: "2", name: "Bruno", status: "CONFIRMED", registryNotifiedAt: "2026-11-09T19:00:00Z" }),
+      ],
+    });
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+    await user.click(screen.getByRole("button", { name: /Confirmados/ }));
+    await user.click(within(screen.getByRole("table")).getAllByRole("checkbox")[0]);
+    expect(screen.getByRole("button", { name: /Lista de presentes \(1\)/ })).toBeInTheDocument();
   });
 
   it("switches bucket via the category pills", async () => {

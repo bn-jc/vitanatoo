@@ -204,7 +204,10 @@ invitation, no signup funnel, no payments, no admin surface.
      `src/lib/guests/registryMessage.ts`: the shop, editable there, what's
      missing, and one "Enviar a N convidados" for everyone who hasn't had it,
      `Guest.registryNotifiedAt`), or from the selection bar's "Lista de
-     presentes (N)" for chosen guests; to
+     presentes (N)" for chosen guests, leaving out those who already got it
+     (pick a guest group with the Messages tab's group pills,
+     `useMessageBuckets()`'s `groupFilter`, then a list, then select all;
+     phones have their own "Selecionar todos"); to
      guests who confirmed or were already reached, never before the
      invitation, and never while the invitation hides the list
      (`showRegistry` off or before `registryRevealDate`); its confirmation

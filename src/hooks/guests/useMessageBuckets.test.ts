@@ -111,4 +111,22 @@ describe("useMessageBuckets", () => {
     // Still counted in their own buckets too.
     expect(result.current.counts).toMatchObject({ NOT_SENT: 1, NUDGE: 2, CONFIRMED: 1 });
   });
+
+  it("narrows every bucket and its count to one group, kept across buckets", () => {
+    const guests = [
+      makeGuest({ id: "1", groupId: "fam" }),
+      makeGuest({ id: "2", groupId: "fam", status: "CONFIRMED" }),
+      makeGuest({ id: "3", groupId: "work", status: "CONFIRMED" }),
+      makeGuest({ id: "4" }),
+    ];
+    const { result } = renderHook(() => useMessageBuckets(guests));
+    act(() => result.current.setGroupFilter("fam"));
+    expect(result.current.bucketGuests.map((g) => g.id)).toEqual(["1"]);
+    expect(result.current.counts).toMatchObject({ NOT_SENT: 1, CONFIRMED: 1, ALL: 2 });
+    act(() => result.current.setFilter("CONFIRMED"));
+    expect(result.current.groupFilter).toBe("fam");
+    expect(result.current.bucketGuests.map((g) => g.id)).toEqual(["2"]);
+    // The pills count the bucket across every group.
+    expect(result.current.bucketAllGroups.map((g) => g.id)).toEqual(["2", "3"]);
+  });
 });
