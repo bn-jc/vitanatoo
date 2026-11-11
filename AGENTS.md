@@ -197,7 +197,9 @@ invitation, no signup funnel, no payments, no admin surface.
      (table reveal + the day's details), `vitana_confirmacao_presenca`
      (image header), `vitana_recusa_presenca`, `vitana_agradecimento` and
      `vitana_lista_presentes` (the gift list is ready at the shop the couple
-     typed in Settings > Lista de Presentes, `Invitation.registryStore`;
+     typed in Settings > Lista de Presentes, `Invitation.registryStore`,
+     which the invitation's own gift list section also shows, once revealed,
+     telling guests to ask the shop for the list in the couple's names;
      sent only on purpose, as `kind: "registry"` on the notify route: from
      the gift-list card at the top of Mensagens › Enviar
      (`RegistryMessageCard`, state from `getRegistrySendState()` in

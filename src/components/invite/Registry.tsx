@@ -1,11 +1,12 @@
 "use client";
 import React from 'react';
-import { Gift, Copy, Clock } from "lucide-react";
+import { Gift, Copy, Clock, Store } from "lucide-react";
 import SectionTitle from "./SectionTitle";
 import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import { useToast } from "../ui/Toast";
 import { isRegistryRevealed } from "@/lib/registry-reveal";
 import { formatDate } from "@/lib/date-utils";
+import { formatCoupleNames } from "@/lib/couple-names";
 
 interface RegistryProps {
   inv: Invitation;
@@ -26,6 +27,10 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
   const { success } = useToast();
 
   const items = inv.registryItems || [];
+  // The shop holding the gift list (Settings > Lista de Presentes), named in
+  // the gift-list WhatsApp too; shown only once the couple has set one.
+  const store = inv.registryStore?.trim();
+  const couple = formatCoupleNames(inv.groomName?.trim(), inv.brideName?.trim(), inv.nameOrder);
 
   if (!isRegistryRevealed(inv)) {
     return (
@@ -56,6 +61,21 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
       )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: "3rem" }}>
+
+        {/* The shop */}
+        {store && (
+          <div style={{ background: c.card, padding: "2rem", borderRadius: "2rem", border: `1px solid ${c.primary}15`, textAlign: "center", maxWidth: 520, width: "100%", margin: "0 auto", boxSizing: "border-box" }}>
+            <div style={{ width: 60, height: 60, borderRadius: "50%", background: `${c.primary}10`, color: c.primary, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1rem" }}>
+              <Store size={24} />
+            </div>
+            <p style={{ color: c.text, margin: 0, lineHeight: 1.6, fontSize: "1.05rem" }}>
+              A nossa lista de presentes encontra-se na <strong style={{ overflowWrap: "anywhere" }}>{store}</strong>.
+            </p>
+            <p style={{ color: c.muted, margin: "0.75rem 0 0", lineHeight: 1.6 }}>
+              Dirija-se à loja e peça a lista em nome dos noivos{couple ? <>, <strong style={{ color: c.text, overflowWrap: "anywhere" }}>{couple}</strong></> : null}.
+            </p>
+          </div>
+        )}
 
         {/* Accounts */}
         {inv.registryAccounts?.length > 0 && (
