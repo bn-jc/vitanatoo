@@ -65,4 +65,12 @@ describe("<Registry />", () => {
     renderRegistry(makeInv({ registryStore: "CASA DAS LOIÇAS", registryRevealDate: new Date(Date.now() + 86400000).toISOString() }));
     expect(screen.queryByText(/CASA DAS LOIÇAS/)).not.toBeInTheDocument();
   });
+
+  it("names the bride first unless the couple chose otherwise", () => {
+    const { unmount } = renderRegistry(makeInv({ registryStore: "Loja", groomName: "Benjamim", brideName: "Luísa" }));
+    expect(screen.getByText(/Dirija-se à loja/)).toHaveTextContent("Luísa & Benjamim.");
+    unmount();
+    renderRegistry(makeInv({ registryStore: "Loja", groomName: "Benjamim", brideName: "Luísa", nameOrder: "groom-first" }));
+    expect(screen.getByText(/Dirija-se à loja/)).toHaveTextContent("Benjamim & Luísa.");
+  });
 });

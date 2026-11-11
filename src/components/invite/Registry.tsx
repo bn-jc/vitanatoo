@@ -30,7 +30,8 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
   // The shop holding the gift list (Settings > Lista de Presentes), named in
   // the gift-list WhatsApp too; shown only once the couple has set one.
   const store = inv.registryStore?.trim();
-  const couple = formatCoupleNames(inv.groomName?.trim(), inv.brideName?.trim(), inv.nameOrder);
+  // A new spot, so its own order is bride first; "Ordem dos nomes" wins when set.
+  const couple = formatCoupleNames(inv.groomName?.trim(), inv.brideName?.trim(), inv.nameOrder, "bride-first");
 
   if (!isRegistryRevealed(inv)) {
     return (
