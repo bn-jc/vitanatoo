@@ -42,10 +42,10 @@ export default function RegistrySettings() {
         <input id="registry-settings-loja" type="text" className="input input-plain" maxLength={REGISTRY_STORE_MAX_LENGTH} placeholder="Ex: Casa das Loiças" value={inv.registryStore || ""} onChange={(e) => updateInv({ registryStore: e.target.value })} />
         {inv.registryStore?.trim() ? (
           <p className="settings-hint">
-            Os convidados vão ler: «…já se encontra disponível na <strong style={{ color: "hsl(var(--fg))" }}>{inv.registryStore.trim()}</strong>, em nome dos noivos.»
+            No convite e no WhatsApp, os convidados vão ler: «…já se encontra disponível na <strong style={{ color: "hsl(var(--fg))" }}>{inv.registryStore.trim()}</strong>, em nome dos noivos.»
           </p>
         ) : (
-          <p className="settings-hint">Escreva o nome como fica bem depois de «na», por exemplo «Casa das Loiças».</p>
+          <p className="settings-hint">Se a vossa lista está numa loja: aparece no convite, na secção da lista, e na mensagem de WhatsApp. Escreva o nome como fica bem depois de «na», por exemplo «Casa das Loiças».</p>
         )}
         <p className="settings-hint">
           Para avisar os convidados por WhatsApp: <Link href={`/dashboard/${inv.id}/guests?section=broadcast`} style={{ color: "hsl(var(--p))", fontWeight: 600 }}>Mensagens › Enviar</Link>, no cartão «Lista de presentes».

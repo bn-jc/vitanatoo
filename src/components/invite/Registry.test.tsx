@@ -48,4 +48,29 @@ describe("<Registry />", () => {
     renderRegistry(makeInv({ registryRevealDate: new Date(Date.now() - 86400000).toISOString() }));
     expect(screen.getByText("Torradeira")).toBeInTheDocument();
   });
+
+  it("tells guests to go to the shop holding the list, in the couple's names", () => {
+    renderRegistry(makeInv({ registryStore: " CASA DAS LOIÇAS ", groomName: "Benjamim", brideName: "Luísa", nameOrder: "bride-first" }));
+    expect(screen.getByText(/A nossa lista de presentes encontra-se na/)).toHaveTextContent("encontra-se na CASA DAS LOIÇAS.");
+    expect(screen.getByText(/Dirija-se à loja/)).toHaveTextContent("peça a lista em nome dos noivos, Luísa & Benjamim.");
+    expect(screen.getByText("Torradeira")).toBeInTheDocument();
+  });
+
+  it("says nothing about a shop when there is none", () => {
+    renderRegistry(makeInv());
+    expect(screen.queryByText(/Dirija-se à loja/)).not.toBeInTheDocument();
+  });
+
+  it("keeps the shop hidden until the reveal date", () => {
+    renderRegistry(makeInv({ registryStore: "CASA DAS LOIÇAS", registryRevealDate: new Date(Date.now() + 86400000).toISOString() }));
+    expect(screen.queryByText(/CASA DAS LOIÇAS/)).not.toBeInTheDocument();
+  });
+
+  it("names the bride first unless the couple chose otherwise", () => {
+    const { unmount } = renderRegistry(makeInv({ registryStore: "Loja", groomName: "Benjamim", brideName: "Luísa" }));
+    expect(screen.getByText(/Dirija-se à loja/)).toHaveTextContent("Luísa & Benjamim.");
+    unmount();
+    renderRegistry(makeInv({ registryStore: "Loja", groomName: "Benjamim", brideName: "Luísa", nameOrder: "groom-first" }));
+    expect(screen.getByText(/Dirija-se à loja/)).toHaveTextContent("Benjamim & Luísa.");
+  });
 });
