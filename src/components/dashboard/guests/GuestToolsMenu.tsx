@@ -59,7 +59,7 @@ export default function GuestToolsMenu({ hasGuests, onImport, onExport, onPrintD
             hint={hasGuests ? "Pode editar e voltar a importar" : "Preencha-o e importe-o aqui"}
             onClick={() => { setOpen(false); onExport(); }}
           />
-          <MenuItem icon={<Printer size={17} />} label="Lista da Porta" hint="Para imprimir e usar na entrada do evento" onClick={() => { setOpen(false); onPrintDoorList(); }} />
+          <MenuItem icon={<Printer size={17} />} label="Lista da Porta" hint="Os confirmados, para imprimir e usar na entrada do evento" onClick={() => { setOpen(false); onPrintDoorList(); }} />
         </div>
       )}
     </div>
