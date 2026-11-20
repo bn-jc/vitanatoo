@@ -10,7 +10,7 @@ import { formatCoupleNames } from "@/lib/couple-names";
 import { companionsLine } from "@/lib/companion-names";
 import { peopleComing, isComingWithFewer } from "@/lib/guests/attending";
 
-// overflowWrap lets long names (e.g. a long group name in the Grupo
+// overflowWrap lets long names (e.g. a long table name in the Mesa
 // column) wrap mid-word rather than push the table past a phone screen.
 const thStyle: React.CSSProperties = { textAlign: "left", padding: "0.6rem 0.5rem", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.03em", overflowWrap: "anywhere" };
 const tdStyle: React.CSSProperties = { padding: "0.6rem 0.5rem", fontSize: "0.95rem", overflowWrap: "anywhere" };
@@ -103,8 +103,6 @@ export default function PrintGuestListPage() {
   const listLabel = activeKeys.length === 0
     ? ""
     : ` — ${activeKeys.map((k) => (k === UNGROUPED_FILTER ? UNGROUPED_LABEL : groupNameById.get(k))).join(", ")}`;
-  // The group column is only worth its space when the one list mixes groups.
-  const showGroupColumn = !split && groups.length > 0 && activeKeys.length !== 1;
 
   const chipStyle = (active: boolean): React.CSSProperties => ({
     padding: "0.35rem 0.8rem", borderRadius: "999px", fontSize: "0.85rem", fontWeight: 600, cursor: "pointer",
@@ -194,7 +192,6 @@ export default function PrintGuestListPage() {
                   <th style={thStyle}>Nome</th>
                   <th style={thStyle}>Nº Pessoas</th>
                   <th style={thStyle}>Mesa</th>
-                  {showGroupColumn && <th style={thStyle}>Grupo</th>}
                 </tr>
               </thead>
               <tbody>
@@ -209,7 +206,6 @@ export default function PrintGuestListPage() {
                     </td>
                     <td style={tdStyle}>{isComingWithFewer(g) ? `${peopleComing(g)} de ${g.count}` : g.count}</td>
                     <td style={tdStyle}>{(g.tableId && tableNameById.get(g.tableId)) || "Sem Mesa"}</td>
-                    {showGroupColumn && <td style={tdStyle}>{(g.groupId && groupNameById.get(g.groupId)) || "—"}</td>}
                   </tr>
                 ))}
               </tbody>
