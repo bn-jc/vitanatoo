@@ -25,7 +25,8 @@ function countsLabel(guests: Guest[]) {
 }
 
 /**
- * The door list. `?groups=<id>,<id>` limits it to those guest groups
+ * The door list: only guests who confirmed (the door checks in who's
+ * coming, not who was invited). `?groups=<id>,<id>` limits it to those guest groups
  * (UNGROUPED_FILTER for guests with no group) and `?split=1` prints one
  * section per group, each starting on a new page. Both are kept in the URL
  * so a particular list can be bookmarked or reopened.
@@ -68,7 +69,7 @@ export default function PrintGuestListPage() {
       if (!data || data.userId !== user.id) { router.push("/dashboard"); return; }
 
       setInv(data);
-      setGuests(guestsData);
+      setGuests(guestsData.filter((g) => g.status === "CONFIRMED"));
       setTables(tablesData);
       setGroups(groupsData);
       setLoading(false);
@@ -176,7 +177,7 @@ export default function PrintGuestListPage() {
           {formatDate(inv.eventDate)}{inv.location ? ` — ${inv.location}` : ""}
         </p>
         <p style={{ margin: "0.25rem 0 1.5rem", color: "#555", fontSize: "0.85rem" }}>
-          Lista de Convidados{listLabel} ({countsLabel(sortedGuests)}) — ordenada por nome
+          Lista de Convidados Confirmados{listLabel} ({countsLabel(sortedGuests)}) — ordenada por nome
         </p>
 
         {sections.map((section) => (
@@ -218,7 +219,7 @@ export default function PrintGuestListPage() {
 
         {sortedGuests.length === 0 && (
           <p style={{ color: "#555", padding: "2rem 0", textAlign: "center" }}>
-            {guests.length === 0 ? "Ainda não há convidados para listar." : "Nenhum convidado nos grupos escolhidos."}
+            {guests.length === 0 ? "Ainda não há convidados confirmados." : "Nenhum convidado nos grupos escolhidos."}
           </p>
         )}
       </div>
