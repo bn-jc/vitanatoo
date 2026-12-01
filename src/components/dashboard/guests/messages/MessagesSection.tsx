@@ -27,6 +27,7 @@ import RegistryMessageCard from "./RegistryMessageCard";
 import GuestGroupFilter from "../GuestGroupFilter";
 import { UNGROUPED_FILTER, UNGROUPED_LABEL } from "@/lib/guests/groups";
 import { showsRegistryCard } from "@/lib/guests/registryMessage";
+import { canGetThankYou, canSendThankYouNow } from "@/lib/thank-you-notifications";
 import { saveInvitation } from "@/lib/invitations";
 import { useWhatsAppStatus } from "@/hooks/guests/useWhatsAppStatus";
 import { AlertTriangle, Gift, Heart, Send } from "lucide-react";
@@ -276,7 +277,7 @@ export default function MessagesSection() {
 
   // "Enviar agora" on the thank-you notice: the post-wedding thank-you to the
   // confirmed guests it hasn't reached yet, without waiting for the automatic one.
-  const handleSendThankYou = (toSend: Guest[]) => {
+  const handleSendThankYou = (toSend: Guest[], leftOut?: string) => {
     if (toSend.length === 0 || !inv) return;
     if (isDraft) { togglePublish(); return; }
     if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
@@ -288,7 +289,7 @@ export default function MessagesSection() {
       title: n === 1 ? "Enviar o agradecimento a 1 convidado?" : `Enviar o agradecimento a ${n} convidados?`,
       description: n === 1 ? "Recebe esta mensagem por WhatsApp:" : "Cada um recebe esta mensagem por WhatsApp, com o seu nome:",
       preview: thankYouTemplate(inv, toSend[0]).preview,
-      note: "Cada convidado recebe-o uma única vez: o agradecimento automático já não lhes volta a ser enviado.",
+      note: [leftOut, "Cada convidado recebe-o uma única vez: o agradecimento automático já não lhes volta a ser enviado."].filter(Boolean).join(" "),
       confirmText: "Enviar",
       onConfirm: () => {
         setBulkGuests(toSend);
@@ -297,6 +298,20 @@ export default function MessagesSection() {
         bulkSend.start(toSend, { thankYou: true });
       },
     });
+  };
+
+  // "Agradecimento (N)" on the selection bar: the thank-you to only the
+  // ticked guests (one, a few, or the owner themselves as a test).
+  const eligibleForThankYou = selectedGuests.filter(canGetThankYou);
+  const thankYouOpen = !!inv && canSendThankYouNow(inv.eventDate);
+  const handleSendThankYouSelected = () => {
+    const already = selectedGuests.filter((g) => g.thankYouNotifiedAt).length;
+    const cannot = selectedGuests.length - eligibleForThankYou.length - already;
+    const leftOut = [
+      already > 0 && (already === 1 ? "1 selecionado já o recebeu e fica de fora." : `${already} selecionados já o receberam e ficam de fora.`),
+      cannot > 0 && (cannot === 1 ? "1 selecionado fica de fora: sem telemóvel ou não confirmou." : `${cannot} selecionados ficam de fora: sem telemóvel ou não confirmaram.`),
+    ].filter(Boolean).join(" ");
+    handleSendThankYou(eligibleForThankYou, leftOut || undefined);
   };
 
   const handleBulkWhatsApp = () => startBulkWhatsApp(eligibleForWhatsApp);
@@ -434,7 +449,7 @@ export default function MessagesSection() {
       )}
       <RsvpReplyQueueNotice key={replyQueue.version} invitationId={inv.id} whatsAppState={whatsAppState} sendingStarted={replyQueue.sending} />
       {filter === "NUDGE" && <AutoReminderNotice inv={inv} />}
-      {filter === "CONFIRMED" && <AutoThankYouNotice inv={inv} guests={guests} onSend={handleSendThankYou} />}
+      {filter === "CONFIRMED" && <AutoThankYouNotice inv={inv} guests={guests} onSend={(pending) => handleSendThankYou(pending)} />}
 
       <MessageSearchBar
         searchTerm={searchTerm}
@@ -536,6 +551,9 @@ export default function MessagesSection() {
         resendInviteCount={eligibleForInviteResend.length}
         onSendRegistry={handleSendRegistry}
         registryCount={eligibleForRegistry.length}
+        onSendThankYou={filter === "CONFIRMED" ? handleSendThankYouSelected : undefined}
+        thankYouCount={eligibleForThankYou.length}
+        thankYouOpen={thankYouOpen}
         onClear={clear}
       />
 

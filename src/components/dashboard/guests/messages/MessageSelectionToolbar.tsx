@@ -1,5 +1,5 @@
 "use client";
-import { Gift, Loader2, X } from "lucide-react";
+import { Gift, Heart, Loader2, X } from "lucide-react";
 import { WhatsAppIcon } from "@/components/dashboard/guests/GuestTableRow";
 
 interface MessageSelectionToolbarProps {
@@ -18,6 +18,11 @@ interface MessageSelectionToolbarProps {
   /** Sends the selected guests the gift-list message. */
   onSendRegistry?: () => void;
   registryCount?: number;
+  /** Sends the selected guests the post-wedding thank-you (the Confirmados list only). */
+  onSendThankYou?: () => void;
+  thankYouCount?: number;
+  /** False before the wedding day: the thank-you can't go yet. */
+  thankYouOpen?: boolean;
   onClear: () => void;
 }
 
@@ -36,6 +41,9 @@ export default function MessageSelectionToolbar({
   resendInviteCount = 0,
   onSendRegistry,
   registryCount = 0,
+  onSendThankYou,
+  thankYouCount = 0,
+  thankYouOpen = true,
   onClear,
 }: MessageSelectionToolbarProps) {
   if (count === 0) return null;
@@ -109,6 +117,20 @@ export default function MessageSelectionToolbar({
             title="Avisa que a lista de presentes já está disponível, a quem confirmou ou já recebeu o convite e ainda não a recebeu"
           >
             <Gift size={14} /> Lista de presentes ({registryCount})
+          </button>
+        )}
+        {onSendThankYou && (
+          <button
+            type="button"
+            onClick={onSendThankYou}
+            disabled={!thankYouOpen || thankYouCount === 0}
+            className="btn btn-ghost"
+            style={{ fontSize: "0.82rem", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "0.4rem" }}
+            title={thankYouOpen
+              ? "Envia o agradecimento pós-casamento aos selecionados que confirmaram, têm telemóvel e ainda não o receberam"
+              : "O agradecimento só se envia a partir do dia do casamento"}
+          >
+            <Heart size={14} /> Agradecimento ({thankYouCount})
           </button>
         )}
         <button

@@ -32,4 +32,23 @@ describe("<MessageSelectionToolbar />", () => {
     rerender(<MessageSelectionToolbar {...base} onSendRegistry={onSendRegistry} registryCount={0} />);
     expect(screen.getByRole("button", { name: "Lista de presentes (0)" })).toBeDisabled();
   });
+
+  it("sends the thank-you to the selected guests it can go to, only from the wedding day on", async () => {
+    const onSendThankYou = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(<MessageSelectionToolbar {...base} onSendThankYou={onSendThankYou} thankYouCount={1} />);
+    await user.click(screen.getByRole("button", { name: "Agradecimento (1)" }));
+    expect(onSendThankYou).toHaveBeenCalledTimes(1);
+
+    rerender(<MessageSelectionToolbar {...base} onSendThankYou={onSendThankYou} thankYouCount={0} />);
+    expect(screen.getByRole("button", { name: "Agradecimento (0)" })).toBeDisabled();
+
+    rerender(<MessageSelectionToolbar {...base} onSendThankYou={onSendThankYou} thankYouCount={2} thankYouOpen={false} />);
+    expect(screen.getByRole("button", { name: "Agradecimento (2)" })).toBeDisabled();
+  });
+
+  it("has no thank-you button unless given the action", () => {
+    render(<MessageSelectionToolbar {...base} />);
+    expect(screen.queryByRole("button", { name: /Agradecimento/ })).not.toBeInTheDocument();
+  });
 });
