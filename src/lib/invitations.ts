@@ -742,6 +742,21 @@ export async function sendRegistryMessage(guestId: string): Promise<{ ok: true }
   }
 }
 
+/** Sends a guest the post-wedding thank-you now (Mensagens › Confirmados, "Enviar agora"). */
+export async function sendThankYouMessage(guestId: string): Promise<{ ok: true } | { error: string }> {
+  try {
+    const res = await fetch(`/api/guests/${guestId}/notify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ channel: "WHATSAPP", kind: "thank-you" }),
+    });
+    const body = await res.json().catch(() => ({}));
+    return res.ok ? { ok: true } : { error: body.error || "Não foi possível enviar o agradecimento." };
+  } catch {
+    return { error: "Não foi possível enviar o agradecimento." };
+  }
+}
+
 /** Sends (WhatsApp: the approved template that fits the guest) or records
  * (MANUAL: `message`, sent by hand) a message to a guest. */
 export async function logSentMessage(guestId: string, channel: 'WHATSAPP' | 'MANUAL', message = ""): Promise<boolean> {

@@ -68,3 +68,20 @@ export function getThankYouState(
   if (isWithinThankYouWindow(date, now)) return { kind: "sending", date };
   return { kind: "past", date };
 }
+
+/**
+ * Whether the owner may send the thank-you by hand ("Enviar agora" in
+ * Mensagens › Confirmados): from the wedding day on, whatever the automatic
+ * setting or its sending window.
+ */
+export function canSendThankYouNow(eventDate: string | Date | null | undefined, now: Date = new Date()): boolean {
+  if (!eventDate) return false;
+  const d = new Date(eventDate);
+  if (Number.isNaN(d.getTime())) return false;
+  return startOfUtcDay(now) >= startOfUtcDay(d);
+}
+
+/** Who the manual thank-you goes to: confirmed, with a phone, not thanked yet (Guest.thankYouNotifiedAt). */
+export function canGetThankYou(guest: { status?: string | null; phone?: string | null; thankYouNotifiedAt?: string | Date | null }): boolean {
+  return guest.status === "CONFIRMED" && !!guest.phone && !guest.thankYouNotifiedAt;
+}

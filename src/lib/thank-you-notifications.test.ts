@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  canGetThankYou,
+  canSendThankYouNow,
   manualThankYouCutoff,
   computeThankYouTriggerDate,
   getThankYouState,
@@ -60,5 +62,25 @@ describe("getThankYouState", () => {
 describe("manualThankYouCutoff", () => {
   it("is the start of the UTC day after the wedding", () => {
     expect(manualThankYouCutoff(new Date("2026-06-20T15:00:00Z"))).toEqual(new Date("2026-06-21T00:00:00Z"));
+  });
+});
+
+describe("canSendThankYouNow", () => {
+  it("is false without a date and before the wedding day, true from that UTC day on", () => {
+    expect(canSendThankYouNow(null)).toBe(false);
+    expect(canSendThankYouNow("not a date")).toBe(false);
+    expect(canSendThankYouNow(wedding, new Date("2026-06-19T23:00:00Z"))).toBe(false);
+    expect(canSendThankYouNow(wedding, new Date("2026-06-20T01:00:00Z"))).toBe(true);
+    expect(canSendThankYouNow(wedding.toISOString(), new Date("2026-09-01T00:00:00Z"))).toBe(true);
+  });
+});
+
+describe("canGetThankYou", () => {
+  it("only confirmed guests with a phone who weren't thanked yet", () => {
+    expect(canGetThankYou({ status: "CONFIRMED", phone: "841234567", thankYouNotifiedAt: null })).toBe(true);
+    expect(canGetThankYou({ status: "CONFIRMED", phone: "841234567", thankYouNotifiedAt: "2026-06-21T08:00:00Z" })).toBe(false);
+    expect(canGetThankYou({ status: "CONFIRMED", phone: null })).toBe(false);
+    expect(canGetThankYou({ status: "PENDING", phone: "841234567" })).toBe(false);
+    expect(canGetThankYou({ status: "DECLINED", phone: "841234567" })).toBe(false);
   });
 });
