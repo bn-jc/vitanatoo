@@ -240,7 +240,9 @@ invitation, no signup funnel, no payments, no admin surface.
      `sendAutoGuestMessage()`) send their templates; the thank-you only to
      guests who confirmed. The owner can also send the thank-you by hand,
      from the wedding day on and whatever the automatic setting, with the
-     "Enviar agora" on the thank-you notice in Mensagens › Confirmados
+     "Enviar agora" on the thank-you notice in Mensagens › Confirmados, or
+     to only the ticked guests with that list's selection-bar "Agradecimento
+     (N)" (one guest, or the owner as a test; off before the wedding day)
      (`kind: "thank-you"` on the notify route, `canSendThankYouNow()`/
      `canGetThankYou()` in `src/lib/thank-you-notifications.ts`): to confirmed
      guests with a phone not yet thanked, marking `Guest.thankYouNotifiedAt`

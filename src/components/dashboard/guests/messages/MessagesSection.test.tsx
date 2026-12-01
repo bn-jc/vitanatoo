@@ -9,13 +9,13 @@ vi.mock("@/lib/exportMassSendingCsv", () => ({ exportMassSendingCsv: vi.fn() }))
 vi.mock("@/hooks/guests/useWhatsAppStatus", () => ({ useWhatsAppStatus: vi.fn(() => "connected") }));
 vi.mock("@/lib/invitations", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/invitations")>();
-  return { ...actual, logSentMessage: vi.fn(), resendInvitation: vi.fn() };
+  return { ...actual, logSentMessage: vi.fn(), resendInvitation: vi.fn(), sendThankYouMessage: vi.fn() };
 });
 
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import { useToast } from "@/components/ui/Toast";
 import { exportMassSendingCsv } from "@/lib/exportMassSendingCsv";
-import { logSentMessage, resendInvitation } from "@/lib/invitations";
+import { logSentMessage, resendInvitation, sendThankYouMessage } from "@/lib/invitations";
 import MessagesSection from "./MessagesSection";
 import { useWhatsAppStatus } from "@/hooks/guests/useWhatsAppStatus";
 
@@ -257,6 +257,49 @@ describe("<MessagesSection />", () => {
     expect(toastInfo).toHaveBeenCalledWith("1 convidado ficou de fora: já recebeu a mensagem automática.");
     expect(logSentMessageMock).not.toHaveBeenCalled();
     expect(screen.queryByText(/A enviar mensagens|Envio concluído/)).not.toBeInTheDocument();
+  });
+
+  it("sends the thank-you to only the selected guests, leaving out who already got it, after a confirmation", async () => {
+    const setConfirmModal = vi.fn();
+    vi.mocked(sendThankYouMessage).mockReset().mockResolvedValue({ ok: true });
+    mockContext({
+      inv: { id: "inv1", slug: "sabado", status: "PUBLISHED", eventDate: "2026-06-20T15:00:00Z", brideName: "Ana", groomName: "Rui" } as Invitation,
+      setConfirmModal,
+      guests: [
+        makeGuest({ id: "1", name: "Bia", status: "CONFIRMED" }),
+        makeGuest({ id: "2", name: "Carla", status: "CONFIRMED", thankYouNotifiedAt: "2026-06-21T10:00:00Z" }),
+        makeGuest({ id: "3", name: "Dino", status: "CONFIRMED" }),
+      ],
+    });
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+
+    await user.click(screen.getByText(/Confirmados/));
+    const boxes = within(screen.getByRole("table")).getAllByRole("checkbox");
+    await user.click(boxes[1]); // Bia
+    await user.click(boxes[2]); // Carla
+    await user.click(screen.getByRole("button", { name: "Agradecimento (1)" }));
+
+    expect(setConfirmModal).toHaveBeenCalledWith(expect.objectContaining({
+      title: "Enviar o agradecimento a 1 convidado?",
+      note: expect.stringContaining("1 selecionado já o recebeu e fica de fora."),
+    }));
+    await act(async () => setConfirmModal.mock.calls[0][0].onConfirm());
+    await waitFor(() => expect(sendThankYouMessage).toHaveBeenCalledWith("1"));
+    expect(sendThankYouMessage).toHaveBeenCalledTimes(1);
+    expect(logSentMessageMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps the thank-you button off before the wedding day", async () => {
+    mockContext({
+      inv: { id: "inv1", slug: "sabado", status: "PUBLISHED", eventDate: "2999-06-20T15:00:00Z" } as Invitation,
+      guests: [makeGuest({ id: "1", name: "Bia", status: "CONFIRMED" })],
+    });
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+    await user.click(screen.getByText(/Confirmados/));
+    await user.click(within(screen.getByRole("table")).getAllByRole("checkbox")[1]);
+    expect(screen.getByRole("button", { name: "Agradecimento (1)" })).toBeDisabled();
   });
 
   it("paginates the guest list in pages of 10 and navigates between pages", async () => {
