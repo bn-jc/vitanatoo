@@ -8,7 +8,8 @@ import { seatsTaken } from "@/lib/guests/attending";
 import { getSiteUrl } from "@/lib/site-url";
 import { logError } from "@/lib/logger";
 import { guestMessageTemplate } from "@/lib/whatsapp-guest-template";
-import { canReceiveRegistryMessage, registryTemplate } from "@/lib/whatsapp-templates";
+import { canReceiveRegistryMessage, registryTemplate, thankYouTemplate } from "@/lib/whatsapp-templates";
+import { canGetThankYou, canSendThankYouNow } from "@/lib/thank-you-notifications";
 import { isRegistryRevealed } from "@/lib/registry-reveal";
 import { formatDate } from "@/lib/date-utils";
 import { renderInviteHeader } from "@/lib/whatsapp-header-image";
@@ -19,7 +20,9 @@ import { renderInviteHeader } from "@/lib/whatsapp-header-image";
  * or, with `resendInvite`, the invitation again to a guest who hasn't
  * answered (the guest drawer's "Reenviar convite"), or, with `kind:
  * "registry"`, the gift-list message (the Messages tab's "Lista de
- * presentes"); "MANUAL" only records that the owner sent `message` by hand. Either way
+ * presentes"), or, with `kind: "thank-you"`, the post-wedding thank-you
+ * (the Messages tab's "Enviar agora", for guests the automatic one hasn't
+ * thanked); "MANUAL" only records that the owner sent `message` by hand. Either way
  * it's logged as a SentMessage.
  */
 export async function POST(
@@ -63,6 +66,18 @@ export async function POST(
           return NextResponse.json({ error: "A lista de presentes só se envia a quem confirmou ou já recebeu o convite." }, { status: 400 });
         }
         template = registryTemplate(guest.invitation, guest);
+      } else if (body.kind === "thank-you") {
+        // It thanks them for coming: never before the wedding day.
+        if (!canSendThankYouNow(guest.invitation.eventDate)) {
+          return NextResponse.json({ error: "O agradecimento só se envia a partir do dia do casamento." }, { status: 400 });
+        }
+        if (guest.thankYouNotifiedAt) {
+          return NextResponse.json({ error: "Este convidado já recebeu o agradecimento." }, { status: 400 });
+        }
+        if (!canGetThankYou(guest)) {
+          return NextResponse.json({ error: "O agradecimento só se envia a quem confirmou presença e tem telemóvel." }, { status: 400 });
+        }
+        template = thankYouTemplate(guest.invitation, guest);
       } else {
         template = await guestMessageTemplate(guest, `${getSiteUrl()}/${guest.invitation.slug}/${guest.slug}`, undefined, { resendInvite });
       }
@@ -109,6 +124,9 @@ export async function POST(
       if (body.kind === "registry") {
         // So the gift-list card in the Messages tab doesn't send it to them again.
         await prisma.guest.update({ where: { id: guest.id }, data: { registryNotifiedAt: new Date() } });
+      } else if (body.kind === "thank-you") {
+        // So neither the automatic thank-you nor this button thanks them again.
+        await prisma.guest.update({ where: { id: guest.id }, data: { thankYouNotifiedAt: new Date() } });
       }
     }
 

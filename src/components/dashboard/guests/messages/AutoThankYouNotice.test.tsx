@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import type { Guest, Invitation } from "@/lib/invitations";
 import AutoThankYouNotice from "./AutoThankYouNotice";
 
@@ -7,14 +7,16 @@ const inv = (overrides: Partial<Invitation> = {}) =>
   ({ id: "inv1", eventDate: "2026-06-20T15:00:00.000Z", thankYouEnabled: true, thankYouDaysAfter: 1, ...overrides }) as Invitation;
 
 const guests = [
-  { id: "g1", thankYouNotifiedAt: "2026-06-21T08:00:00Z" },
-  { id: "g2", thankYouNotifiedAt: "2026-06-21T08:00:00Z" },
-  { id: "g3", thankYouNotifiedAt: null },
+  { id: "g1", status: "CONFIRMED", phone: "841234567", thankYouNotifiedAt: "2026-06-21T08:00:00Z" },
+  { id: "g2", status: "CONFIRMED", phone: "841234568", thankYouNotifiedAt: "2026-06-21T08:00:00Z" },
+  { id: "g3", status: "CONFIRMED", phone: "841234569", thankYouNotifiedAt: null },
+  { id: "g4", status: "CONFIRMED", phone: null, thankYouNotifiedAt: null },
+  { id: "g5", status: "DECLINED", phone: "841234560", thankYouNotifiedAt: null },
 ] as Guest[];
 
-function renderAt(now: string, invitation: Invitation) {
+function renderAt(now: string, invitation: Invitation, onSend?: (pending: Guest[]) => void) {
   vi.setSystemTime(new Date(now));
-  render(<AutoThankYouNotice inv={invitation} guests={guests} />);
+  render(<AutoThankYouNotice inv={invitation} guests={guests} onSend={onSend} />);
 }
 
 beforeEach(() => vi.useFakeTimers({ toFake: ["Date"] }));
@@ -41,6 +43,19 @@ describe("<AutoThankYouNotice />", () => {
   it("counts guests already thanked while sending", () => {
     renderAt("2026-06-22T12:00:00Z", inv());
     expect(screen.getByRole("note")).toHaveTextContent("já chegou a 2 convidados");
+  });
+
+  it("offers to send it now, from the wedding day on, to confirmed guests with a phone not yet thanked", () => {
+    const onSend = vi.fn();
+    renderAt("2026-06-20T18:00:00Z", inv({ thankYouEnabled: false }), onSend);
+    expect(screen.getByRole("note")).toHaveTextContent("Ainda falta 1 convidado confirmado com telefone.");
+    fireEvent.click(screen.getByRole("button", { name: /Enviar agora a 1 convidado/ }));
+    expect(onSend).toHaveBeenCalledWith([guests[2]]);
+  });
+
+  it("doesn't offer it before the wedding day, or once everyone was thanked", () => {
+    renderAt("2026-06-19T18:00:00Z", inv(), vi.fn());
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("summarises once the sending window is over", () => {

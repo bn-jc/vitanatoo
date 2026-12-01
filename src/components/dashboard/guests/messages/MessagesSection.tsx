@@ -8,7 +8,7 @@ import { exportMassSendingCsv } from "@/lib/exportMassSendingCsv";
 import { useMessageBuckets } from "@/hooks/guests/useMessageBuckets";
 import { useMessageSelection } from "@/hooks/guests/useMessageSelection";
 import { useSendMessage, useBulkWhatsAppSend, type BulkSendOptions } from "@/hooks/guests/useSendMessage";
-import { canReceiveRegistryMessage, registryTemplate } from "@/lib/whatsapp-templates";
+import { canReceiveRegistryMessage, registryTemplate, thankYouTemplate } from "@/lib/whatsapp-templates";
 import { isRegistryRevealed } from "@/lib/registry-reveal";
 import { formatDate } from "@/lib/date-utils";
 import MessageCategoryPills from "./MessageCategoryPills";
@@ -29,7 +29,7 @@ import { UNGROUPED_FILTER, UNGROUPED_LABEL } from "@/lib/guests/groups";
 import { showsRegistryCard } from "@/lib/guests/registryMessage";
 import { saveInvitation } from "@/lib/invitations";
 import { useWhatsAppStatus } from "@/hooks/guests/useWhatsAppStatus";
-import { AlertTriangle, Gift, Send } from "lucide-react";
+import { AlertTriangle, Gift, Heart, Send } from "lucide-react";
 
 const CATEGORY_LABEL: Record<string, string> = {
   NOT_SENT: "não enviados",
@@ -274,6 +274,31 @@ export default function MessagesSection() {
     });
   };
 
+  // "Enviar agora" on the thank-you notice: the post-wedding thank-you to the
+  // confirmed guests it hasn't reached yet, without waiting for the automatic one.
+  const handleSendThankYou = (toSend: Guest[]) => {
+    if (toSend.length === 0 || !inv) return;
+    if (isDraft) { togglePublish(); return; }
+    if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
+    const n = toSend.length;
+    setConfirmModal({
+      show: true,
+      tone: "primary",
+      icon: Heart,
+      title: n === 1 ? "Enviar o agradecimento a 1 convidado?" : `Enviar o agradecimento a ${n} convidados?`,
+      description: n === 1 ? "Recebe esta mensagem por WhatsApp:" : "Cada um recebe esta mensagem por WhatsApp, com o seu nome:",
+      preview: thankYouTemplate(inv, toSend[0]).preview,
+      note: "Cada convidado recebe-o uma única vez: o agradecimento automático já não lhes volta a ser enviado.",
+      confirmText: "Enviar",
+      onConfirm: () => {
+        setBulkGuests(toSend);
+        setBulkOptions({ thankYou: true });
+        setShowBulkProgress(true);
+        bulkSend.start(toSend, { thankYou: true });
+      },
+    });
+  };
+
   const handleBulkWhatsApp = () => startBulkWhatsApp(eligibleForWhatsApp);
 
   // "Enviar a todos": everyone in the current list who has a phone, without
@@ -346,7 +371,7 @@ export default function MessagesSection() {
           .registry-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.25rem; padding: 1.1rem 1.25rem; border-radius: 1.25rem; border: 1px solid hsl(var(--border)); }
           .msg-notice { border: 1px solid hsl(38 92% 50% / 0.3); background: hsl(38 92% 50% / 0.06); }
           .msg-send-all { border: 1px solid hsl(var(--ok) / 0.25); background: hsl(var(--ok) / 0.05); }
-          @media (max-width: 640px) { .msg-notice .btn, .msg-send-all .btn, .registry-card .registry-card-send { width: 100%; justify-content: center; } }
+          @media (max-width: 640px) { .msg-notice .btn, .msg-send-all .btn, .registry-card .registry-card-send, .thank-you-send { width: 100%; justify-content: center; } }
           @media (max-width: 768px) {
             .msg-desktop-table-only { display: none !important; }
             .msg-mobile-list-only { display: flex !important; flex-direction: column; gap: 1rem; }
@@ -409,7 +434,7 @@ export default function MessagesSection() {
       )}
       <RsvpReplyQueueNotice key={replyQueue.version} invitationId={inv.id} whatsAppState={whatsAppState} sendingStarted={replyQueue.sending} />
       {filter === "NUDGE" && <AutoReminderNotice inv={inv} />}
-      {filter === "CONFIRMED" && <AutoThankYouNotice inv={inv} guests={guests} />}
+      {filter === "CONFIRMED" && <AutoThankYouNotice inv={inv} guests={guests} onSend={handleSendThankYou} />}
 
       <MessageSearchBar
         searchTerm={searchTerm}

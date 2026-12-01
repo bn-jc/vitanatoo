@@ -238,7 +238,13 @@ invitation, no signup funnel, no payments, no admin surface.
      reaches them. Don't reintroduce editable message texts. The automatic
      reminder, table reveal and thank-you (`/api/cron/*`, via
      `sendAutoGuestMessage()`) send their templates; the thank-you only to
-     guests who confirmed.
+     guests who confirmed. The owner can also send the thank-you by hand,
+     from the wedding day on and whatever the automatic setting, with the
+     "Enviar agora" on the thank-you notice in Mensagens › Confirmados
+     (`kind: "thank-you"` on the notify route, `canSendThankYouNow()`/
+     `canGetThankYou()` in `src/lib/thank-you-notifications.ts`): to confirmed
+     guests with a phone not yet thanked, marking `Guest.thankYouNotifiedAt`
+     so neither path thanks anyone twice.
    - Header images are drawn wide, 1200×628
      (`src/lib/whatsapp-header-image.tsx`), since WhatsApp crops a template's
      image to about 1.91:1: the invitation's from the guest's image invite,

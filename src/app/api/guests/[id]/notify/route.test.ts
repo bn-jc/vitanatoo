@@ -133,6 +133,46 @@ describe("POST /api/guests/[id]/notify", () => {
     expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({ template: expect.objectContaining({ name: "vitana_lista_presentes" }) }));
   });
 
+  it("sends the thank-you to a confirmed guest from the wedding day on, and marks them thanked", async () => {
+    const yesterday = new Date(Date.now() - 24 * 3600 * 1000);
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ status: "CONFIRMED", name: "Felix" }, { eventDate: yesterday }));
+
+    const res = await send({ channel: "WHATSAPP", kind: "thank-you" });
+
+    expect(res.status).toBe(200);
+    expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({
+      template: expect.objectContaining({ name: "vitana_agradecimento" }),
+      headerImage: null,
+    }));
+    expect(prismaMock.sentMessage.create).toHaveBeenCalledWith({ data: expect.objectContaining({ status: "SENT", messageId: "wamid.1" }) });
+    expect(prismaMock.guest.update).toHaveBeenCalledWith({ where: { id: "g1" }, data: { thankYouNotifiedAt: expect.any(Date) } });
+  });
+
+  it("refuses the thank-you before the wedding, without a date, to a guest who didn't confirm, or twice", async () => {
+    const tomorrow = new Date(Date.now() + 2 * 24 * 3600 * 1000);
+    const yesterday = new Date(Date.now() - 24 * 3600 * 1000);
+    const cases: [object, object][] = [
+      [{ status: "CONFIRMED" }, { eventDate: tomorrow }],
+      [{ status: "CONFIRMED" }, { eventDate: null }],
+      [{ status: "PENDING" }, { eventDate: yesterday }],
+      [{ status: "DECLINED" }, { eventDate: yesterday }],
+      [{ status: "CONFIRMED", thankYouNotifiedAt: yesterday }, { eventDate: yesterday }],
+    ];
+    for (const [g, i] of cases) {
+      prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation(g, i));
+      expect((await send({ channel: "WHATSAPP", kind: "thank-you" })).status).toBe(400);
+    }
+    expect(sendMock).not.toHaveBeenCalled();
+    expect(prismaMock.guest.update).not.toHaveBeenCalled();
+  });
+
+  it("doesn't mark the guest thanked when the thank-you fails, so it can be retried", async () => {
+    sendMock.mockResolvedValue({ success: false });
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ status: "CONFIRMED" }, { eventDate: new Date(Date.now() - 24 * 3600 * 1000) }));
+    expect((await send({ channel: "WHATSAPP", kind: "thank-you" })).status).toBe(502);
+    expect(prismaMock.guest.update).not.toHaveBeenCalled();
+  });
+
   it("refuses to resend the invitation to a guest who already answered", async () => {
     for (const status of ["CONFIRMED", "DECLINED"]) {
       prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ status }));
