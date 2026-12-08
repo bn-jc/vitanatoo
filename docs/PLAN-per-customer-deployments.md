@@ -1,5 +1,8 @@
 # Plan: marketing instance on `vitana.rsvp` + one container per couple on `<couple>.vitana.rsvp`
 
+Next step: [`PLAN-self-service.md`](./PLAN-self-service.md) automates Phases 2–5
+for couples who sign up themselves.
+
 Status: **Phase 1 implemented** (host-agnostic app + `INSTANCE_MODE`;
 see "Phase 1 implementation notes" below). Phases 2–5 are infrastructure and
 operations work that hasn't started yet.
