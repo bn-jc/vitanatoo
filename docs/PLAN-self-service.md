@@ -371,7 +371,7 @@ next 30 days.
 |---|---|---|
 | Unpaid account (never paid) | 30 days without activity | Warning email, deleted 7 days later |
 | A paid wedding | Until 3 months after its last invitation's date | **Archived** (next row) |
-| Archived wedding: invitations, guest names and answers, mural, photos, music | Until 12 months after the wedding | Warning emails 30 and 7 days before, then **deleted** (rows by cascade from `User`, files by deleting `users/<userId>/`) |
+| Archived wedding: invitations, guest names and answers, mural, photos | Until 12 months after the wedding | Warning emails 30 and 7 days before, then **deleted** (rows by cascade from `User`, files by deleting `users/<userId>/`) |
 | Guests' phone numbers, the message log (`SentMessage`), queued RSVP replies | Until the wedding is archived | Removed at archiving: nothing is sent after that, so they aren't needed |
 | Account the couple deletes (`/conta`, any time) | — | Deleted at once, rows and files |
 | A guest the couple deletes | — | Deleted at once |
@@ -435,11 +435,64 @@ no admin. They're rewritten with this work: accounts, entitlement, the
 cross-account rule ("every query goes through the owner"), admin, payments,
 the release rules. `PLAN-per-customer-deployments.md` is marked as replaced.
 
+### 8. Trim before signup (decided)
+Fewer settings means fewer things to check in the cross-account audit, fewer
+looks for the phone-width e2e to cover, and fewer questions from couples. The
+template becomes nearly the only design choice.
+
+**Gone: only made sense for one self-hosted couple**
+- Settings › Avançado's "Integrações" panel (WhatsApp, storage and email
+  status): couples don't see our servers' health; it moves to `/admin`.
+- `INSTANCE_MODE` (`marketing`/`couple`), the "use your personal link" page,
+  the "Quero este modelo" sales button (`SALES_WHATSAPP`/`SALES_EMAIL`),
+  `S3_KEY_PREFIX`, and the per-instance owner and PostHog setup. These go with
+  step 7 (moving our wedding in), since our current instance needs them until
+  then.
+- Password login, change and reset, and the wrong-password lockout (replaced
+  by codes, What to build 1).
+- `docker-compose.selfhost.yml` and the self-hosting part of the README.
+
+**Gone: risky on a public platform**
+- Background music and synced lyrics (`MusicSettings`, `MusicPlayer`,
+  `LyricsEditor`, `LyricsOverlay`, `Invitation.musicUrl` and the lyrics
+  fields, about 800 lines): couples would upload commercial songs, and we'd be
+  publicly hosting copyrighted files. Royalty-free tracks of our own could
+  come back later as a separate feature.
+
+**Gone: style choices the template now makes**
+- Cores (custom colours), Layout da página, Forma da foto, Efeito especial.
+- The cover style as a separate choice: each template keeps its own cover
+  (envelope, gatefold, clean, hero or wax seal).
+- The "seal" image invite: the image invite is the card only.
+- The RSVP card's frame/photo and light/dark choices: one style, following the
+  template.
+- The calendar message editor: fixed text.
+- The ~15 editable section titles and texts: only the welcome text, the story
+  and the couple's message stay editable.
+- The verse and the couple note as separate sections: merged into one
+  optional "Mensagem dos noivos" (a text and an optional reference).
+- Vídeo do Casal.
+
+**How it's removed**
+- **Controls first:** the settings go from the dashboard, the API stops
+  accepting them, and new invitations never get them.
+- **Rendering later:** invitations keep showing what they already have stored
+  (as with `customColors` before), which today is only our own wedding. Once
+  our wedding is archived (step 0), the rendering code, the columns
+  (`prisma migrate`, never `db push`) and their tests go too, with our OK that
+  our keepsake changes slightly. AGENTS.md §6 (never change how an existing
+  invitation looks) gets this exception written in.
+- Templates stay as they are: each keeps its layout, colours, cover and
+  effect; only the couple's ability to override them goes.
+- `src/lib/templates.test.ts`, the e2e list of demos and the demos themselves
+  (`demo-marfim` shows the verse and couple note) are updated with it.
+
 ## Photos and files on R2
 
 **How it works today** (`src/app/api/upload/route.ts`, `src/lib/storage.ts`):
 the couple's browser sends the file to the app, which checks its type and size
-(images ≤ 10 MB, music ≤ 15 MB), stores it in the bucket as
+(images ≤ 10 MB; audio, up to 15 MB today, is no longer accepted once music
+is cut), stores it in the bucket as
 `users/<userId>/<random id>.<ext>`, and stores an 800px WebP small copy next to
 it (`<id>.w800.webp`, `src/lib/photo-variants.ts`). The full public URL is
 saved on the invitation. Guests load the photos straight from R2's public
@@ -467,7 +520,7 @@ That already fits one shared bucket: every couple's files sit under their own
   2400px wide. Smaller downloads for guests too.
 - **A record of every file:** a `StoredFile` row (key, user, size, kind,
   created, last used). It gives:
-  - **a quota per account** (proposal: 300 MB, about 60 photos plus music),
+  - **a quota per account** (proposal: 300 MB, about 60 photos),
     so nobody can use us as free hosting;
   - **clean-up of orphans:** today a photo that is replaced, or uploaded and
     never saved, stays in the bucket forever (only deleting a whole
@@ -529,7 +582,7 @@ see each other): they get **their own dashboard inside the app**, below.
 |---|---|
 | Couple | `account_signed_up`, `email_verified`, `invitation_created` (template, from demo?), `invitation_published`, `guests_added` (how: one by one, Excel), `payment_started`, `payment_completed`, `payment_refunded`, `account_archived`, `account_deleted` |
 | Sending (server) | `whatsapp_message_sent` (kind, success, already sent today), `whatsapp_message_failed` (Meta's delivery failure, from the webhook), `whatsapp_paused` |
-| Guest | `invite_opened` (first time or again, from the existing open count), `invite_cover_opened`, `invite_section_viewed` (section), `rsvp_submitted` (answer, how many come, success: already sent, gains ids), `rsvp_button_tapped` (server, WhatsApp), `guestbook_message_posted`, `table_looked_up`, `calendar_added`, `map_opened`, `invite_feature_used` (music, theme, nav… as today) |
+| Guest | `invite_opened` (first time or again, from the existing open count), `invite_cover_opened`, `invite_section_viewed` (section), `rsvp_submitted` (answer, how many come, success: already sent, gains ids), `rsvp_button_tapped` (server, WhatsApp), `guestbook_message_posted`, `table_looked_up`, `calendar_added`, `map_opened`, `invite_feature_used` (theme, nav… as today, without music) |
 
 **Dashboards** (created in PostHog once the events flow; definitions kept in
 `docs/analytics.md` so they can be rebuilt):
@@ -570,7 +623,7 @@ answers "how is it going?" and points to what to do next. Two sources:
 2. **PostHog** (how guests use the invitation; aggregates only, never one
    guest's behaviour):
    - visits per day; phone vs computer; which sections guests looked at
-     (programme, gallery, gift list, map); music played, added to calendar,
+     (programme, gallery, gift list, map); added to calendar,
      map opened; how long they stay.
    - Read by the server, never the browser: `GET
      /api/invitations/[id]/stats/behaviour` checks the invitation is the
@@ -653,16 +706,17 @@ limits and webhook dedupe moved to Postgres (Release rules).
 |---|---|---|---|
 | 0 | Archived mode + "Descarregar tudo" (for our own wedding first) | M | Keepsake for us; lifecycle later |
 | 1 | `migrate deploy` + baseline, backups, staging | M | Any paying couple |
+| 1b | Trim (What to build 8): remove the settings and their API fields; rendering code after our wedding is archived | M | A smaller app to audit, test and support |
 | 2 | Cross-account audit + test suite | M | Opening signup |
-| 3 | `platform` mode, signup, email code, couple handle + `/{couple}/{event}/{guest}` links, `User` state, entitlement checks, `/conta` | L | **First self-service couple** (free beta) |
+| 3 | `platform` mode, signup and login by WhatsApp code, `LoginPhone` whitelist, couple handle + `/{couple}/{event}/{guest}` links, `User` state, entitlement checks, `/conta` | L | **First self-service couple** (free beta) |
 | 4 | Zenofy checkout + webhook + re-check, `Payment` | M | **Paying couples** |
 | 4b | WhatsApp under our number: guest templates reworded + footer + `contacto`, couple templates, auto-answer, opt-out list; submit all to Meta | M | Sending from the shared number |
 | 5 | `/admin`, per-account send caps, WhatsApp pause | M | Running it without the database console |
 | 5a | Analytics: ids on every event (no guest names), groups, the new events, the four dashboards | M | Measuring guests and couples |
-| 5c | Couple's "Estatísticas" tab: database part first, then the PostHog part | M | Couples see how their invitations are doing |
 | 5b | R2: `media.vitana.rsvp`, cache headers, re-encode without EXIF, `StoredFile` + quota + orphan clean-up | M | Strangers' photos safe and bounded |
+| 5c | Couple's "Estatísticas" tab: database part first, then the PostHog part | M | Couples see how their invitations are doing |
 | 6 | Retention job (draft clean-up, archive with phones removed, delete, warnings), masked phone logs, no recording on invitations, privacy policy | M | Hands-off after the wedding, guests' data not kept longer than needed |
-| 7 | Move our wedding in, drop `marketing`/`couple` modes, rewrite AGENTS.md/SPECIFICATION.md | S | One codebase story |
+| 7 | Move our wedding in, drop `marketing`/`couple` modes and the rest of the self-hosting setup, rewrite AGENTS.md/SPECIFICATION.md | S | One codebase story |
 | 8 | Later: own WhatsApp numbers (Embedded Signup), custom domains | L | Premium options |
 
 Steps 0–2 are useful whatever happens next. After step 3 couples can try it;
