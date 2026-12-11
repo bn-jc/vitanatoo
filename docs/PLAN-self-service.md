@@ -221,11 +221,31 @@ next 30 days.
 | App logs | 14 days (Coolify log rotation) | Phone numbers in logs are masked to their last 3 digits (`whatsapp.ts`, `whatsapp-rsvp-buttons.ts` log them whole today) |
 | PostHog | Shortest retention PostHog offers | The couple's person is deleted with the account |
 
-**Archived** means: the invitations stay readable as a keepsake for anyone
-with a link, RSVP and the mural are closed, nothing is sent, the dashboard is
-read-only, and it offers **"Descarregar tudo"**: a zip with the photos, mural
-messages, guest list (the existing Excel export, without phones) and each
-invitation as a PDF. Every warning email links to it.
+**What archiving does.** It turns a finished wedding into a keepsake: it can
+still be looked at, but nothing can happen on it any more.
+
+- **For guests**, every link keeps working and shows the invitation as it
+  was: names, photos, story, programme, gallery and the mural's messages.
+  What closes: the RSVP form (replaced by "O casamento já aconteceu.
+  Obrigado por fazer parte."), writing on the mural, and the table lookup. A
+  tap on an old WhatsApp button gets no answer, and visits are no longer
+  counted.
+- **For the couple**, the dashboard opens read-only: everything can be seen,
+  nothing edited or sent. A banner says when it was archived and when it will
+  be deleted, with **"Descarregar tudo"** (a zip with the photos, mural
+  messages, guest list as the Excel export without phones, and each
+  invitation as a PDF) and, if offered, "Guardar recordação". What the couple
+  can still do: remove a mural message, and delete the account.
+- **Behind the scenes**, guests' phone numbers, the message log and queued
+  replies are deleted, and the cron jobs and send routes skip the account.
+  That's the one part that can't be undone.
+- **Before it happens**, the couple gets an email 7 days ahead. If the
+  wedding was postponed, changing the invitation's date moves the archiving
+  with it. `/admin` can postpone it too, and un-archive (everything comes back
+  except the phone numbers).
+
+Why not delete straight away: couples and guests go back to the photos and
+the mural for months, and it gives the couple time to download everything.
 
 **Keeping it longer** (proposal): a paid "Guardar recordação" that keeps an
 archived wedding for another year or more; deletion just moves.
