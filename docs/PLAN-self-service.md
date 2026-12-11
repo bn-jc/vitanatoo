@@ -145,14 +145,14 @@ here read):
 
 | Template | Category | When | Text (draft) |
 |---|---|---|---|
-| `vitana_codigo` | Authentication (Meta's fixed text and "copiar código" button) | Sign-up and password reset | "{{1}} é o seu código de verificação." |
+| `vitana_codigo` | Authentication (Meta's fixed text and "copiar código" button) | Sign-up and every login (no passwords) | "{{1}} é o seu código de verificação." |
 | `vitana_pagamento_confirmado` | Utility | Zenofy payment confirmed | "Olá {{nome}}, recebemos o pagamento do convite de {{casal}} ({{valor}}). Já podem publicar o convite e enviá-lo aos convidados. O recibo está na vossa conta." Button: "Abrir a minha conta". |
 | `vitana_aviso_arquivo` | Utility | 7 days before archiving | "Olá {{nome}}, no dia {{data}} o convite de {{casal}} passa a recordação: os convidados continuam a vê-lo, mas deixa de ser possível editar ou enviar mensagens, e os telefones dos convidados são apagados. Se o casamento foi adiado, alterem a data do convite antes disso." Button. |
 | `vitana_aviso_eliminacao` | Utility | 30 and 7 days before deletion | "Olá {{nome}}, o convite de {{casal}} e tudo o que contém (fotografias, mural, lista de convidados) será apagado no dia {{data}}. Até lá, podem descarregar tudo na vossa conta." Button. |
 | `vitana_envio_pausado` | Utility | `/admin` pauses their sending | "Olá {{nome}}, o envio de mensagens do convite de {{casal}} foi pausado: {{motivo}}. Responda a esta mensagem para o retomarmos." (`motivo` from a fixed list.) |
 
-The email code at sign-up (What to build, 1) becomes this WhatsApp code, with
-email as the fallback. No WhatsApp to couples who haven't paid (that would be
+This code is how couples log in (What to build, 1), with email as the
+fallback. No WhatsApp to couples who haven't paid (that would be
 marketing).
 
 **New: guests who write to the number.** Not a template: a free-text answer
@@ -236,22 +236,46 @@ up, the first couples can be free (beta).
 
 ## What to build
 
-### 1. Accounts and signup
-- `/criar-conta`: names, phone (Mozambican, as login today), email,
-  password, the event link, and the demo they picked ("Usar Este Modelo"
-  on the brand site goes here when logged out, and straight to the existing
-  copy flow when logged in).
-- The email is confirmed with a 6-digit code, reusing the password-reset OTP
-  code (`src/lib/otp.ts`) and our SMTP. Unconfirmed accounts can design but not
-  publish.
-- Abuse: rate limits on signup per IP and per phone (`src/lib/rate-limit.ts`),
-  and Cloudflare Turnstile on the form if bots show up.
-- `ensureOwnerCreated()` stays as it is: it only ever runs on an empty
-  database, so it creates our first (admin) account on a fresh install.
+### 1. Accounts, signup and login: no password
+Couples log in with **their phone number and a 6-digit code sent by
+WhatsApp**. There is no password to choose, forget or reset.
+
+- **`/criar-conta`:** names, phone (Mozambican), email, the address
+  (`vitana.rsvp/<handle>`) and the demo they picked ("Usar Este Modelo" on the
+  brand site goes here when logged out, and straight to the existing copy flow
+  when logged in). Then the code arrives by WhatsApp (`vitana_codigo`); typing
+  it creates the account and logs them in. So every account's phone is
+  verified from the start.
+- **`/login`:** phone → code by WhatsApp → in. "Não recebi o código" sends it
+  to their email instead, so a WhatsApp outage, or a lost phone, doesn't lock
+  anyone out. The email is required at signup for that reason.
+- **The code** reuses `src/lib/otp.ts`: valid 5 minutes, a new one after 60
+  seconds, 5 wrong tries lock that phone for 15 minutes. Codes are stored
+  hashed, as today.
+- **Sessions** stay as they are: a 30-day cookie, renewed while it's used,
+  so most couples type a code once a month at most. "Terminar sessão em todos
+  os dispositivos" on `/conta` bumps `sessionVersion`, as a password change
+  does today.
+- **SIM swap** (someone takes over the couple's number) is the main risk of
+  logging in by phone: a login from a new browser also sends an email ("Entrou
+  na sua conta num novo dispositivo… se não foi você, termine as sessões"),
+  and changing the account's phone needs a code to the old number or the email.
+- **Both partners:** an optional second phone on the account ("Telefone do
+  noivo/da noiva"), so either can log in with their own code. Same account,
+  same data.
+- **What goes:** `User.password`, the password-change and three-step reset
+  flows (`/api/auth/password`, `ResetPasswordForm`, `usePasswordReset`), and
+  `login-lockout.ts` (the code's own lockout replaces it). `OWNER_PASSWORD` is
+  no longer needed: `ensureOwnerCreated()` only needs `OWNER_PHONE` (and an
+  email), and our own wedding's account logs in by code too.
+- **Cost:** one authentication message per code, Meta's cheapest category.
+- Abuse: codes limited per phone and per IP (`src/lib/rate-limit.ts`), and
+  Cloudflare Turnstile on the form if bots show up (each code costs us a
+  message).
 
 ### 2. Account state and limits
 New columns on `User`: `plan` (`free` | `paid`), `paidUntil`, `suspendedAt`,
-`archivedAt`, `emailVerifiedAt`. A new `Payment` model (provider, order id,
+`archivedAt`, `partnerPhone`. A new `Payment` model (provider, order id,
 amount, status, timestamps). One helper, `getEntitlement(user)`, answers "can
 publish", "can send", "read-only"; publishing, every send path
 (`/api/guests/[id]/notify`, bulk sends, the cron routes) and the RSVP reply
