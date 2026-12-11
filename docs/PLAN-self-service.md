@@ -190,7 +190,7 @@ check it. `/dashboard` shows a banner with the state and a link to `/conta`.
 - Public routes (guest RSVP, mural, `/api/tables`, the guest "opened"
   counter) are already keyed by slugs and ids a guest only gets from their own
   link; the suite checks they return only that invitation's data.
-- PostHog: owner events carry the user id; nothing with guest names.
+- PostHog: events carry ids, never guest names or phones (see Analytics).
 
 ### 4. Admin (`/admin`)
 - Admins are the phones in `ADMIN_PHONES` (env), so no role column and no
@@ -333,6 +333,65 @@ are within the free monthly allowance at our size. A wedding is ~50–150 MB
 before re-encoding, ~20–40 MB after, so 1 000 weddings is roughly 20–150 GB:
 **$0–2 a month.**
 
+## Analytics: PostHog for every couple
+
+One PostHog project for the whole platform. Every event says which couple
+and which invitation it belongs to, so the same dashboards show all couples
+together, or one couple with a filter. Couples never get into PostHog (they'd
+see each other); their own numbers are in their dashboard, from our database.
+
+**Telling couples apart (multi-tenancy):**
+- Every event carries `account_id` (the couple's `User.id`), `account_handle`
+  and `invitation_id`, on the client (`posthog.register()` on the invitation
+  page and the dashboard) and on the server (`captureServerEvent()` takes
+  them). Plain event properties, so filtering and breakdowns work on any plan.
+- On top, PostHog **group analytics** with two group types, `account` and
+  `invitation`, set with `posthog.group()` / `$groups`. Group properties:
+  account → handle, plan, state, wedding date, signup date; invitation →
+  template, layout, event date, number of guests, published. This gives "active
+  couples" counts and one profile page per couple. It's a paid PostHog
+  add-on; to price before turning it on (the properties above work without
+  it).
+- **Guests stay anonymous**: no `identify()`, no person profiles
+  (`person_profiles: "identified_only"` already). Each guest event carries
+  `guest_id` (an id that means nothing without our database), so "unique
+  guests who opened" is a count of distinct `guest_id`. **No names or
+  phones**: `invite_feature_used` sends `guestName` today; that goes.
+- Couples are identified (`identify(user.id)`, as today) with their handle
+  and plan, not their phone.
+- Our own accounts (`ADMIN_PHONES`) and the demos are marked
+  (`is_internal`, `is_demo`) and left out by the project's test-account filter.
+
+**Events** (names in English, as today; all with the ids above):
+
+| Who | Events |
+|---|---|
+| Couple | `account_signed_up`, `email_verified`, `invitation_created` (template, from demo?), `invitation_published`, `guests_added` (how: one by one, Excel), `payment_started`, `payment_completed`, `payment_refunded`, `account_archived`, `account_deleted` |
+| Sending (server) | `whatsapp_message_sent` (kind, success, already sent today), `whatsapp_message_failed` (Meta's delivery failure, from the webhook), `whatsapp_paused` |
+| Guest | `invite_opened` (first time or again, from the existing open count), `invite_cover_opened`, `invite_section_viewed` (section), `rsvp_submitted` (answer, how many come, success: already sent, gains ids), `rsvp_button_tapped` (server, WhatsApp), `guestbook_message_posted`, `table_looked_up`, `calendar_added`, `map_opened`, `invite_feature_used` (music, theme, nav… as today) |
+
+**Dashboards** (created in PostHog once the events flow; definitions kept in
+`docs/analytics.md` so they can be rebuilt):
+1. **Vitana – Negócio** (all couples): sign-ups, published, paid, revenue
+   (from `payment_completed`), the funnel sign-up → invitation created →
+   guests added → published → paid, which templates are picked, weddings
+   active this week.
+2. **Vitana – Convidados** (all couples): guests reached, opened, answered;
+   the funnel message sent → invitation opened → RSVP; time from sending to
+   answering; confirm vs decline; which sections and features guests use;
+   phone vs computer; compared by template.
+3. **Vitana – Casamento** (one couple): the same guest charts with a
+   dashboard filter `account_handle = …`. `/admin` links each couple straight
+   to it, for support.
+4. **Vitana – WhatsApp** (all couples): sent and failed per day and kind,
+   failure reasons, the couples sending most today (the shared number's daily
+   limit and quality rating).
+
+**Privacy and retention:** session recording only on the dashboard, never on
+invitations (Retention); IP addresses anonymised in the project settings
+(`anonymize_ips`, off today); shortest event retention PostHog offers; a
+deleted account's events and person are deleted too.
+
 ## Release rules (one deploy reaches every wedding)
 
 - **`prisma db push --accept-data-loss` → `prisma migrate deploy`** with a
@@ -397,6 +456,7 @@ limits and webhook dedupe moved to Postgres (Release rules).
 | 3 | `platform` mode, signup, email code, couple handle + `/{couple}/{event}/{guest}` links, `User` state, entitlement checks, `/conta` | L | **First self-service couple** (free beta) |
 | 4 | Zenofy checkout + webhook + re-check, `Payment` | M | **Paying couples** |
 | 5 | `/admin`, per-account send caps, WhatsApp pause | M | Running it without the database console |
+| 5a | Analytics: ids on every event (no guest names), groups, the new events, the four dashboards | M | Measuring guests and couples |
 | 5b | R2: `media.vitana.rsvp`, cache headers, re-encode without EXIF, `StoredFile` + quota + orphan clean-up | M | Strangers' photos safe and bounded |
 | 6 | Retention job (draft clean-up, archive with phones removed, delete, warnings), masked phone logs, no recording on invitations, privacy policy | M | Hands-off after the wedding, guests' data not kept longer than needed |
 | 7 | Move our wedding in, drop `marketing`/`couple` modes, rewrite AGENTS.md/SPECIFICATION.md | S | One codebase story |
