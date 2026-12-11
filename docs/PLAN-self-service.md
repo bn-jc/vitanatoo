@@ -253,6 +253,16 @@ WhatsApp**. There is no password to choose, forget or reset.
   2. **Confirm the number:** the code arrives by WhatsApp (`vitana_codigo`);
      typing it creates the account and logs them in. So every account's phone
      is verified from the start.
+  **Without a template** (they came from the landing page's "Criar convite",
+  not a demo), the details step says "o modelo escolhem a seguir", and a
+  third step follows the code: **"Escolham o modelo"**, a gallery of every
+  template (each demo's real cover, name and a line about it; filters "Claros",
+  "Escuros", "Com envelope"). "Ver" opens the demo full-screen, with the
+  previous/next template and "Usar este modelo"; the bar at the bottom says
+  "Usar <template>". "Escolher depois" lands on the dashboard list with "Falta
+  escolher o modelo" at the top, and the same card shows every time they log in
+  until they've picked one (the account exists already, so nothing is lost if
+  they leave at this step).
   Then "A preparar o vosso convite": the account, the address, a copy of the
   demo filled in with their names and date (the existing from-demo copy), and
   they land on the invitation's dashboard as a free draft, with "Próximos
