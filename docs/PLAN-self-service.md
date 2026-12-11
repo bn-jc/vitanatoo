@@ -24,9 +24,9 @@ Why it's not a rewrite:
   Almost every logged-in API route already checks that the invitation or guest
   belongs to the session's user (`userId`, `requireOwnedEntity()` in
   `src/lib/apiAuth.ts`).
-- Invitation slugs (`Invitation.slug`) are already unique across the whole
-  database, and guest slugs are unique per invitation, so
-  `vitana.rsvp/{eventSlug}/{guestSlug}` works for every couple as it is.
+- Guest slugs are already unique per invitation; event slugs become unique
+  per couple, under the couple's own handle (`vitana.rsvp/{couple}/{event}/{guest}`,
+  below).
 - Uploads already go under `users/<userId>/`.
 - WhatsApp button taps carry the guest's id (`rsvp:<guestId>:<answer>`) and
   are only accepted from that guest's number, so one shared number works with
@@ -51,15 +51,35 @@ vitana.rsvp/criar-conta          signup  →  /dashboard/new (wizard, pre-filled
 vitana.rsvp/login, /dashboard    unchanged, per couple
 vitana.rsvp/conta                the couple's plan, payment, receipts, delete account
 vitana.rsvp/admin                us only
-vitana.rsvp/{event}/{guest}      guest invitations, as today
+vitana.rsvp/{couple}/{event}/{guest}             guest invitations
+vitana.rsvp/{couple}/{event}/preview-{code}      the owner's shareable preview
 ```
 
-- **Event links.** At signup the couple chooses their invitation's link,
-  checked live, defaulting to their names (`ana-e-joao`) rather than the
-  title, since "sabado" can only belong to one couple. A second invitation gets
-  `ana-e-joao-domingo`. `RESERVED_SLUGS` (`src/lib/slug.ts`) gains the new
-  routes (`criar-conta`, `conta`, `admin`, `go`) and a few words we may want
-  later (`blog`, `ajuda`, `precos`).
+- **Links: `vitana.rsvp/{couple}/{event}/{guest}`**, e.g.
+  `vitana.rsvp/ana-e-joao/sabado/rui-silva-yeuejhjs`.
+  - **The couple's handle** (`User.handle`, new, unique) is chosen at signup,
+    checked live, defaulting to their names. It's the only part that has to be
+    unique across couples. It must not be one of `RESERVED_SLUGS`
+    (`src/lib/slug.ts`), which gains the new routes (`criar-conta`, `conta`,
+    `admin`) and words we may want later (`blog`, `ajuda`, `precos`). Changing
+    it later (in `/conta`) keeps the old handle as a redirect, so links already
+    sent keep working.
+  - **Event slugs** become unique per couple, not globally
+    (`@@unique([userId, slug])` instead of `@unique`), so every couple can
+    have `sabado` and `domingo`, as the titles suggest.
+  - **Guest slugs** are unchanged (name + random code, unique per invitation).
+  - The route moves from `src/app/[eventSlug]/[guestSlug]` to
+    `src/app/[couple]/[eventSlug]/[guestSlug]`. The single-segment demo pages
+    (`/demo-…`) stay where they are. A bare `/{couple}` or `/{couple}/{event}`
+    shows the static "use your personal link" page (it never says whose
+    wedding it is).
+  - Every place that builds a guest or preview link (about 16 files:
+    `inviteUrlSuffix()`, `invitePreviewPath()`, the guest drawer, the export,
+    the image invite, the cron messages…) goes through one helper,
+    `guestLinkPath(couple, event, guest)`. The WhatsApp "Ver convite" button
+    takes the longer suffix as it is.
+  - Links get a little longer (about 15 characters). They're always sent as
+    links, never typed, so that's fine.
 - **Instance modes.** `INSTANCE_MODE` gets a third value, `platform`: the
   landing, demos and terms of marketing mode, plus the full app and signup.
   `marketing` and `couple` keep working until our own wedding has moved
@@ -195,8 +215,8 @@ check it. `/dashboard` shows a banner with the state and a link to `/conta`.
 ### 6. Moving our own wedding in
 Our wedding's data is copied into the shared database by a one-off script
 (ids are cuids, so nothing collides), with our photos left where they are.
-Our event links keep working: `luyben.vitana.rsvp/*` redirects permanently to
-`vitana.rsvp/*`. Then the old instance is stopped, and the `marketing`/
+Our account gets the handle `luyben`, so our links keep working with a
+plain redirect: `luyben.vitana.rsvp/*` → `vitana.rsvp/luyben/*`. Then the old instance is stopped, and the `marketing`/
 `couple` modes go.
 
 ### 7. Docs
@@ -233,7 +253,7 @@ the release rules. `PLAN-per-customer-deployments.md` is marked as replaced.
 | 0 | Archived mode + "Descarregar tudo" (for our own wedding first) | M | Keepsake for us; lifecycle later |
 | 1 | `migrate deploy` + baseline, backups, staging | M | Any paying couple |
 | 2 | Cross-account audit + test suite | M | Opening signup |
-| 3 | `platform` mode, signup, email code, event link choice, `User` state, entitlement checks, `/conta` | L | **First self-service couple** (free beta) |
+| 3 | `platform` mode, signup, email code, couple handle + `/{couple}/{event}/{guest}` links, `User` state, entitlement checks, `/conta` | L | **First self-service couple** (free beta) |
 | 4 | Zenofy checkout + webhook + re-check, `Payment` | M | **Paying couples** |
 | 5 | `/admin`, per-account send caps, WhatsApp pause | M | Running it without the database console |
 | 6 | Lifecycle jobs (draft clean-up, archive, delete) | S–M | Hands-off after the wedding |
@@ -251,8 +271,6 @@ after step 4 they can pay.
 3. **Free tier:** design free, pay to publish and send? Free beta for the first
    couples?
 4. **Retention:** archive 3 months after the wedding, delete after 12?
-5. **Our wedding's links:** keep `sabado`/`domingo` (or whatever ours are) as
-   our event links, or rename them to free those words for others?
 
 ## Risks
 
