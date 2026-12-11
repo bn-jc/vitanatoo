@@ -1,127 +1,123 @@
-# Plan: self-service Vitana.rsvp
+# Plan: self-service Vitana.rsvp, one instance for all couples
 
-Status: **proposal**, nothing built yet. Builds on
+Status: **proposal**, nothing built yet. Replaces the "one container per
+couple" approach of
 [`PLAN-per-customer-deployments.md`](./PLAN-per-customer-deployments.md)
-(Phase 1 done; its Phases 2–5 are hand-run steps this plan automates).
+(its Phase 1, the host-agnostic app, is done and stays useful).
 
 ## Goal
 
 A couple finds `vitana.rsvp`, picks a template, creates an account, pays,
-and is designing their invitation on `<couple>.vitana.rsvp` within a few
-minutes, **without us doing anything by hand**. Sending by WhatsApp, the
-reminders, the thank-you and the retirement after the wedding all happen
-without us too. We keep an overview and a few buttons (suspend, refund,
-upgrade), nothing more.
+and is designing their invitation within a minute, **without us doing
+anything by hand**. Sending by WhatsApp, the reminders, the thank-you and the
+clean-up after the wedding all happen without us too. We keep an overview and a
+few buttons (suspend, extend, refund), nothing more.
 
-Today every step needs us: create a database, create a Coolify resource,
-type ~20 env vars, register a Meta app and number, submit 7 templates, set up
-four cron tasks and an uptime monitor, hand over a password, and later dump
-and delete everything.
+## Decision 1: one instance for all couples (decided)
 
-## Decision 1: keep one container per couple, add a control plane
+One deployment of the app on `vitana.rsvp`, one Postgres database, one
+WhatsApp number, one SMTP account, one PostHog project. Every couple is a
+`User` with their own invitations, as the data model already allows.
 
-Two ways to get there:
+Why it's not a rewrite:
+- The app started as a multi-user product, and that was never fully removed.
+  Almost every logged-in API route already checks that the invitation or guest
+  belongs to the session's user (`userId`, `requireOwnedEntity()` in
+  `src/lib/apiAuth.ts`).
+- Invitation slugs (`Invitation.slug`) are already unique across the whole
+  database, and guest slugs are unique per invitation, so
+  `vitana.rsvp/{eventSlug}/{guestSlug}` works for every couple as it is.
+- Uploads already go under `users/<userId>/`.
+- WhatsApp button taps carry the guest's id (`rsvp:<guestId>:<answer>`) and
+  are only accepted from that guest's number, so one shared number works with
+  no routing.
+- The cron routes already loop over every invitation.
 
-| | **A. Container per couple + control plane** (recommended) | B. Make the app multi-tenant |
-|---|---|---|
-| Couple app | Unchanged: single-tenant, no `tenantId` (AGENTS.md §1a) | Every query, cron, upload, setting and env-based channel has to become per-account |
-| Isolation | One DB and one `JWT_SECRET` per couple; a bug can't leak another couple's guests | One bug in one `where` leaks every couple's guest list |
-| Cost per couple | ~150–250 MB RAM while running | Close to zero |
-| Time to a working instance | 1–2 min (container start) | Instant |
-| Upgrades/migrations | Rolled out per instance (more to automate, but each wedding can be held back) | One deploy for everyone, including couples in their final week |
-| Work | New small service + a few hooks in the app | Large rewrite of a working app, with a guest-data leak risk |
+What we give up, and how we cover it:
+- **One missed ownership check leaks another couple's guests.** Covered by
+  a cross-account test suite (below) that has to pass before signup opens.
+- **One release reaches every wedding at once.** Covered by release rules
+  (below): migrations that never drop data, no deploys Friday to Sunday, quick
+  rollback.
+- **One busy couple slows the others.** Covered by per-account limits on bulk
+  sends and imports. Fine at tens of weddings; revisit at hundreds.
 
-Weddings are time-boxed: an instance is busy for ~6–12 months and then
-retires (or sleeps, below). So the number running at once stays in the tens
-for a long time, and a 16 GB VPS holds ~50. **Go with A.** Revisit B only if we
-see hundreds of weddings at the same time; that would be a separate project.
-
-The new piece is a **control plane**, "Vitana Console": a small service that
-owns everything that spans couples (accounts, orders, instances), drives
-Coolify, and is the only thing holding the Coolify API token and our Meta
-app secret.
+## How it looks
 
 ```
-vitana.rsvp            marketing instance (unchanged, no DB): landing, demos, templates
-  └─ "Começar" ───────►  conta.vitana.rsvp   Vitana Console (own DB)
-                           ├─ signup, payment, choose subdomain
-                           ├─ Coolify API: create DB + app, set env, deploy, upgrade, stop
-                           ├─ cron scheduler + health checks for every instance
-                           ├─ WhatsApp webhook router (Decision 2)
-                           └─ /admin: our own overview
-<couple>.vitana.rsvp   couple instance (same image as today, INSTANCE_MODE=couple)
+vitana.rsvp/                     landing (visitors) or "Os meus convites" (logged in)
+vitana.rsvp/demos, /templates    unchanged
+vitana.rsvp/criar-conta          signup  →  /dashboard/new (wizard, pre-filled demo)
+vitana.rsvp/login, /dashboard    unchanged, per couple
+vitana.rsvp/conta                the couple's plan, payment, receipts, delete account
+vitana.rsvp/admin                us only
+vitana.rsvp/{event}/{guest}      guest invitations, as today
 ```
 
-The Console lives in this repo as a second app (`console/`, its own
-`package.json` and Prisma schema, its own image). It does **not** go into
-the couple image: that image is public, and the Coolify token must never be
-inside it. It also keeps the "no admin surface" rule for the couple app intact.
+- **Event links.** At signup the couple chooses their invitation's link,
+  checked live, defaulting to their names (`ana-e-joao`) rather than the
+  title, since "sabado" can only belong to one couple. A second invitation gets
+  `ana-e-joao-domingo`. `RESERVED_SLUGS` (`src/lib/slug.ts`) gains the new
+  routes (`criar-conta`, `conta`, `admin`, `go`) and a few words we may want
+  later (`blog`, `ajuda`, `precos`).
+- **Instance modes.** `INSTANCE_MODE` gets a third value, `platform`: the
+  landing, demos and terms of marketing mode, plus the full app and signup.
+  `marketing` and `couple` keep working until our own wedding has moved
+  (below); then they're removed, along with the "use your personal link"
+  page.
+- **Indexing.** The landing, `/demos`, `/templates` and `/terms` are
+  indexed; invitations and everything behind login never are (as today).
 
-## Decision 2: WhatsApp
+## Decision 2: WhatsApp from one Vitana number (to confirm)
 
-This is the one step a couple can't do alone today. Registering a Meta
-business, verifying a number, getting 7 templates approved and pasting a
-webhook takes days and some technical skill. Options:
+With one instance, the app's existing WhatsApp settings simply become ours:
+one WhatsApp Business number, the 7 templates approved once, Meta billed to
+us and priced into the package. A couple can send from the moment they've
+paid; guests see the message from "Vitana.rsvp" with the couple's names in
+the text. (This reverses Q3 of the per-customer plan, "nothing goes out under
+a Vitana sender".)
 
-1. **Shared Vitana number (recommended to start).** One WhatsApp Business
-   number of ours, our templates approved once, Meta billed to us and
-   priced into the package. Works the moment the couple pays. Guests see
-   the message come from "Vitana.rsvp" with the couple's names in the text.
-   This reverses Q3 of the per-customer plan ("nothing goes out under a
-   Vitana sender"), so it needs your OK.
-   Needs:
-   - The template's "Ver convite" URL can't point at each couple's
-     subdomain (the URL base is fixed per template). It becomes
-     `https://vitana.rsvp/go/<couple>/<event>/<guest>`, a static redirect on
-     the marketing instance (no DB).
-   - Button payloads gain the instance's name, so the Console's webhook can
-     forward each tap and delivery status to the right instance (signed with a
-     per-instance secret). The couple app's webhook handler stays the same.
-   - Free-text replies from guests land in our inbox, not the couple's. The
-     invitation and reminder say so ("responda pelos botões ou pelo link").
-   - One daily sending limit is shared by everyone: start the number on
-     the highest tier we can get, and the Console spreads bulk sends.
-2. **Couple's own number via Meta Embedded Signup** (later, as an
-   option). We register as a Meta *Tech Provider*. The couple clicks "Ligar
-   o meu WhatsApp" and logs in to Facebook in a popup. The Console receives
-   their WABA and number, creates our 7 templates in their account through the
-   API (with their subdomain in the URL), and stores the token in their
-   instance. Their webhooks still come to our one Meta app, so the same
-   router applies. Needs Meta business verification and app review, and the
-   couple pays Meta with their own card, which many couples in Mozambique
-   won't have.
-3. **No WhatsApp**: the app already works without it (manual sending, the
-   export). This stays the fallback in either case.
+- The "Ver convite" button's URL base is `https://vitana.rsvp/`, the same
+  for every couple, so the approved templates fit everyone with no change.
+- Free-text replies from guests land in our WhatsApp inbox, not the couple's.
+  The invitation and reminder already ask guests to answer with the buttons or
+  the link; add "para outras questões, contacte os noivos".
+- **The number's quality rating is shared**: one couple messaging people
+  who don't expect it lowers it for everyone. So: daily send caps per account
+  (Meta's own tier divided sensibly), sends only to guests the couple added,
+  and `/admin` can pause one account's sending.
+- Later, as a paid option: the couple's own number through Meta Embedded
+  Signup (we register as a Meta Tech Provider). Their credentials are then
+  stored per account, encrypted, instead of in env. Not before there's demand.
 
-## Decision 3: payment: Zenofy (decided)
+## Decision 3: payment through Zenofy (decided)
 
 We have no M-Pesa or e-Mola account, so payments go through
 [Zenofy](https://zenofy.io/pt), a hosted checkout that takes M-Pesa and
 e-Mola (and cards through Stripe) and pays the balance out to us. We never
-handle the couple's money or card details ourselves.
+handle the couple's money or card details.
 
-**Cost:** Zenofy keeps **15% of each sale**; withdrawals are free
-(zenofy.io/pt FAQ). For example, at 5 000 MZN a wedding we'd receive 4 250 MZN. No monthly
-plan fee was found; to confirm when signing up.
+**Cost:** Zenofy keeps **15% of each sale**; withdrawals are free (zenofy.io/pt
+FAQ). For example, at 5 000 MZN a wedding we'd receive 4 250 MZN. No monthly
+fee was found; to confirm when signing up.
 
 **How it works:**
 1. We create one Zenofy product per package (e.g. "Vitana – casamento").
    New products may need Zenofy's approval before their checkout goes live.
-2. When a couple clicks "Pagar" in the Console, the Console creates a Zenofy
-   order for that product through Zenofy's API, keeps the order id against
-   the couple, and sends them to its checkout (`?lang=pt&currency=MZN`).
-3. Zenofy POSTs a webhook when the order is **paid**, **refunded** or
-   **cancelled**. The Console doesn't trust the webhook body alone: it reads
-   the order's state back from Zenofy's order-status API (with our Api-Key)
-   and only then pushes `paid` (or, on a refund, `suspended`) to the couple's
-   instance.
-4. Zenofy says webhook delivery is best-effort, so the Console also checks
-   every unpaid order with a recent checkout against the status API every few
-   minutes, and `/admin` has "verificar pagamento" for a stuck one.
+2. "Pagar" on `/conta` creates a Zenofy order for that product through
+   Zenofy's API, stores it as a `Payment` row for the account, and sends the
+   couple to its checkout (`?lang=pt&currency=MZN`).
+3. Zenofy POSTs a webhook to `/api/payments/zenofy` when the order is
+   **paid**, **refunded** or **cancelled**. The app doesn't trust the webhook
+   body alone: it reads the order's state back from Zenofy's order-status API
+   (with our Api-Key) and only then marks the account paid (or, on a refund,
+   back to unpaid).
+4. Webhook delivery is best-effort, so a cron call also re-checks recent
+   unpaid orders, and `/admin` has "verificar pagamento" for a stuck one.
 
-All Zenofy code sits behind one small interface in the Console (create an
-order, read its state, handle the webhook), so a second provider can be added
-later without touching the rest.
+All Zenofy code sits in `src/lib/payments/` behind one small interface (create
+an order, read its state, handle the webhook), so another provider can be added
+later.
 
 **To confirm with Zenofy before building:**
 - What the 15% includes: is it their fee, a tax they withhold, or both? Do
@@ -130,148 +126,141 @@ later without touching the rest.
   an individual can sell or a company with a NUIT is needed. Invoices
   (faturas) for couples who need one.
 - Whether order webhooks are signed (the SaaS-subscription ones send
-  `X-Webhook-Secret`), and the exact payload: order id, status, buyer
-  phone/email.
+  `X-Webhook-Secret`), and the exact payload.
 - A test mode, to try the whole flow without real money.
 
-Until Zenofy is set up, the first couples can be free (beta), or pay by bank
-transfer that we confirm with one click in `/admin`.
+**What's free and what's paid** (proposal): signing up and designing is
+free. Publishing and sending to guests need payment. One price per wedding,
+valid until 3 months after the last invitation's date. Until Zenofy is set
+up, the first couples can be free (beta).
 
-**What's free and what's paid** (proposal): creating an instance and
-designing is free. Publishing and sending to guests need payment. One price
-per wedding, valid until 3 months after the last invitation's date. Unpaid
-drafts are deleted after 30 days of inactivity.
+## What to build
 
-## What changes in the couple app (this image)
+### 1. Accounts and signup
+- `/criar-conta`: names, phone (Mozambican, as login today), email,
+  password, the event link, and the demo they picked ("Usar Este Modelo"
+  on the brand site goes here when logged out, and straight to the existing
+  copy flow when logged in).
+- The email is confirmed with a 6-digit code, reusing the password-reset OTP
+  code (`src/lib/otp.ts`) and our SMTP. Unconfirmed accounts can design but not
+  publish.
+- Abuse: rate limits on signup per IP and per phone (`src/lib/rate-limit.ts`),
+  and Cloudflare Turnstile on the form if bots show up.
+- `ensureOwnerCreated()` stays as it is: it only ever runs on an empty
+  database, so it creates our first (admin) account on a fresh install.
 
-Small, and each change still works without the Console:
+### 2. Account state and limits
+New columns on `User`: `plan` (`free` | `paid`), `paidUntil`, `suspendedAt`,
+`archivedAt`, `emailVerifiedAt`. A new `Payment` model (provider, order id,
+amount, status, timestamps). One helper, `getEntitlement(user)`, answers "can
+publish", "can send", "read-only"; publishing, every send path
+(`/api/guests/[id]/notify`, bulk sends, the cron routes) and the RSVP reply
+check it. `/dashboard` shows a banner with the state and a link to `/conta`.
 
-1. **Entitlement.** A new `POST /api/platform/entitlement` (bearer
-   `PLATFORM_SECRET`, a new optional env) where the Console pushes
-   `{ status: draft|paid|suspended|archived, paidUntil }`, stored in
-   `PlatformConfig`. Publishing and sending check it. **No
-   `PLATFORM_SECRET` means "paid forever"**, so `luyben` and any hand-made
-   instance behave exactly as today.
-2. **No plaintext password in env.** `ensureOwnerCreated()` also accepts
-   `OWNER_PASSWORD_HASH` (bcrypt). The couple picks their password on the
-   Console, which only ever passes the hash. They land on `/login` already
-   knowing it.
-3. **Initial template.** `INITIAL_DEMO=<slug>` (already suggested in the
-   per-customer plan, Phase 4 §3b): the first invitation is created from the
-   demo they picked on `vitana.rsvp`, so the first login skips the empty wizard.
-4. **WhatsApp through the router** (with option 1): `WHATSAPP_ROUTER_URL`
-   and `WHATSAPP_ROUTER_SECRET`. With them set, `sendWhatsAppTemplate()`
-   sends through the Console instead of Meta directly, and the webhook
-   accepts calls signed by the Console. Without them, nothing changes.
-5. **Archived mode.** Once the wedding is over (`status: archived`): the
-   invitations stay readable as a keepsake, the RSVP and mural close, sending
-   stops, and the dashboard is read-only. It offers **"Descarregar tudo"**: a
-   zip with the photos, mural messages, guest list (the existing Excel export)
-   and each invitation as a PDF. Worth building first, for our own wedding.
-6. **Billing banner and "Plano" page** in the dashboard: status, what's
-   left to pay, a link to the Console. No prices or payments in the couple app.
+### 3. Cross-account safety (must pass before signup opens)
+- **Audit:** every API route under `src/app/api` and every server component
+  that reads Prisma, checked to go through `requireSession()` +
+  `requireOwnedEntity()` (or an explicit `userId` filter). Routes still
+  doing their own check are moved onto the helper.
+- **Test suite** (`src/app/api/**/cross-account.test.ts`): two users, each
+  with an invitation, guests, tables, messages and uploads. For every
+  authenticated route, user B calls it with user A's ids and must get 404,
+  with nothing changed. A new route without an entry in the suite fails the
+  test, so it can't be forgotten.
+- Public routes (guest RSVP, mural, `/api/tables`, the guest "opened"
+  counter) are already keyed by slugs and ids a guest only gets from their own
+  link; the suite checks they return only that invitation's data.
+- PostHog: owner events carry the user id; nothing with guest names.
 
-## The Console
+### 4. Admin (`/admin`)
+- Admins are the phones in `ADMIN_PHONES` (env), so no role column and no
+  way to become one from the app.
+- Lists accounts: names, event links, wedding date, state, payment, guests,
+  messages sent today. Actions: confirm or re-check a payment, extend, suspend
+  (stops sending and publishing), pause WhatsApp sending, delete.
+- No logging in as a couple. To help one, they share their screen.
 
-**For couples** (`conta.vitana.rsvp`, Portuguese, phone + password like the app):
-- Sign up: names, phone, email, password, subdomain (checked live:
-  `[a-z0-9-]`, not reserved, not taken), template (pre-filled from "Usar
-  este modelo" on the brand site).
-- "A preparar o seu convite…" while it's created (1–2 min), then a button
-  to their `/login`.
-- Payment (Zenofy checkout), and their order and receipt.
-- Later: "Ligar o meu WhatsApp" (option 2), custom domain (Q4 of the
-  per-customer plan).
+### 5. Lifecycle
+- Unpaid accounts with no activity for 30 days: warning email, then deleted
+  after 7 more days.
+- 3 months after the last invitation's date: **archived**. Invitations stay
+  readable as a keepsake, RSVP and mural closed, dashboard read-only, and
+  **"Descarregar tudo"**: a zip with the photos, mural messages, guest list
+  (the existing Excel export) and each invitation as a PDF.
+- 12 months after: warning email, then deleted 30 days later. The
+  database rows go by cascade from `User`, the files by deleting
+  `users/<userId>/` in the bucket.
+- Couples can delete their account themselves from `/conta`, at any time.
 
-**Provisioning**, a job with retries, each step idempotent (records what's done):
-1. Create a Postgres database and role on the shared Postgres server.
-2. Create the Coolify application from the pinned image tag, domain
-   `https://<sub>.vitana.rsvp` (the wildcard DNS already points there), env:
-   generated `JWT_SECRET`/`CRON_SECRET`/`PLATFORM_SECRET`, `S3_KEY_PREFIX=<sub>/`,
-   the shared S3, SMTP and router settings, `OWNER_*`, `INITIAL_DEMO`.
-3. Deploy, wait for `/api/health`, push the entitlement.
-4. Email and WhatsApp the couple their link.
+### 6. Moving our own wedding in
+Our wedding's data is copied into the shared database by a one-off script
+(ids are cuids, so nothing collides), with our photos left where they are.
+Our event links keep working: `luyben.vitana.rsvp/*` redirects permanently to
+`vitana.rsvp/*`. Then the old instance is stopped, and the `marketing`/
+`couple` modes go.
 
-**For every instance, from one place** (replaces per-resource Coolify tasks
-and Uptime Kuma monitors):
-- The four cron calls (`rsvp-reminder`, `table-reveal`, `thank-you` daily,
-  `rsvp-replies` every 10 min) and health checks, with an alert to us when one
-  fails twice.
-- **Upgrades:** pick an image tag, roll it out to `luyben` first, then the
-  rest one at a time, stopping on the first failed health check. Instances
-  whose wedding is in the next 7 days are skipped.
-- **Lifecycle:** draft → paid → wedding passed → archived (3 months
-  after) → retired (12 months after, with a warning email a month before:
-  `pg_dump` to the bucket, delete the `S3_KEY_PREFIX/`, drop the DB, delete
-  the resource).
-- **RAM headroom:** archived instances keep running while the VPS has room.
-  Once it's tight, the Console stops them and Traefik serves a static "este
-  convite terminou" page in their place. Decide then; not needed for v1.
+### 7. Docs
+AGENTS.md and SPECIFICATION.md describe a single-tenant app with no signup and
+no admin. They're rewritten with this work: accounts, entitlement, the
+cross-account rule ("every query goes through the owner"), admin, payments,
+the release rules. `PLAN-per-customer-deployments.md` is marked as replaced.
 
-**For us** (`/admin`, only our login): instances, their status, wedding
-date, payment (Zenofy order and state), last health check; re-check or
-confirm a payment by hand, suspend, extend, retry
-provisioning, open their Coolify resource.
+## Release rules (one deploy reaches every wedding)
 
-**Shared services** this means we provide (decided per-couple today, Q3):
-- **S3:** one bucket, prefix per couple. Already supported.
-- **Email:** one SMTP account of ours (`no-reply@vitana.rsvp`) for password
-  resets. Couples no longer bring a mail account.
-- **PostHog:** one project of ours, each event tagged with the instance
-  (`instance` property, from `APP_URL`). Couples don't need one. Their
-  guests' data stays in their DB; analytics carry no guest names.
-
-## Prerequisites (from the per-customer plan, still to do)
-
-These come first. None of them is self-service work, but self-service on top of
-them would be fragile:
-
-1. **`prisma db push --accept-data-loss` → `prisma migrate deploy`** with a
-   committed PostgreSQL baseline. With dozens of databases upgraded
-   automatically, a renamed column must never silently drop data. **Blocker.**
-2. Marketing instance on `vitana.rsvp` (Phase 2) and wildcard DNS/TLS
-   (Phase 3).
-3. Nightly `pg_dump` per database, and one test restore.
-4. Privacy policy and terms that cover holding guests' names and phone
-   numbers for couples (the brand site has `/terms` only).
+- **`prisma db push --accept-data-loss` → `prisma migrate deploy`** with a
+  committed PostgreSQL baseline. A rename is two releases (add, copy, then
+  drop). **Blocker before the first paying couple.**
+- Nightly `pg_dump` to the bucket (Coolify's scheduled backups), and one
+  restore tested.
+- No deploys Friday to Sunday (wedding days), unless it's a fix.
+- Every deploy is an immutable `sha-` image tag, so rolling back is one click
+  in Coolify.
+- CI (type-check, lint, unit, e2e, cross-account suite) green before main.
+- A staging copy of the app (its own database, `INSTANCE_MODE=platform`, no
+  WhatsApp) to try migrations on before production.
+- Uptime monitors on `/api/health` and `/api/health/whatsapp`; the four cron
+  calls (`rsvp-reminder`, `table-reveal`, `thank-you`, daily, `rsvp-replies`
+  every 10 min) as Coolify scheduled tasks; one extra for Zenofy re-checks and
+  the lifecycle jobs.
+- One app process for now: the rate limits and the webhook's "already
+  handled" set live in memory. Running two replicas means moving those to
+  Postgres first.
 
 ## Order of work
 
 | # | What | Size | Unblocks |
 |---|---|---|---|
-| 0 | Archived mode + "Descarregar tudo" in the couple app (our own wedding) | M | Keepsake for us; lifecycle later |
-| 1 | `migrate deploy` + baseline; backups; marketing instance + DNS | M | Everything below |
-| 2 | Couple-app hooks: entitlement, `OWNER_PASSWORD_HASH`, `INITIAL_DEMO`, plan banner | S | Console |
-| 3 | Console v1: signup, provisioning via Coolify, Zenofy checkout + webhook, `/admin`, cron + health for all instances | L | **First self-service, paying couple** (without WhatsApp, or with us setting it up as today) |
-| 4 | Shared WhatsApp number + router (option 1), `/go/` redirect | M | WhatsApp without our help |
-| 5 | Upgrades and lifecycle automation (rollout, archive, retire) | M | Running dozens without hand work |
-| 6 | Embedded Signup for own numbers (option 2), custom domains | L | Premium options |
+| 0 | Archived mode + "Descarregar tudo" (for our own wedding first) | M | Keepsake for us; lifecycle later |
+| 1 | `migrate deploy` + baseline, backups, staging | M | Any paying couple |
+| 2 | Cross-account audit + test suite | M | Opening signup |
+| 3 | `platform` mode, signup, email code, event link choice, `User` state, entitlement checks, `/conta` | L | **First self-service couple** (free beta) |
+| 4 | Zenofy checkout + webhook + re-check, `Payment` | M | **Paying couples** |
+| 5 | `/admin`, per-account send caps, WhatsApp pause | M | Running it without the database console |
+| 6 | Lifecycle jobs (draft clean-up, archive, delete) | S–M | Hands-off after the wedding |
+| 7 | Move our wedding in, drop `marketing`/`couple` modes, rewrite AGENTS.md/SPECIFICATION.md | S | One codebase story |
+| 8 | Later: own WhatsApp numbers (Embedded Signup), custom domains | L | Premium options |
 
-Steps 0 and 1 are worth doing whatever we decide below. After step 3 we can
-sell. Steps 4–5 make it truly hands-off.
+Steps 0–2 are useful whatever happens next. After step 3 couples can try it;
+after step 4 they can pay.
 
 ## Open questions for you
 
-1. **Architecture:** container per couple + Console (A, recommended) or
-   multi-tenant (B)?
-2. **WhatsApp:** OK to send from a shared Vitana number (reverses Q3), with
-   own numbers later as an option?
-3. **Price:** what does a wedding cost (Zenofy keeps 15%), and does it
-   include WhatsApp messages (we'd pay Meta per conversation)?
-4. **Free tier:** design free, pay to publish and send? How long do
-   unpaid drafts live?
-5. **Retention:** archive 3 months after the wedding, delete after 12?
-6. **Hosting headroom:** stay on one VPS until ~50 live weddings, then add a
-   second Coolify server?
+1. **WhatsApp:** OK to send from one Vitana number (reverses Q3)?
+2. **Price:** what does a wedding cost (Zenofy keeps 15%), and does it include
+   WhatsApp messages (we pay Meta per conversation)?
+3. **Free tier:** design free, pay to publish and send? Free beta for the first
+   couples?
+4. **Retention:** archive 3 months after the wedding, delete after 12?
+5. **Our wedding's links:** keep `sabado`/`domingo` (or whatever ours are) as
+   our event links, or rename them to free those words for others?
 
 ## Risks
 
-- **Meta:** a shared number's quality rating is shared too. One couple
-  messaging people who don't know them lowers it for everyone. Mitigate:
-  sends only to guests the couple added by hand or imported, per-instance
-  daily caps, and the Console can pause an instance's sending.
-- **Support load** moves from setup to "how do I…". The dashboard's own
-  hints carry most of it, plus a WhatsApp support contact in the Console.
-- **Two codebases in one repo:** CI must build and test both; the Console gets
-  its own e2e smoke test (signup → instance healthy) against a local Coolify
-  stand-in.
+- **A cross-account bug** is the worst failure: another couple's guest list.
+  The test suite and the "every query through the owner" rule are the
+  defence; a later option is Postgres row-level security as a second layer.
+- **Meta:** a shared number's quality rating and daily limit are shared.
+  Per-account caps and pausing, above.
+- **A bad release on a wedding weekend:** release rules, above.
+- **Support load** moves from setup to "how do I…". The dashboard's hints
+  carry most of it, plus a WhatsApp support contact on `/conta`.
