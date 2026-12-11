@@ -246,6 +246,39 @@ the release rules. `PLAN-per-customer-deployments.md` is marked as replaced.
   handled" set live in memory. Running two replicas means moving those to
   Postgres first.
 
+## Capacity (measured)
+
+Measured on a production build (4 vCPU, SQLite, load generator on the same
+machine; Postgres in production should be similar), with the `demo-marfim`
+invitation, one of the heaviest, and 300 guests:
+
+| What | One app process |
+|---|---|
+| Guest invitation page | ~50 pages/s (p50 ~0.9 s at 50 at once, no errors) |
+| Invitation/WhatsApp image drawn | ~20 images/s (~45 ms of CPU each) |
+| Memory under load | ~0.8 GB |
+
+Photos come from the bucket, not the app, so they don't count.
+
+What that means:
+- A wedding of 300 guests sees a few thousand page views over its whole
+  life, and its busiest hour (the invitation just sent) is ~600 views, i.e.
+  0.2/s. Keeping the app under a quarter of its ceiling (~12 pages/s), **about
+  70 weddings can have their busiest hour at the same time**, which in practice
+  means **several hundred weddings in progress at once (~100 000+ guests)** on
+  one process, and well over a thousand weddings a year as they finish.
+- Sending 300 invitations draws 300 images: ~15 s of CPU. Not a limit.
+- The database stays small: 1 000 weddings × 300 guests is 300 000 rows.
+- **The real limit is Meta's, not the server's**: a WhatsApp number can
+  start conversations with only so many people a day (roughly 2 000, then
+  10 000, 100 000, unlimited, rising as the number is used with good quality).
+  At 10 000 a day, ~30 weddings of 300 can send their invitations on the same
+  day. Per-account caps (Decision 2) keep one couple from using it all.
+
+Server: 4 vCPU / 8 GB is plenty to start. One Node process uses one core,
+so to use more cores, run 2+ replicas, which first needs the in-memory rate
+limits and webhook dedupe moved to Postgres (Release rules).
+
 ## Order of work
 
 | # | What | Size | Unblocks |
