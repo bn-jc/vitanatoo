@@ -62,8 +62,9 @@ vitana.rsvp/{couple}/{event}/preview-{code}      the owner's shareable preview
     unique across couples. It must not be one of `RESERVED_SLUGS`
     (`src/lib/slug.ts`), which gains the new routes (`criar-conta`, `conta`,
     `admin`) and words we may want later (`blog`, `ajuda`, `precos`). Changing
-    it later (in `/conta`) keeps the old handle as a redirect, so links already
-    sent keep working.
+    it later (in `/conta`, after a confirmation that says how many invitations
+    were already sent) keeps the old handle as a redirect for 12 months, so
+    links already sent keep working.
   - **Event slugs** become unique per couple, not globally
     (`@@unique([userId, slug])` instead of `@unique`), so every couple can
     have `sabado` and `domingo`, as the titles suggest.
@@ -146,10 +147,13 @@ here read):
 | Template | Category | When | Text (draft) |
 |---|---|---|---|
 | `vitana_codigo` | Authentication (Meta's fixed text and "copiar código" button) | Sign-up and every login (no passwords) | "{{1}} é o seu código de verificação." |
-| `vitana_pagamento_confirmado` | Utility | Zenofy payment confirmed | "Olá {{nome}}, recebemos o pagamento do convite de {{casal}} ({{valor}}). Já podem publicar o convite e enviá-lo aos convidados. O recibo está na vossa conta." Button: "Abrir a minha conta". |
-| `vitana_aviso_arquivo` | Utility | 7 days before archiving | "Olá {{nome}}, no dia {{data}} o convite de {{casal}} passa a recordação: os convidados continuam a vê-lo, mas deixa de ser possível editar ou enviar mensagens, e os telefones dos convidados são apagados. Se o casamento foi adiado, alterem a data do convite antes disso." Button. |
-| `vitana_aviso_eliminacao` | Utility | 30 and 7 days before deletion | "Olá {{nome}}, o convite de {{casal}} e tudo o que contém (fotografias, mural, lista de convidados) será apagado no dia {{data}}. Até lá, podem descarregar tudo na vossa conta." Button. |
-| `vitana_envio_pausado` | Utility | `/admin` pauses their sending | "Olá {{nome}}, o envio de mensagens do convite de {{casal}} foi pausado: {{motivo}}. Responda a esta mensagem para o retomarmos." (`motivo` from a fixed list.) |
+| `vitana_pagamento_confirmado` | Utility | Zenofy payment confirmed | "Olá {{noivos}}, recebemos o pagamento do convite de {{casal}} ({{valor}}). Já podem publicar o convite e enviá-lo aos convidados quando quiserem. O recibo está na vossa conta." Button: "Abrir a vossa conta". |
+| `vitana_aviso_arquivo` | Utility | 30 and 7 days before archiving | "Olá {{noivos}}, a {{data}} ({{quando}}) o convite de {{casal}} passa a recordação: os convidados continuam a vê-lo, mas deixa de ser possível editar ou enviar mensagens, e os telefones dos convidados são apagados. Se o casamento foi adiado, mudem a data do convite antes disso." Button: "Abrir a vossa conta". |
+| `vitana_aviso_eliminacao` | Utility | 30 and 7 days before deletion | "Olá {{noivos}}, o convite de {{casal}} e tudo o que contém (fotografias, mural, lista de convidados) será apagado a {{data}}. Até lá, podem descarregar tudo na vossa conta." Button: "Descarregar tudo". |
+| `vitana_envio_pausado` | Utility | `/admin` pauses their sending | "Olá {{noivos}}, pausámos o envio de mensagens do convite de {{casal}}: {{motivo}}. Para o retomarmos, falem connosco pelo botão abaixo." Button: "Falar com o apoio" (our support WhatsApp). (`motivo` from a fixed list.) |
+
+`{{noivos}}` is both first names, "Helena e Tomás": the account belongs to
+the couple, not to whoever holds the main phone.
 
 This code is how couples log in (What to build, 1), with email as the
 fallback. No WhatsApp to couples who haven't paid (that would be
@@ -157,13 +161,14 @@ marketing).
 
 **New: guests who write to the number.** Not a template: a free-text answer
 inside Meta's 24-hour window, sent by the webhook when a guest writes text
-instead of tapping a button: "Olá! Este número da Vitana.rsvp envia convites
-em nome dos noivos e não lê as respostas. Para responder ao convite, use os
-botões da mensagem ou o link do seu convite. Para outras questões, contacte
+instead of tapping a button: "Olá! Este número envia convites em nome dos
+noivos. As mensagens escritas aqui não chegam aos noivos. Para responder ao
+convite, use os botões da mensagem ou o link do seu convite. Para outras questões, contacte
 {{contacto}}." The contact is that guest's couple's, when the phone matches
 exactly one active guest; else "os noivos". At most once a day per number.
 Messages from a couple's own phone never get it: those are support, and we
-read and answer them (the couple templates invite replies).
+read and answer them, through the support conversation the couple templates'
+"Falar com o apoio" button opens.
 
 **Consent and opting out:**
 - Meta expects people to have agreed to hear from the business. The couple
@@ -400,7 +405,8 @@ still be looked at, but nothing can happen on it any more.
 - **Behind the scenes**, guests' phone numbers, the message log and queued
   replies are deleted, and the cron jobs and send routes skip the account.
   That's the one part that can't be undone.
-- **Before it happens**, the couple gets an email 7 days ahead. If the
+- **Before it happens**, the couple gets a WhatsApp message and an email 30
+  days ahead and again 7 days ahead. If the
   wedding was postponed, changing the invitation's date moves the archiving
   with it. `/admin` can postpone it too, and un-archive (everything comes back
   except the phone numbers).
@@ -491,6 +497,91 @@ invite and the calendar message editor.
   effect; only the couple's ability to override them goes.
 - `src/lib/templates.test.ts`, the e2e list of demos and the demos themselves
   (`demo-marfim` shows the verse and couple note) are updated with it.
+
+### 9. Design rules for the new screens (from the impeccable critique)
+The new screens were critiqued with the impeccable and taste skills (25/40,
+snapshot in `.impeccable/critique/`), then redrawn to these rules. They extend
+today's dashboard; they don't restyle it.
+
+**Wording (one fact, one wording)**
+- The couple is addressed as *vós* everywhere ("Entrem", "Confirmem",
+  "Bem-vindos"); guests stay *você* (the WhatsApp templates already are).
+- The couple's name order is stored at creation, never left null: signup shows
+  "Os vossos nomes aparecem assim: Helena & Tomás" with "Trocar a ordem", and
+  writes `Invitation.nameOrder`. Today a null order puts the groom first almost
+  everywhere but the bride first on some dashboard labels and the gatefold
+  cover, which is how the mockups first came out inconsistent.
+- One label per thing: "Números" (desktop tab and page), "Ver convite",
+  "Usar este modelo", "Terminar sessão em todos os dispositivos", "Falar com o
+  apoio". Sentence case everywhere (also "Pré-visualização da importação" and
+  the demo's "Usar Este Modelo", today title case).
+- Buttons are a verb and an object ("Completar o convite", "Mudar modelo",
+  "Abrir conta", "Enviar código por WhatsApp"); no bare "Fazer", "Ver",
+  "Continuar".
+- No jargon couples don't use: no "PostHog", ".zip" or "browser" on their
+  screens (admin may say PostHog).
+- Map links in the invitation message become short links of ours,
+  `vitana.rsvp/m/<code>`, redirecting to the place's map, instead of ~100
+  characters of encoded Google Maps URL per moment.
+
+**High-stakes moments**
+- Payment has four states on `/conta`: por pagar ("Pagar 5 000 MZN"), a
+  aguardar ("Já paguei — verificar", "Escolher outro método", resumes after a
+  dropped connection, never charges twice: the same Zenofy order is reused),
+  não concluído ("Não foi cobrado nada", "Tentar pagar outra vez") and pago.
+  Paying doesn't publish: publishing stays its own step.
+- Changing the address asks first, with the number of invitations already sent
+  and the 12-month redirect.
+- "Apagar a conta" is a separate card with what it deletes, a link to
+  "Descarregar tudo", and a confirmation where they type their address.
+- Wherever support is mentioned there's a "Falar com o apoio" button.
+- Login lockout shows a live countdown and "Receber o código por email" as a
+  button; code screens have one way back ("Mudar o número").
+
+**Colour**
+- The error colour only for errors; information notices are neutral with an
+  accent icon; warnings use `--warn`. Destructive actions are `--error` with a
+  trash icon; ordinary edits stay the accent.
+- Code boxes are neutral until focused; "Arquivado" is a neutral tag.
+- One data colour (the accent `--p`), no violet in charts; violet stays only
+  where today's brand gradient already is (primary buttons), as in the live
+  dashboard's darker `--p2: 280 65% 50%`, which keeps white text AA.
+
+**Layout and type**
+- Nothing below 12px (bottom-nav labels included: sentence case, 12px, as a
+  change to today's 10px uppercase nav); one heading order (h1, h2, h3); no
+  small label above a heading; at most one card deep (groups inside a card use
+  dividers); radii 10/14/20/pill; type 12/14/16/18/22/28.
+- Every new screen is checked at 320 and 375px (added to the e2e list) and
+  passes with no overflow or cut-off text; long addresses shorten with an
+  ellipsis, never wrap mid-word.
+- Navigation: desktop gets a "Números" tab; on phones the bottom bar keeps
+  Início, Convidados, Mensagens, Mural, Editar, and "Números" opens from a
+  card on Início.
+
+**Screens**
+- First dashboard: one primary action ("Completar o convite"), "Próximos
+  passos" without strike-through, and no "+ Criar Novo Convite" until the
+  first invitation has a template.
+- Template gallery: one action per card (open the preview); choosing happens
+  in the preview, with the couple's own names and date already in it.
+- Números: "Convites" (guests) and "Pessoas" (71 de 119 vêm) apart, never on
+  one scale; answers as one running total with the deadline; "Para fazer
+  agora" first on phones; each fact stated once; "Atualizado há 6 minutos"
+  instead of the tool's name.
+- Guest import (today's dialog): errors listed in full, not in a small
+  scrolling box; the buttons stacked full width on phones; stat tiles
+  "Pessoas / Vêm / Pendentes / Não vêm" so they don't break mid-word; the
+  WhatsApp consent box starts unticked (without it the guests are imported
+  and sent by hand); "Sem WhatsApp" shown in the row's action column. On
+  phones the preview table should show name and phone stacked rather than
+  scroll sideways.
+- Archive: the deletion date in a warning notice, what "Descarregar tudo"
+  contains and its size, "Guardar mais um ano" as a quiet link.
+
+**Kept on purpose** (flagged by the detector, but today's look): the brand
+gradient ending in violet, the primary button's pink shadow, the heart tile
+above the login heading, and WhatsApp's own interface in the chat mockups.
 
 ## Photos and files on R2
 
@@ -717,6 +808,7 @@ limits and webhook dedupe moved to Postgres (Release rules).
 | 4 | Zenofy checkout + webhook + re-check, `Payment` | M | **Paying couples** |
 | 4b | WhatsApp under our number: guest templates reworded + footer + `contacto`, couple templates, auto-answer, opt-out list; submit all to Meta | M | Sending from the shared number |
 | 5 | `/admin`, per-account send caps, WhatsApp pause | M | Running it without the database console |
+| 4c | Design rules (What to build 9) applied to every new screen, the import dialog fixes, short map links | M | Screens couples can use alone |
 | 5a | Analytics: ids on every event (no guest names), groups, the new events, the four dashboards | M | Measuring guests and couples |
 | 5b | R2: `media.vitana.rsvp`, cache headers, re-encode without EXIF, `StoredFile` + quota + orphan clean-up | M | Strangers' photos safe and bounded |
 | 5c | Couple's "Estatísticas" tab: database part first, then the PostHog part | M | Couples see how their invitations are doing |
