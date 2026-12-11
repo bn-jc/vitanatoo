@@ -318,7 +318,7 @@ next 30 days.
 | Guests' phone numbers, the message log (`SentMessage`), queued RSVP replies | Until the wedding is archived | Removed at archiving: nothing is sent after that, so they aren't needed |
 | Account the couple deletes (`/conta`, any time) | — | Deleted at once, rows and files |
 | A guest the couple deletes | — | Deleted at once |
-| Password-reset and signup codes (`OtpVerification`) | Until they expire | Deleted daily |
+| Login and signup codes (`OtpVerification`) | Until they expire | Deleted daily |
 | Unused uploads (`StoredFile`, see R2) | 7 days unreferenced | Deleted |
 | Payments (`Payment`: amount, date, Zenofy order, payer's name, email, NUIT if given) | As long as accounting law requires (ask our accountant; often years) | Kept after the account is deleted, detached from it (`userId` set to null, the payer's details copied onto the row) |
 | Database backups | 30 days, rolling | So deleted data is gone from backups within 30 days; the privacy policy says so |
