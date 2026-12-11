@@ -132,11 +132,11 @@ belong to an account, so the couple-number ones can't move), in `pt_PT`.
 
 | Template | Change |
 |---|---|
-| `vitana_convite_casamento` | Footer, `contacto` line. The rest already speaks for the couple ("{{casal}} têm a honra…"). |
-| `vitana_lembrete_convite` | "de modo a podermos concluir a organização" → "para que os noivos possam concluir a organização". Footer, `contacto`. |
+| `vitana_convite_casamento` | "Agradecemos que confirme a sua presença" → "Por favor, confirme a sua presença". Footer, `contacto` line. The rest already speaks for the couple ("{{casal}} têm a honra…"). |
+| `vitana_lembrete_convite` | "Ainda não recebemos a sua resposta ao convite para o casamento de {{casal}}" → "{{casal}} ainda não receberam a sua resposta ao convite para o seu casamento"; "Agradecemos que confirme… de modo a podermos concluir a organização" → "Por favor, confirme… para que os noivos possam concluir a organização". Footer, `contacto`. |
 | `vitana_informacao_convidado` | "Agradecemos a confirmação da sua presença" → "Os noivos agradecem a confirmação da sua presença". Footer, `contacto`. |
 | `vitana_confirmacao_presenca` | "Confirmamos a sua presença no casamento de {{casal}}" → "A sua presença no casamento de {{casal}} está confirmada"; "Agradecemos a sua resposta. Junto enviamos o seu cartão" → "Os noivos agradecem a sua resposta. Junto segue o seu cartão". Footer. |
-| `vitana_recusa_presenca` | "Lamentamos que não possa estar presente e agradecemos que nos tenha informado" → "Os noivos lamentam que não possa estar presente e agradecem que os tenha informado". Footer, `contacto`. |
+| `vitana_recusa_presenca` | "Recebemos a sua resposta ao convite para o casamento de {{casal}}… Lamentamos que não possa estar presente e agradecemos que nos tenha informado" → "A sua resposta ao convite para o casamento de {{casal}}… foi registada. Os noivos lamentam que não possa estar presente e agradecem que os tenha informado". Footer, `contacto`. |
 | `vitana_agradecimento` | Already in the couple's name. Footer only. |
 | `vitana_lista_presentes` | Already neutral. Footer, `contacto`. |
 
@@ -162,12 +162,18 @@ em nome dos noivos e não lê as respostas. Para responder ao convite, use os
 botões da mensagem ou o link do seu convite. Para outras questões, contacte
 {{contacto}}." The contact is that guest's couple's, when the phone matches
 exactly one active guest; else "os noivos". At most once a day per number.
+Messages from a couple's own phone never get it: those are support, and we
+read and answer them (the couple templates invite replies).
 
 **Consent and opting out:**
 - Meta expects people to have agreed to hear from the business. The couple
   confirms, when adding or importing guests, that their guests expect the
   invitation by WhatsApp (in the terms too).
-- A guest who writes "PARAR" or "STOP", or blocks the number, goes on a
+- A guest who writes "PARAR" or "STOP" gets: "Não voltará a receber
+  mensagens deste número, de nenhum casamento. Os noivos vão ver que prefere
+  não receber mensagens por WhatsApp. Se mudar de ideias, escreva INICIAR."
+  ("INICIAR" takes them off the list.) They, or a guest who blocks the
+  number, go on a
   `WhatsAppOptOut` list **by phone number, for every couple**, since it's
   one number: nobody sends to them again; the couple sees "não quer receber
   WhatsApp" and sends by hand. Blocks and reports lower the number's quality
