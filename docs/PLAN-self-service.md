@@ -438,7 +438,7 @@ the release rules. `PLAN-per-customer-deployments.md` is marked as replaced.
 ### 8. Trim before signup (decided)
 Fewer settings means fewer things to check in the cross-account audit, fewer
 looks for the phone-width e2e to cover, and fewer questions from couples. The
-template becomes nearly the only design choice.
+template sets the look; the couple keeps a few choices that matter to them.
 
 **Gone: only made sense for one self-hosted couple**
 - Settings › Avançado's "Integrações" panel (WhatsApp, storage and email
@@ -460,18 +460,21 @@ template becomes nearly the only design choice.
   come back later as a separate feature.
 
 **Gone: style choices the template now makes**
-- Cores (custom colours), Layout da página, Forma da foto, Efeito especial.
-- The cover style as a separate choice: each template keeps its own cover
-  (envelope, gatefold, clean, hero or wax seal).
-- The "seal" image invite: the image invite is the card only.
-- The RSVP card's frame/photo and light/dark choices: one style, following the
-  template.
-- The calendar message editor: fixed text.
+- Cores (custom colours) and Layout da página.
 - The ~15 editable section titles and texts: only the welcome text, the story
   and the couple's message stay editable.
 - The verse and the couple note as separate sections: merged into one
   optional "Mensagem dos noivos" (a text and an optional reference).
 - Vídeo do Casal.
+- **To decide:** the RSVP card's choices. Today it has a style (Moldura: the
+  couple's photo in a frame on a plain card; Foto inteira: the cover photo
+  fills the card) and a theme (Claro/Escuro), but the theme only changes the
+  Moldura card: Foto inteira looks the same either way. So there are really
+  three cards, not four.
+
+**Kept** (a couple's own choice, as today): Forma da foto, Efeito especial,
+the cover style (envelope, gatefold, clean, hero, wax seal), the "seal" image
+invite and the calendar message editor.
 
 **How it's removed**
 - **Controls first:** the settings go from the dashboard, the API stops
