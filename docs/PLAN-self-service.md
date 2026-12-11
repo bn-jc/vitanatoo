@@ -110,6 +110,80 @@ a Vitana sender".)
   Signup (we register as a Meta Tech Provider). Their credentials are then
   stored per account, encrypted, instead of in env. Not before there's demand.
 
+### The messages: what changes, and what's new
+
+All templates are submitted again under our WhatsApp Business account (they
+belong to an account, so the couple-number ones can't move), in `pt_PT`.
+
+**Same for every guest template:**
+- A template **footer** (fixed text, no variable): "Enviado pela Vitana.rsvp
+  em nome dos noivos". The sender shown is "Vitana.rsvp" (display name to be
+  approved by Meta), so the guest must see at once why we're writing.
+- The voice changes from the couple's "we" to neutral or "os noivos": the
+  sender is us now. Sentences that only make sense from the couple go.
+- A new last line, "Para outras questões, contacte {{contacto}}.", because
+  replies land in our inbox, not the couple's. `contacto` is a new optional
+  setting, "Contacto para os convidados" (e.g. "Helena, 84 123 4567");
+  without it, "os noivos diretamente".
+- The "Ver convite" button's URL becomes `https://vitana.rsvp/{{1}}`, the
+  suffix `couple/event/guest` (`inviteUrlSuffix()`).
+
+**The 7 guest templates** (`src/lib/whatsapp-templates.ts`):
+
+| Template | Change |
+|---|---|
+| `vitana_convite_casamento` | Footer, `contacto` line. The rest already speaks for the couple ("{{casal}} têm a honra…"). |
+| `vitana_lembrete_convite` | "de modo a podermos concluir a organização" → "para que os noivos possam concluir a organização". Footer, `contacto`. |
+| `vitana_informacao_convidado` | "Agradecemos a confirmação da sua presença" → "Os noivos agradecem a confirmação da sua presença". Footer, `contacto`. |
+| `vitana_confirmacao_presenca` | "Confirmamos a sua presença no casamento de {{casal}}" → "A sua presença no casamento de {{casal}} está confirmada"; "Agradecemos a sua resposta. Junto enviamos o seu cartão" → "Os noivos agradecem a sua resposta. Junto segue o seu cartão". Footer. |
+| `vitana_recusa_presenca` | "Lamentamos que não possa estar presente e agradecemos que nos tenha informado" → "Os noivos lamentam que não possa estar presente e agradecem que os tenha informado". Footer, `contacto`. |
+| `vitana_agradecimento` | Already in the couple's name. Footer only. |
+| `vitana_lista_presentes` | Already neutral. Footer, `contacto`. |
+
+**New: to couples** (each also by email; WhatsApp because that's what couples
+here read):
+
+| Template | Category | When | Text (draft) |
+|---|---|---|---|
+| `vitana_codigo` | Authentication (Meta's fixed text and "copiar código" button) | Sign-up and password reset | "{{1}} é o seu código de verificação." |
+| `vitana_pagamento_confirmado` | Utility | Zenofy payment confirmed | "Olá {{nome}}, recebemos o pagamento do convite de {{casal}} ({{valor}}). Já podem publicar o convite e enviá-lo aos convidados. O recibo está na vossa conta." Button: "Abrir a minha conta". |
+| `vitana_aviso_arquivo` | Utility | 7 days before archiving | "Olá {{nome}}, no dia {{data}} o convite de {{casal}} passa a recordação: os convidados continuam a vê-lo, mas deixa de ser possível editar ou enviar mensagens, e os telefones dos convidados são apagados. Se o casamento foi adiado, alterem a data do convite antes disso." Button. |
+| `vitana_aviso_eliminacao` | Utility | 30 and 7 days before deletion | "Olá {{nome}}, o convite de {{casal}} e tudo o que contém (fotografias, mural, lista de convidados) será apagado no dia {{data}}. Até lá, podem descarregar tudo na vossa conta." Button. |
+| `vitana_envio_pausado` | Utility | `/admin` pauses their sending | "Olá {{nome}}, o envio de mensagens do convite de {{casal}} foi pausado: {{motivo}}. Responda a esta mensagem para o retomarmos." (`motivo` from a fixed list.) |
+
+The email code at sign-up (What to build, 1) becomes this WhatsApp code, with
+email as the fallback. No WhatsApp to couples who haven't paid (that would be
+marketing).
+
+**New: guests who write to the number.** Not a template: a free-text answer
+inside Meta's 24-hour window, sent by the webhook when a guest writes text
+instead of tapping a button: "Olá! Este número da Vitana.rsvp envia convites
+em nome dos noivos e não lê as respostas. Para responder ao convite, use os
+botões da mensagem ou o link do seu convite. Para outras questões, contacte
+{{contacto}}." The contact is that guest's couple's, when the phone matches
+exactly one active guest; else "os noivos". At most once a day per number.
+
+**Consent and opting out:**
+- Meta expects people to have agreed to hear from the business. The couple
+  confirms, when adding or importing guests, that their guests expect the
+  invitation by WhatsApp (in the terms too).
+- A guest who writes "PARAR" or "STOP", or blocks the number, goes on a
+  `WhatsAppOptOut` list **by phone number, for every couple**, since it's
+  one number: nobody sends to them again; the couple sees "não quer receber
+  WhatsApp" and sends by hand. Blocks and reports lower the number's quality
+  for everyone, so this also protects the other couples.
+
+**Cost:** Meta charges per delivered template message, by category
+(authentication cheapest, then utility, marketing dearest; prices per
+country on Meta's rate card). The guest templates go as utility; if Meta files
+the invitation as marketing, the price per message goes up and that has to go
+into the package price.
+
+**Code:** new bodies and footer in `whatsapp-templates.ts` (and their tests),
+`contacto` on `Invitation`, the couple templates and their senders, the
+free-text auto-answer and "PARAR" handling in the webhook, `WhatsAppOptOut`
+checked by every send path.
+
 ## Decision 3: payment through Zenofy (decided)
 
 We have no M-Pesa or e-Mola account, so payments go through
@@ -495,6 +569,7 @@ limits and webhook dedupe moved to Postgres (Release rules).
 | 2 | Cross-account audit + test suite | M | Opening signup |
 | 3 | `platform` mode, signup, email code, couple handle + `/{couple}/{event}/{guest}` links, `User` state, entitlement checks, `/conta` | L | **First self-service couple** (free beta) |
 | 4 | Zenofy checkout + webhook + re-check, `Payment` | M | **Paying couples** |
+| 4b | WhatsApp under our number: guest templates reworded + footer + `contacto`, couple templates, auto-answer, opt-out list; submit all to Meta | M | Sending from the shared number |
 | 5 | `/admin`, per-account send caps, WhatsApp pause | M | Running it without the database console |
 | 5a | Analytics: ids on every event (no guest names), groups, the new events, the four dashboards | M | Measuring guests and couples |
 | 5c | Couple's "Estatísticas" tab: database part first, then the PostHog part | M | Couples see how their invitations are doing |
