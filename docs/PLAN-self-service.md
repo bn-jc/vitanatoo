@@ -260,9 +260,30 @@ WhatsApp**. There is no password to choose, forget or reset.
   logging in by phone: a login from a new browser also sends an email ("Entrou
   na sua conta num novo dispositivo… se não foi você, termine as sessões"),
   and changing the account's phone needs a code to the old number or the email.
-- **Both partners:** an optional second phone on the account ("Telefone do
-  noivo/da noiva"), so either can log in with their own code. Same account,
-  same data.
+- **"Quem pode entrar" is the account's whitelist** (`/conta`): the phones,
+  and the one email, a login code may be sent to. Nothing else can log in.
+  - Up to **2 phones**: the main one (from signup) and the partner's ("Telefone
+    do noivo/da noiva"), each logging in with its own code to the same account.
+    Stored as `LoginPhone` rows (user, phone, label, main, verified at), not
+    columns on `User`.
+  - **A phone is on one account only** (unique), since the phone is what picks
+    the account at login.
+  - **Adding a phone** needs a code sent to that phone (proving it's theirs),
+    and the main phone gets a WhatsApp/email notice. Only the main phone can
+    add or remove the partner's; nobody can remove the main one, only replace
+    it (code to the old number or the email).
+  - **Changing the email** needs a code sent to the new email.
+  - **No back door:** our admin login (`ADMIN_PHONES`) can't log in as a
+    couple or add a phone to their list. If a couple loses both phone and
+    email, we check who they are by hand and replace the main phone from
+    `/admin`, which notifies the old number and email.
+  - **The login page says the same thing for any number** ("Se este número
+    tiver conta, enviámos um código por WhatsApp"), so it can't be used to
+    find out who has an account; codes go only to listed numbers, and the
+    per-phone and per-IP limits apply either way. (Sign-up can't hide it:
+    "este número já tem conta, entre".)
+  - Later, if couples ask: more people (a planner, a parent) with limited
+    rights. Not in v1.
 - **What goes:** `User.password`, the password-change and three-step reset
   flows (`/api/auth/password`, `ResetPasswordForm`, `usePasswordReset`), and
   `login-lockout.ts` (the code's own lockout replaces it). `OWNER_PASSWORD` is
@@ -275,7 +296,7 @@ WhatsApp**. There is no password to choose, forget or reset.
 
 ### 2. Account state and limits
 New columns on `User`: `plan` (`free` | `paid`), `paidUntil`, `suspendedAt`,
-`archivedAt`, `partnerPhone`. A new `Payment` model (provider, order id,
+`archivedAt`; a new `LoginPhone` model (the whitelist above). A new `Payment` model (provider, order id,
 amount, status, timestamps). One helper, `getEntitlement(user)`, answers "can
 publish", "can send", "read-only"; publishing, every send path
 (`/api/guests/[id]/notify`, bulk sends, the cron routes) and the RSVP reply
