@@ -225,6 +225,65 @@ no admin. They're rewritten with this work: accounts, entitlement, the
 cross-account rule ("every query goes through the owner"), admin, payments,
 the release rules. `PLAN-per-customer-deployments.md` is marked as replaced.
 
+## Photos and files on R2
+
+**How it works today** (`src/app/api/upload/route.ts`, `src/lib/storage.ts`):
+the couple's browser sends the file to the app, which checks its type and size
+(images ≤ 10 MB, music ≤ 15 MB), stores it in the bucket as
+`users/<userId>/<random id>.<ext>`, and stores an 800px WebP small copy next to
+it (`<id>.w800.webp`, `src/lib/photo-variants.ts`). The full public URL is
+saved on the invitation. Guests load the photos straight from R2's public
+domain, never through the app. Generated images (image invite, RSVP card,
+WhatsApp headers) aren't stored: they're drawn when asked for.
+
+That already fits one shared bucket: every couple's files sit under their own
+`users/<userId>/` folder, and the names can't be guessed.
+
+**For the shared instance:**
+- **One bucket for production** (`vitana-media`), another for staging. No
+  `S3_KEY_PREFIX`. Objects are private to write (only the app's API token,
+  scoped to that bucket) and public to read.
+- **A domain of our own for it from day one: `media.vitana.rsvp`** (an R2
+  custom domain, so it goes through Cloudflare's cache), never the `r2.dev`
+  address. The URL is saved in the database with every photo, so it must
+  never change.
+- **Cache forever:** uploads get `Cache-Control: public, max-age=31536000,
+  immutable` (a name is never reused, so a file never changes). Today none is
+  set.
+- **Remove location data:** phone photos carry GPS position and camera details
+  (EXIF), and today the original is served as uploaded. With strangers'
+  weddings on a public bucket, photos are re-encoded on upload (`sharp`,
+  already used for the small copies): turned upright, metadata dropped, at most
+  2400px wide. Smaller downloads for guests too.
+- **A record of every file:** a `StoredFile` row (key, user, size, kind,
+  created, last used). It gives:
+  - **a quota per account** (proposal: 300 MB, about 60 photos plus music),
+    so nobody can use us as free hosting;
+  - **clean-up of orphans:** today a photo that is replaced, or uploaded and
+    never saved, stays in the bucket forever (only deleting a whole
+    invitation removes files). A daily job deletes files no invitation has
+    referred to for 7 days;
+  - the storage used, on `/admin`.
+- **Deleting an account** deletes everything under `users/<userId>/` (list and
+  delete by prefix), whatever the records say.
+- **Upload rate:** the per-IP limit (10 a minute) stays, plus one per
+  account, so a couple on a shared café Wi-Fi isn't blocked by someone else.
+- **Uploads still go through the app.** A couple uploads a few dozen files
+  once, so it's not a load problem, and it keeps the checks and the re-encoding
+  in one place. Direct-to-R2 uploads (presigned URLs) only if that changes.
+- **Our wedding's photos** stay where they are. Their URLs are already in our
+  rows and keep working. Only files under the production bucket's domain are
+  cleaned up or counted, so they're never touched by mistake.
+- **Backups:** R2 deletes are final. The clean-up job only deletes what has
+  been unused for 7 days and is logged; a weekly copy to a second bucket is
+  optional and cheap.
+
+**Cost:** R2 charges for storage only, not for guests downloading (no egress
+fees): about $0.015 per GB a month after the first 10 GB free; writes and reads
+are within the free monthly allowance at our size. A wedding is ~50–150 MB
+before re-encoding, ~20–40 MB after, so 1 000 weddings is roughly 20–150 GB:
+**$0–2 a month.**
+
 ## Release rules (one deploy reaches every wedding)
 
 - **`prisma db push --accept-data-loss` → `prisma migrate deploy`** with a
@@ -289,6 +348,7 @@ limits and webhook dedupe moved to Postgres (Release rules).
 | 3 | `platform` mode, signup, email code, couple handle + `/{couple}/{event}/{guest}` links, `User` state, entitlement checks, `/conta` | L | **First self-service couple** (free beta) |
 | 4 | Zenofy checkout + webhook + re-check, `Payment` | M | **Paying couples** |
 | 5 | `/admin`, per-account send caps, WhatsApp pause | M | Running it without the database console |
+| 5b | R2: `media.vitana.rsvp`, cache headers, re-encode without EXIF, `StoredFile` + quota + orphan clean-up | M | Strangers' photos safe and bounded |
 | 6 | Lifecycle jobs (draft clean-up, archive, delete) | S–M | Hands-off after the wedding |
 | 7 | Move our wedding in, drop `marketing`/`couple` modes, rewrite AGENTS.md/SPECIFICATION.md | S | One codebase story |
 | 8 | Later: own WhatsApp numbers (Embedded Signup), custom domains | L | Premium options |
