@@ -169,6 +169,16 @@ read and answer them (the couple templates invite replies).
 - Meta expects people to have agreed to hear from the business. The couple
   confirms, when adding or importing guests, that their guests expect the
   invitation by WhatsApp (in the terms too).
+- **Where the couple confirms it:** a checked box above "Confirmar e
+  Importar" in the Excel import preview, and on "Adicionar convidado": "Estes
+  convidados esperam receber o convite por WhatsApp. A mensagem chega do
+  número da Vitana.rsvp em nome dos noivos." Stored with the guest
+  (`whatsappConsentAt`), so it's on record per guest.
+- **Opted-out numbers are flagged before and after import:** the preview
+  marks a row whose phone is on the opt-out list ("Não quer WhatsApp"), and the
+  guest list shows "Não quer WhatsApp · enviar à mão" on that guest, whose
+  WhatsApp actions are off. The couple only learns that this number doesn't
+  want WhatsApp from us, never why or from which wedding.
 - A guest who writes "PARAR" or "STOP" gets: "Não voltará a receber
   mensagens deste número, de nenhum casamento. Os noivos vão ver que prefere
   não receber mensagens por WhatsApp. Se mudar de ideias, escreva INICIAR."
