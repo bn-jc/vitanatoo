@@ -93,29 +93,49 @@ webhook takes days and some technical skill. Options:
 3. **No WhatsApp**: the app already works without it (manual sending, the
    export). This stays the fallback in either case.
 
-## Decision 3: payment
+## Decision 3: payment: Zenofy (decided)
 
-We have no M-Pesa or e-Mola account today, so payment is kept apart from
-everything else: the rest of the plan only needs "this couple has paid",
-however that's recorded.
+We have no M-Pesa or e-Mola account, so payments go through
+[Zenofy](https://zenofy.io/pt), a hosted checkout that takes M-Pesa and
+e-Mola (and cards through Stripe) and pays the balance out to us. We never
+handle the couple's money or card details ourselves.
 
-- **Step 1 (no payment provider):** the couple pays by bank transfer to our
-  existing account, with a reference the Console shows them. Their instance is
-  created straight away, as a draft, and we confirm the payment with one click
-  in `/admin`. That's the only manual step left, and it doesn't block the
-  couple from starting. The first couples can also simply be free (beta).
-- **Step 2 (pick a provider once there are paying couples):**
-  - Mobile money through a licensed aggregator (e.g. pawaPay, licensed by
-    Banco de Moçambique for M-Pesa, e-Mola and mKesh), so we don't need our
-    own merchant contract with each operator. Likely needs a registered
-    business; to confirm with them.
-  - Cards (couples abroad) through a merchant of record that lists Mozambique
-    for payouts (Paddle, Lemon Squeezy, Polar); they handle the tax. To
-    confirm on their current pages before signing up.
-  - Vodacom's own M-Pesa API only if volume justifies a direct contract.
-- The Console talks to payments through one small interface (create a
-  payment, receive its confirmation), so a provider can be added later
-  without touching the rest.
+**Cost:** Zenofy keeps **15% of each sale**; withdrawals are free
+(zenofy.io/pt FAQ). For example, at 5 000 MZN a wedding we'd receive 4 250 MZN. No monthly
+plan fee was found; to confirm when signing up.
+
+**How it works:**
+1. We create one Zenofy product per package (e.g. "Vitana – casamento").
+   New products may need Zenofy's approval before their checkout goes live.
+2. When a couple clicks "Pagar" in the Console, the Console creates a Zenofy
+   order for that product through Zenofy's API, keeps the order id against
+   the couple, and sends them to its checkout (`?lang=pt&currency=MZN`).
+3. Zenofy POSTs a webhook when the order is **paid**, **refunded** or
+   **cancelled**. The Console doesn't trust the webhook body alone: it reads
+   the order's state back from Zenofy's order-status API (with our Api-Key)
+   and only then pushes `paid` (or, on a refund, `suspended`) to the couple's
+   instance.
+4. Zenofy says webhook delivery is best-effort, so the Console also checks
+   every unpaid order with a recent checkout against the status API every few
+   minutes, and `/admin` has "verificar pagamento" for a stuck one.
+
+All Zenofy code sits behind one small interface in the Console (create an
+order, read its state, handle the webhook), so a second provider can be added
+later without touching the rest.
+
+**To confirm with Zenofy before building:**
+- What the 15% includes: is it their fee, a tax they withhold, or both? Do
+  M-Pesa/e-Mola cost extra?
+- Where withdrawals go (bank account, M-Pesa wallet), how often, and whether
+  an individual can sell or a company with a NUIT is needed. Invoices
+  (faturas) for couples who need one.
+- Whether order webhooks are signed (the SaaS-subscription ones send
+  `X-Webhook-Secret`), and the exact payload: order id, status, buyer
+  phone/email.
+- A test mode, to try the whole flow without real money.
+
+Until Zenofy is set up, the first couples can be free (beta), or pay by bank
+transfer that we confirm with one click in `/admin`.
 
 **What's free and what's paid** (proposal): creating an instance and
 designing is free. Publishing and sending to guests need payment. One price
@@ -159,7 +179,7 @@ Small, and each change still works without the Console:
   este modelo" on the brand site).
 - "A preparar o seu convite…" while it's created (1–2 min), then a button
   to their `/login`.
-- Payment, and their order and receipt.
+- Payment (Zenofy checkout), and their order and receipt.
 - Later: "Ligar o meu WhatsApp" (option 2), custom domain (Q4 of the
   per-customer plan).
 
@@ -189,7 +209,8 @@ and Uptime Kuma monitors):
   convite terminou" page in their place. Decide then; not needed for v1.
 
 **For us** (`/admin`, only our login): instances, their status, wedding
-date, payment, last health check; confirm payment, suspend, extend, retry
+date, payment (Zenofy order and state), last health check; re-check or
+confirm a payment by hand, suspend, extend, retry
 provisioning, open their Coolify resource.
 
 **Shared services** this means we provide (decided per-couple today, Q3):
@@ -221,14 +242,13 @@ them would be fragile:
 | 0 | Archived mode + "Descarregar tudo" in the couple app (our own wedding) | M | Keepsake for us; lifecycle later |
 | 1 | `migrate deploy` + baseline; backups; marketing instance + DNS | M | Everything below |
 | 2 | Couple-app hooks: entitlement, `OWNER_PASSWORD_HASH`, `INITIAL_DEMO`, plan banner | S | Console |
-| 3 | Console v1: signup, provisioning via Coolify, `/admin`, manual payment confirm, cron + health for all instances | L | **First self-service couple** (without WhatsApp, or with us setting it up as today) |
+| 3 | Console v1: signup, provisioning via Coolify, Zenofy checkout + webhook, `/admin`, cron + health for all instances | L | **First self-service, paying couple** (without WhatsApp, or with us setting it up as today) |
 | 4 | Shared WhatsApp number + router (option 1), `/go/` redirect | M | WhatsApp without our help |
 | 5 | Upgrades and lifecycle automation (rollout, archive, retire) | M | Running dozens without hand work |
-| 6 | Payment provider (mobile-money aggregator and/or cards) | S–M | No manual step at all |
-| 7 | Embedded Signup for own numbers (option 2), custom domains | L | Premium options |
+| 6 | Embedded Signup for own numbers (option 2), custom domains | L | Premium options |
 
 Steps 0 and 1 are worth doing whatever we decide below. After step 3 we can
-sell. Steps 4–6 make it truly hands-off.
+sell. Steps 4–5 make it truly hands-off.
 
 ## Open questions for you
 
@@ -236,9 +256,8 @@ sell. Steps 4–6 make it truly hands-off.
    multi-tenant (B)?
 2. **WhatsApp:** OK to send from a shared Vitana number (reverses Q3), with
    own numbers later as an option?
-3. **Payment:** bank transfer with manual confirmation (or free beta) at the start? What
-   price, and does it include WhatsApp messages (we'd pay Meta per
-   conversation)?
+3. **Price:** what does a wedding cost (Zenofy keeps 15%), and does it
+   include WhatsApp messages (we'd pay Meta per conversation)?
 4. **Free tier:** design free, pay to publish and send? How long do
    unpaid drafts live?
 5. **Retention:** archive 3 months after the wedding, delete after 12?
