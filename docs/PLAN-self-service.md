@@ -585,7 +585,7 @@ after step 4 they can pay.
 
 1. **WhatsApp:** OK to send from one Vitana number (reverses Q3)?
 2. **Price:** what does a wedding cost (Zenofy keeps 15%), and does it include
-   WhatsApp messages (we pay Meta per conversation)?
+   WhatsApp messages (we pay Meta per delivered message)?
 3. **Free tier:** design free, pay to publish and send? Free beta for the first
    couples?
 4. **Retention:** archive 3 months after the wedding, delete after 12, with a
