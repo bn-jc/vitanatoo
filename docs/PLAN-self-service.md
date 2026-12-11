@@ -337,8 +337,8 @@ before re-encoding, ~20–40 MB after, so 1 000 weddings is roughly 20–150 GB:
 
 One PostHog project for the whole platform. Every event says which couple
 and which invitation it belongs to, so the same dashboards show all couples
-together, or one couple with a filter. Couples never get into PostHog (they'd
-see each other); their own numbers are in their dashboard, from our database.
+together, or one couple with a filter. Couples never log in to PostHog (they'd
+see each other): they get **their own dashboard inside the app**, below.
 
 **Telling couples apart (multi-tenancy):**
 - Every event carries `account_id` (the couple's `User.id`), `account_handle`
@@ -386,6 +386,46 @@ see each other); their own numbers are in their dashboard, from our database.
 4. **Vitana – WhatsApp** (all couples): sent and failed per day and kind,
    failure reasons, the couples sending most today (the shared number's daily
    limit and quality rating).
+
+**The couple's own dashboard: "Estatísticas"**
+
+A new tab in each invitation's dashboard (`/dashboard/[id]/estatisticas`),
+with a switch for "todos os convites" when the couple has more than one. It
+answers "how is it going?" and points to what to do next. Two sources:
+
+1. **Our database** (always there, exact, live, even with PostHog off):
+   - the funnel: guests → invitation sent (WhatsApp or by hand) → opened →
+     answered → people coming (`peopleComing()`), in numbers and %;
+   - answers per day up to the RSVP deadline (`Guest.respondedAt`), with the
+     deadline marked;
+   - the same funnel per guest group ("Família da Noiva", "Amigos do
+     Noivo"…);
+   - lists to act on: opened but not answered, not opened after 3 days,
+     messages that failed, each linking to Mensagens with those guests
+     selected;
+   - mural messages, seats filled per table, gift-list message sent.
+   One small addition: `Guest.firstOpenedAt`, for "time from sending to
+   opening".
+2. **PostHog** (how guests use the invitation; aggregates only, never one
+   guest's behaviour):
+   - visits per day; phone vs computer; which sections guests looked at
+     (programme, gallery, gift list, map); music played, added to calendar,
+     map opened; how long they stay.
+   - Read by the server, never the browser: `GET
+     /api/invitations/[id]/stats/behaviour` checks the invitation is the
+     couple's (`requireOwnedEntity()`), then runs PostHog saved queries
+     ("endpoints") with that `invitation_id` / `account_id` **set by the
+     server**, never taken from the request. The PostHog key
+     (`POSTHOG_PERSONAL_API_KEY`, read-only, query scope) stays on the server.
+   - Cached 15 minutes per invitation (PostHog's query API is rate-limited);
+     with PostHog off or failing, this part is hidden and the rest still works.
+
+After the wedding it becomes a keepsake summary ("Os números do vosso
+casamento": guests, who came, mural messages, visits), still there when the
+wedding is archived, and in "Descarregar tudo".
+
+The same charts, unfiltered, are the internal "Convidados" dashboard in
+PostHog, so what couples see and what we see are counted the same way.
 
 **Privacy and retention:** session recording only on the dashboard, never on
 invitations (Retention); IP addresses anonymised in the project settings
@@ -457,6 +497,7 @@ limits and webhook dedupe moved to Postgres (Release rules).
 | 4 | Zenofy checkout + webhook + re-check, `Payment` | M | **Paying couples** |
 | 5 | `/admin`, per-account send caps, WhatsApp pause | M | Running it without the database console |
 | 5a | Analytics: ids on every event (no guest names), groups, the new events, the four dashboards | M | Measuring guests and couples |
+| 5c | Couple's "Estatísticas" tab: database part first, then the PostHog part | M | Couples see how their invitations are doing |
 | 5b | R2: `media.vitana.rsvp`, cache headers, re-encode without EXIF, `StoredFile` + quota + orphan clean-up | M | Strangers' photos safe and bounded |
 | 6 | Retention job (draft clean-up, archive with phones removed, delete, warnings), masked phone logs, no recording on invitations, privacy policy | M | Hands-off after the wedding, guests' data not kept longer than needed |
 | 7 | Move our wedding in, drop `marketing`/`couple` modes, rewrite AGENTS.md/SPECIFICATION.md | S | One codebase story |
