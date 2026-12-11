@@ -107,9 +107,8 @@ a Vitana sender".)
   who don't expect it lowers it for everyone. So: daily send caps per account
   (Meta's own tier divided sensibly), sends only to guests the couple added,
   and `/admin` can pause one account's sending.
-- Later, as a paid option: the couple's own number through Meta Embedded
-  Signup (we register as a Meta Tech Provider). Their credentials are then
-  stored per account, encrypted, instead of in env. Not before there's demand.
+- Not planned: couples' own WhatsApp numbers (Meta Embedded Signup) and
+  custom domains. Revisit only if couples ask (see Cut as bloat).
 
 ### The messages: what changes, and what's new
 
@@ -400,7 +399,7 @@ still be looked at, but nothing can happen on it any more.
   nothing edited or sent. A banner says when it was archived and when it will
   be deleted, with **"Descarregar tudo"** (a zip with the photos, mural
   messages, guest list as the Excel export without phones, and each
-  invitation as a PDF) and, if offered, "Guardar recordação". What the couple
+  invitation as a PDF). What the couple
   can still do: remove a mural message, and delete the account.
 - **Behind the scenes**, guests' phone numbers, the message log and queued
   replies are deleted, and the cron jobs and send routes skip the account.
@@ -413,9 +412,6 @@ still be looked at, but nothing can happen on it any more.
 
 Why not delete straight away: couples and guests go back to the photos and
 the mural for months, and it gives the couple time to download everything.
-
-**Keeping it longer** (proposal): a paid "Guardar recordação" that keeps an
-archived wedding for another year or more; deletion just moves.
 
 **Guests' data in analytics:** session recording runs on guest pages today
 with inputs masked, but the page's own text (the guest's name, their table) is
@@ -452,7 +448,7 @@ template sets the look; the couple keeps a few choices that matter to them.
 - `INSTANCE_MODE` (`marketing`/`couple`), the "use your personal link" page,
   the "Quero este modelo" sales button (`SALES_WHATSAPP`/`SALES_EMAIL`),
   `S3_KEY_PREFIX`, and the per-instance owner and PostHog setup. These go with
-  step 7 (moving our wedding in), since our current instance needs them until
+  step 16 (moving our wedding in), since our current instance needs them until
   then.
 - Password login, change and reset, and the wrong-password lockout (replaced
   by codes, What to build 1).
@@ -479,6 +475,14 @@ template sets the look; the couple keeps a few choices that matter to them.
   changed the Moldura card; Foto inteira looks the same either way. The
   **style** choice (Moldura or Foto inteira) stays the couple's.
 
+**Gone: code nothing can reach any more**
+- The "editorial" and "card" page layouts (`src/lib/layouts.ts` and their
+  branches in `WelcomeHeader`, `SectionTitle`, `TemplateMiniPreview`, the OG
+  image route): every template uses "classic", and "Layout da página" is cut
+  above, so no new invitation can get them.
+- The light/dark switch on guests' invitations (`InviteNavigation`,
+  `InviteClient`): the template decides the look.
+
 **Kept** (a couple's own choice, as today): the RSVP card's style (Moldura or
 Foto inteira), Forma da foto, Efeito especial,
 the cover style (envelope, gatefold, clean, hero, wax seal), the "seal" image
@@ -489,7 +493,7 @@ invite and the calendar message editor.
   accepting them, and new invitations never get them.
 - **Rendering later:** invitations keep showing what they already have stored
   (as with `customColors` before), which today is only our own wedding. Once
-  our wedding is archived (step 0), the rendering code, the columns
+  our wedding is archived (step 1), the rendering code, the columns
   (`prisma migrate`, never `db push`) and their tests go too, with our OK that
   our keepsake changes slightly. AGENTS.md §6 (never change how an existing
   invitation looks) gets this exception written in.
@@ -567,8 +571,8 @@ today's dashboard; they don't restyle it.
   in the preview, with the couple's own names and date already in it.
 - Números: "Convites" (guests) and "Pessoas" (71 de 119 vêm) apart, never on
   one scale; answers as one running total with the deadline; "Para fazer
-  agora" first on phones; each fact stated once; "Atualizado há 6 minutos"
-  instead of the tool's name.
+  agora" first on phones; each fact stated once; everything from our own
+  database, so it's always up to date.
 - Guest import (today's dialog): errors listed in full, not in a small
   scrolling box; the buttons stacked full width on phones; stat tiles
   "Pessoas / Vêm / Pendentes / Não vêm" so they don't break mid-word; the
@@ -577,7 +581,7 @@ today's dashboard; they don't restyle it.
   phones the preview table should show name and phone stacked rather than
   scroll sideways.
 - Archive: the deletion date in a warning notice, what "Descarregar tudo"
-  contains and its size, "Guardar mais um ano" as a quiet link.
+  contains and its size.
 
 **Kept on purpose** (flagged by the detector, but today's look): the brand
 gradient ending in violet, the primary button's pink shadow, the heart tile
@@ -605,9 +609,9 @@ never claims "not read".
 
 **3. Wedding-day mode for guests.** On the wedding day the guest's invitation
 opens on "Hoje": their table, the programme with "agora" and "a seguir", the
-map links. It's cached on the phone at first open (a service worker scoped to
-that guest's invitation: its page, fonts and the small photo copies), so it
-works at a venue without signal. On slow connections or with the browser's
+map links. No offline cache (a service worker is too much to build and debug
+for one day): the "Hoje" view is small, loads first, and uses only the small
+photo copies, so it opens on a weak signal. On slow connections or with the browser's
 data saver (`Save-Data`), the invitation loads only the small photo copies and
 skips the cover video and large gallery images.
 
@@ -627,44 +631,34 @@ no account, works on the brand site), then "Criar convite" takes them into
   respects the shared number's per-account daily cap. Cancel any time before it
   starts.
 
-**6. Family adds guests.** "Pedir à família" creates a private link per guest
-group (e.g. "Família da Noiva"), sent by the couple to a relative. The link
-opens a simple form (name, phone, how many): no account, no access to the list,
-only what they themselves suggested. Suggestions arrive in Convidados as
-"Sugeridos por <name>" to approve or reject; nothing is sent until the couple
-approves. Links can be turned off; at most 200 suggestions per link; a guest
-suggested twice is merged by phone.
-
-**7. Check-in at the door.** The confirmation card (PNG, PDF and WhatsApp
-header) gains a QR code holding the guest's link with a check-in code. Whoever
-is at the entrance opens "Receção" on any phone (a link the couple shares, valid
-only on the wedding day, shows no guest list until a code is scanned), scans,
-and sees "Rui Machava · 2 pessoas · Mesa 4" with "Marcar chegada"
-(`Guest.arrivedAt`, `arrivedCount`). The printed door list stays as the backup,
-and Números gets "Chegaram" on the day. The QR is added as an extra under the
-card's existing content (the card's own look is not changed, AGENTS.md §3).
-
-**8. Guests' photos after the wedding.** The thank-you message and the archived
-invitation offer "Partilhem as vossas fotografias": a guest uploads up to 20
-photos from their own link (re-encoded and stripped of location data like
-every upload, counted in the couple's storage quota). They go to the couple to
-approve in a new "Fotografias dos convidados" list; approved ones join the
-gallery and "Descarregar tudo". Uploads close when the wedding is deleted.
-
-**9. Weekly summary to the couple** (opt-in, off by default). One WhatsApp
-message a week while guests are answering, as a utility template
-`vitana_resumo_semanal`: "Olá {{noivos}}, esta semana {{confirmaram}}
-confirmaram e {{recusaram}} não podem ir; {{sem_resposta}} ainda não
-responderam. Prazo: {{prazo}}." Button: "Ver os números". It stops at the RSVP
-deadline. This is an exception to AGENTS.md's rule against bringing back
-messages to the couple (the old daily countdown was free text through
-Evolution); the rule gets the exception written in: one approved template,
-opt-in, weekly, ending at the deadline.
-
 **Small, everywhere.** Undo instead of "are you sure?" for deleting a guest, a
 table or a mural message: the item is hidden at once with "Convidado apagado ·
 Desfazer" for 10 seconds, then deleted. Confirmations stay only where undo is
 impossible (deleting an invitation or the account).
+
+### 11. Cut as bloat (decided)
+Taken out of this plan because they cost more to build, run and support than
+they give couples now. Any of them can come back as its own proposal once
+couples ask for it.
+- **PostHog extras:** the PostHog half of the couples' "Números" (visits,
+  sections viewed, devices: it needed a server-side PostHog key, saved queries
+  and caching), PostHog group analytics (a paid add-on; event properties do the
+  job) and two of the four internal dashboards ("Convidados", "Casamento").
+- **The weekly WhatsApp summary:** it repeats "Números" and "Leram e não
+  responderam", needed a new Meta template and an exception to AGENTS.md.
+- **Guests' photos after the wedding:** a public upload form on every guest
+  link, with moderation, storage and abuse to handle.
+- **QR check-in at the door:** the printed door list already does the job; it
+  added a public reception mode and a change to the confirmation card.
+- **Family suggestions:** a public form for people who aren't the couple,
+  with an approval queue and abuse limits; adding from contacts or a pasted
+  list already makes adding guests fast.
+- **The offline cache for the wedding-day view** (the "Hoje" view stays).
+- **"Guardar mais um ano":** a second product with its own price and payment;
+  weddings archive and delete on schedule.
+- **Couples' own WhatsApp numbers (Embedded Signup) and custom domains.**
+- **In the app:** the unreachable "editorial" and "card" layouts and the
+  guests' light/dark switch (Trim before signup).
 
 ## Photos and files on R2
 
@@ -738,13 +732,6 @@ see each other): they get **their own dashboard inside the app**, below.
   and `invitation_id`, on the client (`posthog.register()` on the invitation
   page and the dashboard) and on the server (`captureServerEvent()` takes
   them). Plain event properties, so filtering and breakdowns work on any plan.
-- On top, PostHog **group analytics** with two group types, `account` and
-  `invitation`, set with `posthog.group()` / `$groups`. Group properties:
-  account → handle, plan, state, wedding date, signup date; invitation →
-  template, layout, event date, number of guests, published. This gives "active
-  couples" counts and one profile page per couple. It's a paid PostHog
-  add-on; to price before turning it on (the properties above work without
-  it).
 - **Guests stay anonymous**: no `identify()`, no person profiles
   (`person_profiles: "identified_only"` already). Each guest event carries
   `guest_id` (an id that means nothing without our database), so "unique
@@ -769,24 +756,20 @@ see each other): they get **their own dashboard inside the app**, below.
    (from `payment_completed`), the funnel sign-up → invitation created →
    guests added → published → paid, which templates are picked, weddings
    active this week.
-2. **Vitana – Convidados** (all couples): guests reached, opened, answered;
-   the funnel message sent → invitation opened → RSVP; time from sending to
-   answering; confirm vs decline; which sections and features guests use;
-   phone vs computer; compared by template.
-3. **Vitana – Casamento** (one couple): the same guest charts with a
-   dashboard filter `account_handle = …`. `/admin` links each couple straight
-   to it, for support.
-4. **Vitana – WhatsApp** (all couples): sent and failed per day and kind,
+2. **Vitana – WhatsApp** (all couples): sent and failed per day and kind,
    failure reasons, the couples sending most today (the shared number's daily
    limit and quality rating).
 
-**The couple's own dashboard: "Estatísticas"**
+One couple's numbers are in `/admin` and in their own "Números"; guests'
+behaviour across all couples can be looked up in PostHog when needed, without a
+standing dashboard.
 
-A new tab in each invitation's dashboard (`/dashboard/[id]/estatisticas`),
-with a switch for "todos os convites" when the couple has more than one. It
-answers "how is it going?" and points to what to do next. Two sources:
+**The couple's own dashboard: "Números"**
 
-1. **Our database** (always there, exact, live, even with PostHog off):
+A new tab in each invitation's dashboard (`/dashboard/[id]/numeros`), with a
+switch for "os dois" when the couple has more than one invitation. It answers
+"how is it going?" and points to what to do next. It reads **only our
+database** (exact, live, no PostHog key on the server, no rate limits):
    - the funnel: guests → invitation sent (WhatsApp or by hand) → opened →
      answered → people coming (`peopleComing()`), in numbers and %;
    - answers per day up to the RSVP deadline (`Guest.respondedAt`), with the
@@ -799,26 +782,9 @@ answers "how is it going?" and points to what to do next. Two sources:
    - mural messages, seats filled per table, gift-list message sent.
    One small addition: `Guest.firstOpenedAt`, for "time from sending to
    opening".
-2. **PostHog** (how guests use the invitation; aggregates only, never one
-   guest's behaviour):
-   - visits per day; phone vs computer; which sections guests looked at
-     (programme, gallery, gift list, map); added to calendar,
-     map opened; how long they stay.
-   - Read by the server, never the browser: `GET
-     /api/invitations/[id]/stats/behaviour` checks the invitation is the
-     couple's (`requireOwnedEntity()`), then runs PostHog saved queries
-     ("endpoints") with that `invitation_id` / `account_id` **set by the
-     server**, never taken from the request. The PostHog key
-     (`POSTHOG_PERSONAL_API_KEY`, read-only, query scope) stays on the server.
-   - Cached 15 minutes per invitation (PostHog's query API is rate-limited);
-     with PostHog off or failing, this part is hidden and the rest still works.
-
 After the wedding it becomes a keepsake summary ("Os números do vosso
-casamento": guests, who came, mural messages, visits), still there when the
+casamento": guests, who came, mural messages, visits from `Guest.openedCount`), still there when the
 wedding is archived, and in "Descarregar tudo".
-
-The same charts, unfiltered, are the internal "Convidados" dashboard in
-PostHog, so what couples see and what we see are counted the same way.
 
 **Privacy and retention:** session recording only on the dashboard, never on
 invitations (Retention); IP addresses anonymised in the project settings
@@ -883,27 +849,25 @@ limits and webhook dedupe moved to Postgres (Release rules).
 
 | # | What | Size | Unblocks |
 |---|---|---|---|
-| 0 | Archived mode + "Descarregar tudo" (for our own wedding first) | M | Keepsake for us; lifecycle later |
-| 1 | `migrate deploy` + baseline, backups, staging | M | Any paying couple |
-| 1b | Trim (What to build 8): remove the settings and their API fields; rendering code after our wedding is archived | M | A smaller app to audit, test and support |
-| 2 | Cross-account audit + test suite | M | Opening signup |
-| 3 | `platform` mode, signup and login by WhatsApp code, `LoginPhone` whitelist, couple handle + `/{couple}/{event}/{guest}` links, `User` state, entitlement checks, `/conta` | L | **First self-service couple** (free beta) |
-| 4 | Zenofy checkout + webhook + re-check, `Payment` | M | **Paying couples** |
-| 4b | WhatsApp under our number: guest templates reworded + footer + `contacto`, couple templates, auto-answer, opt-out list; submit all to Meta | M | Sending from the shared number |
-| 5 | `/admin`, per-account send caps, WhatsApp pause | M | Running it without the database console |
-| 4c | Design rules (What to build 9) applied to every new screen, the import dialog fixes, short map links | M | Screens couples can use alone |
-| 5d | Experience 1, 2 and 5: delivered/read ticks, guests from contacts or a pasted list, send-to-me-first and scheduled sending, undo | M | Everyday use without friction |
-| 5e | Experience 3 and 4: wedding-day mode with offline cache and data saving; try a demo with your own names | M | Guests on the day; couples before signup |
-| 5a | Analytics: ids on every event (no guest names), groups, the new events, the four dashboards | M | Measuring guests and couples |
-| 5b | R2: `media.vitana.rsvp`, cache headers, re-encode without EXIF, `StoredFile` + quota + orphan clean-up | M | Strangers' photos safe and bounded |
-| 5c | Couple's "Estatísticas" tab: database part first, then the PostHog part | M | Couples see how their invitations are doing |
-| 6 | Retention job (draft clean-up, archive with phones removed, delete, warnings), masked phone logs, no recording on invitations, privacy policy | M | Hands-off after the wedding, guests' data not kept longer than needed |
-| 7 | Move our wedding in, drop `marketing`/`couple` modes and the rest of the self-hosting setup, rewrite AGENTS.md/SPECIFICATION.md | S | One codebase story |
-| 7b | Experience 6 to 9: family suggestions, QR check-in, guests' photos, weekly summary (new Meta template) | L | The wedding day and after |
-| 8 | Later: own WhatsApp numbers (Embedded Signup), custom domains | L | Premium options |
+| 1 | Archived mode + "Descarregar tudo" (for our own wedding first) | M | Keepsake for us; lifecycle later |
+| 2 | `migrate deploy` + baseline, backups, staging | M | Any paying couple |
+| 3 | Trim (What to build 8): remove the settings and their API fields; rendering code after our wedding is archived | M | A smaller app to audit, test and support |
+| 4 | Cross-account audit + test suite | M | Opening signup |
+| 5 | R2: `media.vitana.rsvp`, cache headers, re-encode without EXIF, `StoredFile` + quota + orphan clean-up | M | Strangers' photos safe and bounded |
+| 6 | Design rules (What to build 9) applied to every new screen, the import dialog fixes, short map links | M | Screens couples can use alone |
+| 7 | `platform` mode, signup and login by WhatsApp code, `LoginPhone` whitelist, couple handle + `/{couple}/{event}/{guest}` links, `User` state, entitlement checks, `/conta` | L | **First self-service couple** (free beta) |
+| 8 | Zenofy checkout + webhook + re-check, `Payment` | M | **Paying couples** |
+| 9 | WhatsApp under our number: guest templates reworded + footer + `contacto`, couple templates, auto-answer, opt-out list; submit all to Meta | M | Sending from the shared number |
+| 10 | `/admin`, per-account send caps, WhatsApp pause | M | Running it without the database console |
+| 11 | Couple's "Números" tab, from our database | M | Couples see how their invitations are doing |
+| 12 | Analytics: ids on every event (no guest names), the new events, two dashboards | M | Measuring guests and couples |
+| 13 | Experience 1, 2 and 5: delivered/read ticks, guests from contacts or a pasted list, send-to-me-first and scheduled sending, undo | M | Everyday use without friction |
+| 14 | Experience 3 and 4: the wedding-day "Hoje" view (no offline cache) and data saving; try a demo with your own names | M | Guests on the day; couples before signup |
+| 15 | Retention job (draft clean-up, archive with phones removed, delete, warnings), masked phone logs, no recording on invitations, privacy policy | M | Hands-off after the wedding, guests' data not kept longer than needed |
+| 16 | Move our wedding in, drop `marketing`/`couple` modes and the rest of the self-hosting setup, rewrite AGENTS.md/SPECIFICATION.md | S | One codebase story |
 
-Steps 0–2 are useful whatever happens next. After step 3 couples can try it;
-after step 4 they can pay.
+Steps 1–4 are useful whatever happens next. After step 7 couples can try it;
+after step 8 they can pay.
 
 ## Open questions for you
 
