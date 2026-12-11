@@ -200,17 +200,46 @@ check it. `/dashboard` shows a banner with the state and a link to `/conta`.
   (stops sending and publishing), pause WhatsApp sending, delete.
 - No logging in as a couple. To help one, they share their screen.
 
-### 5. Lifecycle
-- Unpaid accounts with no activity for 30 days: warning email, then deleted
-  after 7 more days.
-- 3 months after the last invitation's date: **archived**. Invitations stay
-  readable as a keepsake, RSVP and mural closed, dashboard read-only, and
-  **"Descarregar tudo"**: a zip with the photos, mural messages, guest list
-  (the existing Excel export) and each invitation as a PDF.
-- 12 months after: warning email, then deleted 30 days later. The
-  database rows go by cascade from `User`, the files by deleting
-  `users/<userId>/` in the bucket.
-- Couples can delete their account themselves from `/conta`, at any time.
+### 5. Lifecycle and retention
+What we keep, for how long, and what happens then. One daily job
+(`/api/cron/retention`) applies it; it runs in "report only" mode for the
+first weeks (logs what it would delete), and `/admin` lists what's due in the
+next 30 days.
+
+| Data | Kept | Then |
+|---|---|---|
+| Unpaid account (never paid) | 30 days without activity | Warning email, deleted 7 days later |
+| A paid wedding | Until 3 months after its last invitation's date | **Archived** (next row) |
+| Archived wedding: invitations, guest names and answers, mural, photos, music | Until 12 months after the wedding | Warning emails 30 and 7 days before, then **deleted** (rows by cascade from `User`, files by deleting `users/<userId>/`) |
+| Guests' phone numbers, the message log (`SentMessage`), queued RSVP replies | Until the wedding is archived | Removed at archiving: nothing is sent after that, so they aren't needed |
+| Account the couple deletes (`/conta`, any time) | — | Deleted at once, rows and files |
+| A guest the couple deletes | — | Deleted at once |
+| Password-reset and signup codes (`OtpVerification`) | Until they expire | Deleted daily |
+| Unused uploads (`StoredFile`, see R2) | 7 days unreferenced | Deleted |
+| Payments (`Payment`: amount, date, Zenofy order, payer's name, email, NUIT if given) | As long as accounting law requires (ask our accountant; often years) | Kept after the account is deleted, detached from it (`userId` set to null, the payer's details copied onto the row) |
+| Database backups | 30 days, rolling | So deleted data is gone from backups within 30 days; the privacy policy says so |
+| App logs | 14 days (Coolify log rotation) | Phone numbers in logs are masked to their last 3 digits (`whatsapp.ts`, `whatsapp-rsvp-buttons.ts` log them whole today) |
+| PostHog | Shortest retention PostHog offers | The couple's person is deleted with the account |
+
+**Archived** means: the invitations stay readable as a keepsake for anyone
+with a link, RSVP and the mural are closed, nothing is sent, the dashboard is
+read-only, and it offers **"Descarregar tudo"**: a zip with the photos, mural
+messages, guest list (the existing Excel export, without phones) and each
+invitation as a PDF. Every warning email links to it.
+
+**Keeping it longer** (proposal): a paid "Guardar recordação" that keeps an
+archived wedding for another year or more; deletion just moves.
+
+**Guests' data in analytics:** session recording runs on guest pages today
+with inputs masked, but the page's own text (the guest's name, their table) is
+recorded. With every wedding in our PostHog project, recording stays on the
+dashboard only, never on invitations.
+
+**To check before opening signup:** what Mozambique's law requires of us
+for personal data (Lei 3/2017 on electronic transactions has data-protection
+rules; a dedicated law may apply by then) and for accounting records. The
+privacy policy and terms state these periods; a lawyer and an accountant
+confirm them.
 
 ### 6. Moving our own wedding in
 Our wedding's data is copied into the shared database by a one-off script
@@ -349,7 +378,7 @@ limits and webhook dedupe moved to Postgres (Release rules).
 | 4 | Zenofy checkout + webhook + re-check, `Payment` | M | **Paying couples** |
 | 5 | `/admin`, per-account send caps, WhatsApp pause | M | Running it without the database console |
 | 5b | R2: `media.vitana.rsvp`, cache headers, re-encode without EXIF, `StoredFile` + quota + orphan clean-up | M | Strangers' photos safe and bounded |
-| 6 | Lifecycle jobs (draft clean-up, archive, delete) | S–M | Hands-off after the wedding |
+| 6 | Retention job (draft clean-up, archive with phones removed, delete, warnings), masked phone logs, no recording on invitations, privacy policy | M | Hands-off after the wedding, guests' data not kept longer than needed |
 | 7 | Move our wedding in, drop `marketing`/`couple` modes, rewrite AGENTS.md/SPECIFICATION.md | S | One codebase story |
 | 8 | Later: own WhatsApp numbers (Embedded Signup), custom domains | L | Premium options |
 
@@ -363,7 +392,8 @@ after step 4 they can pay.
    WhatsApp messages (we pay Meta per conversation)?
 3. **Free tier:** design free, pay to publish and send? Free beta for the first
    couples?
-4. **Retention:** archive 3 months after the wedding, delete after 12?
+4. **Retention:** archive 3 months after the wedding, delete after 12, with a
+   paid option to keep it longer?
 
 ## Risks
 
