@@ -583,6 +583,89 @@ today's dashboard; they don't restyle it.
 gradient ending in violet, the primary button's pink shadow, the heart tile
 above the login heading, and WhatsApp's own interface in the chat mockups.
 
+### 10. Experience improvements (decided)
+None of these exist today. They're ordered by value for effort.
+
+**1. Delivered and read ticks.** Meta already reports `delivered` and `read`
+statuses to `/api/whatsapp/webhook`; today only `failed` is used
+(`src/lib/whatsapp-delivery.ts`). Store them on `SentMessage`
+(`deliveredAt`, `readAt`) and show ✓ / ✓✓ / "Lido" next to each guest in
+Mensagens, with a new list "Leram e não responderam", the best target for a
+reminder. Guests who turned off read receipts show only as delivered; the UI
+never claims "not read".
+
+**2. Add guests from the phone.** Besides the Excel file:
+- **From contacts:** "Escolher dos contactos" uses the Contact Picker API
+  where the browser has it (Chrome on Android): the couple ticks people, and
+  names and numbers arrive in the same preview as the import (duplicates and
+  invalid numbers flagged there). Hidden where unsupported.
+- **Paste a list:** one guest per line ("Rui Machava 84 123 4567", "Ana Sitoe,
+  +351 912 345 678, 2"), read by the same parser as the import
+  (`src/lib/guests/bulkImportParsing.ts`), same preview, same consent box.
+
+**3. Wedding-day mode for guests.** On the wedding day the guest's invitation
+opens on "Hoje": their table, the programme with "agora" and "a seguir", the
+map links. It's cached on the phone at first open (a service worker scoped to
+that guest's invitation: its page, fonts and the small photo copies), so it
+works at a venue without signal. On slow connections or with the browser's
+data saver (`Save-Data`), the invitation loads only the small photo copies and
+skips the cover video and large gallery images.
+
+**4. Try a template with your own names.** On every demo, "Ver com os nossos
+nomes": two names and a date, applied to the demo in the browser (no server,
+no account, works on the brand site), then "Criar convite" takes them into
+`/criar-conta` with the template, names, order and date filled in.
+
+**5. Safer first send.**
+- **"Enviar primeiro para mim":** the invitation template to the couple's own
+  phone (with their own name as the guest), before the first send to guests;
+  the Messages tab suggests it until it's been done once. Uses the same path as
+  the thank-you test send.
+- **Scheduled sending:** "Enviar agora" or "Agendar" (a date and time, Maputo
+  time) for any bulk send. A `ScheduledSend` row (invitation, guests, kind,
+  when) that the existing cron picks up; big lists go out in batches, which also
+  respects the shared number's per-account daily cap. Cancel any time before it
+  starts.
+
+**6. Family adds guests.** "Pedir à família" creates a private link per guest
+group (e.g. "Família da Noiva"), sent by the couple to a relative. The link
+opens a simple form (name, phone, how many): no account, no access to the list,
+only what they themselves suggested. Suggestions arrive in Convidados as
+"Sugeridos por <name>" to approve or reject; nothing is sent until the couple
+approves. Links can be turned off; at most 200 suggestions per link; a guest
+suggested twice is merged by phone.
+
+**7. Check-in at the door.** The confirmation card (PNG, PDF and WhatsApp
+header) gains a QR code holding the guest's link with a check-in code. Whoever
+is at the entrance opens "Receção" on any phone (a link the couple shares, valid
+only on the wedding day, shows no guest list until a code is scanned), scans,
+and sees "Rui Machava · 2 pessoas · Mesa 4" with "Marcar chegada"
+(`Guest.arrivedAt`, `arrivedCount`). The printed door list stays as the backup,
+and Números gets "Chegaram" on the day. The QR is added as an extra under the
+card's existing content (the card's own look is not changed, AGENTS.md §3).
+
+**8. Guests' photos after the wedding.** The thank-you message and the archived
+invitation offer "Partilhem as vossas fotografias": a guest uploads up to 20
+photos from their own link (re-encoded and stripped of location data like
+every upload, counted in the couple's storage quota). They go to the couple to
+approve in a new "Fotografias dos convidados" list; approved ones join the
+gallery and "Descarregar tudo". Uploads close when the wedding is deleted.
+
+**9. Weekly summary to the couple** (opt-in, off by default). One WhatsApp
+message a week while guests are answering, as a utility template
+`vitana_resumo_semanal`: "Olá {{noivos}}, esta semana {{confirmaram}}
+confirmaram e {{recusaram}} não podem ir; {{sem_resposta}} ainda não
+responderam. Prazo: {{prazo}}." Button: "Ver os números". It stops at the RSVP
+deadline. This is an exception to AGENTS.md's rule against bringing back
+messages to the couple (the old daily countdown was free text through
+Evolution); the rule gets the exception written in: one approved template,
+opt-in, weekly, ending at the deadline.
+
+**Small, everywhere.** Undo instead of "are you sure?" for deleting a guest, a
+table or a mural message: the item is hidden at once with "Convidado apagado ·
+Desfazer" for 10 seconds, then deleted. Confirmations stay only where undo is
+impossible (deleting an invitation or the account).
+
 ## Photos and files on R2
 
 **How it works today** (`src/app/api/upload/route.ts`, `src/lib/storage.ts`):
@@ -809,11 +892,14 @@ limits and webhook dedupe moved to Postgres (Release rules).
 | 4b | WhatsApp under our number: guest templates reworded + footer + `contacto`, couple templates, auto-answer, opt-out list; submit all to Meta | M | Sending from the shared number |
 | 5 | `/admin`, per-account send caps, WhatsApp pause | M | Running it without the database console |
 | 4c | Design rules (What to build 9) applied to every new screen, the import dialog fixes, short map links | M | Screens couples can use alone |
+| 5d | Experience 1, 2 and 5: delivered/read ticks, guests from contacts or a pasted list, send-to-me-first and scheduled sending, undo | M | Everyday use without friction |
+| 5e | Experience 3 and 4: wedding-day mode with offline cache and data saving; try a demo with your own names | M | Guests on the day; couples before signup |
 | 5a | Analytics: ids on every event (no guest names), groups, the new events, the four dashboards | M | Measuring guests and couples |
 | 5b | R2: `media.vitana.rsvp`, cache headers, re-encode without EXIF, `StoredFile` + quota + orphan clean-up | M | Strangers' photos safe and bounded |
 | 5c | Couple's "Estatísticas" tab: database part first, then the PostHog part | M | Couples see how their invitations are doing |
 | 6 | Retention job (draft clean-up, archive with phones removed, delete, warnings), masked phone logs, no recording on invitations, privacy policy | M | Hands-off after the wedding, guests' data not kept longer than needed |
 | 7 | Move our wedding in, drop `marketing`/`couple` modes and the rest of the self-hosting setup, rewrite AGENTS.md/SPECIFICATION.md | S | One codebase story |
+| 7b | Experience 6 to 9: family suggestions, QR check-in, guests' photos, weekly summary (new Meta template) | L | The wedding day and after |
 | 8 | Later: own WhatsApp numbers (Embedded Signup), custom domains | L | Premium options |
 
 Steps 0–2 are useful whatever happens next. After step 3 couples can try it;
