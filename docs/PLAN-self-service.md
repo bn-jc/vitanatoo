@@ -240,15 +240,31 @@ up, the first couples can be free (beta).
 Couples log in with **their phone number and a 6-digit code sent by
 WhatsApp**. There is no password to choose, forget or reset.
 
-- **`/criar-conta`:** names, phone (Mozambican), email, the address
-  (`vitana.rsvp/<handle>`) and the demo they picked ("Usar Este Modelo" on the
-  brand site goes here when logged out, and straight to the existing copy flow
-  when logged in). Then the code arrives by WhatsApp (`vitana_codigo`); typing
-  it creates the account and logs them in. So every account's phone is
-  verified from the start.
+- **`/criar-conta`**, two steps:
+  1. **Their details:** the template (from "Usar Este Modelo" on a demo,
+     which goes to `/criar-conta?modelo=<demo>` when logged out and straight
+     to the existing copy flow when logged in; "Mudar" opens the gallery), the
+     two names, the wedding date (optional, "pode mudar depois"), phone
+     (Mozambican), email and the address (`vitana.rsvp/<handle>`, checked
+     live). Problems show on the field: "Este número já tem conta · Entrar",
+     an address in use with three free suggestions (`tomas-e-helena`,
+     `helena-e-tomas-2027`…), a likely typo in the email domain ("Queria dizer
+     gmail.com?").
+  2. **Confirm the number:** the code arrives by WhatsApp (`vitana_codigo`);
+     typing it creates the account and logs them in. So every account's phone
+     is verified from the start.
+  Then "A preparar o vosso convite": the account, the address, a copy of the
+  demo filled in with their names and date (the existing from-demo copy), and
+  they land on the invitation's dashboard as a free draft, with "Próximos
+  passos" (complete the invitation, add guests, pay and publish, send) instead
+  of the empty wizard.
+- **The email is confirmed by a link** sent at signup ("Confirmem o email" on
+  the dashboard until then). Login codes only go to a confirmed email, so a
+  typo or someone else's address can't receive them.
 - **`/login`:** phone → code by WhatsApp → in. "Não recebi o código" sends it
-  to their email instead, so a WhatsApp outage, or a lost phone, doesn't lock
-  anyone out. The email is required at signup for that reason.
+  to the account's confirmed email instead, so a WhatsApp outage, or a lost
+  phone, doesn't lock anyone out. The email is required at signup for that
+  reason.
 - **The code** reuses `src/lib/otp.ts`: valid 5 minutes, a new one after 60
   seconds, 5 wrong tries lock that phone for 15 minutes. Codes are stored
   hashed, as today.
