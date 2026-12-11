@@ -466,13 +466,15 @@ template sets the look; the couple keeps a few choices that matter to them.
 - The verse and the couple note as separate sections: merged into one
   optional "Mensagem dos noivos" (a text and an optional reference).
 - Vídeo do Casal.
-- **To decide:** the RSVP card's choices. Today it has a style (Moldura: the
-  couple's photo in a frame on a plain card; Foto inteira: the cover photo
-  fills the card) and a theme (Claro/Escuro), but the theme only changes the
-  Moldura card: Foto inteira looks the same either way. So there are really
-  three cards, not four.
+- The RSVP card's Claro/Escuro choice (`rsvpCardTheme`): the template decides
+  it. Each template gets a card theme in `src/lib/templates.ts` (the dark ones,
+  such as Mpingo Real, Gorongosa and Capulana Viva, dark; the rest light), the
+  same way it already sets the invitation's colours. The theme only ever
+  changed the Moldura card; Foto inteira looks the same either way. The
+  **style** choice (Moldura or Foto inteira) stays the couple's.
 
-**Kept** (a couple's own choice, as today): Forma da foto, Efeito especial,
+**Kept** (a couple's own choice, as today): the RSVP card's style (Moldura or
+Foto inteira), Forma da foto, Efeito especial,
 the cover style (envelope, gatefold, clean, hero, wax seal), the "seal" image
 invite and the calendar message editor.
 
