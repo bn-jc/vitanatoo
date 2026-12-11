@@ -95,14 +95,27 @@ webhook takes days and some technical skill. Options:
 
 ## Decision 3: payment
 
-Mozambique first: M-Pesa and e-Mola, not cards.
+We have no M-Pesa or e-Mola account today, so payment is kept apart from
+everything else: the rest of the plan only needs "this couple has paid",
+however that's recorded.
 
-- **Step 1:** the couple pays to our M-Pesa number with a reference the
-  Console shows them. Their instance is created straight away, as a draft,
-  and we confirm the payment with one click in `/admin`. That's the only
-  manual step left, and it doesn't block the couple from starting.
-- **Step 2:** Vodacom M-Pesa's C2B API (a push to the couple's phone to
-  approve), confirmed automatically. Add e-Mola the same way if there's demand.
+- **Step 1 (no payment provider):** the couple pays by bank transfer to our
+  existing account, with a reference the Console shows them. Their instance is
+  created straight away, as a draft, and we confirm the payment with one click
+  in `/admin`. That's the only manual step left, and it doesn't block the
+  couple from starting. The first couples can also simply be free (beta).
+- **Step 2 (pick a provider once there are paying couples):**
+  - Mobile money through a licensed aggregator (e.g. pawaPay, licensed by
+    Banco de Moçambique for M-Pesa, e-Mola and mKesh), so we don't need our
+    own merchant contract with each operator. Likely needs a registered
+    business; to confirm with them.
+  - Cards (couples abroad) through a merchant of record that lists Mozambique
+    for payouts (Paddle, Lemon Squeezy, Polar); they handle the tax. To
+    confirm on their current pages before signing up.
+  - Vodacom's own M-Pesa API only if volume justifies a direct contract.
+- The Console talks to payments through one small interface (create a
+  payment, receive its confirmation), so a provider can be added later
+  without touching the rest.
 
 **What's free and what's paid** (proposal): creating an instance and
 designing is free. Publishing and sending to guests need payment. One price
@@ -208,10 +221,10 @@ them would be fragile:
 | 0 | Archived mode + "Descarregar tudo" in the couple app (our own wedding) | M | Keepsake for us; lifecycle later |
 | 1 | `migrate deploy` + baseline; backups; marketing instance + DNS | M | Everything below |
 | 2 | Couple-app hooks: entitlement, `OWNER_PASSWORD_HASH`, `INITIAL_DEMO`, plan banner | S | Console |
-| 3 | Console v1: signup, provisioning via Coolify, `/admin`, manual M-Pesa confirm, cron + health for all instances | L | **First self-service couple** (without WhatsApp, or with us setting it up as today) |
+| 3 | Console v1: signup, provisioning via Coolify, `/admin`, manual payment confirm, cron + health for all instances | L | **First self-service couple** (without WhatsApp, or with us setting it up as today) |
 | 4 | Shared WhatsApp number + router (option 1), `/go/` redirect | M | WhatsApp without our help |
 | 5 | Upgrades and lifecycle automation (rollout, archive, retire) | M | Running dozens without hand work |
-| 6 | M-Pesa C2B API | S–M | No manual step at all |
+| 6 | Payment provider (mobile-money aggregator and/or cards) | S–M | No manual step at all |
 | 7 | Embedded Signup for own numbers (option 2), custom domains | L | Premium options |
 
 Steps 0 and 1 are worth doing whatever we decide below. After step 3 we can
@@ -223,7 +236,7 @@ sell. Steps 4–6 make it truly hands-off.
    multi-tenant (B)?
 2. **WhatsApp:** OK to send from a shared Vitana number (reverses Q3), with
    own numbers later as an option?
-3. **Payment:** M-Pesa first, with manual confirmation at the start? What
+3. **Payment:** bank transfer with manual confirmation (or free beta) at the start? What
    price, and does it include WhatsApp messages (we'd pay Meta per
    conversation)?
 4. **Free tier:** design free, pay to publish and send? How long do
