@@ -13,6 +13,9 @@ anything by hand**. Sending by WhatsApp, the reminders, the thank-you and the
 clean-up after the wedding all happen without us too. We keep an overview and a
 few buttons (suspend, extend, refund), nothing more.
 
+The same goes for **birthday keepsake pages** (What to build 12): a gift page
+for a child's birthday, made and paid for the same way, kept for years.
+
 ## Decision 1: one instance for all couples (decided)
 
 One deployment of the app on `vitana.rsvp`, one Postgres database, one
@@ -376,6 +379,7 @@ next 30 days.
 | Unpaid account (never paid) | 30 days without activity | Warning email, deleted 7 days later |
 | A paid wedding | Until 3 months after its last invitation's date | **Archived** (next row) |
 | Archived wedding: invitations, guest names and answers, mural, photos | Until 12 months after the wedding | Warning emails 30 and 7 days before, then **deleted** (rows by cascade from `User`, files by deleting `users/<userId>/`) |
+| A birthday keepsake page: photos, dedication, messages | 10 years after its date | The owner is asked by WhatsApp and email whether to keep it; deleted if nobody answers within 90 days (What to build 12) |
 | Guests' phone numbers, the message log (`SentMessage`), queued RSVP replies | Until the wedding is archived | Removed at archiving: nothing is sent after that, so they aren't needed |
 | Account the couple deletes (`/conta`, any time) | — | Deleted at once, rows and files |
 | A guest the couple deletes | — | Deleted at once |
@@ -448,7 +452,7 @@ template sets the look; the couple keeps a few choices that matter to them.
 - `INSTANCE_MODE` (`marketing`/`couple`), the "use your personal link" page,
   the "Quero este modelo" sales button (`SALES_WHATSAPP`/`SALES_EMAIL`),
   `S3_KEY_PREFIX`, and the per-instance owner and PostHog setup. These go with
-  step 16 (moving our wedding in), since our current instance needs them until
+  step 17 (moving our wedding in), since our current instance needs them until
   then.
 - Password login, change and reset, and the wrong-password lockout (replaced
   by codes, What to build 1).
@@ -660,6 +664,76 @@ couples ask for it.
 - **In the app:** the unreachable "editorial" and "card" layouts and the
   guests' light/dark switch (Trim before signup).
 
+### 12. Birthday keepsake pages (decided)
+A second kind of page, built on the same invitation engine: a page made as a
+gift for a child's birthday, kept as a keepsake ("guardada até seres grande o
+suficiente para a ler"). The model is the page we made for Ayla's first
+birthday (`ayla.vitana.rsvp`, built outside this repository): a cover ("Uma
+prenda para ti", "Abrir a prenda"), a dedication ("Para ti"), a photo gallery
+("O primeiro ano da Ayla") and a message wall ("Mensagens para a Ayla").
+
+**What it reuses, unchanged:** the opening covers, the gallery and its
+lightbox, the mural (moderation, emoji row), the bottom navigation, uploads
+and their safety rules (R2), accounts, login by WhatsApp code, payment,
+`/admin`, analytics and the cross-account rules.
+
+**What's new**
+- **`Invitation.kind`:** `wedding` (every page today) or `birthday`. The kind
+  decides which sections exist and which fixed texts they use, never a
+  free-text field (in line with the trim):
+  - **Sections of a birthday page:** cover, dedication, gallery, messages.
+    No RSVP, programme, tables, gift list, countdown or couple section;
+    `InviteClient` stops always adding `rsvp` and `couple-intro` and asks the
+    kind instead.
+  - **Fixed texts per kind** (`src/lib/page-kinds.ts`, one table): for a
+    birthday, "Uma prenda para ti", "Abrir a prenda", "Para ti", "O primeiro
+    ano da {nome}" (or "O {n}.º ano"), "Mensagens para a {nome}", "Deixar uma
+    mensagem", "Seja a primeira pessoa a escrever — {ela/ele} lê quando for
+    grande.", and a birthday emoji row (🎂 🎈 🥳 ⭐ 🧸 🍰 🎉 🚀 💙 🌱) in
+    place of the wedding one.
+- **Who and from whom**, as fields, not bride/groom reused: the child's name,
+  how they're referred to (ela/ele, for the fixed texts), the birthday being
+  celebrated ("1 ano") and its date, who the gift is from ("Tio Ben e Tia
+  Luy", shown as "Com muito amor"), and the dedication text (the one free text,
+  like "Mensagem dos noivos" on a wedding).
+- **A public page:** a birthday page has no guests and no RSVP, so it opens
+  for anyone with its address, `vitana.rsvp/{handle}/{page}` (two parts; for a
+  wedding that address stays the "use your personal link" page). Never
+  indexed. It's shared by copying the link or the phone's own share sheet
+  ("Partilhar"); there's no guest list and no WhatsApp sending.
+- **Messages from anyone with the link:** moderation is on by default for
+  birthday pages (the owner approves each message before it shows), with the
+  existing rate limits per IP. Messages can be written for a year after the
+  date, then the wall becomes read-only.
+- **Templates:** new template ids for birthdays (AGENTS.md §6: a new look is a
+  new id), starting with one in the style of Ayla's page; birthday demos join
+  the gallery, filtered by kind. Wedding templates don't change.
+- **Signup:** the first question becomes "O que querem criar?": "Convite de
+  casamento" or "Página de aniversário". A birthday page asks for the child's
+  name, the birthday and the date, and who it's from, then the template.
+  Everything after (code by WhatsApp, `/conta`, payment) is the same; "Os
+  vossos nomes" wording follows the kind.
+- **Números for a birthday page:** visits and messages only.
+- **Payment:** its own Zenofy product and price (open question), one payment
+  per page.
+- **Retention: a keepsake lasts.** A birthday page holds no guest phone
+  numbers, so the wedding schedule (archive at 3 months, delete at 12) doesn't
+  apply. Proposal: kept for 10 years after the date, then the owner is asked by
+  WhatsApp and email whether to keep it; deleted only if nobody answers within
+  90 days. "Descarregar tudo" works for it as for weddings. The privacy policy
+  says so, and that message authors can ask for their message to be removed.
+- **Music and the light/dark switch stay cut** for both kinds (the trim):
+  Ayla's page has both today, and loses them when it moves in.
+
+**Moving Ayla's page in:** it becomes a birthday page in our own account
+(`vitana.rsvp/luyben/ayla`), with its photos and any messages copied over, and
+`ayla.vitana.rsvp` redirects there for good. It's the first birthday template's
+reference and our own test page.
+
+**Analytics and admin:** every event also carries `page_kind`; `/admin` shows
+the kind and filters by it; the "Negócio" dashboard splits sign-ups and
+payments by kind.
+
 ## Photos and files on R2
 
 **How it works today** (`src/app/api/upload/route.ts`, `src/lib/storage.ts`):
@@ -864,7 +938,8 @@ limits and webhook dedupe moved to Postgres (Release rules).
 | 13 | Experience 1, 2 and 5: delivered/read ticks, guests from contacts or a pasted list, send-to-me-first and scheduled sending, undo | M | Everyday use without friction |
 | 14 | Experience 3 and 4: the wedding-day "Hoje" view (no offline cache) and data saving; try a demo with your own names | M | Guests on the day; couples before signup |
 | 15 | Retention job (draft clean-up, archive with phones removed, delete, warnings), masked phone logs, no recording on invitations, privacy policy | M | Hands-off after the wedding, guests' data not kept longer than needed |
-| 16 | Move our wedding in, drop `marketing`/`couple` modes and the rest of the self-hosting setup, rewrite AGENTS.md/SPECIFICATION.md | S | One codebase story |
+| 16 | Birthday keepsake pages (What to build 12): `Invitation.kind`, the kind's sections and fixed texts, public two-part link, birthday fields and template, signup choice, keepsake retention | L | A second kind of page for customers |
+| 17 | Move our wedding and Ayla's page in, drop `marketing`/`couple` modes and the rest of the self-hosting setup, rewrite AGENTS.md/SPECIFICATION.md | S | One codebase story |
 
 Steps 1–4 are useful whatever happens next. After step 7 couples can try it;
 after step 8 they can pay.
@@ -876,8 +951,9 @@ after step 8 they can pay.
    WhatsApp messages (we pay Meta per delivered message)?
 3. **Free tier:** design free, pay to publish and send? Free beta for the first
    couples?
-4. **Retention:** archive 3 months after the wedding, delete after 12, with a
-   paid option to keep it longer?
+4. **Retention:** archive 3 months after the wedding, delete after 12?
+5. **Birthday pages:** what do they cost? Is "kept 10 years, then we ask" the
+   right keepsake rule? Only children's birthdays, or any birthday?
 
 ## Risks
 
