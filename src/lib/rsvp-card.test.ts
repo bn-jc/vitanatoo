@@ -103,6 +103,14 @@ describe("splitMemorial", () => {
   });
 });
 
+describe("getCardProgramme on a birthday", () => {
+  it("shows even one moment in one place as the programme row, like a wedding's", () => {
+    const items = [{ id: "1", time: "15:00", title: "Festa", location: "Jardim" }];
+    expect(getCardProgramme({ type: "birthday", showProgram: true, programItems: items, location: "Jardim" })).toEqual({ kind: "columns", items });
+    expect(getCardProgramme({ type: "wedding", showProgram: true, programItems: items, location: "Jardim" })).toEqual({ kind: "venue", venue: "Jardim" });
+  });
+});
+
 describe("buildRsvpCardData", () => {
   it("puts a birthday's age under its headline, not the name a second time", () => {
     const birthday = { type: "birthday", honoreeName: "Ayla", honoreePronoun: "ela", brideName: "", groomName: "", eventTitle: "Ayla" };
