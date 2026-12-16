@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { saveInvitation, type Invitation } from "@/lib/invitations";
 import { validateName } from "@/lib/validation";
+import { HONOREE_AGE_MAX, isBirthday, isHonoreeAge } from "@/lib/invitation-types";
 
 interface UseSettingsAutosaveParams {
   inv: Invitation | null;
@@ -24,6 +25,14 @@ function refreshPreviewIframe() {
  */
 export function invitationNameProblems(inv: Invitation): string[] {
   const problems: string[] = [];
+  if (isBirthday(inv)) {
+    const err = validateName(inv.honoreeName || "", true);
+    if (err) problems.push(`Nome do aniversariante: ${err}`);
+    if (inv.honoreeAge != null && !isHonoreeAge(inv.honoreeAge)) {
+      problems.push(`A idade deve ser um número de 1 a ${HONOREE_AGE_MAX}.`);
+    }
+    return problems;
+  }
   const bnErr = validateName(inv.brideName || "", true);
   const gnErr = validateName(inv.groomName || "", true);
   if (bnErr) problems.push(`Nome da Noiva: ${bnErr}`);

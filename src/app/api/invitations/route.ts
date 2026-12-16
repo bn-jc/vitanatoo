@@ -8,6 +8,7 @@ import { generateUniqueEventSlug } from "@/lib/generateEventSlug";
 import { randomCode } from "@/lib/random-code";
 import { countPeople } from "@/lib/guests/headcount";
 import { logError } from "@/lib/logger";
+import { validateInvitationTypeFields } from "@/lib/invitation-types";
 
 export async function GET() {
   const { session, response } = await requireSession();
@@ -44,6 +45,8 @@ export async function POST(req: Request) {
   try {
     const rawData = await req.json();
     const data = sanitizeObject(rawData);
+    const typeError = validateInvitationTypeFields(data);
+    if (typeError) return NextResponse.json({ error: typeError }, { status: 400 });
     const dbData = toDbInvitation(data);
     dbData.slug = await generateUniqueEventSlug(data.title || "convite");
     dbData.previewCode = randomCode();

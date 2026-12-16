@@ -5,7 +5,7 @@ import { Printer, ArrowLeft, Loader2 } from "lucide-react";
 import { getInvitation, getTables, type Invitation, type Table } from "@/lib/invitations";
 import { getCurrentUser } from "@/lib/users";
 import { getTemplate } from "@/lib/templates";
-import { formatCoupleNames } from "@/lib/couple-names";
+import { invitationNames } from "@/lib/couple-names";
 import { formatDate } from "@/lib/date-utils";
 
 interface CardStyle {
@@ -101,7 +101,7 @@ function CardFace({ table, inv, s, flipped }: { table: Table; inv: Invitation; s
         </div>
         <Divider color={s.primary} />
         <div style={{ fontFamily: "'Great Vibes', cursive", fontSize: "4.4cqw", color: s.primary, lineHeight: 1.15 }}>
-          {formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder, "bride-first")}
+          {invitationNames(inv, "bride-first")}
         </div>
         {date && (
           <div style={{ fontSize: "1.45cqw", color: s.muted, textTransform: "uppercase", letterSpacing: "0.3em" }}>

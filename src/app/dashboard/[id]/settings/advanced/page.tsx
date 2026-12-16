@@ -8,7 +8,7 @@ import CloneInvitationModal from "@/components/dashboard/settings/CloneInvitatio
 import ThankYouSettingsCard from "@/components/dashboard/settings/ThankYouSettingsCard";
 import { cloneInvitation, deleteInvitation } from "@/lib/invitations";
 import type { IntegrationsStatusResult, IntegrationStatus } from "@/lib/integrations";
-import { formatCoupleNames } from "@/lib/couple-names";
+import { invitationNames } from "@/lib/couple-names";
 
 function IntegrationRow({ icon, label, status }: { icon: React.ReactNode; label: string; status: IntegrationStatus | undefined }) {
   let indicator: React.ReactNode;
@@ -124,7 +124,7 @@ export default function SettingsAdvancedPage() {
     setConfirmModal({
       show: true,
       title: "Apagar Convite",
-      description: `Tem a certeza que deseja apagar "${formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder, "bride-first")}"? Isto elimina permanentemente todos os convidados, mensagens, mesas e ficheiros associados. Esta ação não pode ser desfeita.`,
+      description: `Tem a certeza que deseja apagar "${invitationNames(inv, "bride-first")}"? Isto elimina permanentemente todos os convidados, mensagens, mesas e ficheiros associados. Esta ação não pode ser desfeita.`,
       confirmText: "Apagar Definitivamente",
       icon: Trash2,
       onConfirm: async () => {

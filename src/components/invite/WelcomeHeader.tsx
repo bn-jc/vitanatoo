@@ -5,6 +5,7 @@ import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { type InviteLayout } from "@/lib/layouts";
 import ParentName from "./ParentName";
 import { COVER_PHOTO_POSITION, coverPhotoPosition, galleryPhotoFocus, storyPhotoFocus } from "@/lib/cover-focus";
+import { isBirthday } from "@/lib/invitation-types";
 
 interface WelcomeHeaderProps {
   inv: Invitation;
@@ -30,11 +31,11 @@ export default function WelcomeHeader(props: WelcomeHeaderProps) {
   return <ClassicWelcome {...props} />;
 }
 
-function ScrollButton({ color, onClick }: { color: string; onClick: () => void }) {
+function ScrollButton({ color, onClick, label = "Ver os noivos" }: { color: string; onClick: () => void; label?: string }) {
   return (
     <button
       onClick={onClick}
-      aria-label="Ver os noivos"
+      aria-label={label}
       style={{
         display: "flex",
         alignItems: "center",
@@ -166,7 +167,7 @@ function ClassicWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, onSc
         )}
       </div>
 
-      <ScrollButton color={c.primary} onClick={onScrollNext} />
+      <ScrollButton color={c.primary} onClick={onScrollNext} label={isBirthday(inv) ? "Ver o convite" : undefined} />
     </div>
   );
 }
@@ -241,7 +242,7 @@ function EditorialWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, fo
       </div>
 
       <div style={{ position: "relative", zIndex: 1 }}>
-        <ScrollButton color={white} onClick={onScrollNext} />
+        <ScrollButton color={white} onClick={onScrollNext} label={isBirthday(inv) ? "Ver o convite" : undefined} />
       </div>
     </div>
   );
@@ -277,7 +278,7 @@ function CardWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatD
         </p>
       </div>
 
-      <ScrollButton color={c.primary} onClick={onScrollNext} />
+      <ScrollButton color={c.primary} onClick={onScrollNext} label={isBirthday(inv) ? "Ver o convite" : undefined} />
     </div>
   );
 }

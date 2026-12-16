@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { getMessages, addMessage, type Message, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import SectionTitle from "./SectionTitle";
 import { formatRelativeTime } from "@/lib/date-utils";
+import { guestbookEmojis, moderationPendingMessage, type InvitationType } from "@/lib/invitation-types";
 
 interface GuestbookProps {
   invitationId: string;
@@ -12,6 +13,8 @@ interface GuestbookProps {
   predefinedAuthor?: string;
   title?: string;
   guestId?: string;
+  /** Decides the emoji row and who "approves" in the pending notice. Defaults to a wedding. */
+  invitationType?: InvitationType;
 }
 
 /** Derive a deterministic hue from a string */
@@ -69,12 +72,12 @@ function CircularProgress({ value, max, size = 36, primary }: { value: number; m
   );
 }
 
-const WEDDING_EMOJIS = ["💍", "💖", "🥂", "🌸", "✨", "💐", "🎊", "🕊️", "🥰", "💑"];
 const MAX_CONTENT = 500;
 const PAGE_SIZE = 5;
 
-export default function Guestbook({ invitationId, colors, fonts, predefinedAuthor, title = "Felicitações", guestId }: GuestbookProps) {
+export default function Guestbook({ invitationId, colors, fonts, predefinedAuthor, title = "Felicitações", guestId, invitationType = "wedding" }: GuestbookProps) {
   const c = colors;
+  const emojis = guestbookEmojis(invitationType);
   const [msgs, setMsgs] = useState<Message[]>([]);
   // What the guest typed, if anything; until then their own name (known
   // once InviteClient has loaded the guest) fills the field.
@@ -141,7 +144,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
           setStatus({ message: "Mensagem publicada com sucesso no mural! 💌", type: 'success' });
         } else {
           setStatus({
-            message: "Mensagem enviada! Aguarda aprovação dos noivos para ser exibida. 🕊️",
+            message: moderationPendingMessage(invitationType),
             type: 'info'
           });
         }
@@ -285,7 +288,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
 
         {/* Emoji quick-pick */}
         <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap", marginBottom: "0.75rem" }}>
-          {WEDDING_EMOJIS.map(emoji => (
+          {emojis.map(emoji => (
             <button
               key={emoji}
               type="button"

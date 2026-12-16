@@ -3,7 +3,7 @@ import React from "react";
 import Link from "next/link";
 import { Home, Users, MessageSquare, BookOpen, Settings, ArrowLeft } from "lucide-react";
 import Portal from "@/components/ui/Portal";
-import { formatCoupleNames } from "@/lib/couple-names";
+import { invitationNames } from "@/lib/couple-names";
 import type { Invitation } from "@/lib/invitations";
 
 /** The five places of an invitation's dashboard, the same everywhere. */
@@ -75,7 +75,7 @@ export default function InvitationHeader({ id, inv, active, actions, onNavigate 
             >
               <ArrowLeft size={15} />
             </Link>
-            <span className="inv-header-names">{formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder, "bride-first")}</span>
+            <span className="inv-header-names">{invitationNames(inv, "bride-first")}</span>
           </div>
           <nav className="inv-top-nav" aria-label="Convite">
             {invitationAreas(id).map(({ key, label, href, icon: Icon }) => (

@@ -1,5 +1,6 @@
 import type { TemplatePattern } from './templatePatterns';
 import type { InviteLayout } from './layouts';
+import type { InvitationType } from './invitation-types';
 
 /** Ornament drawn over the page's corners (src/components/invite/FloralCorners.tsx). */
 export type TemplateDecoration = 'flowers' | 'none';
@@ -11,6 +12,9 @@ export const CATEGORIES: Category[] = ['Clássico', 'Moderno', 'Minimalista', 'D
 export interface Template {
   id: string;
   name: string;
+  /** The invitation type it's designed for; unset = a wedding (every
+   * template made before types existed). See templatesFor(). */
+  forType?: InvitationType;
   category: Category;
   tag?: string;
   colors: {
@@ -263,8 +267,42 @@ export const TEMPLATES: Template[] = [
       specialEffect: 'none',
       decoration: 'flowers'
     }
+  },
+  {
+    // The first birthday template, in the spirit of the gift page made for
+    // Ayla's first birthday: light sky blue with a warm yellow, round photo,
+    // confetti.
+    id: 'festa',
+    name: 'Festa',
+    forType: 'birthday',
+    category: 'Moderno',
+    tag: 'Aniversário',
+    colors: {
+      primary: '#2F64A0', // Party Blue
+      secondary: '#E0A526', // Candle Yellow
+      bg: '#F6F9FD', // Sky Paper
+      card: '#FFFFFF',
+      text: '#1E2A38', // Ink Navy
+      muted: '#556375', // Slate
+      accent: '#E2ECF8' // Balloon Blue
+    },
+    fonts: {
+      heading: 'Playfair Display',
+      body: 'Outfit'
+    },
+    styles: {
+      photoShape: 'circle',
+      layout: 'classic',
+      borderStyle: 'thin',
+      specialEffect: 'confetti'
+    }
   }
 ];
+
+/** The templates for one invitation type, for pickers and galleries. */
+export function templatesFor(type: InvitationType): Template[] {
+  return TEMPLATES.filter(t => (t.forType ?? 'wedding') === type);
+}
 
 export function getTemplate(id: string): Template {
   return TEMPLATES.find(t => t.id === id) || TEMPLATES[0];
@@ -277,5 +315,6 @@ export function resolveDecoration(own: TemplateDecoration | null | undefined, te
 
 /** The template a new invitation starts on: `requested` (e.g. a `?template=` link) when it's a real template id, else `fallback`. */
 export function resolveStartingTemplateId(requested: string | null | undefined, fallback = "onyx"): string {
-  return requested && TEMPLATES.some(t => t.id === requested) ? requested : fallback;
+  // Only a wedding template: the wizard that calls this makes weddings.
+  return requested && templatesFor('wedding').some(t => t.id === requested) ? requested : fallback;
 }

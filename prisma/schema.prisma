@@ -30,6 +30,17 @@ model User {
 model Invitation {
   id            String    @id @default(cuid())
   title         String
+  // What's being celebrated: "wedding" (every invitation made before types
+  // existed) or "birthday". Decides the sections, the fixed texts guests see
+  // and who the invitation is about (src/lib/invitation-types.ts).
+  type          String    @default("wedding")
+  // Birthday only: who it's for, "ela"/"ele" (for the fixed texts), the age
+  // being celebrated, and who invites ("Os pais da Ayla"). Never stored in the
+  // bride/groom fields.
+  honoreeName    String?
+  honoreePronoun String?
+  honoreeAge     Int?
+  hostsLine      String?
   brideName     String
   groomName     String
   brideImage    String?

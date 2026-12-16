@@ -23,6 +23,11 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
   return {
     id: nextId("inv"),
     title: "Casamento de Teste",
+    type: "wedding",
+    honoreeName: null,
+    honoreePronoun: null,
+    honoreeAge: null,
+    hostsLine: null,
     brideName: "Ana",
     groomName: "Bruno",
     brideImage: null,

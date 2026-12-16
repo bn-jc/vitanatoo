@@ -1,5 +1,6 @@
 import type { Invitation, Guest } from "@/lib/invitations";
-import { formatCoupleNames } from "@/lib/couple-names";
+import { eventName, invitationNames } from "@/lib/couple-names";
+import { isBirthday } from "@/lib/invitation-types";
 import { peopleComing, isComingWithFewer } from "@/lib/guests/attending";
 
 /**
@@ -67,11 +68,12 @@ export function getShortPartySizeText(count?: number | null): string | null {
 
 /** "Bruno & Ana", in the invitation's chosen name order. */
 function getCoupleNames(inv: Invitation): string {
-  return formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder);
+  return invitationNames(inv);
 }
 
-/** "Casamento de {groom} & {bride}" — the calendar event's title/summary. */
+/** "Casamento de {groom} & {bride}" / "Aniversário da Ayla" — the calendar event's title/summary. */
 function getCalendarTitle(inv: Invitation): string {
+  if (isBirthday(inv)) return eventName(inv);
   return `Casamento de ${getCoupleNames(inv)}`;
 }
 
@@ -91,6 +93,25 @@ Convidamos-vos com todo o carinho para celebrarmos este dia especial convosco!
 {{programa}}
 
 🔗 Ver convite: {{link}}`;
+
+/** A birthday's default calendar message: the same placeholders ({{casal}}
+ * is the birthday person's name), in a birthday's words. */
+export const DEFAULT_BIRTHDAY_CALENDAR_MESSAGE = `🎂 Aniversário de {{casal}}
+{{data}}
+📍 {{local}}
+
+Venha celebrar connosco este dia especial!
+
+{{convidados}}
+
+{{programa}}
+
+🔗 Ver convite: {{link}}`;
+
+/** The calendar message an invitation uses when it has none of its own. */
+export function defaultCalendarMessage(inv: { type?: string | null }): string {
+  return isBirthday(inv) ? DEFAULT_BIRTHDAY_CALENDAR_MESSAGE : DEFAULT_CALENDAR_MESSAGE;
+}
 
 /** Every placeholder DEFAULT_CALENDAR_MESSAGE supports, for the Settings UI. */
 export const CALENDAR_MESSAGE_PLACEHOLDERS = [
@@ -219,7 +240,7 @@ function normalizeCalendarText(text: string): string {
  * re-lays this out the way its own target actually renders line breaks.
  */
 function buildCalendarText(inv: Invitation, guest: Guest | null | undefined, link: string): string {
-  const template = inv.calendarMessage?.trim() || DEFAULT_CALENDAR_MESSAGE;
+  const template = inv.calendarMessage?.trim() || defaultCalendarMessage(inv);
   // A guest who confirmed for fewer than invited: how many are coming.
   const partySizeText = guest && isComingWithFewer(guest)
     ? `Vêm ${peopleComing(guest)} das ${guest.count} pessoas convidadas.`

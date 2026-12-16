@@ -21,7 +21,8 @@ import PlanningProgress from "@/components/dashboard/overview/PlanningProgress";
 import RecentActivity from "@/components/dashboard/overview/RecentActivity";
 import InvitationCreatedModal from "@/components/dashboard/overview/InvitationCreatedModal";
 import NextStepCard from "@/components/dashboard/overview/NextStepCard";
-import { formatCoupleNames } from "@/lib/couple-names";
+import { eventName, invitationNames } from "@/lib/couple-names";
+import { isBirthday } from "@/lib/invitation-types";
 import { countPeople, headcountStats } from "@/lib/guests/headcount";
 
 export default function InvitationDetail() {
@@ -45,8 +46,8 @@ export default function InvitationDetail() {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `Convite de Casamento — ${formatCoupleNames(inv?.groomName, inv?.brideName, inv?.nameOrder, "bride-first")}`,
-          text: `Vejam o nosso convite de casamento:`,
+          title: isBirthday(inv) ? `Convite — ${eventName(inv ?? {})}` : `Convite de Casamento — ${invitationNames(inv ?? {}, "bride-first")}`,
+          text: isBirthday(inv) ? "Vejam o convite:" : "Vejam o nosso convite de casamento:",
           url: inviteUrl,
         });
         return;

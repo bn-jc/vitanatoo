@@ -7,6 +7,50 @@ import CalendarDate from "./CalendarDate";
 import VerseLine from "./VerseLine";
 import { photoPosition } from "@/lib/cover-focus";
 import SmallPhoto from "./SmallPhoto";
+import { ageLabel, defaultHeroMessage, honoreeName, invitationType, isBirthday } from "@/lib/invitation-types";
+
+/**
+ * A birthday's hero: the birthday person's photo (the cover photo; their
+ * initial in a circle until there is one), their name and the age being
+ * celebrated, in the template's shape, border and fonts.
+ */
+function BirthdayPortrait({ inv, c, f, className, photoStyle, imgStyle }: {
+  inv: Invitation;
+  c: InviteColors;
+  f: InviteFonts;
+  className: string;
+  photoStyle: React.CSSProperties;
+  imgStyle: React.CSSProperties;
+}) {
+  const name = honoreeName(inv);
+  const age = ageLabel(inv.honoreeAge);
+  const photo = inv.splashImage;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1.1rem", marginBottom: "2rem", padding: "0 1.5rem" }}>
+      <div className="couple-photo-frame">
+        {photo ? (
+          <div className={className} style={photoStyle}>
+            <SmallPhoto src={photo} style={imgStyle} alt={name} />
+          </div>
+        ) : (
+          <div aria-hidden="true" style={{ width: "min(56vw, 220px)", aspectRatio: "1", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: `${c.primary}14`, border: `1px solid ${c.primary}40`, color: c.primary, fontFamily: `'${f.heading}', serif`, fontSize: "clamp(3.5rem, 16vw, 5.5rem)" }}>
+            {name.charAt(0).toLocaleUpperCase("pt-PT")}
+          </div>
+        )}
+      </div>
+      {name && name !== inv.eventTitle?.trim() && (
+        <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary, textAlign: "center" }}>
+          {name}
+        </div>
+      )}
+      {age && (
+        <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "clamp(1.4rem, 6vw, 1.9rem)", color: c.primary, marginTop: "0.25rem" }}>
+          Faz {age}
+        </div>
+      )}
+    </div>
+  );
+}
 
 interface InviteHeroProps {
   inv: Invitation;
@@ -83,6 +127,8 @@ export default function InviteHero({
     return { width: "100%", height: "100%", objectFit: "cover", objectPosition };
   };
 
+  const birthday = isBirthday(inv);
+
   const getBorder = () => {
     if (s.borderStyle === "thin") return `1px solid ${c.primary}40`;
     if (s.borderStyle === "ornate") return `4px double ${c.primary}60`;
@@ -105,7 +151,10 @@ export default function InviteHero({
         margin: 0
       }}
     >
-      {/* Couple Photos — groom on the left, bride on the right (Mozambican convention) */}
+      {birthday ? (
+        <BirthdayPortrait inv={inv} c={c} f={f} className={getPhotoStyleClass()} photoStyle={{ ...getPhotoStyle(), border: s.photoShape === "heart" ? "none" : getBorder() }} imgStyle={getImgStyle(inv.splashFocus)} />
+      ) : (
+      /* Couple Photos — groom on the left, bride on the right (Mozambican convention) */
       <div className={`couple-row couple-row-${s.photoShape || "default"} ${s.photoShape === "original" ? "couple-row-stacked" : ""}`}>
         <div className="couple-photo-item">
           <div className="couple-photo-frame" style={{ filter: isContainFit || s.photoShape === "polaroid" ? "none" : undefined }}>
@@ -153,6 +202,7 @@ export default function InviteHero({
           )}
         </div>
       </div>
+      )}
 
       {/* Intro Text */}
       <div style={{ maxWidth: 450, textAlign: "center" }}>
@@ -184,10 +234,14 @@ export default function InviteHero({
           <VerseLine text={inv.verseText} reference={inv.verseRef} c={c} f={f} />
           <p style={{ lineHeight: 1.8, fontStyle: "italic" }}>
             &ldquo;
-            {(guest?.message && guest.message.trim() !== "") ? guest.message : (inv.message ||
-              "A nossa jornada juntos está prestes a começar um novo capítulo, e a vossa presença tornará este momento inesquecível.")}
+            {(guest?.message && guest.message.trim() !== "") ? guest.message : (inv.message || defaultHeroMessage(invitationType(inv)))}
             &rdquo;
           </p>
+          {birthday && inv.hostsLine?.trim() && (
+            <p style={{ fontFamily: `'${f.heading}', serif`, color: c.primary, fontSize: "1.15rem", margin: 0 }}>
+              Com carinho, {inv.hostsLine.trim()}
+            </p>
+          )}
         </div>
       </div>
 

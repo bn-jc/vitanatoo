@@ -26,6 +26,8 @@ export async function POST(req: NextRequest) {
   const invitations = await prisma.invitation.findMany({
     where: {
       showSeating: true,
+      // Only weddings have approved WhatsApp templates (canSendWhatsAppTemplates).
+      type: "wedding",
       notifyGuestOnTableReveal: true,
       seatingRevealDate: { not: null },
     },

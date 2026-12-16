@@ -1,6 +1,6 @@
 import type { ProgramItem } from "@/lib/invitations";
 import type { WhatsAppTemplate } from "@/lib/whatsapp";
-import { formatCoupleNames } from "@/lib/couple-names";
+import { invitationNames } from "@/lib/couple-names";
 import { getRsvpDeadline, EVENT_TIME_ZONE } from "@/lib/rsvp-deadline";
 
 /**
@@ -94,7 +94,7 @@ export function formatTemplateDeadline(inv: TemplateInvitation): string {
 }
 
 function coupleNames(inv: TemplateInvitation): string {
-  return formatCoupleNames(inv.groomName?.trim(), inv.brideName?.trim(), inv.nameOrder);
+  return invitationNames(inv);
 }
 
 function parseProgram(items: TemplateInvitation["programItems"]): ProgramItem[] {

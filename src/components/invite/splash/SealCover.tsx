@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { coupleInitials } from "@/lib/couple-names";
 import WaxSeal from "../WaxSeal";
 import { SplashPartySize, type CoverProps } from "./shared";
+import { defaultSplashIntro, invitationType } from "@/lib/invitation-types";
 
 /**
  * The "seal" cover: the guest's name on a paper tag hanging from the top, the
@@ -69,7 +70,7 @@ export default function SealCover({
       >
         <span style={{ position: "absolute", top: 7, width: 8, height: 8, borderRadius: "50%", background: c.bg, border: `1px solid ${c.primary}55` }} />
         <span style={{ fontFamily: `'${f.body}', sans-serif`, fontSize: "0.6rem", fontWeight: 700, letterSpacing: "0.3em", color: theme === "dark" ? "#E6DAC0" : "#6E5A30" }}>
-          {addressee ? "PARA" : sanitizeText(inv.splashIntro, "Convite de Casamento").toUpperCase()}
+          {addressee ? "PARA" : sanitizeText(inv.splashIntro, defaultSplashIntro(invitationType(inv))).toUpperCase()}
         </span>
         {addressee && (
           <span

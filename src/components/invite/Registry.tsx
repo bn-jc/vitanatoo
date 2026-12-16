@@ -6,7 +6,7 @@ import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invi
 import { useToast } from "../ui/Toast";
 import { isRegistryRevealed } from "@/lib/registry-reveal";
 import { formatDate } from "@/lib/date-utils";
-import { formatCoupleNames } from "@/lib/couple-names";
+import { invitationNames } from "@/lib/couple-names";
 
 interface RegistryProps {
   inv: Invitation;
@@ -31,7 +31,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
   // the gift-list WhatsApp too; shown only once the couple has set one.
   const store = inv.registryStore?.trim();
   // A new spot, so its own order is bride first; "Ordem dos nomes" wins when set.
-  const couple = formatCoupleNames(inv.groomName?.trim(), inv.brideName?.trim(), inv.nameOrder, "bride-first");
+  const couple = invitationNames(inv, "bride-first");
 
   if (!isRegistryRevealed(inv)) {
     return (

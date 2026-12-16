@@ -9,6 +9,8 @@ import { getGoogleCalendarUrl, getIcsUrl, getOutlookUrl, getPartySizeText } from
 import { parseCompanionNames, COMPANION_NAME_MAX_LENGTH } from "@/lib/companion-names";
 import NameChipsInput from "@/components/ui/NameChipsInput";
 import { peopleComing, isComingWithFewer } from "@/lib/guests/attending";
+import { eventName } from "@/lib/couple-names";
+import { slugifyName } from "@/lib/slug";
 
 const noSubscribe = () => () => {};
 
@@ -167,7 +169,7 @@ export default function RsvpSection({
                     <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", maxWidth: 280, margin: "0 auto" }}>
                       {[
                         { href: getGoogleCalendarUrl(inv, guest, inviteLink), label: "Google / Gmail" },
-                        { href: getIcsUrl(inv, guest, inviteLink), label: "Apple Calendar / iCal", download: `casamento-${inv.brideName}-${inv.groomName}.ics` },
+                        { href: getIcsUrl(inv, guest, inviteLink), label: "Apple Calendar / iCal", download: `${slugifyName(eventName(inv), "convite")}.ics` },
                         { href: getOutlookUrl(inv, guest, inviteLink), label: "Outlook Web" },
                       ].map(({ href, label, download }) => (
                         <a

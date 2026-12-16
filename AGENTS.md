@@ -385,6 +385,28 @@ invitation, no signup funnel, no payments, no admin surface.
      `demo-marfim` demo turns both settings on, and its RSVP form alone gets
      a sample party (`demoRsvpGuest()`) to show them.
 
+3a. **Invitation types** (`src/lib/invitation-types.ts`):
+   - `Invitation.type` is `"wedding"` (the default; anything unknown reads as
+     one) or `"birthday"`, chosen at creation ("O que vão celebrar?" in
+     `InvitationWizard`, or `?tipo=aniversario`; birthday form in
+     `src/components/onboarding/BirthdayStep.tsx`) and never changed after.
+     A birthday has `honoreeName`, `honoreePronoun` (`ela`/`ele`, for "da/do"),
+     `honoreeAge` and an optional `hostsLine` ("Com carinho, …"), leaves the
+     bride/groom names empty, starts on the `festa` template (`forType:
+     "birthday"`; `templatesFor()` keeps each type's templates apart) with the
+     couple-only sections off, and an RSVP deadline the day before the party
+     (`birthdayRsvpDeadline()`). Its photo is the cover image.
+   - Anything that names the event goes through the type-aware helpers
+     (`invitationNames()`, `eventName()`, `inviteTitle()`,
+     `formatCoupleFirstNames()`, `coupleInitials()` in `couple-names.ts`, and
+     the texts in `invitation-types.ts`), never `brideName`/`groomName`
+     directly, so a birthday never says "noivos" or "casamento".
+   - The Meta WhatsApp templates are worded for a wedding, so a birthday sends
+     none (`canSendWhatsAppTemplates()`): the notify/RSVP-reply routes refuse
+     with `WHATSAPP_NOT_FOR_TYPE`, the crons skip it, and the owner shares
+     each guest's link by hand, with the text from `birthdayMessageText()`.
+     RSVP, the guest list, tables and the mural work as for a wedding.
+
 4. **Directory Taxonomy**:
    - `src/app/` — Next.js App Router routes (the trimmed public landing
      page, `/login`, `/onboarding`, `/dashboard/**` the owner's

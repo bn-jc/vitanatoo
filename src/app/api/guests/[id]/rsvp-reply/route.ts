@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireOwnedEntity } from "@/lib/apiAuth";
 import { replyToRsvp, rsvpAnswerOf } from "@/lib/rsvp-reply-queue";
+import { canSendWhatsAppTemplates, WHATSAPP_NOT_FOR_TYPE } from "@/lib/invitation-types";
 
 /**
  * The owner's "Reenviar confirmação" in the guest drawer: WhatsApps the guest
@@ -25,6 +26,9 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     }
     if (!guest.phone) {
       return NextResponse.json({ error: "Este convidado não tem número de telefone." }, { status: 400 });
+    }
+    if (!canSendWhatsAppTemplates(guest.invitation)) {
+      return NextResponse.json({ error: WHATSAPP_NOT_FOR_TYPE }, { status: 400 });
     }
 
     const outcome = await replyToRsvp({ ...guest, phone: guest.phone }, answer);

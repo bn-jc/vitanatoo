@@ -2,6 +2,7 @@
 import { motion } from "framer-motion";
 import { coverPhotoPosition } from "@/lib/cover-focus";
 import { SplashAddressee, SplashPartySize, type CoverProps } from "./shared";
+import { defaultSplashIntro, invitationType } from "@/lib/invitation-types";
 
 /** The "hero" cover: a slowly zooming full-screen photo under a frosted card. */
 export default function HeroCover({
@@ -91,7 +92,7 @@ export default function HeroCover({
             fontWeight: 700
           }}
         >
-          {sanitizeText(inv.splashIntro, "Convite de Casamento")}
+          {sanitizeText(inv.splashIntro, defaultSplashIntro(invitationType(inv)))}
         </div>
 
         <h1

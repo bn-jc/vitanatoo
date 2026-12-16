@@ -1,13 +1,13 @@
 "use client";
 import React from "react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
-import { DEFAULT_CALENDAR_MESSAGE, CALENDAR_MESSAGE_PLACEHOLDERS, CALENDAR_MESSAGE_VARIANTS } from "@/lib/date-utils";
+import { CALENDAR_MESSAGE_PLACEHOLDERS, CALENDAR_MESSAGE_VARIANTS, defaultCalendarMessage } from "@/lib/date-utils";
 
 /** The text that goes into the calendar event when a guest adds the wedding after confirming. */
 export default function CalendarMessageEditor() {
   const { inv, updateInv } = useSettingsContext();
   if (!inv) return null;
-  const text = inv.calendarMessage ?? DEFAULT_CALENDAR_MESSAGE;
+  const text = inv.calendarMessage ?? defaultCalendarMessage(inv);
   return (
     <div className="field" style={{ paddingTop: "1.1rem", borderTop: "1px solid hsl(var(--border))" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "0.5rem" }}>

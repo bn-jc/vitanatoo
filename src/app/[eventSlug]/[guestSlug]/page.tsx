@@ -13,6 +13,7 @@ import { notFound } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { hideUnrevealedRegistry } from "@/lib/registry-reveal";
 import { shareImagePath } from "@/lib/share-image";
+import { isBirthday } from "@/lib/invitation-types";
 
 interface Props {
   params: Promise<{ eventSlug: string; guestSlug: string }>;
@@ -95,13 +96,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!resolved) {
     return {
       title: "Convite Não Encontrado",
-      description: "Este convite de casamento não existe ou foi removido.",
+      description: "Este convite não existe ou foi removido.",
     };
   }
 
   const { invitation: clientInv } = resolved;
   const title = inviteTitle(clientInv);
-  const description = clientInv.message || `Convidamo-lo a celebrar connosco este dia tão especial. Veja a data, local, mapa de mesas e confirme a sua presença.`;
+  const description = clientInv.message || (isBirthday(clientInv)
+    ? "Venha celebrar connosco. Veja a data, o local e confirme a sua presença."
+    : `Convidamo-lo a celebrar connosco este dia tão especial. Veja a data, local, mapa de mesas e confirme a sua presença.`);
   // The cover cut to 1200×630 at the couple's focus point (src/app/og/cover).
   const shareImage = clientInv.splashImage
     ? shareImagePath(clientInv)

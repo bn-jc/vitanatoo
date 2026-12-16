@@ -6,7 +6,7 @@ import { getInvitation, getGuests, getTables, getGuestGroups, type Invitation, t
 import { getCurrentUser } from "@/lib/users";
 import { formatDate } from "@/lib/date-utils";
 import { groupGuestsByGroup, matchesGroupFilter, UNGROUPED_FILTER, UNGROUPED_LABEL } from "@/lib/guests/groups";
-import { formatCoupleNames } from "@/lib/couple-names";
+import { invitationNames } from "@/lib/couple-names";
 import { companionsLine } from "@/lib/companion-names";
 import { peopleComing, isComingWithFewer } from "@/lib/guests/attending";
 
@@ -169,7 +169,7 @@ export default function PrintGuestListPage() {
 
       <div style={{ maxWidth: 800, margin: "0 auto", padding: "2.5rem 1.5rem" }}>
         <h1 style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}>
-          {formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder, "bride-first")}
+          {invitationNames(inv, "bride-first")}
         </h1>
         <p style={{ margin: "0.25rem 0 0", color: "#555", fontSize: "0.95rem" }}>
           {formatDate(inv.eventDate)}{inv.location ? ` — ${inv.location}` : ""}
