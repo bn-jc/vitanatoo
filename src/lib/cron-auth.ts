@@ -11,9 +11,14 @@ import { NextResponse } from "next/server";
  * always match, which timingSafeEqual requires).
  */
 export function requireCronSecret(req: Request): NextResponse | null {
-  const secret = process.env.CRON_SECRET;
+  return requireBearerSecret(req, "CRON_SECRET");
+}
+
+/** The same check against another secret, e.g. ADMIN_SECRET for /api/admin/*. */
+export function requireBearerSecret(req: Request, envName: string): NextResponse | null {
+  const secret = process.env[envName];
   if (!secret) {
-    return NextResponse.json({ error: "CRON_SECRET não está configurado." }, { status: 500 });
+    return NextResponse.json({ error: `${envName} não está configurado.` }, { status: 500 });
   }
   const digest = (value: string) => createHash("sha256").update(value).digest();
   const provided = req.headers.get("authorization") ?? "";

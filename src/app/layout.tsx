@@ -4,7 +4,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { PostHogProvider } from "@/components/PostHogProvider";
 import { InstanceProvider } from "@/lib/InstanceContext";
 import { storageBaseFromEnv } from "@/lib/photo-variants";
-import { getInstanceMode, getSalesContact } from "@/lib/instance-mode";
+import { getInstanceMode, getSalesContact, isBrandSite } from "@/lib/instance-mode";
 import { getPostHogConfig } from "@/lib/posthog-config";
 import { getSiteUrl } from "@/lib/site-url";
 
@@ -18,7 +18,7 @@ const DESCRIPTION = "Convites de casamento digitais em Moçambique: link pessoal
 
 export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = getSiteUrl();
-  const indexable = getInstanceMode() === "marketing";
+  const indexable = isBrandSite(getInstanceMode());
 
   return {
     metadataBase: new URL(siteUrl),

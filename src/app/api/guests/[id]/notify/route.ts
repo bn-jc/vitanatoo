@@ -14,6 +14,7 @@ import { isRegistryRevealed } from "@/lib/registry-reveal";
 import { formatDate } from "@/lib/date-utils";
 import { renderInviteHeader } from "@/lib/whatsapp-header-image";
 import { canSendWhatsAppTemplates, WHATSAPP_NOT_FOR_TYPE } from "@/lib/invitation-types";
+import { guestPath } from "@/lib/customer-handle";
 
 /**
  * Messages a guest from the dashboard: "WHATSAPP" sends the approved
@@ -83,7 +84,7 @@ export async function POST(
         }
         template = thankYouTemplate(guest.invitation, guest);
       } else {
-        template = await guestMessageTemplate(guest, `${getSiteUrl()}/${guest.invitation.slug}/${guest.slug}`, undefined, { resendInvite });
+        template = await guestMessageTemplate(guest, `${getSiteUrl()}${guestPath(guest.invitation, guest.slug)}`, undefined, { resendInvite });
       }
       if (!template) {
         return NextResponse.json({ error: "Não há um modelo aprovado do WhatsApp para convidados que recusaram o convite." }, { status: 400 });

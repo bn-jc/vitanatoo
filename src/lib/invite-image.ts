@@ -4,6 +4,7 @@ import { formatRsvpDeadline, getRsvpDeadline } from "@/lib/rsvp-deadline";
 import type { InviteCardExtras } from "@/lib/rsvp-card-render";
 import { buildSealInviteData, isTableRevealed, type SealInviteData } from "@/lib/invite-image-seal";
 import { peopleComing } from "@/lib/guests/attending";
+import { guestPath } from "@/lib/customer-handle";
 
 export { isTableRevealed };
 
@@ -61,7 +62,7 @@ export function buildInviteImageData(
   const deadline = getRsvpDeadline(inv);
   const tableName = options.table?.name?.trim();
   const table = tableName && isTableRevealed(inv, options.now) ? `Mesa ${tableName}` : null;
-  const path = guest.slug && inv.slug ? `/${inv.slug}/${guest.slug}` : "";
+  const path = guest.slug && inv.slug ? guestPath(inv, guest.slug) : "";
   return {
     style,
     card,

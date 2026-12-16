@@ -8,6 +8,7 @@ import { getSiteUrl } from "@/lib/site-url";
 import { logError } from "@/lib/logger";
 import { guestMessageTemplate } from "@/lib/whatsapp-guest-template";
 import { renderInviteHeader } from "@/lib/whatsapp-header-image";
+import { guestPath } from "@/lib/customer-handle";
 
 /**
  * GET /api/guests/[id]/whatsapp-preview — owner-only: what a WhatsApp from
@@ -30,7 +31,7 @@ export async function GET(
     );
     if (response) return response;
 
-    const template = await guestMessageTemplate(guest, `${getSiteUrl()}/${guest.invitation.slug}/${guest.slug}`);
+    const template = await guestMessageTemplate(guest, `${getSiteUrl()}${guestPath(guest.invitation, guest.slug)}`);
     if (!wantsImage) {
       return NextResponse.json({ template: template && { name: template.name, preview: template.preview, imageHeader: template.imageHeader } });
     }

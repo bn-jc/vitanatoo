@@ -12,6 +12,14 @@ export default function robots(): MetadataRoute.Robots {
   }
 
   const base = getSiteUrl();
+  // The shared app: only the brand pages are for search engines; customers'
+  // invitations and the app are not (the invitations also carry noindex).
+  if (getInstanceMode() === "platform") {
+    return {
+      rules: [{ userAgent: "*", allow: ["/$", "/demo", "/demos", "/templates", "/terms"], disallow: "/" }],
+      sitemap: `${base}/sitemap.xml`,
+    };
+  }
   return {
     rules: [
       {

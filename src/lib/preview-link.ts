@@ -1,3 +1,4 @@
+import { eventPathSegment } from "@/lib/customer-handle";
 /**
  * The second path segment of an invitation's preview link (an unpersonalized
  * view of it, for the owner to send to the other partner or anyone else
@@ -12,6 +13,6 @@ export function previewGuestSlug(previewCode: string): string {
 }
 
 /** The invitation's preview page, e.g. `/sabado/preview-yeuejhjs`. */
-export function invitePreviewPath(inv: { slug?: string | null; previewCode?: string | null }): string {
-  return `/${inv.slug}/${previewGuestSlug(inv.previewCode ?? "")}`;
+export function invitePreviewPath(inv: { slug?: string | null; ownerHandle?: string | null; previewCode?: string | null }): string {
+  return `/${eventPathSegment(inv)}/${previewGuestSlug(inv.previewCode ?? "")}`;
 }

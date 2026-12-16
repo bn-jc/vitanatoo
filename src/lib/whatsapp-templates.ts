@@ -3,6 +3,7 @@ import type { WhatsAppTemplate } from "@/lib/whatsapp";
 import { invitationNames } from "@/lib/couple-names";
 import { getRsvpDeadline, EVENT_TIME_ZONE } from "@/lib/rsvp-deadline";
 import { isBirthday, ofHonoree } from "@/lib/invitation-types";
+import { eventPathSegment } from "@/lib/customer-handle";
 
 /**
  * The couple's approved WhatsApp templates on Meta, and how each is filled
@@ -64,6 +65,8 @@ export const TEMPLATE_BODIES = {
 /** What the templates need of the invitation. `programItems` as stored (JSON) or parsed. */
 export interface TemplateInvitation {
   slug?: string | null;
+  /** The owner's handle on the shared app: links are /{handle}/{event}/{guest} (src/lib/customer-handle.ts). */
+  ownerHandle?: string | null;
   /** "wedding" or "birthday" (src/lib/invitation-types.ts): which set of templates. */
   type?: string | null;
   honoreeName?: string | null;
@@ -150,7 +153,7 @@ export function mapLink(map: string | null | undefined, location: string | null 
 
 /** The guest's own invitation, relative to the instance (the template holds the domain). */
 export function inviteUrlSuffix(inv: TemplateInvitation, guest: TemplateGuest): string {
-  return `${inv.slug ?? ""}/${guest.slug ?? ""}`;
+  return `${eventPathSegment(inv)}/${guest.slug ?? ""}`;
 }
 
 /**

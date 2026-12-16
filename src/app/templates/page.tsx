@@ -9,7 +9,7 @@ const TEMPLATES = templatesFor("wedding");
 import { getInvitation, saveInvitation } from "@/lib/invitations";
 import Link from "next/link";
 import { useInstance } from "@/lib/InstanceContext";
-import { buildSalesContactUrl } from "@/lib/instance-mode";
+import { buildSalesContactUrl, isBrandSite } from "@/lib/instance-mode";
 import { trackSalesContact } from "@/lib/posthog-client";
 import { LAYOUTS } from "@/lib/layouts";
 import TemplateMiniPreview from "@/components/templates/TemplateMiniPreview";
@@ -33,7 +33,7 @@ function TemplatesContent() {
   const searchParams = useSearchParams();
   const invId = searchParams.get("invId");
   const instance = useInstance();
-  const isMarketing = instance.mode === "marketing";
+  const isMarketing = isBrandSite(instance.mode);
   // Marketing mode with no SALES_WHATSAPP/SALES_EMAIL configured: nothing to choose into.
   const canChoose = !isMarketing || buildSalesContactUrl(instance.sales, "") !== null;
   const chooseLabel = isMarketing ? "Quero este Modelo" : "Usar este Template";

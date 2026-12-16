@@ -4,6 +4,7 @@ import type { Invitation } from "@/lib/invitations";
 import { buildInviteImageData } from "@/lib/invite-image";
 import { buildRsvpCardData, resolveRsvpCardStyle, type RsvpCardData } from "@/lib/rsvp-card";
 import { loadCardFonts, loadCardPhoto } from "@/lib/rsvp-card-render";
+import { guestPath } from "@/lib/customer-handle";
 
 /**
  * The image at the top of the WhatsApp templates that have one
@@ -16,9 +17,9 @@ import { loadCardFonts, loadCardPhoto } from "@/lib/rsvp-card-render";
  * unchanged and still used everywhere else.
  */
 
-function bareLink(siteUrl: string, inv: Pick<Invitation, "slug">, guestSlug: string | null | undefined): string {
+function bareLink(siteUrl: string, inv: Pick<Invitation, "slug" | "ownerHandle">, guestSlug: string | null | undefined): string {
   const host = siteUrl.replace(/^https?:\/\//, "").replace(/\/+$/, "");
-  return guestSlug && inv.slug ? `${host}/${inv.slug}/${guestSlug}` : host;
+  return guestSlug && inv.slug ? `${host}${guestPath(inv, guestSlug)}` : host;
 }
 
 /** The invitation's header: the guest's image invite, laid out wide. */

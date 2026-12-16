@@ -94,6 +94,27 @@ invitation, no signup funnel, no payments, no admin surface.
      route handler rather than `next.config.ts` rewrites, which are
      frozen at build. Don't add new `NEXT_PUBLIC_*` config. The root
      layout is `force-dynamic` for the same reason.
+   - **`platform`** (`docs/SHARED-APP.md`) is the shared app on
+     `vitana.rsvp` for every customer at once: the brand pages of `marketing`
+     plus the full app, with a database. Each customer is a `User` with a
+     `handle` (`src/lib/customer-handle.ts`; reserved words and demo names
+     refused), created by us with `POST /api/admin/customers`
+     (`Authorization: Bearer $ADMIN_SECRET`; there's no signup, and the
+     `OWNER_*` boot account is skipped). Their links are
+     `/{handle}/{event}/{guest}` (and `/{handle}/{event}/preview-{code}`),
+     served by `src/app/[eventSlug]/[guestSlug]/[guest]/page.tsx` through
+     the shared `src/app/[eventSlug]/invite-page.tsx`, which checks the
+     owner's real `User.handle`; the two-part links 404 there, and the
+     three-part ones 404 on a couple's instance. Every link the app builds
+     goes through `eventPathSegment()`/`guestPath()`, which read
+     `Invitation.ownerHandle`, a copy of the owner's handle stamped by the
+     server at creation and never taken from a request. Event slugs stay
+     unique across all customers. `src/app/api/cross-account.test.ts`
+     finds every API route and checks that customer B, logged in, gets
+     nothing of customer A's and changes nothing: a new route is checked
+     automatically, or must be listed there as public with the reason.
+     Deleting an invitation deletes only files in its owner's own folder
+     (`userFolder()`), whatever its image fields link to.
    - Uploads go under the optional `S3_KEY_PREFIX` (`buildUploadKey()` in
      `src/lib/storage.ts`) so couples can share a bucket.
 

@@ -1,0 +1,63 @@
+import { NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import { prisma } from "@/lib/db";
+import { requireBearerSecret } from "@/lib/cron-auth";
+import { isPlatformInstance } from "@/lib/instance-mode";
+import { handleProblem } from "@/lib/customer-handle";
+import { validateMozambicanPhone } from "@/lib/phone";
+import { logError } from "@/lib/logger";
+
+const MIN_PASSWORD_LENGTH = 6;
+
+/**
+ * Creates a customer's account on the shared app (INSTANCE_MODE=platform):
+ * the handle in their links (vitana.rsvp/{handle}/…), the phone and
+ * password they log in with, and optionally their name and email (for
+ * password reset). Called by us, with `Authorization: Bearer $ADMIN_SECRET`:
+ * there's no signup. They change the password from their profile.
+ * Doesn't exist on any other kind of deployment.
+ */
+export async function POST(req: Request) {
+  if (!isPlatformInstance()) return NextResponse.json({ error: "Não encontrado." }, { status: 404 });
+  const unauthorized = requireBearerSecret(req, "ADMIN_SECRET");
+  if (unauthorized) return unauthorized;
+
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Pedido inválido." }, { status: 400 });
+  }
+  const text = (key: string) => (typeof body[key] === "string" ? (body[key] as string).trim() : "");
+  const handle = text("handle").toLowerCase();
+  const password = text("password");
+  const name = text("name") || null;
+  const email = text("email") || null;
+
+  const problem = handleProblem(handle);
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
+  const phone = validateMozambicanPhone(text("phone"));
+  if (!phone.valid) return NextResponse.json({ error: phone.error }, { status: 400 });
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return NextResponse.json({ error: `A palavra-passe deve ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.` }, { status: 400 });
+  }
+
+  try {
+    const taken = await prisma.user.findFirst({
+      where: { OR: [{ handle }, { phone: phone.cleanPhone }] },
+      select: { handle: true },
+    });
+    if (taken) {
+      const what = taken.handle === handle ? "Esse nome no link" : "Esse número";
+      return NextResponse.json({ error: `${what} já tem conta.` }, { status: 409 });
+    }
+    const user = await prisma.user.create({
+      data: { handle, phone: phone.cleanPhone, password: await bcrypt.hash(password, 10), name, email },
+      select: { id: true, handle: true, phone: true, name: true },
+    });
+    return NextResponse.json({ customer: user }, { status: 201 });
+  } catch (error) {
+    logError("Create customer", error);
+    return NextResponse.json({ error: "Erro ao criar a conta." }, { status: 500 });
+  }
+}

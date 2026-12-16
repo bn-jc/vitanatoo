@@ -45,9 +45,14 @@ export function getStoragePublicUrl(): string {
  * trailing slash is added; leading slashes are stripped.
  */
 export function buildUploadKey(userId: string, id: string, extension: string): string {
+  return `${userFolder(userId)}${id}.${extension}`;
+}
+
+/** Where a user's uploads live: `[S3_KEY_PREFIX]users/{userId}/`. */
+export function userFolder(userId: string): string {
   const rawPrefix = (process.env.S3_KEY_PREFIX || "").trim().replace(/^\/+/, "");
   const prefix = rawPrefix && !rawPrefix.endsWith("/") ? `${rawPrefix}/` : rawPrefix;
-  return `${prefix}users/${userId}/${id}.${extension}`;
+  return `${prefix}users/${userId}/`;
 }
 
 /**
@@ -94,9 +99,14 @@ export async function deleteStorageAsset(url: string | null | undefined): Promis
 }
 
 /**
- * Deletes all uploaded assets associated with an invitation.
+ * Deletes all uploaded assets associated with an invitation: only files in
+ * its owner's own folder (userFolder()). Its image fields are links the
+ * owner can set to anything, so on the shared app one customer could
+ * otherwise point theirs at another's photo and delete it with the invitation.
  */
 export async function deleteInvitationAssets(invitation: {
+  /** The invitation's owner: only their files are deleted. */
+  userId: string;
   brideImage?: string | null;
   groomImage?: string | null;
   heroImage?: string | null;
@@ -136,6 +146,11 @@ export async function deleteInvitationAssets(invitation: {
     } catch (e) {
       console.error("Failed to parse galleryImages for deletion:", e);
     }
+  }
+
+  const ownFolder = userFolder(invitation.userId);
+  for (const key of [...keysToDelete]) {
+    if (!key.startsWith(ownFolder)) keysToDelete.delete(key);
   }
 
   // Photos' small copies (src/lib/photo-variants.ts) go with them.

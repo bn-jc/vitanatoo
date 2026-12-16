@@ -9,7 +9,8 @@ export default async function NotFound() {
   await connection();
   // On a couple's instance whoever hits a dead link is almost always a guest,
   // so they get the guest-facing page — no dashboard or home links.
-  if (getInstanceMode() === "couple") return <InviteNotFound />;
+  // The shared app's dead links are mostly guests' too.
+  if (getInstanceMode() !== "marketing") return <InviteNotFound />;
 
   return (
     <div style={{ minHeight: "100vh", background: "hsl(var(--bg))", display: "flex", alignItems: "center", justifyContent: "center", padding: "2rem 1.5rem", position: "relative", overflow: "hidden" }}>
