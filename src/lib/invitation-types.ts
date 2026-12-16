@@ -218,18 +218,21 @@ export function validateInvitationTypeFields(
 }
 
 /**
- * Whether the invitation's guests can get WhatsApp messages from the app.
- * Meta only delivers the approved templates (src/lib/whatsapp-templates.ts),
- * and those are worded for a wedding; a birthday's guests get their links by
- * hand until birthday templates are approved.
+ * The types with their own approved WhatsApp templates
+ * (src/lib/whatsapp-templates.ts, META_TEMPLATE_NAMES). Meta only delivers
+ * approved templates, so a type added later stays off WhatsApp until its
+ * set is written and approved.
  */
+export const WHATSAPP_TEMPLATE_TYPES: InvitationType[] = ["wedding", "birthday"];
+
+/** Whether the invitation's guests can get WhatsApp messages from the app. */
 export function canSendWhatsAppTemplates(inv: { type?: string | null }): boolean {
-  return invitationType(inv) === "wedding";
+  return WHATSAPP_TEMPLATE_TYPES.includes(invitationType(inv));
 }
 
 /** Why a guest's WhatsApp can't go, for the dashboard. */
 export const WHATSAPP_NOT_FOR_TYPE =
-  "O envio por WhatsApp ainda não está disponível para convites de aniversário. Copie o link do convidado e envie-o à mão.";
+  "O envio por WhatsApp ainda não está disponível para este tipo de convite. Copie o link do convidado e envie-o à mão.";
 
 /**
  * The RSVP deadline a new birthday starts with, as a "YYYY-MM-DD" day: the

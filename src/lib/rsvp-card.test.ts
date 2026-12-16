@@ -104,6 +104,14 @@ describe("splitMemorial", () => {
 });
 
 describe("buildRsvpCardData", () => {
+  it("puts a birthday's age under its headline, not the name a second time", () => {
+    const birthday = { type: "birthday", honoreeName: "Ayla", honoreePronoun: "ela", brideName: "", groomName: "", eventTitle: "Ayla" };
+    const card = (extra: object) => buildRsvpCardData(inv({ ...birthday, ...extra } as never), { name: "Rui", count: 1 }, "framed").coupleNames;
+    expect(card({ honoreeAge: 1 })).toBe("Faz 1 ano");
+    expect(card({ honoreeAge: null })).toBe("");
+    expect(card({ honoreeAge: null, eventTitle: "Aniversário" })).toBe("Ayla");
+  });
+
   it("collects the guest, couple, parents, date and programme", () => {
     const data = buildRsvpCardData(
       inv({

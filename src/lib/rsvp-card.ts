@@ -3,6 +3,7 @@ import { getTemplate } from "@/lib/templates";
 import { resolveInviteColors } from "@/lib/invite-colors";
 import { formatDateBeautifully } from "@/lib/date-utils";
 import { invitationNames } from "@/lib/couple-names";
+import { ageLabel, isBirthday } from "@/lib/invitation-types";
 import { COVER_PHOTO_POSITION, photoPosition } from "@/lib/cover-focus";
 
 /**
@@ -164,8 +165,21 @@ export function buildRsvpCardData(
     welcomeText: inv.welcomeText?.trim() || "",
     eventTitle: inv.eventTitle?.trim() || "",
     showChildrenLine: parentRows.length > 0,
-    coupleNames: invitationNames(inv),
+    coupleNames: cardNamesLine(inv),
     dateText: inv.eventDate ? formatDateBeautifully(inv.eventDate) : "",
     programme: getCardProgramme(inv),
   };
+}
+
+/**
+ * The line under the card's headline: the couple's names, or on a birthday
+ * the age ("Faz 1 ano"), since its headline is already the name (the
+ * invitation shows it the same way). Empty rather than the name twice.
+ */
+function cardNamesLine(inv: Parameters<typeof invitationNames>[0] & { eventTitle?: string | null; honoreeAge?: number | null }): string {
+  if (!isBirthday(inv)) return invitationNames(inv);
+  const age = ageLabel(inv.honoreeAge);
+  if (age) return `Faz ${age}`;
+  const name = invitationNames(inv);
+  return name === inv.eventTitle?.trim() ? "" : name;
 }

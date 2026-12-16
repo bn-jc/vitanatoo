@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { WHATSAPP_TEMPLATE_TYPES } from "@/lib/invitation-types";
 import { prisma } from "@/lib/db";
 import { sendAutoGuestMessage } from "@/lib/guest-auto-message";
 import { isSameUtcDay } from "@/lib/date-utils";
@@ -26,8 +27,8 @@ export async function POST(req: NextRequest) {
   const invitations = await prisma.invitation.findMany({
     where: {
       showSeating: true,
-      // Only weddings have approved WhatsApp templates (canSendWhatsAppTemplates).
-      type: "wedding",
+      // Only types with approved WhatsApp templates (canSendWhatsAppTemplates).
+      type: { in: WHATSAPP_TEMPLATE_TYPES },
       notifyGuestOnTableReveal: true,
       seatingRevealDate: { not: null },
     },

@@ -2,6 +2,7 @@ import type { ProgramItem } from "@/lib/invitations";
 import type { WhatsAppTemplate } from "@/lib/whatsapp";
 import { invitationNames } from "@/lib/couple-names";
 import { getRsvpDeadline, EVENT_TIME_ZONE } from "@/lib/rsvp-deadline";
+import { isBirthday, ofHonoree } from "@/lib/invitation-types";
 
 /**
  * The couple's approved WhatsApp templates on Meta, and how each is filled
@@ -21,9 +22,17 @@ export const META_TEMPLATE_NAMES = {
   declined: "vitana_recusa_presenca",
   thankYou: "vitana_agradecimento",
   registry: "vitana_lista_presentes",
+  // A birthday's own (src/lib/invitation-types.ts). The table/details
+  // message is the wedding's vitana_informacao_convidado: its wording is a
+  // variable. A birthday has no gift-list message.
+  birthdayInvite: "vitana_convite_aniversario",
+  birthdayReminder: "vitana_lembrete_aniversario",
+  birthdayConfirmed: "vitana_confirmacao_aniversario",
+  birthdayDeclined: "vitana_recusa_aniversario",
+  birthdayThankYou: "vitana_agradecimento_aniversario",
 } as const;
 
-const BODIES = {
+export const TEMPLATE_BODIES = {
   invite:
     "Estimado(a) {{nome}},\n\n{{casal}} têm a honra de o(a) convidar para a celebração do seu casamento, que terá lugar no dia {{data}}. Este convite é válido para {{pessoas}}.\n\nPrograma do dia (o link indica a localização de cada momento):\n– {{momento_1}}\n– {{momento_2}}\n– {{momento_3}}\n\nAgradecemos que confirme a sua presença até {{prazo}}, através dos botões abaixo.\n\nCom os melhores cumprimentos.",
   reminder:
@@ -36,6 +45,18 @@ const BODIES = {
     "Estimado(a) {{nome}},\n\nRecebemos a sua resposta ao convite para o casamento de {{casal}}, que terá lugar no dia {{data}}. Lamentamos que não possa estar presente e agradecemos que nos tenha informado.\n\nCaso a sua disponibilidade se altere, poderá atualizar a sua resposta até {{prazo}}, através do seu convite, disponível no botão abaixo.\n\nCom os melhores cumprimentos.",
   thankYou:
     "Estimado(a) {{nome}},\n\n{{casal}} agradecem, do fundo do coração, a sua presença na celebração do seu casamento, no dia {{data}}.\n\nFoi uma honra partilhar este dia tão especial consigo. O seu carinho e a sua presença tornaram-no ainda mais memorável.\n\nCom estima e gratidão.",
+  // {{festa}} is "aniversário da Ayla" or "1.º aniversário da Ayla" (birthdayOccasion());
+  // {{programa}} the whole programme on one line (birthdayProgramme()).
+  birthdayInvite:
+    "Olá {{nome}},\n\nTemos o prazer de o(a) convidar para o {{festa}}, no dia {{data}}. Este convite é válido para {{pessoas}}.\n\nPrograma (o link indica a localização): {{programa}}\n\nAgradecemos que confirme a sua presença até {{prazo}}, através dos botões abaixo.\n\nCom carinho.",
+  birthdayReminder:
+    "Olá {{nome}},\n\nAinda não recebemos a sua resposta ao convite para o {{festa}}, no dia {{data}}.\n\nAgradecemos que confirme a sua presença até {{prazo}}, através dos botões abaixo.\n\nNo seu convite pessoal encontra o programa e a localização da festa.\n\nCom carinho.",
+  birthdayConfirmed:
+    "Olá {{nome}},\n\nConfirmamos a sua presença no {{festa}}, no dia {{data}}. A sua confirmação é válida para {{pessoas}}.\n\nObrigado pela sua resposta! Junto enviamos o seu cartão de confirmação. No seu convite, disponível no botão abaixo, encontra o programa e a localização da festa.\n\nAté breve!",
+  birthdayDeclined:
+    "Olá {{nome}},\n\nRecebemos a sua resposta ao convite para o {{festa}}, no dia {{data}}. Temos pena que não possa vir e agradecemos que nos tenha avisado.\n\nSe a sua disponibilidade mudar, poderá atualizar a resposta até {{prazo}}, através do seu convite, disponível no botão abaixo.\n\nCom carinho.",
+  birthdayThankYou:
+    "Olá {{nome}},\n\nMuito obrigado por ter vindo ao {{festa}}, no dia {{data}}.\n\nFoi uma alegria celebrar este dia consigo. O seu carinho tornou-o ainda mais especial.\n\nCom carinho e gratidão.",
   registry:
     "Estimado(a) {{nome}},\n\nInformamos que a lista de presentes do casamento de {{casal}}, que terá lugar no dia {{data}}, já se encontra disponível na {{loja}}, em nome dos noivos.\n\nA sua presença é o maior presente, mas, caso pretenda oferecer uma lembrança, poderá escolhê-la nesta lista. No seu convite, disponível no botão abaixo, encontra todos os detalhes do dia.\n\nCom os melhores cumprimentos.",
 } as const;
@@ -43,6 +64,11 @@ const BODIES = {
 /** What the templates need of the invitation. `programItems` as stored (JSON) or parsed. */
 export interface TemplateInvitation {
   slug?: string | null;
+  /** "wedding" or "birthday" (src/lib/invitation-types.ts): which set of templates. */
+  type?: string | null;
+  honoreeName?: string | null;
+  honoreePronoun?: string | null;
+  honoreeAge?: number | null;
   groomName?: string | null;
   brideName?: string | null;
   nameOrder?: string | null;
@@ -89,12 +115,18 @@ export function formatTemplateDate(eventDate: Date | string | null | undefined):
 /** "14 de novembro", the last day to answer; "à véspera do casamento" when there's no date at all. */
 export function formatTemplateDeadline(inv: TemplateInvitation): string {
   const deadline = getRsvpDeadline(inv);
-  if (!deadline) return "à véspera do casamento";
+  if (!deadline) return isBirthday(inv) ? "à véspera da festa" : "à véspera do casamento";
   return deadline.date.toLocaleDateString("pt-PT", { day: "numeric", month: "long", timeZone: EVENT_TIME_ZONE });
 }
 
 function coupleNames(inv: TemplateInvitation): string {
   return invitationNames(inv);
+}
+
+/** A birthday's {{festa}}: "aniversário da Ayla", or "1.º aniversário da Ayla" with an age. */
+export function birthdayOccasion(inv: TemplateInvitation): string {
+  const age = inv.honoreeAge && inv.honoreeAge > 0 ? `${inv.honoreeAge}.º ` : "";
+  return `${age}aniversário ${ofHonoree(inv)}`;
 }
 
 function parseProgram(items: TemplateInvitation["programItems"]): ProgramItem[] {
@@ -128,6 +160,14 @@ export function inviteUrlSuffix(inv: TemplateInvitation, guest: TemplateGuest): 
  * since Meta won't send an empty variable.
  */
 export function programMoments(inv: TemplateInvitation, inviteLink: string): [string, string, string] {
+  const lines = programLines(inv);
+  if (lines.length > 3) lines.splice(2, lines.length - 2, lines.slice(2).join(" | "));
+  while (lines.length < 3) lines.push(`Mais detalhes no seu convite: ${inviteLink}`);
+  return [cleanParam(lines[0]), cleanParam(lines[1]), cleanParam(lines[2])];
+}
+
+/** One "9:00 · Cerimónia: <map link>" per moment; the invitation's place when there are none. */
+function programLines(inv: TemplateInvitation): string[] {
   const items = inv.showProgram === false ? [] : parseProgram(inv.programItems);
   const lines = items
     .map((item) => {
@@ -140,9 +180,18 @@ export function programMoments(inv: TemplateInvitation, inviteLink: string): [st
   if (lines.length === 0 && inv.location?.trim()) {
     lines.push(`Local: ${inv.location.trim()}: ${mapLink(null, inv.location)}`);
   }
-  if (lines.length > 3) lines.splice(2, lines.length - 2, lines.slice(2).join(" | "));
-  while (lines.length < 3) lines.push(`Mais detalhes no seu convite: ${inviteLink}`);
-  return [cleanParam(lines[0]), cleanParam(lines[1]), cleanParam(lines[2])];
+  return lines;
+}
+
+/**
+ * A birthday's programme in one variable, "15:00 · Festa: <map link>", its
+ * moments joined with " | " (Meta refuses a line break in a variable). A
+ * party usually has one or two moments, so it has no fixed three lines to
+ * pad out; with none, the invitation's link.
+ */
+export function birthdayProgramme(inv: TemplateInvitation, inviteLink: string): string {
+  const lines = programLines(inv);
+  return cleanParam(lines.length ? lines.join(" | ") : `Todos os detalhes no seu convite: ${inviteLink}`);
 }
 
 export type RsvpButtonAnswer = "CONFIRMED" | "DECLINED";
@@ -169,7 +218,7 @@ function template(
     imageHeader: extras.imageHeader ?? false,
     quickReplies: extras.quickReplies,
     urlSuffix: extras.urlSuffix,
-    preview: fill(BODIES[key], cleaned),
+    preview: fill(TEMPLATE_BODIES[key], cleaned),
   };
 }
 
@@ -179,24 +228,26 @@ function rsvpButtons(guest: TemplateGuest): string[] {
 
 /** The invitation: image (the guest's invite), programme with maps, confirm/decline buttons. */
 export function inviteTemplate(inv: TemplateInvitation, guest: TemplateGuest & { count: number }, inviteLink: string): WhatsAppTemplate {
+  const birthday = isBirthday(inv);
   const [m1, m2, m3] = programMoments(inv, inviteLink);
-  return template("invite", {
+  return template(birthday ? "birthdayInvite" : "invite", {
     nome: guest.name,
-    casal: coupleNames(inv),
+    ...(birthday ? { festa: birthdayOccasion(inv) } : { casal: coupleNames(inv) }),
     data: formatTemplateDate(inv.eventDate),
     pessoas: plural(Math.max(1, guest.count || 1)),
-    momento_1: m1,
-    momento_2: m2,
-    momento_3: m3,
+    ...(birthday
+      ? { programa: birthdayProgramme(inv, inviteLink) }
+      : { momento_1: m1, momento_2: m2, momento_3: m3 }),
     prazo: formatTemplateDeadline(inv),
   }, { imageHeader: true, quickReplies: rsvpButtons(guest), urlSuffix: inviteUrlSuffix(inv, guest) });
 }
 
 /** The reminder to a guest who hasn't answered: same buttons, no image. */
 export function reminderTemplate(inv: TemplateInvitation, guest: TemplateGuest): WhatsAppTemplate {
-  return template("reminder", {
+  const birthday = isBirthday(inv);
+  return template(birthday ? "birthdayReminder" : "reminder", {
     nome: guest.name,
-    casal: coupleNames(inv),
+    ...(birthday ? { festa: birthdayOccasion(inv) } : { casal: coupleNames(inv) }),
     data: formatTemplateDate(inv.eventDate),
     prazo: formatTemplateDeadline(inv),
   }, { quickReplies: rsvpButtons(guest), urlSuffix: inviteUrlSuffix(inv, guest) });
@@ -210,10 +261,12 @@ export const TABLE_NOT_REVEALED = "será revelada em breve";
  * or the day's details sent from the Messages tab (`kind: "details"`).
  */
 export function infoTemplate(inv: TemplateInvitation, guest: TemplateGuest, kind: "table" | "details", tableName: string | null): WhatsAppTemplate {
-  const casal = coupleNames(inv);
+  const event = isBirthday(inv) ? `${birthdayOccasion(inv)}` : `casamento de ${coupleNames(inv)}`;
   const mensagem = kind === "table"
-    ? `Informamos que o mapa de mesas do casamento de ${casal} já se encontra disponível.`
-    : `Aproxima-se o casamento de ${casal} e será uma honra contar com a sua presença.`;
+    ? `Informamos que o mapa de mesas do ${event} já se encontra disponível.`
+    : isBirthday(inv)
+      ? `Aproxima-se o ${event} e será uma alegria contar com a sua presença.`
+      : `Aproxima-se o ${event} e será uma honra contar com a sua presença.`;
   return template("info", {
     nome: guest.name,
     mensagem,
@@ -223,9 +276,10 @@ export function infoTemplate(inv: TemplateInvitation, guest: TemplateGuest, kind
 
 /** The reply to a confirmation, with the confirmation card as its image. */
 export function confirmedTemplate(inv: TemplateInvitation, guest: TemplateGuest, peopleComing: number): WhatsAppTemplate {
-  return template("confirmed", {
+  const birthday = isBirthday(inv);
+  return template(birthday ? "birthdayConfirmed" : "confirmed", {
     nome: guest.name,
-    casal: coupleNames(inv),
+    ...(birthday ? { festa: birthdayOccasion(inv) } : { casal: coupleNames(inv) }),
     data: formatTemplateDate(inv.eventDate),
     pessoas: plural(Math.max(1, peopleComing)),
   }, { imageHeader: true, urlSuffix: inviteUrlSuffix(inv, guest) });
@@ -233,9 +287,10 @@ export function confirmedTemplate(inv: TemplateInvitation, guest: TemplateGuest,
 
 /** The reply to a guest who can't come. */
 export function declinedTemplate(inv: TemplateInvitation, guest: TemplateGuest): WhatsAppTemplate {
-  return template("declined", {
+  const birthday = isBirthday(inv);
+  return template(birthday ? "birthdayDeclined" : "declined", {
     nome: guest.name,
-    casal: coupleNames(inv),
+    ...(birthday ? { festa: birthdayOccasion(inv) } : { casal: coupleNames(inv) }),
     data: formatTemplateDate(inv.eventDate),
     prazo: formatTemplateDeadline(inv),
   }, { urlSuffix: inviteUrlSuffix(inv, guest) });
@@ -243,9 +298,10 @@ export function declinedTemplate(inv: TemplateInvitation, guest: TemplateGuest):
 
 /** The thank-you a few days after the wedding. */
 export function thankYouTemplate(inv: TemplateInvitation, guest: TemplateGuest): WhatsAppTemplate {
-  return template("thankYou", {
+  const birthday = isBirthday(inv);
+  return template(birthday ? "birthdayThankYou" : "thankYou", {
     nome: guest.name,
-    casal: coupleNames(inv),
+    ...(birthday ? { festa: birthdayOccasion(inv) } : { casal: coupleNames(inv) }),
     data: formatTemplateDate(inv.eventDate),
   }, { urlSuffix: inviteUrlSuffix(inv, guest) });
 }
@@ -257,7 +313,8 @@ export function thankYouTemplate(inv: TemplateInvitation, guest: TemplateGuest):
  */
 export function registryTemplate(inv: TemplateInvitation, guest: TemplateGuest): WhatsAppTemplate | null {
   const loja = inv.registryStore?.trim();
-  if (!loja) return null;
+  // Worded for a wedding ("em nome dos noivos"); a birthday has none.
+  if (!loja || isBirthday(inv)) return null;
   return template("registry", {
     nome: guest.name,
     casal: coupleNames(inv),
