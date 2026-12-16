@@ -13,8 +13,9 @@ anything by hand**. Sending by WhatsApp, the reminders, the thank-you and the
 clean-up after the wedding all happen without us too. We keep an overview and a
 few buttons (suspend, extend, refund), nothing more.
 
-The same goes for **birthday keepsake pages** (What to build 12): a gift page
-for a child's birthday, made and paid for the same way, kept for years.
+The same goes for **birthday and baptism invitations** (What to build 12):
+other invitation types on the same engine, with RSVP, made and paid for the
+same way.
 
 ## Decision 1: one instance for all couples (decided)
 
@@ -379,7 +380,6 @@ next 30 days.
 | Unpaid account (never paid) | 30 days without activity | Warning email, deleted 7 days later |
 | A paid wedding | Until 3 months after its last invitation's date | **Archived** (next row) |
 | Archived wedding: invitations, guest names and answers, mural, photos | Until 12 months after the wedding | Warning emails 30 and 7 days before, then **deleted** (rows by cascade from `User`, files by deleting `users/<userId>/`) |
-| A birthday keepsake page: photos, dedication, messages | 10 years after its date | The owner is asked by WhatsApp and email whether to keep it; deleted if nobody answers within 90 days (What to build 12) |
 | Guests' phone numbers, the message log (`SentMessage`), queued RSVP replies | Until the wedding is archived | Removed at archiving: nothing is sent after that, so they aren't needed |
 | Account the couple deletes (`/conta`, any time) | — | Deleted at once, rows and files |
 | A guest the couple deletes | — | Deleted at once |
@@ -664,75 +664,60 @@ couples ask for it.
 - **In the app:** the unreachable "editorial" and "card" layouts and the
   guests' light/dark switch (Trim before signup).
 
-### 12. Birthday keepsake pages (decided)
-A second kind of page, built on the same invitation engine: a page made as a
-gift for a child's birthday, kept as a keepsake ("guardada até seres grande o
-suficiente para a ler"). The model is the page we made for Ayla's first
-birthday (`ayla.vitana.rsvp`, built outside this repository): a cover ("Uma
-prenda para ti", "Abrir a prenda"), a dedication ("Para ti"), a photo gallery
-("O primeiro ano da Ayla") and a message wall ("Mensagens para a Ayla").
+### 12. Invitation types: casamento, aniversário, batizado (decided)
+One engine (covers, gallery, programme, RSVP, mural, dashboard, payment), and
+a **type** on each invitation that decides who it's about, which sections
+exist, the fixed texts guests see and the mural's emojis. Every type is an
+**invitation to an event, with RSVP**; none is a gift or keepsake page.
 
-**What it reuses, unchanged:** the opening covers, the gallery and its
-lightbox, the mural (moderation, emoji row), the bottom navigation, uploads
-and their safety rules (R2), accounts, login by WhatsApp code, payment,
-`/admin`, analytics and the cross-account rules.
+| | Casamento | Aniversário | Batizado |
+|---|---|---|---|
+| Who | The couple (two names, in their chosen order) | One person, the age being celebrated ("1 ano", "40 anos"), ela/ele, and who invites ("Os pais da Ayla", "Ben e Luy") | The child, ela/ele, the parents, the godparents (padrinhos) |
+| Sections | As today | Cover, a note from the hosts, programme (time and place, map links), gallery, RSVP, messages; tables optional | Cover, a note or verse, programme (church, then lunch), gallery, RSVP, messages; tables optional |
+| Wording (examples) | As today | "Abrir o convite", "{Quem convida} convidam para a festa de aniversário de {nome}", "Confirme a sua presença", "Mensagens para a {nome}" | "Abrir o convite", "{Pais} convidam para o batizado de {nome}", "Padrinhos", "Mensagens para a {nome}" |
+| Mural emojis | 💍 💖 🥂 … (as today) | 🎂 🎈 🥳 🎉 ⭐ 🍰 🎁 💙 🧸 🌟 | 🕊️ 👶 🤍 ✨ 🙏 🌸 💙 🍼 ⭐ 🎉 |
 
-**What's new**
-- **`Invitation.kind`:** `wedding` (every page today) or `birthday`. The kind
-  decides which sections exist and which fixed texts they use, never a
-  free-text field (in line with the trim):
-  - **Sections of a birthday page:** cover, dedication, gallery, messages.
-    No RSVP, programme, tables, gift list, countdown or couple section;
-    `InviteClient` stops always adding `rsvp` and `couple-intro` and asks the
-    kind instead.
-  - **Fixed texts per kind** (`src/lib/page-kinds.ts`, one table): for a
-    birthday, "Uma prenda para ti", "Abrir a prenda", "Para ti", "O primeiro
-    ano da {nome}" (or "O {n}.º ano"), "Mensagens para a {nome}", "Deixar uma
-    mensagem", "Seja a primeira pessoa a escrever — {ela/ele} lê quando for
-    grande.", and a birthday emoji row (🎂 🎈 🥳 ⭐ 🧸 🍰 🎉 🚀 💙 🌱) in
-    place of the wedding one.
-- **Who and from whom**, as fields, not bride/groom reused: the child's name,
-  how they're referred to (ela/ele, for the fixed texts), the birthday being
-  celebrated ("1 ano") and its date, who the gift is from ("Tio Ben e Tia
-  Luy", shown as "Com muito amor"), and the dedication text (the one free text,
-  like "Mensagem dos noivos" on a wedding).
-- **A public page:** a birthday page has no guests and no RSVP, so it opens
-  for anyone with its address, `vitana.rsvp/{handle}/{page}` (two parts; for a
-  wedding that address stays the "use your personal link" page). Never
-  indexed. It's shared by copying the link or the phone's own share sheet
-  ("Partilhar"); there's no guest list and no WhatsApp sending.
-- **Messages from anyone with the link:** moderation is on by default for
-  birthday pages (the owner approves each message before it shows), with the
-  existing rate limits per IP. Messages can be written for a year after the
-  date, then the wall becomes read-only.
-- **Templates:** new template ids for birthdays (AGENTS.md §6: a new look is a
-  new id), starting with one in the style of Ayla's page; birthday demos join
-  the gallery, filtered by kind. Wedding templates don't change.
-- **Signup:** the first question becomes "O que querem criar?": "Convite de
-  casamento" or "Página de aniversário". A birthday page asks for the child's
-  name, the birthday and the date, and who it's from, then the template.
-  Everything after (code by WhatsApp, `/conta`, payment) is the same; "Os
-  vossos nomes" wording follows the kind.
-- **Números for a birthday page:** visits and messages only.
-- **Payment:** its own Zenofy product and price (open question), one payment
-  per page.
-- **Retention: a keepsake lasts.** A birthday page holds no guest phone
-  numbers, so the wedding schedule (archive at 3 months, delete at 12) doesn't
-  apply. Proposal: kept for 10 years after the date, then the owner is asked by
-  WhatsApp and email whether to keep it; deleted only if nobody answers within
-  90 days. "Descarregar tudo" works for it as for weddings. The privacy policy
-  says so, and that message authors can ask for their message to be removed.
-- **Music and the light/dark switch stay cut** for both kinds (the trim):
-  Ayla's page has both today, and loses them when it moves in.
+**How it's built**
+- **`Invitation.type`:** `wedding` (every invitation today, so nothing changes
+  for them), `birthday` or `baptism`.
+- **One table per type** (`src/lib/invitation-types.ts`): which sections exist,
+  the fixed texts guests see (cover button, headings, RSVP and mural texts, the
+  link-preview title shown in WhatsApp, the calendar entry), the emoji row, and
+  which fields the dashboard asks for. Wording comes from the type, never from
+  free text (in line with the trim); the hosts' note is the one free text, as
+  "Mensagem dos noivos" is on a wedding.
+- **`InviteClient`** asks the type for its sections instead of always adding
+  the couple section; RSVP stays on every type.
+- **Fields:** a birthday has the person's name, ela/ele, the age and who
+  invites; a baptism has the child's name, ela/ele, the parents (today's "Pais
+  & Bênção" fields) and the godparents (new). Bride and groom fields are never
+  reused for another type.
+- **Templates are tagged by type;** the gallery and signup show only the
+  type's templates. New looks are new template ids (AGENTS.md §6), starting
+  with one birthday template (in the style of Ayla's page) and one baptism
+  template. Wedding templates don't change.
+- **Signup:** the first question is "O que querem criar?": casamento,
+  aniversário or batizado. The rest (code by WhatsApp, `/conta`, payment)
+  is the same; each type is its own Zenofy product.
+- **Links, guests, RSVP, Números, retention, admin:** exactly as for a wedding
+  (personal guest links, archive 3 months after the event, delete after 12).
+  Every analytics event also carries `invitation_type`; `/admin` filters by it.
+- **WhatsApp:** each type needs its own versions of the guest templates
+  approved by Meta (invitation, reminder, confirmation, details). Until a
+  type's are approved, its guest links are shared by hand from the dashboard
+  (the copy-link button), and automatic reminders and thank-yous are off for it.
+- **The dashboard's wording** follows the type too ("noivos" only on a
+  wedding); until each screen is adapted, neutral wording ("o convite", "os
+  anfitriões") replaces "noivos" where it's shared.
 
-**Moving Ayla's page in:** it becomes a birthday page in our own account
-(`vitana.rsvp/luyben/ayla`), with its photos and any messages copied over, and
-`ayla.vitana.rsvp` redirects there for good. It's the first birthday template's
-reference and our own test page.
+**Ayla's gift page** (`ayla.vitana.rsvp`) is a different thing, a keepsake
+rather than an invitation; it stays where it is and isn't part of this.
 
-**Analytics and admin:** every event also carries `page_kind`; `/admin` shows
-the kind and filters by it; the "Negócio" dashboard splits sign-ups and
-payments by kind.
+**First use, 18 December 2026:** a birthday invitation with RSVP and the
+dashboard, run as its own instance on a subdomain (the way our wedding runs
+today), before the shared instance exists. It needs the type mechanism and the
+birthday type only; the baptism type follows right after. Guests' links go out
+by hand for it.
 
 ## Photos and files on R2
 
@@ -938,8 +923,8 @@ limits and webhook dedupe moved to Postgres (Release rules).
 | 13 | Experience 1, 2 and 5: delivered/read ticks, guests from contacts or a pasted list, send-to-me-first and scheduled sending, undo | M | Everyday use without friction |
 | 14 | Experience 3 and 4: the wedding-day "Hoje" view (no offline cache) and data saving; try a demo with your own names | M | Guests on the day; couples before signup |
 | 15 | Retention job (draft clean-up, archive with phones removed, delete, warnings), masked phone logs, no recording on invitations, privacy policy | M | Hands-off after the wedding, guests' data not kept longer than needed |
-| 16 | Birthday keepsake pages (What to build 12): `Invitation.kind`, the kind's sections and fixed texts, public two-part link, birthday fields and template, signup choice, keepsake retention | L | A second kind of page for customers |
-| 17 | Move our wedding and Ayla's page in, drop `marketing`/`couple` modes and the rest of the self-hosting setup, rewrite AGENTS.md/SPECIFICATION.md | S | One codebase story |
+| 16 | Invitation types (What to build 12): `Invitation.type`, the per-type table, birthday and baptism fields and templates, signup choice, per-type WhatsApp templates (the birthday type ships earlier, for 18 Dec, as its own instance) | L | Birthdays and baptisms for customers |
+| 17 | Move our wedding in, drop `marketing`/`couple` modes and the rest of the self-hosting setup, rewrite AGENTS.md/SPECIFICATION.md | S | One codebase story |
 
 Steps 1–4 are useful whatever happens next. After step 7 couples can try it;
 after step 8 they can pay.
@@ -952,8 +937,7 @@ after step 8 they can pay.
 3. **Free tier:** design free, pay to publish and send? Free beta for the first
    couples?
 4. **Retention:** archive 3 months after the wedding, delete after 12?
-5. **Birthday pages:** what do they cost? Is "kept 10 years, then we ask" the
-   right keepsake rule? Only children's birthdays, or any birthday?
+5. **Birthdays and baptisms:** what does each cost?
 
 ## Risks
 
