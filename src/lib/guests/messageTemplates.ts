@@ -42,12 +42,28 @@ export function guestMessageText(
   { tables, origin, now = new Date() }: { tables: Pick<Table, "id" | "name">[]; origin: string; now?: Date },
 ): string {
   const table = guest.tableId ? tables.find((t) => t.id === guest.tableId) : undefined;
+  const inviteLink = `${origin}/${inv.slug ?? ""}/${guest.slug ?? ""}`;
   const template = chooseGuestTemplate(inv, guest, {
     reached: guest.lastMessageStatus === "SENT",
     tableName: table && isTableRevealed(inv, now) ? table.name : null,
-    inviteLink: `${origin}/${inv.slug ?? ""}/${guest.slug ?? ""}`,
+    inviteLink,
   });
-  return template?.preview ?? "";
+  return template ? forSendingByHand(template.preview, inviteLink) : "";
+}
+
+/**
+ * A template's text as sent by hand, where there are no buttons: the guest's
+ * own link goes where the template points at them ("através dos botões
+ * abaixo", "disponível no botão abaixo"), or at the end when it doesn't, so
+ * the guest can always open their invitation and answer. Otherwise word for
+ * word the approved text.
+ */
+export function forSendingByHand(text: string, inviteLink: string): string {
+  let placed = false;
+  const out = text
+    .replace(/, através dos botões abaixo([^.]*)\./g, (_m, rest: string) => { placed = true; return `${rest}, no seu convite:\n${inviteLink}`; })
+    .replace(/, disponível no botão abaixo\./g, () => { placed = true; return `:\n${inviteLink}`; });
+  return placed || out.includes(inviteLink) ? out : `${out}\n\nO seu convite: ${inviteLink}`;
 }
 
 /**

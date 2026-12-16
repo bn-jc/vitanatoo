@@ -5,6 +5,7 @@ import { useToast } from "@/components/ui/Toast";
 import { resendRsvpReplies, type Guest } from "@/lib/invitations";
 import { guestMessageText, getAutoMessageOverlap } from "@/lib/guests/messageTemplates";
 import { exportMassSendingCsv } from "@/lib/exportMassSendingCsv";
+import { whatsAppShareUrl } from "@/lib/whatsapp-share";
 import { useMessageBuckets } from "@/hooks/guests/useMessageBuckets";
 import { useMessageSelection } from "@/hooks/guests/useMessageSelection";
 import { useSendMessage, useBulkWhatsAppSend, type BulkSendOptions } from "@/hooks/guests/useSendMessage";
@@ -119,8 +120,22 @@ export default function MessagesSection() {
   // first asks to publish.
   const openSend = (guest: Guest) => {
     if (isDraft) { togglePublish(); return; }
-    if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
+    if (whatsAppMissing) { sendFromOwnWhatsApp(guest); return; }
     setSendModalGuest(guest);
+  };
+
+  // Without the app's WhatsApp, "Enviar" opens the owner's own WhatsApp with
+  // the guest's message and link ready, and marks the guest as contacted.
+  // Opened straight from the tap, so the browser doesn't block it.
+  const sendFromOwnWhatsApp = (guest: Guest) => {
+    const text = resolveMessage(guest);
+    if (!text) { error(`${guest.name} recusou o convite: não há mensagem para lhe enviar.`); return; }
+    window.open(whatsAppShareUrl(guest.phone, text), "_blank", "noopener");
+    void sendOne(guest, "MANUAL", text).then(async (ok) => {
+      if (!ok) return;
+      success(`${guest.name} marcado como contactado.`);
+      await afterSend();
+    });
   };
 
   const handleSingleSend = async (guest: Guest) => {
@@ -399,7 +414,7 @@ export default function MessagesSection() {
         <GuestGroupFilter guests={bucketAllGroups} groups={groups} groupFilter={groupFilter} setGroupFilter={setGroupFilter} countMode="guests" allLabel="Todos os grupos" />
       )}
       <MessageCategoryPills counts={counts} filter={filter} onFilterChange={setFilter} />
-      <MessageBucketHint filter={filter} />
+      <MessageBucketHint filter={filter} byHand={whatsAppMissing} />
 
       {isDraft && (
         <div className="glass msg-notice">
@@ -416,7 +431,7 @@ export default function MessagesSection() {
         <div className="glass msg-notice">
           <AlertTriangle size={18} style={{ color: "hsl(38 92% 50%)", flexShrink: 0 }} />
           <p style={{ margin: 0, flex: 1, minWidth: 200 }}>
-            <strong>O WhatsApp ainda não está ligado.</strong> Para enviar daqui, configure-o (em Editar › Avançado). Até lá, use &quot;Exportar&quot; para enviar do seu telemóvel, ou copie o link de cada convidado e marque-o como contactado.
+            <strong>As mensagens vão do seu próprio WhatsApp.</strong> Toque em &quot;Enviar&quot; em cada convidado: abre o WhatsApp com a mensagem e o link pessoal dele já escritos, é só enviar. O convidado fica marcado como contactado.
           </p>
         </div>
       )}

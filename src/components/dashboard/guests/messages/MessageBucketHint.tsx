@@ -11,13 +11,19 @@ export const BUCKET_HINTS: Record<MessageFilter, { text: string; template?: stri
   ALL: { text: "Todos os convidados. Cada um recebe o modelo certo para a sua resposta." },
 };
 
-export default function MessageBucketHint({ filter }: { filter: MessageFilter }) {
-  const hint = BUCKET_HINTS[filter];
+/** Sent by hand (no WhatsApp set up in the app): the text, with the guest's link, without image or buttons. */
+const BY_HAND_TEMPLATE: Partial<Record<MessageFilter, string>> = {
+  NOT_SENT: "Convite, com o link pessoal",
+};
+
+export default function MessageBucketHint({ filter, byHand = false }: { filter: MessageFilter; byHand?: boolean }) {
+  const base = BUCKET_HINTS[filter];
+  const hint = byHand && BY_HAND_TEMPLATE[filter] ? { ...base, template: BY_HAND_TEMPLATE[filter] } : base;
   return (
     <p className="msg-bucket-hint">
       <span>
         {hint.text}
-        {hint.template && <> Recebem o modelo <strong>«{hint.template}»</strong>.</>}
+        {hint.template && <> {byHand ? "Recebem a mensagem" : "Recebem o modelo"} <strong>«{hint.template}»</strong>.</>}
       </span>
     </p>
   );

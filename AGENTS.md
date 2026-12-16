@@ -309,9 +309,13 @@ invitation, no signup funnel, no payments, no admin surface.
      as a `failed` status on the same webhook, which turns that
      `SentMessage` (by `messageId`) to FAILED (`src/lib/whatsapp-delivery.ts`),
      so the guest shows under "Falhou" in the Messages tab to fix and
-     resend. The old `wa.me` deep-link approach (`openWhatsAppShare`) was
-     removed, and so was the `sms:` deep-link approach (`openSMSShare`) —
-     there is no deep-link-based messaging channel left.
+     resend. The `sms:` deep-link approach (`openSMSShare`) was removed. A
+     `wa.me` link is used in one place only: on an instance whose WhatsApp
+     Cloud API isn't set up, the Messages tab's "Enviar" opens the owner's own
+     WhatsApp with the guest's text and link ready (`whatsAppShareUrl()`,
+     `src/lib/whatsapp-share.ts`) and logs it as MANUAL. A text sent by hand
+     goes through `forSendingByHand()` (`messageTemplates.ts`), which puts the
+     guest's link where the template points at its buttons.
    - Transactional email via **SMTP** (`src/lib/email.ts`, `nodemailer`),
      using whatever mail account the owner configures
      (`SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASSWORD`/`SMTP_FROM`) —
