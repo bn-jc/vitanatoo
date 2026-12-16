@@ -13,6 +13,7 @@ import { canGetThankYou, canSendThankYouNow } from "@/lib/thank-you-notification
 import { isRegistryRevealed } from "@/lib/registry-reveal";
 import { formatDate } from "@/lib/date-utils";
 import { renderInviteHeader } from "@/lib/whatsapp-header-image";
+import { canSendWhatsAppTemplates, WHATSAPP_NOT_FOR_TYPE } from "@/lib/invitation-types";
 
 /**
  * Messages a guest from the dashboard: "WHATSAPP" sends the approved
@@ -44,6 +45,9 @@ export async function POST(
     let messageId: string | undefined;
 
     if (channel === "WHATSAPP") {
+      if (!canSendWhatsAppTemplates(guest.invitation)) {
+        return NextResponse.json({ error: WHATSAPP_NOT_FOR_TYPE }, { status: 400 });
+      }
       const resendInvite = body.resendInvite === true;
       if (resendInvite && guest.status !== "PENDING") {
         return NextResponse.json({ error: "O convite só se reenvia a quem ainda não respondeu." }, { status: 400 });

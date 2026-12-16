@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Heart, User, Image as Img, ChevronLeft, ChevronRight, Send, Loader2, Plus, Check, Calendar, Music, Trash2, Eye, Upload } from "lucide-react";
 import { createInvitation } from "@/lib/invitations";
-import { TEMPLATES, resolveStartingTemplateId } from "@/lib/templates";
+import { templatesFor, resolveStartingTemplateId } from "@/lib/templates";
 import TemplateMiniPreview from "@/components/templates/TemplateMiniPreview";
 import Link from "next/link";
 import { compressImage } from "@/lib/image";
@@ -11,6 +11,7 @@ import { uploadWithProgress as uploadFile } from "@/lib/upload";
 import { validateName } from "@/lib/validation";
 import { useToast } from "@/components/ui/Toast";
 import { formatDate } from "@/lib/date-utils";
+import BirthdayStep from "./BirthdayStep";
 
 const STEPS = ["Casal", "Visual"] as const;
 type Step = typeof STEPS[number];
@@ -47,6 +48,8 @@ export default function InvitationWizard() {
   const prefillGroom = searchParams.get("groom") || "";
   const prefillDate  = searchParams.get("date")  || "";
 
+  // What's being celebrated: `?tipo=aniversario` opens straight on the birthday form.
+  const [kind, setKind] = useState<"wedding" | "birthday">(() => searchParams.get("tipo") === "aniversario" ? "birthday" : "wedding");
   const [step, setStep] = useState<Step>("Casal");
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState<"music" | "batch" | null>(null);
@@ -188,7 +191,8 @@ export default function InvitationWizard() {
     : true; // Visual step is always skippable (photos/music are optional)
 
   const [showParents, setShowParents] = React.useState(false);
-  const previewTemplate = TEMPLATES.find(x => x.id === templateId) || TEMPLATES[0];
+  const weddingTemplates = templatesFor("wedding");
+  const previewTemplate = weddingTemplates.find(x => x.id === templateId) || weddingTemplates[0];
 
   return (
     <main style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "2rem" }}>
@@ -201,7 +205,7 @@ export default function InvitationWizard() {
       </Link>
 
       {/* Step progress */}
-      <div className="onb-progress anim-up anim-up-d1" style={{ width: "100%", maxWidth: 640 }}>
+      {kind === "wedding" && <div className="onb-progress anim-up anim-up-d1" style={{ width: "100%", maxWidth: 640 }}>
         <div className="onb-progress-top">
           <span className="onb-progress-step">Passo {idx + 1} de {STEPS.length}</span>
           <span className="onb-progress-title">{STEP_TITLES[step]}</span>
@@ -209,11 +213,26 @@ export default function InvitationWizard() {
         <div className="onb-progress-track">
           <div className="onb-progress-fill" style={{ width: `${((idx + 1) / STEPS.length) * 100}%` }} />
         </div>
-      </div>
+      </div>}
 
       {/* Card */}
       <div key={step} className="auth-card anim-up anim-up-d2 glow" style={{ maxWidth: step === "Visual" ? 900 : 640, width: "100%", marginTop: "1.75rem", position: "relative" }}>
 
+        {/* What's being celebrated — only before the wedding's second step */}
+        {step === "Casal" && (
+          <div role="radiogroup" aria-label="O que vão celebrar?" style={{ display: "flex", gap: "0.5rem", marginBottom: "1.75rem", flexWrap: "wrap" }}>
+            {([["wedding", "💍 Casamento"], ["birthday", "🎂 Aniversário"]] as const).map(([k, label]) => (
+              <button key={k} type="button" role="radio" aria-checked={kind === k} disabled={loading}
+                className={`btn ${kind === k ? "btn-primary" : "btn-ghost"}`}
+                style={{ padding: "0.55rem 1.1rem", color: kind === k ? "white" : undefined }}
+                onClick={() => setKind(k)}>{label}</button>
+            ))}
+          </div>
+        )}
+
+        {kind === "birthday" && <BirthdayStep />}
+
+        {kind === "wedding" && <>
         {/* STEP 1: Couple + Date/Location */}
         {step === "Casal" && (
           <>
@@ -297,7 +316,7 @@ export default function InvitationWizard() {
               <div>
                 <h4 style={{ fontSize: "0.8rem", fontWeight: 800, textTransform: "uppercase", color: "hsl(var(--fg2))", marginBottom: "0.85rem" }}>Template</h4>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(85px, 1fr))", gap: "0.75rem" }}>
-                  {TEMPLATES.map(t => (
+                  {weddingTemplates.map(t => (
                     <button key={t.id} onClick={() => setTemplateId(t.id)}
                       style={{ position: "relative", border: `2px solid ${templateId === t.id ? t.colors.primary : "hsl(var(--border))"}`, borderRadius: "1rem", overflow: "hidden", cursor: "pointer", padding: 0, background: "none", transition: "all 0.2s", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
                       <div style={{ height: 64, position: "relative", overflow: "hidden" }}>
@@ -610,6 +629,7 @@ export default function InvitationWizard() {
             )}
           </div>
         </div>
+        </>}
       </div>
     </main>
   );

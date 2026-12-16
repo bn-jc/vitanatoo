@@ -2,7 +2,7 @@ import type { Invitation, InviteColors, ProgramItem } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
 import { resolveInviteColors } from "@/lib/invite-colors";
 import { formatDateBeautifully } from "@/lib/date-utils";
-import { formatCoupleNames } from "@/lib/couple-names";
+import { invitationNames } from "@/lib/couple-names";
 import { COVER_PHOTO_POSITION, photoPosition } from "@/lib/cover-focus";
 
 /**
@@ -164,7 +164,7 @@ export function buildRsvpCardData(
     welcomeText: inv.welcomeText?.trim() || "",
     eventTitle: inv.eventTitle?.trim() || "",
     showChildrenLine: parentRows.length > 0,
-    coupleNames: formatCoupleNames(inv.groomName?.trim(), inv.brideName?.trim(), inv.nameOrder),
+    coupleNames: invitationNames(inv),
     dateText: inv.eventDate ? formatDateBeautifully(inv.eventDate) : "",
     programme: getCardProgramme(inv),
   };

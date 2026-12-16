@@ -5,8 +5,9 @@ import { Calendar, MapPin, ExternalLink, Share2, Palette, ImagePlus } from "luci
 import type { Invitation } from "@/lib/invitations";
 import type { Template } from "@/lib/templates";
 import { formatDateBeautifully } from "@/lib/date-utils";
-import { formatCoupleNames } from "@/lib/couple-names";
+import { invitationNames } from "@/lib/couple-names";
 import type { HeadcountStat } from "@/lib/guests/headcount";
+import { isBirthday } from "@/lib/invitation-types";
 
 interface DashboardHeroProps {
   inv: Invitation;
@@ -48,7 +49,7 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
             <span className={`dash-hero-status-dot ${inv.status === "PUBLISHED" ? "live" : ""}`} />
             {inv.status === "PUBLISHED" ? "Publicado" : "Rascunho"}
           </div>
-          <h2>{formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder, "bride-first")}</h2>
+          <h2>{invitationNames(inv, "bride-first")}</h2>
           <div className="dash-hero-meta">
             <span><Calendar size={14} /> {formatDateBeautifully(inv.eventDate)}</span>
             {inv.location && <span><MapPin size={14} /> {inv.location}</span>}
@@ -67,11 +68,14 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
         </div>
 
         <div className="dash-hero-actions">
-          <Link href={`/templates?invId=${inv.id}`} className="btn btn-ghost dash-hero-template" title="Mudar template">
-            <span className="dash-hero-template-dot" style={{ background: `linear-gradient(135deg, ${tmpl.colors.primary}, ${tmpl.colors.secondary})` }} />
-            <Palette size={13} />
-            {tmpl.name}
-          </Link>
+          {/* The template gallery is wedding templates; a birthday has one template so far. */}
+          {!isBirthday(inv) && (
+            <Link href={`/templates?invId=${inv.id}`} className="btn btn-ghost dash-hero-template" title="Mudar template">
+              <span className="dash-hero-template-dot" style={{ background: `linear-gradient(135deg, ${tmpl.colors.primary}, ${tmpl.colors.secondary})` }} />
+              <Palette size={13} />
+              {tmpl.name}
+            </Link>
+          )}
           <button type="button" className="btn btn-ghost" onClick={onShare} title="Partilhar convite">
             <Share2 size={15} /> {copiedLink ? "Copiado!" : "Partilhar"}
           </button>

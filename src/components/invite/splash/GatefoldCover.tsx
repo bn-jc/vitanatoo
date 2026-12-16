@@ -2,6 +2,7 @@
 import { motion } from "framer-motion";
 import { Heart } from "lucide-react";
 import { SplashAddressee, SplashPartySize, type CoverProps } from "./shared";
+import { defaultSplashIntro, invitationType } from "@/lib/invitation-types";
 
 /** The "gatefold" cover: two doors that slide apart, with a card and a gold seal button in the middle. */
 export default function GatefoldCover({
@@ -135,7 +136,7 @@ export default function GatefoldCover({
               fontWeight: 700
             }}
           >
-            {sanitizeText(inv.splashIntro, "Convite de Casamento")}
+            {sanitizeText(inv.splashIntro, defaultSplashIntro(invitationType(inv)))}
           </div>
           <div
             style={{

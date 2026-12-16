@@ -33,6 +33,7 @@ import InviteFooter from "@/components/invite/InviteFooter";
 import WelcomeHeader from "@/components/invite/WelcomeHeader";
 import { InviteLayoutContext } from "@/components/invite/InviteLayoutContext";
 import { resolveLayout } from "@/lib/layouts";
+import { invitationType, noteLabel, videoTitle } from "@/lib/invitation-types";
 import { getRsvpDeadline, formatRsvpDeadline, isRsvpDeadlinePassed as isInvitationRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
 import { resolveInviteColors } from "@/lib/invite-colors";
 import "./invite.css";
@@ -212,6 +213,8 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
   };
 
   const decoration = resolveDecoration(inv.decoration, tmpl);
+  const type = invitationType(inv);
+  const birthday = type === "birthday";
 
   const hasBrideParents = !!(inv.brideMother || inv.brideFather);
   const hasGroomParents = !!(inv.groomMother || inv.groomFather);
@@ -268,7 +271,8 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
   };
 
   const getOrderedSections = () => {
-    const list: string[] = ['hero', 'couple-intro'];
+    // A birthday has no couple section (src/lib/invitation-types.ts).
+    const list: string[] = birthday ? ['hero'] : ['hero', 'couple-intro'];
 
     if (inv.showStory) list.push('story');
     if (inv.showProgram && inv.programItems && inv.programItems.length > 0) list.push('program');
@@ -373,6 +377,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
         setTheme={setTheme}
         activeSections={getOrderedSections()}
         tracking={tracking}
+        storyLabel={birthday ? "História" : "Casal"}
       />
 
       <Splash
@@ -467,14 +472,16 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                 guest={guest}
               />
 
-              {/* Couple Intro / Scrollytelling — the component renders its own <section id="couple-intro"> with height: 100vh */}
-              <ScrollytellingCouple
-                colors={c}
-                fonts={f}
-                title={inv.coupleTitle}
-                subtitle={inv.coupleSubtitle}
-                onScrollNext={() => scrollToNextFrom('couple-intro')}
-              />
+              {/* Couple Intro / Scrollytelling — the component renders its own <section id="couple-intro"> with height: 100vh. Weddings only. */}
+              {!birthday && (
+                <ScrollytellingCouple
+                  colors={c}
+                  fonts={f}
+                  title={inv.coupleTitle}
+                  subtitle={inv.coupleSubtitle}
+                  onScrollNext={() => scrollToNextFrom('couple-intro')}
+                />
+              )}
 
               {/* Story */}
               <StorySection inv={inv} c={c} f={f} renderScrollButton={renderScrollButton} />
@@ -585,7 +592,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
               {/* Video */}
               {inv.showVideo && inv.videoUrl && (
                 <section id="video" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", maxWidth: 800, padding: "4rem 1.5rem", boxSizing: "border-box" }}>
-                  <SectionTitle title="Vídeo do Casal" colors={c} fonts={f} />
+                  <SectionTitle title={videoTitle(type)} colors={c} fonts={f} />
                   <div className="glass" style={{ padding: "1rem", borderRadius: "2rem", overflow: "hidden", background: c.card, border: `1px solid ${c.primary}15`, width: "100%" }}>
                     <div style={{ position: "relative", width: "100%", aspectRatio: "16/9", borderRadius: "1.25rem", overflow: "hidden", background: "black" }}>
                       {inv.videoUrl.includes("youtube.com") || inv.videoUrl.includes("youtu.be") ? (
@@ -654,7 +661,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
               {/* Guestbook */}
               {inv.showGuestbook && (
                 <div id="messages" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", padding: "3rem 1.5rem", boxSizing: "border-box" }}>
-                  <Guestbook invitationId={id} colors={c} fonts={f} predefinedAuthor={guest?.name} title={inv.messagesTitle || "Felicitações"} guestId={guestId} />
+                  <Guestbook invitationId={id} colors={c} fonts={f} predefinedAuthor={guest?.name} title={inv.messagesTitle || "Felicitações"} guestId={guestId} invitationType={type} />
                   {renderScrollButton('messages')}
                 </div>
               )}
@@ -665,7 +672,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                   <Registry inv={inv} colors={c} fonts={f} title={inv.registryTitle || "Lista de Presentes"} />
                 </div>
               )}
-              <CoupleNote note={inv.coupleNote} signature={formatCoupleFirstNames(inv)} c={c} />
+              <CoupleNote note={inv.coupleNote} signature={birthday ? (inv.hostsLine?.trim() || formatCoupleFirstNames(inv)) : formatCoupleFirstNames(inv)} label={noteLabel(type)} c={c} />
             </>
 
         </main>
@@ -679,7 +686,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
       {/* Seating "reveal" — a floating button/modal, not a scrollable page
           section: nothing to show until a specific guest is identified. */}
       {isOpened && inv.showSeating && (
-        <SeatingRevealButton invitationId={id} colors={c} fonts={f} showSeatMap={!!inv.showSeatMap} revealDate={inv.seatingRevealDate} revealNote={inv.seatingRevealNote} registry={inv.showRegistry ? { revealDate: inv.registryRevealDate } : undefined} guest={guest} title={inv.seatingTitle || "Mapa de Mesas"} tracking={tracking} />
+        <SeatingRevealButton hosts={birthday ? "quem convida" : "os noivos"} invitationId={id} colors={c} fonts={f} showSeatMap={!!inv.showSeatMap} revealDate={inv.seatingRevealDate} revealNote={inv.seatingRevealNote} registry={inv.showRegistry ? { revealDate: inv.registryRevealDate } : undefined} guest={guest} title={inv.seatingTitle || "Mapa de Mesas"} tracking={tracking} />
       )}
 
       {/* Lightbox Modal */}

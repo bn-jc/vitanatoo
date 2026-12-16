@@ -2,6 +2,7 @@ import type { InviteLayout } from './layouts';
 import type { RsvpCardStyle, RsvpCardTheme } from './rsvp-card';
 import type { NameOrder } from './couple-names';
 import type { TemplateDecoration } from './templates';
+import type { InvitationType, HonoreePronoun } from './invitation-types';
 import { DEMO_INVITATIONS_BY_ID, addDemoMessage, getDemoMessages, isDemoInvitationId } from './demo-invitations';
 
 export interface GalleryImage {
@@ -30,6 +31,15 @@ export interface Invitation {
    * it can't be guessed. Owner-only: never sent to guests. */
   previewCode?: string | null;
   title: string;
+  /** What's celebrated: "wedding" (unset on invitations made before types
+   * existed) or "birthday" — see src/lib/invitation-types.ts. */
+  type?: InvitationType | null;
+  /** Birthday only: who it's for, "ela"/"ele", the age being celebrated and
+   * who invites ("Os pais da Ayla"). Empty on a wedding. */
+  honoreeName?: string | null;
+  honoreePronoun?: HonoreePronoun | null;
+  honoreeAge?: number | null;
+  hostsLine?: string | null;
   brideName: string;
   groomName: string;
   brideImage?: string | null;

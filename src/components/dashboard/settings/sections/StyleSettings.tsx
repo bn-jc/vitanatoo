@@ -6,6 +6,7 @@ import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContex
 import SettingsSection from "../SettingsSection";
 import LayoutPicker from "../LayoutPicker";
 import { getTemplate, resolveDecoration } from "@/lib/templates";
+import { isBirthday } from "@/lib/invitation-types";
 
 const BORDERS = [{ id: "none", label: "Nenhuma" }, { id: "thin", label: "Fina" }, { id: "ornate", label: "Ornada" }] as const;
 const DECORATIONS = [{ id: "none", label: "Nenhuma" }, { id: "flowers", label: "Flores nos cantos 🌼" }] as const;
@@ -31,9 +32,11 @@ export default function StyleSettings() {
             <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>Estilo: {tmpl.category}</div>
           </div>
         </div>
-        <Link href={`/templates?invId=${inv.id}`} className="btn btn-ghost btn-sm" style={{ color: "hsl(var(--p))", textDecoration: "none" }}>
-          Mudar de modelo
-        </Link>
+        {!isBirthday(inv) && (
+          <Link href={`/templates?invId=${inv.id}`} className="btn btn-ghost btn-sm" style={{ color: "hsl(var(--p))", textDecoration: "none" }}>
+            Mudar de modelo
+          </Link>
+        )}
       </div>
       <div className="field">
         <label className="label">Layout da página</label>

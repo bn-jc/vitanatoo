@@ -14,6 +14,7 @@ import { THANK_YOU_MAX_DAYS_AFTER, isValidThankYouDaysAfter } from "@/lib/thank-
 import { isRsvpCardStyle, isRsvpCardTheme } from "@/lib/rsvp-card";
 import { SHARE_TITLE_MAX_LENGTH, isNameOrder } from "@/lib/couple-names";
 import { logError } from "@/lib/logger";
+import { invitationType, validateInvitationTypeFields } from "@/lib/invitation-types";
 
 export async function GET(
   req: Request,
@@ -133,6 +134,9 @@ export async function PUT(
       }
       data.shareTitle = data.shareTitle.trim() || null;
     }
+
+    const typeError = validateInvitationTypeFields(data, invitationType(existing));
+    if (typeError) return NextResponse.json({ error: typeError }, { status: 400 });
 
     const dbData = toDbInvitation(data);
 

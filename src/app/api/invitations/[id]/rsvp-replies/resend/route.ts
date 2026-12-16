@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireOwnedEntity } from "@/lib/apiAuth";
 import { checkWhatsAppStatus } from "@/lib/integrations";
 import { drainRsvpReplyQueue, queueRsvpReply, rsvpAnswerOf } from "@/lib/rsvp-reply-queue";
+import { canSendWhatsAppTemplates, WHATSAPP_NOT_FOR_TYPE } from "@/lib/invitation-types";
 
 const MAX_GUESTS = 500;
 
@@ -28,6 +29,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const guestIds: unknown = body?.guestIds;
     if (!Array.isArray(guestIds) || guestIds.length === 0 || guestIds.length > MAX_GUESTS || !guestIds.every((g) => typeof g === "string")) {
       return NextResponse.json({ error: "Lista de convidados inválida." }, { status: 400 });
+    }
+
+    if (!canSendWhatsAppTemplates(invitation)) {
+      return NextResponse.json({ error: WHATSAPP_NOT_FOR_TYPE }, { status: 400 });
     }
 
     // Nothing would ever send them: the queue only empties into a connected WhatsApp.

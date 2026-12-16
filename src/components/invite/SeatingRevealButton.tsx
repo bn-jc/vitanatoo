@@ -10,6 +10,8 @@ import SeatMap from "./SeatMap";
 import { peopleComing } from "@/lib/guests/attending";
 
 interface SeatingRevealButtonProps {
+  /** Who's preparing the seats, in the guest's words: "os noivos" (default) or, on a birthday, "quem convida". */
+  hosts?: string;
   invitationId: string;
   colors: InviteColors;
   fonts: InviteFonts;
@@ -44,7 +46,7 @@ function EscapeHandler({ onEscape }: { onEscape: () => void }) {
  * scroll flow / nav bar. Tapping it opens a modal with the "Em breve"
  * countdown before the reveal date, or the guest's table after it.
  */
-export default function SeatingRevealButton({ invitationId, colors: c, fonts, revealDate, revealNote, registry, guest, title = "Mapa de Mesas", tracking, showSeatMap = false }: SeatingRevealButtonProps) {
+export default function SeatingRevealButton({ invitationId, colors: c, fonts, revealDate, revealNote, registry, guest, title = "Mapa de Mesas", tracking, showSeatMap = false, hosts = "os noivos" }: SeatingRevealButtonProps) {
   const [tables, setTables] = useState<Table[]>([]);
   const [open, setOpen] = useState(false);
 
@@ -166,7 +168,7 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
                   </div>
                   <h3 id="seating-reveal-title" style={{ fontFamily: `'${fonts.heading}', serif`, fontSize: "1.4rem", marginBottom: "0.5rem", color: c.primary }}>{title}</h3>
                   <p style={{ color: c.muted, margin: 0, lineHeight: 1.6 }}>
-                    Olá {guest.name}, os noivos ainda estão a preparar, com todo o carinho, o seu lugar especial.
+                    Olá {guest.name}, {hosts} {hosts === "os noivos" ? "ainda estão" : "ainda está"} a preparar, com todo o carinho, o seu lugar especial.
                     A sua mesa será revelada no dia{" "}
                     <strong style={{ color: c.text }}>{formatDate(revealDate!)}</strong>.
                   </p>
@@ -176,7 +178,7 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
                         "Caso queira presentear, a lista de presentes já está disponível."
                       ) : (
                         <>
-                          Caso queira presentear, os noivos partilharão a lista de presentes a partir do dia{" "}
+                          Caso queira presentear, {hosts} {hosts === "os noivos" ? "partilharão" : "partilhará"} a lista de presentes a partir do dia{" "}
                           <strong style={{ color: c.text }}>{formatDate(registry.revealDate!)}</strong>.
                         </>
                       )}
@@ -204,7 +206,7 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
                     <TableIcon size={32} />
                   </div>
                   <h3 id="seating-reveal-title" style={{ fontFamily: `'${fonts.heading}', serif`, fontSize: "1.4rem", marginBottom: "0.5rem" }}>Organizando Lugares</h3>
-                  <p style={{ color: c.muted, margin: 0 }}>Olá {guest.name}, o seu lugar está a ser preparado pelos noivos. Por favor, volte a verificar mais tarde!</p>
+                  <p style={{ color: c.muted, margin: 0 }}>Olá {guest.name}, o seu lugar está a ser preparado {hosts === "os noivos" ? "pelos noivos" : `por ${hosts}`}. Por favor, volte a verificar mais tarde!</p>
                 </>
               ) : (
                 <>

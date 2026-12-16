@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import InviteClient from "./InviteClient";
 import NoScriptFallback from "@/components/invite/NoScriptFallback";
 import { DEMO_INVITATIONS, DEMO_SLUG_REDIRECTS } from "@/lib/demo-invitations";
-import { formatCoupleFirstNames } from "@/lib/couple-names";
+import { eventName } from "@/lib/couple-names";
 import { Suspense } from "react";
 import { Loader2 } from "lucide-react";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -32,13 +32,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!resolved) {
     return {
       title: "Convite Não Encontrado",
-      description: "Este convite de casamento não existe ou foi removido.",
+      description: "Este convite não existe ou foi removido.",
     };
   }
 
   const { invitation: clientInv, indexable } = resolved;
-  const coupleNames = formatCoupleFirstNames(clientInv);
-  const title = `Casamento de ${coupleNames}`;
+  const title = eventName(clientInv);
   const description = clientInv.message || `Convidamo-lo a celebrar connosco este dia tão especial. Veja a data, local, mapa de mesas e confirme a sua presença.`;
   // Each demo's own generated card (src/app/og/[slug]/route.tsx): couple,
   // date, venue and template colors — not the photo every demo shares.

@@ -1,5 +1,6 @@
 import type { Guest, Invitation, Table } from "@/lib/invitations";
-import { chooseGuestTemplate } from "@/lib/whatsapp-templates";
+import { chooseGuestTemplate, formatTemplateDate, formatTemplateDeadline } from "@/lib/whatsapp-templates";
+import { ageLabel, isBirthday, ofHonoree } from "@/lib/invitation-types";
 import { isTableRevealed } from "@/lib/invite-image-seal";
 import { wasRecentlyAutoReminded } from "@/lib/rsvp-reminder-notifications";
 
@@ -42,12 +43,53 @@ export function guestMessageText(
   { tables, origin, now = new Date() }: { tables: Pick<Table, "id" | "name">[]; origin: string; now?: Date },
 ): string {
   const table = guest.tableId ? tables.find((t) => t.id === guest.tableId) : undefined;
+  if (isBirthday(inv)) {
+    return birthdayMessageText(inv, guest, {
+      tableName: table && isTableRevealed(inv, now) ? table.name : null,
+      inviteLink: `${origin}/${inv.slug ?? ""}/${guest.slug ?? ""}`,
+    });
+  }
   const template = chooseGuestTemplate(inv, guest, {
     reached: guest.lastMessageStatus === "SENT",
     tableName: table && isTableRevealed(inv, now) ? table.name : null,
     inviteLink: `${origin}/${inv.slug ?? ""}/${guest.slug ?? ""}`,
   });
   return template?.preview ?? "";
+}
+
+/**
+ * A birthday guest's message, sent by hand from the hosts' own WhatsApp
+ * (a birthday has no approved WhatsApp templates yet, see
+ * canSendWhatsAppTemplates()): the invitation to a guest never reached, a
+ * reminder to one reached who hasn't answered, the details (and table, once
+ * revealed) to one who confirmed; nothing for one who declined. Written by
+ * the hosts ("convidamos"), signed with `hostsLine` when there is one.
+ */
+export function birthdayMessageText(
+  inv: Invitation,
+  guest: Guest,
+  { tableName, inviteLink }: { tableName: string | null; inviteLink: string },
+): string {
+  if (guest.status === "DECLINED") return "";
+  const event = `festa de aniversário ${ofHonoree(inv)}${inv.honoreeAge ? ` (${ageLabel(inv.honoreeAge)})` : ""}`;
+  const date = formatTemplateDate(inv.eventDate);
+  const where = inv.location?.trim() ? `, em ${inv.location.trim()}` : "";
+  const deadline = formatTemplateDeadline(inv);
+  const signature = inv.hostsLine?.trim() ? `\n\n${inv.hostsLine.trim()}` : "";
+  let body: string;
+  if (guest.status === "CONFIRMED") {
+    body = `Olá ${guest.name}! Obrigado por confirmar a sua presença na ${event}, no dia ${date}${where}.`
+      + (tableName ? ` A sua mesa: ${tableName}.` : "")
+      + `\n\nTodos os detalhes estão no seu convite: ${inviteLink}`;
+  } else if (guest.lastMessageStatus === "SENT") {
+    body = `Olá ${guest.name}! Ainda não recebemos a sua resposta ao convite para a ${event}, no dia ${date}.`
+      + `\n\nPor favor, confirme a sua presença até ${deadline} no seu convite: ${inviteLink}`;
+  } else {
+    const party = guest.count > 1 ? ` O convite é válido para ${guest.count} pessoas.` : "";
+    body = `Olá ${guest.name}! É com muito gosto que o(a) convidamos para a ${event}, no dia ${date}${where}.${party}`
+      + `\n\nVeja o convite e confirme a sua presença até ${deadline}: ${inviteLink}`;
+  }
+  return body + signature;
 }
 
 /**

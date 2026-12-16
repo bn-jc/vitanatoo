@@ -8,6 +8,8 @@
  * original order, which is groom first everywhere except a few dashboard
  * labels and the gatefold splash, so nothing changes until the couple picks one.
  */
+import { isBirthday, honoreeName, ofHonoree } from "@/lib/invitation-types";
+
 export const NAME_ORDERS = ["groom-first", "bride-first"] as const;
 export type NameOrder = (typeof NAME_ORDERS)[number];
 
@@ -39,18 +41,42 @@ export function formatCoupleNames(
     .join(" & ");
 }
 
+/** What the name helpers below need to know about an invitation. */
+interface NamedInvitation {
+  groomName?: string | null;
+  brideName?: string | null;
+  nameOrder?: string | null;
+  type?: string | null;
+  honoreeName?: string | null;
+  honoreePronoun?: string | null;
+}
+
+/**
+ * Who the invitation is about, in full: the couple ("Tomás & Helena", in their
+ * order) for a wedding, the birthday person ("Ayla Chambule") for a birthday.
+ * Use it wherever an invitation's names are shown, so a birthday never shows
+ * an empty "&".
+ */
+export function invitationNames(inv: NamedInvitation, fallback?: NameOrder): string {
+  if (isBirthday(inv)) return honoreeName(inv);
+  return formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder, fallback);
+}
+
 /** Room for a full "Casamento de …" sentence, short enough for a link preview. */
 export const SHARE_TITLE_MAX_LENGTH = 100;
 
 /** The invite's title (browser tab, WhatsApp link preview): the couple's own
- * `shareTitle` if they set one, else "Casamento de Luy & Ben". */
-export function inviteTitle(inv: {
-  groomName?: string | null;
-  brideName?: string | null;
-  nameOrder?: string | null;
-  shareTitle?: string | null;
-}): string {
-  return inv.shareTitle?.trim() || `Casamento de ${formatCoupleFirstNames(inv)}`;
+ * `shareTitle` if they set one, else "Casamento de Luy & Ben", or for a
+ * birthday "Aniversário da Ayla". */
+export function inviteTitle(inv: NamedInvitation & { shareTitle?: string | null }): string {
+  return inv.shareTitle?.trim() || eventName(inv);
+}
+
+/** "Casamento de Luy & Ben" / "Aniversário da Ayla": the event, named. Also
+ * the calendar entry's title. */
+export function eventName(inv: NamedInvitation): string {
+  if (isBirthday(inv)) return `Aniversário ${ofHonoree({ ...inv, honoreeName: firstName(inv.honoreeName) })}`.trim();
+  return `Casamento de ${formatCoupleFirstNames(inv)}`;
 }
 
 function firstName(fullName?: string | null): string {
@@ -58,20 +84,20 @@ function firstName(fullName?: string | null): string {
   return trimmed.split(/\s+/)[0] || trimmed;
 }
 
-/** "Luy & Ben" — first names only, for titles and headings. */
-export function formatCoupleFirstNames(
-  inv: { groomName?: string | null; brideName?: string | null; nameOrder?: string | null },
-  fallback?: NameOrder,
-): string {
+/** "Luy & Ben" — first names only, for titles and headings; for a birthday,
+ * the birthday person's first name ("Ayla"). */
+export function formatCoupleFirstNames(inv: NamedInvitation, fallback?: NameOrder): string {
+  if (isBirthday(inv)) return firstName(inv.honoreeName);
   return formatCoupleNames(firstName(inv.groomName), firstName(inv.brideName), inv.nameOrder, fallback);
 }
 
 /** ["T", "H"] — each partner's initial, in the couple's order, for a
  * monogram (the wax-seal cover). A blank name is left out. */
-export function coupleInitials(
-  inv: { groomName?: string | null; brideName?: string | null; nameOrder?: string | null },
-  fallback?: NameOrder,
-): string[] {
+export function coupleInitials(inv: NamedInvitation, fallback?: NameOrder): string[] {
+  if (isBirthday(inv)) {
+    const initial = firstName(inv.honoreeName).charAt(0).toLocaleUpperCase("pt-PT");
+    return initial ? [initial] : [];
+  }
   return inCoupleOrder(inv.groomName, inv.brideName, inv.nameOrder, fallback)
     .map((n) => firstName(n).charAt(0).toLocaleUpperCase("pt-PT"))
     .filter(Boolean);

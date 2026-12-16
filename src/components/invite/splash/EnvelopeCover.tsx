@@ -1,8 +1,9 @@
 "use client";
 import { motion } from "framer-motion";
 import { Heart } from "lucide-react";
-import { formatCoupleFirstNames, formatCoupleNames } from "@/lib/couple-names";
+import { formatCoupleFirstNames, invitationNames } from "@/lib/couple-names";
 import { SplashAddressee, SplashPartySize, type CoverProps, type EnvelopeState } from "./shared";
+import { defaultSplashIntro, invitationType } from "@/lib/invitation-types";
 
 /** The default cover: an envelope addressed to the guest; breaking its wax seal slides the card out. */
 export default function EnvelopeCover({
@@ -105,7 +106,7 @@ export default function EnvelopeCover({
               fontWeight: 700
             }}
           >
-            {sanitizeText(inv.splashIntro, "Convite de Casamento")}
+            {sanitizeText(inv.splashIntro, defaultSplashIntro(invitationType(inv)))}
           </div>
           <div
             className="envelope-card-heart"
@@ -134,7 +135,7 @@ export default function EnvelopeCover({
             }}
           >
             {/* Bride first here unless the couple chose an order. */}
-            {formatCoupleNames(inv.groomName, inv.brideName, inv.nameOrder, "bride-first")}
+            {invitationNames(inv, "bride-first")}
           </div>
           <div
             className="envelope-card-rule"

@@ -34,6 +34,20 @@ describe("invitationNameProblems", () => {
   });
 });
 
+describe("invitationNameProblems on a birthday", () => {
+  const birthday = { ...inv, type: "birthday" as const, brideName: "", groomName: "", honoreeName: "Ayla", honoreeAge: 1 };
+
+  it("doesn't ask for the couple's names, only the birthday's", () => {
+    expect(invitationNameProblems(birthday)).toEqual([]);
+    expect(invitationNameProblems({ ...birthday, honoreeName: "" })[0]).toMatch(/^Nome do aniversariante: /);
+  });
+
+  it("refuses an impossible age but not a blank one", () => {
+    expect(invitationNameProblems({ ...birthday, honoreeAge: null })).toEqual([]);
+    expect(invitationNameProblems({ ...birthday, honoreeAge: 0 })).toHaveLength(1);
+  });
+});
+
 describe("useSettingsAutosave", () => {
   it("saves 1.5s after an edit and marks the copy clean", async () => {
     saveMock.mockResolvedValue(inv);

@@ -5,6 +5,12 @@ import { Settings, MapPin } from "lucide-react";
 import { useSettingsContext } from "./SettingsContext";
 import NameOrderPicker from "@/components/dashboard/settings/NameOrderPicker";
 import { SHARE_TITLE_MAX_LENGTH, inviteTitle } from "@/lib/couple-names";
+import { validateName } from "@/lib/validation";
+import {
+  HONOREE_AGE_MAX, HONOREE_NAME_MAX_LENGTH, HOSTS_LINE_MAX_LENGTH, isBirthday, isHonoreeAge, ofHonoree,
+} from "@/lib/invitation-types";
+
+const fieldError: React.CSSProperties = { color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 };
 
 export default function SettingsGeralPage() {
   const {
@@ -15,6 +21,11 @@ export default function SettingsGeralPage() {
   } = useSettingsContext();
 
   if (!inv) return null;
+  const birthday = isBirthday(inv);
+  const honoreeNameError = birthday ? validateName(inv.honoreeName || "", true) : null;
+  const ageError = birthday && inv.honoreeAge != null && !isHonoreeAge(inv.honoreeAge)
+    ? `A idade deve ser um número de 1 a ${HONOREE_AGE_MAX}.` : null;
+  const firstName = (inv.honoreeName || "").trim().split(/\s+/)[0];
 
   return (
             <div style={{ display: "grid", gap: "2rem" }}>
@@ -28,6 +39,45 @@ export default function SettingsGeralPage() {
             <label htmlFor="settings-nome-do-convite-so" className="label">Nome do convite (só para si)</label>
             <input id="settings-nome-do-convite-so" type="text" className="input" value={inv.title || ""} onChange={e => updateInv({ title: e.target.value })} />
           </div>
+          {birthday ? <>
+          <div className="field">
+            <label htmlFor="settings-honoree-name" className="label">Nome do aniversariante</label>
+            <input id="settings-honoree-name" type="text" className="input" placeholder="Ex: Ayla" maxLength={HONOREE_NAME_MAX_LENGTH} value={inv.honoreeName || ""} onChange={e => updateInv({ honoreeName: e.target.value })} />
+            {honoreeNameError && <div style={fieldError}>⚠️ {honoreeNameError}</div>}
+          </div>
+          <div className="field">
+            <label htmlFor="settings-honoree-age" className="label">Quantos anos faz</label>
+            <input id="settings-honoree-age" type="number" inputMode="numeric" min={1} max={HONOREE_AGE_MAX} className="input" placeholder="Ex: 1"
+              value={inv.honoreeAge ?? ""}
+              onChange={e => updateInv({ honoreeAge: e.target.value === "" ? null : Number(e.target.value) })} />
+            {ageError && <div style={fieldError}>⚠️ {ageError}</div>}
+          </div>
+          <div className="field" style={{ gridColumn: "1/-1" }}>
+            <span id="settings-honoree-pronoun" className="label">Como nos referimos a quem faz anos</span>
+            <div role="radiogroup" aria-labelledby="settings-honoree-pronoun" style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+              {(["ela", "ele"] as const).map(p => {
+                const on = (inv.honoreePronoun || "ela") === p;
+                return (
+                  <button key={p} type="button" role="radio" aria-checked={on}
+                    className={`btn ${on ? "btn-primary" : "btn-ghost"}`}
+                    style={{ padding: "0.55rem 1.1rem", color: on ? "white" : undefined }}
+                    onClick={() => updateInv({ honoreePronoun: p })}>
+                    {p === "ela" ? "Ela" : "Ele"}{firstName ? ` (${p === "ela" ? "da" : "do"} ${firstName})` : ""}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="field" style={{ gridColumn: "1/-1" }}>
+            <label htmlFor="settings-hosts-line" className="label">Quem convida (opcional)</label>
+            <input id="settings-hosts-line" type="text" className="input" maxLength={HOSTS_LINE_MAX_LENGTH}
+              placeholder={firstName ? `Ex: Os pais ${ofHonoree(inv)}` : "Ex: Os pais da Ayla"}
+              value={inv.hostsLine || ""} onChange={e => updateInv({ hostsLine: e.target.value })} />
+            <p style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", marginTop: "0.35rem" }}>
+              Aparece no convite como «Com carinho, …» e assina as mensagens aos convidados. A fotografia de quem faz anos é a da capa, em Capa &amp; Aspeto.
+            </p>
+          </div>
+          </> : <>
           <div className="field">
             <label htmlFor="settings-nome-da-noiva" className="label">Nome da Noiva</label>
             <input id="settings-nome-da-noiva" type="text" className="input" placeholder="Ex: Maria" value={inv.brideName || ""} onChange={e => updateInv({ brideName: e.target.value })} />
@@ -41,6 +91,7 @@ export default function SettingsGeralPage() {
           <div className="field" style={{ gridColumn: "1/-1" }}>
             <NameOrderPicker inv={inv} updateInv={updateInv} />
           </div>
+          </>}
           <div className="field" style={{ gridColumn: "1/-1" }}>
             <label className="label" htmlFor="share-title">Título quando partilham o link</label>
             <input
@@ -53,11 +104,11 @@ export default function SettingsGeralPage() {
               onChange={e => updateInv({ shareTitle: e.target.value })}
             />
             <p style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", marginTop: "0.35rem" }}>
-              O título que aparece no separador do navegador e na pré-visualização do link no WhatsApp (ex: &quot;Casamento de Luy &amp; Ben&quot;). Deixem vazio para usar o título acima, em cinzento.
+              O título que aparece no separador do navegador e na pré-visualização do link no WhatsApp (ex: &quot;{birthday ? "Aniversário da Ayla" : "Casamento de Luy & Ben"}&quot;). Deixem vazio para usar o título acima, em cinzento.
             </p>
           </div>
           <div className="field">
-            <label htmlFor="settings-data-do-casamento" className="label">Data do Casamento</label>
+            <label htmlFor="settings-data-do-casamento" className="label">{birthday ? "Data da festa" : "Data do Casamento"}</label>
             <input id="settings-data-do-casamento"
               type="date"
               className="input"
@@ -66,7 +117,7 @@ export default function SettingsGeralPage() {
             />
           </div>
           <div className="field">
-            <label htmlFor="settings-local-do-casamento" className="label">Local do Casamento</label>
+            <label htmlFor="settings-local-do-casamento" className="label">{birthday ? "Local da festa" : "Local do Casamento"}</label>
             <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", position: "relative" }}>
               <MapPin size={16} style={{ position: "absolute", left: "0.85rem", color: "hsl(var(--fg2))" }} />
               <input id="settings-local-do-casamento" type="text" className="input" style={{ paddingLeft: "2.25rem" }} placeholder="Ex: Salão Nobre, Maputo" value={inv.location || ""} onChange={e => updateInv({ location: e.target.value })} />

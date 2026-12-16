@@ -2,6 +2,7 @@
 import { motion } from "framer-motion";
 import { Heart } from "lucide-react";
 import { SplashAddressee, SplashPartySize, type CoverProps } from "./shared";
+import { defaultSplashIntro, invitationType } from "@/lib/invitation-types";
 
 /** The "clean" cover: the couple's names, the date and an open button, centred over the backdrop. */
 export default function CleanCover({
@@ -51,7 +52,7 @@ export default function CleanCover({
           textShadow: inv.splashImage ? "0 2px 8px rgba(0,0,0,0.4)" : "none"
         }}
       >
-        {sanitizeText(inv.splashIntro, "Convite de Casamento")}
+        {sanitizeText(inv.splashIntro, defaultSplashIntro(invitationType(inv)))}
       </motion.div>
 
       <motion.div

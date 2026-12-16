@@ -2,7 +2,10 @@
 import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Heart, Search, ArrowLeft, ArrowRight, Check, Sparkles, X, Maximize2, Calendar, MapPin } from "lucide-react";
-import { TEMPLATES, CATEGORIES, type Category, type Template } from "@/lib/templates";
+import { templatesFor, CATEGORIES, type Category, type Template } from "@/lib/templates";
+
+// The gallery shows wedding templates; birthday ones are picked when a birthday invitation is made.
+const TEMPLATES = templatesFor("wedding");
 import { getInvitation, saveInvitation } from "@/lib/invitations";
 import Link from "next/link";
 import { useInstance } from "@/lib/InstanceContext";

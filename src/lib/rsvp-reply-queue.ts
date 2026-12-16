@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { checkWhatsAppStatus } from "@/lib/integrations";
 import { logError, logInfo } from "@/lib/logger";
 import { rsvpReplyTemplate, sendRsvpReply, recordRsvpReply, type RsvpAnswer, type RsvpReplyGuest } from "@/lib/rsvp-reply";
+import { canSendWhatsAppTemplates } from "@/lib/invitation-types";
 
 /**
  * The replies to guests' RSVPs that wait for WhatsApp. When WhatsApp is set
@@ -40,6 +41,8 @@ export async function queueRsvpReply(guest: RsvpReplyGuest, status: RsvpAnswer):
  * the Messages tab. Never throws.
  */
 export async function replyToRsvp(guest: RsvpReplyGuest, status: RsvpAnswer): Promise<RsvpReplyOutcome> {
+  // Only a wedding's guests can get the approved (wedding-worded) templates.
+  if (!canSendWhatsAppTemplates(guest.invitation)) return "failed";
   try {
     const attempt = await sendRsvpReply(guest, status);
     if (!attempt.result.success && (await whatsAppDown())) {

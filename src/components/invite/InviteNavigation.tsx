@@ -21,6 +21,8 @@ interface InviteNavigationProps {
   /** Optional list of rendered section IDs, used to filter nav items */
   activeSections?: string[];
   tracking?: InviteTrackingContext;
+  /** The story item's label: "Casal" on a wedding, "História" on a birthday. */
+  storyLabel?: string;
 }
 
 const ALL_NAV_ITEMS: NavItem[] = [
@@ -38,12 +40,13 @@ export default function InviteNavigation({
   setTheme,
   activeSections,
   tracking,
+  storyLabel = "Casal",
 }: InviteNavigationProps) {
   const [activeSection, setActiveSection] = useState<string>("hero");
   const observerRef = useRef<IntersectionObserver | null>(null);
 
   // Filter nav items to those whose section is actually rendered
-  const visibleItems = ALL_NAV_ITEMS.filter(item => {
+  const visibleItems = ALL_NAV_ITEMS.map(item => (item.id === "story-nav" ? { ...item, label: storyLabel } : item)).filter(item => {
     if (item.sectionId === "hero") return true; // always show home
     if (!activeSections) return true;           // show all if no filter provided
     return activeSections.includes(item.sectionId);
