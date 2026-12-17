@@ -31,7 +31,7 @@ export default function InviteNotFound() {
           </h1>
 
           <p style={{ color: "hsl(var(--fg2))", lineHeight: 1.7, maxWidth: 360, margin: "0 auto" }}>
-            Não conseguimos encontrar este convite. Confirme que o link está completo, tal como o recebeu por WhatsApp, ou peça aos noivos que o enviem novamente.
+            Não conseguimos encontrar este convite. Confirme que o link está completo, tal como o recebeu por WhatsApp, ou peça a quem o convidou que o envie novamente.
           </p>
 
           <div aria-hidden style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem", marginTop: "2rem", color: "hsl(var(--p)/0.6)" }}>

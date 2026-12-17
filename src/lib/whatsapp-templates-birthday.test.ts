@@ -1,0 +1,81 @@
+import { describe, it, expect } from "vitest";
+import {
+  META_TEMPLATE_NAMES, TEMPLATE_BODIES, birthdayOccasion, birthdayProgramme, chooseGuestTemplate, confirmedTemplate, declinedTemplate,
+  infoTemplate, inviteTemplate, registryTemplate, reminderTemplate, thankYouTemplate,
+} from "./whatsapp-templates";
+
+const inv = {
+  type: "birthday", slug: "aniversario-da-ayla", honoreeName: "Ayla", honoreePronoun: "ela", honoreeAge: 1,
+  brideName: "", groomName: "", eventDate: "2026-12-20T00:00:00.000Z", rsvpDeadlineDate: "2026-12-19T00:00:00.000Z",
+  location: "Jardim da Casa, Maputo", registryStore: "Loja X",
+  programItems: [{ id: "1", time: "15:00", title: "Festa", location: "Jardim da Casa, Maputo" }],
+};
+const guest = { id: "g1", name: "Rui", slug: "rui-abcdefgh", count: 2 };
+const link = "https://ayla.vitana.rsvp/aniversario-da-ayla/rui-abcdefgh";
+
+describe("birthday WhatsApp templates", () => {
+  const sent = [
+    inviteTemplate(inv, guest, link),
+    reminderTemplate(inv, guest),
+    confirmedTemplate(inv, guest, 2),
+    declinedTemplate(inv, guest),
+    thankYouTemplate(inv, guest),
+  ];
+
+  it("go as the birthday's own templates", () => {
+    expect(sent.map((t) => t.name)).toEqual([
+      "vitana_convite_aniversario", "vitana_lembrete_aniversario", "vitana_confirmacao_aniversario",
+      "vitana_recusa_aniversario", "vitana_agradecimento_aniversario",
+    ]);
+  });
+
+  it("never mention a wedding, and fill in every variable", () => {
+    for (const t of [...sent, infoTemplate(inv, guest, "table", "Mesa 3"), infoTemplate(inv, guest, "details", null)]) {
+      expect(t.preview).not.toMatch(/casamento|noiv|casal/i);
+      expect(t.preview).not.toMatch(/\{\{/);
+      for (const value of Object.values(t.params)) expect(value.trim()).not.toBe("");
+    }
+  });
+
+  it("name the party with the age when there is one", () => {
+    expect(birthdayOccasion(inv)).toBe("1.º aniversário da Ayla");
+    expect(birthdayOccasion({ ...inv, honoreeAge: null, honoreePronoun: "ele", honoreeName: "Rui" })).toBe("aniversário do Rui");
+    expect(sent[0].preview).toContain("convidar para o 1.º aniversário da Ayla");
+    expect(sent[2].preview).toContain("presença no 1.º aniversário da Ayla");
+  });
+
+  it("put the programme on one line, without padding a short one", () => {
+    expect(sent[0].params.programa).toBe("15:00 · Festa: https://www.google.com/maps/search/?api=1&query=Jardim%20da%20Casa%2C%20Maputo");
+    expect(sent[0].preview).not.toContain("Mais detalhes");
+    const two = { ...inv, programItems: [...inv.programItems, { id: "2", time: "17:00", title: "Bolo", location: "" }] };
+    expect(birthdayProgramme(two, link)).toMatch(/Festa: .+ \| 17:00 · Bolo$/);
+    expect(birthdayProgramme({ ...inv, programItems: [], location: "" }, link)).toBe(`Todos os detalhes no seu convite: ${link}`);
+  });
+
+  it("keep the wedding's buttons and images", () => {
+    expect(sent[0]).toMatchObject({ imageHeader: true, quickReplies: ["rsvp:g1:CONFIRMED", "rsvp:g1:DECLINED"], urlSuffix: "aniversario-da-ayla/rui-abcdefgh" });
+    expect(sent[1].quickReplies).toHaveLength(2);
+    expect(sent[2].imageHeader).toBe(true);
+  });
+
+  it("have no gift-list message", () => {
+    expect(registryTemplate(inv, guest)).toBeNull();
+  });
+
+  it("are picked by chooseGuestTemplate like a wedding's", () => {
+    const pick = (status: string, reached: boolean) =>
+      chooseGuestTemplate(inv, { ...guest, status }, { reached, tableName: null, inviteLink: link })?.name;
+    expect(pick("PENDING", false)).toBe("vitana_convite_aniversario");
+    expect(pick("PENDING", true)).toBe("vitana_lembrete_aniversario");
+    expect(pick("CONFIRMED", true)).toBe(META_TEMPLATE_NAMES.info);
+  });
+});
+
+describe("every template body, as submitted to Meta", () => {
+  it("neither starts nor ends with a variable", () => {
+    for (const body of Object.values(TEMPLATE_BODIES)) {
+      expect(body.trimStart().startsWith("{{")).toBe(false);
+      expect(body.trimEnd().endsWith("}}")).toBe(false);
+    }
+  });
+});

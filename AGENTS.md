@@ -309,9 +309,13 @@ invitation, no signup funnel, no payments, no admin surface.
      as a `failed` status on the same webhook, which turns that
      `SentMessage` (by `messageId`) to FAILED (`src/lib/whatsapp-delivery.ts`),
      so the guest shows under "Falhou" in the Messages tab to fix and
-     resend. The old `wa.me` deep-link approach (`openWhatsAppShare`) was
-     removed, and so was the `sms:` deep-link approach (`openSMSShare`) —
-     there is no deep-link-based messaging channel left.
+     resend. The `sms:` deep-link approach (`openSMSShare`) was removed. A
+     `wa.me` link is used in one place only: on an instance whose WhatsApp
+     Cloud API isn't set up, the Messages tab's "Enviar" opens the owner's own
+     WhatsApp with the guest's text and link ready (`whatsAppShareUrl()`,
+     `src/lib/whatsapp-share.ts`) and logs it as MANUAL. A text sent by hand
+     goes through `forSendingByHand()` (`messageTemplates.ts`), which puts the
+     guest's link where the template points at its buttons.
    - Transactional email via **SMTP** (`src/lib/email.ts`, `nodemailer`),
      using whatever mail account the owner configures
      (`SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASSWORD`/`SMTP_FROM`) —
@@ -401,11 +405,22 @@ invitation, no signup funnel, no payments, no admin surface.
      `formatCoupleFirstNames()`, `coupleInitials()` in `couple-names.ts`, and
      the texts in `invitation-types.ts`), never `brideName`/`groomName`
      directly, so a birthday never says "noivos" or "casamento".
-   - The Meta WhatsApp templates are worded for a wedding, so a birthday sends
-     none (`canSendWhatsAppTemplates()`): the notify/RSVP-reply routes refuse
-     with `WHATSAPP_NOT_FOR_TYPE`, the crons skip it, and the owner shares
-     each guest's link by hand, with the text from `birthdayMessageText()`.
-     RSVP, the guest list, tables and the mural work as for a wedding.
+   - A birthday sends its own approved WhatsApp templates
+     (`vitana_convite_aniversario`, `vitana_lembrete_aniversario`,
+     `vitana_confirmacao_aniversario`, `vitana_recusa_aniversario`,
+     `vitana_agradecimento_aniversario`), which every template function in
+     `whatsapp-templates.ts` picks by type: `{{festa}}` ("1.º aniversário da
+     Ayla", `birthdayOccasion()`) in place of `{{casal}}`, and the programme on
+     one line, `{{programa}}` (`birthdayProgramme()`), in place of the three
+     `{{momento_N}}`. The table/details message stays
+     `vitana_informacao_convidado` (its wording is a variable); there is no
+     gift-list message. What to submit in WhatsApp Manager is in
+     `docs/whatsapp-birthday-templates.md`, which must match
+     `TEMPLATE_BODIES` exactly. A new type gets WhatsApp only once it's in
+     `WHATSAPP_TEMPLATE_TYPES` (`canSendWhatsAppTemplates()`, the crons'
+     filter) with its own set; until then the routes refuse with
+     `WHATSAPP_NOT_FOR_TYPE`. RSVP, the guest list, tables and the mural work
+     as for a wedding.
 
 4. **Directory Taxonomy**:
    - `src/app/` — Next.js App Router routes (the trimmed public landing

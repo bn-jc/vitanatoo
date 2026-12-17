@@ -394,16 +394,20 @@ describe("<MessagesSection />", () => {
       expect(modal.description).toContain("1 sem número de telemóvel ficam de fora.");
     });
 
-    it("says WhatsApp isn't set up instead of pretending to send", async () => {
+    it("without the app's WhatsApp, sends from the owner's own WhatsApp and marks the guest contacted", async () => {
       vi.mocked(useWhatsAppStatus).mockReturnValue("not_configured");
+      logSentMessageMock.mockResolvedValue(true);
+      const open = vi.spyOn(window, "open").mockReturnValue(null);
       mockContext({ guests: [makeGuest()] });
       const user = userEvent.setup();
       render(<MessagesSection />);
-      expect(screen.getByText("O WhatsApp ainda não está ligado.")).toBeInTheDocument();
+      expect(screen.getByText("As mensagens vão do seu próprio WhatsApp.")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Enviar a todos/ })).not.toBeInTheDocument();
       await user.click(within(screen.getByRole("table")).getByRole("button", { name: /Enviar/ }));
-      expect(toastError).toHaveBeenCalled();
+      expect(open).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/wa\.me\/258841234567\?text=.+ana/), "_blank", "noopener");
+      expect(logSentMessageMock).toHaveBeenCalledWith("g1", "MANUAL", expect.stringContaining("/ana"));
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      open.mockRestore();
     });
   });
 });

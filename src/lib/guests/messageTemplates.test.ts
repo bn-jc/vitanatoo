@@ -3,6 +3,7 @@ import {
   getAutoMessageOverlap,
   getGuestMessageBucket,
   guestMessageText,
+  forSendingByHand,
 } from "./messageTemplates";
 import type { Guest, Invitation } from "@/lib/invitations";
 
@@ -93,5 +94,37 @@ describe("getAutoMessageOverlap", () => {
   it("leaves everyone else alone", () => {
     expect(getAutoMessageOverlap(guest({}), now)).toBeNull();
     expect(getAutoMessageOverlap(guest({ rsvpReminderNotifiedAt: "2026-06-01T08:00:00Z" }), now)).toBeNull();
+  });
+});
+
+describe("forSendingByHand", () => {
+  const link = "https://ayla.vitana.rsvp/aniversario-da-ayla/rui";
+  it("puts the guest's link where the template points at buttons", () => {
+    const out = forSendingByHand("Agradecemos que confirme a sua presença até 19 de dezembro, através dos botões abaixo.\n\nCom carinho.", link);
+    expect(out).toBe(`Agradecemos que confirme a sua presença até 19 de dezembro, no seu convite:\n${link}\n\nCom carinho.`);
+    expect(forSendingByHand("Todos os detalhes encontram-se no seu convite, disponível no botão abaixo.", link)).toBe(`Todos os detalhes encontram-se no seu convite:\n${link}`);
+  });
+  it("adds the link at the end when the template has no button to replace, and never twice", () => {
+    expect(forSendingByHand("Olá.", link)).toBe(`Olá.\n\nO seu convite: ${link}`);
+    expect(forSendingByHand(`Veja ${link}`, link)).toBe(`Veja ${link}`);
+  });
+});
+
+describe("guestMessageText for a birthday", () => {
+  const inv = {
+    type: "birthday", slug: "aniversario-da-ayla", honoreeName: "Ayla", honoreePronoun: "ela", honoreeAge: 1,
+    brideName: "", groomName: "", eventDate: "2026-12-20T00:00:00.000Z", rsvpDeadlineDate: "2026-12-19T00:00:00.000Z",
+    programItems: [{ id: "1", time: "15:00", title: "Festa", location: "Jardim" }],
+  } as unknown as Invitation;
+  const text = (overrides: Partial<Guest>) => guestMessageText(inv, makeGuest({ name: "Rui", slug: "rui", ...overrides }), { tables: [], origin: "https://ayla.vitana.rsvp" });
+
+  it("is the birthday invitation, with the guest's link and no buttons", () => {
+    expect(text({})).toContain("convidar para o 1.º aniversário da Ayla");
+    expect(text({})).toContain("no seu convite:\nhttps://ayla.vitana.rsvp/aniversario-da-ayla/rui");
+    expect(text({})).not.toMatch(/botõ|botão/);
+  });
+  it("is the birthday reminder once reached", () => {
+    expect(text({ lastMessageStatus: "SENT" })).toContain("Ainda não recebemos a sua resposta ao convite para o 1.º aniversário da Ayla");
+    expect(text({ lastMessageStatus: "SENT" })).toContain("https://ayla.vitana.rsvp/aniversario-da-ayla/rui");
   });
 });

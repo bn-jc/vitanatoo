@@ -3,6 +3,7 @@ import { getTemplate } from "@/lib/templates";
 import { resolveInviteColors } from "@/lib/invite-colors";
 import { formatDateBeautifully } from "@/lib/date-utils";
 import { invitationNames } from "@/lib/couple-names";
+import { ageLabel, isBirthday } from "@/lib/invitation-types";
 import { COVER_PHOTO_POSITION, photoPosition } from "@/lib/cover-focus";
 
 /**
@@ -53,7 +54,7 @@ export type CardPhotoShape = NonNullable<Invitation["photoShape"]>;
  * - `venue`: one place (no programme, programme hidden, or every item at the
  *   same location) — "date · venue" on one line.
  * - `columns`: 2–3 items in more than one place, one column each (like the
- *   invite's own programme).
+ *   invite's own programme). A birthday's 1–3 items always.
  * - `rows`: 4 items, one row each.
  * - `summary`: 5+ items don't fit; the card points at the guest's
  *   invitation, which always carries the full programme. */
@@ -62,7 +63,7 @@ export type CardProgramme =
   | { kind: "columns" | "rows"; items: ProgramItem[] }
   | { kind: "summary" };
 
-export function getCardProgramme(inv: Pick<Invitation, "showProgram" | "programItems" | "location">): CardProgramme {
+export function getCardProgramme(inv: Pick<Invitation, "showProgram" | "programItems" | "location"> & { type?: string | null }): CardProgramme {
   const items = inv.showProgram ? (inv.programItems ?? []).filter((i) => i.time?.trim() || i.title?.trim()) : [];
   const locations = new Map<string, string>();
   for (const item of items) {
@@ -70,6 +71,10 @@ export function getCardProgramme(inv: Pick<Invitation, "showProgram" | "programI
     // Keyed case-insensitively; keeps the first spelling for display.
     if (loc && !locations.has(loc.toLowerCase())) locations.set(loc.toLowerCase(), loc);
   }
+  // A birthday shows its moments the way a wedding's are shown, even all in
+  // one place: a party has one or two, and without the row its card would be
+  // a different shape from a wedding's.
+  if (isBirthday(inv) && items.length >= 1 && items.length <= 3) return { kind: "columns", items };
   if (items.length === 0 || locations.size <= 1) {
     const [only] = locations.values();
     return { kind: "venue", venue: only || inv.location?.trim() || "" };
@@ -164,8 +169,21 @@ export function buildRsvpCardData(
     welcomeText: inv.welcomeText?.trim() || "",
     eventTitle: inv.eventTitle?.trim() || "",
     showChildrenLine: parentRows.length > 0,
-    coupleNames: invitationNames(inv),
+    coupleNames: cardNamesLine(inv),
     dateText: inv.eventDate ? formatDateBeautifully(inv.eventDate) : "",
     programme: getCardProgramme(inv),
   };
+}
+
+/**
+ * The line under the card's headline: the couple's names, or on a birthday
+ * the age ("Faz 1 ano"), since its headline is already the name (the
+ * invitation shows it the same way). Empty rather than the name twice.
+ */
+function cardNamesLine(inv: Parameters<typeof invitationNames>[0] & { eventTitle?: string | null; honoreeAge?: number | null }): string {
+  if (!isBirthday(inv)) return invitationNames(inv);
+  const age = ageLabel(inv.honoreeAge);
+  if (age) return `Faz ${age}`;
+  const name = invitationNames(inv);
+  return name === inv.eventTitle?.trim() ? "" : name;
 }

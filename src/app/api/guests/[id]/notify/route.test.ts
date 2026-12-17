@@ -55,15 +55,22 @@ describe("POST /api/guests/[id]/notify", () => {
     expect((await send()).status).toBe(401);
   });
 
-  it("refuses to WhatsApp a birthday's guest, whose invitation has no approved templates", async () => {
-    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({}, { type: "birthday", honoreeName: "Ayla", brideName: "", groomName: "" }));
+  it("sends a birthday's guest the birthday invitation template, not the wedding's", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ name: "Rui" }, { type: "birthday", honoreeName: "Ayla", honoreePronoun: "ela", honoreeAge: 1, brideName: "", groomName: "" }));
 
     const res = await send({ channel: "WHATSAPP" });
 
-    expect(res.status).toBe(400);
-    expect((await res.json()).error).toMatch(/aniversário/);
-    expect(sendMock).not.toHaveBeenCalled();
-    expect(prismaMock.sentMessage.create).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({
+      template: expect.objectContaining({
+        name: "vitana_convite_aniversario",
+        params: expect.objectContaining({ nome: "Rui", festa: "1.º aniversário da Ayla" }),
+        quickReplies: ["rsvp:g1:CONFIRMED", "rsvp:g1:DECLINED"],
+      }),
+    }));
+    expect(prismaMock.sentMessage.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ message: expect.stringContaining("convidar para o 1.º aniversário da Ayla") }),
+    }));
   });
 
   it("still logs a birthday guest marked as contacted by hand", async () => {
