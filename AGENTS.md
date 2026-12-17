@@ -431,9 +431,11 @@ invitation, no signup funnel, no payments, no admin surface.
      `vitana_confirmacao_aniversario`, `vitana_recusa_aniversario`,
      `vitana_agradecimento_aniversario`), which every template function in
      `whatsapp-templates.ts` picks by type: `{{festa}}` ("1.º aniversário da
-     Ayla", `birthdayOccasion()`) in place of `{{casal}}`, and the programme on
+     Ayla", `birthdayOccasion()`) in place of `{{casal}}`, the programme on
      one line, `{{programa}}` (`birthdayProgramme()`), in place of the three
-     `{{momento_N}}`. The table/details message stays
+     `{{momento_N}}`, and who invites in the invitation, reminder and
+     thank-you, `{{anfitrioes}}` (`onBehalfOf()`: "Quem convida" with its "de"
+     already contracted, "dos pais da Ayla", else "da família da Ayla"). The table/details message stays
      `vitana_informacao_convidado` (its wording is a variable); there is no
      gift-list message. What to submit in WhatsApp Manager is in
      `docs/whatsapp-birthday-templates.md`, which must match

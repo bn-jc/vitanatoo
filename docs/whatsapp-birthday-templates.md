@@ -10,6 +10,8 @@ Para todos:
 - **Categoria:** Utilidade
 - **Idioma:** Português (Portugal), `pt_PT`
 - **Tipo de variável:** Nome (variáveis com nome, como `{{nome}}`)
+- **`{{anfitrioes}}`** (convite, lembrete e agradecimento): quem convida, já com o "de" que a frase pede,
+  a partir de "Quem convida" no convite ("Os pais da Ayla" → "dos pais da Ayla"); sem ele, "da família da Ayla".
 - **Rodapé:** `Enviado pela Vitana.rsvp` (texto fixo, sem variáveis; a app não o envia, o Meta junta-o)
 - **Ordem dos botões:** como abaixo. As respostas rápidas vêm antes do botão de URL. O texto
   dos botões pode ser outro (o mesmo dos modelos do casamento, por exemplo): a app só conta com a ordem.
@@ -40,7 +42,7 @@ O convite, a quem ainda não o recebeu.
 ```
 Olá {{nome}},
 
-Temos o prazer de o(a) convidar para o {{festa}}, no dia {{data}}. Este convite é válido para {{pessoas}}.
+Temos o prazer de o(a) convidar, em nome {{anfitrioes}}, para o {{festa}}, no dia {{data}}. Este convite é válido para {{pessoas}}.
 
 Programa (o link indica a localização): {{programa}}
 
@@ -53,6 +55,7 @@ Com carinho.
 
 - `{{nome}}`: Rui
 - `{{festa}}`: 1.º aniversário da Ayla
+- `{{anfitrioes}}`: dos pais da Ayla
 - `{{data}}`: domingo, 20 de dezembro de 2026
 - `{{pessoas}}`: 2 pessoas
 - `{{programa}}`: 15:00 · Festa: https://www.google.com/maps/search/?api=1&query=Jardim
@@ -74,7 +77,7 @@ O lembrete, a quem já o recebeu e ainda não respondeu.
 ```
 Olá {{nome}},
 
-Ainda não recebemos a sua resposta ao convite para o {{festa}}, no dia {{data}}.
+Ainda não recebemos a sua resposta ao convite {{anfitrioes}} para o {{festa}}, no dia {{data}}.
 
 Agradecemos que confirme a sua presença até {{prazo}}, através dos botões abaixo.
 
@@ -87,6 +90,7 @@ Com carinho.
 
 - `{{nome}}`: Rui
 - `{{festa}}`: 1.º aniversário da Ayla
+- `{{anfitrioes}}`: dos pais da Ayla
 - `{{data}}`: domingo, 20 de dezembro de 2026
 - `{{prazo}}`: 19 de dezembro
 - URL `{{1}}`: ayla/aniversario-da-ayla/rui-abcdefgh
@@ -160,7 +164,7 @@ O agradecimento, depois da festa, a quem confirmou.
 ```
 Olá {{nome}},
 
-Muito obrigado por ter vindo ao {{festa}}, no dia {{data}}.
+Em nome {{anfitrioes}}, muito obrigado por ter vindo ao {{festa}}, no dia {{data}}.
 
 Foi uma alegria celebrar este dia consigo. O seu carinho tornou-o ainda mais especial.
 
@@ -171,5 +175,6 @@ Com carinho e gratidão.
 
 - `{{nome}}`: Rui
 - `{{festa}}`: 1.º aniversário da Ayla
+- `{{anfitrioes}}`: dos pais da Ayla
 - `{{data}}`: domingo, 20 de dezembro de 2026
 - URL `{{1}}`: ayla/aniversario-da-ayla/rui-abcdefgh

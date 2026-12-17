@@ -119,12 +119,12 @@ describe("guestMessageText for a birthday", () => {
   const text = (overrides: Partial<Guest>) => guestMessageText(inv, makeGuest({ name: "Rui", slug: "rui", ...overrides }), { tables: [], origin: "https://ayla.vitana.rsvp" });
 
   it("is the birthday invitation, with the guest's link and no buttons", () => {
-    expect(text({})).toContain("convidar para o 1.º aniversário da Ayla");
+    expect(text({})).toContain("convidar, em nome da família da Ayla, para o 1.º aniversário da Ayla");
     expect(text({})).toContain("no seu convite:\nhttps://ayla.vitana.rsvp/aniversario-da-ayla/rui");
     expect(text({})).not.toMatch(/botõ|botão/);
   });
   it("is the birthday reminder once reached", () => {
-    expect(text({ lastMessageStatus: "SENT" })).toContain("Ainda não recebemos a sua resposta ao convite para o 1.º aniversário da Ayla");
+    expect(text({ lastMessageStatus: "SENT" })).toContain("Ainda não recebemos a sua resposta ao convite da família da Ayla para o 1.º aniversário da Ayla");
     expect(text({ lastMessageStatus: "SENT" })).toContain("https://ayla.vitana.rsvp/aniversario-da-ayla/rui");
   });
 });

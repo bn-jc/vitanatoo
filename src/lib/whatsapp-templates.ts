@@ -47,17 +47,18 @@ export const TEMPLATE_BODIES = {
   thankYou:
     "Estimado(a) {{nome}},\n\n{{casal}} agradecem, do fundo do coração, a sua presença na celebração do seu casamento, no dia {{data}}.\n\nFoi uma honra partilhar este dia tão especial consigo. O seu carinho e a sua presença tornaram-no ainda mais memorável.\n\nCom estima e gratidão.",
   // {{festa}} is "aniversário da Ayla" or "1.º aniversário da Ayla" (birthdayOccasion());
-  // {{programa}} the whole programme on one line (birthdayProgramme()).
+  // {{programa}} the whole programme on one line (birthdayProgramme());
+  // {{anfitrioes}} who invites, with its "de": "dos pais da Ayla" (onBehalfOf()).
   birthdayInvite:
-    "Olá {{nome}},\n\nTemos o prazer de o(a) convidar para o {{festa}}, no dia {{data}}. Este convite é válido para {{pessoas}}.\n\nPrograma (o link indica a localização): {{programa}}\n\nAgradecemos que confirme a sua presença até {{prazo}}, através dos botões abaixo.\n\nCom carinho.",
+    "Olá {{nome}},\n\nTemos o prazer de o(a) convidar, em nome {{anfitrioes}}, para o {{festa}}, no dia {{data}}. Este convite é válido para {{pessoas}}.\n\nPrograma (o link indica a localização): {{programa}}\n\nAgradecemos que confirme a sua presença até {{prazo}}, através dos botões abaixo.\n\nCom carinho.",
   birthdayReminder:
-    "Olá {{nome}},\n\nAinda não recebemos a sua resposta ao convite para o {{festa}}, no dia {{data}}.\n\nAgradecemos que confirme a sua presença até {{prazo}}, através dos botões abaixo.\n\nNo seu convite pessoal encontra o programa e a localização da festa.\n\nCom carinho.",
+    "Olá {{nome}},\n\nAinda não recebemos a sua resposta ao convite {{anfitrioes}} para o {{festa}}, no dia {{data}}.\n\nAgradecemos que confirme a sua presença até {{prazo}}, através dos botões abaixo.\n\nNo seu convite pessoal encontra o programa e a localização da festa.\n\nCom carinho.",
   birthdayConfirmed:
     "Olá {{nome}},\n\nConfirmamos a sua presença no {{festa}}, no dia {{data}}. A sua confirmação é válida para {{pessoas}}.\n\nObrigado pela sua resposta! Junto enviamos o seu cartão de confirmação. No seu convite, disponível no botão abaixo, encontra o programa e a localização da festa.\n\nAté breve!",
   birthdayDeclined:
     "Olá {{nome}},\n\nRecebemos a sua resposta ao convite para o {{festa}}, no dia {{data}}. Temos pena que não possa vir e agradecemos que nos tenha avisado.\n\nSe a sua disponibilidade mudar, poderá atualizar a resposta até {{prazo}}, através do seu convite, disponível no botão abaixo.\n\nCom carinho.",
   birthdayThankYou:
-    "Olá {{nome}},\n\nMuito obrigado por ter vindo ao {{festa}}, no dia {{data}}.\n\nFoi uma alegria celebrar este dia consigo. O seu carinho tornou-o ainda mais especial.\n\nCom carinho e gratidão.",
+    "Olá {{nome}},\n\nEm nome {{anfitrioes}}, muito obrigado por ter vindo ao {{festa}}, no dia {{data}}.\n\nFoi uma alegria celebrar este dia consigo. O seu carinho tornou-o ainda mais especial.\n\nCom carinho e gratidão.",
   registry:
     "Estimado(a) {{nome}},\n\nInformamos que a lista de presentes do casamento de {{casal}}, que terá lugar no dia {{data}}, já se encontra disponível na {{loja}}, em nome dos noivos.\n\nA sua presença é o maior presente, mas, caso pretenda oferecer uma lembrança, poderá escolhê-la nesta lista. No seu convite, disponível no botão abaixo, encontra todos os detalhes do dia.\n\nCom os melhores cumprimentos.",
 } as const;
@@ -65,6 +66,8 @@ export const TEMPLATE_BODIES = {
 /** What the templates need of the invitation. `programItems` as stored (JSON) or parsed. */
 export interface TemplateInvitation {
   slug?: string | null;
+  /** A birthday's "Quem convida" ("Os pais da Ayla"), for {{anfitrioes}}. */
+  hostsLine?: string | null;
   /** The owner's handle on the shared app: links are /{handle}/{event}/{guest} (src/lib/customer-handle.ts). */
   ownerHandle?: string | null;
   /** "wedding" or "birthday" (src/lib/invitation-types.ts): which set of templates. */
@@ -124,6 +127,20 @@ export function formatTemplateDeadline(inv: TemplateInvitation): string {
 
 function coupleNames(inv: TemplateInvitation): string {
   return invitationNames(inv);
+}
+
+/**
+ * A birthday's {{anfitrioes}}: who invites, with the "de" the sentence needs
+ * already joined to it ("em nome dos pais da Ayla", "ao convite da Joana"),
+ * so the body never has to agree a verb or contract a "de" with whatever the
+ * owner typed. Meta refuses an empty variable, so with no "Quem convida" it's
+ * the honoree's family.
+ */
+export function onBehalfOf(inv: TemplateInvitation): string {
+  const hosts = inv.hostsLine?.replace(/\s+/g, " ").trim();
+  if (!hosts) return `da família ${ofHonoree(inv)}`;
+  const article = hosts.match(/^(os|as|o|a) (.+)$/i);
+  return article ? `d${article[1].toLowerCase()} ${article[2]}` : `de ${hosts}`;
 }
 
 /** A birthday's {{festa}}: "aniversário da Ayla", or "1.º aniversário da Ayla" with an age. */
@@ -235,7 +252,7 @@ export function inviteTemplate(inv: TemplateInvitation, guest: TemplateGuest & {
   const [m1, m2, m3] = programMoments(inv, inviteLink);
   return template(birthday ? "birthdayInvite" : "invite", {
     nome: guest.name,
-    ...(birthday ? { festa: birthdayOccasion(inv) } : { casal: coupleNames(inv) }),
+    ...(birthday ? { festa: birthdayOccasion(inv), anfitrioes: onBehalfOf(inv) } : { casal: coupleNames(inv) }),
     data: formatTemplateDate(inv.eventDate),
     pessoas: plural(Math.max(1, guest.count || 1)),
     ...(birthday
@@ -250,7 +267,7 @@ export function reminderTemplate(inv: TemplateInvitation, guest: TemplateGuest):
   const birthday = isBirthday(inv);
   return template(birthday ? "birthdayReminder" : "reminder", {
     nome: guest.name,
-    ...(birthday ? { festa: birthdayOccasion(inv) } : { casal: coupleNames(inv) }),
+    ...(birthday ? { festa: birthdayOccasion(inv), anfitrioes: onBehalfOf(inv) } : { casal: coupleNames(inv) }),
     data: formatTemplateDate(inv.eventDate),
     prazo: formatTemplateDeadline(inv),
   }, { quickReplies: rsvpButtons(guest), urlSuffix: inviteUrlSuffix(inv, guest) });
@@ -304,7 +321,7 @@ export function thankYouTemplate(inv: TemplateInvitation, guest: TemplateGuest):
   const birthday = isBirthday(inv);
   return template(birthday ? "birthdayThankYou" : "thankYou", {
     nome: guest.name,
-    ...(birthday ? { festa: birthdayOccasion(inv) } : { casal: coupleNames(inv) }),
+    ...(birthday ? { festa: birthdayOccasion(inv), anfitrioes: onBehalfOf(inv) } : { casal: coupleNames(inv) }),
     data: formatTemplateDate(inv.eventDate),
   }, { urlSuffix: inviteUrlSuffix(inv, guest) });
 }
