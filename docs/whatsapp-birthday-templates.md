@@ -17,6 +17,10 @@ A mensagem com a mesa e os detalhes do dia é o `vitana_informacao_convidado` qu
 para o casamento: o texto dela vem numa variável, por isso não precisa de um modelo novo.
 Um aniversário não tem mensagem de lista de presentes.
 
+O botão "Ver convite" aponta para `https://vitana.rsvp/{{1}}` na app partilhada (docs/SHARED-APP.md):
+a app preenche `{{1}}` com `{cliente}/{evento}/{convidado}`. Numa instância própria de um casal, é o
+endereço dessa instância.
+
 Enquanto um modelo não estiver aprovado, o envio dele falha e o convidado aparece em
 Mensagens › Falhou, para reenviar depois.
 
@@ -28,7 +32,7 @@ O convite, a quem ainda não o recebeu.
 - **Botões:**
   - Resposta rápida: Confirmar presença
   - Resposta rápida: Não poderei ir
-  - URL dinâmico: Ver convite → https://<subdomínio>.vitana.rsvp/{{1}}
+  - URL dinâmico: Ver convite → https://vitana.rsvp/{{1}}
 
 **Corpo:**
 
@@ -52,7 +56,7 @@ Com carinho.
 - `{{pessoas}}`: 2 pessoas
 - `{{programa}}`: 15:00 · Festa: https://www.google.com/maps/search/?api=1&query=Jardim
 - `{{prazo}}`: 19 de dezembro
-- URL `{{1}}`: aniversario-da-ayla/rui-abcdefgh
+- URL `{{1}}`: ayla/aniversario-da-ayla/rui-abcdefgh
 
 ## `vitana_lembrete_aniversario`
 
@@ -62,7 +66,7 @@ O lembrete, a quem já o recebeu e ainda não respondeu.
 - **Botões:**
   - Resposta rápida: Confirmar presença
   - Resposta rápida: Não poderei ir
-  - URL dinâmico: Ver convite → https://<subdomínio>.vitana.rsvp/{{1}}
+  - URL dinâmico: Ver convite → https://vitana.rsvp/{{1}}
 
 **Corpo:**
 
@@ -84,7 +88,7 @@ Com carinho.
 - `{{festa}}`: 1.º aniversário da Ayla
 - `{{data}}`: domingo, 20 de dezembro de 2026
 - `{{prazo}}`: 19 de dezembro
-- URL `{{1}}`: aniversario-da-ayla/rui-abcdefgh
+- URL `{{1}}`: ayla/aniversario-da-ayla/rui-abcdefgh
 
 ## `vitana_confirmacao_aniversario`
 
@@ -92,7 +96,7 @@ A resposta a quem confirma.
 
 - **Cabeçalho:** Imagem (o cartão de confirmação, 1200×628)
 - **Botões:**
-  - URL dinâmico: Ver convite → https://<subdomínio>.vitana.rsvp/{{1}}
+  - URL dinâmico: Ver convite → https://vitana.rsvp/{{1}}
 
 **Corpo:**
 
@@ -112,7 +116,7 @@ Até breve!
 - `{{festa}}`: 1.º aniversário da Ayla
 - `{{data}}`: domingo, 20 de dezembro de 2026
 - `{{pessoas}}`: 2 pessoas
-- URL `{{1}}`: aniversario-da-ayla/rui-abcdefgh
+- URL `{{1}}`: ayla/aniversario-da-ayla/rui-abcdefgh
 
 ## `vitana_recusa_aniversario`
 
@@ -120,7 +124,7 @@ A resposta a quem não pode ir.
 
 - **Cabeçalho:** Nenhum
 - **Botões:**
-  - URL dinâmico: Ver convite → https://<subdomínio>.vitana.rsvp/{{1}}
+  - URL dinâmico: Ver convite → https://vitana.rsvp/{{1}}
 
 **Corpo:**
 
@@ -140,7 +144,7 @@ Com carinho.
 - `{{festa}}`: 1.º aniversário da Ayla
 - `{{data}}`: domingo, 20 de dezembro de 2026
 - `{{prazo}}`: 19 de dezembro
-- URL `{{1}}`: aniversario-da-ayla/rui-abcdefgh
+- URL `{{1}}`: ayla/aniversario-da-ayla/rui-abcdefgh
 
 ## `vitana_agradecimento_aniversario`
 
@@ -148,7 +152,7 @@ O agradecimento, depois da festa, a quem confirmou.
 
 - **Cabeçalho:** Nenhum
 - **Botões:**
-  - URL dinâmico: Ver convite → https://<subdomínio>.vitana.rsvp/{{1}}
+  - URL dinâmico: Ver convite → https://vitana.rsvp/{{1}}
 
 **Corpo:**
 
@@ -167,4 +171,4 @@ Com carinho e gratidão.
 - `{{nome}}`: Rui
 - `{{festa}}`: 1.º aniversário da Ayla
 - `{{data}}`: domingo, 20 de dezembro de 2026
-- URL `{{1}}`: aniversario-da-ayla/rui-abcdefgh
+- URL `{{1}}`: ayla/aniversario-da-ayla/rui-abcdefgh
