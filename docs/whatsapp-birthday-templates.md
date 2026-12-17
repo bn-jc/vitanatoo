@@ -10,7 +10,7 @@ Para todos:
 - **Categoria:** Utilidade
 - **Idioma:** Português (Portugal), `pt_PT`
 - **Tipo de variável:** Nome (variáveis com nome, como `{{nome}}`)
-- **Rodapé:** `Enviado pela Vitana.rsvp em nome de quem convida` (texto fixo, sem variáveis; a app não o envia, o Meta junta-o)
+- **Rodapé:** `Enviado pela Vitana.rsvp` (texto fixo, sem variáveis; a app não o envia, o Meta junta-o)
 - **Ordem dos botões:** como abaixo. As respostas rápidas vêm antes do botão de URL. O texto
   dos botões pode ser outro (o mesmo dos modelos do casamento, por exemplo): a app só conta com a ordem.
 
