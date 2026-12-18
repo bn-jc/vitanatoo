@@ -433,13 +433,14 @@ invitation, no signup funnel, no payments, no admin surface.
      `whatsapp-templates.ts` picks by type: `{{festa}}` ("1.º aniversário da
      Ayla", `birthdayOccasion()`) in place of `{{casal}}`, the programme on
      one line, `{{programa}}` (`birthdayProgramme()`), in place of the three
-     `{{momento_N}}`. The invitation opens with who invites as the subject of
-     a fixed plural "têm", `{{quem_convida}}` (`hostsSubject()`: "Luísa e
-     Benjamim"; one name becomes "Luísa e família", since a template can't
-     switch the verb), and its `{{festa}}` names the relationship when the
-     owner chose one (`Invitation.honoreeRelation`, "Parentesco" in the
-     birthday form and Settings: "1.º aniversário do seu filho Elon Chambule",
-     `invitationOccasion()`). The reminder and thank-you say
+     `{{momento_N}}`. The invitation opens with who invites and the verb that
+     agrees with them, `{{quem_convida}}` (`hostsClause()`: "Luísa e Benjamim
+     têm", "Luísa tem", since a template can't switch its own words), and its
+     `{{festa}}` names the relationship when the owner chose one
+     (`Invitation.honoreeRelation`, "Parentesco" in the birthday form and
+     Settings: "1.º aniversário do seu filho Elon Chambule", "do seu marido
+     Benjamim", or "seu 40.º aniversário" with "proprio", the honoree inviting
+     to their own birthday; `invitationOccasion()`). The reminder and thank-you say
      `{{anfitrioes}}` (`onBehalfOf()`: "Quem convida" with its "de" already
      contracted, "dos pais da Ayla", else "da família da Ayla"), never "seu
      filho", which there could read as the guest's. The table/details message stays

@@ -2,7 +2,7 @@ import type { ProgramItem } from "@/lib/invitations";
 import type { WhatsAppTemplate } from "@/lib/whatsapp";
 import { invitationNames } from "@/lib/couple-names";
 import { getRsvpDeadline, EVENT_TIME_ZONE } from "@/lib/rsvp-deadline";
-import { isBirthday, ofHonoree, relationWord } from "@/lib/invitation-types";
+import { invitesThemselves, isBirthday, ofHonoree, relationWord } from "@/lib/invitation-types";
 import { eventPathSegment } from "@/lib/customer-handle";
 
 /**
@@ -49,11 +49,11 @@ export const TEMPLATE_BODIES = {
   // {{festa}} is "aniversário da Ayla" or "1.º aniversário da Ayla" (birthdayOccasion());
   // {{programa}} the whole programme on one line (birthdayProgramme());
   // {{anfitrioes}} who invites, with its "de": "dos pais da Ayla" (onBehalfOf());
-  // {{quem_convida}} who invites as the plural subject of "têm" (hostsSubject()).
+  // {{quem_convida}} who invites with its verb, "Luísa e Benjamim têm" or "Luísa tem" (hostsClause()).
   // The invitation's {{festa}} says who the honoree is to them when the owner
   // chose it ("1.º aniversário do seu filho Elon", invitationOccasion()).
   birthdayInvite:
-    "Olá {{nome}},\n\n{{quem_convida}} têm o prazer de o(a) convidar para o {{festa}}, no dia {{data}}. Este convite é válido para {{pessoas}}.\n\nPrograma (o link indica a localização): {{programa}}\n\nAgradecemos que confirme a sua presença até {{prazo}}, através dos botões abaixo.\n\nCom carinho.",
+    "Olá {{nome}},\n\n{{quem_convida}} o prazer de o(a) convidar para o {{festa}}, no dia {{data}}. Este convite é válido para {{pessoas}}.\n\nPrograma (o link indica a localização): {{programa}}\n\nAgradecemos que confirme a sua presença até {{prazo}}, através dos botões abaixo.\n\nCom carinho.",
   birthdayReminder:
     "Olá {{nome}},\n\nAinda não recebemos a sua resposta ao convite {{anfitrioes}} para o {{festa}}, no dia {{data}}.\n\nAgradecemos que confirme a sua presença até {{prazo}}, através dos botões abaixo.\n\nNo seu convite pessoal encontra o programa e a localização da festa.\n\nCom carinho.",
   birthdayConfirmed:
@@ -143,34 +143,31 @@ function coupleNames(inv: TemplateInvitation): string {
  */
 export function onBehalfOf(inv: TemplateInvitation): string {
   const hosts = inv.hostsLine?.replace(/\s+/g, " ").trim();
-  if (!hosts) return `da família ${ofHonoree(inv)}`;
+  if (!hosts) return invitesThemselves(inv) ? ofHonoree(inv) : `da família ${ofHonoree(inv)}`;
   const article = hosts.match(/^(os|as|o|a) (.+)$/i);
   return article ? `d${article[1].toLowerCase()} ${article[2]}` : `de ${hosts}`;
 }
 
 /**
- * A birthday invitation's {{quem_convida}}: who invites, as the subject of
- * the template's fixed plural "têm" ("Luísa e Benjamim têm o prazer…"). A
- * template can't switch the verb, so the app makes the subject plural:
- * several names or "Os pais da Ayla" stay as typed, one name gains "e
- * família", "A família Chambule" becomes "Os Chambule", "A família da Ayla"
- * "Os familiares da Ayla". With nothing typed, the honoree's family.
+ * A birthday invitation's {{quem_convida}}: who invites, with the verb that
+ * agrees with them, "Luísa e Benjamim têm" or "Luísa tem", since a template
+ * can't switch its own words. Several people ("… e …", "Os …", "As …") take
+ * "têm"; anyone else "tem". With nothing typed: the honoree when they invite
+ * to their own birthday, else their family.
  */
-export function hostsSubject(inv: TemplateInvitation): string {
-  const hosts = inv.hostsLine?.replace(/\s+/g, " ").replace(/ & /g, " e ").trim();
-  const capitalised = (text: string) => text[0].toUpperCase() + text.slice(1);
-  if (!hosts) return capitalised(`os familiares ${ofHonoree(inv)}`);
-  const family = hosts.match(/^a família (.+)$/i);
-  if (family) return /^d[aeo]s? /i.test(family[1]) ? `Os familiares ${family[1]}` : `Os ${family[1]}`;
-  if (/^(os|as) /i.test(hosts) || / e /i.test(hosts)) return capitalised(hosts);
-  return `${capitalised(hosts)} e família`;
+export function hostsClause(inv: TemplateInvitation): string {
+  const typed = inv.hostsLine?.replace(/\s+/g, " ").replace(/ & /g, " e ").trim();
+  const hosts = typed || (invitesThemselves(inv) ? inv.honoreeName?.trim() || "" : `Os familiares ${ofHonoree(inv)}`);
+  const plural = /^(os|as) /i.test(hosts) || / e /i.test(hosts);
+  return `${hosts[0]?.toUpperCase() ?? ""}${hosts.slice(1)} ${plural ? "têm" : "tem"}`;
 }
 
 /** The invitation's {{festa}}: with the relation when chosen, "1.º aniversário do seu filho Elon Chambule"; else as birthdayOccasion(). */
 export function invitationOccasion(inv: TemplateInvitation): string {
+  const age = inv.honoreeAge && inv.honoreeAge > 0 ? `${inv.honoreeAge}.º ` : "";
+  if (invitesThemselves(inv)) return `seu ${age}aniversário`;
   const relation = relationWord(inv);
   if (!relation) return birthdayOccasion(inv);
-  const age = inv.honoreeAge && inv.honoreeAge > 0 ? `${inv.honoreeAge}.º ` : "";
   const own = inv.honoreePronoun === "ela" ? "da sua" : "do seu";
   return `${age}aniversário ${own} ${relation} ${inv.honoreeName?.trim() ?? ""}`.trim();
 }
@@ -284,7 +281,7 @@ export function inviteTemplate(inv: TemplateInvitation, guest: TemplateGuest & {
   const [m1, m2, m3] = programMoments(inv, inviteLink);
   return template(birthday ? "birthdayInvite" : "invite", {
     nome: guest.name,
-    ...(birthday ? { quem_convida: hostsSubject(inv), festa: invitationOccasion(inv) } : { casal: coupleNames(inv) }),
+    ...(birthday ? { quem_convida: hostsClause(inv), festa: invitationOccasion(inv) } : { casal: coupleNames(inv) }),
     data: formatTemplateDate(inv.eventDate),
     pessoas: plural(Math.max(1, guest.count || 1)),
     ...(birthday

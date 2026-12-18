@@ -10,8 +10,9 @@ Para todos:
 - **Categoria:** Utilidade
 - **Idioma:** Português (Portugal), `pt_PT`
 - **Tipo de variável:** Nome (variáveis com nome, como `{{nome}}`)
-- **`{{quem_convida}}`** (convite): quem convida, sempre no plural para o «têm» fixo: «Luísa e Benjamim», «Os pais da Ayla»;
-  um só nome passa a «Luísa e família». O `{{festa}}` do convite diz o parentesco, se escolhido: «1.º aniversário do seu filho Elon Chambule».
+- **`{{quem_convida}}`** (convite): quem convida, já com o verbo certo: «Luísa e Benjamim têm», «Luísa tem».
+  O `{{festa}}` do convite diz o parentesco, se escolhido: «1.º aniversário do seu filho Elon Chambule»,
+  «40.º aniversário do seu marido Benjamim», ou «seu 40.º aniversário» quando quem faz anos é quem convida.
 - **`{{anfitrioes}}`** (lembrete e agradecimento): quem convida, já com o "de" que a frase pede,
   a partir de "Quem convida" no convite ("Os pais da Ayla" → "dos pais da Ayla"); sem ele, "da família da Ayla".
 - **Rodapé:** `Enviado pela Vitana.rsvp` (texto fixo, sem variáveis; a app não o envia, o Meta junta-o)
@@ -44,7 +45,7 @@ O convite, a quem ainda não o recebeu.
 ```
 Olá {{nome}},
 
-{{quem_convida}} têm o prazer de o(a) convidar para o {{festa}}, no dia {{data}}. Este convite é válido para {{pessoas}}.
+{{quem_convida}} o prazer de o(a) convidar para o {{festa}}, no dia {{data}}. Este convite é válido para {{pessoas}}.
 
 Programa (o link indica a localização): {{programa}}
 
@@ -56,7 +57,7 @@ Com carinho.
 **Exemplos das variáveis** (o Meta pede um para cada):
 
 - `{{nome}}`: Rui
-- `{{quem_convida}}`: Luísa e Benjamim
+- `{{quem_convida}}`: Luísa e Benjamim têm
 - `{{festa}}`: 1.º aniversário do seu filho Elon Chambule
 - `{{data}}`: domingo, 20 de dezembro de 2026
 - `{{pessoas}}`: 2 pessoas

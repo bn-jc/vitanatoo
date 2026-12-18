@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  META_TEMPLATE_NAMES, TEMPLATE_BODIES, birthdayOccasion, birthdayProgramme, hostsSubject, invitationOccasion, onBehalfOf, chooseGuestTemplate, confirmedTemplate, declinedTemplate,
+  META_TEMPLATE_NAMES, TEMPLATE_BODIES, birthdayOccasion, birthdayProgramme, hostsClause, invitationOccasion, onBehalfOf, chooseGuestTemplate, confirmedTemplate, declinedTemplate,
   infoTemplate, inviteTemplate, registryTemplate, reminderTemplate, thankYouTemplate,
 } from "./whatsapp-templates";
 
@@ -56,14 +56,28 @@ describe("birthday WhatsApp templates", () => {
     expect(sent[4].preview).toContain("Em nome dos pais da Ayla, muito obrigado por ter vindo");
   });
 
-  it("name the hosts as a plural subject for the invitation's fixed \"têm\"", () => {
-    expect(hostsSubject({ ...inv, hostsLine: "Luísa e Benjamim" })).toBe("Luísa e Benjamim");
-    expect(hostsSubject({ ...inv, hostsLine: "Luísa & Benjamim" })).toBe("Luísa e Benjamim");
-    expect(hostsSubject({ ...inv, hostsLine: "os pais da Ayla" })).toBe("Os pais da Ayla");
-    expect(hostsSubject({ ...inv, hostsLine: "Luísa" })).toBe("Luísa e família");
-    expect(hostsSubject({ ...inv, hostsLine: "A família Chambule" })).toBe("Os Chambule");
-    expect(hostsSubject({ ...inv, hostsLine: "A família da Ayla" })).toBe("Os familiares da Ayla");
-    expect(hostsSubject({ ...inv, hostsLine: null })).toBe("Os familiares da Ayla");
+  it("name the hosts with the verb that agrees with them", () => {
+    expect(hostsClause({ ...inv, hostsLine: "Luísa e Benjamim" })).toBe("Luísa e Benjamim têm");
+    expect(hostsClause({ ...inv, hostsLine: "Luísa & Benjamim" })).toBe("Luísa e Benjamim têm");
+    expect(hostsClause({ ...inv, hostsLine: "os pais da Ayla" })).toBe("Os pais da Ayla têm");
+    expect(hostsClause({ ...inv, hostsLine: "Luísa" })).toBe("Luísa tem");
+    expect(hostsClause({ ...inv, hostsLine: "A família Chambule" })).toBe("A família Chambule tem");
+    expect(hostsClause({ ...inv, hostsLine: null })).toBe("Os familiares da Ayla têm");
+  });
+
+  it("let the honoree invite to their own birthday", () => {
+    const luisa = { ...inv, honoreeName: "Luísa", honoreePronoun: "ela", honoreeAge: 40, honoreeRelation: "proprio", hostsLine: null };
+    expect(inviteTemplate(luisa, guest, link).preview).toContain("Luísa tem o prazer de o(a) convidar para o seu 40.º aniversário, no dia");
+    expect(invitationOccasion({ ...luisa, honoreeAge: null })).toBe("seu aniversário");
+    expect(onBehalfOf(luisa)).toBe("da Luísa");
+    // Others can invite with them.
+    expect(hostsClause({ ...luisa, hostsLine: "Luísa e Benjamim" })).toBe("Luísa e Benjamim têm");
+  });
+
+  it("let one spouse invite to the other's birthday", () => {
+    const benjamim = { ...inv, honoreeName: "Benjamim", honoreePronoun: "ele", honoreeAge: 40, honoreeRelation: "conjuge", hostsLine: "Luísa" };
+    expect(inviteTemplate(benjamim, guest, link).preview).toContain("Luísa tem o prazer de o(a) convidar para o 40.º aniversário do seu marido Benjamim");
+    expect(invitationOccasion({ ...benjamim, honoreePronoun: "ela", honoreeName: "Luísa" })).toBe("40.º aniversário da sua esposa Luísa");
   });
 
   it("say who the honoree is to the hosts in the invitation, when the owner chose it", () => {

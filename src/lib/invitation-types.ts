@@ -116,24 +116,42 @@ export function defaultHeroMessage(type: InvitationType): string {
     : "A nossa jornada juntos está prestes a começar um novo capítulo, e a vossa presença tornará este momento inesquecível.";
 }
 
-/** Who the honoree is to the hosts, when the owner says (optional). */
-export const HONOREE_RELATIONS = ["filho", "neto", "sobrinho", "afilhado"] as const;
+/**
+ * Who the honoree is to the hosts, when the owner says (optional):
+ * "proprio" when they invite to their own birthday, "conjuge" for a
+ * husband or wife.
+ */
+export const HONOREE_RELATIONS = ["proprio", "filho", "neto", "sobrinho", "afilhado", "conjuge"] as const;
 export type HonoreeRelation = (typeof HONOREE_RELATIONS)[number];
 
 export function isHonoreeRelation(value: unknown): value is HonoreeRelation {
   return typeof value === "string" && (HONOREE_RELATIONS as readonly string[]).includes(value);
 }
 
-/** The relation as a word for this honoree: "filho"/"filha", "neto"/"neta"…; "" when none. */
+const RELATION_WORDS: Record<HonoreeRelation, { ele: string; ela: string }> = {
+  proprio: { ele: "o próprio", ela: "a própria" },
+  filho: { ele: "filho", ela: "filha" },
+  neto: { ele: "neto", ela: "neta" },
+  sobrinho: { ele: "sobrinho", ela: "sobrinha" },
+  afilhado: { ele: "afilhado", ela: "afilhada" },
+  conjuge: { ele: "marido", ela: "esposa" },
+};
+
+/** The relation as a word for this honoree: "filho"/"filha", "marido"/"esposa"…; "" when none, or when they invite themselves. */
 export function relationWord(inv: { honoreeRelation?: string | null; honoreePronoun?: string | null }): string {
-  if (!isHonoreeRelation(inv.honoreeRelation)) return "";
-  return inv.honoreePronoun === "ela" ? `${inv.honoreeRelation.slice(0, -1)}a` : inv.honoreeRelation;
+  if (!isHonoreeRelation(inv.honoreeRelation) || inv.honoreeRelation === "proprio") return "";
+  return RELATION_WORDS[inv.honoreeRelation][inv.honoreePronoun === "ela" ? "ela" : "ele"];
+}
+
+/** Whether the honoree is the one inviting, to their own birthday. */
+export function invitesThemselves(inv: { honoreeRelation?: string | null }): boolean {
+  return inv.honoreeRelation === "proprio";
 }
 
 /** How the relation choice reads for the owner: "Filho", "Filha", or "Filho(a)" before ela/ele is chosen. */
 export function relationLabel(relation: HonoreeRelation, pronoun?: string | null): string {
-  const stem = relation.slice(0, -1);
-  const word = pronoun === "ela" ? `${stem}a` : pronoun === "ele" ? relation : `${relation}(a)`;
+  const { ele, ela } = RELATION_WORDS[relation];
+  const word = pronoun === "ela" ? ela : pronoun === "ele" ? ele : relation === "conjuge" ? "marido/esposa" : relation === "proprio" ? "o(a) próprio(a)" : `${ele}(a)`;
   return word[0].toUpperCase() + word.slice(1);
 }
 
