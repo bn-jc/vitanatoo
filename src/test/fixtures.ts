@@ -30,6 +30,7 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
     honoreePronoun: null,
     honoreeAge: null,
     hostsLine: null,
+    honoreeRelation: null,
     brideName: "Ana",
     groomName: "Bruno",
     brideImage: null,

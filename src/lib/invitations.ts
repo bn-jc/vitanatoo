@@ -42,6 +42,7 @@ export interface Invitation {
   honoreePronoun?: HonoreePronoun | null;
   honoreeAge?: number | null;
   hostsLine?: string | null;
+  honoreeRelation?: import("./invitation-types").HonoreeRelation | null;
   brideName: string;
   groomName: string;
   brideImage?: string | null;

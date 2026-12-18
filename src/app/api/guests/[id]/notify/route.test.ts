@@ -69,7 +69,7 @@ describe("POST /api/guests/[id]/notify", () => {
       }),
     }));
     expect(prismaMock.sentMessage.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ message: expect.stringContaining("convidar, em nome da família da Ayla, para o 1.º aniversário da Ayla") }),
+      data: expect.objectContaining({ message: expect.stringContaining("Os familiares da Ayla têm o prazer de o(a) convidar para o 1.º aniversário da Ayla") }),
     }));
   });
 

@@ -50,6 +50,10 @@ model Invitation {
   honoreePronoun String?
   honoreeAge     Int?
   hostsLine      String?
+  // Birthday only, optional: who the honoree is to the hosts ("filho",
+  // "neto", "sobrinho", "afilhado"), for "o aniversário do seu filho Elon"
+  // in the WhatsApp invitation (src/lib/invitation-types.ts).
+  honoreeRelation String?
   brideName     String
   groomName     String
   brideImage    String?

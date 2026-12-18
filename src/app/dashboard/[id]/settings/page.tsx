@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Settings, MapPin } from "lucide-react";
 import { useSettingsContext } from "./SettingsContext";
 import NameOrderPicker from "@/components/dashboard/settings/NameOrderPicker";
+import { RelationPicker } from "@/components/onboarding/BirthdayStep";
 import { SHARE_TITLE_MAX_LENGTH, inviteTitle } from "@/lib/couple-names";
 import { validateName } from "@/lib/validation";
 import {
@@ -74,8 +75,11 @@ export default function SettingsGeralPage() {
               placeholder={firstName ? `Ex: Os pais ${ofHonoree(inv)}` : "Ex: Os pais da Ayla"}
               value={inv.hostsLine || ""} onChange={e => updateInv({ hostsLine: e.target.value })} />
             <p style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", marginTop: "0.35rem" }}>
-              Aparece no convite como «Com carinho, …» e assina as mensagens aos convidados. A fotografia de quem faz anos é a da capa, em Capa &amp; Aspeto.
+              Aparece no convite como «Com carinho, …» e nas mensagens aos convidados («Luísa e Benjamim têm o prazer de o(a) convidar…»). A fotografia de quem faz anos é a da capa, em Capa &amp; Aspeto.
             </p>
+          </div>
+          <div style={{ gridColumn: "1/-1" }}>
+            <RelationPicker idPrefix="settings" value={inv.honoreeRelation ?? null} pronoun={inv.honoreePronoun} onChange={(r) => updateInv({ honoreeRelation: r })} />
           </div>
           </> : <>
           <div className="field">

@@ -116,11 +116,33 @@ export function defaultHeroMessage(type: InvitationType): string {
     : "A nossa jornada juntos está prestes a começar um novo capítulo, e a vossa presença tornará este momento inesquecível.";
 }
 
+/** Who the honoree is to the hosts, when the owner says (optional). */
+export const HONOREE_RELATIONS = ["filho", "neto", "sobrinho", "afilhado"] as const;
+export type HonoreeRelation = (typeof HONOREE_RELATIONS)[number];
+
+export function isHonoreeRelation(value: unknown): value is HonoreeRelation {
+  return typeof value === "string" && (HONOREE_RELATIONS as readonly string[]).includes(value);
+}
+
+/** The relation as a word for this honoree: "filho"/"filha", "neto"/"neta"…; "" when none. */
+export function relationWord(inv: { honoreeRelation?: string | null; honoreePronoun?: string | null }): string {
+  if (!isHonoreeRelation(inv.honoreeRelation)) return "";
+  return inv.honoreePronoun === "ela" ? `${inv.honoreeRelation.slice(0, -1)}a` : inv.honoreeRelation;
+}
+
+/** How the relation choice reads for the owner: "Filho", "Filha", or "Filho(a)" before ela/ele is chosen. */
+export function relationLabel(relation: HonoreeRelation, pronoun?: string | null): string {
+  const stem = relation.slice(0, -1);
+  const word = pronoun === "ela" ? `${stem}a` : pronoun === "ele" ? relation : `${relation}(a)`;
+  return word[0].toUpperCase() + word.slice(1);
+}
+
 export interface BirthdayDetails {
   honoreeName: string;
   honoreePronoun: HonoreePronoun;
   honoreeAge?: number | null;
   hostsLine?: string | null;
+  honoreeRelation?: HonoreeRelation | null;
 }
 
 /**
@@ -137,6 +159,7 @@ export function birthdayInvitationDefaults(details: BirthdayDetails): Record<str
     honoreePronoun: details.honoreePronoun,
     honoreeAge: isHonoreeAge(details.honoreeAge) ? details.honoreeAge : null,
     hostsLine: details.hostsLine?.trim() || null,
+    honoreeRelation: isHonoreeRelation(details.honoreeRelation) ? details.honoreeRelation : null,
     title: `Aniversário ${ofHonoree(who)}`,
     // The bride/groom fields are required columns; a birthday leaves them empty.
     brideName: "",
@@ -203,6 +226,10 @@ export function validateInvitationTypeFields(
   }
   if (data.honoreePronoun !== undefined && data.honoreePronoun !== null && !isHonoreePronoun(data.honoreePronoun)) {
     return "Escolha «ela» ou «ele».";
+  }
+  if (data.honoreeRelation === "") data.honoreeRelation = null;
+  if (data.honoreeRelation !== undefined && data.honoreeRelation !== null && !isHonoreeRelation(data.honoreeRelation)) {
+    return "Parentesco inválido.";
   }
   if (data.honoreeAge !== undefined && data.honoreeAge !== null && !isHonoreeAge(data.honoreeAge)) {
     return `A idade deve ser um número de 1 a ${HONOREE_AGE_MAX}.`;
