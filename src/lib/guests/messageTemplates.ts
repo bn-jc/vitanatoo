@@ -2,6 +2,7 @@ import type { Guest, Invitation, Table } from "@/lib/invitations";
 import { chooseGuestTemplate } from "@/lib/whatsapp-templates";
 import { isTableRevealed } from "@/lib/invite-image-seal";
 import { wasRecentlyAutoReminded } from "@/lib/rsvp-reminder-notifications";
+import { guestPath } from "@/lib/customer-handle";
 
 /** Every guest bucket shown in the Messages tab. FAILED groups guests whose
  * most recent send attempt failed, regardless of RSVP status, so a failure
@@ -42,7 +43,7 @@ export function guestMessageText(
   { tables, origin, now = new Date() }: { tables: Pick<Table, "id" | "name">[]; origin: string; now?: Date },
 ): string {
   const table = guest.tableId ? tables.find((t) => t.id === guest.tableId) : undefined;
-  const inviteLink = `${origin}/${inv.slug ?? ""}/${guest.slug ?? ""}`;
+  const inviteLink = `${origin}${guestPath(inv, guest.slug)}`;
   const template = chooseGuestTemplate(inv, guest, {
     reached: guest.lastMessageStatus === "SENT",
     tableName: table && isTableRevealed(inv, now) ? table.name : null,

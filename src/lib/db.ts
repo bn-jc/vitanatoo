@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { initGlobalLogging } from "./logger";
-import { isMarketingInstance } from "./instance-mode";
+import { isMarketingInstance, isPlatformInstance } from "./instance-mode";
 
 // Initialize global logging interceptors to write all console errors/warnings to app.log inside the docker container
 initGlobalLogging();
@@ -45,6 +45,9 @@ if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
  * if you'd rather they not sit in `.env`.
  */
 async function ensureOwnerCreated() {
+  // The shared app has a customer per account, each with a handle, created
+  // through POST /api/admin/customers: no account from the environment.
+  if (isPlatformInstance()) return;
   const phone = process.env.OWNER_PHONE;
   const password = process.env.OWNER_PASSWORD;
   if (!phone || !password) return;

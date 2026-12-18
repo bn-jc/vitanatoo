@@ -9,6 +9,11 @@ datasource db {
 model User {
   id        String   @id @default(cuid())
   phone     String   @unique
+  // The customer's name in their links on the shared app (INSTANCE_MODE=
+  // platform): vitana.rsvp/{handle}/{event}/{guest}. Set when we create the
+  // account (scripts/create-customer.ts); null on a couple's own instance,
+  // whose links have no prefix. See src/lib/customer-handle.ts.
+  handle    String?  @unique
   password  String?  // bcrypt hash, compared on every phone+password login
   name      String?
   email     String?  // used to deliver password-reset codes (no SMS provider is wired up)
@@ -30,6 +35,10 @@ model User {
 model Invitation {
   id            String    @id @default(cuid())
   title         String
+  // Copy of the owner's User.handle, set by the server at creation (never
+  // from a request body), so every link builder has it without a join. Only
+  // for building links: the guest page checks the owner's real handle.
+  ownerHandle   String?
   // What's being celebrated: "wedding" (every invitation made before types
   // existed) or "birthday". Decides the sections, the fixed texts guests see
   // and who the invitation is about (src/lib/invitation-types.ts).
@@ -41,6 +50,10 @@ model Invitation {
   honoreePronoun String?
   honoreeAge     Int?
   hostsLine      String?
+  // Birthday only, optional: who the honoree is to the hosts ("filho",
+  // "neto", "sobrinho", "afilhado"), for "o aniversário do seu filho Elon"
+  // in the WhatsApp invitation (src/lib/invitation-types.ts).
+  honoreeRelation String?
   brideName     String
   groomName     String
   brideImage    String?

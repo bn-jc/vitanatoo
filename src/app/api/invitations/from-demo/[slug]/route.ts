@@ -7,6 +7,7 @@ import { generateUniqueEventSlug } from "@/lib/generateEventSlug";
 import { randomCode } from "@/lib/random-code";
 import { DEMO_INVITATIONS, canonicalDemoSlug } from "@/lib/demo-invitations";
 import { logError } from "@/lib/logger";
+import { ownerHandleFor } from "@/lib/owner-handle";
 
 /**
  * Seeds a brand new, real invitation from one of the public demo templates
@@ -42,6 +43,7 @@ export async function POST(
     const invitation = await prisma.invitation.create({
       data: {
         ...dbData,
+        ownerHandle: await ownerHandleFor(session.user.id),
         userId: session.user.id,
       } as unknown as Prisma.InvitationCreateInput,
     });

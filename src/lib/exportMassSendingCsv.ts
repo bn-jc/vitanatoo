@@ -1,5 +1,6 @@
 import type { Guest, Invitation, Table } from "@/lib/invitations";
 import { guestMessageText } from "@/lib/guests/messageTemplates";
+import { guestPath } from "@/lib/customer-handle";
 
 interface ExportMassSendingCsvParams {
   inv: Invitation;
@@ -31,7 +32,7 @@ export function exportMassSendingCsv({
   csvContent += "Nome,Telefone,Link do Convite,Mensagem\n";
 
   guests.forEach((g) => {
-    const url = `${origin}/${inv.slug ?? ""}/${g.slug}`;
+    const url = `${origin}${guestPath(inv, g.slug)}`;
     const finalMsg = guestMessageText(inv, g, { tables, origin });
 
     const escapedName = `"${g.name.replace(/"/g, '""')}"`;

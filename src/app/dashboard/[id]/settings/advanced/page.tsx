@@ -215,7 +215,7 @@ export default function SettingsAdvancedPage() {
             </button>
           </div>
           <p style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
-            Os links dos convidados ficam <code>{previewOrigin}/{slugInput || "…"}/{"{convidado}"}</code>. Alterar isto muda todos os links já partilhados.
+            Os links dos convidados ficam <code>{previewOrigin}/{inv.ownerHandle ? `${inv.ownerHandle}/` : ""}{slugInput || "…"}/{"{convidado}"}</code>. Alterar isto muda todos os links já partilhados.
           </p>
         </div>
       </div>

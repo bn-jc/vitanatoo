@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { Calendar, Cake, Loader2, Send, User, Users } from "lucide-react";
 import { createInvitation } from "@/lib/invitations";
 import {
-  HONOREE_AGE_MAX, HONOREE_NAME_MAX_LENGTH, HOSTS_LINE_MAX_LENGTH, birthdayInvitationDefaults, birthdayRsvpDeadline, ofHonoree,
-  type HonoreePronoun,
+  HONOREE_AGE_MAX, HONOREE_NAME_MAX_LENGTH, HONOREE_RELATIONS, HOSTS_LINE_MAX_LENGTH, birthdayInvitationDefaults, birthdayRsvpDeadline, ofHonoree,
+  relationLabel, type HonoreePronoun, type HonoreeRelation,
 } from "@/lib/invitation-types";
 import { validateName } from "@/lib/validation";
 import { useToast } from "@/components/ui/Toast";
@@ -26,6 +26,7 @@ export default function BirthdayStep() {
   const [pronoun, setPronoun] = useState<HonoreePronoun>("ela");
   const [age, setAge] = useState("");
   const [hosts, setHosts] = useState("");
+  const [relation, setRelation] = useState<HonoreeRelation | null>(null);
   const [eventDate, setEventDate] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -42,7 +43,7 @@ export default function BirthdayStep() {
     setLoading(true);
     try {
       const inv = await createInvitation({
-        ...birthdayInvitationDefaults({ honoreeName: name, honoreePronoun: pronoun, honoreeAge: ageNumber, hostsLine: hosts }),
+        ...birthdayInvitationDefaults({ honoreeName: name, honoreePronoun: pronoun, honoreeAge: ageNumber, hostsLine: hosts, honoreeRelation: relation }),
         eventDate,
         rsvpDeadlineDate: birthdayRsvpDeadline(eventDate),
         status: "PUBLISHED",
@@ -105,13 +106,49 @@ export default function BirthdayStep() {
         <div className="field">
           <label htmlFor="birthday-hosts" className="label">Quem convida (opcional)</label>
           <div className="input-wrap"><Users className="input-icon" size={17} /><input id="birthday-hosts" type="text" placeholder={firstName ? `Ex: Os pais ${ofHonoree({ honoreeName: firstName, honoreePronoun: pronoun })}` : "Ex: Os pais da Ayla"} className="input" maxLength={HOSTS_LINE_MAX_LENGTH} value={hosts} onChange={e => setHosts(e.target.value)} /></div>
-          <div style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", marginTop: "0.3rem" }}>Aparece no convite como «Com carinho, …».</div>
+          <div style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", marginTop: "0.3rem" }}>Aparece no convite como «Com carinho, …». Nas mensagens: «Luísa e Benjamim têm o prazer de o(a) convidar…». Se quem faz anos convida sozinho, escolha «O próprio» abaixo e deixe em branco.</div>
         </div>
+
+        <RelationPicker value={relation} pronoun={pronoun} onChange={setRelation} />
 
         <button type="button" className="btn btn-primary" style={{ color: "white", marginTop: "0.5rem" }} disabled={!canCreate} onClick={handleCreate}>
           {loading ? <Loader2 size={18} className="anim-spin" /> : <Send size={18} />} Criar convite de aniversário
         </button>
       </div>
     </>
+  );
+}
+
+/**
+ * Who the honoree is to the hosts (optional), for the WhatsApp invitation's
+ * "o aniversário do seu filho Elon". Shared with Settings.
+ */
+export function RelationPicker({ value, pronoun, onChange, idPrefix = "birthday" }: {
+  value: HonoreeRelation | null;
+  pronoun: string | null | undefined;
+  onChange: (relation: HonoreeRelation | null) => void;
+  idPrefix?: string;
+}) {
+  const options: [HonoreeRelation | null, string][] = [[null, "Não dizer"], ...HONOREE_RELATIONS.map((r) => [r, relationLabel(r, pronoun)] as [HonoreeRelation, string])];
+  return (
+    <div className="field">
+      <span id={`${idPrefix}-relation-label`} className="label">Parentesco com quem convida (opcional)</span>
+      <div role="radiogroup" aria-labelledby={`${idPrefix}-relation-label`} style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+        {options.map(([r, label]) => (
+          <button
+            key={label}
+            type="button"
+            role="radio"
+            aria-checked={value === r}
+            className={`btn ${value === r ? "btn-primary" : "btn-ghost"}`}
+            style={{ padding: "0.5rem 1rem", color: value === r ? "white" : undefined }}
+            onClick={() => onChange(r)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", marginTop: "0.3rem" }}>Nas mensagens: «…para o aniversário do seu filho Elon», ou «…para o seu aniversário» com «O próprio».</div>
+    </div>
   );
 }

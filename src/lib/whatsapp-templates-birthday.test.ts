@@ -1,12 +1,12 @@
 import { describe, it, expect } from "vitest";
 import {
-  META_TEMPLATE_NAMES, TEMPLATE_BODIES, birthdayOccasion, birthdayProgramme, chooseGuestTemplate, confirmedTemplate, declinedTemplate,
+  META_TEMPLATE_NAMES, TEMPLATE_BODIES, birthdayOccasion, birthdayProgramme, hostsClause, invitationOccasion, onBehalfOf, chooseGuestTemplate, confirmedTemplate, declinedTemplate,
   infoTemplate, inviteTemplate, registryTemplate, reminderTemplate, thankYouTemplate,
 } from "./whatsapp-templates";
 
 const inv = {
   type: "birthday", slug: "aniversario-da-ayla", honoreeName: "Ayla", honoreePronoun: "ela", honoreeAge: 1,
-  brideName: "", groomName: "", eventDate: "2026-12-20T00:00:00.000Z", rsvpDeadlineDate: "2026-12-19T00:00:00.000Z",
+  hostsLine: "Os pais da Ayla", brideName: "", groomName: "", eventDate: "2026-12-20T00:00:00.000Z", rsvpDeadlineDate: "2026-12-19T00:00:00.000Z",
   location: "Jardim da Casa, Maputo", registryStore: "Loja X",
   programItems: [{ id: "1", time: "15:00", title: "Festa", location: "Jardim da Casa, Maputo" }],
 };
@@ -40,8 +40,54 @@ describe("birthday WhatsApp templates", () => {
   it("name the party with the age when there is one", () => {
     expect(birthdayOccasion(inv)).toBe("1.º aniversário da Ayla");
     expect(birthdayOccasion({ ...inv, honoreeAge: null, honoreePronoun: "ele", honoreeName: "Rui" })).toBe("aniversário do Rui");
-    expect(sent[0].preview).toContain("convidar para o 1.º aniversário da Ayla");
+    expect(sent[0].preview).toContain("Os pais da Ayla têm o prazer de o(a) convidar para o 1.º aniversário da Ayla");
     expect(sent[2].preview).toContain("presença no 1.º aniversário da Ayla");
+  });
+
+  it("say who invites, with the right \"de\" for whatever the owner typed", () => {
+    expect(onBehalfOf(inv)).toBe("dos pais da Ayla");
+    expect(onBehalfOf({ ...inv, hostsLine: "A avó Maria" })).toBe("da avó Maria");
+    expect(onBehalfOf({ ...inv, hostsLine: "O Rui" })).toBe("do Rui");
+    expect(onBehalfOf({ ...inv, hostsLine: "As tias" })).toBe("das tias");
+    expect(onBehalfOf({ ...inv, hostsLine: "Joana e Rui" })).toBe("de Joana e Rui");
+    expect(onBehalfOf({ ...inv, hostsLine: "  " })).toBe("da família da Ayla");
+    expect(onBehalfOf({ ...inv, hostsLine: null, honoreePronoun: "ele", honoreeName: "Rui" })).toBe("da família do Rui");
+    expect(sent[1].preview).toContain("resposta ao convite dos pais da Ayla para o 1.º aniversário da Ayla");
+    expect(sent[4].preview).toContain("Em nome dos pais da Ayla, muito obrigado por ter vindo");
+  });
+
+  it("name the hosts with the verb that agrees with them", () => {
+    expect(hostsClause({ ...inv, hostsLine: "Luísa e Benjamim" })).toBe("Luísa e Benjamim têm");
+    expect(hostsClause({ ...inv, hostsLine: "Luísa & Benjamim" })).toBe("Luísa e Benjamim têm");
+    expect(hostsClause({ ...inv, hostsLine: "os pais da Ayla" })).toBe("Os pais da Ayla têm");
+    expect(hostsClause({ ...inv, hostsLine: "Luísa" })).toBe("Luísa tem");
+    expect(hostsClause({ ...inv, hostsLine: "A família Chambule" })).toBe("A família Chambule tem");
+    expect(hostsClause({ ...inv, hostsLine: null })).toBe("Os familiares da Ayla têm");
+  });
+
+  it("let the honoree invite to their own birthday", () => {
+    const luisa = { ...inv, honoreeName: "Luísa", honoreePronoun: "ela", honoreeAge: 40, honoreeRelation: "proprio", hostsLine: null };
+    expect(inviteTemplate(luisa, guest, link).preview).toContain("Luísa tem o prazer de o(a) convidar para o seu 40.º aniversário, no dia");
+    expect(invitationOccasion({ ...luisa, honoreeAge: null })).toBe("seu aniversário");
+    expect(onBehalfOf(luisa)).toBe("da Luísa");
+    // Others can invite with them.
+    expect(hostsClause({ ...luisa, hostsLine: "Luísa e Benjamim" })).toBe("Luísa e Benjamim têm");
+  });
+
+  it("let one spouse invite to the other's birthday", () => {
+    const benjamim = { ...inv, honoreeName: "Benjamim", honoreePronoun: "ele", honoreeAge: 40, honoreeRelation: "conjuge", hostsLine: "Luísa" };
+    expect(inviteTemplate(benjamim, guest, link).preview).toContain("Luísa tem o prazer de o(a) convidar para o 40.º aniversário do seu marido Benjamim");
+    expect(invitationOccasion({ ...benjamim, honoreePronoun: "ela", honoreeName: "Luísa" })).toBe("40.º aniversário da sua esposa Luísa");
+  });
+
+  it("say who the honoree is to the hosts in the invitation, when the owner chose it", () => {
+    const elon = { ...inv, honoreeName: "Elon Chambule", honoreePronoun: "ele", honoreeAge: 1, honoreeRelation: "filho", hostsLine: "Luísa e Benjamim" };
+    expect(invitationOccasion(elon)).toBe("1.º aniversário do seu filho Elon Chambule");
+    expect(invitationOccasion({ ...elon, honoreePronoun: "ela", honoreeName: "Ayla", honoreeRelation: "neto" })).toBe("1.º aniversário da sua neta Ayla");
+    expect(invitationOccasion({ ...elon, honoreeRelation: null })).toBe("1.º aniversário do Elon Chambule");
+    expect(inviteTemplate(elon, guest, link).preview).toContain("Luísa e Benjamim têm o prazer de o(a) convidar para o 1.º aniversário do seu filho Elon Chambule, no dia");
+    // Only the invitation: elsewhere "seu" could read as the guest's.
+    expect(reminderTemplate(elon, guest).preview).toContain("ao convite de Luísa e Benjamim para o 1.º aniversário do Elon Chambule");
   });
 
   it("put the programme on one line, without padding a short one", () => {

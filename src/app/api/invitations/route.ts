@@ -9,6 +9,7 @@ import { randomCode } from "@/lib/random-code";
 import { countPeople } from "@/lib/guests/headcount";
 import { logError } from "@/lib/logger";
 import { validateInvitationTypeFields } from "@/lib/invitation-types";
+import { ownerHandleFor } from "@/lib/owner-handle";
 
 export async function GET() {
   const { session, response } = await requireSession();
@@ -54,6 +55,7 @@ export async function POST(req: Request) {
     const invitation = await prisma.invitation.create({
       data: {
         ...dbData,
+        ownerHandle: await ownerHandleFor(session.user.id),
         userId: session.user.id
       } as unknown as Prisma.InvitationCreateInput
     });

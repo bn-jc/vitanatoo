@@ -1,166 +1,17 @@
-import { Metadata } from "next";
-import type { Invitation as PrismaInvitation } from "@prisma/client";
-import { prisma } from "@/lib/db";
-import { toClientInvitation, toPublicGuest, hideOwnerOnlyFields } from "@/lib/db-utils";
-import { previewGuestSlug } from "@/lib/preview-link";
-import InviteClient from "../InviteClient";
-import NoScriptFallback from "@/components/invite/NoScriptFallback";
-import { type Invitation, type Guest } from "@/lib/invitations";
-import { inviteTitle } from "@/lib/couple-names";
-import { Suspense, cache } from "react";
-import { Loader2 } from "lucide-react";
-import { notFound } from "next/navigation";
-import { getSession } from "@/lib/session";
-import { hideUnrevealedRegistry } from "@/lib/registry-reveal";
-import { shareImagePath } from "@/lib/share-image";
-import { isBirthday } from "@/lib/invitation-types";
+import type { Metadata } from "next";
+import { InvitePage, inviteMetadata } from "../invite-page";
 
+/** `/{event}/{guest}`: a guest's invitation on a couple's own instance (see ../invite-page.tsx). */
 interface Props {
   params: Promise<{ eventSlug: string; guestSlug: string }>;
 }
 
-interface ResolvedInvite {
-  invitation: Invitation;
-  guestId?: string;
-  /** The guest's public fields, rendered into the page's first HTML so the
-   * splash can greet them without a second request once the page loads. */
-  guest?: Guest;
-  isOwner: boolean;
-}
-
-const getInvitationByEventSlugCached = cache(async (eventSlug: string) => {
-  try {
-    return await prisma.invitation.findUnique({ where: { slug: eventSlug } });
-  } catch {
-    return null;
-  }
-});
-
-const getGuestByInvitationAndSlugCached = cache(async (invitationId: string, guestSlug: string) => {
-  try {
-    return await prisma.guest.findUnique({ where: { invitationId_slug: { invitationId, slug: guestSlug } } });
-  } catch {
-    return null;
-  }
-});
-
-/** The invitation as this viewer may see it: guests get neither the
- * not-yet-revealed registry nor the owner-only fields. */
-function forViewer(invitation: PrismaInvitation, isOwner: boolean): Invitation {
-  return hideOwnerOnlyFields(hideUnrevealedRegistry(toClientInvitation(invitation), isOwner), isOwner);
-}
-
-/**
- * Resolves `/{eventSlug}/{guestSlug}` to the invitation and guest it should
- * render. A user can own several invitations (e.g. a two-day wedding), so
- * `eventSlug` always resolves a specific one first; `guestSlug` is then
- * either "preview-{previewCode}" (an unpersonalized view of that
- * invitation, shareable and viewable by anyone with the link, logged in or
- * not — e.g. so the owner can send it to the other partner for review
- * before publishing; the random code keeps anyone from guessing it, and the
- * bare "/preview" of older versions no longer works) or a real guest's
- * slug, scoped to that invitation.
- * Returns null for anything that shouldn't render.
- */
-async function resolveInvite(eventSlug: string, guestSlug: string): Promise<ResolvedInvite | null> {
-  const invitation = await getInvitationByEventSlugCached(eventSlug);
-  if (!invitation) return null;
-
-  const session = await getSession();
-
-  if (invitation.previewCode && guestSlug === previewGuestSlug(invitation.previewCode)) {
-    const isOwner = session ? invitation.userId === session.user.id : false;
-    return { invitation: forViewer(invitation, isOwner), isOwner };
-  }
-
-  const guest = await getGuestByInvitationAndSlugCached(invitation.id, guestSlug);
-  if (!guest) return null;
-
-  const isOwner = session ? invitation.userId === session.user.id : false;
-
-  // Non-published invitations are only accessible to their owner.
-  if (invitation.status !== "PUBLISHED" && !isOwner) return null;
-
-  return {
-    invitation: forViewer(invitation, isOwner),
-    guestId: guest.id,
-    guest: toPublicGuest(guest),
-    isOwner,
-  };
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { eventSlug, guestSlug } = await params;
-  const resolved = await resolveInvite(eventSlug, guestSlug);
-
-  if (!resolved) {
-    return {
-      title: "Convite Não Encontrado",
-      description: "Este convite não existe ou foi removido.",
-    };
-  }
-
-  const { invitation: clientInv } = resolved;
-  const title = inviteTitle(clientInv);
-  const description = clientInv.message || (isBirthday(clientInv)
-    ? "Venha celebrar connosco. Veja a data, o local e confirme a sua presença."
-    : `Convidamo-lo a celebrar connosco este dia tão especial. Veja a data, local, mapa de mesas e confirme a sua presença.`);
-  // The cover cut to 1200×630 at the couple's focus point (src/app/og/cover).
-  const shareImage = clientInv.splashImage
-    ? shareImagePath(clientInv)
-    : clientInv.brideImage || clientInv.groomImage || "/opengraph-image";
-
-  return {
-    title,
-    description,
-    // Every real guest link and the preview link are kept out of
-    // search via a noindex meta tag — there's no static path prefix to
-    // block them by in robots.txt, since {eventSlug} is user-chosen text.
-    robots: { index: false, follow: false },
-    openGraph: {
-      title,
-      description,
-      type: "article",
-      images: [
-        {
-          url: shareImage,
-          width: 1200,
-          height: 630,
-          alt: title,
-        }
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [shareImage],
-    }
-  };
+  return inviteMetadata({ customer: null, eventSlug, guestSlug });
 }
 
-export default async function InvitePage({ params }: Props) {
+export default async function Page({ params }: Props) {
   const { eventSlug, guestSlug } = await params;
-  const resolved = await resolveInvite(eventSlug, guestSlug);
-
-  if (!resolved) {
-    return notFound();
-  }
-
-  // The guest's browser counts the visit (useCountGuestOpen), not this render:
-  // link previews and reloads would count otherwise.
-  const { invitation, guestId, guest, isOwner } = resolved;
-
-  return (
-    <>
-      <NoScriptFallback invitation={invitation} />
-      <Suspense fallback={
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", background: "#0A0A0A" }}>
-          <Loader2 size={36} className="spin" style={{ color: "#E0A96D" }} />
-        </div>
-      }>
-        <InviteClient initialInvitation={invitation} guestId={guestId} initialGuest={guest} isOwner={isOwner} />
-      </Suspense>
-    </>
-  );
+  return <InvitePage inviteRef={{ customer: null, eventSlug, guestSlug }} />;
 }

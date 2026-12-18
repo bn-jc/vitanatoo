@@ -5,6 +5,7 @@ import { coupleInitials, inCoupleOrder } from "@/lib/couple-names";
 import { getShortPartySizeText } from "@/lib/date-utils";
 import { formatRsvpDeadline, getRsvpDeadline } from "@/lib/rsvp-deadline";
 import { peopleComing } from "@/lib/guests/attending";
+import { guestPath } from "@/lib/customer-handle";
 
 /**
  * The image invite's "seal" style (Invitation.inviteImageStyle "seal", see
@@ -113,7 +114,7 @@ export function buildSealInviteData(
         seats: inv.showSeatMap ? { capacity: options.table.capacity, seated: options.table.seated, mine: count } : undefined,
       }
     : null;
-  const path = guest.slug && inv.slug ? `/${inv.slug}/${guest.slug}` : "";
+  const path = guest.slug && inv.slug ? guestPath(inv, guest.slug) : "";
   const deadline = getRsvpDeadline(inv);
   const verse = inv.verseText?.trim();
   const note = inv.coupleNote?.trim();

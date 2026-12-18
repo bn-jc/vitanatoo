@@ -32,6 +32,7 @@ import { canGetThankYou, canSendThankYouNow } from "@/lib/thank-you-notification
 import { saveInvitation } from "@/lib/invitations";
 import { useWhatsAppStatus } from "@/hooks/guests/useWhatsAppStatus";
 import { AlertTriangle, Gift, Heart, Send } from "lucide-react";
+import { eventPathSegment } from "@/lib/customer-handle";
 
 const CATEGORY_LABEL: Record<string, string> = {
   NOT_SENT: "não enviados",
@@ -97,7 +98,8 @@ export default function MessagesSection() {
   const { sendOne } = useSendMessage();
   const bulkSend = useBulkWhatsAppSend();
 
-  const eventSlug = inv?.slug ?? "";
+  // The invitation's part of every guest link ("ayla/aniversario" on the shared app).
+  const eventSlug = inv ? eventPathSegment(inv) : "";
 
   // What a guest marked as contacted was sent by hand: the same text as their WhatsApp template.
   const resolveMessage = (g: Guest) =>

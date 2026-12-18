@@ -7,18 +7,34 @@
  * - "marketing": the brand site on `vitana.rsvp`. Only the public pages
  *   (landing, demos, templates, terms) — everything else 404s in
  *   src/proxy.ts — and no database at all.
+ * - "platform": the shared app on `vitana.rsvp`, for every customer at once:
+ *   the brand pages of "marketing" plus the full app, with a database. Each
+ *   customer has a handle, and their links are /{handle}/{event}/{guest}
+ *   (src/lib/customer-handle.ts). Accounts are created by us
+ *   (scripts/create-customer.ts); there's no signup.
  *
  * Server-only (read at request time from `INSTANCE_MODE`); client components
  * get it via InstanceContext.
  */
-export type InstanceMode = "couple" | "marketing";
+export type InstanceMode = "couple" | "marketing" | "platform";
 
 export function getInstanceMode(): InstanceMode {
-  return process.env.INSTANCE_MODE?.trim().toLowerCase() === "marketing" ? "marketing" : "couple";
+  const mode = process.env.INSTANCE_MODE?.trim().toLowerCase();
+  return mode === "marketing" || mode === "platform" ? mode : "couple";
 }
 
 export function isMarketingInstance(): boolean {
   return getInstanceMode() === "marketing";
+}
+
+export function isPlatformInstance(): boolean {
+  return getInstanceMode() === "platform";
+}
+
+/** Whether this deployment is vitana.rsvp itself (the brand pages, indexed),
+ * with ("platform") or without ("marketing") the app. Pure, for the client too. */
+export function isBrandSite(mode: InstanceMode): boolean {
+  return mode === "marketing" || mode === "platform";
 }
 
 export interface SalesContact {

@@ -7,7 +7,7 @@ import { getTemplate } from "@/lib/templates";
 import { LAYOUTS } from "@/lib/layouts";
 import { formatDate } from "@/lib/date-utils";
 import TemplateMiniPreview from "@/components/templates/TemplateMiniPreview";
-import { getInstanceMode } from "@/lib/instance-mode";
+import { getInstanceMode, isBrandSite } from "@/lib/instance-mode";
 
 export const metadata: Metadata = {
   title: "Exemplos de Convites de Casamento Digitais",
@@ -21,7 +21,7 @@ export default function DemosPage() {
   const demos = Object.entries(DEMO_INVITATIONS);
   // On a couple's instance this gallery is reached from their dashboard (and
   // "/" there is only the personal-link page), so the brand links back to it.
-  const homeHref = getInstanceMode() === "marketing" ? "/" : "/dashboard";
+  const homeHref = isBrandSite(getInstanceMode()) ? "/" : "/dashboard";
 
   return (
     <div style={{ minHeight: "100vh", background: "hsl(var(--bg))", color: "hsl(var(--fg))" }}>

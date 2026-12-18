@@ -26,6 +26,7 @@ import { useGuestDrawer } from "@/hooks/guests/useGuestDrawer";
 import { useGuestFilters } from "@/hooks/guests/useGuestFilters";
 import { useGuestGroups } from "@/hooks/guests/useGuestGroups";
 import { useGuestRowActions } from "@/hooks/guests/useGuestRowActions";
+import { eventPathSegment } from "@/lib/customer-handle";
 
 /** The Convidados > Lista tab: stats, filters, the guest list and its drawer and modals. */
 export default function GuestsSection() {
@@ -54,7 +55,8 @@ export default function GuestsSection() {
     togglePublish,
   } = useGuestContext();
 
-  const eventSlug = inv?.slug ?? "";
+  // The invitation's part of every guest link ("ayla/aniversario" on the shared app).
+  const eventSlug = inv ? eventPathSegment(inv) : "";
   const [sendModalGuest, setSendModalGuest] = useState<Guest | null>(null);
   const { sendOne } = useSendMessage();
   const [showGroupsModal, setShowGroupsModal] = useState(false);

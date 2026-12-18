@@ -7,6 +7,7 @@ export function makeUser(overrides: Partial<User> = {}): User {
   return {
     id: nextId("user"),
     phone: "841234567",
+    handle: null,
     password: null,
     name: "Test User",
     email: null,
@@ -23,11 +24,13 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
   return {
     id: nextId("inv"),
     title: "Casamento de Teste",
+    ownerHandle: null,
     type: "wedding",
     honoreeName: null,
     honoreePronoun: null,
     honoreeAge: null,
     hostsLine: null,
+    honoreeRelation: null,
     brideName: "Ana",
     groomName: "Bruno",
     brideImage: null,

@@ -10,7 +10,7 @@ import { patternBackground } from "@/lib/templatePatterns";
 import { formatDate } from "@/lib/date-utils";
 import { posthog, trackSalesContact, type InviteTrackingContext } from "@/lib/posthog-client";
 import { useInstance } from "@/lib/InstanceContext";
-import { buildSalesContactUrl } from "@/lib/instance-mode";
+import { buildSalesContactUrl, isBrandSite } from "@/lib/instance-mode";
 
 // Extracted Components
 import SectionTitle from "@/components/invite/SectionTitle";
@@ -416,7 +416,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
           // into a new draft invitation; on the brand site (no owner, no DB)
           // the same button asks us for this model instead.
           const style: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "0.5rem", padding: "0.6rem 1.2rem", borderRadius: "999px", background: c.primary, color: "#fff", textDecoration: "none", fontSize: "0.9rem", fontWeight: 600, boxShadow: `0 4px 18px ${c.primary}50`, touchAction: "manipulation", WebkitTapHighlightColor: "transparent" };
-          if (instance.mode === "marketing") {
+          if (isBrandSite(instance.mode)) {
             const href = buildSalesContactUrl(instance.sales, `Olá! Gostaria do modelo ${tmpl.name} (${demoSlug}) para o nosso casamento.`);
             if (!href) return null;
             return (

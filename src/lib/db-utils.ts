@@ -112,6 +112,7 @@ export function toDbInvitation(clientInv: Partial<Invitation>): Record<string, u
   // Set by the server at creation only (see src/lib/random-code.ts), never
   // taken from a request body.
   delete dbData.previewCode;
+  delete dbData.ownerHandle;
 
   return dbData;
 }

@@ -8,6 +8,7 @@ import { generateUniqueEventSlug } from "@/lib/generateEventSlug";
 import { randomCode } from "@/lib/random-code";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 import { logError } from "@/lib/logger";
+import { ownerHandleFor } from "@/lib/owner-handle";
 
 // Invitation columns that must never be copied onto the clone — identity,
 // timestamps, and the URL slug and preview code (regenerated below so they
@@ -63,6 +64,7 @@ export async function POST(
     clonedData.status = "DRAFT";
     clonedData.slug = await generateUniqueEventSlug(newTitle);
     clonedData.previewCode = randomCode();
+    clonedData.ownerHandle = await ownerHandleFor(session.user.id);
 
     const cloned = await prisma.$transaction(async (tx) => {
       const invitation = await tx.invitation.create({

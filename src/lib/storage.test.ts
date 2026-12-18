@@ -124,11 +124,12 @@ describe("deleteInvitationAssets", () => {
   it("deletes every image/media field that resolves to a key", async () => {
     s3Mock.on(DeleteObjectCommand).resolves({});
     await deleteInvitationAssets({
-      brideImage: "https://cdn.example.com/a.jpg",
-      groomImage: "https://cdn.example.com/b.jpg",
+      userId: "u1",
+      brideImage: "https://cdn.example.com/users/u1/a.jpg",
+      groomImage: "https://cdn.example.com/users/u1/b.jpg",
       heroImage: null,
       splashImage: undefined,
-      videoUrl: "https://cdn.example.com/c.mp4",
+      videoUrl: "https://cdn.example.com/users/u1/c.mp4",
       storyImage: null,
       musicUrl: null,
     });
@@ -139,23 +140,26 @@ describe("deleteInvitationAssets", () => {
   it("parses a JSON-string galleryImages field and deletes each image", async () => {
     s3Mock.on(DeleteObjectCommand).resolves({});
     await deleteInvitationAssets({
-      galleryImages: JSON.stringify(["https://cdn.example.com/g1.jpg", "https://cdn.example.com/g2.jpg"]),
+      userId: "u1",
+      galleryImages: JSON.stringify(["https://cdn.example.com/users/u1/g1.jpg", "https://cdn.example.com/users/u1/g2.jpg"]),
     });
     expect(s3Mock.commandCalls(DeleteObjectCommand)).toHaveLength(4); // each photo and its small copy
   });
 
   it("accepts galleryImages already as an array", async () => {
     s3Mock.on(DeleteObjectCommand).resolves({});
-    await deleteInvitationAssets({ galleryImages: ["https://cdn.example.com/g1.jpg"] });
+    await deleteInvitationAssets({
+      userId: "u1", galleryImages: ["https://cdn.example.com/users/u1/g1.jpg"] });
     expect(s3Mock.commandCalls(DeleteObjectCommand)).toHaveLength(2); // each photo and its small copy
   });
 
   it("deletes gallery images stored as {url, caption} objects", async () => {
     s3Mock.on(DeleteObjectCommand).resolves({});
     await deleteInvitationAssets({
+      userId: "u1",
       galleryImages: JSON.stringify([
-        { url: "https://cdn.example.com/g1.jpg", caption: "First dance" },
-        { url: "https://cdn.example.com/g2.jpg" },
+        { url: "https://cdn.example.com/users/u1/g1.jpg", caption: "First dance" },
+        { url: "https://cdn.example.com/users/u1/g2.jpg" },
       ]),
     });
     expect(s3Mock.commandCalls(DeleteObjectCommand)).toHaveLength(4); // each photo and its small copy
@@ -164,16 +168,28 @@ describe("deleteInvitationAssets", () => {
   it("swallows malformed galleryImages JSON instead of throwing", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     s3Mock.on(DeleteObjectCommand).resolves({});
-    await expect(deleteInvitationAssets({ galleryImages: "{not json" })).resolves.toBeUndefined();
+    await expect(deleteInvitationAssets({ userId: "u1", galleryImages: "{not json" })).resolves.toBeUndefined();
     expect(s3Mock.commandCalls(DeleteObjectCommand)).toHaveLength(0);
   });
 
   it("dedupes identical keys so each is only deleted once", async () => {
     s3Mock.on(DeleteObjectCommand).resolves({});
     await deleteInvitationAssets({
-      brideImage: "https://cdn.example.com/same.jpg",
-      groomImage: "https://cdn.example.com/same.jpg",
+      userId: "u1",
+      brideImage: "https://cdn.example.com/users/u1/same.jpg",
+      groomImage: "https://cdn.example.com/users/u1/same.jpg",
     });
     expect(s3Mock.commandCalls(DeleteObjectCommand)).toHaveLength(2); // the photo and its small copy, once
+  });
+
+  it("never deletes a file outside the owner's own folder, whatever the invitation links to", async () => {
+    s3Mock.on(DeleteObjectCommand).resolves({});
+    await deleteInvitationAssets({
+      userId: "u1",
+      splashImage: "https://cdn.example.com/users/u2/their-photo.jpg",
+      brideImage: "https://cdn.example.com/users/u1/mine.jpg",
+    });
+    const keys = s3Mock.commandCalls(DeleteObjectCommand).map((c) => c.args[0].input.Key);
+    expect(keys).toEqual(["users/u1/mine.jpg", "users/u1/mine.w800.webp"]);
   });
 });

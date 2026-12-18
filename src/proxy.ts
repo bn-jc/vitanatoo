@@ -41,7 +41,7 @@ export async function proxy(request: NextRequest) {
     return isMarketingPath(pathname) ? undefined : notFound(request);
   }
 
-  if (isCoupleBlockedPath(pathname)) return notFound(request);
+  if (getInstanceMode() === "couple" && isCoupleBlockedPath(pathname)) return notFound(request);
 
   // Login/OTP routes set the session cookie themselves — don't race them.
   if (pathname.startsWith("/api/auth/")) return;
