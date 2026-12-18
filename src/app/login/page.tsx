@@ -5,12 +5,16 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import SignInForm from "@/components/auth/SignInForm";
 import ResetPasswordForm from "@/components/auth/ResetPasswordForm";
+import CodeSignInForm from "@/components/auth/CodeSignInForm";
+import { useInstance } from "@/lib/InstanceContext";
 import { safeNextPath } from "@/lib/safe-next-path";
 import DashboardMarker from "@/components/dashboard/DashboardMarker";
 
 /** Logging in, or resetting a forgotten password. Switching between the two
- * starts the other one afresh but keeps the phone number typed so far. */
+ * starts the other one afresh but keeps the phone number typed so far. On
+ * the shared app there's no password: a code by WhatsApp instead. */
 function LoginCard() {
+  const { mode: instanceMode } = useInstance();
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = safeNextPath(searchParams.get("next"));
@@ -21,7 +25,9 @@ function LoginCard() {
 
   return (
     <div className="auth-card anim-up glow" style={{ maxWidth: 480 }}>
-      {mode === "login" ? (
+      {instanceMode === "platform" ? (
+        <CodeSignInForm phone={phone} setPhone={setPhone} onSignedIn={onSignedIn} />
+      ) : mode === "login" ? (
         <SignInForm phone={phone} setPhone={setPhone} onSignedIn={onSignedIn} onForgotPassword={() => setMode("reset")} />
       ) : (
         <ResetPasswordForm phone={phone} setPhone={setPhone} onSignedIn={onSignedIn} onBack={() => setMode("login")} />

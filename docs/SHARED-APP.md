@@ -1,7 +1,8 @@
 # The shared app on vitana.rsvp
 
 One deployment serves the brand site and every customer's invitations and
-dashboard: `INSTANCE_MODE=platform`. Each customer has a **handle**, and every
+dashboard: `INSTANCE_MODE=platform`. Customers sign up themselves at
+`/criar-conta` and log in with a WhatsApp code. Each customer has a **handle**, and every
 link of theirs starts with it:
 
 | What | Link |
@@ -31,35 +32,69 @@ these variables.
 | `SALES_WHATSAPP` / `SALES_EMAIL` | where the brand pages' "Quero este modelo" goes |
 | `POSTHOG_KEY` | as before (optional) |
 
-Leave `OWNER_PHONE`/`OWNER_PASSWORD` unset: on the shared app, accounts are
-created as below.
+Leave `OWNER_PHONE`/`OWNER_PASSWORD` unset: on the shared app, customers sign
+up themselves (below).
 
 On Meta's side:
 - The webhook is `https://vitana.rsvp/api/whatsapp/webhook`.
 - Every template's **"Ver convite"** URL button must be `https://vitana.rsvp/{{1}}`. The app fills in `{handle}/{event}/{guest}`.
 - The birthday templates to submit are in `docs/whatsapp-birthday-templates.md`.
 
-## Creating a customer
+## Signing up and logging in
 
-There is no signup: we create each account, then give the customer their
-phone number and password. They change the password in their profile.
+There are no passwords on the shared app: a phone number is the account, and
+a 6-digit code by WhatsApp proves it's theirs.
+
+- **`vitana.rsvp/criar-conta`** (the landing page's "Criar convite"):
+  1. **Details:** name, phone (Mozambican), email and their address
+     `vitana.rsvp/<name>`. The address is checked as they type, and taken ones
+     get free suggestions. A phone that already has an account says "Entrar".
+  2. **Confirm the number:** the code arrives by WhatsApp. Typing it creates the
+     account, logs them in and opens "create your invitation".
+- **`vitana.rsvp/login`** (the landing page's "Entrar"): phone, then the code by
+  WhatsApp. The page answers the same whether or not the number has an
+  account, so it can't be used to find out who's a customer.
+- **The code:** valid 5 minutes, a new one after 60 seconds, 5 wrong tries lock
+  that number for 15 minutes; only a hash is stored. Requests are also limited
+  per address.
+- **WhatsApp is required.** Without `META_WHATSAPP_*`, a live server can't send
+  codes, so nobody can sign up or log in: the page says the code couldn't be
+  sent. In development the code appears in the server log instead.
+- **Accounts created with the admin route** below log in by code too; a
+  password given there is no longer used.
+
+### The code template (Meta)
+
+Submit once, on the Vitana number, in WhatsApp Manager › Modelos de mensagem:
+
+| Field | Value |
+|---|---|
+| Name | `vitana_codigo` |
+| Category | **Autenticação** |
+| Language | Português (Portugal), `pt_PT` |
+| Code delivery | **Copiar código** |
+| Security recommendation | on ("Por motivos de segurança, não partilhe este código.") |
+| Expiry | on, **5 minutos** |
+
+Meta writes the text itself ("*123456* é o seu código de verificação."). The app sends the code as
+its only variable and again for the copy button (`buildLoginCodePayload()`).
+
+## Creating a customer for them (optional)
+
+Customers sign up themselves. To set one up for someone:
 
 ```bash
 curl -X POST https://vitana.rsvp/api/admin/customers \
   -H "Authorization: Bearer $ADMIN_SECRET" \
   -H "content-type: application/json" \
-  -d '{"handle":"ayla","phone":"84 111 1111","password":"a-temporary-password","name":"Maria","email":"maria@example.com"}'
+  -d '{"handle":"ayla","phone":"84 111 1111","name":"Maria","email":"maria@example.com"}'
 ```
 
 - `handle`: lowercase letters, numbers and hyphens, 2–40 characters. Names the app uses (`dashboard`, `login`, `demo…` and so on) are refused.
-- `phone`: a Mozambican number; it's their login.
-- `password`: at least 6 characters.
-- `name` and `email`: optional. The email is used for password reset.
+- `phone`: a Mozambican number; it's their login, by WhatsApp code.
+- `name` and `email`: optional.
 
 A handle or phone that already has an account gets a 409.
-
-The customer then logs in at `https://vitana.rsvp/login`, creates their
-invitation (wedding or birthday), adds guests and sends from Mensagens.
 
 ## Safety
 
@@ -70,7 +105,7 @@ invitation (wedding or birthday), adds guests and sends from Mensagens.
 ## Not built yet
 
 These are steps of `docs/PLAN-self-service.md`:
-- signup and login by WhatsApp code;
+- a login code by email when WhatsApp fails, and a second phone per account;
 - payments (Zenofy);
 - the `/admin` pages;
 - per-customer send limits;

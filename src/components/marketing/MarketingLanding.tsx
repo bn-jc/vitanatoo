@@ -60,14 +60,23 @@ const steps = [
  * us (SALES_WHATSAPP/SALES_EMAIL) rather than a login: there is no owner
  * account on the brand site. See src/app/page.tsx.
  */
-export default function MarketingLanding({ siteUrl, contactUrl }: { siteUrl: string; contactUrl: string | null }) {
+/**
+ * `selfService`: the shared app (INSTANCE_MODE=platform), where visitors
+ * create their own account: "Criar convite" and "Entrar" instead of only
+ * asking us.
+ */
+export default function MarketingLanding({ siteUrl, contactUrl, selfService = false }: { siteUrl: string; contactUrl: string | null; selfService?: boolean }) {
   return (
     <>
       {/* Mesh background */}
       <div className="mesh-bg" />
 
       {/* NAV */}
-      <nav className="nav">
+      <nav className={selfService ? "nav nav-self" : "nav"}>
+        {selfService && (
+          // Room for "Entrar" and "Criar convite" on a narrow phone: the heart alone stands for the brand.
+          <style dangerouslySetInnerHTML={{ __html: "@media (max-width: 440px) { .nav-self .brand-name { display: none; } }" }} />
+        )}
         <div className="nav-inner">
           <Link href="/" className="brand">
             <div className="brand-icon"><Heart fill="white" color="white" size={18} /></div>
@@ -75,7 +84,13 @@ export default function MarketingLanding({ siteUrl, contactUrl }: { siteUrl: str
           </Link>
           <div className="nav-actions">
             <ThemeToggle />
-            {contactUrl && (
+            {selfService ? (
+              <>
+                <div className="nav-divider" />
+                <Link href="/login" style={{ fontSize: "0.9rem", fontWeight: 600, color: "hsl(var(--fg2))", textDecoration: "none" }}>Entrar</Link>
+                <Link href="/criar-conta" className="nav-cta">Criar convite</Link>
+              </>
+            ) : contactUrl && (
               <>
                 <div className="nav-divider" />
                 <SalesContactLink href={contactUrl} placement="nav" className="nav-cta">
@@ -99,10 +114,14 @@ export default function MarketingLanding({ siteUrl, contactUrl }: { siteUrl: str
             <span className="grad">do vosso dia</span>
           </h1>
           <p style={{ fontSize: "1.125rem", lineHeight: 1.75, color: "hsl(var(--fg2))", marginBottom: "2.5rem" }}>
-            Um convite de casamento digital, feito em Moçambique, com link pessoal para cada convidado: confirmação de presença, mapa de mesas, lista de presentes via M-Pesa, e-Mola ou mKesh e envio por WhatsApp a partir do vosso número. Cada casal tem a sua própria instalação, privada e só vossa.
+            Um convite de casamento digital, feito em Moçambique, com link pessoal para cada convidado: confirmação de presença, mapa de mesas, lista de presentes via M-Pesa, e-Mola ou mKesh e envio por WhatsApp{selfService ? "" : " a partir do vosso número"}. {selfService ? "Criem a conta em minutos e enviem daqui os vossos convites." : "Cada casal tem a sua própria instalação, privada e só vossa."}
           </p>
           <div className="hero-cta-row" style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>
-            {contactUrl && (
+            {selfService ? (
+              <Link href="/criar-conta" className="btn btn-primary" style={{ fontSize: "1.05rem", padding: "1rem 2rem", color: "white" }}>
+                Criar o meu convite <ArrowRight size={18} />
+              </Link>
+            ) : contactUrl && (
               <SalesContactLink href={contactUrl} placement="hero" className="btn btn-primary" style={{ fontSize: "1.05rem", padding: "1rem 2rem", color: "white" }}>
                 Fale Connosco <ArrowRight size={18} />
               </SalesContactLink>
@@ -201,7 +220,11 @@ export default function MarketingLanding({ siteUrl, contactUrl }: { siteUrl: str
             Escolham o modelo e falem connosco — preparamos tudo para que só tenham de enviar os convites.
           </p>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "1rem", flexWrap: "wrap" }}>
-            {contactUrl && (
+            {selfService ? (
+              <Link href="/criar-conta" className="btn btn-primary" style={{ fontSize: "1.05rem", padding: "1rem 2rem", color: "white" }}>
+                Criar o meu convite <ArrowRight size={18} />
+              </Link>
+            ) : contactUrl && (
               <SalesContactLink href={contactUrl} placement="closing" className="btn btn-primary" style={{ fontSize: "1.05rem", padding: "1rem 2rem", color: "white" }}>
                 Fale Connosco <ArrowRight size={18} />
               </SalesContactLink>

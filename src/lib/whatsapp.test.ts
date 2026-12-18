@@ -187,3 +187,29 @@ describe("isValidWebhookSignature", () => {
     expect(isValidWebhookSignature(body, "sha256=abc", "app-secret")).toBe(false);
   });
 });
+
+describe("sendWhatsAppLoginCode", () => {
+  it("builds Meta's authentication template: the code in the body and the copy button", async () => {
+    const { buildLoginCodePayload } = await import("./whatsapp");
+    expect(buildLoginCodePayload("258841234567", "123456", "pt_PT").template).toEqual({
+      name: "vitana_codigo",
+      language: { code: "pt_PT" },
+      components: [
+        { type: "body", parameters: [{ type: "text", text: "123456" }] },
+        { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: "123456" }] },
+      ],
+    });
+  });
+
+  it("never logs a code on a live server without WhatsApp: it fails instead", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("META_WHATSAPP_PHONE_NUMBER_ID", "");
+    vi.stubEnv("META_WHATSAPP_ACCESS_TOKEN", "");
+    const info = vi.spyOn(console, "log").mockImplementation(() => {});
+    const { sendWhatsAppLoginCode } = await import("./whatsapp");
+    expect(await sendWhatsAppLoginCode("841234567", "123456")).toEqual({ success: false });
+    expect(JSON.stringify(info.mock.calls)).not.toContain("123456");
+    info.mockRestore();
+    vi.unstubAllEnvs();
+  });
+});

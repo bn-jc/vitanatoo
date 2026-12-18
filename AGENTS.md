@@ -98,9 +98,12 @@ invitation, no signup funnel, no payments, no admin surface.
      `vitana.rsvp` for every customer at once: the brand pages of `marketing`
      plus the full app, with a database. Each customer is a `User` with a
      `handle` (`src/lib/customer-handle.ts`; reserved words and demo names
-     refused), created by us with `POST /api/admin/customers`
-     (`Authorization: Bearer $ADMIN_SECRET`; there's no signup, and the
-     `OWNER_*` boot account is skipped). Their links are
+     refused). Customers sign up themselves at `/criar-conta` (name, phone,
+     email, handle checked live with suggestions, `src/lib/signup.ts`, then a
+     WhatsApp code creates the account) and log in at `/login` with their
+     phone and a WhatsApp code: no passwords there (see §2). We can also
+     create one with `POST /api/admin/customers` (`Authorization: Bearer
+     $ADMIN_SECRET`). The `OWNER_*` boot account is skipped. Their links are
      `/{handle}/{event}/{guest}` (and `/{handle}/{event}/preview-{code}`),
      served by `src/app/[eventSlug]/[guestSlug]/[guest]/page.tsx` through
      the shared `src/app/[eventSlug]/invite-page.tsx`, which checks the
@@ -119,6 +122,19 @@ invitation, no signup funnel, no payments, no admin surface.
      `src/lib/storage.ts`) so couples can share a bucket.
 
 2. **Authentication (`src/lib/auth.ts`, `src/lib/session.ts`, `src/lib/otp.ts`)**:
+   - **On the shared app (`platform`) there are no passwords.** Login is phone
+     → 6-digit code by WhatsApp → session (`/api/auth/code/send` and
+     `/verify`; signup `/api/auth/signup/check`, `/start` and `/verify`;
+     `CodeSignInForm`/`useCodeSignIn`, `SignupForm`/`useSignup`). Codes come
+     from `src/lib/login-code.ts` (`issueCode()`/`checkCode()`/
+     `sendCodeByWhatsApp()`, sharing `OtpVerification` and its limits with the
+     password-reset code) through Meta's authentication template
+     `vitana_codigo` (`sendWhatsAppLoginCode()`), which on a live server never
+     falls back to logging the code. `/api/auth/code/send` answers the same
+     whether or not the number has an account. The password login and reset
+     routes 404 there (`notOnPlatform()`), and the code and signup routes 404
+     everywhere else (`platformOnly()`, `src/lib/platform-only.ts`). What
+     follows describes a couple's own instance.
    - Login is **phone number + password** (`src/app/api/auth/login/route.ts`
      bcrypt-compares against `User.password`). A logged-in owner changes it
      from the profile page (`POST /api/auth/password`, given the current
