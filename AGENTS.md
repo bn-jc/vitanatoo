@@ -102,8 +102,12 @@ invitation, no signup funnel, no payments, no admin surface.
      email, handle checked live with suggestions, `src/lib/signup.ts`, then a
      WhatsApp code creates the account) and log in at `/login` with their
      phone and a WhatsApp code: no passwords there (see §2). We can also
-     create one with `POST /api/admin/customers` (`Authorization: Bearer
-     $ADMIN_SECRET`). The `OWNER_*` boot account is skipped. Their links are
+     create one from `/admin` (the customer list and "Criar cliente") or with
+     `POST /api/admin/customers` (`Authorization: Bearer $ADMIN_SECRET`).
+     `/admin` signs in with `ADMIN_SECRET` for now (a 12-hour admin cookie,
+     `src/lib/admin-auth.ts`, `requireAdmin()` on every `/api/admin` route),
+     to be removed once Meta approves `vitana_codigo`, when admins log in by
+     phone and code instead. The `OWNER_*` boot account is skipped. Their links are
      `/{handle}/{event}/{guest}` (and `/{handle}/{event}/preview-{code}`),
      served by `src/app/[eventSlug]/[guestSlug]/[guest]/page.tsx` through
      the shared `src/app/[eventSlug]/invite-page.tsx`, which checks the
