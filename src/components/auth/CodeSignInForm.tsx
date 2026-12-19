@@ -41,6 +41,13 @@ export default function CodeSignInForm({
           <AuthSubmitButton loading={loading}>
             <span>Receber código</span><ArrowRight size={17} />
           </AuthSubmitButton>
+          <button
+            type="button"
+            onClick={flow.haveCode}
+            style={{ background: "none", border: "none", color: "hsl(var(--p))", fontSize: "0.9rem", fontWeight: 700, cursor: "pointer", padding: 0 }}
+          >
+            Já tenho um código
+          </button>
           <p style={{ margin: 0, textAlign: "center", fontSize: "0.9rem", color: "hsl(var(--fg2))" }}>
             Ainda não tem conta? <Link href="/criar-conta" style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Criar conta</Link>
           </p>

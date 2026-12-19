@@ -107,7 +107,10 @@ invitation, no signup funnel, no payments, no admin surface.
      `/admin` signs in with `ADMIN_SECRET` for now (a 12-hour admin cookie,
      `src/lib/admin-auth.ts`, `requireAdmin()` on every `/api/admin` route),
      to be removed once Meta approves `vitana_codigo`, when admins log in by
-     phone and code instead. The `OWNER_*` boot account is skipped. Their links are
+     phone and code instead. Until then `/admin` also hands customers their
+     login codes ("Gerar código de entrada", `POST /api/admin/customers/[id]/
+     login-code`, `issueCode(phone, { ignoreCooldown: true })`), which they
+     type at `/login` after "Já tenho um código"; it goes at the same time. The `OWNER_*` boot account is skipped. Their links are
      `/{handle}/{event}/{guest}` (and `/{handle}/{event}/preview-{code}`),
      served by `src/app/[eventSlug]/[guestSlug]/[guest]/page.tsx` through
      the shared `src/app/[eventSlug]/invite-page.tsx`, which checks the

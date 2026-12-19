@@ -87,6 +87,13 @@ their address, checked as you type with suggestions). After creating one it
 offers a ready message to send them: where to log in and where their
 invitations live.
 
+**Login codes by hand (temporary):** each customer in the list has "Gerar
+código de entrada". It makes a fresh code (the same 6 digits, valid 5
+minutes, works once; a new one replaces the last) and shows it to you with a
+ready message. The customer opens `/login`, types their number, taps **"Já
+tenho um código"** and enters it. This is how customers log in until Meta
+approves `vitana_codigo`; it goes with the temporary sign-in below.
+
 **Temporary sign-in:** for now `/admin` asks for `ADMIN_SECRET` and keeps that
 browser signed in for 12 hours (`src/lib/admin-auth.ts`; changing the secret
 signs every admin out). It goes once Meta approves `vitana_codigo`: admins will

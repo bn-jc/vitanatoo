@@ -66,6 +66,18 @@ export function useCodeSignIn({ phone, onSignedIn }: { phone: string; onSignedIn
     return 60;
   };
 
+  /** Straight to the code step, for a code handed over by us (TEMPORARY, until vitana_codigo is approved). */
+  const haveCode = () => {
+    if (!phone.trim()) {
+      setError("Escreva primeiro o seu número.");
+      return;
+    }
+    setError(null);
+    setInfo("Escreva o código de 6 dígitos que recebeu.");
+    setCode("");
+    setStep("code");
+  };
+
   const changeNumber = () => {
     setStep("phone");
     setCode("");
@@ -73,5 +85,5 @@ export function useCodeSignIn({ phone, onSignedIn }: { phone: string; onSignedIn
     setInfo(null);
   };
 
-  return { step, code, setCode, loading, error, info, sendCode, verify, resend, changeNumber };
+  return { step, code, setCode, loading, error, info, sendCode, verify, resend, changeNumber, haveCode };
 }

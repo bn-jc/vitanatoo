@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AtSign, Check, Copy, LogOut, Mail, Phone, User, UserPlus } from "lucide-react";
+import LoginCodeButton from "./LoginCodeButton";
 import AuthAlert from "@/components/auth/AuthAlert";
 import { useAdminCustomerForm } from "@/hooks/admin/useAdminCustomerForm";
 
@@ -149,9 +150,12 @@ export default function AdminConsole({ siteHost, siteUrl }: { siteHost: string; 
                 {c.handle ? `${siteHost}/${c.handle}` : "Sem endereço"} · {formatPhone(c.phone)}{c.email ? ` · ${c.email}` : ""}
               </div>
             </div>
-            <div style={{ fontSize: "0.85rem", color: "hsl(var(--fg2))", textAlign: "right" }}>
-              {c.invitations} {c.invitations === 1 ? "convite" : "convites"}<br />
-              desde {new Date(c.createdAt).toLocaleDateString("pt-PT", { day: "numeric", month: "short", year: "numeric" })}
+            <div style={{ display: "flex", alignItems: "center", gap: "1rem", flexWrap: "wrap", justifyContent: "flex-end" }}>
+              <div style={{ fontSize: "0.85rem", color: "hsl(var(--fg2))", textAlign: "right" }}>
+                {c.invitations} {c.invitations === 1 ? "convite" : "convites"}<br />
+                desde {new Date(c.createdAt).toLocaleDateString("pt-PT", { day: "numeric", month: "short", year: "numeric" })}
+              </div>
+              <LoginCodeButton customerId={c.id} customerName={c.name} siteUrl={siteUrl} />
             </div>
           </article>
         ))}
