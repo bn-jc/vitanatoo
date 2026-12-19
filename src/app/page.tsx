@@ -22,5 +22,5 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const { utm_source } = await searchParams;
   const source = typeof utm_source === "string" ? utm_source : null;
   const contactUrl = buildSalesContactUrl(getSalesContact(), getLandingContactMessage(source));
-  return <MarketingLanding siteUrl={getSiteUrl()} contactUrl={contactUrl} />;
+  return <MarketingLanding siteUrl={getSiteUrl()} contactUrl={contactUrl} selfService={getInstanceMode() === "platform"} />;
 }

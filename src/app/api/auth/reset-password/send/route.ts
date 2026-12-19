@@ -4,8 +4,12 @@ import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { validateMozambicanPhone } from "@/lib/phone";
 import { sendOtp } from "@/lib/otp";
 import { logError } from "@/lib/logger";
+import { notOnPlatform } from "@/lib/platform-only";
 
 export async function POST(req: NextRequest) {
+  // The shared app logs in by WhatsApp code (/api/auth/code/*): no passwords.
+  const notHere = notOnPlatform();
+  if (notHere) return notHere;
   try {
     const ip = getClientIp(req);
 

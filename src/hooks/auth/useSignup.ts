@@ -1,0 +1,119 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { SignupField, SignupProblems } from "@/lib/signup";
+
+async function postJson(url: string, body: unknown): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) };
+}
+
+/**
+ * Signing up on the shared app (/criar-conta): the details, checked live
+ * (whether the link name is free, with suggestions, and whether the phone
+ * already has an account), then the WhatsApp code that creates the account.
+ * The link name follows the person's name until they type their own.
+ */
+export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
+  const [details, setDetails] = useState({ name: "", phone: "", email: "", handle: "" });
+  const [handleEdited, setHandleEdited] = useState(false);
+  const [problems, setProblems] = useState<SignupProblems>({});
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [handleFree, setHandleFree] = useState(false);
+  const [step, setStep] = useState<"details" | "code">("details");
+  const [code, setCode] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const checkSeq = useRef(0);
+
+  const set = (field: SignupField, value: string) => {
+    if (field === "handle") {
+      setHandleEdited(true);
+      value = value.toLowerCase().replace(/[^a-z0-9-]/g, "");
+    }
+    setDetails((d) => ({ ...d, [field]: value }));
+    setProblems((p) => ({ ...p, [field]: undefined }));
+  };
+
+  // Live check, a moment after typing stops: link name and phone.
+  useEffect(() => {
+    const seq = ++checkSeq.current;
+    const timer = setTimeout(async () => {
+      if (!details.name && !details.handle && !details.phone) return;
+      const { ok, data } = await postJson("/api/auth/signup/check", details).catch(() => ({ ok: false, status: 0, data: {} as Record<string, unknown> }));
+      if (!ok || seq !== checkSeq.current) return;
+      const offered = (data.suggestions as string[]) ?? [];
+      setSuggestions(offered);
+      // Until they type their own, the link name follows their name.
+      if (!handleEdited && offered[0] && (!details.handle || data.handle)) {
+        setDetails((d) => ({ ...d, handle: offered[0] }));
+        return;
+      }
+      setHandleFree(!!details.handle && !data.handle);
+      setProblems((p) => ({
+        ...p,
+        handle: details.handle && data.handle ? String(data.handle) : p.handle,
+        phone: data.phone ? String(data.phone) : p.phone,
+      }));
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [details.name, details.handle, details.phone, handleEdited]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const sendCode = async (e?: FormEvent) => {
+    e?.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+      const { ok, data } = await postJson("/api/auth/signup/start", details);
+      if (ok) {
+        setCode("");
+        setStep("code");
+      } else {
+        if (data.problems) setProblems(data.problems as SignupProblems);
+        setError(String(data.error ?? "Não foi possível enviar o código."));
+      }
+    } catch {
+      setError("Ocorreu um erro de rede.");
+    }
+    setLoading(false);
+  };
+
+  const verify = async (e?: FormEvent) => {
+    e?.preventDefault();
+    if (code.length !== 6) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const { ok, data } = await postJson("/api/auth/signup/verify", { ...details, code });
+      if (ok) {
+        onSignedUp();
+        return;
+      }
+      if (data.problems) {
+        setProblems(data.problems as SignupProblems);
+        setStep("details");
+      }
+      setError(String(data.error ?? "Não foi possível criar a conta."));
+    } catch {
+      setError("Ocorreu um erro de rede.");
+    }
+    setLoading(false);
+  };
+
+  const resend = async (): Promise<number | null> => {
+    const { ok, data } = await postJson("/api/auth/signup/start", details).catch(() => ({ ok: false, status: 0, data: {} as Record<string, unknown> }));
+    if (!ok) setError(String(data.error ?? "Não foi possível enviar o código."));
+    return typeof data.waitSeconds === "number" ? data.waitSeconds : 60;
+  };
+
+  const back = () => {
+    setStep("details");
+    setError(null);
+  };
+
+  const pickHandle = (handle: string) => {
+    setHandleEdited(true);
+    setDetails((d) => ({ ...d, handle }));
+    setProblems((p) => ({ ...p, handle: undefined }));
+  };
+
+  return { details, set, problems, suggestions, handleFree, pickHandle, step, code, setCode, loading, error, sendCode, verify, resend, back };
+}

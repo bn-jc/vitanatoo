@@ -37,6 +37,11 @@ describe("POST /api/admin/customers", () => {
     expect(prismaMock.user.create).not.toHaveBeenCalled();
   });
 
+  it("needs no password: the shared app logs in by WhatsApp code", async () => {
+    expect((await create({ handle: ayla.handle, phone: ayla.phone, name: ayla.name })).status).toBe(201);
+    expect(prismaMock.user.create.mock.calls[0][0].data.password).toBeNull();
+  });
+
   it("doesn't exist outside the shared app", async () => {
     vi.stubEnv("INSTANCE_MODE", "couple");
     expect((await create(ayla)).status).toBe(404);

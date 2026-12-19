@@ -6,8 +6,12 @@ import { logError } from "@/lib/logger";
 import bcrypt from "bcryptjs";
 import { login } from "@/lib/auth";
 import { CLEARED_LOGIN_LOCK, loginLockMinutesLeft, recordFailedLogin } from "@/lib/login-lockout";
+import { notOnPlatform } from "@/lib/platform-only";
 
 export async function POST(req: NextRequest) {
+  // The shared app logs in by WhatsApp code (/api/auth/code/*): no passwords.
+  const notHere = notOnPlatform();
+  if (notHere) return notHere;
   try {
     const ip = getClientIp(req);
 

@@ -178,6 +178,50 @@ export async function sendWhatsAppTemplate({ recipient, template, headerImage }:
   return postMessage(config, to, buildTemplatePayload(to, template, config.templateLanguage, headerImageId), `template ${template.name}`);
 }
 
+/** The approved authentication template that carries a login code (category "Autenticação"). */
+export const LOGIN_CODE_TEMPLATE = "vitana_codigo";
+
+/**
+ * The request body for a login code (exported for tests): Meta's
+ * authentication template, whose text Meta writes ("{{1}} é o seu código de
+ * verificação."), takes the code as its one positional body variable and
+ * again for its "Copiar código" button.
+ */
+export function buildLoginCodePayload(to: string, code: string, language: string) {
+  return {
+    messaging_product: "whatsapp",
+    recipient_type: "individual",
+    to,
+    type: "template",
+    template: {
+      name: LOGIN_CODE_TEMPLATE,
+      language: { code: language },
+      components: [
+        { type: "body", parameters: [{ type: "text", text: code }] },
+        { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: code }] },
+      ],
+    },
+  };
+}
+
+/** Sends a login code to the person's own WhatsApp. */
+export async function sendWhatsAppLoginCode(recipient: string, code: string): Promise<WhatsAppResult> {
+  const to = formatPhoneNumber(recipient);
+  const config = getWhatsAppConfig();
+  if (!config) {
+    // A live server never writes a code to its logs: without WhatsApp, nobody
+    // can sign up or log in, and the page says the code couldn't be sent.
+    if (process.env.NODE_ENV === "production") {
+      logError("WhatsApp", "Login code not sent: META_WHATSAPP_PHONE_NUMBER_ID/META_WHATSAPP_ACCESS_TOKEN aren't set.");
+      return { success: false };
+    }
+    // Development and tests: the code shows in the server log instead.
+    logInfo("WhatsApp Bypass", `No META_WHATSAPP_PHONE_NUMBER_ID/META_WHATSAPP_ACCESS_TOKEN configured. Login code for ${to}: ${code}`);
+    return { success: true };
+  }
+  return postMessage(config, to, buildLoginCodePayload(to, code, config.templateLanguage), "login code");
+}
+
 /** Free text: Meta only delivers it within 24 hours of the person's last message to the number. */
 export async function sendWhatsAppText({ recipient, message }: { recipient: string; message: string }): Promise<WhatsAppResult> {
   const to = formatPhoneNumber(recipient);

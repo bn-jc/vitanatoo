@@ -10,11 +10,11 @@ import { logError } from "@/lib/logger";
 const MIN_PASSWORD_LENGTH = 6;
 
 /**
- * Creates a customer's account on the shared app (INSTANCE_MODE=platform):
- * the handle in their links (vitana.rsvp/{handle}/…), the phone and
- * password they log in with, and optionally their name and email (for
- * password reset). Called by us, with `Authorization: Bearer $ADMIN_SECRET`:
- * there's no signup. They change the password from their profile.
+ * Creates a customer's account on the shared app (INSTANCE_MODE=platform)
+ * for them, as they could at /criar-conta: the handle in their links
+ * (vitana.rsvp/{handle}/…), the phone they log in with (by WhatsApp code;
+ * the shared app has no passwords) and optionally their name and email.
+ * Called by us, with `Authorization: Bearer $ADMIN_SECRET`.
  * Doesn't exist on any other kind of deployment.
  */
 export async function POST(req: Request) {
@@ -38,7 +38,7 @@ export async function POST(req: Request) {
   if (problem) return NextResponse.json({ error: problem }, { status: 400 });
   const phone = validateMozambicanPhone(text("phone"));
   if (!phone.valid) return NextResponse.json({ error: phone.error }, { status: 400 });
-  if (password.length < MIN_PASSWORD_LENGTH) {
+  if (password && password.length < MIN_PASSWORD_LENGTH) {
     return NextResponse.json({ error: `A palavra-passe deve ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.` }, { status: 400 });
   }
 
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: `${what} já tem conta.` }, { status: 409 });
     }
     const user = await prisma.user.create({
-      data: { handle, phone: phone.cleanPhone, password: await bcrypt.hash(password, 10), name, email },
+      data: { handle, phone: phone.cleanPhone, password: password ? await bcrypt.hash(password, 10) : null, name, email },
       select: { id: true, handle: true, phone: true, name: true },
     });
     return NextResponse.json({ customer: user }, { status: 201 });
