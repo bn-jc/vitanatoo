@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
-import { requireBearerSecret } from "@/lib/cron-auth";
-import { isPlatformInstance } from "@/lib/instance-mode";
+import { requireAdmin } from "@/lib/admin-auth";
 import { handleProblem } from "@/lib/customer-handle";
 import { validateMozambicanPhone } from "@/lib/phone";
 import { logError } from "@/lib/logger";
@@ -14,13 +13,12 @@ const MIN_PASSWORD_LENGTH = 6;
  * for them, as they could at /criar-conta: the handle in their links
  * (vitana.rsvp/{handle}/…), the phone they log in with (by WhatsApp code;
  * the shared app has no passwords) and optionally their name and email.
- * Called by us, with `Authorization: Bearer $ADMIN_SECRET`.
+ * Called by us: from /admin, or with `Authorization: Bearer $ADMIN_SECRET`.
  * Doesn't exist on any other kind of deployment.
  */
 export async function POST(req: Request) {
-  if (!isPlatformInstance()) return NextResponse.json({ error: "Não encontrado." }, { status: 404 });
-  const unauthorized = requireBearerSecret(req, "ADMIN_SECRET");
-  if (unauthorized) return unauthorized;
+  const refused = await requireAdmin(req);
+  if (refused) return refused;
 
   let body: Record<string, unknown>;
   try {
@@ -59,5 +57,24 @@ export async function POST(req: Request) {
   } catch (error) {
     logError("Create customer", error);
     return NextResponse.json({ error: "Erro ao criar a conta." }, { status: 500 });
+  }
+}
+
+/** The customers, newest first, with how many invitations each has: /admin's list. */
+export async function GET(req: Request) {
+  const refused = await requireAdmin(req);
+  if (refused) return refused;
+  try {
+    const users = await prisma.user.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 500,
+      select: { id: true, handle: true, name: true, phone: true, email: true, createdAt: true, _count: { select: { invitations: true } } },
+    });
+    return NextResponse.json({
+      customers: users.map(({ _count, ...u }) => ({ ...u, invitations: _count.invitations })),
+    });
+  } catch (error) {
+    logError("List customers", error);
+    return NextResponse.json({ error: "Erro ao carregar os clientes." }, { status: 500 });
   }
 }

@@ -60,4 +60,13 @@ describe("POST /api/admin/customers", () => {
     expect(res.status).toBe(409);
     expect((await res.json()).error).toMatch(/nome no link/);
   });
+
+  it("lists the customers, newest first, with their number of invitations", async () => {
+    prismaMock.user.findMany.mockResolvedValue([{ id: "u1", handle: "ayla", name: "Maria", phone: "841234567", email: null, createdAt: new Date("2026-12-18"), _count: { invitations: 2 } }] as never);
+    const { GET } = await import("./route");
+    const res = await GET(new Request("http://localhost/api/admin/customers", { headers: { authorization: "Bearer s3cret" } }));
+    expect(await res.json()).toMatchObject({ customers: [{ handle: "ayla", invitations: 2 }] });
+    expect(prismaMock.user.findMany.mock.calls[0][0]).toMatchObject({ orderBy: { createdAt: "desc" } });
+    expect((await GET(new Request("http://localhost/api/admin/customers"))).status).toBe(401);
+  });
 });

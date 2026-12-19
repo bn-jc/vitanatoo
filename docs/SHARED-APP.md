@@ -79,9 +79,30 @@ Submit once, on the Vitana number, in WhatsApp Manager › Modelos de mensagem:
 Meta writes the text itself ("*123456* é o seu código de verificação."). The app sends the code as
 its only variable and again for the copy button (`buildLoginCodePayload()`).
 
-## Creating a customer for them (optional)
+## The admin page: `vitana.rsvp/admin`
 
-Customers sign up themselves. To set one up for someone:
+Lists the customers (name, address, phone, email, number of invitations,
+since when) and creates one ("Criar cliente": name, phone, optional email and
+their address, checked as you type with suggestions). After creating one it
+offers a ready message to send them: where to log in and where their
+invitations live.
+
+**Login codes by hand (temporary):** each customer in the list has "Gerar
+código de entrada". It makes a fresh code (the same 6 digits, valid 5
+minutes, works once; a new one replaces the last) and shows it to you with a
+ready message. The customer opens `/login`, types their number, taps **"Já
+tenho um código"** and enters it. This is how customers log in until Meta
+approves `vitana_codigo`; it goes with the temporary sign-in below.
+
+**Temporary sign-in:** for now `/admin` asks for `ADMIN_SECRET` and keeps that
+browser signed in for 12 hours (`src/lib/admin-auth.ts`; changing the secret
+signs every admin out). It goes once Meta approves `vitana_codigo`: admins will
+then log in like customers, by phone and WhatsApp code, with their numbers in
+a setting. It exists only on the shared app, and is never indexed.
+
+## Creating a customer from a script (optional)
+
+Customers sign up themselves, and `/admin` creates one for them. From a script:
 
 ```bash
 curl -X POST https://vitana.rsvp/api/admin/customers \
