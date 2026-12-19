@@ -9,7 +9,7 @@ import SalesContactLink from "@/components/marketing/SalesContactLink";
 const faqs = [
   {
     q: "O que é o Vitana.rsvp?",
-    a: "Um convite de casamento digital com painel de gestão. Cada casal recebe a sua própria instalação privada, no seu próprio endereço (por exemplo, ana-e-joao.vitana.rsvp), com um painel para gerir convidados, mesas, programa, presentes e mensagens.",
+    a: "Convites digitais de casamento e de aniversário, com painel de gestão. Cada cliente recebe a sua própria instalação privada, no seu próprio endereço (por exemplo, ana-e-joao.vitana.rsvp), com um painel para gerir convidados, mesas, programa, presentes e mensagens.",
   },
   {
     q: "Como começamos?",
@@ -24,28 +24,32 @@ const faqs = [
     a: "Por WhatsApp, a partir do vosso próprio número — um a um ou em massa a partir do painel, com o link pessoal e, se quiserem, o convite em imagem com o nome do convidado. Quem confirma a presença recebe de volta um cartão de confirmação personalizado.",
   },
   {
+    q: "Também fazem convites de aniversário?",
+    a: "Sim. O convite de aniversário tem modelos e textos próprios: o nome e a idade de quem faz anos, quem convida (os pais, o próprio ou o cônjuge) e o parentesco. As mensagens por WhatsApp dizem, por exemplo, «Luísa e Benjamim têm o prazer de o(a) convidar para o 1.º aniversário do seu filho Elon». Confirmação de presença, mesas e mural funcionam como no casamento.",
+  },
+  {
     q: "O casamento tem mais do que um dia. Funciona?",
     a: "Sim. Podem criar vários convites na mesma instalação (por exemplo, \"Sábado\" e \"Domingo\"), cada um com o seu programa, modelo e lista de convidados.",
   },
   {
     q: "Quem tem acesso aos dados dos convidados?",
-    a: "Apenas o casal, através do seu painel privado. Cada casal tem a sua própria base de dados, separada da dos outros casais, e os dados não são partilhados com terceiros nem usados para publicidade.",
+    a: "Apenas vocês, através do vosso painel privado. Cada instalação tem a sua própria base de dados, separada das outras, e os dados não são partilhados com terceiros nem usados para publicidade.",
   },
   {
-    q: "Funciona para casamentos em qualquer parte de Moçambique?",
-    a: "Sim — em Maputo, na Beira, em Nampula ou em qualquer outro lugar. O convite abre no navegador do telemóvel, sem aplicação, e os presentes em dinheiro chegam por M-Pesa, e-Mola ou mKesh.",
+    q: "Funciona em qualquer parte de Moçambique?",
+    a: "Sim — em Maputo, na Beira, em Nampula ou em qualquer outro lugar. O convite abre no navegador do telemóvel, sem aplicação, e, no casamento, os presentes em dinheiro chegam por M-Pesa, e-Mola ou mKesh.",
   },
 ];
 
 const features = [
-  { icon: Sparkles, title: "Modelos, Efeitos & Música", desc: "Modelos elegantes e adaptados ao telemóvel, com música de fundo, pétalas ou confetes, selo de cera e contagem decrescente." },
+  { icon: Sparkles, title: "Modelos, Efeitos & Música", desc: "Modelos para casamentos e aniversários, adaptados ao telemóvel, com música de fundo, pétalas ou confetes, selo de cera e contagem decrescente." },
   { icon: Users, title: "Gestão de Convidados", desc: "Importação da lista via Excel/CSV, acompanhamento de confirmações e organização por grupos e famílias." },
   { icon: Layout, title: "Mapa de Mesas Interativo", desc: "Capacidade configurável por mesa e, quando decidirem revelar, cada convidado vê a sua mesa no próprio convite." },
-  { icon: Gift, title: "Lista de Presentes Local", desc: "Presentes em dinheiro via M-Pesa, e-Mola ou mKesh, ou itens específicos que os convidados podem reservar." },
+  { icon: Gift, title: "Lista de Presentes Local", desc: "No casamento: presentes em dinheiro via M-Pesa, e-Mola ou mKesh, ou itens específicos que os convidados podem reservar." },
   { icon: MessageCircle, title: "WhatsApp do Vosso Número", desc: "Envio um a um ou em massa a partir do vosso próprio número, com modelos de mensagem e registo de quem já foi contactado." },
   { icon: ImageIcon, title: "Convite em Imagem", desc: "O convite como imagem personalizada para cada convidado e um cartão de confirmação enviado a quem confirma — também para imprimir." },
   { icon: Send, title: "Link Pessoal por Convidado", desc: "Cada convidado recebe o seu próprio link, com o nome dele e um código que impede que outros o abram." },
-  { icon: ShieldCheck, title: "Mural de Felicitações", desc: "Os convidados deixam mensagens ao casal, e podem ser aprovadas por vocês antes de serem publicadas." },
+  { icon: ShieldCheck, title: "Mural de Felicitações", desc: "Os convidados deixam mensagens aos noivos ou a quem faz anos, e podem ser aprovadas por vocês antes de serem publicadas." },
 ];
 
 const steps = [
@@ -107,14 +111,14 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
         {/* Left */}
         <div className="anim-up hero-left" style={{ flex: 1, maxWidth: 560 }}>
           <div className="badge-primary badge" style={{ marginBottom: "1.75rem" }}>
-            <ShieldCheck size={12} /> Privado, só para o vosso casamento
+            <ShieldCheck size={12} /> Casamentos e aniversários
           </div>
           <h1 style={{ fontFamily: "var(--serif)", fontSize: "clamp(2.8rem,5vw,4.2rem)", fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.02em", marginBottom: "1.5rem" }}>
-            O convite de casamento{" "}
+            O convite digital{" "}
             <span className="grad">do vosso dia</span>
           </h1>
           <p style={{ fontSize: "1.125rem", lineHeight: 1.75, color: "hsl(var(--fg2))", marginBottom: "2.5rem" }}>
-            Um convite de casamento digital, feito em Moçambique, com link pessoal para cada convidado: confirmação de presença, mapa de mesas, lista de presentes via M-Pesa, e-Mola ou mKesh e envio por WhatsApp{selfService ? "" : " a partir do vosso número"}. {selfService ? "Criem a conta em minutos e enviem daqui os vossos convites." : "Cada casal tem a sua própria instalação, privada e só vossa."}
+            Convites digitais de casamento e de aniversário, feitos em Moçambique. Cada convidado recebe por WhatsApp o seu link pessoal, para confirmar a presença, ver a mesa e deixar uma mensagem.{selfService ? " Criem a conta em minutos." : ""}
           </p>
           <div className="hero-cta-row" style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>
             {selfService ? (
@@ -134,7 +138,15 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
 
         {/* Right — floating invite card */}
         <div className="anim-up anim-up-d2 hero-right" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
-          <Link href="/demos" className="inv-preview anim-float glow" style={{ display: "block", textDecoration: "none", color: "inherit", cursor: "pointer" }}>
+          {/* A birthday card peeking from behind the wedding one: both kinds at a glance (desktop only, like the whole column). */}
+          <style dangerouslySetInnerHTML={{ __html: "@media (max-width: 1240px) { .hero-bday-card { display: none; } }" }} />
+          <div aria-hidden="true" className="hero-bday-card" style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-150%, -58%) rotate(-8deg)", width: 210, padding: "1.5rem 1.25rem", borderRadius: "1.5rem", background: "#F6F9FD", border: "1px solid #2F64A033", boxShadow: "0 30px 60px -20px rgba(47,100,160,0.45)", textAlign: "center", zIndex: 0 }}>
+            <div style={{ fontSize: "1.6rem", marginBottom: "0.35rem" }}>🎂</div>
+            <div style={{ fontSize: "0.6rem", fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: "#556375" }}>Convidamos para o aniversário da</div>
+            <div style={{ fontFamily: "var(--serif)", fontSize: "2rem", fontWeight: 700, color: "#2F64A0", margin: "0.35rem 0 0.15rem" }}>Ayla</div>
+            <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "#E0A526" }}>Faz 1 ano</div>
+          </div>
+          <Link href="/demos" className="inv-preview anim-float glow" style={{ display: "block", textDecoration: "none", color: "inherit", cursor: "pointer", position: "relative", zIndex: 1 }}>
             <div className="inv-photos">
               <div className="inv-photo inv-photo-1">
                 <Image src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&q=80&w=400" alt="Buquê de casamento" fill sizes="88px" style={{ objectFit: "cover" }} />
@@ -162,7 +174,7 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
           <Reveal className="section-center">
             <div className="section-eyebrow"><Sparkles size={13} />Funcionalidades</div>
             <h2 className="section-title">Tudo o que o vosso convite inclui</h2>
-            <p className="section-sub">Cada casal recebe a sua própria instalação, com tudo incluído e preparada por nós.</p>
+            <p className="section-sub">Para o casamento ou para o aniversário: a vossa própria instalação, com tudo incluído e preparada por nós.</p>
           </Reveal>
           <div className="feat-grid">
             {features.map((f, i) => (
@@ -257,7 +269,7 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
                 inLanguage: "pt-MZ",
                 areaServed: { "@type": "Country", name: "Moçambique" },
                 description:
-                  "Convite de casamento digital, com uma instalação privada por casal, link pessoal por convidado, RSVP, mapa de mesas, lista de presentes via M-Pesa/e-Mola/mKesh e envio do convite por WhatsApp a partir do número do casal.",
+                  "Convites digitais de casamento e de aniversário, com uma instalação privada por cliente, link pessoal por convidado, RSVP, mapa de mesas, mural de mensagens, lista de presentes via M-Pesa/e-Mola/mKesh e envio do convite por WhatsApp.",
               },
               {
                 "@type": "FAQPage",

@@ -68,6 +68,6 @@ export function buildSalesContactUrl(contact: SalesContact, message: string): st
  * referrals apart in the WhatsApp inbox too, not just in PostHog.
  */
 export function getLandingContactMessage(utmSource?: string | null): string {
-  if (utmSource === "invite") return "Olá! Vi um convite feito com o Vitana.rsvp e gostaria de um para o nosso casamento.";
-  return "Olá! Gostaria de saber mais sobre o Vitana.rsvp para o nosso casamento.";
+  if (utmSource === "invite") return "Olá! Vi um convite feito com o Vitana.rsvp e gostaria de um assim.";
+  return "Olá! Gostaria de saber mais sobre os convites do Vitana.rsvp.";
 }
