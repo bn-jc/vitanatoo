@@ -16,7 +16,7 @@ export default function robots(): MetadataRoute.Robots {
   // invitations and the app are not (the invitations also carry noindex).
   if (getInstanceMode() === "platform") {
     return {
-      rules: [{ userAgent: "*", allow: ["/$", "/demo", "/demos", "/templates", "/terms", "/criar-conta"], disallow: "/" }],
+      rules: [{ userAgent: "*", allow: ["/$", "/demo", "/demos", "/templates", "/terms"], disallow: "/" }],
       sitemap: `${base}/sitemap.xml`,
     };
   }
