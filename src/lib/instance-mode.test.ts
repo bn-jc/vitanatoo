@@ -60,7 +60,7 @@ describe("getLandingContactMessage", () => {
   });
 
   it("uses the generic greeting otherwise", () => {
-    const generic = "Olá! Gostaria de saber mais sobre o Vitana.rsvp para o nosso casamento.";
+    const generic = "Olá! Gostaria de saber mais sobre os convites do Vitana.rsvp.";
     expect(getLandingContactMessage()).toBe(generic);
     expect(getLandingContactMessage("demo")).toBe(generic);
   });
