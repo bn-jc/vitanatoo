@@ -45,13 +45,13 @@ On Meta's side:
 There are no passwords on the shared app: a phone number is the account, and
 a 6-digit code by WhatsApp proves it's theirs.
 
-- **`vitana.rsvp/criar-conta`** (the landing page's "Criar convite"):
+- **`vitana.rsvp/criar-conta`** (by direct address for now: the landing page has no "Criar convite" or "Entrar" until everything is set up; `selfService` on `MarketingLanding` turns them on):
   1. **Details:** name, phone (Mozambican), email and their address
      `vitana.rsvp/<name>`. The address is checked as they type, and taken ones
      get free suggestions. A phone that already has an account says "Entrar".
   2. **Confirm the number:** the code arrives by WhatsApp. Typing it creates the
      account, logs them in and opens "create your invitation".
-- **`vitana.rsvp/login`** (the landing page's "Entrar"): phone, then the code by
+- **`vitana.rsvp/login`**: phone, then the code by
   WhatsApp. The page answers the same whether or not the number has an
   account, so it can't be used to find out who's a customer.
 - **The code:** valid 5 minutes, a new one after 60 seconds, 5 wrong tries lock
