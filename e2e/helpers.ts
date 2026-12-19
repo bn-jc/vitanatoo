@@ -18,8 +18,10 @@ export type Overflow = { page: number; clipped: string[]; hidden: string[] };
 // overflow on their root (InviteClient), so there only the last two show.
 // Content hanging off the left edge isn't counted by scrollWidth, which is
 // how the splash's intentionally oversized background photo stays out.
-export function findOverflow(page: Page): Promise<Overflow> {
+// Null while the page has no document to measure (caught mid-reload).
+export function findOverflow(page: Page): Promise<Overflow | null> {
   return page.evaluate(() => {
+    if (!document.documentElement || !document.body) return null;
     // Not innerWidth: a phone zooms out to fit a page that's too wide, and
     // innerWidth grows with it. clientWidth stays at the device width.
     const vw = document.documentElement.clientWidth;
@@ -83,12 +85,17 @@ export function findOverflow(page: Page): Promise<Overflow> {
 // briefly off-screen by design. Anything still off-screen then fails.
 export async function expectNoOverflow(page: Page) {
   // The dev server can reload a page just after compiling it (see visit());
-  // a check caught mid-reload is retried rather than failing the test.
-  const check = () => findOverflow(page).catch(async (error: Error) => {
-    if (!/Execution context was destroyed|navigation/i.test(error.message)) throw error;
-    await page.waitForLoadState("networkidle");
-    return { page: -1, clipped: ["(page reloaded, checking again)"], hidden: [] };
-  });
+  // a check caught mid-reload, whether the page went away under it or had no
+  // document yet, is retried rather than failing the test.
+  const reloading = { page: -1, clipped: ["(page reloaded, checking again)"], hidden: [] };
+  const check = () => findOverflow(page).then(
+    (found) => found ?? reloading,
+    async (error: Error) => {
+      if (!/Execution context was destroyed|navigation/i.test(error.message)) throw error;
+      await page.waitForLoadState("networkidle");
+      return reloading;
+    },
+  );
   await expect.poll(check, {
     message: `sideways overflow on ${page.url()} at ${page.viewportSize()?.width}px`,
     timeout: 5_000,
@@ -177,7 +184,30 @@ export async function checkInvitation(page: Page, path: string) {
 // Opens the first gallery photo's lightbox, checks it fits and works: the
 // next arrow (tappable, nothing on top), a sideways swipe, the close button;
 // then opens it again from the keyboard and closes it with Escape.
+//
+// The dev server can reload the page while this runs, which puts the opened
+// invitation back on its cover, on top of everything (CI failed that way on
+// unrelated changes). Then, and only then, it opens the invitation again and
+// checks once more: a reload says nothing about the lightbox. Any other
+// failure, or a second one, fails the test.
 export async function checkLightbox(page: Page) {
+  let navigations = 0;
+  const count = (frame: Frame) => { if (frame === page.mainFrame()) navigations++; };
+  page.on("framenavigated", count);
+  try {
+    await checkLightboxOnce(page);
+  } catch (error) {
+    const coverBack = await page.locator(".invite-splash").count().catch(() => 0);
+    if (navigations === 0 && coverBack === 0) throw error;
+    await page.waitForLoadState("networkidle");
+    await openInvitation(page);
+    await checkLightboxOnce(page);
+  } finally {
+    page.off("framenavigated", count);
+  }
+}
+
+async function checkLightboxOnce(page: Page) {
   const photo = page.locator("#gallery [role=button]").first();
   if (!(await photo.count())) return;
   // Dispatched rather than tapped: the stacked ("polaroid") gallery overlaps
