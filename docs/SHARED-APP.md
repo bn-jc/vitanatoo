@@ -87,6 +87,15 @@ their address, checked as you type with suggestions). After creating one it
 offers a ready message to send them: where to log in and where their
 invitations live.
 
+**Who can open it:**
+- **Admin accounts:** the numbers in `ADMIN_PHONES` (comma-separated, e.g.
+  `849902174`). Such an account logs in at `/login` like any customer and then
+  opens `/admin`, no secret needed. A customer can't change their number,
+  numbers are unique, and an account needs a code sent to its number, so only
+  that phone's owner gets in. The number needs an account first: create it
+  in `/admin` (with the secret, once).
+- **The `ADMIN_SECRET`** (temporary, below).
+
 **Login codes by hand (temporary):** each customer in the list has "Gerar
 código de entrada". It makes a fresh code (the same 6 digits, valid 5
 minutes, works once; a new one replaces the last) and shows it to you with a

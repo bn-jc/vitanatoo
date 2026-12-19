@@ -1,6 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { SignJWT } from "jose";
-import { ADMIN_COOKIE, isAdminSecret, isAdminSession, requireAdmin, signAdminSession } from "./admin-auth";
+import { prismaMock } from "@/test/prismaMock";
+import { withSession } from "@/test/apiTestUtils";
+
+vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
+
+import { ADMIN_COOKIE, adminPhones, isAdminSecret, isAdminSession, requireAdmin, signAdminSession } from "./admin-auth";
 import { getJwtSecret } from "./auth";
 
 const req = (headers: Record<string, string> = {}) => new Request("http://localhost/api/admin/customers", { headers });
@@ -40,10 +45,32 @@ describe("admin sign-in", () => {
     expect(await isAdminSession("garbage")).toBe(false);
   });
 
-  it("doesn't exist off the shared app, and says when the secret isn't set", async () => {
+  it("doesn't exist off the shared app, and lets nobody in by secret when none is set", async () => {
     vi.stubEnv("ADMIN_SECRET", "");
-    expect((await requireAdmin(req({ authorization: "Bearer " })))?.status).toBe(500);
+    expect((await requireAdmin(req({ authorization: "Bearer " })))?.status).toBe(401);
     vi.stubEnv("INSTANCE_MODE", "couple");
     expect((await requireAdmin(req({ authorization: "Bearer s3cret" })))?.status).toBe(404);
+  });
+});
+
+describe("admin accounts (ADMIN_PHONES)", () => {
+  const as = (phone: string) => ({ user: { id: "u1", phone, name: "X" } });
+
+  it("reads the admin numbers, as stored", () => {
+    vi.stubEnv("ADMIN_PHONES", "84 990 2174, +258 841111111, nonsense");
+    expect(adminPhones()).toEqual(["849902174", "841111111"]);
+  });
+
+  it("lets in an account logged in with an admin number, without the secret", async () => {
+    vi.stubEnv("ADMIN_PHONES", "849902174");
+    vi.stubEnv("ADMIN_SECRET", "");
+    expect(await withSession(as("849902174"), () => requireAdmin(req()))).toBeNull();
+  });
+
+  it("never lets in a customer whose number isn't listed", async () => {
+    vi.stubEnv("ADMIN_PHONES", "849902174");
+    expect((await withSession(as("841234567"), () => requireAdmin(req())))?.status).toBe(401);
+    vi.stubEnv("ADMIN_PHONES", "");
+    expect((await withSession(as("849902174"), () => requireAdmin(req())))?.status).toBe(401);
   });
 });
