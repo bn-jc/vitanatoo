@@ -161,6 +161,8 @@ export interface BirthdayDetails {
   honoreeAge?: number | null;
   hostsLine?: string | null;
   honoreeRelation?: HonoreeRelation | null;
+  /** A birthday template's id (templatesFor("birthday")); "festa" otherwise. */
+  templateId?: string | null;
 }
 
 /**
@@ -187,7 +189,7 @@ export function birthdayInvitationDefaults(details: BirthdayDetails): Record<str
     splashImage: null,
     storyImage: null,
     galleryImages: [],
-    templateId: "festa",
+    templateId: details.templateId || "festa",
     // The name is the headline: "Convidamos para o aniversário da" / "Ayla".
     welcomeText: `Convidamos para o aniversário ${ofHonoree(who).split(" ")[0]}`,
     eventTitle: name.split(/\s+/)[0],

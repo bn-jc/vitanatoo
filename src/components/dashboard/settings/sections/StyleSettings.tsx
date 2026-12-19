@@ -5,11 +5,13 @@ import { Palette } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 import SettingsSection from "../SettingsSection";
 import LayoutPicker from "../LayoutPicker";
-import { getTemplate, resolveDecoration } from "@/lib/templates";
+import { getTemplate, resolveDecoration, templatesFor } from "@/lib/templates";
 import { isBirthday } from "@/lib/invitation-types";
 
 const BORDERS = [{ id: "none", label: "Nenhuma" }, { id: "thin", label: "Fina" }, { id: "ornate", label: "Ornada" }] as const;
 const DECORATIONS = [{ id: "none", label: "Nenhuma" }, { id: "flowers", label: "Flores nos cantos 🌼" }] as const;
+// Balloons are a birthday's: a wedding never offers them.
+const BIRTHDAY_DECORATIONS = [...DECORATIONS, { id: "balloons", label: "Balões 🎈" }] as const;
 const EFFECTS = [{ id: "none", label: "Nenhum" }, { id: "petals", label: "Pétalas 🌸" }, { id: "confetti", label: "Confettis 🎉" }] as const;
 
 /** The look as a whole: template, page layout, frame, corner flowers and the falling-petals/confetti effect. */
@@ -38,6 +40,20 @@ export default function StyleSettings() {
           </Link>
         )}
       </div>
+      {/* A birthday picks among the birthday templates right here (the gallery is weddings). */}
+      {isBirthday(inv) && (
+        <div className="field">
+          <label className="label">Modelo</label>
+          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+            {templatesFor("birthday").map((t) => (
+              <button key={t.id} type="button" {...choice(tmpl.id === t.id)} onClick={() => updateInv({ templateId: t.id, decoration: null })}>
+                <span aria-hidden="true" style={{ display: "inline-block", width: 12, height: 12, borderRadius: "50%", marginRight: 6, verticalAlign: "-1px", background: `linear-gradient(135deg, ${t.colors.bg} 50%, ${t.colors.primary} 50%)`, border: "1px solid hsl(var(--border))" }} />
+                {t.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="field">
         <label className="label">Layout da página</label>
         <LayoutPicker value={inv.layout} templateLayout={tmpl.styles.layout} onChange={(layout) => updateInv({ layout })} primaryColor={inv.customColors?.primary || tmpl.colors.primary} />
@@ -51,7 +67,7 @@ export default function StyleSettings() {
       <div className="field">
         <label className="label">Decoração</label>
         <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-          {DECORATIONS.map((d) => <button key={d.id} type="button" {...choice(decoration === d.id)} onClick={() => updateInv({ decoration: d.id })}>{d.label}</button>)}
+          {(isBirthday(inv) ? BIRTHDAY_DECORATIONS : DECORATIONS).map((d) => <button key={d.id} type="button" {...choice(decoration === d.id)} onClick={() => updateInv({ decoration: d.id })}>{d.label}</button>)}
         </div>
       </div>
       <div className="field">

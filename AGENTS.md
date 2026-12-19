@@ -444,7 +444,10 @@ invitation, no signup funnel, no payments, no admin surface.
      bride/groom names empty, starts on the `festa` template (`forType:
      "birthday"`; `templatesFor()` keeps each type's templates apart) with the
      couple-only sections off, and an RSVP deadline the day before the party
-     (`birthdayRsvpDeadline()`). Its photo is the cover image.
+     (`birthdayRsvpDeadline()`). Its photo is the cover image. The owner picks
+     its "Modelo" in the birthday form and in Settings > Modelo e estilo:
+     `festa`, or `noite-de-festa` ("Noite de Festa": navy and gold, opens dark,
+     floating balloons, `decoration: "balloons"`, `FloatingBalloons.tsx`).
    - Anything that names the event goes through the type-aware helpers
      (`invitationNames()`, `eventName()`, `inviteTitle()`,
      `formatCoupleFirstNames()`, `coupleInitials()` in `couple-names.ts`, and
@@ -619,6 +622,11 @@ invitation, no signup funnel, no payments, no admin surface.
    names); ship a new look — a new layout, palette or pattern — as a **new
    template id**. `src/lib/templates.test.ts` pins the existing templates to
    the classic layout.
+   A template may also carry its own light palette (`lightColors`, used when
+   a Dark template is shown light), a theme it opens in (`defaultTheme`, the
+   guest can still switch) and `colors.onPrimary`/`colors.splash` (text on its
+   buttons, its cover background); all optional, so templates without them
+   draw as before.
    Corner flowers (`styles.decoration: 'flowers'`, drawn by
    `src/components/invite/FloralCorners.tsx`) follow the same rule: only the
    `marfim` template has them by default; any other invitation gets them

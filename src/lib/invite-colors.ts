@@ -15,7 +15,7 @@ export type InviteTheme = "light" | "dark";
  */
 export function resolveInviteColors(
   inv: Pick<Invitation, "customColors">,
-  tmpl: Pick<Template, "colors" | "category">,
+  tmpl: Pick<Template, "colors" | "category" | "lightColors">,
   theme: InviteTheme,
 ): InviteColors {
   // Spread (not picked) so extra template keys like `accent` still reach the page.
@@ -28,6 +28,14 @@ export function resolveInviteColors(
   }
 
   if (theme === "light" && tmpl.category === "Dark" && !custom?.bg) {
+    if (tmpl.lightColors) {
+      // The template's own light palette, under the couple's own colours.
+      const light: InviteColors = { ...base, ...tmpl.lightColors };
+      for (const key of ["primary", "secondary", "text", "muted", "card"] as const) {
+        if (custom?.[key]) light[key] = custom[key]!;
+      }
+      return light;
+    }
     return { ...base, bg: "#FFFFFF", card: "#F5F5F5", text: "#000000", muted: "#666666" };
   }
   if (theme === "dark" && tmpl.category !== "Dark" && !custom?.bg) {

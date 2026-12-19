@@ -97,7 +97,7 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
           border: "none",
           cursor: "pointer",
           background: isRevealed ? c.primary : `${c.primary}CC`,
-          color: "white",
+          color: c.onPrimary ?? "white",
           fontWeight: 700,
           fontSize: "0.82rem",
           fontFamily: `'${fonts.body}', sans-serif`,
@@ -210,7 +210,7 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
                 </>
               ) : (
                 <>
-                  <div style={{ width: 72, height: 72, borderRadius: "50%", background: c.primary, color: "white", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.25rem", boxShadow: `0 10px 30px ${c.primary}40` }}>
+                  <div style={{ width: 72, height: 72, borderRadius: "50%", background: c.primary, color: c.onPrimary ?? "white", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.25rem", boxShadow: `0 10px 30px ${c.primary}40` }}>
                     <TableIcon size={32} />
                   </div>
                   <h3 id="seating-reveal-title" style={{ fontFamily: `'${fonts.heading}', serif`, fontSize: "1.5rem", marginBottom: "0.75rem" }}>Lugar Reservado!</h3>

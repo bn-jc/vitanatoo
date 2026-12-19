@@ -364,7 +364,7 @@ export default function RsvpSection({
                   padding: "1.2rem",
                   borderRadius: "999px",
                   background: isLoading && loadingStatus === "CONFIRMED" ? `${c.primary}cc` : c.primary,
-                  color: "white",
+                  color: c.onPrimary ?? "white",
                   border: "none",
                   fontWeight: 700,
                   cursor: isLoading || extraNames > 0 ? "not-allowed" : "pointer",

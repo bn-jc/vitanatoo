@@ -294,6 +294,11 @@ export interface InviteColors {
   card: string;
   text: string;
   muted: string;
+  accent?: string;
+  /** Text on the primary colour (its buttons); white when a template doesn't say. */
+  onPrimary?: string;
+  /** The cover's background; the neutral near-black or cream when a template doesn't say. */
+  splash?: string;
 }
 
 export interface InviteFonts {

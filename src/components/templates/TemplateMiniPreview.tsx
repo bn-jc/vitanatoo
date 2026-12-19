@@ -3,6 +3,7 @@ import type { Template } from "@/lib/templates";
 import type { InviteLayout } from "@/lib/layouts";
 import { patternBackground } from "@/lib/templatePatterns";
 import FloralCorners from "@/components/invite/FloralCorners";
+import FloatingBalloons from "@/components/invite/FloatingBalloons";
 
 interface TemplateMiniPreviewProps {
   template: Template;
@@ -46,6 +47,7 @@ export default function TemplateMiniPreview({ template: t, names, date, title = 
   return (
     <div style={outer} data-layout={l}>
       {t.styles.decoration === "flowers" && l !== "editorial" && <FloralCorners primary={c.primary} theme="light" size="34%" />}
+      {t.styles.decoration === "balloons" && l !== "editorial" && <FloatingBalloons primary={c.primary} secondary={c.secondary} compact />}
       <div style={{ width: W, height: H, flexShrink: 0, transform: `scale(${scale})`, display: "flex", alignItems: "center", justifyContent: "center" }}>
         {l === "editorial" && <Editorial t={t} names={names} date={date} title={title} />}
         {l === "card" && <Card t={t} names={names} date={date} title={title} />}

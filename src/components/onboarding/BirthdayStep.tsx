@@ -8,6 +8,7 @@ import {
   relationLabel, type HonoreePronoun, type HonoreeRelation,
 } from "@/lib/invitation-types";
 import { validateName } from "@/lib/validation";
+import { templatesFor } from "@/lib/templates";
 import { useToast } from "@/components/ui/Toast";
 
 const errorStyle: React.CSSProperties = { color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 };
@@ -27,6 +28,7 @@ export default function BirthdayStep() {
   const [age, setAge] = useState("");
   const [hosts, setHosts] = useState("");
   const [relation, setRelation] = useState<HonoreeRelation | null>(null);
+  const [templateId, setTemplateId] = useState("festa");
   const [eventDate, setEventDate] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -43,7 +45,7 @@ export default function BirthdayStep() {
     setLoading(true);
     try {
       const inv = await createInvitation({
-        ...birthdayInvitationDefaults({ honoreeName: name, honoreePronoun: pronoun, honoreeAge: ageNumber, hostsLine: hosts, honoreeRelation: relation }),
+        ...birthdayInvitationDefaults({ honoreeName: name, honoreePronoun: pronoun, honoreeAge: ageNumber, hostsLine: hosts, honoreeRelation: relation, templateId }),
         eventDate,
         rsvpDeadlineDate: birthdayRsvpDeadline(eventDate),
         status: "PUBLISHED",
@@ -110,6 +112,29 @@ export default function BirthdayStep() {
         </div>
 
         <RelationPicker value={relation} pronoun={pronoun} onChange={setRelation} />
+
+        <div className="field">
+          <span id="birthday-template-label" className="label">Modelo</span>
+          <div role="radiogroup" aria-labelledby="birthday-template-label" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: "0.6rem" }}>
+            {templatesFor("birthday").map((t) => {
+              const on = templateId === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setTemplateId(t.id)}
+                  style={{ padding: "0.9rem 0.75rem", borderRadius: "1rem", cursor: "pointer", textAlign: "center", background: t.colors.bg, color: t.colors.text, border: on ? `3px solid hsl(var(--p))` : "1px solid hsl(var(--border))", boxShadow: on ? "0 6px 18px -8px hsl(var(--p) / 0.6)" : "none" }}
+                >
+                  <div aria-hidden="true" style={{ fontSize: "1.25rem" }}>{t.styles.decoration === "balloons" ? "🎈" : "🎂"}</div>
+                  <div style={{ fontWeight: 700, color: t.colors.primary, marginTop: "0.25rem" }}>{t.name}</div>
+                  <div style={{ fontSize: "0.72rem", color: t.colors.muted }}>{t.category === "Dark" ? "Escuro" : "Claro"}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         <button type="button" className="btn btn-primary" style={{ color: "white", marginTop: "0.5rem" }} disabled={!canCreate} onClick={handleCreate}>
           {loading ? <Loader2 size={18} className="anim-spin" /> : <Send size={18} />} Criar convite de aniversário
