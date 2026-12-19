@@ -104,7 +104,8 @@ invitation, no signup funnel, no payments, no admin surface.
      phone and a WhatsApp code: no passwords there (see §2). We can also
      create one from `/admin` (the customer list and "Criar cliente") or with
      `POST /api/admin/customers` (`Authorization: Bearer $ADMIN_SECRET`).
-     `/admin` signs in with `ADMIN_SECRET` for now (a 12-hour admin cookie,
+     `/admin` opens for accounts whose number is in `ADMIN_PHONES`
+     (`isAdminAccount()`), logged in normally; and with `ADMIN_SECRET` for now (a 12-hour admin cookie,
      `src/lib/admin-auth.ts`, `requireAdmin()` on every `/api/admin` route),
      to be removed once Meta approves `vitana_codigo`, when admins log in by
      phone and code instead. Until then `/admin` also hands customers their

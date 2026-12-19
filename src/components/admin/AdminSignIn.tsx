@@ -1,5 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { KeyRound } from "lucide-react";
 import AuthAlert from "@/components/auth/AuthAlert";
@@ -32,7 +33,7 @@ export default function AdminSignIn() {
 
   return (
     <div className="auth-card anim-up glow" style={{ maxWidth: 440 }}>
-      <AuthHeading title="Administração" titleSize="2rem" subtitle="Escreva a chave de administração (ADMIN_SECRET)." />
+      <AuthHeading title="Administração" titleSize="2rem" subtitle={<>Entre em <Link href="/login?next=/admin" style={{ color: "hsl(var(--p))", fontWeight: 700 }}>/login</Link> com um número de administrador, ou escreva a chave de administração (ADMIN_SECRET).</>} />
       {error && <AuthAlert message={error} />}
       <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
         <div className="field">

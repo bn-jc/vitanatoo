@@ -1,9 +1,13 @@
 /**
- * TEMPORARY: remove once Meta approves `vitana_codigo`. Admins then log in
- * like customers (phone + WhatsApp code), with their numbers listed in a
- * setting (ADMIN_PHONES), and this secret-based sign-in goes.
+ * Who may use the shared app's admin (/admin and /api/admin/*):
  *
- * Our own way into the shared app's admin (/admin and /api/admin/*): the
+ * - **Admin phones** (`ADMIN_PHONES`, comma-separated, e.g. "849902174"): an
+ *   account logged in normally (phone + code) whose number is listed. A
+ *   customer can't change their number, numbers are unique, and an account
+ *   needs a code sent to its number, so only that phone's owner gets in.
+ * - **The ADMIN_SECRET** (TEMPORARY: remove once Meta approves
+ *   `vitana_codigo`, when admins log in by WhatsApp code like everyone
+ *   else). Our own way into the shared app's admin (/admin and /api/admin/*): the
  * `ADMIN_SECRET` itself, as `Authorization: Bearer …` for scripts, or once in
  * /admin's form, which leaves an admin session cookie for 12 hours. That
  * cookie is its own JWT (signed with JWT_SECRET, audience "vitana-admin", so
@@ -16,6 +20,8 @@ import { SignJWT, jwtVerify } from "jose";
 import { NextResponse } from "next/server";
 import { getJwtSecret } from "@/lib/auth";
 import { isPlatformInstance } from "@/lib/instance-mode";
+import { validateMozambicanPhone } from "@/lib/phone";
+import { getSession } from "@/lib/session";
 
 export const ADMIN_COOKIE = "admin_session";
 export const ADMIN_SESSION_HOURS = 12;
@@ -23,6 +29,22 @@ const AUDIENCE = "vitana-admin";
 
 function adminSecret(): string | null {
   return process.env.ADMIN_SECRET?.trim() || null;
+}
+
+/** The admin numbers from ADMIN_PHONES, as stored (9 digits). */
+export function adminPhones(): string[] {
+  return (process.env.ADMIN_PHONES ?? "")
+    .split(",")
+    .map((p) => validateMozambicanPhone(p.trim()))
+    .flatMap((check) => (check.valid ? [check.cleanPhone] : []));
+}
+
+/** Whether the logged-in account is an admin, by its number. */
+export async function isAdminAccount(): Promise<boolean> {
+  const admins = adminPhones();
+  if (admins.length === 0) return false;
+  const session = await getSession();
+  return !!session && admins.includes(session.user.phone);
 }
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
@@ -71,13 +93,14 @@ function cookieValue(req: Request, name: string): string | null {
 }
 
 /**
- * The guard on every /api/admin route: a 404 off the shared app, a 500 with
- * no ADMIN_SECRET set, a 401 without the secret or an admin session; null
- * when the request may go on.
+ * The guard on every /api/admin route: a 404 off the shared app, a 401
+ * unless it's an admin account (ADMIN_PHONES), the secret or an admin
+ * session; null when the request may go on.
  */
 export async function requireAdmin(req: Request): Promise<NextResponse | null> {
   if (!isPlatformInstance()) return NextResponse.json({ error: "Não encontrado." }, { status: 404 });
-  if (!adminSecret()) return NextResponse.json({ error: "ADMIN_SECRET não está configurado." }, { status: 500 });
+  if (await isAdminAccount()) return null;
+  if (!adminSecret()) return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
   const bearer = req.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
   if (bearer && isAdminSecret(bearer)) return null;
   if (await isAdminSession(cookieValue(req, ADMIN_COOKIE))) return null;

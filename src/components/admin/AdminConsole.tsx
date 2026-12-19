@@ -55,7 +55,9 @@ export default function AdminConsole({ siteHost, siteUrl }: { siteHost: string; 
   const { details, problems, created } = form;
 
   const signOut = async () => {
+    // Both ways in: the admin session and, for an admin account, its login.
     await fetch("/api/admin/session", { method: "DELETE" }).catch(() => null);
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
     router.refresh();
   };
 
