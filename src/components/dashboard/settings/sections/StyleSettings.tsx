@@ -56,7 +56,7 @@ export default function StyleSettings() {
       )}
       <div className="field">
         <label className="label">Layout da página</label>
-        <LayoutPicker value={inv.layout} templateLayout={tmpl.styles.layout} onChange={(layout) => updateInv({ layout })} primaryColor={inv.customColors?.primary || tmpl.colors.primary} />
+        <LayoutPicker value={inv.layout} templateLayout={tmpl.styles.layout} onChange={(layout) => updateInv({ layout })} primaryColor={inv.customColors?.primary || tmpl.colors.primary} birthday={isBirthday(inv)} />
       </div>
       <div className="field">
         <label className="label">Moldura</label>

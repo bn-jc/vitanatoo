@@ -20,4 +20,12 @@ describe("<LayoutPicker />", () => {
     fireEvent.click(screen.getByRole("radio", { name: /^Cartão/ }));
     expect(onChange).toHaveBeenCalledWith("card");
   });
+
+  it("offers the Real layout to a birthday only", () => {
+    const { rerender } = render(<LayoutPicker value="centered" templateLayout="classic" onChange={() => {}} primaryColor="#B8452A" />);
+    expect(screen.queryByRole("radio", { name: /^Real/ })).not.toBeInTheDocument();
+    rerender(<LayoutPicker value="centered" templateLayout="regal" onChange={() => {}} primaryColor="#B8452A" birthday />);
+    expect(screen.getByRole("radio", { name: /^Real/ })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Do modelo/ })).toHaveAttribute("aria-checked", "true");
+  });
 });

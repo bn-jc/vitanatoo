@@ -44,4 +44,37 @@ describe("<WelcomeHeader />", () => {
     expect(screen.getByText("Para")).toBeInTheDocument();
     expect(screen.getByText("Maria")).toBeInTheDocument();
   });
+
+  describe("regal (a birthday)", () => {
+    const birthday = {
+      ...inv, type: "birthday", honoreeName: "Anniyah Ndzalama", honoreePronoun: "ela", honoreeAge: 5,
+      eventTitle: "Anniyah", splashImage: "https://example.com/anniyah.jpg", brideName: "", groomName: "",
+    } as unknown as Invitation;
+    const regal = { ...base, inv: birthday, hasParentsDisplay: false, welcomeText: "Convidamos para o aniversário da" };
+
+    it("puts her photo first and her name as the headline, with Princesa de Deus and her age", () => {
+      const { container } = render(<WelcomeHeader {...regal} layout="regal" />);
+      const photo = screen.getByRole("img", { name: "Anniyah Ndzalama" });
+      expect(photo).toHaveAttribute("src", "https://example.com/anniyah.jpg");
+      expect(screen.getByRole("heading", { level: 1, name: "Anniyah" })).toBeInTheDocument();
+      expect(screen.getByText("Princesa de Deus")).toBeInTheDocument();
+      expect(screen.getByText("Faz 5 anos")).toBeInTheDocument();
+      expect(screen.getByText("Convidamos para o aniversário da")).toBeInTheDocument();
+      // The photo comes before the name on the page.
+      const order = photo.compareDocumentPosition(container.querySelector("h1") as Node);
+      expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("shows her initial until there is a photo", () => {
+      render(<WelcomeHeader {...regal} inv={{ ...birthday, splashImage: null } as unknown as Invitation} layout="regal" />);
+      expect(screen.queryByRole("img")).not.toBeInTheDocument();
+      expect(screen.getByText("A")).toBeInTheDocument();
+    });
+
+    it("is only for birthdays: a wedding asking for it draws as classic", () => {
+      render(<WelcomeHeader {...base} layout="regal" />);
+      expect(screen.queryByText("Princesa de Deus")).not.toBeInTheDocument();
+      expect(screen.getByText("Armando Macamo")).toBeInTheDocument();
+    });
+  });
 });
