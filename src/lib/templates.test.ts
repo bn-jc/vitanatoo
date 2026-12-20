@@ -73,3 +73,20 @@ describe("resolveStartingTemplateId", () => {
     expect(resolveStartingTemplateId("nope")).toBe("onyx");
   });
 });
+
+describe("birthday templates", () => {
+  it("offers Noite de Festa to birthdays only, with its balloons, and keeps it out of the wedding gallery", async () => {
+    const { templatesFor, getTemplate } = await import("./templates");
+    expect(templatesFor("birthday").map((t) => t.id)).toEqual(["festa", "noite-de-festa"]);
+    expect(templatesFor("wedding").some((t) => t.forType === "birthday")).toBe(false);
+    const night = getTemplate("noite-de-festa");
+    expect(night.styles).toMatchObject({ decoration: "balloons", layout: "classic", specialEffect: "confetti" });
+    expect(night.colors).toMatchObject({ bg: "#101426", primary: "#FFD166", secondary: "#FF6B6B" });
+  });
+
+  it("starts a birthday on the template chosen in the form, Festa otherwise", async () => {
+    const { birthdayInvitationDefaults } = await import("./invitation-types");
+    expect(birthdayInvitationDefaults({ honoreeName: "Ayla", honoreePronoun: "ela", templateId: "noite-de-festa" }).templateId).toBe("noite-de-festa");
+    expect(birthdayInvitationDefaults({ honoreeName: "Ayla", honoreePronoun: "ela" }).templateId).toBe("festa");
+  });
+});

@@ -2,8 +2,10 @@ import type { TemplatePattern } from './templatePatterns';
 import type { InviteLayout } from './layouts';
 import type { InvitationType } from './invitation-types';
 
-/** Ornament drawn over the page's corners (src/components/invite/FloralCorners.tsx). */
-export type TemplateDecoration = 'flowers' | 'none';
+/** Ornament drawn over the page: watercolour flowers in the corners
+ * (src/components/invite/FloralCorners.tsx) or balloons floating at the
+ * sides (FloatingBalloons.tsx, for birthdays). */
+export type TemplateDecoration = 'flowers' | 'balloons' | 'none';
 
 export type Category = 'Clássico' | 'Moderno' | 'Minimalista' | 'Dark' | 'Vintage';
 
@@ -25,7 +27,20 @@ export interface Template {
     text: string;
     muted: string;
     accent?: string;
+    /** Text on the primary colour (its buttons): set when white doesn't read on it. Unset = white. */
+    onPrimary?: string;
+    /** The cover's background. Unset = the neutral near-black (dark) or cream (light) every older template has. */
+    splash?: string;
   };
+  /**
+   * Its own palette for a guest who switches a Dark template to light
+   * (resolveInviteColors), instead of plain white and black with the dark
+   * accent, which a bright gold can't survive. Unset on every template made
+   * before it, which keep the plain one.
+   */
+  lightColors?: Partial<Template['colors']>;
+  /** The theme the invitation opens in whatever the guest's device says (they can still switch). Unset = follow the device. */
+  defaultTheme?: 'light' | 'dark';
   fonts: {
     heading: string;
     body: string;
@@ -38,7 +53,7 @@ export interface Template {
     /** Faint decorative background tile, drawn in the invitation's colors
      * (see templatePatterns.ts). */
     pattern?: TemplatePattern;
-    /** Watercolour bouquets in the page's corners. */
+    /** Watercolour bouquets in the corners, or balloons at the sides. */
     decoration?: TemplateDecoration;
   };
 }
@@ -295,6 +310,51 @@ export const TEMPLATES: Template[] = [
       layout: 'classic',
       borderStyle: 'thin',
       specialEffect: 'confetti'
+    }
+  },
+  {
+    // After the hand-made ayla.vitana.rsvp: a party at night, gold, coral and
+    // teal balloons over deep navy.
+    id: 'noite-de-festa',
+    name: 'Noite de Festa',
+    forType: 'birthday',
+    category: 'Dark',
+    tag: 'Aniversário',
+    colors: {
+      primary: '#FFD166', // Ribbon Gold
+      secondary: '#FF6B6B', // Gift Coral
+      bg: '#101426', // Party Night
+      card: '#1C2743', // Midnight Card
+      text: '#FFFFFF',
+      muted: '#A7AEC2', // Moonlit Grey
+      accent: '#26304F', // Deep Balloon
+      onPrimary: '#1C2743', // navy on the gold buttons, as on ayla.vitana.rsvp
+      splash: '#101426'
+    },
+    // A guest who switches to light gets the party in daylight: cream paper,
+    // navy ink, and a deeper gold and coral that read on it.
+    lightColors: {
+      primary: '#B7791F', // Deep Gold
+      secondary: '#D64545', // Ripe Coral
+      bg: '#FFFDF5', // Cream
+      card: '#FFFFFF',
+      text: '#1C2743', // Navy Ink
+      muted: '#5B6478',
+      accent: '#FFF1CC',
+      onPrimary: '#FFFFFF',
+      splash: '#FFFDF5'
+    },
+    defaultTheme: 'dark',
+    fonts: {
+      heading: 'Outfit',
+      body: 'Outfit'
+    },
+    styles: {
+      photoShape: 'squircle',
+      layout: 'classic',
+      borderStyle: 'thin',
+      specialEffect: 'confetti',
+      decoration: 'balloons'
     }
   }
 ];

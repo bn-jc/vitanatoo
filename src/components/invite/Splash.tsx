@@ -4,6 +4,7 @@ import { getShortPartySizeText } from "@/lib/date-utils";
 import { inCoupleOrder } from "@/lib/couple-names";
 import type { TemplateDecoration } from "@/lib/templates";
 import FloralCorners from "./FloralCorners";
+import FloatingBalloons from "./FloatingBalloons";
 import CleanCover from "./splash/CleanCover";
 import EnvelopeCover from "./splash/EnvelopeCover";
 import GatefoldCover from "./splash/GatefoldCover";
@@ -75,9 +76,7 @@ export default function Splash({
         background:
           inv.splashStyle === "gatefold" && isClosing
             ? "transparent"
-            : theme === "dark"
-            ? "#121212"
-            : "#fdfbf7",
+            : c.splash ?? (theme === "dark" ? "#121212" : "#fdfbf7"),
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -139,6 +138,9 @@ export default function Splash({
 
       {decoration === "flowers" && inv.splashStyle !== "hero" && inv.splashStyle !== "gatefold" && (
         <FloralCorners primary={c.primary} theme={theme} />
+      )}
+      {decoration === "balloons" && inv.splashStyle !== "hero" && inv.splashStyle !== "gatefold" && (
+        <FloatingBalloons primary={c.primary} secondary={c.secondary} />
       )}
       {/* Each cover style draws itself; see ./splash. */}
       {inv.splashStyle === "seal" ? (

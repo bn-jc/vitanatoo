@@ -20,6 +20,7 @@ import SeatingRevealButton from "@/components/invite/SeatingRevealButton";
 import Registry from "@/components/invite/Registry";
 import SpecialEffects from "@/components/invite/SpecialEffects";
 import FloralCorners from "@/components/invite/FloralCorners";
+import FloatingBalloons from "@/components/invite/FloatingBalloons";
 import CoupleNote from "@/components/invite/CoupleNote";
 import ScrollytellingCouple from "@/components/invite/ScrollytellingCouple";
 import Splash from "@/components/invite/Splash";
@@ -162,8 +163,10 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
   // server) fall back to the template's default category.
   const [chosenTheme, setTheme] = useState<'light' | 'dark' | null>(null);
   const devicePrefersDark = useSyncExternalStore(subscribeToColorScheme, getDevicePrefersDark, getServerPrefersDark);
+  // A template can open in its own theme whatever the device says (Noite de
+  // Festa opens at night); the guest can still switch.
   const theme: 'light' | 'dark' =
-    chosenTheme ?? (devicePrefersDark === null ? (tmpl.category === 'Dark' ? 'dark' : 'light') : devicePrefersDark ? 'dark' : 'light');
+    chosenTheme ?? tmpl.defaultTheme ?? (devicePrefersDark === null ? (tmpl.category === 'Dark' ? 'dark' : 'light') : devicePrefersDark ? 'dark' : 'light');
 
   useEffect(() => {
     async function load() {
@@ -368,6 +371,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
       backgroundAttachment: "fixed"
     }}>
       {decoration === "flowers" && <FloralCorners primary={c.primary} theme={theme} zIndex={-1} />}
+      {decoration === "balloons" && <FloatingBalloons primary={c.primary} secondary={c.secondary} zIndex={-1} />}
       {(inv.specialEffect || tmpl.styles.specialEffect) && (inv.specialEffect !== 'none') && <SpecialEffects type={inv.specialEffect || tmpl.styles.specialEffect || 'none'} color={c.primary} />}
 
       <InviteNavigation

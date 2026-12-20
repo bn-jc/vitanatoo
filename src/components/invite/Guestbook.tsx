@@ -390,7 +390,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
                 : content.trim() && author.trim()
                   ? `linear-gradient(135deg, ${c.primary}, ${c.secondary})`
                   : `${c.primary}40`,
-              color: "white",
+              color: c.onPrimary ?? "white",
               border: "none",
               fontWeight: 800,
               fontSize: "1rem",

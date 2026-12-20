@@ -25,3 +25,18 @@ describe("resolveInviteColors", () => {
     expect(resolveInviteColors({ customColors: { bg: "#FDF8EE" } }, vitana, "dark")).toMatchObject({ bg: "#FDF8EE" });
   });
 });
+
+describe("a Dark template with its own light palette", () => {
+  it("uses it for a guest in light mode, under the couple's own colours, and leaves dark mode alone", async () => {
+    const { getTemplate } = await import("./templates");
+    const night = getTemplate("noite-de-festa");
+    expect(resolveInviteColors({}, night, "dark")).toMatchObject({ bg: "#101426", primary: "#FFD166" });
+    expect(resolveInviteColors({}, night, "light")).toMatchObject({ bg: "#FFFDF5", primary: "#B7791F", text: "#1C2743" });
+    expect(resolveInviteColors({ customColors: { primary: "#123456" } } as never, night, "light").primary).toBe("#123456");
+  });
+
+  it("changes nothing for the Dark templates without one", async () => {
+    const { getTemplate } = await import("./templates");
+    expect(resolveInviteColors({}, getTemplate("onyx"), "light")).toMatchObject({ bg: "#FFFFFF", text: "#000000" });
+  });
+});
