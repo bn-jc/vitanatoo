@@ -36,3 +36,42 @@ export function summaryLine(dates: (string | null | undefined)[], now: Date = ne
   const when = next === 0 ? "é hoje" : next === 1 ? "é amanhã" : `é daqui a ${next} dias`;
   return `Tem ${count}. ${dates.length === 1 ? "O dia" : "O próximo"} ${when}.`;
 }
+
+/** How the owner lists their invitations on the dashboard home: big cards or compact rows. */
+export type HomeView = "cards" | "list";
+/** Their order: by the event's date (coming ones first), newest created first, or by name. */
+export type HomeSort = "date" | "recent" | "name";
+
+export const HOME_SORT_LABELS: Record<HomeSort, string> = {
+  date: "Data do evento",
+  recent: "Criados recentemente",
+  name: "Nome",
+};
+
+export function isHomeView(v: unknown): v is HomeView {
+  return v === "cards" || v === "list";
+}
+export function isHomeSort(v: unknown): v is HomeSort {
+  return v === "date" || v === "recent" || v === "name";
+}
+
+/**
+ * The invitations in the chosen order. "date": the coming ones first,
+ * soonest first, then those already past, latest first, then undated.
+ */
+export function sortInvitations<T extends { eventDate?: string | null; createdAt?: string | null }>(
+  list: T[],
+  sort: HomeSort,
+  nameOf: (item: T) => string,
+  now: Date = new Date(),
+): T[] {
+  const out = [...list];
+  if (sort === "name") return out.sort((a, b) => nameOf(a).localeCompare(nameOf(b), "pt", { sensitivity: "base" }));
+  if (sort === "recent") return out.sort((a, b) => (Date.parse(b.createdAt ?? "") || 0) - (Date.parse(a.createdAt ?? "") || 0));
+  return out.sort((a, b) => {
+    const da = daysUntil(a.eventDate, now), db = daysUntil(b.eventDate, now);
+    if (da === null || db === null) return da === null ? (db === null ? 0 : 1) : -1;
+    if ((da >= 0) !== (db >= 0)) return da >= 0 ? -1 : 1;
+    return da >= 0 ? da - db : db - da;
+  });
+}

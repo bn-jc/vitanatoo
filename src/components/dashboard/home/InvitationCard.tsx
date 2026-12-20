@@ -1,10 +1,8 @@
 import Link from "next/link";
 import { ArrowUpRight, Cake, Calendar, Heart } from "lucide-react";
 import type { InvitationListItem } from "@/lib/invitations";
-import { invitationNames } from "@/lib/couple-names";
 import { formatDateBeautifully } from "@/lib/date-utils";
-import { getTemplate } from "@/lib/templates";
-import { resolveInviteColors } from "@/lib/invite-colors";
+import { invitationLook } from "./invitationLook";
 import { countdownLabel, daysUntil } from "@/lib/dashboard-home";
 import SmallPhoto from "@/components/invite/SmallPhoto";
 
@@ -14,15 +12,11 @@ import SmallPhoto from "@/components/invite/SmallPhoto";
  * how long until it, and the guests' answers at a glance.
  */
 export default function InvitationCard({ inv, index, now }: { inv: InvitationListItem; index: number; now: Date }) {
-  const tmpl = getTemplate(inv.templateId || "vitana");
-  const theme = tmpl.defaultTheme ?? (tmpl.category === "Dark" ? "dark" : "light");
-  const colors = resolveInviteColors(inv, tmpl, theme);
-  const heading = inv.title?.trim() || invitationNames(inv, "bride-first");
+  const { heading, colors, photo } = invitationLook(inv);
   const isBirthday = inv.type === "birthday";
   const published = inv.status === "PUBLISHED";
   const days = daysUntil(inv.eventDate, now);
   const countdown = countdownLabel(days);
-  const photo = inv.splashImage || null;
   const stats = inv.guestStats;
   const declined = stats ? Math.max(0, stats.total - stats.confirmed - stats.pending) : 0;
 

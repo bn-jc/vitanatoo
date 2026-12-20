@@ -5,9 +5,13 @@ import Link from "next/link";
 import { Heart, LogOut, Shield, User } from "lucide-react";
 import { getInvitations, type InvitationListItem } from "@/lib/invitations";
 import { getCurrentUser, logoutUser } from "@/lib/users";
-import { daysUntil, greeting, summaryLine } from "@/lib/dashboard-home";
+import { greeting, sortInvitations, summaryLine } from "@/lib/dashboard-home";
+import { useDashboardHomePrefs } from "@/hooks/useDashboardHomePrefs";
 import InvitationCard from "@/components/dashboard/home/InvitationCard";
 import NewInvitationTile from "@/components/dashboard/home/NewInvitationTile";
+import InvitationRow from "@/components/dashboard/home/InvitationRow";
+import HomeToolbar from "@/components/dashboard/home/HomeToolbar";
+import { invitationLook } from "@/components/dashboard/home/invitationLook";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 
 /**
@@ -17,8 +21,9 @@ import ThemeToggle from "@/components/ui/ThemeToggle";
  * — so the owner can always see everything they have and always has a
  * visible way to create another one (`/dashboard/new`, not `/onboarding`,
  * which never runs again after the first invitation exists). Each
- * invitation is drawn in its own template's colours and cover photo
- * (InvitationCard), the soonest first.
+ * invitation is drawn in its own template's colours and cover photo, as a
+ * card (InvitationCard) or a compact row (InvitationRow), in the order the
+ * owner chooses (HomeToolbar; both remembered on this device).
  */
 export default function DashboardHome() {
   const router = useRouter();
@@ -26,6 +31,7 @@ export default function DashboardHome() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [firstName, setFirstName] = useState<string | null>(null);
   const [now] = useState(() => new Date());
+  const { view, sort, setView, setSort } = useDashboardHomePrefs();
 
   useEffect(() => {
     async function load() {
@@ -48,17 +54,10 @@ export default function DashboardHome() {
     load();
   }, [router]);
 
-  // The coming ones first, soonest first; then those already past, latest first.
-  const ordered = useMemo(() => {
-    if (!invitations) return null;
-    const key = (inv: InvitationListItem) => daysUntil(inv.eventDate, now);
-    return [...invitations].sort((a, b) => {
-      const da = key(a), db = key(b);
-      if (da === null || db === null) return da === null ? 1 : -1;
-      if ((da >= 0) !== (db >= 0)) return da >= 0 ? -1 : 1;
-      return da >= 0 ? da - db : db - da;
-    });
-  }, [invitations, now]);
+  const ordered = useMemo(
+    () => (invitations ? sortInvitations(invitations, sort, (inv) => invitationLook(inv).heading, now) : null),
+    [invitations, sort, now],
+  );
 
   const logout = async () => {
     await logoutUser();
@@ -115,10 +114,22 @@ export default function DashboardHome() {
             ))}
           </div>
         ) : (
-          <div className="dh-grid">
-            {ordered.map((inv, i) => <InvitationCard key={inv.id} inv={inv} index={i} now={now} />)}
-            <NewInvitationTile index={ordered.length} />
-          </div>
+          <>
+            {ordered.length > 1 && <HomeToolbar view={view} sort={sort} onView={setView} onSort={setSort} />}
+            {view === "list" ? (
+              <div style={{ display: "grid", gap: "1.25rem" }}>
+                <ul className="dh-list">
+                  {ordered.map((inv) => <InvitationRow key={inv.id} inv={inv} now={now} />)}
+                </ul>
+                <NewInvitationTile index={0} />
+              </div>
+            ) : (
+              <div className="dh-grid">
+                {ordered.map((inv, i) => <InvitationCard key={inv.id} inv={inv} index={i} now={now} />)}
+                <NewInvitationTile index={ordered.length} />
+              </div>
+            )}
+          </>
         )}
       </main>
     </div>
@@ -211,6 +222,44 @@ const DASHBOARD_HOME_CSS = `
 .dh-choice:hover { border-color: hsl(var(--p) / 0.45); background: hsl(var(--p) / 0.06); transform: translateY(-1px); }
 .dh-choice:focus-visible { outline: 2px solid hsl(var(--p)); outline-offset: 2px; }
 
+.dh-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.dh-seg { display: inline-flex; padding: 3px; border-radius: 999px; background: hsl(var(--card2)); border: 1px solid hsl(var(--border)); }
+.dh-seg-btn {
+  display: inline-flex; align-items: center; gap: 0.4rem; min-height: 36px; padding: 0 0.9rem; border-radius: 999px;
+  font-size: 0.85rem; font-weight: 600; color: hsl(var(--fg2)); cursor: pointer; transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.dh-seg-btn[aria-checked="true"] { background: hsl(var(--card)); color: hsl(var(--fg)); box-shadow: 0 1px 3px hsl(230 20% 10% / 0.12); }
+.dh-seg-btn:focus-visible { outline: 2px solid hsl(var(--p)); outline-offset: 2px; }
+.dh-sort { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: hsl(var(--fg2)); }
+.dh-sort select {
+  min-height: 36px; padding: 0 2rem 0 0.85rem; border-radius: 999px; border: 1px solid hsl(var(--border));
+  background: hsl(var(--card)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.75rem center;
+  appearance: none; color: hsl(var(--fg)); font-weight: 600; font-size: 0.85rem; cursor: pointer;
+}
+
+.dh-list {
+  list-style: none; margin: 0; padding: 0; border-radius: 1.25rem; overflow: hidden;
+  background: hsl(var(--card)); border: 1px solid hsl(var(--border));
+  box-shadow: 0 1px 2px hsl(230 20% 10% / 0.04), 0 8px 24px -12px hsl(230 20% 10% / 0.12);
+  animation: dh-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.dh-list > li + li { border-top: 1px solid hsl(var(--border)); }
+.dh-row { display: flex; align-items: center; gap: 0.9rem; padding: 0.85rem 1rem; text-decoration: none; color: hsl(var(--fg)); transition: background 0.2s; }
+.dh-row:hover { background: hsl(var(--p) / 0.04); }
+.dh-row:focus-visible { outline: 2px solid hsl(var(--p)); outline-offset: -2px; }
+.dh-thumb { position: relative; flex-shrink: 0; width: 3.25rem; height: 3.25rem; border-radius: 0.9rem; overflow: hidden; display: grid; place-items: center; }
+.dh-thumb-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.dh-row-main { flex: 1; min-width: 0; display: grid; gap: 0.25rem; }
+.dh-row-title { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.dh-row-heading { font-family: var(--serif); font-weight: 700; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dh-row-status { flex-shrink: 0; font-size: 0.7rem; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: 999px; background: hsl(var(--fg2) / 0.12); color: hsl(var(--fg2)); }
+.dh-row-status[data-published] { background: hsl(var(--ok) / 0.14); color: hsl(var(--ok)); }
+.dh-row-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.6rem; font-size: 0.82rem; color: hsl(var(--fg2)); }
+.dh-row-count { font-weight: 700; color: hsl(var(--p)); }
+.dh-row-count[data-past] { color: hsl(var(--fg2)); }
+.dh-row-chev { flex-shrink: 0; color: hsl(var(--fg2)); transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+.dh-row:hover .dh-row-chev { transform: translateX(2px); }
+
 .dh-skeleton { overflow: hidden; }
 .dh-skel-cover { aspect-ratio: 16 / 9; background: hsl(var(--card2)); }
 .dh-skel-line { height: 0.8rem; border-radius: 999px; background: hsl(var(--card2)); }
@@ -219,7 +268,7 @@ const DASHBOARD_HOME_CSS = `
 @keyframes dh-rise { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes dh-pulse { 50% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) {
-  .dh-card, .dh-new { animation: none; }
+  .dh-card, .dh-new, .dh-list { animation: none; }
   .dh-skeleton > * { animation: none; }
   .dh-card, .dh-cover-img, .dh-choice, .dh-open svg { transition: none; }
   .dh-card:hover { transform: none; }

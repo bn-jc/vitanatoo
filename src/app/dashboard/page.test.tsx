@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 const router = { push: vi.fn(), replace: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -14,6 +14,7 @@ const inv = (id: string, guestStats?: { total: number; confirmed: number; pendin
   ({ id, title, brideName: "Ana", groomName: "João", status: "PUBLISHED", eventDate: "2026-11-14T15:00:00.000Z", guestStats });
 
 beforeEach(() => {
+  localStorage.clear();
   vi.mocked(getCurrentUser).mockReset().mockResolvedValue({ id: "u1", phone: "841234567", name: "Casal" } as never);
 });
 
@@ -57,5 +58,29 @@ describe("<DashboardHome /> greeting and new invitation", () => {
     expect(await screen.findByText(/, Benjamim$/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Casamento/ })).toHaveAttribute("href", "/dashboard/new");
     expect(screen.getByRole("link", { name: /Aniversário/ })).toHaveAttribute("href", "/dashboard/new?tipo=aniversario");
+  });
+});
+
+describe("<DashboardHome /> choosing how to list", () => {
+  it("switches to a list, orders by name, and remembers both", async () => {
+    vi.mocked(getInvitations).mockResolvedValue([inv("b", undefined, "Domingo"), inv("a", undefined, "Ayla")] as never);
+    const { unmount } = render(<DashboardHome />);
+    fireEvent.click(await screen.findByRole("radio", { name: /Lista/ }));
+    expect(screen.getByRole("radio", { name: /Lista/ })).toHaveAttribute("aria-checked", "true");
+    fireEvent.change(screen.getByRole("combobox", { name: /Ordenar por/ }), { target: { value: "name" } });
+    const rows = within(screen.getByRole("list")).getAllByRole("link");
+    expect(rows.map((r) => r.getAttribute("href"))).toEqual(["/dashboard/a", "/dashboard/b"]);
+    unmount();
+
+    render(<DashboardHome />);
+    expect(await screen.findByRole("radio", { name: /Lista/ })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("combobox", { name: /Ordenar por/ })).toHaveValue("name");
+  });
+
+  it("has nothing to choose with a single invitation", async () => {
+    vi.mocked(getInvitations).mockResolvedValue([inv("a", undefined, "Ayla")] as never);
+    render(<DashboardHome />);
+    await screen.findByText("Ayla");
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
   });
 });
