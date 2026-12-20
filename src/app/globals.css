@@ -2133,6 +2133,22 @@ html:has(.mkt-root) .closing-steps .step-num { flex-shrink: 0; width: 1.5rem; fo
   .sticky-contact-bar, .sticky-contact-bar[data-visible="true"] { transition: none; }
 }
 
+/* Brand pages on a phone. While the pinned bar shows the action, the nav
+   doesn't say it again. */
+@media (max-width: 768px) {
+  html:has(.sticky-contact-bar[data-visible="true"]) .nav :is(.nav-cta, .nav-divider) { display: none; }
+}
+/* The action rows' buttons full width and equal, one under the other. */
+@media (max-width: 480px) {
+  html:has(.mkt-root) .landing-cta-row { flex-direction: column; align-items: stretch !important; }
+  html:has(.mkt-root) .landing-cta-row > * { width: 100%; }
+}
+/* Touch targets of at least 44px, without changing how anything looks: the
+   hit area reaches past the drawn shape. */
+html:has(.mkt-root) :is(.theme-toggle-btn, .nav-cta) { position: relative; }
+html:has(.mkt-root) :is(.theme-toggle-btn, .nav-cta)::after { content: ""; position: absolute; inset: -4px; }
+html:has(.mkt-root) .brand { padding-block: 4px; margin-block: -4px; }
+
 /* Text selection in the brand's accent, not the browser's blue; the FAQ
    question marks itself on hover. */
 html:has(.mkt-root) ::selection { background: hsl(var(--p) / 0.2); color: inherit; }

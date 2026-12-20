@@ -4,6 +4,7 @@ import { getTemplate } from "@/lib/templates";
 import { formatDate, getPartySizeText } from "@/lib/date-utils";
 import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
+import MockPhoto from "@/components/marketing/MockPhoto";
 
 /**
  * The landing page's "what's included", in two sections: the guest's side
@@ -173,8 +174,7 @@ function InviteVisual() {
   const serif = `'${MARFIM.fonts.heading}', serif`;
   return (
     <div className="invite-mock" style={{ background: c.bg, color: c.text }}>
-      {/* A plain img: the demo photo is on another host, which next/image would need configured. */}
-      <img className="invite-mock-photo" src={DEMO.splashImage} alt="" width={800} height={600} loading="lazy" decoding="async" />
+      <MockPhoto src={DEMO.splashImage} />
       <div className="invite-mock-body">
         <p className="invite-mock-welcome" style={{ color: c.muted }}>{DEMO.welcomeText} {DEMO.eventTitle}</p>
         <p className="invite-mock-names" style={{ fontFamily: serif }}>{formatCoupleFirstNames(DEMO)}</p>

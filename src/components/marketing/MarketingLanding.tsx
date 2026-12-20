@@ -218,7 +218,7 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
             <span className="brand-name">Vitana.rsvp</span>
           </Link>
           <div style={{ display: "flex", gap: "1.5rem", alignItems: "center", flexWrap: "wrap", justifyContent: "center", marginTop: "1rem" }}>
-            <Link href="/terms" style={{ display: "inline-block", padding: "0.7rem 0", fontSize: "0.82rem", color: "hsl(var(--fg2))", textDecoration: "underline", textUnderlineOffset: "3px" }}>
+            <Link href="/terms" style={{ display: "inline-block", padding: "0.8rem 0", fontSize: "0.82rem", color: "hsl(var(--fg2))", textDecoration: "underline", textUnderlineOffset: "3px" }}>
               Termos e Condições
             </Link>
             <p className="footer-copy" style={{ margin: 0 }}>© {new Date().getFullYear()} Vitana.rsvp · Feito com <Heart size={12} fill="currentColor" role="img" aria-label="amor" style={{ display: "inline", verticalAlign: "-1px" }} /> em Moçambique</p>

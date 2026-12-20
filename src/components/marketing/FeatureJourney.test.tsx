@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 import FeatureJourney, { CouplePanel } from "./FeatureJourney";
 
@@ -43,5 +43,13 @@ describe("<FeatureJourney />", () => {
     expect(container.textContent).toContain("Este convite é válido para 2 pessoas.");
     expect(container.textContent).toContain("Lugar Reservado!");
     expect(container.textContent).toContain("Enviar a 12 convidados");
+  });
+
+  it("leaves the photo out rather than show a broken image when it can't load", () => {
+    const { container } = render(<FeatureJourney />);
+    fireEvent.error(container.querySelector("img.invite-mock-photo")!);
+    expect(container.querySelector("img.invite-mock-photo")).toBeNull();
+    // The frame keeps its size and background, so the mock doesn't jump.
+    expect(container.querySelector("div.invite-mock-photo")).not.toBeNull();
   });
 });

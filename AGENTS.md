@@ -62,7 +62,7 @@ invitation, no signup funnel, no payments, no admin surface.
      no WhatsApp"/"Enviar-nos um email" with `SALES_WHATSAPP`/`SALES_EMAIL`,
      or "Ver os modelos" with neither, so the page never loses its main
      button; the nav says the same words, and on phones `StickyContactBar`
-     pins it (sign-up or contact) once neither action row is on screen; `start.sh` warns at boot when both are unset. Its hero
+     pins it (sign-up or contact) once neither action row is on screen, and the nav's button steps aside while it shows; `start.sh` warns at boot when both are unset. Its hero
      (`HeroWhatsAppMessage.tsx`) is the invitation as a guest receives it on
      WhatsApp: `inviteTemplate()`'s real text for `demo-marfim`, under that
      demo's `/og/demo-marfim` image, linking to the demo; never retype the
