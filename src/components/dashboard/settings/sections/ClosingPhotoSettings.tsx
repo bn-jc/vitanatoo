@@ -50,7 +50,7 @@ export default function ClosingPhotoSettings() {
       <div className="field">
         <label htmlFor="closing-photo-text" className="label">Texto (opcional)</label>
         <textarea id="closing-photo-text" className="input" rows={4} maxLength={CLOSING_TEXT_MAX_LENGTH} style={{ borderRadius: "1rem", width: "100%", resize: "vertical" }} placeholder="Obrigado por fazerem parte deste dia." value={inv.closingText || ""} onChange={(e) => updateInv({ closingText: e.target.value })} />
-        <p className="settings-hint">Aparece por baixo da foto. A primeira linha fica em destaque; mude de linha para começar outra frase. Deixe a foto e o texto vazios para não mostrar.</p>
+        <p className="settings-hint">Aparece por baixo da foto. A primeira linha fica em destaque; mude de linha para começar outra frase. Para destacar um nome, escreva-o entre dois asteriscos: «**Anniyah Ndzalama**» aparece a negrito. Deixe a foto e o texto vazios para não mostrar.</p>
       </div>
       <div className="field">
         <label htmlFor="closing-photo-signature" className="label">Assinatura (opcional)</label>

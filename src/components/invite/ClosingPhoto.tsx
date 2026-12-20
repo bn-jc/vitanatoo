@@ -3,12 +3,14 @@ import React from "react";
 import type { InviteColors, InviteFonts } from "@/lib/invitations";
 import { photoPosition } from "@/lib/cover-focus";
 import SmallPhoto from "./SmallPhoto";
+import { emphasisParts } from "@/lib/text-emphasis";
 
 /**
  * The invitation's last word: a photo (e.g. the family's) with a few lines
  * under it, after everything else and just before the footer
  * (Invitation.closingImage/closingFocus/closingText), signed off in
- * handwriting (closingSignature). Shown when the photo or the text is set; off by default. An arched frame on templates
+ * handwriting (closingSignature). Words wrapped in **double asterisks** are
+ * shown bold in the accent colour (src/lib/text-emphasis.ts), e.g. a name. Shown when the photo or the text is set; off by default. An arched frame on templates
  * whose photos are arches, rounded otherwise.
  */
 export default function ClosingPhoto({ image, focus, text, signature, arch, c, f }: {
@@ -61,7 +63,9 @@ export default function ClosingPhoto({ image, focus, text, signature, arch, c, f
                 overflowWrap: "anywhere",
               }}
             >
-              {p}
+              {emphasisParts(p).map((part, j) => part.strong
+                ? <strong key={j} style={{ fontWeight: 700, fontStyle: "normal", color: c.primary }}>{part.text}</strong>
+                : <React.Fragment key={j}>{part.text}</React.Fragment>)}
             </p>
           ))}
           {signoff && (
