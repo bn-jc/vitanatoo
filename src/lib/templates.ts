@@ -41,8 +41,6 @@ export interface Template {
   lightColors?: Partial<Template['colors']>;
   /** The theme the invitation opens in whatever the guest's device says (they can still switch). Unset = follow the device. */
   defaultTheme?: 'light' | 'dark';
-  /** The line under the name on a regal opening ("Princesa de Deus"); unset = by the birthday's pronoun. */
-  regalTitle?: string;
   fonts: {
     heading: string;
     body: string;
@@ -416,7 +414,6 @@ export const TEMPLATES: Template[] = [
     forType: 'birthday',
     category: 'Dark',
     tag: 'Aniversário',
-    regalTitle: 'Príncipe de Deus',
     colors: {
       primary: '#E8C46C', // Royal Gold
       secondary: '#6FA8FF', // Sky Sapphire
@@ -457,11 +454,6 @@ export const TEMPLATES: Template[] = [
   }
 ];
 
-/** The line under the name on a regal opening: the template's own, else by the birthday's pronoun. */
-export function regalTitle(inv: { templateId?: string | null; honoreePronoun?: string | null }): string {
-  const own = TEMPLATES.find(t => t.id === inv.templateId)?.regalTitle;
-  return own ?? (inv.honoreePronoun === 'ele' ? 'Príncipe de Deus' : 'Princesa de Deus');
-}
 
 /** The templates for one invitation type, for pickers and galleries. */
 export function templatesFor(type: InvitationType): Template[] {

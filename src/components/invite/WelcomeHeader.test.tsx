@@ -52,25 +52,18 @@ describe("<WelcomeHeader />", () => {
     } as unknown as Invitation;
     const regal = { ...base, inv: birthday, hasParentsDisplay: false, welcomeText: "Convidamos para o aniversário da" };
 
-    it("puts her photo first and her name as the headline, with Princesa de Deus and her age", () => {
+    it("puts her photo first and her name as the headline, and her age", () => {
       const { container } = render(<WelcomeHeader {...regal} layout="regal" />);
       const photo = screen.getByRole("img", { name: "Foto de Anniyah Ndzalama" });
       expect(photo).toHaveAttribute("src", "https://example.com/anniyah.jpg");
       expect(screen.getByRole("heading", { level: 1, name: "Anniyah" })).toBeInTheDocument();
-      expect(screen.getByText("Princesa de Deus")).toBeInTheDocument();
+      expect(screen.queryByText("Princesa de Deus")).not.toBeInTheDocument();
       expect(screen.getByText("Faz 5 anos")).toBeInTheDocument();
       // Her name is said once: no "Convidamos para…" line above it, and no crown (the cover has it).
       expect(screen.queryByText("Convidamos para o aniversário da")).not.toBeInTheDocument();
       // The photo comes before the name on the page.
       const order = photo.compareDocumentPosition(container.querySelector("h1") as Node);
       expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    });
-
-    it("says Príncipe de Deus for a boy or the Príncipe template", () => {
-      const boy = { ...birthday, honoreeName: "Elon Chambule", honoreePronoun: "ele", eventTitle: "Elon", templateId: "principe-de-deus" } as unknown as Invitation;
-      render(<WelcomeHeader {...regal} inv={boy} layout="regal" />);
-      expect(screen.getByText("Príncipe de Deus")).toBeInTheDocument();
-      expect(screen.queryByText("Princesa de Deus")).not.toBeInTheDocument();
     });
 
     it("shows a crown until there is a photo", () => {
