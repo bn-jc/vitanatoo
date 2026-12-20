@@ -22,8 +22,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const { utm_source } = await searchParams;
   const source = typeof utm_source === "string" ? utm_source : null;
   const contactUrl = buildSalesContactUrl(getSalesContact(), getLandingContactMessage(source));
-  // No "Criar convite"/"Entrar" yet, even on the shared app: signup and login
-  // work at /criar-conta and /login by direct address until everything is set
-  // up (MarketingLanding's selfService is ready to turn on).
-  return <MarketingLanding siteUrl={getSiteUrl()} contactUrl={contactUrl} />;
+  // "Criar convite" and "Entrar" only on the shared app, which has the
+  // accounts; the brand-only site has no database behind them.
+  return <MarketingLanding siteUrl={getSiteUrl()} contactUrl={contactUrl} selfService={getInstanceMode() === "platform"} />;
 }
