@@ -8,6 +8,8 @@
 export const DATE_STYLES = ["text", "calendar"] as const;
 export const PROGRAM_STYLES = ["list", "timeline"] as const;
 export const INVITE_IMAGE_STYLES = ["card", "seal"] as const;
+/** Where the closing photo goes: null = the very end, "messages" = just above the mural. */
+export const CLOSING_PLACEMENTS = ["end", "messages"] as const;
 
 export const VERSE_TEXT_MAX_LENGTH = 200;
 export const VERSE_REF_MAX_LENGTH = 60;

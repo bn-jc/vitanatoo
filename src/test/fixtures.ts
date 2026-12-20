@@ -91,6 +91,7 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
     closingFocus: null,
     closingText: null,
     closingSignature: null,
+    closingPlacement: null,
     showSeatMap: false,
     inviteImageStyle: null,
     showSplash: true,

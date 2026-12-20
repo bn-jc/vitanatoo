@@ -18,7 +18,7 @@ export default function ClosingPhotoSettings() {
   if (!inv) return null;
   const text = inv.closingText?.trim();
   const summary = inv.closingImage
-    ? `Uma foto${text ? " e um texto" : ""}, no fim do convite.`
+    ? `Uma foto${text ? " e um texto" : ""}, ${inv.closingPlacement === "messages" ? "antes das felicitações" : "no fim do convite"}.`
     : text ? `«${text.length > 60 ? `${text.slice(0, 60)}…` : text}»` : "Uma foto e umas palavras no fim do convite. Opcional.";
   return (
     <SettingsSection id="closing-photo" icon={<ImageIcon size={18} />} title="Foto final" previewTarget="closing-photo" summary={summary}>
@@ -50,12 +50,26 @@ export default function ClosingPhotoSettings() {
       <div className="field">
         <label htmlFor="closing-photo-text" className="label">Texto (opcional)</label>
         <textarea id="closing-photo-text" className="input" rows={4} maxLength={CLOSING_TEXT_MAX_LENGTH} style={{ borderRadius: "1rem", width: "100%", resize: "vertical" }} placeholder="Obrigado por fazerem parte deste dia." value={inv.closingText || ""} onChange={(e) => updateInv({ closingText: e.target.value })} />
-        <p className="settings-hint">Aparece por baixo da foto, no fim do convite. A primeira linha fica em destaque; mude de linha para começar outra frase. Deixe a foto e o texto vazios para não mostrar.</p>
+        <p className="settings-hint">Aparece por baixo da foto. A primeira linha fica em destaque; mude de linha para começar outra frase. Deixe a foto e o texto vazios para não mostrar.</p>
       </div>
       <div className="field">
         <label htmlFor="closing-photo-signature" className="label">Assinatura (opcional)</label>
         <input id="closing-photo-signature" className="input" maxLength={CLOSING_SIGNATURE_MAX_LENGTH} placeholder="Com amor, Família Silva" value={inv.closingSignature || ""} onChange={(e) => updateInv({ closingSignature: e.target.value })} />
         <p className="settings-hint">Fica por baixo do texto, com letra de mão.</p>
+      </div>
+      <div className="field">
+        <label className="label">Posição</label>
+        <div style={{ display: "flex", gap: "0.5rem" }}>
+          {([{ id: "end", label: "No fim do convite" }, { id: "messages", label: "Antes das felicitações" }] as const).map((p) => {
+            const on = (inv.closingPlacement || "end") === p.id;
+            return (
+              <button key={p.id} type="button" aria-pressed={on} className={`btn ${on ? "btn-primary" : "btn-ghost"}`} style={{ flex: 1, padding: "0.5rem", fontSize: "0.8rem", color: on ? "white" : undefined }} onClick={() => updateInv({ closingPlacement: p.id === "end" ? null : p.id })}>
+                {p.label}
+              </button>
+            );
+          })}
+        </div>
+        <p className="settings-hint">«Antes das felicitações» põe a foto e o texto logo acima do mural (ou, sem mural, antes da lista de presentes).</p>
       </div>
     </SettingsSection>
   );

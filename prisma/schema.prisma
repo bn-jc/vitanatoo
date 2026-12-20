@@ -122,6 +122,7 @@ model Invitation {
   closingFocus    String? // its focus point, "x% y%" (src/lib/cover-focus.ts); null = the centre
   closingText     String? // optional words under that photo; the section shows when either is set
   closingSignature String? // optional sign-off under those words, e.g. "Com amor, Família Matlombe"
+  closingPlacement String? // where that section goes: null = the very end, before the footer | "messages" = just above the mural (Felicitações)
   inviteImageStyle String? // the image invite's look: "card" (null, the confirmation card drawn as an invitation) | "seal" (its own arched-panel design), src/lib/invite-image.ts
   showSeatMap     Boolean @default(false) // the guest's table modal draws the table from above: one chair per seat (Table.capacity), theirs highlighted
   decoration      String? // corner flowers: "flowers" | "none"; null = follow the template (Template.styles.decoration)

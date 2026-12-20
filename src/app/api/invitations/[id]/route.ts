@@ -1,5 +1,5 @@
 import { isCoverFocus } from "@/lib/cover-focus";
-import { CLOSING_SIGNATURE_MAX_LENGTH, CLOSING_TEXT_MAX_LENGTH, COUPLE_NOTE_MAX_LENGTH, DATE_STYLES, DRESS_CODE_MAX_LENGTH, INVITE_IMAGE_STYLES, PROGRAM_NOTE_MAX_LENGTH, PROGRAM_STYLES, REGISTRY_STORE_MAX_LENGTH, VERSE_REF_MAX_LENGTH, VERSE_TEXT_MAX_LENGTH, isOptionalChoice, isOptionalText } from "@/lib/invite-options";
+import { CLOSING_SIGNATURE_MAX_LENGTH, CLOSING_TEXT_MAX_LENGTH, COUPLE_NOTE_MAX_LENGTH, CLOSING_PLACEMENTS, DATE_STYLES, DRESS_CODE_MAX_LENGTH, INVITE_IMAGE_STYLES, PROGRAM_NOTE_MAX_LENGTH, PROGRAM_STYLES, REGISTRY_STORE_MAX_LENGTH, VERSE_REF_MAX_LENGTH, VERSE_TEXT_MAX_LENGTH, isOptionalChoice, isOptionalText } from "@/lib/invite-options";
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -99,6 +99,12 @@ export async function PUT(
     }
     if (data.inviteImageStyle !== undefined && !isOptionalChoice(data.inviteImageStyle, INVITE_IMAGE_STYLES)) {
       return NextResponse.json({ error: "Estilo do convite em imagem inválido." }, { status: 400 });
+    }
+    if (data.closingPlacement !== undefined) {
+      if (!isOptionalChoice(data.closingPlacement, CLOSING_PLACEMENTS)) {
+        return NextResponse.json({ error: "Posição da foto final inválida." }, { status: 400 });
+      }
+      if (data.closingPlacement === "end") data.closingPlacement = null;
     }
     for (const [field, max, label] of [
       ["verseText", VERSE_TEXT_MAX_LENGTH, "O versículo"],
