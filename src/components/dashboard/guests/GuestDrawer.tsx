@@ -1,20 +1,16 @@
 "use client";
 import React, { useRef, useState } from "react";
-import { X, User, Phone, Users, UserPlus, ChevronDown, Check, Loader2, Trash2, MessageSquare, Eye, Link as LinkIcon, Tag, Image as ImageIcon, FileText, Send } from "lucide-react";
+import { User, Phone, Users, UserPlus, ChevronDown, Check, Loader2, Trash2, MessageSquare } from "lucide-react";
 import Portal from "@/components/ui/Portal";
-import RsvpCardPreview from "./RsvpCardPreview";
 import { type Table, type GuestGroup, type SentMessage } from "@/lib/invitations";
-import { UNGROUPED_LABEL } from "@/lib/guests/groups";
-import { getInitials, getNameHue } from "@/lib/guestAvatar";
-import { renderFormattedText } from "@/lib/richText";
-import { slugifyName } from "@/lib/slug";
-import { formatRelativeTime } from "@/lib/date-utils";
-import { COMPANION_NAME_MAX_LENGTH } from "@/lib/companion-names";
-import NameChipsInput from "@/components/ui/NameChipsInput";
 import CountInput from "@/components/ui/CountInput";
 import type { GuestFormValues } from "@/hooks/guests/useGuestCrud";
 import { peopleComing } from "@/lib/guests/attending";
 import { useDialogA11y } from "@/hooks/useDialogA11y";
+import GuestDrawerHeader from "./drawer/GuestDrawerHeader";
+import GuestMoreOptions from "./drawer/GuestMoreOptions";
+import GuestImageField from "./drawer/GuestImageField";
+import GuestMessageHistory from "./drawer/GuestMessageHistory";
 
 interface GuestDrawerGuest {
   id: string;
@@ -85,29 +81,9 @@ export default function GuestDrawer({
   // Only name, phone and party size show at first; the rest waits behind
   // "Mais opções", whose label lists whatever is already set there.
   const [showMore, setShowMore] = useState(false);
-  const [resending, setResending] = useState(false);
   const answered = guest?.status === "CONFIRMED" || guest?.status === "DECLINED";
-  const handleResend = async () => {
-    if (!onResendRsvpReply) return;
-    setResending(true);
-    try {
-      await onResendRsvpReply();
-    } finally {
-      setResending(false);
-    }
-  };
-  const [resendingInvite, setResendingInvite] = useState(false);
   // Before anything reached them, the ordinary send already goes as the invitation.
   const reached = sentMessages.some((m) => m.status === "SENT");
-  const handleResendInvite = async () => {
-    if (!onResendInvite) return;
-    setResendingInvite(true);
-    try {
-      await onResendInvite();
-    } finally {
-      setResendingInvite(false);
-    }
-  };
   const tableName = tables.find((t) => t.id === guestForm.tableId)?.name;
   const groupName = groups.find((g) => g.id === guestForm.groupId)?.name;
   // Room for one name per other person coming (fewer when "Quantos vêm" is
@@ -132,6 +108,7 @@ export default function GuestDrawer({
   if (!show) return null;
 
   const guestLogs = guest ? sentMessages.filter((m) => m.guestId === guest.id) : [];
+  const guestImageSrc = (route: "invite-image" | "rsvp-card") => `/api/guests/${encodeURIComponent(guest!.id)}/${route}`;
 
   return (
     <Portal>
@@ -181,57 +158,7 @@ export default function GuestDrawer({
             flexDirection: "column",
           }}
         >
-          {/* Header */}
-          <div style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "1rem",
-            padding: "1.5rem",
-            borderBottom: "1px solid hsl(var(--border))",
-            flexShrink: 0,
-          }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.85rem", minWidth: 0 }}>
-              {isEdit ? (
-                <div style={{
-                  width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  fontSize: "0.85rem", fontWeight: 700, color: "white",
-                  background: `linear-gradient(135deg, hsl(${getNameHue(guest!.name)} 65% 55%), hsl(${(getNameHue(guest!.name) + 40) % 360} 70% 60%))`,
-                }}>
-                  {getInitials(guest!.name)}
-                </div>
-              ) : (
-                <div style={{
-                  width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  background: "hsl(var(--p)/0.12)", color: "hsl(var(--p))",
-                }}>
-                  <UserPlus size={18} />
-                </div>
-              )}
-              <div style={{ minWidth: 0 }}>
-                <h2 id="guest-drawer-title" style={{ fontSize: "1.15rem", fontWeight: 700, fontFamily: "var(--serif)", margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {isEdit ? guest!.name : "Novo Convidado"}
-                </h2>
-                {isEdit && (
-                  <span style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-                    <Eye size={11} /> {guest!.openedCount ?? 0} visualizações
-                    {guest!.lastOpenedAt && <span data-testid="guest-last-opened">· aberto {formatRelativeTime(guest!.lastOpenedAt)}</span>}
-                  </span>
-                )}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Fechar"
-              className="btn btn-ghost"
-              style={{ padding: "0.5rem", borderRadius: "50%", width: "2.25rem", height: "2.25rem", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}
-            >
-              <X size={18} />
-            </button>
-          </div>
+          <GuestDrawerHeader guest={guest} onClose={onClose} />
 
           {/* Tabs (edit mode only) */}
           {isEdit && (
@@ -316,210 +243,53 @@ export default function GuestDrawer({
                   <ChevronDown size={16} style={{ flexShrink: 0, transform: showMore ? "rotate(180deg)" : undefined, transition: "transform 0.15s ease" }} />
                 </button>
                 {showMore && (
-                  <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-                  {companionSlots > 0 && (
-                    <div className="field" data-testid="guest-drawer-companions">
-                      <span className="label">Nomes dos acompanhantes (Opcional)</span>
-                      <NameChipsInput
-                        names={companions}
-                        max={companionSlots}
-                        onChange={(names) => setGuestForm((p) => ({ ...p, companionNames: names }))}
-                        label="Nome do acompanhante"
-                        placeholder="Escreva um nome e carregue Enter"
-                        maxLength={COMPANION_NAME_MAX_LENGTH}
-                        inputClassName="input"
-                        colors={{ accent: "hsl(var(--p))", text: "hsl(var(--fg))", muted: "hsl(var(--fg2))" }}
-                      />
-                      <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0" }}>Com «Pedir os nomes dos acompanhantes» ligado nas definições, o convidado vê estes nomes ao confirmar e pode deixá-los, corrigi-los ou retirá-los.</p>
-                    </div>
-                  )}
-                  {guestForm.count > 1 && (
-                    <div className="field">
-                      <label className="label" htmlFor="guest-drawer-attending">Quantos vêm</label>
-                      <div className="input-wrap">
-                        <Users className="input-icon" size={17} />
-                        <input
-                          id="guest-drawer-attending" type="number" min="1" max={guestForm.count} className="input"
-                          placeholder={`Todos (${guestForm.count})`}
-                          value={fewerComing ?? ""}
-                          onChange={(e) => {
-                            const n = parseInt(e.target.value);
-                            setGuestForm((p) => ({ ...p, attendingCount: Number.isNaN(n) ? null : Math.min(Math.max(n, 1), p.count) }));
-                          }}
-                        />
-                      </div>
-                      <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0" }}>Se confirmaram para menos pessoas do que o convite. Vazio: vêm todos.</p>
-                    </div>
-                  )}
-                <div className="field">
-                  <label className="label" htmlFor="guest-drawer-group">Grupo (Opcional)</label>
-                  <div className="input-wrap">
-                    <Tag className="input-icon" size={17} />
-                    <select
-                      id="guest-drawer-group"
-                      className="input"
-                      value={guestForm.groupId}
-                      onChange={(e) => setGuestForm((p) => ({ ...p, groupId: e.target.value }))}
-                    >
-                      <option value="">{UNGROUPED_LABEL}</option>
-                      {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-                    </select>
-                  </div>
-                  {groups.length === 0 && (
-                    <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0" }}>
-                      Ainda não há grupos (ex.: Família da Noiva, Amigos).{" "}
-                      {onManageGroups && (
-                        <button
-                          type="button"
-                          onClick={onManageGroups}
-                          style={{ background: "none", border: "none", padding: 0, color: "hsl(var(--p))", fontWeight: 700, cursor: "pointer", fontSize: "inherit" }}
-                        >
-                          Criar grupos
-                        </button>
-                      )}
-                    </p>
-                  )}
-                </div>
-
-                <div className="field">
-                  <label htmlFor="guest-drawer-mesa-opcional" className="label">Mesa (Opcional)</label>
-                  <div className="input-wrap">
-                    <svg className="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M4 12h16" /><path d="M4 18h16" /><path d="M4 6h16" /><path d="M12 6v12" />
-                    </svg>
-                    <select id="guest-drawer-mesa-opcional"
-                      className="input"
-                      value={guestForm.tableId}
-                      onChange={(e) => setGuestForm((p) => ({ ...p, tableId: e.target.value }))}
-                    >
-                      <option value="">Sem Mesa</option>
-                      {tables.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                    </select>
-                  </div>
-                  <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0" }}>
-                    Para uma visão geral com arrastar-e-largar, use o separador &quot;Mesas&quot;.
-                  </p>
-                </div>
-
-                <div className="field">
-                  <label htmlFor="guest-drawer-mensagem-personalizada-do-convite" className="label">Mensagem Personalizada do Convite (Opcional)</label>
-                  <textarea id="guest-drawer-mensagem-personalizada-do-convite"
-                    className="input"
-                    rows={3}
-                    style={{ borderRadius: "1rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", color: "hsl(var(--fg))", padding: "1rem 1.25rem", fontSize: "0.95rem", lineHeight: 1.45, resize: "vertical" }}
-                    placeholder="Mensagem específica para este convidado. Deixe em branco para usar a mensagem padrão do convite."
-                    value={guestForm.message}
-                    onChange={(e) => setGuestForm((p) => ({ ...p, message: e.target.value }))}
+                  <GuestMoreOptions
+                    guestForm={guestForm}
+                    setGuestForm={setGuestForm}
+                    savedSlug={guest?.slug}
+                    isEdit={isEdit}
+                    eventSlug={eventSlug}
+                    tables={tables}
+                    groups={groups}
+                    onManageGroups={onManageGroups}
+                    companionSlots={companionSlots}
+                    companions={companions}
+                    fewerComing={fewerComing}
                   />
-                </div>
-
-                <div className="field">
-                  <label htmlFor="guest-drawer-link-personalizado-opcional" className="label">Link Personalizado (Opcional)</label>
-                  <div className="input-wrap">
-                    <LinkIcon className="input-icon" size={17} />
-                    <input id="guest-drawer-link-personalizado-opcional"
-                      type="text" className="input" placeholder="Ex: mauro-cumbe"
-                      value={guestForm.slug}
-                      onChange={(e) => setGuestForm((p) => ({ ...p, slug: e.target.value }))}
-                    />
-                  </div>
-                  <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0", wordBreak: "break-all" }}>
-                    {eventSlug ? `${typeof window !== "undefined" ? window.location.host : ""}/${eventSlug}/` : "/"}
-                    <strong>{slugifyName(guestForm.slug.trim() || guestForm.name, "...")}</strong>
-                    {/* Every new or changed link gets a random code on the end
-                        (generateUniqueGuestSlug()), so it can't be guessed. */}
-                    {(!isEdit || slugifyName(guestForm.slug.trim()) !== guest?.slug) && <strong>-xxxxxxxx</strong>}
-                    {" — deixe em branco para gerar a partir do nome. Um código aleatório é adicionado no fim, para que ninguém adivinhe o link."}
-                  </p>
-                </div>
-
-                  </div>
                 )}
                 {isEdit && (
-                  <div className="field" data-testid="guest-drawer-invite-image">
-                    <label className="label">Convite em Imagem</label>
-                    <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0 0 0.6rem", lineHeight: 1.4 }}>
-                      O convite deste convidado numa só imagem, com o seu nome e o seu link. Pode ir com as mensagens de WhatsApp, ou guarde-a para enviar ou imprimir.
-                    </p>
-                    <RsvpCardPreview
-                      src={`/api/guests/${encodeURIComponent(guest!.id)}/invite-image`}
-                      colors={{ primary: "hsl(var(--p))", muted: "hsl(var(--fg2))", border: "hsl(var(--border))" }}
-                      alt={`Convite em imagem para ${guest!.name}`}
-                      linkLabel="Ver o convite em imagem em tamanho real"
-                      testId="invite-image-preview"
-                    />
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
-                      {([["png", "Foto", ImageIcon], ["pdf", "PDF", FileText]] as const).map(([format, label, Icon]) => (
-                        <a
-                          key={format}
-                          href={`/api/guests/${encodeURIComponent(guest!.id)}/invite-image?format=${format}`}
-                          download
-                          className="btn btn-ghost"
-                          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", fontSize: "0.85rem", padding: "0.7rem", textDecoration: "none" }}
-                        >
-                          <Icon size={15} /> {label}
-                        </a>
-                      ))}
-                    </div>
-                    {onResendInvite && guest!.status === "PENDING" && guest!.phone && (
-                      <button
-                        type="button"
-                        onClick={handleResendInvite}
-                        disabled={resendingInvite}
-                        className="btn btn-ghost"
-                        data-testid="guest-drawer-resend-invite"
-                        style={{ width: "100%", marginTop: "0.75rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", fontSize: "0.85rem", padding: "0.7rem" }}
-                        title="Envia outra vez o convite, com a imagem e os botões para responder, em vez do lembrete"
-                      >
-                        {resendingInvite ? <Loader2 size={15} className="spin" /> : <Send size={15} />}
-                        {reached ? "Reenviar convite por WhatsApp" : "Enviar convite por WhatsApp"}
-                      </button>
-                    )}
-                  </div>
+                  <GuestImageField
+                    testId="guest-drawer-invite-image"
+                    label="Convite em Imagem"
+                    description="O convite deste convidado numa só imagem, com o seu nome e o seu link. Pode ir com as mensagens de WhatsApp, ou guarde-a para enviar ou imprimir."
+                    src={guestImageSrc("invite-image")}
+                    preview={{ alt: `Convite em imagem para ${guest!.name}`, linkLabel: "Ver o convite em imagem em tamanho real", testId: "invite-image-preview" }}
+                    send={onResendInvite && guest!.status === "PENDING" && guest!.phone ? {
+                      onSend: onResendInvite,
+                      label: reached ? "Reenviar convite por WhatsApp" : "Enviar convite por WhatsApp",
+                      title: "Envia outra vez o convite, com a imagem e os botões para responder, em vez do lembrete",
+                      testId: "guest-drawer-resend-invite",
+                    } : undefined}
+                  />
                 )}
                 {isEdit && (
-                  <div className="field" data-testid="guest-drawer-card">
-                    <label className="label">Cartão de Confirmação</label>
-                    <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0 0 0.6rem", lineHeight: 1.4 }}>
-                      O convite personalizado deste convidado, para guardar ou imprimir.
-                    </p>
-                    {guest!.status !== "CONFIRMED" && (
+                  <GuestImageField
+                    testId="guest-drawer-card"
+                    label="Cartão de Confirmação"
+                    description="O convite personalizado deste convidado, para guardar ou imprimir."
+                    note={guest!.status !== "CONFIRMED" && (
                       <p data-testid="guest-drawer-card-unconfirmed" style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", fontStyle: "italic", margin: "0 0 0.6rem", lineHeight: 1.4 }}>
                         Este convidado ainda não confirmou no convite, mas o cartão diz &quot;Presença confirmada&quot;. Imprima-o se ele confirmou de outra forma.
                       </p>
                     )}
-                    <RsvpCardPreview
-                      src={`/api/guests/${encodeURIComponent(guest!.id)}/rsvp-card`}
-                      colors={{ primary: "hsl(var(--p))", muted: "hsl(var(--fg2))", border: "hsl(var(--border))" }}
-                    />
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
-                      {([["png", "Foto", ImageIcon], ["pdf", "PDF", FileText]] as const).map(([format, label, Icon]) => (
-                        <a
-                          key={format}
-                          href={`/api/guests/${encodeURIComponent(guest!.id)}/rsvp-card?format=${format}`}
-                          download
-                          className="btn btn-ghost"
-                          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", fontSize: "0.85rem", padding: "0.7rem", textDecoration: "none" }}
-                        >
-                          <Icon size={15} /> {label}
-                        </a>
-                      ))}
-                    </div>
-                    {onResendRsvpReply && answered && guest!.phone && (
-                      <button
-                        type="button"
-                        onClick={handleResend}
-                        disabled={resending}
-                        className="btn btn-ghost"
-                        data-testid="guest-drawer-resend-rsvp"
-                        style={{ width: "100%", marginTop: "0.75rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", fontSize: "0.85rem", padding: "0.7rem" }}
-                        title="Envia outra vez a mensagem que o convidado recebeu quando respondeu ao convite"
-                      >
-                        {resending ? <Loader2 size={15} className="spin" /> : <Send size={15} />}
-                        {guest!.status === "CONFIRMED" ? "Reenviar confirmação por WhatsApp" : "Reenviar resposta por WhatsApp"}
-                      </button>
-                    )}
-                  </div>
+                    src={guestImageSrc("rsvp-card")}
+                    send={onResendRsvpReply && answered && guest!.phone ? {
+                      onSend: onResendRsvpReply,
+                      label: guest!.status === "CONFIRMED" ? "Reenviar confirmação por WhatsApp" : "Reenviar resposta por WhatsApp",
+                      title: "Envia outra vez a mensagem que o convidado recebeu quando respondeu ao convite",
+                      testId: "guest-drawer-resend-rsvp",
+                    } : undefined}
+                  />
                 )}
 
                 {isEdit && (
@@ -552,51 +322,7 @@ export default function GuestDrawer({
                 )}
               </form>
             ) : (
-              <div>
-                {loadingHistory ? (
-                  <div style={{ display: "flex", justifyContent: "center", padding: "2rem" }}>
-                    <Loader2 size={24} className="spin" style={{ color: "hsl(var(--p))" }} />
-                  </div>
-                ) : guestLogs.length === 0 ? (
-                  <div style={{
-                    padding: "2.5rem 1rem", textAlign: "center", borderRadius: "1rem",
-                    background: "hsl(var(--fg)/0.01)", border: "1px dashed hsl(var(--border))",
-                    color: "hsl(var(--fg2)/0.6)", fontSize: "0.85rem",
-                  }}>
-                    Nenhuma mensagem enviada para este convidado.
-                  </div>
-                ) : (
-                  <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-                    {guestLogs.map((log) => {
-                      const date = new Date(log.createdAt);
-                      const isWA = log.channel === "WHATSAPP";
-                      return (
-                        <div key={log.id} style={{ display: "flex", flexDirection: "column", alignItems: isWA ? "flex-end" : "flex-start", width: "100%" }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.72rem", color: "hsl(var(--fg2)/0.65)", marginBottom: "0.25rem", padding: "0 0.25rem" }}>
-                            <span>{isWA ? "🟢 WhatsApp" : "📝 Manual"}</span>
-                            <span>•</span>
-                            <span>{date.toLocaleDateString()} {date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
-                            {log.status === "SENT" ? (
-                              <span style={{ color: "hsl(var(--ok))", fontWeight: 700 }}>✓ Enviada</span>
-                            ) : (
-                              <span style={{ color: "hsl(0 80% 60%)", fontWeight: 700 }}>❌ Falhou</span>
-                            )}
-                          </div>
-                          <div style={{
-                            background: isWA ? "hsl(var(--ok) / 0.07)" : "hsl(var(--p)/0.06)",
-                            border: isWA ? "1px solid hsl(var(--ok) / 0.15)" : "1px solid hsl(var(--p)/0.15)",
-                            borderRadius: isWA ? "12px 12px 0 12px" : "12px 12px 12px 0",
-                            padding: "0.85rem 1rem", fontSize: "0.84rem", color: "hsl(var(--fg))",
-                            maxWidth: "85%", lineHeight: 1.45, whiteSpace: "pre-wrap", wordBreak: "break-word",
-                          }}>
-                            {renderFormattedText(log.message, "whatsapp")}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              <GuestMessageHistory logs={guestLogs} loading={loadingHistory} />
             )}
           </div>
 
