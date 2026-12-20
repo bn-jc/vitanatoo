@@ -60,6 +60,7 @@ model Invitation {
   groomImage    String?
   heroImage     String?   // Used for main hero section
   splashImage   String?   // Used for the entrance splash screen
+  regalGoldFrame Boolean  @default(false) // the regal layout's/cover's arch frame all in the main (gold) colour, without the second colour (RegalPortrait.tsx)
   splashReveal  Boolean   @default(false) // after the envelope/clean/seal cover opens, show the cover photo sharp and full-screen for a moment (CoverPhotoReveal.tsx)
   brideFocus    String?   // the bride's photo's focus point, "x% y%" (src/lib/cover-focus.ts); null = the centre
   groomFocus    String?   // the groom's, likewise

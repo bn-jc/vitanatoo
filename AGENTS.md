@@ -698,6 +698,9 @@ invitation, no signup funnel, no payments, no admin surface.
    its own when the programme is off; Settings > Secções > Dress code)
    and the seat map in the guest's table modal (`showSeatMap`, `SeatMap.tsx`:
    `Table.capacity` chairs, the guest's `count` highlighted, the others only
-   as a count from `GET /api/tables`' `seated`, never names). A demo may
+   as a count from `GET /api/tables`' `seated`, never names), and on a birthday
+   with the regal cover or layout, the arch round the photo all in gold, without
+   the template's second colour (`regalGoldFrame`, "Arco só em dourado" in
+   Settings > Modelo e estilo, `regalFrameGradient()` in `RegalPortrait.tsx`). A demo may
    turn some on to show them off (`demo-marfim` does); never change what
    an existing invitation shows by default.

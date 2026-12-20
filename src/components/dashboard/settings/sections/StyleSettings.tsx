@@ -7,6 +7,8 @@ import SettingsSection from "../SettingsSection";
 import LayoutPicker from "../LayoutPicker";
 import { getTemplate, resolveDecoration, templatesFor } from "@/lib/templates";
 import { isBirthday } from "@/lib/invitation-types";
+import { resolveLayout } from "@/lib/layouts";
+import Toggle from "@/components/ui/Toggle";
 
 const BORDERS = [{ id: "none", label: "Nenhuma" }, { id: "thin", label: "Fina" }, { id: "ornate", label: "Ornada" }] as const;
 const DECORATIONS = [{ id: "none", label: "Nenhuma" }, { id: "flowers", label: "Flores nos cantos 🌼" }] as const;
@@ -28,6 +30,8 @@ export default function StyleSettings() {
   const border = inv.borderStyle || tmpl.styles.borderStyle;
   const decoration = resolveDecoration(inv.decoration, tmpl);
   const effect = inv.specialEffect || tmpl.styles.specialEffect || "none";
+  // The arch round the photo: the "Real" cover and the regal page layout (birthdays) draw it.
+  const hasArch = isBirthday(inv) && (inv.splashStyle === "regal" || resolveLayout(inv.layout, tmpl.styles.layout) === "regal");
   const choice = (on: boolean) => ({ className: `btn ${on ? "btn-primary" : "btn-ghost"}`, style: { flex: 1, padding: "0.6rem", fontSize: "0.8rem", color: on ? "white" : undefined } as React.CSSProperties, "aria-pressed": on });
 
   return (
@@ -70,6 +74,17 @@ export default function StyleSettings() {
           {BORDERS.map((b) => <button key={b.id} type="button" {...choice(border === b.id)} onClick={() => updateInv({ borderStyle: b.id })}>{b.label}</button>)}
         </div>
       </div>
+      {hasArch && (
+        <div className="settings-option-row">
+          <div>
+            <label className="label">Arco só em dourado</label>
+            <p className="settings-hint" style={{ margin: 0 }}>
+              A moldura em arco à volta da foto fica toda na cor dourada do modelo, como a coroa, sem a segunda cor.
+            </p>
+          </div>
+          <Toggle label="Arco só em dourado" enabled={!!inv.regalGoldFrame} onToggle={(v) => updateInv({ regalGoldFrame: v })} />
+        </div>
+      )}
       <div className="field">
         <label className="label">Decoração</label>
         <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
