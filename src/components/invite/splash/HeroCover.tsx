@@ -107,17 +107,21 @@ export default function HeroCover({
           }}
         >
           {firstName}{" "}
-          <span
-            style={{
-              fontFamily: `'${f.body}', sans-serif`,
-              fontSize: "clamp(1.2rem, 4vw, 2rem)",
-              color: "#f3e1c9",
-              opacity: 0.9
-            }}
-          >
-            &
-          </span>{" "}
-          {secondName}
+          {secondName && (
+            <>
+              <span
+                style={{
+                  fontFamily: `'${f.body}', sans-serif`,
+                  fontSize: "clamp(1.2rem, 4vw, 2rem)",
+                  color: "#f3e1c9",
+                  opacity: 0.9
+                }}
+              >
+                &
+              </span>{" "}
+              {secondName}
+            </>
+          )}
         </h1>
 
         <div

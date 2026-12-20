@@ -2,6 +2,7 @@
 import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import { getShortPartySizeText } from "@/lib/date-utils";
 import { inCoupleOrder } from "@/lib/couple-names";
+import { honoreeName, isBirthday } from "@/lib/invitation-types";
 import type { TemplateDecoration } from "@/lib/templates";
 import FloralCorners from "./FloralCorners";
 import FloatingBalloons from "./FloatingBalloons";
@@ -51,7 +52,10 @@ export default function Splash({
   if (isOpened || inv.showSplash === false) return null;
   const addressee = guestName?.trim() || "";
   const partySize = addressee ? getShortPartySizeText(guestCount) : null;
-  const [firstName, secondName] = inCoupleOrder(inv.groomName, inv.brideName, inv.nameOrder);
+  // A birthday is about one person: no second name, so no "&".
+  const [firstName, secondName] = isBirthday(inv)
+    ? [honoreeName(inv), ""]
+    : inCoupleOrder(inv.groomName, inv.brideName, inv.nameOrder);
 
   const cover: CoverProps = {
     inv,
@@ -70,7 +74,9 @@ export default function Splash({
   return (
     <div
       style={{
-        height: "100vh",
+        // No 100vh: on a phone that includes the area behind the browser bar,
+        // so the bottom of the cover (the open button) fell off-screen.
+        // position: fixed + inset: 0 already fills the visible viewport.
         minHeight: "100%",
         width: "100%",
         background:

@@ -99,6 +99,11 @@ export function defaultSplashIntro(type: InvitationType): string {
   return type === "birthday" ? "Convite de Aniversário" : "Convite de Casamento";
 }
 
+/** The seal cover's line above the names. */
+export function coverEventLabel(type: InvitationType): string {
+  return type === "birthday" ? "O ANIVERSÁRIO DE" : "O CASAMENTO DE";
+}
+
 /** The accessible name of the closing note's section. */
 export function noteLabel(type: InvitationType): string {
   return type === "birthday" ? "Uma nota de quem convida" : "Uma nota dos noivos";

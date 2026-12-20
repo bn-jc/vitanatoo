@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { coupleInitials } from "@/lib/couple-names";
 import WaxSeal from "../WaxSeal";
 import { SplashPartySize, type CoverProps } from "./shared";
-import { defaultSplashIntro, invitationType } from "@/lib/invitation-types";
+import { coverEventLabel, defaultSplashIntro, invitationType } from "@/lib/invitation-types";
 
 /**
  * The "seal" cover: the guest's name on a paper tag hanging from the top, the
@@ -101,10 +101,16 @@ export default function SealCover({
           <WaxSeal initials={coupleInitials(inv)} primary={c.primary} size="min(52vw, 30vh, 240px)" />
         </motion.div>
         <div style={{ fontFamily: `'${f.body}', sans-serif`, fontSize: "0.65rem", fontWeight: 700, letterSpacing: "0.3em", color: c.primary, textShadow: shadow }}>
-          O CASAMENTO DE
+          {coverEventLabel(invitationType(inv))}
         </div>
         <h1 style={{ margin: 0, fontFamily: "'Great Vibes', cursive", fontWeight: 400, fontSize: "clamp(2.2rem, min(10vw, 9vh), 3.2rem)", lineHeight: 1.1, color: ink, textShadow: shadow, overflowWrap: "anywhere" }}>
-          {firstName} <span style={{ color: c.primary }}>&amp;</span> {secondName}
+          {firstName}
+          {secondName && (
+            <>
+              {" "}
+              <span style={{ color: c.primary }}>&amp;</span> {secondName}
+            </>
+          )}
         </h1>
         <div style={{ fontFamily: `'${f.body}', sans-serif`, fontSize: "0.8rem", letterSpacing: "0.14em", textTransform: "uppercase", color: ink, opacity: 0.85, textShadow: shadow }}>
           {formatDate(inv.eventDate || "")}

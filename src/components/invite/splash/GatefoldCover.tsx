@@ -148,7 +148,7 @@ export default function GatefoldCover({
               fontWeight: 600
             }}
           >
-            {firstName} & {secondName}
+            {secondName ? `${firstName} & ${secondName}` : firstName}
           </div>
           <div
             style={{ width: "40px", height: "1px", background: c.primary, opacity: 0.4, margin: "1rem 0" }}

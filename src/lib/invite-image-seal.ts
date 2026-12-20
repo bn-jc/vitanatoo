@@ -1,7 +1,8 @@
 import type { Invitation, InviteColors } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
 import { resolveInviteColors } from "@/lib/invite-colors";
-import { coupleInitials, inCoupleOrder } from "@/lib/couple-names";
+import { coupleInitials, formatCoupleFirstNames, inCoupleOrder } from "@/lib/couple-names";
+import { coverEventLabel, invitationType, isBirthday } from "@/lib/invitation-types";
 import { getShortPartySizeText } from "@/lib/date-utils";
 import { formatRsvpDeadline, getRsvpDeadline } from "@/lib/rsvp-deadline";
 import { peopleComing } from "@/lib/guests/attending";
@@ -45,8 +46,10 @@ export interface SealInviteData {
   /** Template heading font: one of the families bundled in rsvp-card-render. */
   headingFont: string;
   initials: string[];
-  /** [first, second] in the couple's chosen order. */
+  /** [first, second] in the couple's chosen order; a birthday has only the first. */
   names: [string, string];
+  /** The line above the names: "O CASAMENTO DE" / "O ANIVERSÁRIO DE". */
+  eventLabel: string;
   guestName: string;
   /** "Válido para 3 pessoas", or null for one person. */
   partySize: string | null;
@@ -125,7 +128,10 @@ export function buildSealInviteData(
     colors: resolveInviteColors(inv, tmpl, "light"),
     headingFont: tmpl.fonts.heading,
     initials: coupleInitials(inv),
-    names: [first.split(/\s+/)[0] || first, second.split(/\s+/)[0] || second],
+    names: isBirthday(inv)
+      ? [formatCoupleFirstNames(inv), ""]
+      : [first.split(/\s+/)[0] || first, second.split(/\s+/)[0] || second],
+    eventLabel: coverEventLabel(invitationType(inv)),
     guestName: guest.name.trim(),
     partySize: getShortPartySizeText(count),
     date: dateTiles(inv.eventDate),
