@@ -362,27 +362,28 @@ export const TEMPLATES: Template[] = [
   {
     // For a girl's birthday that should open like a royal invitation: her
     // photo large in a gold arch under a crown (layout 'regal'), royal purple
-    // and gold, "Princesa de Deus".
+    // and gold, "Princesa de Deus". A lit royal purple rather than a near-black
+    // night, so the purple reads as purple; every text colour stays AA on it.
     id: 'princesa-de-deus',
     name: 'Princesa de Deus',
     forType: 'birthday',
     category: 'Dark',
     tag: 'Aniversário',
     colors: {
-      primary: '#E8C46C', // Royal Gold
-      secondary: '#C77DFF', // Orchid
-      bg: '#14091F', // Palace Night
-      card: '#211238', // Velvet
+      primary: '#F2CF7A', // Royal Gold
+      secondary: '#DDA8FF', // Orchid
+      bg: '#2E1650', // Royal Purple
+      card: '#3D2066', // Velvet
       text: '#FFF8EC', // Ivory
-      muted: '#C2B2D8', // Lilac Mist
-      accent: '#2D1850', // Amethyst Shadow
+      muted: '#DCCFEE', // Lilac Mist
+      accent: '#4C2A7C', // Amethyst
       onPrimary: '#2A1240', // deep violet on the gold buttons
-      splash: '#14091F'
+      splash: '#2E1650'
     },
     // A guest who switches to light gets a pale lavender page with a deeper
     // gold and violet that read on it.
     lightColors: {
-      primary: '#9A6A0B', // Antique Gold
+      primary: '#845A08', // Antique Gold (AA on the page and the lavender panels)
       secondary: '#7B2CBF', // Royal Violet
       bg: '#FBF6FF', // Lavender White
       card: '#FFFFFF',
