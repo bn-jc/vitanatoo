@@ -2,13 +2,15 @@
 import { useEffect, useState } from "react";
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import { useToast } from "@/components/ui/Toast";
-import { resendRsvpReplies, type Guest } from "@/lib/invitations";
+import { resendRsvpReplies, saveInvitation, type Guest } from "@/lib/invitations";
 import { guestMessageText, getAutoMessageOverlap } from "@/lib/guests/messageTemplates";
 import { exportMassSendingCsv } from "@/lib/exportMassSendingCsv";
 import { whatsAppShareUrl } from "@/lib/whatsapp-share";
 import { useMessageBuckets } from "@/hooks/guests/useMessageBuckets";
 import { useMessageSelection } from "@/hooks/guests/useMessageSelection";
-import { useSendMessage, useBulkWhatsAppSend, type BulkSendOptions } from "@/hooks/guests/useSendMessage";
+import { useSendMessage } from "@/hooks/guests/useSendMessage";
+import { useBulkRun } from "@/hooks/guests/useBulkRun";
+import { usePagination } from "@/hooks/usePagination";
 import { canReceiveRegistryMessage, registryTemplate, thankYouTemplate } from "@/lib/whatsapp-templates";
 import { isRegistryRevealed } from "@/lib/registry-reveal";
 import { formatDate } from "@/lib/date-utils";
@@ -25,13 +27,14 @@ import AutoReminderNotice from "./AutoReminderNotice";
 import AutoThankYouNotice from "./AutoThankYouNotice";
 import RsvpReplyQueueNotice from "./RsvpReplyQueueNotice";
 import RegistryMessageCard from "./RegistryMessageCard";
+import MessagePagination from "./MessagePagination";
+import { DraftNotice, MessagesStyles, OwnWhatsAppNotice, SendAllBanner, TemplatesInfo } from "./MessagesNotices";
 import GuestGroupFilter from "../GuestGroupFilter";
 import { UNGROUPED_FILTER, UNGROUPED_LABEL } from "@/lib/guests/groups";
 import { showsRegistryCard } from "@/lib/guests/registryMessage";
 import { canGetThankYou, canSendThankYouNow } from "@/lib/thank-you-notifications";
-import { saveInvitation } from "@/lib/invitations";
 import { useWhatsAppStatus } from "@/hooks/guests/useWhatsAppStatus";
-import { AlertTriangle, Gift, Heart, Send } from "lucide-react";
+import { Gift, Heart, Send } from "lucide-react";
 import { eventPathSegment } from "@/lib/customer-handle";
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -44,7 +47,6 @@ const CATEGORY_LABEL: Record<string, string> = {
 };
 
 const PAGE_SIZE = 10;
-
 
 const WHATSAPP_MISSING = "O WhatsApp ainda não está ligado, por isso as mensagens não seriam enviadas. Use \"Exportar\" ou copie o link de cada convidado.";
 
@@ -71,24 +73,11 @@ export default function MessagesSection() {
   const { filter, setFilter, searchTerm, setSearchTerm, counts, bucketGuests, bucketAllGroups, groupGuests, groupFilter, setGroupFilter } = useMessageBuckets(guests);
   const { selectedIds, selectedGuests, isAllSelected, toggle, toggleAll, clear } = useMessageSelection(bucketGuests);
 
-  const [page, setPage] = useState(1);
-  // Reset to page 1 whenever the bucket/search results change, adjusted
-  // during render (not an effect) per https://react.dev/learn/you-might-not-need-an-effect.
-  const [prevBucketGuests, setPrevBucketGuests] = useState(bucketGuests);
-  if (bucketGuests !== prevBucketGuests) {
-    setPrevBucketGuests(bucketGuests);
-    setPage(1);
-  }
-  const totalPages = Math.max(1, Math.ceil(bucketGuests.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const pageGuests = bucketGuests.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  // Back to page 1 whenever the bucket/search results change.
+  const pagination = usePagination(bucketGuests, PAGE_SIZE);
+  const pageGuests = pagination.pageItems;
 
   const [sendModalGuest, setSendModalGuest] = useState<Guest | null>(null);
-  const [showBulkProgress, setShowBulkProgress] = useState(false);
-  const [bulkGuests, setBulkGuests] = useState<Guest[]>([]);
-  // What the bulk run sends ("Reenviar convite", "Lista de presentes"), so
-  // "repetir os que falharam" sends the same thing again.
-  const [bulkOptions, setBulkOptions] = useState<BulkSendOptions>({});
   const [markingManual, setMarkingManual] = useState(false);
   const [resendingConfirmation, setResendingConfirmation] = useState(false);
   // Bumped after queuing resends, so the waiting-replies notice looks again,
@@ -96,7 +85,8 @@ export default function MessagesSection() {
   const [replyQueue, setReplyQueue] = useState({ version: 0, sending: false });
 
   const { sendOne } = useSendMessage();
-  const bulkSend = useBulkWhatsAppSend();
+  const bulkRun = useBulkRun();
+  const { bulkSend } = bulkRun;
 
   // The invitation's part of every guest link ("ayla/aniversario" on the shared app).
   const eventSlug = inv ? eventPathSegment(inv) : "";
@@ -118,8 +108,15 @@ export default function MessagesSection() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bulkSend.done]);
 
-  // Guest links don't open while the invitation is a draft, so sending one
-  // first asks to publish.
+  // Whether a WhatsApp send can go now. Guest links don't open while the
+  // invitation is a draft, so sending first asks to publish; with no
+  // WhatsApp set up nothing would really go.
+  const canSendNow = () => {
+    if (isDraft) { togglePublish(); return false; }
+    if (whatsAppMissing) { error(WHATSAPP_MISSING); return false; }
+    return true;
+  };
+
   const openSend = (guest: Guest) => {
     if (isDraft) { togglePublish(); return; }
     if (whatsAppMissing) { sendFromOwnWhatsApp(guest); return; }
@@ -187,8 +184,7 @@ export default function MessagesSection() {
 
   const startBulkWhatsApp = (eligible: Guest[]) => {
     if (eligible.length === 0) return;
-    if (isDraft) { togglePublish(); return; }
-    if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
+    if (!canSendNow()) return;
     // Leave out guests an automatic message just covered, so nobody gets the
     // same reminder or thank-you twice (see getAutoMessageOverlap).
     const toSend = eligible.filter((g) => !getAutoMessageOverlap(g));
@@ -201,10 +197,7 @@ export default function MessagesSection() {
       );
     }
     if (toSend.length === 0) return;
-    setBulkGuests(toSend);
-    setBulkOptions({});
-    setShowBulkProgress(true);
-    bulkSend.start(toSend);
+    bulkRun.start(toSend);
   };
 
   // "Reenviar convite": the invitation again, not the reminder, to selected
@@ -214,8 +207,7 @@ export default function MessagesSection() {
   const handleResendInvite = () => {
     const toSend = eligibleForInviteResend;
     if (toSend.length === 0) return;
-    if (isDraft) { togglePublish(); return; }
-    if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
+    if (!canSendNow()) return;
     const n = toSend.length;
     setConfirmModal({
       show: true,
@@ -225,10 +217,7 @@ export default function MessagesSection() {
       description: "Recebem outra vez o convite, com a imagem e os botões para responder, em vez do lembrete. Use-o para quem perdeu ou não viu o primeiro.",
       confirmText: "Reenviar",
       onConfirm: () => {
-        setBulkGuests(toSend);
-        setBulkOptions({ resendInvite: true });
-        setShowBulkProgress(true);
-        bulkSend.start(toSend, { resendInvite: true });
+        bulkRun.start(toSend, { resendInvite: true });
       },
     });
   };
@@ -266,8 +255,7 @@ export default function MessagesSection() {
 
   const confirmSendRegistry = (toSend: Guest[], note?: string) => {
     if (toSend.length === 0) return;
-    if (isDraft) { togglePublish(); return; }
-    if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
+    if (!canSendNow()) return;
     if (!inv) return;
     // The message says the list is available: never while the invitation hides it.
     if (!inv.registryStore?.trim()) { error("Indique primeiro a loja da lista de presentes, em Editar › Lista de Presentes."); return; }
@@ -284,10 +272,7 @@ export default function MessagesSection() {
       note,
       confirmText: "Enviar",
       onConfirm: () => {
-        setBulkGuests(toSend);
-        setBulkOptions({ registry: true });
-        setShowBulkProgress(true);
-        bulkSend.start(toSend, { registry: true });
+        bulkRun.start(toSend, { registry: true });
       },
     });
   };
@@ -296,8 +281,7 @@ export default function MessagesSection() {
   // confirmed guests it hasn't reached yet, without waiting for the automatic one.
   const handleSendThankYou = (toSend: Guest[], leftOut?: string) => {
     if (toSend.length === 0 || !inv) return;
-    if (isDraft) { togglePublish(); return; }
-    if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
+    if (!canSendNow()) return;
     const n = toSend.length;
     setConfirmModal({
       show: true,
@@ -309,10 +293,7 @@ export default function MessagesSection() {
       note: [leftOut, "Cada convidado recebe-o uma única vez: o agradecimento automático já não lhes volta a ser enviado."].filter(Boolean).join(" "),
       confirmText: "Enviar",
       onConfirm: () => {
-        setBulkGuests(toSend);
-        setBulkOptions({ thankYou: true });
-        setShowBulkProgress(true);
-        bulkSend.start(toSend, { thankYou: true });
+        bulkRun.start(toSend, { thankYou: true });
       },
     });
   };
@@ -340,8 +321,7 @@ export default function MessagesSection() {
   const sendAllNoun = filter === "NUDGE" ? "lembrete" : filter === "OPENED" ? "mensagem" : "convite";
   const sendAllTemplate = filter === "NUDGE" ? "lembrete" : filter === "OPENED" ? "lembrete, ou convite a quem ainda não o recebeu" : "convite, com a imagem e os botões para responder";
   const handleSendAll = () => {
-    if (isDraft) { togglePublish(); return; }
-    if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
+    if (!canSendNow()) return;
     const n = bucketWithPhone.length;
     setConfirmModal({
       show: true,
@@ -354,15 +334,8 @@ export default function MessagesSection() {
     });
   };
 
-  const handleRetryFailed = () => {
-    const failedGuests = bulkGuests.filter((g) => bulkSend.statuses[g.id] === "failed");
-    if (failedGuests.length === 0) return;
-    bulkSend.start(failedGuests, bulkOptions);
-  };
-
   const handleCloseBulkProgress = () => {
-    setShowBulkProgress(false);
-    bulkSend.reset();
+    bulkRun.close();
     clear();
   };
 
@@ -391,26 +364,7 @@ export default function MessagesSection() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-          .msg-mobile-list-only { display: none; }
-          .msg-select-all { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0.6rem 1.1rem; border-radius: 1rem; border: 1px solid hsl(var(--border)); font-size: 0.88rem; font-weight: 700; cursor: pointer; }
-          .msg-bucket-hint { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.75rem; margin: -0.5rem 0 0; font-size: 0.86rem; line-height: 1.5; color: hsl(var(--fg2)); }
-          .msg-bucket-hint strong { color: hsl(var(--fg)); }
-          .msg-bucket-hint .guest-bulk-link { display: inline-flex; align-items: center; gap: 0.3rem; text-decoration: none; }
-          .msg-notice, .msg-send-all { display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap; padding: 1rem 1.25rem; border-radius: 1.25rem; font-size: 0.85rem; line-height: 1.5; }
-          .registry-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.25rem; padding: 1.1rem 1.25rem; border-radius: 1.25rem; border: 1px solid hsl(var(--border)); }
-          .msg-notice { border: 1px solid hsl(38 92% 50% / 0.3); background: hsl(38 92% 50% / 0.06); }
-          .msg-send-all { border: 1px solid hsl(var(--ok) / 0.25); background: hsl(var(--ok) / 0.05); }
-          @media (max-width: 640px) { .msg-notice .btn, .msg-send-all .btn, .registry-card .registry-card-send, .thank-you-send { width: 100%; justify-content: center; } }
-          @media (max-width: 768px) {
-            .msg-desktop-table-only { display: none !important; }
-            .msg-mobile-list-only { display: flex !important; flex-direction: column; gap: 1rem; }
-          }
-        `,
-        }}
-      />
+      <MessagesStyles />
 
       {groups.length > 0 && (
         <GuestGroupFilter guests={bucketAllGroups} groups={groups} groupFilter={groupFilter} setGroupFilter={setGroupFilter} countMode="guests" allLabel="Todos os grupos" />
@@ -418,43 +372,14 @@ export default function MessagesSection() {
       <MessageCategoryPills counts={counts} filter={filter} onFilterChange={setFilter} />
       <MessageBucketHint filter={filter} byHand={whatsAppMissing} />
 
-      {isDraft && (
-        <div className="glass msg-notice">
-          <AlertTriangle size={18} style={{ color: "hsl(38 92% 50%)", flexShrink: 0 }} />
-          <p style={{ margin: 0, flex: 1, minWidth: 200 }}>
-            <strong>O convite ainda é um rascunho.</strong> Os links que enviar não abrem até o publicar.
-          </p>
-          <button type="button" className="btn btn-primary" style={{ color: "white", fontSize: "0.85rem" }} onClick={togglePublish}>
-            Publicar agora
-          </button>
-        </div>
-      )}
-      {whatsAppMissing && (
-        <div className="glass msg-notice">
-          <AlertTriangle size={18} style={{ color: "hsl(38 92% 50%)", flexShrink: 0 }} />
-          <p style={{ margin: 0, flex: 1, minWidth: 200 }}>
-            <strong>As mensagens vão do seu próprio WhatsApp.</strong> Toque em &quot;Enviar&quot; em cada convidado: abre o WhatsApp com a mensagem e o link pessoal dele já escritos, é só enviar. O convidado fica marcado como contactado.
-          </p>
-        </div>
-      )}
+      {isDraft && <DraftNotice onPublish={togglePublish} />}
+      {whatsAppMissing && <OwnWhatsAppNotice />}
 
       {canSendAll && !whatsAppMissing && selectedIds.length === 0 && (
-        <div className="glass msg-send-all">
-          <p style={{ margin: 0, flex: 1, minWidth: 200, fontSize: "0.9rem" }}>
-            {bucketWithPhone.length === 1 ? `1 convidado nesta lista pode receber o ${sendAllNoun} por WhatsApp.` : `${bucketWithPhone.length} convidados nesta lista podem receber o ${sendAllNoun} por WhatsApp.`}
-            <span style={{ display: "block", fontSize: "0.78rem", color: "hsl(var(--fg2))", marginTop: "0.15rem" }}>Ou escolha alguns na lista para enviar só a esses.</span>
-          </p>
-          <button type="button" className="btn btn-primary" style={{ color: "white", background: "hsl(var(--ok-fill))" }} onClick={handleSendAll}>
-            <Send size={16} /> Enviar a todos ({bucketWithPhone.length})
-          </button>
-        </div>
+        <SendAllBanner count={bucketWithPhone.length} noun={sendAllNoun} onSend={handleSendAll} />
       )}
 
-      {!whatsAppMissing && (
-        <p style={{ margin: 0, padding: "0.85rem 1.1rem", borderRadius: "1rem", border: "1px solid hsl(210 80% 55% / 0.35)", background: "hsl(210 80% 55% / 0.08)", fontSize: "0.82rem", lineHeight: 1.45 }}>
-          ℹ️ O WhatsApp envia os modelos aprovados pela Meta, escolhidos pela situação de cada convidado: o convite (com a imagem e os botões para responder) a quem ainda não o recebeu, o lembrete a quem não respondeu e a informação do dia a quem confirmou. A exportação dá o mesmo texto, para enviar à mão do seu telemóvel.
-        </p>
-      )}
+      {!whatsAppMissing && <TemplatesInfo />}
       {showsRegistryCard(inv) && (
         <RegistryMessageCard
           inv={inv}
@@ -506,53 +431,12 @@ export default function MessagesSection() {
             ))}
           </div>
 
-          {totalPages > 1 && (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "1rem", marginTop: "0.25rem" }}>
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-                style={{
-                  display: "flex", alignItems: "center", gap: "0.35rem",
-                  padding: "0.55rem 1.1rem",
-                  borderRadius: "999px",
-                  border: "1.5px solid hsl(var(--p)/0.2)",
-                  background: "transparent",
-                  color: "hsl(var(--p))",
-                  fontSize: "0.82rem",
-                  fontWeight: 700,
-                  cursor: currentPage === 1 ? "not-allowed" : "pointer",
-                  opacity: currentPage === 1 ? 0.35 : 1,
-                  transition: "opacity 0.2s",
-                }}
-              >
-                ‹ Anteriores
-              </button>
-              <span style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", fontWeight: 600, whiteSpace: "nowrap" }}>
-                Página {currentPage} de {totalPages}
-              </span>
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={currentPage === totalPages}
-                style={{
-                  display: "flex", alignItems: "center", gap: "0.35rem",
-                  padding: "0.55rem 1.1rem",
-                  borderRadius: "999px",
-                  border: "1.5px solid hsl(var(--p)/0.2)",
-                  background: "transparent",
-                  color: "hsl(var(--p))",
-                  fontSize: "0.82rem",
-                  fontWeight: 700,
-                  cursor: currentPage === totalPages ? "not-allowed" : "pointer",
-                  opacity: currentPage === totalPages ? 0.35 : 1,
-                  transition: "opacity 0.2s",
-                }}
-              >
-                Seguintes ›
-              </button>
-            </div>
-          )}
+          <MessagePagination
+            currentPage={pagination.currentPage}
+            totalPages={pagination.totalPages}
+            onPrevious={pagination.previous}
+            onNext={pagination.next}
+          />
         </>
       )}
 
@@ -583,9 +467,9 @@ export default function MessagesSection() {
         />
       )}
 
-      {showBulkProgress && (
+      {bulkRun.showProgress && (
         <BulkSendProgressModal
-          guests={bulkGuests}
+          guests={bulkRun.guests}
           statuses={bulkSend.statuses}
           running={bulkSend.running}
           done={bulkSend.done}
@@ -593,7 +477,7 @@ export default function MessagesSection() {
           failedCount={bulkSend.failedCount}
           onCancel={bulkSend.cancel}
           onClose={handleCloseBulkProgress}
-          onRetryFailed={handleRetryFailed}
+          onRetryFailed={bulkRun.retryFailed}
         />
       )}
 
