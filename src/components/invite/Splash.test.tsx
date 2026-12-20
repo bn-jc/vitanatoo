@@ -124,10 +124,11 @@ describe("<Splash /> regal (a birthday)", () => {
   it("puts her photo and name on the cover and opens with the button", () => {
     const open = renderSplash(regal, vi.fn(), "Benjamim Chambule", 2);
     expect(screen.getByTestId("regal-cover")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Anniyah Ndzalama" })).toHaveAttribute("src", "https://example.com/anniyah.jpg");
+    expect(screen.getByRole("img", { name: "Foto de Anniyah Ndzalama" })).toHaveAttribute("src", "https://example.com/anniyah.jpg");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Anniyah");
-    expect(screen.getByText("Princesa de Deus")).toBeInTheDocument();
-    expect(screen.getByText("Convite de Aniversário")).toBeInTheDocument();
+    // The cover is only her and the button; the title belongs to the opening screen.
+    expect(screen.queryByText("Princesa de Deus")).not.toBeInTheDocument();
+    expect(screen.queryByText("Convite de Aniversário")).not.toBeInTheDocument();
     expect(screen.getByTestId("splash-addressee")).toHaveTextContent("Benjamim Chambule");
     expect(screen.getByTestId("splash-party-size")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Abrir o convite" }));

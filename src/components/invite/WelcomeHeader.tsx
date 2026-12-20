@@ -7,7 +7,7 @@ import ParentName from "./ParentName";
 import { COVER_PHOTO_POSITION, coverPhotoPosition, galleryPhotoFocus, storyPhotoFocus } from "@/lib/cover-focus";
 import { ageLabel, isBirthday } from "@/lib/invitation-types";
 import { motion, useReducedMotion } from "framer-motion";
-import RegalPortrait from "./RegalPortrait";
+import RegalPortrait, { regalHighlight } from "./RegalPortrait";
 
 export interface WelcomeHeaderProps {
   inv: Invitation;
@@ -306,8 +306,6 @@ function RegalWelcome({ inv, c, f, guest, welcomeText, onScrollNext }: WelcomeHe
   );
   return (
     <div style={{ ...screenStyle, justifyContent: "flex-start", gap: "1.6rem", padding: "2.5rem 1.5rem 5rem" }}>
-      <GuestGreeting guest={guest} c={c} f={f} />
-
       <RegalPortrait inv={inv} c={c} f={f} />
 
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", maxWidth: 520 }}>
@@ -316,20 +314,22 @@ function RegalWelcome({ inv, c, f, guest, welcomeText, onScrollNext }: WelcomeHe
         )}
         {title && (
           <motion.h1
+            className="regal-name"
             {...rise(0.9)}
             style={{
               fontFamily: `'Alex Brush', 'Great Vibes', cursive`,
               fontSize: "clamp(4rem, 19vw, 6.8rem)",
               fontWeight: 400,
-              lineHeight: 1.05,
-              margin: "0.1rem 0 0.6rem",
+              lineHeight: 1.35,
+              margin: "-0.15rem 0 0.4rem",
               color: c.primary,
-              backgroundImage: `linear-gradient(180deg, #FFF0BF 0%, ${c.primary} 55%, ${c.secondary} 130%)`,
+              backgroundImage: `linear-gradient(180deg, ${regalHighlight(c)} 0%, ${c.primary} 55%, ${c.secondary} 130%)`,
               WebkitBackgroundClip: "text",
               backgroundClip: "text",
               WebkitTextFillColor: "transparent",
               overflowWrap: "anywhere",
-              paddingInline: "0.2em"
+              paddingInline: "0.3em",
+              paddingBlock: "0.1em 0.18em"
             }}
           >
             {title}
@@ -347,6 +347,8 @@ function RegalWelcome({ inv, c, f, guest, welcomeText, onScrollNext }: WelcomeHe
           )}
         </motion.div>
       </div>
+
+      <GuestGreeting guest={guest} c={c} f={f} />
 
       <ScrollButton color={c.primary} onClick={onScrollNext} label="Ver o convite" />
     </div>

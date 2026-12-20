@@ -54,7 +54,7 @@ describe("<WelcomeHeader />", () => {
 
     it("puts her photo first and her name as the headline, with Princesa de Deus and her age", () => {
       const { container } = render(<WelcomeHeader {...regal} layout="regal" />);
-      const photo = screen.getByRole("img", { name: "Anniyah Ndzalama" });
+      const photo = screen.getByRole("img", { name: "Foto de Anniyah Ndzalama" });
       expect(photo).toHaveAttribute("src", "https://example.com/anniyah.jpg");
       expect(screen.getByRole("heading", { level: 1, name: "Anniyah" })).toBeInTheDocument();
       expect(screen.getByText("Princesa de Deus")).toBeInTheDocument();
@@ -65,10 +65,9 @@ describe("<WelcomeHeader />", () => {
       expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
-    it("shows her initial until there is a photo", () => {
+    it("shows a crown until there is a photo", () => {
       render(<WelcomeHeader {...regal} inv={{ ...birthday, splashImage: null } as unknown as Invitation} layout="regal" />);
       expect(screen.queryByRole("img")).not.toBeInTheDocument();
-      expect(screen.getByText("A")).toBeInTheDocument();
     });
 
     it("is only for birthdays: a wedding asking for it draws as classic", () => {

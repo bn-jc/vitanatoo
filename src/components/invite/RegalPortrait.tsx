@@ -11,6 +11,18 @@ const SPARKLES: [number, number, number, number][] = [
   [-6, 22, 16, 0], [104, 14, 22, 0.8], [-9, 62, 12, 1.6], [106, 58, 15, 0.4], [14, -2, 12, 1.2], [90, 100, 14, 2]
 ];
 
+/** The gold's bright top stop: pale gold on a dark page, the palette's own gold on a light one (pale gold would vanish there). */
+export function regalHighlight(c: InviteColors): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec((c.bg || "").trim());
+  if (!m) return "#FFF0BF";
+  const n = parseInt(m[1], 16);
+  const lum = (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+  return lum < 0.5 ? "#FFF0BF" : c.primary;
+}
+
+/** The name's gold gradient, with a solid-colour fallback where background-clip:text is missing. */
+export const REGAL_NAME_CSS = "@supports not ((-webkit-background-clip: text) or (background-clip: text)) { .regal-name { -webkit-text-fill-color: currentColor !important; } }";
+
 function Crown({ color, light, compact }: { color: string; light: string; compact?: boolean }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   return (
@@ -51,12 +63,12 @@ export default function RegalPortrait({ inv, c, f, width = "min(74vw, 320px)", c
   const reduce = useReducedMotion();
   const name = honoreeName(inv);
   const photo = inv.splashImage;
-  const light = "#FFF0BF";
+  const light = regalHighlight(c);
   // Half the frame's width: the arch's top radius, so it is a true semicircle.
   const r = `calc(${width} / 2)`;
   return (
     <div style={{ ["--r" as string]: r, position: "relative", width, display: "flex", flexDirection: "column", alignItems: "center" } as React.CSSProperties}>
-      <style dangerouslySetInnerHTML={{ __html: "@keyframes regal-twinkle { 0%, 100% { opacity: .15; transform: scale(.7) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(20deg); } } @media (prefers-reduced-motion: reduce) { .regal-sparkle { animation: none !important; opacity: .7 !important; } }" }} />
+      <style dangerouslySetInnerHTML={{ __html: REGAL_NAME_CSS + " @keyframes regal-twinkle { 0%, 100% { opacity: .15; transform: scale(.7) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(20deg); } } @media (prefers-reduced-motion: reduce) { .regal-sparkle { animation: none !important; opacity: .7 !important; } }" }} />
       {/* The glow behind her. */}
       <div aria-hidden="true" style={{ position: "absolute", left: "50%", top: "58%", width: "190%", aspectRatio: "1", transform: "translate(-50%, -50%)", background: `radial-gradient(circle, ${c.primary}38 0%, ${c.secondary}26 36%, transparent 66%)`, pointerEvents: "none" }} />
 
@@ -76,10 +88,10 @@ export default function RegalPortrait({ inv, c, f, width = "min(74vw, 320px)", c
           <div style={{ padding: 5, borderRadius: "calc(var(--r) - 6px) calc(var(--r) - 6px) 16px 16px", background: c.bg }}>
             <div style={{ position: "relative", aspectRatio: "3 / 4", overflow: "hidden", borderRadius: "calc(var(--r) - 11px) calc(var(--r) - 11px) 12px 12px", background: c.card }}>
               {photo ? (
-                <SmallPhoto src={photo} alt={name} sizes="320px" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: coverPhotoPosition(inv) }} />
+                <SmallPhoto src={photo} alt={`Foto de ${name}`} sizes="320px" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: inv.splashFocus ? coverPhotoPosition(inv) : "center 30%" }} />
               ) : (
                 <div aria-hidden="true" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: `radial-gradient(circle at 50% 38%, ${c.primary}30, ${c.card} 70%)`, color: c.primary, fontFamily: `'${f.heading}', serif`, fontSize: "clamp(5rem, 28vw, 8rem)" }}>
-                  {name.charAt(0).toLocaleUpperCase("pt-PT")}
+                  <div style={{ opacity: 0.85 }}><Crown color={c.primary} light={light} /></div>
                 </div>
               )}
               {/* A little shade at the foot so the frame sits softly. */}
