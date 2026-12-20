@@ -21,6 +21,7 @@ import PlanningProgress from "@/components/dashboard/overview/PlanningProgress";
 import RecentActivity from "@/components/dashboard/overview/RecentActivity";
 import InvitationCreatedModal from "@/components/dashboard/overview/InvitationCreatedModal";
 import NextStepCard from "@/components/dashboard/overview/NextStepCard";
+import RetentionNotice from "@/components/dashboard/overview/RetentionNotice";
 import { eventName, invitationNames } from "@/lib/couple-names";
 import { isBirthday } from "@/lib/invitation-types";
 import { countPeople, headcountStats } from "@/lib/guests/headcount";
@@ -133,6 +134,7 @@ export default function InvitationDetail() {
       />
 
       <main className="dash-main">
+        <RetentionNotice invitationId={id as string} />
         <NextStepCard inv={inv} guests={guests} id={id as string} onPublish={togglePublish} />
         <DashboardHero inv={inv} tmpl={tmpl} id={id as string} stats={heroStats} onShare={handleShare} copiedLink={copiedLink} />
 

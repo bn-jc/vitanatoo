@@ -1,0 +1,34 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { render, screen } from "@testing-library/react";
+
+vi.mock("@/lib/posthog-client", () => ({ trackSalesContact: vi.fn() }));
+// ThemeToggle reads the theme from the document; not what these tests are about.
+vi.mock("@/components/ui/ThemeToggle", () => ({ default: () => null }));
+
+import TermsPage from "./page";
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe("/terms", () => {
+  it("describes the shared app, not a private installation per couple", () => {
+    vi.stubEnv("INSTANCE_MODE", "platform");
+    render(<TermsPage />);
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("número de WhatsApp da Vitana");
+    expect(text).toContain("código de 6 dígitos");
+    expect(text).toContain("vitana.rsvp/criar-conta");
+    // The old model: an installation of their own, their own number and email, passwords.
+    expect(text).not.toMatch(/instalação|palavra-passe temporária|número de WhatsApp do próprio casal|restrições alimentares/i);
+    // The retention src/lib/retention.ts enforces, in its own numbers.
+    expect(text).toContain("apagado automaticamente 6 meses depois da data do evento");
+    expect(text).toContain("Durante os 30 dias anteriores, o painel do convite avisa da data");
+  });
+
+  it("shares the brand pages' nav and offers the contact on the brand site", () => {
+    vi.stubEnv("INSTANCE_MODE", "marketing");
+    vi.stubEnv("SALES_WHATSAPP", "258840000000");
+    render(<TermsPage />);
+    expect(document.querySelector(".mkt-root")).not.toBeNull();
+    expect(screen.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", expect.stringContaining("wa.me/258840000000"));
+  });
+});

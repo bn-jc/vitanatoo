@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Heart, Sparkles, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { getTemplate } from "@/lib/templates";
-import { LAYOUTS } from "@/lib/layouts";
 import { formatDate } from "@/lib/date-utils";
 import TemplateMiniPreview from "@/components/templates/TemplateMiniPreview";
-import { getInstanceMode, isBrandSite } from "@/lib/instance-mode";
+import BrandNav, { contactLabel } from "@/components/marketing/BrandNav";
+import SalesContactLink from "@/components/marketing/SalesContactLink";
+import { buildSalesContactUrl, getInstanceMode, getLandingContactMessage, getSalesContact, isBrandSite } from "@/lib/instance-mode";
 
 export const metadata: Metadata = {
-  title: "Exemplos de Convites de Casamento Digitais",
-  description: "Veja convites de casamento digitais reais em ação: um exemplo completo para cada modelo, com RSVP, mapa de mesas, mural e lista de presentes via M-Pesa e e-Mola.",
+  title: "Exemplos de convites de casamento digitais",
+  description: "Vejam convites de casamento digitais em ação: um exemplo completo para cada modelo, com confirmação de presença, mapa de mesas, mural e lista de presentes.",
   alternates: {
     canonical: "/demos",
   },
@@ -19,74 +20,78 @@ export const metadata: Metadata = {
 
 export default function DemosPage() {
   const demos = Object.entries(DEMO_INVITATIONS);
+  const mode = getInstanceMode();
+  const brandSite = isBrandSite(mode);
+  const selfService = mode === "platform";
   // On a couple's instance this gallery is reached from their dashboard (and
-  // "/" there is only the personal-link page), so the brand links back to it.
-  const homeHref = isBrandSite(getInstanceMode()) ? "/" : "/dashboard";
+  // "/" there is only the personal-link page), so the brand links back to it,
+  // and there is nobody to contact: each demo's own "Usar Este Modelo" copies it.
+  const contactUrl = brandSite && !selfService ? buildSalesContactUrl(getSalesContact(), getLandingContactMessage()) : null;
 
   return (
     <div style={{ minHeight: "100vh", background: "hsl(var(--bg))", color: "hsl(var(--fg))" }}>
-      <div className="mesh-bg" />
+      {/* The brand pages' quiet look (globals.css, html:has(.mkt-root)). */}
+      <span className="mkt-root" hidden />
 
-      <header className="nav">
-        <div className="nav-inner">
-          <Link href={homeHref} className="brand">
-            <div className="brand-icon"><Heart fill="white" color="white" size={18} /></div>
-            <span className="brand-name">Vitana.rsvp</span>
-          </Link>
-        </div>
-      </header>
+      <BrandNav contactUrl={contactUrl} selfService={selfService} homeHref={brandSite ? "/" : "/dashboard"} />
 
-      <main className="templates-main">
-        <div style={{ textAlign: "center", marginBottom: "3rem" }}>
-          <div className="section-eyebrow" style={{ marginBottom: "1rem" }}>
-            <Sparkles size={13} /> {demos.length} Exemplos Disponíveis
-          </div>
-          <h1 style={{ fontFamily: "var(--serif)", fontSize: "clamp(2rem,5vw,3.5rem)", fontWeight: 700, marginBottom: "1rem" }}>
-            Veja o Vitana.rsvp <span className="grad">em ação</span>
-          </h1>
-          <p style={{ color: "hsl(var(--fg2))", fontSize: "1.1rem", maxWidth: 560, margin: "0 auto" }}>
-            Cada exemplo é um convite real e completo — RSVP, mural, mapa de mesas e lista de presentes incluídos. Explore o template que mais se identifica com o vosso estilo.
+      <main className="templates-main demos-main">
+        <header className="demos-head">
+          <h1 className="demos-title">Um convite de exemplo para cada modelo</h1>
+          <p className="demos-sub">
+            Cada um abre como o convite que os convidados recebem, com o programa, a confirmação de presença, o mapa de mesas, o mural e a lista de presentes.
           </p>
-        </div>
+        </header>
 
-        <div className="templates-grid">
+        <ul className="templates-grid demos-grid">
           {demos.map(([slug, inv]) => {
             const tmpl = getTemplate(inv.templateId || "onyx");
             return (
-              <Link
-                key={slug}
-                href={`/${slug}`}
-                style={{ display: "block", textDecoration: "none", color: "inherit", borderRadius: "1.5rem", overflow: "hidden", border: "2px solid hsl(var(--border))", transition: "transform 0.2s, box-shadow 0.2s" }}
-                className="demo-card"
-              >
-                <div style={{ height: 220, position: "relative", overflow: "hidden" }}>
-                  <TemplateMiniPreview
-                    template={tmpl}
-                    names={formatCoupleFirstNames(inv)}
-                    date={formatDate(inv.eventDate)}
-                    title={inv.eventTitle || "Casamento"}
-                  />
-                </div>
-                <div style={{ background: "hsl(var(--card))", padding: "0.875rem 1rem", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: "0.9rem", display: "flex", alignItems: "center", gap: "0.35rem" }}>{tmpl.name} <ArrowRight size={13} /></div>
-                    <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>{tmpl.category} · Layout {LAYOUTS.find((l) => l.id === tmpl.styles.layout)?.label}</div>
+              <li key={slug}>
+                <Link href={`/${slug}`} className="demo-card">
+                  <div className="demo-card-preview" aria-hidden="true">
+                    <TemplateMiniPreview
+                      template={tmpl}
+                      names={formatCoupleFirstNames(inv)}
+                      date={formatDate(inv.eventDate)}
+                      title={inv.eventTitle || "Casamento"}
+                    />
                   </div>
-                  <div style={{ display: "flex", gap: "0.3rem" }}>
-                    {[tmpl.colors.primary, tmpl.colors.secondary, tmpl.colors.accent].map((c, i) => (
-                      <div key={i} style={{ width: 14, height: 14, borderRadius: "50%", background: c, border: "1px solid rgba(255,255,255,0.1)" }} />
-                    ))}
+                  <div className="demo-card-foot">
+                    <div>
+                      <div className="demo-card-name">{tmpl.name} <ArrowRight size={14} aria-hidden="true" /></div>
+                      <div className="demo-card-meta">{tmpl.category}</div>
+                    </div>
+                    <div className="demo-card-swatches" aria-hidden="true">
+                      {[tmpl.colors.primary, tmpl.colors.secondary, tmpl.colors.accent].map((c, i) => (
+                        <span key={i} style={{ background: c }} />
+                      ))}
+                    </div>
                   </div>
-                </div>
-              </Link>
+                </Link>
+              </li>
             );
           })}
-        </div>
-      </main>
+        </ul>
 
-      <style>{`
-        .demo-card:hover { transform: translateY(-4px); box-shadow: 0 20px 40px rgba(0,0,0,0.12); }
-      `}</style>
+        {(selfService || contactUrl) && (
+          <section className="demos-next">
+            <h2 className="demos-next-title">Gostaram de um?</h2>
+            <p className="demos-sub">
+              {selfService
+                ? "Criem a conta e comecem com o modelo que escolheram."
+                : "Digam-nos qual e criamos a vossa conta já com esse modelo."}
+            </p>
+            {selfService ? (
+              <Link href="/criar-conta" className="btn btn-primary" style={{ color: "white" }}>Criar o meu convite <ArrowRight size={18} /></Link>
+            ) : contactUrl && (
+              <SalesContactLink href={contactUrl} placement="demos" className="btn btn-primary" style={{ color: "white" }}>
+                {contactLabel(contactUrl)} <ArrowRight size={18} />
+              </SalesContactLink>
+            )}
+          </section>
+        )}
+      </main>
     </div>
   );
 }

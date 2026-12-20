@@ -39,6 +39,7 @@ const NOT_OWNER_SCOPED: Record<string, string> = {
   "cron/rsvp-replies": "behind CRON_SECRET",
   "cron/table-reveal": "behind CRON_SECRET",
   "cron/thank-you": "behind CRON_SECRET",
+  "cron/retention": "behind CRON_SECRET",
   "health": "public status, no data",
   "health/whatsapp": "behind CRON_SECRET",
   "whatsapp/webhook": "signed by Meta; answers only from the guest's own number",

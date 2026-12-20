@@ -1,62 +1,55 @@
 import Link from "next/link";
-import Image from "next/image";
-import { Heart, Sparkles, Users, Send, ArrowRight, MessageCircle, Gift, ShieldCheck, Layout, Image as ImageIcon } from "lucide-react";
-import ThemeToggle from "@/components/ui/ThemeToggle";
+import { Heart, ArrowRight } from "lucide-react";
 import FAQSection from "@/components/marketing/FAQSection";
-import Reveal from "@/components/marketing/Reveal";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
+import BrandNav, { contactLabel } from "@/components/marketing/BrandNav";
+import StickyContactBar from "@/components/marketing/StickyContactBar";
+import HeroWhatsAppMessage from "@/components/marketing/HeroWhatsAppMessage";
+import FeatureJourney from "@/components/marketing/FeatureJourney";
+import type { SalesContactPlacement } from "@/lib/posthog-client";
 
-const faqs = [
-  {
-    q: "O que é o Vitana.rsvp?",
-    a: "Convites digitais de casamento e de aniversário, com painel de gestão. Cada cliente recebe a sua própria instalação privada, no seu próprio endereço (por exemplo, ana-e-joao.vitana.rsvp), com um painel para gerir convidados, mesas, programa, presentes e mensagens.",
-  },
-  {
-    q: "Como começamos?",
-    a: "Vejam os exemplos, escolham o modelo de que mais gostam e falem connosco. Preparamos a vossa instalação já com esse modelo e entregamos o acesso ao painel — a partir daí, podem personalizar tudo: textos, fotografias, cores, programa e convidados.",
-  },
-  {
-    q: "Os convidados precisam de criar conta?",
-    a: "Não. Cada convidado recebe um link pessoal (por exemplo, ana-e-joao.vitana.rsvp/sabado/maria-silva-kqwzrtpa) e abre o convite diretamente no telemóvel, sem registo, aplicação ou palavra-passe. O código no fim do link impede que alguém abra o convite de outra pessoa só por saber o nome dela.",
-  },
-  {
-    q: "Como é que os convidados recebem o convite?",
-    a: "Por WhatsApp, a partir do vosso próprio número — um a um ou em massa a partir do painel, com o link pessoal e, se quiserem, o convite em imagem com o nome do convidado. Quem confirma a presença recebe de volta um cartão de confirmação personalizado.",
-  },
-  {
-    q: "Também fazem convites de aniversário?",
-    a: "Sim. O convite de aniversário tem modelos e textos próprios: o nome e a idade de quem faz anos, quem convida (os pais, o próprio ou o cônjuge) e o parentesco. As mensagens por WhatsApp dizem, por exemplo, «Luísa e Benjamim têm o prazer de o(a) convidar para o 1.º aniversário do seu filho Elon». Confirmação de presença, mesas e mural funcionam como no casamento.",
-  },
-  {
-    q: "O casamento tem mais do que um dia. Funciona?",
-    a: "Sim. Podem criar vários convites na mesma instalação (por exemplo, \"Sábado\" e \"Domingo\"), cada um com o seu programa, modelo e lista de convidados.",
-  },
-  {
-    q: "Quem tem acesso aos dados dos convidados?",
-    a: "Apenas vocês, através do vosso painel privado. Cada instalação tem a sua própria base de dados, separada das outras, e os dados não são partilhados com terceiros nem usados para publicidade.",
-  },
-  {
-    q: "Funciona em qualquer parte de Moçambique?",
-    a: "Sim — em Maputo, na Beira, em Nampula ou em qualquer outro lugar. O convite abre no navegador do telemóvel, sem aplicação, e, no casamento, os presentes em dinheiro chegam por M-Pesa, e-Mola ou mKesh.",
-  },
-];
+/**
+ * Vitana is one shared app (docs/SHARED-APP.md): every customer has an
+ * account on vitana.rsvp/{handle}, guests' messages go from the Vitana
+ * WhatsApp number, and all customers share one database. Only how an account
+ * starts differs: created by the customer on `platform` (`selfService`), or
+ * by us (/admin › Criar cliente) after they talk to us. `host` is this site's
+ * own, for the example addresses.
+ */
+function landingCopy(selfService: boolean, host: string) {
+  const address = `${host}/ana-e-joao`;
 
-const features = [
-  { icon: Sparkles, title: "Modelos, Efeitos & Música", desc: "Modelos para casamentos e aniversários, adaptados ao telemóvel, com música de fundo, pétalas ou confetes, selo de cera e contagem decrescente." },
-  { icon: Users, title: "Gestão de Convidados", desc: "Importação da lista via Excel/CSV, acompanhamento de confirmações e organização por grupos e famílias." },
-  { icon: Layout, title: "Mapa de Mesas Interativo", desc: "Capacidade configurável por mesa e, quando decidirem revelar, cada convidado vê a sua mesa no próprio convite." },
-  { icon: Gift, title: "Lista de Presentes Local", desc: "No casamento: presentes em dinheiro via M-Pesa, e-Mola ou mKesh, ou itens específicos que os convidados podem reservar." },
-  { icon: MessageCircle, title: "WhatsApp do Vosso Número", desc: "Envio um a um ou em massa a partir do vosso próprio número, com modelos de mensagem e registo de quem já foi contactado." },
-  { icon: ImageIcon, title: "Convite em Imagem", desc: "O convite como imagem personalizada para cada convidado e um cartão de confirmação enviado a quem confirma — também para imprimir." },
-  { icon: Send, title: "Link Pessoal por Convidado", desc: "Cada convidado recebe o seu próprio link, com o nome dele e um código que impede que outros o abram." },
-  { icon: ShieldCheck, title: "Mural de Felicitações", desc: "Os convidados deixam mensagens aos noivos ou a quem faz anos, e podem ser aprovadas por vocês antes de serem publicadas." },
-];
+  const faqs = [
+    {
+      q: "Os convidados precisam de criar conta?",
+      a: `Não. Cada convidado recebe um link pessoal (por exemplo, ${address}/sabado/maria-silva-kqwzrtpa) e abre o convite diretamente no telemóvel, sem registo, aplicação ou palavra-passe. O código no fim do link impede que alguém abra o convite de outra pessoa só por saber o nome dela.`,
+    },
+    {
+      q: "Também fazem convites de aniversário?",
+      a: "Sim. O convite de aniversário tem modelos e textos próprios: o nome e a idade de quem faz anos, quem convida (os pais, o próprio ou o cônjuge) e o parentesco. As mensagens por WhatsApp dizem, por exemplo, «Luísa e Benjamim têm o prazer de o(a) convidar para o 1.º aniversário do seu filho Elon». Confirmação de presença, mesas e mural funcionam como no casamento.",
+    },
+    {
+      q: "O casamento tem mais do que um dia. Funciona?",
+      a: "Sim. Podem criar vários convites na mesma conta (por exemplo, «Sábado» e «Domingo»), cada um com o seu programa, modelo e lista de convidados.",
+    },
+    {
+      q: "Quem tem acesso aos dados dos convidados?",
+      a: "Os dados dos vossos convidados ficam na vossa conta e só aparecem no vosso painel. Não são partilhados com terceiros nem usados para publicidade.",
+    },
+    {
+      q: "Funciona em qualquer parte de Moçambique?",
+      a: "Sim: em Maputo, na Beira, em Nampula ou em qualquer outro lugar. O convite abre no navegador do telemóvel, sem aplicação, e quem quiser oferecer dinheiro encontra lá as vossas contas M-Pesa, e-Mola ou mKesh.",
+    },
+  ];
 
-const steps = [
-  { title: "Escolham um modelo", desc: "Vejam os exemplos e escolham o design de que mais gostam — cada um abre como um convite real." },
-  { title: "Preparamos a vossa instalação", desc: "Criamos o vosso endereço privado (ex: ana-e-joao.vitana.rsvp), já com o modelo escolhido, e entregamos o acesso ao painel." },
-  { title: "Personalizem e enviem", desc: "Ajustem textos, fotografias e programa, importem os convidados e enviem a cada um o seu link pessoal por WhatsApp, do vosso número." },
-];
+  // How to start, in three short lines beside the closing section's button.
+  // None with neither an account nor a contact: that page only shows the models.
+  const steps = selfService
+    ? ["Criem a conta com o vosso telemóvel", "Escolham o modelo", "Personalizem e enviem pelo WhatsApp"]
+    : ["Falem connosco e criamos a vossa conta", "Escolham o modelo", "Personalizem e enviem pelo WhatsApp"];
+
+  return { faqs, steps };
+}
 
 /**
  * The brand site's landing page (vitana.rsvp, INSTANCE_MODE=marketing) —
@@ -69,183 +62,105 @@ const steps = [
  * create their own account: "Criar convite" and "Entrar" instead of only
  * asking us.
  */
+/**
+ * The page's one filled action, the same in the hero and the closing
+ * section: create an account (platform), talk to us (marketing), or, on a
+ * brand site with no SALES_WHATSAPP/SALES_EMAIL set, see the models, so the
+ * page is never left without a primary action.
+ */
+function PrimaryAction({ contactUrl, selfService, placement }: { contactUrl: string | null; selfService: boolean; placement: SalesContactPlacement }) {
+  const style = { fontSize: "1.05rem", padding: "1rem 2rem", color: "white" };
+  if (selfService) {
+    return <Link href="/criar-conta" className="btn btn-primary" style={style}>Criar o meu convite <ArrowRight size={18} /></Link>;
+  }
+  if (contactUrl) {
+    return <SalesContactLink href={contactUrl} placement={placement} className="btn btn-primary" style={style}>{contactLabel(contactUrl)} <ArrowRight size={18} /></SalesContactLink>;
+  }
+  return <Link href="/demos" className="btn btn-primary" style={style}>Ver os modelos <ArrowRight size={18} /></Link>;
+}
+
 export default function MarketingLanding({ siteUrl, contactUrl, selfService = false }: { siteUrl: string; contactUrl: string | null; selfService?: boolean }) {
+  // With neither an account to create nor a contact to reach, "Ver os modelos"
+  // is already the primary action: no second link to the same page.
+  const showExamplesLink = selfService || Boolean(contactUrl);
+  const { faqs, steps } = landingCopy(selfService, new URL(siteUrl).host);
+  const examplesLink = (
+    <Link href="/demos" className="btn btn-ghost" style={{ fontSize: "1rem", display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
+      Ver exemplos <ArrowRight size={16} />
+    </Link>
+  );
   return (
     <>
-      {/* Mesh background */}
-      <div className="mesh-bg" />
+      {/* Scopes the landing page's own look in globals.css (html:has(.mkt-root)):
+          a solid accent, no gradients, blobs, tilts or scroll reveals. */}
+      <span className="mkt-root" hidden />
 
-      {/* NAV */}
-      <nav className={selfService ? "nav nav-self" : "nav"}>
-        {selfService && (
-          // Room for "Entrar" and "Criar convite" on a narrow phone: the heart alone stands for the brand.
-          <style dangerouslySetInnerHTML={{ __html: "@media (max-width: 440px) { .nav-self .brand-name { display: none; } }" }} />
-        )}
-        <div className="nav-inner">
-          <Link href="/" className="brand">
-            <div className="brand-icon"><Heart fill="white" color="white" size={18} /></div>
-            <span className="brand-name">Vitana.rsvp</span>
-          </Link>
-          <div className="nav-actions">
-            <ThemeToggle />
-            {selfService ? (
-              <>
-                <div className="nav-divider" />
-                <Link href="/login" style={{ fontSize: "0.9rem", fontWeight: 600, color: "hsl(var(--fg2))", textDecoration: "none" }}>Entrar</Link>
-                <Link href="/criar-conta" className="nav-cta">Criar convite</Link>
-              </>
-            ) : contactUrl && (
-              <>
-                <div className="nav-divider" />
-                <SalesContactLink href={contactUrl} placement="nav" className="nav-cta">
-                  Contacto
-                </SalesContactLink>
-              </>
-            )}
-          </div>
-        </div>
-      </nav>
+      <BrandNav contactUrl={contactUrl} selfService={selfService} />
 
       {/* HERO */}
-      <section className="hero-section" style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", gap: "5rem", padding: "8rem 2rem 5rem", maxWidth: "1200px", margin: "0 auto" }}>
+      <section className="hero-section" style={{ minHeight: "min(100vh, 860px)", display: "flex", alignItems: "center", justifyContent: "center", gap: "5rem", padding: "8rem 2rem 5rem", maxWidth: "1200px", margin: "0 auto" }}>
         {/* Left */}
         <div className="anim-up hero-left" style={{ flex: 1, maxWidth: 560 }}>
-          <div className="badge-primary badge" style={{ marginBottom: "1.75rem" }}>
-            <ShieldCheck size={12} /> Casamentos e aniversários
-          </div>
-          <h1 style={{ fontFamily: "var(--serif)", fontSize: "clamp(2.8rem,5vw,4.2rem)", fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.02em", marginBottom: "1.5rem" }}>
-            O convite digital{" "}
-            <span className="grad">do vosso dia</span>
+          <h1 style={{ fontFamily: "var(--serif)", fontSize: "clamp(2.4rem,4.2vw,3.5rem)", fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.02em", marginBottom: "1.5rem" }}>
+            O convite chega pelo WhatsApp.{" "}
+            <span className="hero-accent" style={{ display: "block" }}>A resposta, num toque.</span>
           </h1>
-          <p style={{ fontSize: "1.125rem", lineHeight: 1.75, color: "hsl(var(--fg2))", marginBottom: "2.5rem" }}>
-            Convites digitais de casamento e de aniversário, feitos em Moçambique. Cada convidado recebe por WhatsApp o seu link pessoal, para confirmar a presença, ver a mesa e deixar uma mensagem.{selfService ? " Criem a conta em minutos." : ""}
+          <p style={{ fontSize: "1.125rem", lineHeight: 1.75, maxWidth: "62ch", color: "hsl(var(--fg2))", marginBottom: "2.5rem" }}>
+            Convites digitais de casamento e de aniversário, feitos em Moçambique. Cada convidado recebe o seu link pessoal, para abrir o convite, confirmar a presença, ver a mesa e deixar uma mensagem.{selfService ? " Criem a conta em minutos." : ""}
           </p>
-          <div className="hero-cta-row" style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>
-            {selfService ? (
-              <Link href="/criar-conta" className="btn btn-primary" style={{ fontSize: "1.05rem", padding: "1rem 2rem", color: "white" }}>
-                Criar o meu convite <ArrowRight size={18} />
-              </Link>
-            ) : contactUrl && (
-              <SalesContactLink href={contactUrl} placement="hero" className="btn btn-primary" style={{ fontSize: "1.05rem", padding: "1rem 2rem", color: "white" }}>
-                Fale Connosco <ArrowRight size={18} />
-              </SalesContactLink>
-            )}
-            <Link href="/demos" className="btn btn-ghost" style={{ fontSize: "1rem", display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
-              Ver exemplos <ArrowRight size={16} />
-            </Link>
+          <div className="hero-cta-row landing-cta-row" style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>
+            <PrimaryAction contactUrl={contactUrl} selfService={selfService} placement="hero" />
+            {showExamplesLink && examplesLink}
           </div>
         </div>
 
-        {/* Right — floating invite card */}
-        <div className="anim-up anim-up-d2 hero-right" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
-          {/* A birthday card peeking from behind the wedding one: both kinds at a glance (desktop only, like the whole column). */}
-          <style dangerouslySetInnerHTML={{ __html: "@media (max-width: 1240px) { .hero-bday-card { display: none; } }" }} />
-          <div aria-hidden="true" className="hero-bday-card" style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-150%, -58%) rotate(-8deg)", width: 210, padding: "1.5rem 1.25rem", borderRadius: "1.5rem", background: "#F6F9FD", border: "1px solid #2F64A033", boxShadow: "0 30px 60px -20px rgba(47,100,160,0.45)", textAlign: "center", zIndex: 0 }}>
-            <div style={{ fontSize: "1.6rem", marginBottom: "0.35rem" }}>🎂</div>
-            <div style={{ fontSize: "0.6rem", fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: "#556375" }}>Convidamos para o aniversário da</div>
-            <div style={{ fontFamily: "var(--serif)", fontSize: "2rem", fontWeight: 700, color: "#2F64A0", margin: "0.35rem 0 0.15rem" }}>Ayla</div>
-            <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "#E0A526" }}>Faz 1 ano</div>
-          </div>
-          <Link href="/demos" className="inv-preview anim-float glow" style={{ display: "block", textDecoration: "none", color: "inherit", cursor: "pointer", position: "relative", zIndex: 1 }}>
-            <div className="inv-photos">
-              <div className="inv-photo inv-photo-1">
-                <Image src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&q=80&w=400" alt="Buquê de casamento" fill sizes="88px" style={{ objectFit: "cover" }} />
-              </div>
-              <div className="inv-heart"><Heart fill="hsl(var(--p))" color="hsl(var(--p))" size={20} /></div>
-              <div className="inv-photo inv-photo-2">
-                <Image src="https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&q=80&w=400" alt="Casal no dia do casamento" fill sizes="88px" style={{ objectFit: "cover" }} />
-              </div>
-            </div>
-            <div className="inv-body">
-              <p className="inv-eyebrow">Convidam-vos para o</p>
-              <h3 className="inv-title">Casamento</h3>
-              <p style={{ fontSize: "0.75rem", fontStyle: "italic", opacity: 0.7, margin: "0.25rem 0 0.75rem" }}>dos seus filhos</p>
-              <div className="inv-names">Sheila &amp; Nélson</div>
-              <div className="inv-date">19 de Dezembro, 2026 · Maputo</div>
-              <button className="inv-btn">Confirmar Presença</button>
-            </div>
-          </Link>
+        {/* Right: the invitation as a guest receives it on WhatsApp */}
+        <div className="anim-up anim-up-d2 hero-right" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <HeroWhatsAppMessage />
         </div>
       </section>
 
       {/* FEATURES */}
-      <section className="section section-curved" style={{ background: "hsl(var(--bg2))" }}>
+      <section className="section" style={{ background: "hsl(var(--bg2))" }}>
         <div className="section-inner">
-          <Reveal className="section-center">
-            <div className="section-eyebrow"><Sparkles size={13} />Funcionalidades</div>
+          <div className="section-center">
             <h2 className="section-title">Tudo o que o vosso convite inclui</h2>
-            <p className="section-sub">Para o casamento ou para o aniversário: a vossa própria instalação, com tudo incluído e preparada por nós.</p>
-          </Reveal>
-          <div className="feat-grid">
-            {features.map((f, i) => (
-              <Reveal key={i} delay={(i % 4) * 0.08}>
-                <div className="feat-card">
-                  <div className="feat-icon"><f.icon size={22} /></div>
-                  <h3 className="feat-title">{f.title}</h3>
-                  <p className="feat-desc">{f.desc}</p>
-                </div>
-              </Reveal>
-            ))}
+            <p className="section-sub">Para o casamento ou para o aniversário, tudo a partir do vosso painel.</p>
           </div>
-        </div>
-      </section>
-
-      {/* HOW IT WORKS */}
-      <section className="section">
-        <div className="section-inner">
-          <Reveal className="section-center">
-            <div className="section-eyebrow">Como funciona</div>
-            <h2 className="section-title">Do modelo ao convite em três passos</h2>
-          </Reveal>
-          <ol className="feat-grid" style={{ listStyle: "none", padding: 0, margin: 0 }}>
-            {steps.map((step, i) => (
-              <li key={i}>
-                <Reveal delay={i * 0.08} style={{ height: "100%" }}>
-                  <div className="feat-card" style={{ height: "100%" }}>
-                    <div className="feat-icon" aria-hidden="true" style={{ fontFamily: "var(--serif)", fontSize: "1.4rem", fontWeight: 700, color: "hsl(var(--p))" }}>{i + 1}</div>
-                    <h3 className="feat-title">{step.title}</h3>
-                    <p className="feat-desc">{step.desc}</p>
-                  </div>
-                </Reveal>
-              </li>
-            ))}
-          </ol>
+          <FeatureJourney />
         </div>
       </section>
 
       {/* FAQ */}
-      <section className="section section-curved" style={{ background: "hsl(var(--bg2))" }}>
+      <section className="section" style={{ background: "hsl(var(--bg2))" }}>
         <div className="section-inner">
-          <Reveal className="section-center">
-            <div className="section-eyebrow">Perguntas frequentes</div>
+          <div className="section-center">
             <h2 className="section-title">Tudo o que precisam de saber</h2>
-          </Reveal>
+          </div>
           <FAQSection faqs={faqs} />
         </div>
       </section>
 
       {/* CLOSING CTA */}
       <section className="section">
-        <Reveal className="section-inner" style={{ maxWidth: 720, textAlign: "center" }}>
+        <div className="section-inner" style={{ maxWidth: 720, textAlign: "center" }}>
           <h2 className="section-title">Prontos para o vosso convite?</h2>
-          <p className="section-sub" style={{ marginBottom: "2rem" }}>
-            Escolham o modelo e falem connosco — preparamos tudo para que só tenham de enviar os convites.
-          </p>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "1rem", flexWrap: "wrap" }}>
-            {selfService ? (
-              <Link href="/criar-conta" className="btn btn-primary" style={{ fontSize: "1.05rem", padding: "1rem 2rem", color: "white" }}>
-                Criar o meu convite <ArrowRight size={18} />
-              </Link>
-            ) : contactUrl && (
-              <SalesContactLink href={contactUrl} placement="closing" className="btn btn-primary" style={{ fontSize: "1.05rem", padding: "1rem 2rem", color: "white" }}>
-                Fale Connosco <ArrowRight size={18} />
-              </SalesContactLink>
-            )}
-            <Link href="/demos" className="btn btn-ghost" style={{ fontSize: "1rem", display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
-              Ver exemplos <ArrowRight size={16} />
-            </Link>
+          {selfService || contactUrl ? (
+            <ol className="closing-steps">
+              {steps.map((step, i) => (
+                <li key={step}><span className="step-num" aria-hidden="true">{i + 1}</span>{step}</li>
+              ))}
+            </ol>
+          ) : (
+            <p className="section-sub" style={{ marginBottom: "2rem" }}>
+              Vejam os exemplos e escolham o modelo de que mais gostam. Cada um abre como um convite real.
+            </p>
+          )}
+          <div className="landing-cta-row" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "1rem", flexWrap: "wrap" }}>
+            <PrimaryAction contactUrl={contactUrl} selfService={selfService} placement="closing" />
+            {showExamplesLink && examplesLink}
           </div>
-        </Reveal>
+        </div>
       </section>
 
       {/* JSON-LD structured data */}
@@ -269,7 +184,7 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
                 inLanguage: "pt-MZ",
                 areaServed: { "@type": "Country", name: "Moçambique" },
                 description:
-                  "Convites digitais de casamento e de aniversário, com uma instalação privada por cliente, link pessoal por convidado, RSVP, mapa de mesas, mural de mensagens, lista de presentes via M-Pesa/e-Mola/mKesh e envio do convite por WhatsApp.",
+                  "Convites digitais de casamento e de aniversário, com link pessoal por convidado, confirmação de presença, mapa de mesas, mural de mensagens, lista de presentes e envio do convite por WhatsApp.",
               },
               {
                 "@type": "FAQPage",
@@ -284,6 +199,10 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
         }}
       />
 
+      {selfService
+        ? <StickyContactBar href="/criar-conta" internal>Criar o meu convite</StickyContactBar>
+        : contactUrl && <StickyContactBar href={contactUrl}>{contactLabel(contactUrl)}</StickyContactBar>}
+
       {/* FOOTER */}
       <footer className="footer">
         <div className="footer-inner">
@@ -292,10 +211,10 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
             <span className="brand-name">Vitana.rsvp</span>
           </Link>
           <div style={{ display: "flex", gap: "1.5rem", alignItems: "center", flexWrap: "wrap", justifyContent: "center", marginTop: "1rem" }}>
-            <Link href="/terms" style={{ fontSize: "0.82rem", color: "hsl(var(--fg2))", textDecoration: "underline" }}>
+            <Link href="/terms" style={{ display: "inline-block", padding: "0.7rem 0", fontSize: "0.82rem", color: "hsl(var(--fg2))", textDecoration: "underline", textUnderlineOffset: "3px" }}>
               Termos e Condições
             </Link>
-            <p className="footer-copy" style={{ margin: 0 }}>© {new Date().getFullYear()} Vitana.rsvp · Feito com ❤ em Moçambique</p>
+            <p className="footer-copy" style={{ margin: 0 }}>© {new Date().getFullYear()} Vitana.rsvp · Feito com <Heart size={12} fill="currentColor" role="img" aria-label="amor" style={{ display: "inline", verticalAlign: "-1px" }} /> em Moçambique</p>
           </div>
         </div>
       </footer>

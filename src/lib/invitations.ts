@@ -799,3 +799,19 @@ export async function logSentMessage(guestId: string, channel: 'WHATSAPP' | 'MAN
 }
 
 
+
+/**
+ * When the owner's invitation will be deleted after its event
+ * (src/lib/retention.ts), or null when it won't be. Null on any error too:
+ * the notice then just doesn't show.
+ */
+export async function getRetentionDate(invitationId: string): Promise<string | null> {
+  try {
+    const res = await fetch(`/api/invitations/${invitationId}/retention`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return typeof data?.deletesOn === "string" ? data.deletesOn : null;
+  } catch {
+    return null;
+  }
+}

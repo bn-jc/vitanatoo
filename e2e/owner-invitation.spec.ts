@@ -237,6 +237,8 @@ test.describe("owner's invitation", () => {
       `/dashboard/${invitationId}/settings/media`,
       `/dashboard/${invitationId}/settings/sections`,
       `/dashboard/${invitationId}/settings/advanced`,
+      // The template gallery, reached from the dashboard to change this invitation's template.
+      `/templates?invId=${invitationId}`,
     ];
     for (const width of WIDTHS) {
       for (const path of pages) {
@@ -245,7 +247,7 @@ test.describe("owner's invitation", () => {
           await visit(page, path);
           await page.waitForTimeout(1500);
           // Not bounced to /login or elsewhere: that page would be checked instead.
-          expect(new URL(page.url()).pathname).toBe(path);
+          expect(new URL(page.url()).pathname).toBe(path.split("?")[0]);
           await expectNoOverflow(page);
           await page.context().close();
         });

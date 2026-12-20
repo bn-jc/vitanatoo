@@ -6,6 +6,11 @@ set -e
 # instead of waiting ~2 minutes on a DB that will never come up.
 if [ "$(echo "${INSTANCE_MODE:-}" | tr '[:upper:]' '[:lower:]')" = "marketing" ]; then
   echo "=== INSTANCE_MODE=marketing: no database, starting Next.js Web App ==="
+  # The landing page's "Falar connosco" buttons need one of these; without
+  # them it still works, but its only action is "Ver os modelos".
+  if [ -z "$(echo "${SALES_WHATSAPP:-}${SALES_EMAIL:-}" | tr -d '[:space:]')" ]; then
+    echo "WARNING: neither SALES_WHATSAPP nor SALES_EMAIL is set, so the landing page has no way to contact us. Set one and redeploy." >&2
+  fi
   exec node server.js
 fi
 

@@ -25,10 +25,12 @@ vi.mock("@/lib/invitations", () => ({
   saveInvitation: vi.fn(),
   getGuests: vi.fn(),
   getMessages: vi.fn(),
+  // The retention notice (RetentionNotice): no deletion date, so no notice.
+  getRetentionDate: vi.fn(),
 }));
 
 import { getCurrentUser } from "@/lib/users";
-import { getInvitation, saveInvitation, getGuests, getMessages } from "@/lib/invitations";
+import { getInvitation, saveInvitation, getGuests, getMessages, getRetentionDate } from "@/lib/invitations";
 import InvitationDetail from "./page";
 
 const saveInvitationMock = vi.mocked(saveInvitation);
@@ -55,6 +57,7 @@ beforeEach(() => {
   vi.mocked(getInvitation).mockReset().mockResolvedValue({ ...draft } as never);
   vi.mocked(getGuests).mockReset().mockResolvedValue([]);
   vi.mocked(getMessages).mockReset().mockResolvedValue([]);
+  vi.mocked(getRetentionDate).mockReset().mockResolvedValue(null);
   saveInvitationMock.mockReset();
 });
 

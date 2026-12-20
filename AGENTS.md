@@ -51,6 +51,34 @@ invitation, no signup funnel, no payments, no admin surface.
      history entry while open). The guest area's sections (Lista/Mesas,
      Enviar/Histórico) are pushed to the address, never replaced, so back
      steps through them.
+   - The brand landing page (`MarketingLanding.tsx`) has its own scoped block
+     at the very end of `globals.css`, `html:has(.mkt-root)` (a hidden marker
+     the page renders, as do `/demos` and `/templates`, which share its top
+     bar, `BrandNav.tsx`): one solid accent, no violet `--p2`, no gradient text,
+     glows, tilts, blobs or scroll reveals. Shared classes (`.btn-primary`,
+     `.grad`, `.mesh-bg`, `.anim-float`) keep their look everywhere else, so
+     restyle the landing page there, not in those classes. Its one filled
+     action (`PrimaryAction`) is "Criar o meu convite" on `platform`, "Falar
+     no WhatsApp"/"Enviar-nos um email" with `SALES_WHATSAPP`/`SALES_EMAIL`,
+     or "Ver os modelos" with neither, so the page never loses its main
+     button; the nav says the same words, and on phones `StickyContactBar`
+     pins it (sign-up or contact) once neither action row is on screen; `start.sh` warns at boot when both are unset. Its hero
+     (`HeroWhatsAppMessage.tsx`) is the invitation as a guest receives it on
+     WhatsApp: `inviteTemplate()`'s real text for `demo-marfim`, under that
+     demo's `/og/demo-marfim` image, linking to the demo; never retype the
+     message there (its test checks it against `TEMPLATE_BODIES`). Its
+     features section (`FeatureJourney.tsx`) follows the guest: four rows
+     (open the invitation, answer, see their table and the gift list, then
+     the couple's dashboard), each drawn as a small static copy of the real
+     screen (`aria-hidden`, `demo-marfim`'s photo, programme and account,
+     Marfim's colours from `getTemplate()`), then a four-item "E ainda"
+     list. The "how it starts" steps sit in the closing section.
+     It describes the shared app in every mode (`landingCopy()`): an account
+     on `vitana.rsvp/{handle}`, messages from the Vitana number, one
+     database. No customer has a site, number or database of their own any
+     more, so don't promise one; only how the account starts differs (they
+     sign up on `platform`, we create it from `/admin` after they write).
+
    - No client-side state management library (Redux/Zustand/etc.) — state
      is local `useState`/`useContext` per route: a route-segment
      `layout.tsx` owns data fetching and exposes it via context to its
@@ -80,6 +108,11 @@ invitation, no signup funnel, no payments, no admin surface.
      runs with **no database** (`start.sh` skips `prisma db push`). Keep
      every page reachable in marketing mode free of Prisma/`@/lib/db`
      imports.
+   - `/templates` (wedding templates only) saves the chosen template to
+     `?invId=` for an owner (couple, or `platform` with an invitation), asks
+     us for it in marketing mode, and sends `platform` visitors to
+     `/criar-conta`; each card's "Ver exemplo" opens that template's demo in
+     another tab, so a new template needs a demo in `DEMO_INVITATIONS`.
    - Demo "Usar Este Modelo" copies the demo into the owner's instance in
      couple mode, but becomes "Quero este modelo" (a WhatsApp/email to us,
      `SALES_WHATSAPP`/`SALES_EMAIL`) in marketing mode. Client components
@@ -136,6 +169,13 @@ invitation, no signup funnel, no payments, no admin surface.
      automatically, or must be listed there as public with the reason.
      Deleting an invitation deletes only files in its owner's own folder
      (`userFolder()`), whatever its image fields link to.
+     On `platform` an invitation is deleted that way 6 months after its
+     `eventDate` (never one without a date), by the daily `POST /api/cron/
+     retention`, as the terms (`/terms`, section 7) promise; its dashboard warns
+     for the last 30 days (`RetentionNotice`), and nothing is deleted sooner
+     than 30 days after retention first ran (`retention.startedAt`). The numbers
+     live in `src/lib/retention.ts`, which the terms read: change both together
+     (`docs/SHARED-APP.md`, Retention).
    - Uploads go under the optional `S3_KEY_PREFIX` (`buildUploadKey()` in
      `src/lib/storage.ts`) so couples can share a bucket.
 
