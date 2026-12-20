@@ -98,7 +98,7 @@ invitation, no signup funnel, no payments, no admin surface.
      `vitana.rsvp` for every customer at once: the brand pages of `marketing`
      plus the full app, with a database. Each customer is a `User` with a
      `handle` (`src/lib/customer-handle.ts`; reserved words and demo names
-     refused). Customers sign up themselves at `/criar-conta` (name, phone,
+     refused). Customers sign up themselves at `/criar-conta` (the landing page's "Criar convite"; its "Entrar" goes to `/login`, both only in this mode) (name, phone,
      email, handle checked live with suggestions, `src/lib/signup.ts`, then a
      WhatsApp code creates the account) and log in at `/login` with their
      phone and a WhatsApp code: no passwords there (see §2). We can also
