@@ -60,7 +60,7 @@ export async function POST(req: Request) {
   }
 }
 
-/** The customers, newest first, with how many invitations each has: /admin's list. */
+/** The customers, newest first, with their invitations: /admin's list. */
 export async function GET(req: Request) {
   const refused = await requireAdmin(req);
   if (refused) return refused;
@@ -68,10 +68,23 @@ export async function GET(req: Request) {
     const users = await prisma.user.findMany({
       orderBy: { createdAt: "desc" },
       take: 500,
-      select: { id: true, handle: true, name: true, phone: true, email: true, createdAt: true, _count: { select: { invitations: true } } },
+      select: {
+        id: true, handle: true, name: true, phone: true, email: true, createdAt: true,
+        invitations: {
+          orderBy: { createdAt: "asc" },
+          select: {
+            id: true, title: true, type: true, status: true, eventDate: true, slug: true, ownerHandle: true, previewCode: true,
+            brideName: true, groomName: true, honoreeName: true,
+            _count: { select: { guests: true } },
+          },
+        },
+      },
     });
     return NextResponse.json({
-      customers: users.map(({ _count, ...u }) => ({ ...u, invitations: _count.invitations })),
+      customers: users.map((u) => ({
+        ...u,
+        invitations: u.invitations.map(({ _count, ...inv }) => ({ ...inv, guests: _count.guests })),
+      })),
     });
   } catch (error) {
     logError("List customers", error);

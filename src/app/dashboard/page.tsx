@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Heart, Plus, ChevronRight, User, LogOut } from "lucide-react";
+import { Heart, Plus, ChevronRight, User, LogOut, Shield } from "lucide-react";
 import { getInvitations, type InvitationListItem } from "@/lib/invitations";
 import { getCurrentUser, logoutUser } from "@/lib/users";
 import { formatDateBeautifully } from "@/lib/date-utils";
@@ -19,6 +19,7 @@ import { invitationNames } from "@/lib/couple-names";
 export default function DashboardHome() {
   const router = useRouter();
   const [invitations, setInvitations] = useState<InvitationListItem[] | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -29,9 +30,11 @@ export default function DashboardHome() {
       }
 
       const invs = await getInvitations();
+      // An admin with no invitations of their own goes to the customers' ones.
       if (invs.length === 0) {
-        router.replace("/onboarding");
+        router.replace(user.isAdmin ? "/admin" : "/onboarding");
       } else {
+        setIsAdmin(!!user.isAdmin);
         setInvitations(invs);
       }
     }
@@ -61,7 +64,12 @@ export default function DashboardHome() {
           <h1 style={{ fontFamily: "var(--serif)", fontSize: "1.6rem", fontWeight: 700, margin: 0 }}>
             Os Seus Convites
           </h1>
-          <div style={{ display: "flex", gap: "0.5rem" }}>
+          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+            {isAdmin && (
+              <Link href="/admin" className="btn btn-ghost btn-sm">
+                <Shield size={15} /> Clientes
+              </Link>
+            )}
             <Link href="/dashboard/profile" className="btn btn-ghost btn-sm">
               <User size={15} /> Conta
             </Link>

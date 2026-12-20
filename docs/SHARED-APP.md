@@ -88,7 +88,7 @@ offers a ready message to send them: where to log in and where their
 invitations live.
 
 **Who can open it:** only admin accounts, the numbers in `ADMIN_PHONES`
-(comma-separated, e.g. `849902174`). Such an account logs in at `/login` like
+(comma-separated, e.g. `842217064`). Such an account logs in at `/login` like
 any customer, by phone and WhatsApp code, and then opens `/admin`. A customer
 can't change their number, numbers are unique, and an account needs a code
 sent to its number, so only that phone's owner gets in. Anyone else logged in
@@ -98,6 +98,15 @@ the shared app, and is never indexed.
 A new admin number needs an account first: create it from `/admin` (by an
 existing admin), with the script below, or at `/criar-conta`; then add the
 number to `ADMIN_PHONES` and restart.
+
+**Helping a customer:** under each customer, their invitations (type, date,
+guests, published or draft) with **Ver convite** (the preview) and **Abrir
+painel**, which opens that invitation's dashboard as the customer: you can
+edit anything they can, and what you change is saved on their invitation. A
+yellow banner shows whose account you are in, with **Voltar à administração**
+to go back. It ends by itself after 8 hours, and at once if your number is
+taken off `ADMIN_PHONES`. Each time, the server log notes which admin opened
+which customer.
 
 (Until Meta approved `vitana_codigo`, `/admin` also had an `ADMIN_SECRET`
 sign-in form and handed customers their login codes by hand. Both are gone:

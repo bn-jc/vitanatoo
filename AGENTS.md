@@ -107,7 +107,17 @@ invitation, no signup funnel, no payments, no admin surface.
      `/admin` opens only for accounts whose number is in `ADMIN_PHONES`
      (`isAdminAccount()`, `src/lib/admin-auth.ts`), logged in at `/login` by
      phone and code like any customer; anyone else gets a 404, and someone
-     logged out is sent to `/login?next=/admin`. Every `/api/admin` route calls
+     logged out is sent to `/login?next=/admin`. It lists every customer with their
+     invitations; "Abrir painel"/"Entrar como cliente" (`POST /api/admin/
+     customers/[id]/act-as`) opens a customer's own dashboard as them, to help
+     (`src/lib/admin-acting.ts`): the session is the customer's plus
+     `SessionPayload.admin` (who is really there), so every page and ownership
+     check works unchanged, a banner (`ActingAsBanner`) says whose account it
+     is, and "Voltar à administração" (`POST /api/admin/return`) logs the admin
+     back in as themselves. `getSession()` ends it after 8 hours, once the
+     admin's number leaves `ADMIN_PHONES`, or when either account's sessions
+     are ended. An admin with no invitations of their own lands on `/admin`
+     after logging in. Every `/api/admin` route calls
      `requireAdmin()`, which also takes `ADMIN_SECRET` as a bearer, for scripts
      only: there is no admin password form, admin cookie or login codes handed
      out by hand any more (they were removed once Meta approved

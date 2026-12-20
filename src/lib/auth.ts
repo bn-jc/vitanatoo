@@ -38,6 +38,10 @@ export interface SessionPayload extends JWTPayload {
   /** The User.sessionVersion this was signed under (absent on cookies from
    * before it existed, which count as 0). See src/lib/session.ts. */
   sv?: number;
+  /** Set when an admin is acting as this customer, to help them
+   * ("Entrar como cliente", src/lib/admin-acting.ts): who, the
+   * sessionVersion they were logged in under, and since when (ms). */
+  admin?: { id: string; phone: string; name: string | null; sv: number; since: number };
 }
 
 export async function encrypt(payload: SessionPayload) {
@@ -57,9 +61,12 @@ export async function decrypt(input: string): Promise<SessionPayload> {
 
 /** Sets the session cookie for `user`, signed under their current
  * `sessionVersion` (so bumping it later ends this session). */
-export async function login(user: { id: string; phone: string; name: string | null; sessionVersion: number }) {
+export async function login(
+  user: { id: string; phone: string; name: string | null; sessionVersion: number },
+  admin?: SessionPayload["admin"],
+) {
   const expires = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-  const session = await encrypt({ user: { id: user.id, phone: user.phone, name: user.name }, expires, sv: user.sessionVersion });
+  const session = await encrypt({ user: { id: user.id, phone: user.phone, name: user.name }, expires, sv: user.sessionVersion, ...(admin ? { admin } : {}) });
 
   try {
     const cookieStore = await cookies();

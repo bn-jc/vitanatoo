@@ -5,7 +5,8 @@
  *   an account logged in normally (phone + WhatsApp code) whose number is
  *   listed. A customer can't change their number, numbers are unique, and an
  *   account needs a code sent to its number, so only that phone's owner gets
- *   in. This is the only way into /admin.
+ *   in. This is the only way into /admin. An admin can also open a
+ *   customer's dashboard as them, to help (src/lib/admin-acting.ts).
  * - **Scripts**: `Authorization: Bearer $ADMIN_SECRET` on /api/admin/*, for
  *   creating customers from the command line. No ADMIN_SECRET, no way in by it.
  *
@@ -14,27 +15,22 @@
 import { createHash, timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
 import { isPlatformInstance } from "@/lib/instance-mode";
-import { validateMozambicanPhone } from "@/lib/phone";
+import { adminPhones } from "@/lib/admin-phones";
+import { realAccount } from "@/lib/admin-acting";
 import { getSession } from "@/lib/session";
+
+export { adminPhones };
 
 function adminSecret(): string | null {
   return process.env.ADMIN_SECRET?.trim() || null;
 }
 
-/** The admin numbers from ADMIN_PHONES, as stored (9 digits). */
-export function adminPhones(): string[] {
-  return (process.env.ADMIN_PHONES ?? "")
-    .split(",")
-    .map((p) => validateMozambicanPhone(p.trim()))
-    .flatMap((check) => (check.valid ? [check.cleanPhone] : []));
-}
-
-/** Whether the logged-in account is an admin, by its number. */
+/** Whether the logged-in account is an admin, by its number (the admin's own, when acting as a customer). */
 export async function isAdminAccount(): Promise<boolean> {
   const admins = adminPhones();
   if (admins.length === 0) return false;
   const session = await getSession();
-  return !!session && admins.includes(session.user.phone);
+  return !!session && admins.includes(realAccount(session).phone);
 }
 
 const digest = (value: string) => createHash("sha256").update(value).digest();

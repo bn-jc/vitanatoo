@@ -68,3 +68,42 @@ describe("getSession", () => {
     expect(await getSession()).toBeNull();
   });
 });
+
+describe("an admin acting as a customer", () => {
+  const admin = { id: "a1", phone: "842217064", name: "Ben", sv: 1, since: Date.now() };
+  const acting = (over: Partial<typeof admin> = {}) => ({ user, expires: new Date(), sv: 2, admin: { ...admin, ...over } }) as SessionPayload;
+  const rows = (adminRow: { sessionVersion: number; phone: string } | null) =>
+    prismaMock.user.findUnique.mockImplementation((async ({ where }: { where: { id: string } }) =>
+      (where.id === "u1" ? { sessionVersion: 2 } : adminRow)) as never);
+
+  beforeEach(() => vi.stubEnv("ADMIN_PHONES", "842217064"));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("holds while the admin is still an admin and still logged in as themselves", async () => {
+    rows({ sessionVersion: 1, phone: "842217064" });
+    expect(await isSessionCurrent(acting())).toBe(true);
+  });
+
+  it("ends when the admin's number leaves ADMIN_PHONES", async () => {
+    rows({ sessionVersion: 1, phone: "842217064" });
+    vi.stubEnv("ADMIN_PHONES", "849902174");
+    expect(await isSessionCurrent(acting())).toBe(false);
+  });
+
+  it("ends when the admin's own sessions are ended, or the admin is gone", async () => {
+    rows({ sessionVersion: 2, phone: "842217064" });
+    expect(await isSessionCurrent(acting())).toBe(false);
+    rows(null);
+    expect(await isSessionCurrent(acting())).toBe(false);
+  });
+
+  it("ends after 8 hours", async () => {
+    rows({ sessionVersion: 1, phone: "842217064" });
+    expect(await isSessionCurrent(acting({ since: Date.now() - 9 * 60 * 60 * 1000 }))).toBe(false);
+  });
+
+  it("ends with the customer's own sessions too", async () => {
+    prismaMock.user.findUnique.mockResolvedValue({ sessionVersion: 5, phone: "842217064" } as never);
+    expect(await isSessionCurrent(acting())).toBe(false);
+  });
+});
