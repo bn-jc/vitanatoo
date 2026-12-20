@@ -221,7 +221,7 @@ async function ensureSmallPhotosBackfilled() {
     const done = await prisma.platformConfig.findUnique({ where: { key: SMALL_PHOTOS_BACKFILLED_KEY } });
     if (done) return;
     const invitations = await prisma.invitation.findMany({
-      select: { splashImage: true, storyImage: true, brideImage: true, groomImage: true, heroImage: true, galleryImages: true },
+      select: { splashImage: true, storyImage: true, closingImage: true, brideImage: true, groomImage: true, heroImage: true, galleryImages: true },
     });
     const { backfillSmallPhotos, invitationPhotoUrls } = await import("./photo-variants-server");
     const { made, failed } = await backfillSmallPhotos(invitations.flatMap(invitationPhotoUrls));

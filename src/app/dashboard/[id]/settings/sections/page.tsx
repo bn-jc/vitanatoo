@@ -12,6 +12,7 @@ import GuestbookSettings from "@/components/dashboard/settings/sections/Guestboo
 import RegistrySettings from "@/components/dashboard/settings/sections/RegistrySettings";
 import SeatingSettings from "@/components/dashboard/settings/sections/SeatingSettings";
 import CoupleNoteSettings from "@/components/dashboard/settings/sections/CoupleNoteSettings";
+import ClosingPhotoSettings from "@/components/dashboard/settings/sections/ClosingPhotoSettings";
 
 /**
  * Settings > Secções: one card per part of the invitation, in the order
@@ -35,6 +36,7 @@ export default function SettingsSectionsPage() {
       <GuestbookSettings />
       <RegistrySettings />
       <CoupleNoteSettings />
+      <ClosingPhotoSettings />
       <SeatingSettings />
     </div>
   );

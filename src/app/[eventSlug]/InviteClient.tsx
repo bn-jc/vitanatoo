@@ -22,6 +22,7 @@ import SpecialEffects from "@/components/invite/SpecialEffects";
 import FloralCorners from "@/components/invite/FloralCorners";
 import FloatingBalloons from "@/components/invite/FloatingBalloons";
 import CoupleNote from "@/components/invite/CoupleNote";
+import ClosingPhoto from "@/components/invite/ClosingPhoto";
 import ScrollytellingCouple from "@/components/invite/ScrollytellingCouple";
 import Splash from "@/components/invite/Splash";
 import InviteNavigation from "@/components/invite/InviteNavigation";
@@ -680,6 +681,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                 </div>
               )}
               <CoupleNote note={inv.coupleNote} signature={birthday ? (inv.hostsLine?.trim() || formatCoupleFirstNames(inv)) : formatCoupleFirstNames(inv)} label={noteLabel(type)} c={c} />
+              <ClosingPhoto image={inv.closingImage} focus={inv.closingFocus} text={inv.closingText} signature={inv.closingSignature} arch={(inv.photoShape || tmpl.styles.photoShape) === "arch"} c={c} f={f} />
             </>
 
         </main>

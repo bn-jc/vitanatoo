@@ -12,6 +12,10 @@ export const INVITE_IMAGE_STYLES = ["card", "seal"] as const;
 export const VERSE_TEXT_MAX_LENGTH = 200;
 export const VERSE_REF_MAX_LENGTH = 60;
 export const COUPLE_NOTE_MAX_LENGTH = 400;
+/** The words under the closing photo (ClosingPhoto.tsx). */
+export const CLOSING_TEXT_MAX_LENGTH = 400;
+/** Its sign-off, one line. */
+export const CLOSING_SIGNATURE_MAX_LENGTH = 80;
 export const DIRECTIONS_MAX_LENGTH = 140;
 /** The gift list's shop, a WhatsApp template variable (one line). */
 export const REGISTRY_STORE_MAX_LENGTH = 80;

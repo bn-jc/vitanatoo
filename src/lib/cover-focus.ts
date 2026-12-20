@@ -95,6 +95,7 @@ export function validFocus(value: string | null | undefined): string | null {
 export const PHOTO_FOCUS_FIELDS = {
   splashImage: "splashFocus",
   storyImage: "storyFocus",
+  closingImage: "closingFocus",
   brideImage: "brideFocus",
   groomImage: "groomFocus",
 } as const;
