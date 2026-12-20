@@ -4,6 +4,8 @@ import { Heart, Sparkles, Users, Send, ArrowRight, MessageCircle, Gift, Messages
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import FAQSection from "@/components/marketing/FAQSection";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
+import StickyContactBar from "@/components/marketing/StickyContactBar";
+import type { SalesContactPlacement } from "@/lib/posthog-client";
 
 const faqs = [
   {
@@ -68,7 +70,37 @@ const steps = [
  * create their own account: "Criar convite" and "Entrar" instead of only
  * asking us.
  */
+/** What the contact button says: where it goes, as a verb and an object. */
+function contactLabel(contactUrl: string): string {
+  return contactUrl.startsWith("mailto:") ? "Enviar-nos um email" : "Falar no WhatsApp";
+}
+
+/**
+ * The page's one filled action, the same in the hero and the closing
+ * section: create an account (platform), talk to us (marketing), or, on a
+ * brand site with no SALES_WHATSAPP/SALES_EMAIL set, see the models, so the
+ * page is never left without a primary action.
+ */
+function PrimaryAction({ contactUrl, selfService, placement }: { contactUrl: string | null; selfService: boolean; placement: SalesContactPlacement }) {
+  const style = { fontSize: "1.05rem", padding: "1rem 2rem", color: "white" };
+  if (selfService) {
+    return <Link href="/criar-conta" className="btn btn-primary" style={style}>Criar o meu convite <ArrowRight size={18} /></Link>;
+  }
+  if (contactUrl) {
+    return <SalesContactLink href={contactUrl} placement={placement} className="btn btn-primary" style={style}>{contactLabel(contactUrl)} <ArrowRight size={18} /></SalesContactLink>;
+  }
+  return <Link href="/demos" className="btn btn-primary" style={style}>Ver os modelos <ArrowRight size={18} /></Link>;
+}
+
 export default function MarketingLanding({ siteUrl, contactUrl, selfService = false }: { siteUrl: string; contactUrl: string | null; selfService?: boolean }) {
+  // With neither an account to create nor a contact to reach, "Ver os modelos"
+  // is already the primary action: no second link to the same page.
+  const showExamplesLink = selfService || Boolean(contactUrl);
+  const examplesLink = (
+    <Link href="/demos" className="btn btn-ghost" style={{ fontSize: "1rem", display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
+      Ver exemplos <ArrowRight size={16} />
+    </Link>
+  );
   return (
     <>
       {/* Scopes the landing page's own look in globals.css (html:has(.mkt-root)):
@@ -98,7 +130,7 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
               <>
                 <div className="nav-divider" />
                 <SalesContactLink href={contactUrl} placement="nav" className="nav-cta">
-                  Contacto
+                  Falar connosco
                 </SalesContactLink>
               </>
             )}
@@ -117,19 +149,9 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
           <p style={{ fontSize: "1.125rem", lineHeight: 1.75, color: "hsl(var(--fg2))", marginBottom: "2.5rem" }}>
             Convites digitais de casamento e de aniversário, feitos em Moçambique. Cada convidado recebe por WhatsApp o seu link pessoal, para confirmar a presença, ver a mesa e deixar uma mensagem.{selfService ? " Criem a conta em minutos." : ""}
           </p>
-          <div className="hero-cta-row" style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>
-            {selfService ? (
-              <Link href="/criar-conta" className="btn btn-primary" style={{ fontSize: "1.05rem", padding: "1rem 2rem", color: "white" }}>
-                Criar o meu convite <ArrowRight size={18} />
-              </Link>
-            ) : contactUrl && (
-              <SalesContactLink href={contactUrl} placement="hero" className="btn btn-primary" style={{ fontSize: "1.05rem", padding: "1rem 2rem", color: "white" }}>
-                Fale Connosco <ArrowRight size={18} />
-              </SalesContactLink>
-            )}
-            <Link href="/demos" className="btn btn-ghost" style={{ fontSize: "1rem", display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
-              Ver exemplos <ArrowRight size={16} />
-            </Link>
+          <div className="hero-cta-row landing-cta-row" style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>
+            <PrimaryAction contactUrl={contactUrl} selfService={selfService} placement="hero" />
+            {showExamplesLink && examplesLink}
           </div>
         </div>
 
@@ -216,21 +238,15 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
         <div className="section-inner" style={{ maxWidth: 720, textAlign: "center" }}>
           <h2 className="section-title">Prontos para o vosso convite?</h2>
           <p className="section-sub" style={{ marginBottom: "2rem" }}>
-            Escolham o modelo e falem connosco — preparamos tudo para que só tenham de enviar os convites.
+            {selfService
+              ? "Escolham o modelo e criem a conta em minutos."
+              : contactUrl
+                ? "Escolham o modelo e falem connosco — preparamos tudo para que só tenham de enviar os convites."
+                : "Vejam os exemplos e escolham o modelo de que mais gostam — cada um abre como um convite real."}
           </p>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "1rem", flexWrap: "wrap" }}>
-            {selfService ? (
-              <Link href="/criar-conta" className="btn btn-primary" style={{ fontSize: "1.05rem", padding: "1rem 2rem", color: "white" }}>
-                Criar o meu convite <ArrowRight size={18} />
-              </Link>
-            ) : contactUrl && (
-              <SalesContactLink href={contactUrl} placement="closing" className="btn btn-primary" style={{ fontSize: "1.05rem", padding: "1rem 2rem", color: "white" }}>
-                Fale Connosco <ArrowRight size={18} />
-              </SalesContactLink>
-            )}
-            <Link href="/demos" className="btn btn-ghost" style={{ fontSize: "1rem", display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
-              Ver exemplos <ArrowRight size={16} />
-            </Link>
+          <div className="landing-cta-row" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "1rem", flexWrap: "wrap" }}>
+            <PrimaryAction contactUrl={contactUrl} selfService={selfService} placement="closing" />
+            {showExamplesLink && examplesLink}
           </div>
         </div>
       </section>
@@ -270,6 +286,8 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
           }),
         }}
       />
+
+      {!selfService && contactUrl && <StickyContactBar href={contactUrl}>{contactLabel(contactUrl)}</StickyContactBar>}
 
       {/* FOOTER */}
       <footer className="footer">

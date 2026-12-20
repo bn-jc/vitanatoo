@@ -2046,6 +2046,30 @@ html:has(.mkt-root) .inv-btn {
   display: block; background: hsl(346 80% 44%); box-shadow: none;
 }
 
+/* Phones: the contact button pinned to the bottom while neither of the
+   page's own action rows is on screen (StickyContactBar). */
+.sticky-contact-bar { display: none; }
+@media (max-width: 768px) {
+  .sticky-contact-bar {
+    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 90;
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    background: hsl(var(--bg) / 0.94);
+    border-top: 1px solid hsl(var(--border));
+    transform: translateY(100%);
+    visibility: hidden;
+    transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1), visibility 0s linear 0.25s;
+  }
+  .sticky-contact-bar[data-visible="true"] {
+    transform: none; visibility: visible;
+    transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1), visibility 0s;
+  }
+  /* Room under the footer so the bar never covers its last line. */
+  html:has(.sticky-contact-bar) .footer { padding-bottom: 6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sticky-contact-bar, .sticky-contact-bar[data-visible="true"] { transition: none; }
+}
+
 /* A visible keyboard focus ring (.btn drops the outline). */
 html:has(.mkt-root) :is(a, button, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
   outline: 2px solid hsl(var(--p));
