@@ -89,19 +89,23 @@ export default function CleanCover({
         }}
       >
         {firstName}{" "}
-        <span
-          style={{
-            fontFamily: `'${f.body}', sans-serif`,
-            fontSize: "clamp(1.5rem, min(5vw, 6vh), 2.5rem)",
-            display: "block",
-            margin: "0.2rem 0",
-            color: c.primary,
-            opacity: 0.8
-          }}
-        >
-          &
-        </span>{" "}
-        {secondName}
+        {secondName && (
+          <>
+            <span
+              style={{
+                fontFamily: `'${f.body}', sans-serif`,
+                fontSize: "clamp(1.5rem, min(5vw, 6vh), 2.5rem)",
+                display: "block",
+                margin: "0.2rem 0",
+                color: c.primary,
+                opacity: 0.8
+              }}
+            >
+              &
+            </span>{" "}
+            {secondName}
+          </>
+        )}
       </motion.h1>
 
       <motion.div

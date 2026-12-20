@@ -33,7 +33,7 @@ export default function WaxSeal({ initials, primary, size = 240, fontFamily = "'
   const side = typeof size === "number" ? `${size}px` : size;
   return (
     <div aria-hidden="true" data-testid="wax-seal" style={{ position: "relative", width: side, height: side, aspectRatio: "1 / 1", ["--seal-size" as string]: side } as React.CSSProperties}>
-      <svg viewBox="0 0 220 220" width="100%" height="100%" style={{ position: "absolute", inset: 0 }}>
+      <svg viewBox="0 0 220 220" width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
         <defs>
           <radialGradient id={`${id}p`} cx="50%" cy="85%" r="80%">
             <stop offset="0" stopColor="#E9CF9C" /><stop offset=".45" stopColor="#F5E6C6" /><stop offset="1" stopColor="#FFF9EC" />

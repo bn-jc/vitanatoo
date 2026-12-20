@@ -54,11 +54,11 @@ function SealInvite({ data }: { data: SealInviteData }) {
       <div style={{ ...column, alignItems: "center", width: 400, height: height - 96, borderRadius: "200px 200px 28px 28px", background: panel, color: panelInk, padding: "56px 30px 44px", border: `2px solid ${c.primary}55` }}>
         <div style={{ ...column, alignItems: "center", justifyContent: "center", flex: 1 }}>
           <Seal initials={data.initials} wax={c.primary} />
-          <div style={{ ...flex, marginTop: 22, fontSize: 19, fontWeight: 600, letterSpacing: 6, color: panelInk, opacity: 0.85 }}>O CASAMENTO DE</div>
+          <div style={{ ...flex, marginTop: 22, fontSize: 19, fontWeight: 600, letterSpacing: 6, color: panelInk, opacity: 0.85 }}>{data.eventLabel}</div>
           <div style={{ ...column, alignItems: "center", marginTop: 6, fontFamily: SCRIPT, fontSize: 84, lineHeight: 1.05, textAlign: "center" }}>
             <div style={flex}>{data.names[0]}</div>
-            <div style={{ ...flex, fontSize: 50, color: c.primary }}>&amp;</div>
-            <div style={flex}>{data.names[1]}</div>
+            {data.names[1] && <div style={{ ...flex, fontSize: 50, color: c.primary }}>&amp;</div>}
+            {data.names[1] && <div style={flex}>{data.names[1]}</div>}
           </div>
         </div>
         {data.verse && (
