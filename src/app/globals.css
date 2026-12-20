@@ -1975,3 +1975,84 @@ html:has(.dash-root) .dash-hero-status { color: rgba(255, 255, 255, 0.95); text-
   html:has(.dash-root) :is(.btn-dirty, .beat-animation, .status-dot-pulse, .anim-float) { animation: none; }
   html:has(.dash-root) .btn-dirty { box-shadow: 0 8px 24px hsl(var(--p) / 0.35), 0 0 0 3px hsl(var(--p) / 0.3); }
 }
+
+/* ── BRAND LANDING PAGE ONLY ──
+   Scoped with html:has(.mkt-root), the marker MarketingLanding renders, so the
+   shared classes keep their look everywhere else (dashboard, invitations,
+   /demos, /templates). One solid accent, no violet, no gradient text, no
+   glows, no tilts and nothing that moves on its own. */
+html:has(.mkt-root) {
+  /* AA as text on white and on its own tint; white text reads on it too. */
+  --p: 346 80% 44%;
+  --p2: var(--p);
+}
+html[data-theme='dark']:has(.mkt-root) {
+  --p: 346 87% 70%;
+  --p-fill: 346 80% 44%;
+}
+html:has(.mkt-root) .hero-accent { color: hsl(var(--p)); }
+html:has(.mkt-root) :is(.hero-left p, .section-sub, .feat-desc) { text-wrap: pretty; }
+html:has(.mkt-root) .section-title { text-wrap: balance; }
+
+/* Brand mark and buttons: a flat fill and a soft, offset shadow. */
+html:has(.mkt-root) .brand-icon { background: hsl(var(--p-fill)); box-shadow: none; border-radius: 0.75rem; }
+html:has(.mkt-root) .brand:hover { transform: none; }
+html:has(.mkt-root) .nav-cta { background: hsl(var(--p-fill)); box-shadow: none; }
+html:has(.mkt-root) .nav-cta:hover { transform: none; filter: none; background: hsl(346 80% 38%); }
+html:has(.mkt-root) .btn-primary {
+  background: hsl(var(--p-fill));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 8px 20px -10px hsl(var(--p-fill) / 0.6);
+}
+html:has(.mkt-root) .btn-primary:hover { background: hsl(346 80% 38%); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08), 0 12px 24px -12px hsl(var(--p-fill) / 0.6); }
+html:has(.mkt-root) .btn-ghost { background: hsl(var(--card)); }
+html:has(.mkt-root) .btn:hover { transform: translateY(-2px); }
+html:has(.mkt-root) .btn:active { transform: translateY(0) scale(0.98); }
+html:has(.mkt-root) .theme-toggle-btn:hover { transform: none; }
+
+/* Sections and cards: flat grounds, one card look, cards that aren't links
+   don't act like links. Radii: 12px small, 20px cards, 24px the hero card,
+   pills for buttons. */
+html:has(.mkt-root) .section-center { margin-bottom: 3.5rem; }
+html:has(.mkt-root) .feat-card {
+  padding: 2rem; border-radius: 1.25rem; box-shadow: none;
+  transition: none;
+}
+html:has(.mkt-root) .feat-card::before { content: none; }
+html:has(.mkt-root) .feat-card:hover { transform: none; border-color: hsl(var(--border)); box-shadow: none; }
+html:has(.mkt-root) .feat-title {
+  display: flex; align-items: center; gap: 0.6rem;
+  font-size: 1.125rem; font-weight: 600; margin-bottom: 0.6rem;
+}
+html:has(.mkt-root) .feat-title-icon { flex-shrink: 0; color: hsl(var(--p)); }
+html:has(.mkt-root) .feat-desc { font-size: 1rem; }
+/* The three steps: a numbered list, not a third row of cards. */
+html:has(.mkt-root) .step-item { padding-top: 1.5rem; border-top: 1px solid hsl(var(--border)); }
+html:has(.mkt-root) .step-num {
+  display: block; margin-bottom: 0.75rem;
+  font-family: var(--serif); font-size: 2.25rem; font-weight: 600; line-height: 1;
+  color: hsl(var(--p));
+}
+
+/* The hero invitation card: still, straight, no glow. On its dark ground the
+   accent stays light, whatever the page's accent is. */
+html:has(.mkt-root) .inv-preview { border-radius: 1.5rem; box-shadow: 0 32px 64px -32px rgba(0, 0, 0, 0.55); }
+html:has(.mkt-root) .inv-photos { background: hsl(346 87% 62% / 0.08); }
+html:has(.mkt-root) .inv-photo { border-radius: 0.75rem; transform: none; box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.5); }
+html:has(.mkt-root) .inv-heart svg { color: hsl(346 87% 70%); fill: hsl(346 87% 70%); }
+html:has(.mkt-root) .inv-eyebrow { font-size: 0.72rem; color: rgba(255, 255, 255, 0.7); }
+html:has(.mkt-root) .inv-names { color: hsl(346 87% 74%); }
+html:has(.mkt-root) .inv-date { color: rgba(255, 255, 255, 0.72); }
+html:has(.mkt-root) .inv-btn {
+  display: block; background: hsl(346 80% 44%); box-shadow: none;
+}
+
+/* A visible keyboard focus ring (.btn drops the outline). */
+html:has(.mkt-root) :is(a, button, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid hsl(var(--p));
+  outline-offset: 3px;
+}
+/* The one entrance (the hero's fade-up) rests for people who ask for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  html:has(.mkt-root) .anim-up { animation: none; }
+  html:has(.mkt-root) .btn:hover { transform: none; }
+}

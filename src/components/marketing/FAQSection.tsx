@@ -57,7 +57,7 @@ export default function FAQSection({ faqs }: { faqs: FAQItem[] }) {
               />
             </button>
             {isOpen && (
-              <div style={{ padding: "0 1.5rem 1.5rem", fontSize: "0.92rem", lineHeight: 1.7, color: "hsl(var(--fg2))" }}>
+              <div style={{ padding: "0 1.5rem 1.5rem", fontSize: "1rem", lineHeight: 1.7, color: "hsl(var(--fg2))" }}>
                 {item.a}
               </div>
             )}

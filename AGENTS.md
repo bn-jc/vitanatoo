@@ -51,6 +51,12 @@ invitation, no signup funnel, no payments, no admin surface.
      history entry while open). The guest area's sections (Lista/Mesas,
      Enviar/Histórico) are pushed to the address, never replaced, so back
      steps through them.
+   - The brand landing page (`MarketingLanding.tsx`) has its own scoped block
+     at the very end of `globals.css`, `html:has(.mkt-root)` (a hidden marker
+     the page renders): one solid accent, no violet `--p2`, no gradient text,
+     glows, tilts, blobs or scroll reveals. Shared classes (`.btn-primary`,
+     `.grad`, `.mesh-bg`, `.anim-float`) keep their look everywhere else, so
+     restyle the landing page there, not in those classes.
    - No client-side state management library (Redux/Zustand/etc.) — state
      is local `useState`/`useContext` per route: a route-segment
      `layout.tsx` owns data fetching and exposes it via context to its

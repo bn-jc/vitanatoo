@@ -1,9 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Heart, Sparkles, Users, Send, ArrowRight, MessageCircle, Gift, ShieldCheck, Layout, Image as ImageIcon } from "lucide-react";
+import { Heart, Sparkles, Users, Send, ArrowRight, MessageCircle, Gift, MessagesSquare, Layout, Image as ImageIcon } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import FAQSection from "@/components/marketing/FAQSection";
-import Reveal from "@/components/marketing/Reveal";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
 
 const faqs = [
@@ -49,7 +48,7 @@ const features = [
   { icon: MessageCircle, title: "WhatsApp do Vosso Número", desc: "Envio um a um ou em massa a partir do vosso próprio número, com modelos de mensagem e registo de quem já foi contactado." },
   { icon: ImageIcon, title: "Convite em Imagem", desc: "O convite como imagem personalizada para cada convidado e um cartão de confirmação enviado a quem confirma — também para imprimir." },
   { icon: Send, title: "Link Pessoal por Convidado", desc: "Cada convidado recebe o seu próprio link, com o nome dele e um código que impede que outros o abram." },
-  { icon: ShieldCheck, title: "Mural de Felicitações", desc: "Os convidados deixam mensagens aos noivos ou a quem faz anos, e podem ser aprovadas por vocês antes de serem publicadas." },
+  { icon: MessagesSquare, title: "Mural de Felicitações", desc: "Os convidados deixam mensagens aos noivos ou a quem faz anos, e podem ser aprovadas por vocês antes de serem publicadas." },
 ];
 
 const steps = [
@@ -72,8 +71,9 @@ const steps = [
 export default function MarketingLanding({ siteUrl, contactUrl, selfService = false }: { siteUrl: string; contactUrl: string | null; selfService?: boolean }) {
   return (
     <>
-      {/* Mesh background */}
-      <div className="mesh-bg" />
+      {/* Scopes the landing page's own look in globals.css (html:has(.mkt-root)):
+          a solid accent, no gradients, blobs, tilts or scroll reveals. */}
+      <span className="mkt-root" hidden />
 
       {/* NAV */}
       <nav className={selfService ? "nav nav-self" : "nav"}>
@@ -110,12 +110,9 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
       <section className="hero-section" style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", gap: "5rem", padding: "8rem 2rem 5rem", maxWidth: "1200px", margin: "0 auto" }}>
         {/* Left */}
         <div className="anim-up hero-left" style={{ flex: 1, maxWidth: 560 }}>
-          <div className="badge-primary badge" style={{ marginBottom: "1.75rem" }}>
-            <ShieldCheck size={12} /> Casamentos e aniversários
-          </div>
           <h1 style={{ fontFamily: "var(--serif)", fontSize: "clamp(2.8rem,5vw,4.2rem)", fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.02em", marginBottom: "1.5rem" }}>
             O convite digital{" "}
-            <span className="grad">do vosso dia</span>
+            <span className="hero-accent">do vosso dia</span>
           </h1>
           <p style={{ fontSize: "1.125rem", lineHeight: 1.75, color: "hsl(var(--fg2))", marginBottom: "2.5rem" }}>
             Convites digitais de casamento e de aniversário, feitos em Moçambique. Cada convidado recebe por WhatsApp o seu link pessoal, para confirmar a presença, ver a mesa e deixar uma mensagem.{selfService ? " Criem a conta em minutos." : ""}
@@ -140,13 +137,13 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
         <div className="anim-up anim-up-d2 hero-right" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
           {/* A birthday card peeking from behind the wedding one: both kinds at a glance (desktop only, like the whole column). */}
           <style dangerouslySetInnerHTML={{ __html: "@media (max-width: 1240px) { .hero-bday-card { display: none; } }" }} />
-          <div aria-hidden="true" className="hero-bday-card" style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-150%, -58%) rotate(-8deg)", width: 210, padding: "1.5rem 1.25rem", borderRadius: "1.5rem", background: "#F6F9FD", border: "1px solid #2F64A033", boxShadow: "0 30px 60px -20px rgba(47,100,160,0.45)", textAlign: "center", zIndex: 0 }}>
+          <div aria-hidden="true" className="hero-bday-card" style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-160%, -54%)", width: 210, padding: "1.5rem 1.25rem", borderRadius: "1.25rem", background: "#F6F9FD", border: "1px solid #2F64A033", boxShadow: "0 24px 48px -24px rgba(47,100,160,0.35)", textAlign: "center", zIndex: 0 }}>
             <div style={{ fontSize: "1.6rem", marginBottom: "0.35rem" }}>🎂</div>
             <div style={{ fontSize: "0.6rem", fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: "#556375" }}>Convidamos para o aniversário da</div>
             <div style={{ fontFamily: "var(--serif)", fontSize: "2rem", fontWeight: 700, color: "#2F64A0", margin: "0.35rem 0 0.15rem" }}>Ayla</div>
-            <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "#E0A526" }}>Faz 1 ano</div>
+            <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "#8A5D00" }}>Faz 1 ano</div>
           </div>
-          <Link href="/demos" className="inv-preview anim-float glow" style={{ display: "block", textDecoration: "none", color: "inherit", cursor: "pointer", position: "relative", zIndex: 1 }}>
+          <Link href="/demos" className="inv-preview" style={{ display: "block", textDecoration: "none", color: "inherit", cursor: "pointer", position: "relative", zIndex: 1 }}>
             <div className="inv-photos">
               <div className="inv-photo inv-photo-1">
                 <Image src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&q=80&w=400" alt="Buquê de casamento" fill sizes="88px" style={{ objectFit: "cover" }} />
@@ -158,33 +155,29 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
             </div>
             <div className="inv-body">
               <p className="inv-eyebrow">Convidam-vos para o</p>
-              <h3 className="inv-title">Casamento</h3>
-              <p style={{ fontSize: "0.75rem", fontStyle: "italic", opacity: 0.7, margin: "0.25rem 0 0.75rem" }}>dos seus filhos</p>
+              <p className="inv-title">Casamento</p>
+              <p style={{ fontSize: "0.75rem", fontStyle: "italic", color: "rgba(255,255,255,0.7)", margin: "0.25rem 0 0.75rem" }}>dos seus filhos</p>
               <div className="inv-names">Sheila &amp; Nélson</div>
               <div className="inv-date">19 de Dezembro, 2026 · Maputo</div>
-              <button className="inv-btn">Confirmar Presença</button>
+              <span className="inv-btn">Confirmar Presença</span>
             </div>
           </Link>
         </div>
       </section>
 
       {/* FEATURES */}
-      <section className="section section-curved" style={{ background: "hsl(var(--bg2))" }}>
+      <section className="section" style={{ background: "hsl(var(--bg2))" }}>
         <div className="section-inner">
-          <Reveal className="section-center">
-            <div className="section-eyebrow"><Sparkles size={13} />Funcionalidades</div>
+          <div className="section-center">
             <h2 className="section-title">Tudo o que o vosso convite inclui</h2>
             <p className="section-sub">Para o casamento ou para o aniversário: a vossa própria instalação, com tudo incluído e preparada por nós.</p>
-          </Reveal>
+          </div>
           <div className="feat-grid">
             {features.map((f, i) => (
-              <Reveal key={i} delay={(i % 4) * 0.08}>
-                <div className="feat-card">
-                  <div className="feat-icon"><f.icon size={22} /></div>
-                  <h3 className="feat-title">{f.title}</h3>
-                  <p className="feat-desc">{f.desc}</p>
-                </div>
-              </Reveal>
+              <div key={i} className="feat-card">
+                <h3 className="feat-title"><f.icon size={20} aria-hidden="true" className="feat-title-icon" />{f.title}</h3>
+                <p className="feat-desc">{f.desc}</p>
+              </div>
             ))}
           </div>
         </div>
@@ -193,20 +186,15 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
       {/* HOW IT WORKS */}
       <section className="section">
         <div className="section-inner">
-          <Reveal className="section-center">
-            <div className="section-eyebrow">Como funciona</div>
+          <div className="section-center">
             <h2 className="section-title">Do modelo ao convite em três passos</h2>
-          </Reveal>
+          </div>
           <ol className="feat-grid" style={{ listStyle: "none", padding: 0, margin: 0 }}>
             {steps.map((step, i) => (
-              <li key={i}>
-                <Reveal delay={i * 0.08} style={{ height: "100%" }}>
-                  <div className="feat-card" style={{ height: "100%" }}>
-                    <div className="feat-icon" aria-hidden="true" style={{ fontFamily: "var(--serif)", fontSize: "1.4rem", fontWeight: 700, color: "hsl(var(--p))" }}>{i + 1}</div>
-                    <h3 className="feat-title">{step.title}</h3>
-                    <p className="feat-desc">{step.desc}</p>
-                  </div>
-                </Reveal>
+              <li key={i} className="step-item">
+                <span className="step-num" aria-hidden="true">{i + 1}</span>
+                <h3 className="feat-title">{step.title}</h3>
+                <p className="feat-desc">{step.desc}</p>
               </li>
             ))}
           </ol>
@@ -214,19 +202,18 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
       </section>
 
       {/* FAQ */}
-      <section className="section section-curved" style={{ background: "hsl(var(--bg2))" }}>
+      <section className="section" style={{ background: "hsl(var(--bg2))" }}>
         <div className="section-inner">
-          <Reveal className="section-center">
-            <div className="section-eyebrow">Perguntas frequentes</div>
+          <div className="section-center">
             <h2 className="section-title">Tudo o que precisam de saber</h2>
-          </Reveal>
+          </div>
           <FAQSection faqs={faqs} />
         </div>
       </section>
 
       {/* CLOSING CTA */}
       <section className="section">
-        <Reveal className="section-inner" style={{ maxWidth: 720, textAlign: "center" }}>
+        <div className="section-inner" style={{ maxWidth: 720, textAlign: "center" }}>
           <h2 className="section-title">Prontos para o vosso convite?</h2>
           <p className="section-sub" style={{ marginBottom: "2rem" }}>
             Escolham o modelo e falem connosco — preparamos tudo para que só tenham de enviar os convites.
@@ -245,7 +232,7 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
               Ver exemplos <ArrowRight size={16} />
             </Link>
           </div>
-        </Reveal>
+        </div>
       </section>
 
       {/* JSON-LD structured data */}
