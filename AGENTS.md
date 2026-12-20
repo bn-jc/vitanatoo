@@ -104,14 +104,14 @@ invitation, no signup funnel, no payments, no admin surface.
      phone and a WhatsApp code: no passwords there (see §2). We can also
      create one from `/admin` (the customer list and "Criar cliente") or with
      `POST /api/admin/customers` (`Authorization: Bearer $ADMIN_SECRET`).
-     `/admin` opens for accounts whose number is in `ADMIN_PHONES`
-     (`isAdminAccount()`), logged in normally; and with `ADMIN_SECRET` for now (a 12-hour admin cookie,
-     `src/lib/admin-auth.ts`, `requireAdmin()` on every `/api/admin` route),
-     to be removed once Meta approves `vitana_codigo`, when admins log in by
-     phone and code instead. Until then `/admin` also hands customers their
-     login codes ("Gerar código de entrada", `POST /api/admin/customers/[id]/
-     login-code`, `issueCode(phone, { ignoreCooldown: true })`), which they
-     type at `/login` after "Já tenho um código"; it goes at the same time. The `OWNER_*` boot account is skipped. Their links are
+     `/admin` opens only for accounts whose number is in `ADMIN_PHONES`
+     (`isAdminAccount()`, `src/lib/admin-auth.ts`), logged in at `/login` by
+     phone and code like any customer; anyone else gets a 404, and someone
+     logged out is sent to `/login?next=/admin`. Every `/api/admin` route calls
+     `requireAdmin()`, which also takes `ADMIN_SECRET` as a bearer, for scripts
+     only: there is no admin password form, admin cookie or login codes handed
+     out by hand any more (they were removed once Meta approved
+     `vitana_codigo`; don't bring them back). The `OWNER_*` boot account is skipped. Their links are
      `/{handle}/{event}/{guest}` (and `/{handle}/{event}/preview-{code}`),
      served by `src/app/[eventSlug]/[guestSlug]/[guest]/page.tsx` through
      the shared `src/app/[eventSlug]/invite-page.tsx`, which checks the

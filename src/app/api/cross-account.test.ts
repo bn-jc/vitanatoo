@@ -20,9 +20,7 @@ vi.mock("@/lib/storage", async (orig) => ({ ...(await orig<object>()), uploadToS
 
 /** Routes with no customer's ids to protect, and why. */
 const NOT_OWNER_SCOPED: Record<string, string> = {
-  "admin/customers": "ours, behind ADMIN_SECRET",
-  "admin/session": "ours: signs in to /admin with ADMIN_SECRET",
-  "admin/customers/[id]/login-code": "ours, behind ADMIN_SECRET",
+  "admin/customers": "ours: admin accounts (ADMIN_PHONES) or ADMIN_SECRET as a bearer",
   "auth/login": "public: logs in",
   "auth/logout": "only clears this browser's cookie",
   "auth/me": "the logged-in user's own account",

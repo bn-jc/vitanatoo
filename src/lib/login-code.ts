@@ -18,16 +18,14 @@ export type CodeRefusal = { ok: false; error: string; status: number; waitSecond
 
 /**
  * A fresh code for the phone, stored hashed, or why one can't be made yet.
- * `ignoreCooldown`: for /admin only (it hands a code over by hand), which
- * doesn't wait the 60 seconds between codes; a lock still holds.
  */
-export async function issueCode(phone: string, { ignoreCooldown = false } = {}): Promise<{ ok: true; code: string } | CodeRefusal> {
+export async function issueCode(phone: string): Promise<{ ok: true; code: string } | CodeRefusal> {
   const existing = await prisma.otpVerification.findUnique({ where: { phone } });
   if (existing?.lockedUntil && existing.lockedUntil.getTime() > Date.now()) {
     const waitSeconds = Math.ceil((existing.lockedUntil.getTime() - Date.now()) / 1000);
     return { ok: false, status: 423, waitSeconds, error: `Demasiadas tentativas incorretas. Aguarde ${Math.ceil(waitSeconds / 60)} minuto(s) antes de pedir um novo código.` };
   }
-  if (existing && !ignoreCooldown) {
+  if (existing) {
     const elapsed = (Date.now() - existing.createdAt.getTime()) / 1000;
     if (elapsed < OTP_RESEND_COOLDOWN_S) {
       const waitSeconds = Math.ceil(OTP_RESEND_COOLDOWN_S - elapsed);

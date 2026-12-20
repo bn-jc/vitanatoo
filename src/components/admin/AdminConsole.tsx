@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AtSign, Check, Copy, LogOut, Mail, Phone, User, UserPlus } from "lucide-react";
-import LoginCodeButton from "./LoginCodeButton";
 import AuthAlert from "@/components/auth/AuthAlert";
 import { useAdminCustomerForm } from "@/hooks/admin/useAdminCustomerForm";
 
@@ -55,10 +54,8 @@ export default function AdminConsole({ siteHost, siteUrl }: { siteHost: string; 
   const { details, problems, created } = form;
 
   const signOut = async () => {
-    // Both ways in: the admin session and, for an admin account, its login.
-    await fetch("/api/admin/session", { method: "DELETE" }).catch(() => null);
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
-    router.refresh();
+    router.push("/login");
   };
 
   return (
@@ -157,7 +154,6 @@ export default function AdminConsole({ siteHost, siteUrl }: { siteHost: string; 
                 {c.invitations} {c.invitations === 1 ? "convite" : "convites"}<br />
                 desde {new Date(c.createdAt).toLocaleDateString("pt-PT", { day: "numeric", month: "short", year: "numeric" })}
               </div>
-              <LoginCodeButton customerId={c.id} customerName={c.name} siteUrl={siteUrl} />
             </div>
           </article>
         ))}

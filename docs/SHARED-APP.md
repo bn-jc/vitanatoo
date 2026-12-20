@@ -25,7 +25,7 @@ these variables.
 | `APP_URL` | `https://vitana.rsvp` |
 | `DATABASE_URL` | a PostgreSQL database for the shared app (it gets every customer's data) |
 | `JWT_SECRET` | a random secret: `openssl rand -hex 32` |
-| `ADMIN_SECRET` | another random secret, only for creating customers |
+| `ADMIN_SECRET` | optional: another random secret, only for creating customers from a script |
 | `CRON_SECRET` | for the scheduled reminders, table reveal, thank-you and reply queue |
 | `S3_*` | storage for photos; every customer's go under `users/{id}/` |
 | `META_WHATSAPP_PHONE_NUMBER_ID`, `META_WHATSAPP_ACCESS_TOKEN`, `META_WHATSAPP_APP_SECRET`, `META_WHATSAPP_VERIFY_TOKEN` | the Vitana WhatsApp number, shared by every customer |
@@ -87,27 +87,21 @@ their address, checked as you type with suggestions). After creating one it
 offers a ready message to send them: where to log in and where their
 invitations live.
 
-**Who can open it:**
-- **Admin accounts:** the numbers in `ADMIN_PHONES` (comma-separated, e.g.
-  `849902174`). Such an account logs in at `/login` like any customer and then
-  opens `/admin`, no secret needed. A customer can't change their number,
-  numbers are unique, and an account needs a code sent to its number, so only
-  that phone's owner gets in. The number needs an account first: create it
-  in `/admin` (with the secret, once).
-- **The `ADMIN_SECRET`** (temporary, below).
+**Who can open it:** only admin accounts, the numbers in `ADMIN_PHONES`
+(comma-separated, e.g. `849902174`). Such an account logs in at `/login` like
+any customer, by phone and WhatsApp code, and then opens `/admin`. A customer
+can't change their number, numbers are unique, and an account needs a code
+sent to its number, so only that phone's owner gets in. Anyone else logged in
+gets a 404; someone logged out is sent to the login first. It exists only on
+the shared app, and is never indexed.
 
-**Login codes by hand (temporary):** each customer in the list has "Gerar
-código de entrada". It makes a fresh code (the same 6 digits, valid 5
-minutes, works once; a new one replaces the last) and shows it to you with a
-ready message. The customer opens `/login`, types their number, taps **"Já
-tenho um código"** and enters it. This is how customers log in until Meta
-approves `vitana_codigo`; it goes with the temporary sign-in below.
+A new admin number needs an account first: create it from `/admin` (by an
+existing admin), with the script below, or at `/criar-conta`; then add the
+number to `ADMIN_PHONES` and restart.
 
-**Temporary sign-in:** for now `/admin` asks for `ADMIN_SECRET` and keeps that
-browser signed in for 12 hours (`src/lib/admin-auth.ts`; changing the secret
-signs every admin out). It goes once Meta approves `vitana_codigo`: admins will
-then log in like customers, by phone and WhatsApp code, with their numbers in
-a setting. It exists only on the shared app, and is never indexed.
+(Until Meta approved `vitana_codigo`, `/admin` also had an `ADMIN_SECRET`
+sign-in form and handed customers their login codes by hand. Both are gone:
+customers get their codes by WhatsApp.)
 
 ## Creating a customer from a script (optional)
 
