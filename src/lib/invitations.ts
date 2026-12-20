@@ -123,6 +123,8 @@ export interface Invitation {
   /** Optional verse or quote under the date, and its reference. */
   verseText?: string | null;
   verseRef?: string | null;
+  /** Optional note under the moments of the programme. */
+  programNote?: string | null;
   /** Optional dress code, shown after the programme (e.g. "Smart Casual"). */
   dressCode?: string | null;
   /** Optional note from the couple, signed with their names, before the footer. */
