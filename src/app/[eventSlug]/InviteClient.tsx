@@ -1,19 +1,17 @@
 "use client";
-import { useEffect, useState, useSyncExternalStore, type KeyboardEvent } from "react";
-import { Heart, ArrowLeft, Copy } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { type Invitation, type Guest } from "@/lib/invitations";
-import { isDemoInvitationId, demoRsvpGuest } from "@/lib/demo-invitations";
-import { getTemplate, resolveDecoration, type Template } from "@/lib/templates";
+import { demoRsvpGuest } from "@/lib/demo-invitations";
+import { getTemplate, resolveDecoration } from "@/lib/templates";
 import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { patternBackground } from "@/lib/templatePatterns";
 import { formatDate } from "@/lib/date-utils";
-import { posthog, trackSalesContact, type InviteTrackingContext } from "@/lib/posthog-client";
-import { useInstance } from "@/lib/InstanceContext";
-import { buildSalesContactUrl, isBrandSite } from "@/lib/instance-mode";
+import { type InviteTrackingContext } from "@/lib/posthog-client";
+import { nextInviteSection, orderedInviteSections } from "@/lib/invite-sections";
 
 // Extracted Components
-import SectionTitle from "@/components/invite/SectionTitle";
 import MusicPlayer from "@/components/invite/MusicPlayer";
 import Guestbook from "@/components/invite/Guestbook";
 import SeatingRevealButton from "@/components/invite/SeatingRevealButton";
@@ -27,22 +25,26 @@ import ScrollytellingCouple from "@/components/invite/ScrollytellingCouple";
 import Splash from "@/components/invite/Splash";
 import InviteNavigation from "@/components/invite/InviteNavigation";
 import GalleryLightbox from "@/components/invite/GalleryLightbox";
+import GallerySection from "@/components/invite/GallerySection";
+import VideoSection from "@/components/invite/VideoSection";
+import DemoTemplateCta from "@/components/invite/DemoTemplateCta";
+import ScrollNextButton from "@/components/invite/ScrollNextButton";
 import InviteHero from "@/components/invite/InviteHero";
 import StorySection from "@/components/invite/StorySection";
 import ProgramSection from "@/components/invite/ProgramSection";
-import RsvpSection, { type RsvpDetails } from "@/components/invite/RsvpSection";
+import RsvpSection from "@/components/invite/RsvpSection";
 import InviteFooter from "@/components/invite/InviteFooter";
 import WelcomeHeader from "@/components/invite/WelcomeHeader";
 import { InviteLayoutContext } from "@/components/invite/InviteLayoutContext";
 import { resolveLayout } from "@/lib/layouts";
-import { invitationType, noteLabel, videoTitle } from "@/lib/invitation-types";
-import { getRsvpDeadline, formatRsvpDeadline, isRsvpDeadlinePassed as isInvitationRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
+import { invitationType, noteLabel } from "@/lib/invitation-types";
 import { resolveInviteColors } from "@/lib/invite-colors";
 import "./invite.css";
 import CoverPhotoReveal from "@/components/invite/CoverPhotoReveal";
-import { coverPhotoPosition, photoPosition, revealsCoverPhoto } from "@/lib/cover-focus";
 import { useCountGuestOpen } from "@/hooks/invite/useCountGuestOpen";
-import SmallPhoto from "@/components/invite/SmallPhoto";
+import { useInviteTheme } from "@/hooks/invite/useInviteTheme";
+import { useSplashOpening } from "@/hooks/invite/useSplashOpening";
+import { useInviteRsvp } from "@/hooks/invite/useInviteRsvp";
 
 
 interface InviteClientProps {
@@ -64,145 +66,26 @@ function withListDefaults(inv: Invitation): Invitation {
   return { ...inv, galleryImages: inv.galleryImages ?? [], programItems: inv.programItems ?? [] };
 }
 
-// The device's light/dark setting (Android, iOS and desktop browsers all
-// expose it via prefers-color-scheme), read as an external store so it's
-// available from the first client render without an effect. The server has
-// no device to ask, so its snapshot is null ("unknown").
-const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
-const hasMatchMedia = () => typeof window !== "undefined" && typeof window.matchMedia === "function";
-function subscribeToColorScheme(onChange: () => void) {
-  if (!hasMatchMedia()) return () => {};
-  const mql = window.matchMedia(DARK_SCHEME_QUERY);
-  mql.addEventListener("change", onChange);
-  return () => mql.removeEventListener("change", onChange);
-}
-const getDevicePrefersDark = () => (hasMatchMedia() ? window.matchMedia(DARK_SCHEME_QUERY).matches : null);
-const getServerPrefersDark = () => null;
+const sanitizeText = (text: string | null | undefined, fallback: string = ""): string => {
+  if (!text) return fallback;
+  return text.trim() || fallback;
+};
+
+const scrollToSection = (id: string) => {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+};
 
 export default function InviteClient({ initialInvitation, guestId, initialGuest = null, isOwner = false, demoSlug }: InviteClientProps) {
   useCountGuestOpen(guestId, isOwner);
   const id = initialInvitation.id;
-  const [inv, setInv] = useState<Invitation>(() => withListDefaults(initialInvitation));
-  const [tmpl, setTmpl] = useState<Template>(() => getTemplate(initialInvitation.templateId || "onyx"));
-  const instance = useInstance();
-  const initialResponse = initialGuest?.status === "CONFIRMED" || initialGuest?.status === "DECLINED" ? initialGuest.status : null;
-  const [guest, setGuest] = useState<Guest | null>(initialGuest);
-  const [rsvpDone, setRsvpDone] = useState(initialResponse !== null);
-  const [rsvpStatus, setRsvpStatus] = useState<'CONFIRMED' | 'DECLINED' | null>(initialResponse);
-  const [rsvpError, setRsvpError] = useState<string | null>(null);
-  // Whether the server is sending the guest a WhatsApp reply to this RSVP.
-  const [whatsappReplyComing, setWhatsappReplyComing] = useState(false);
-  const [openedByGuest, setIsOpened] = useState(false);
-  const [isClosing, setIsClosing] = useState(false);
-  // The cover photo's moment between the cover and the invitation
-  // (CoverPhotoReveal; Invitation.splashReveal).
-  const [revealing, setRevealing] = useState(false);
+  const inv = useMemo(() => withListDefaults(initialInvitation), [initialInvitation]);
+  const tmpl = useMemo(() => getTemplate(initialInvitation.templateId || "onyx"), [initialInvitation.templateId]);
+  const rsvp = useInviteRsvp(inv, guestId, initialGuest);
+  const { guest } = rsvp;
+  const splash = useSplashOpening(inv);
+  const { isOpened } = splash;
   const [selectedImg, setSelectedImg] = useState<number | null>(null);
-  // Gallery photos open the lightbox, so they behave as buttons: reachable
-  // with Tab, named for screen readers, opened with Enter or Space too.
-  const galleryPhotoProps = (i: number) => ({
-    role: "button" as const,
-    tabIndex: 0,
-    "aria-label": inv?.galleryImages?.[i]?.caption || `Ver foto ${i + 1}`,
-    onClick: () => setSelectedImg(i),
-    onKeyDown: (e: KeyboardEvent) => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelectedImg(i); }
-    },
-  });
-  const [envelopeState, setEnvelopeState] = useState<'closed' | 'opening' | 'open' | 'slid-out'>('closed');
-
-  const sanitizeText = (text: string | null | undefined, fallback: string = ""): string => {
-    if (!text) return fallback;
-    return text.trim() || fallback;
-  };
-
-  /** The cover has gone: show the invitation, with the cover photo's
-   * moment on top of it first when the couple turned that on. */
-  const finishOpening = () => {
-    setIsOpened(true);
-    if (inv && revealsCoverPhoto(inv)) setRevealing(true);
-  };
-
-  const handleOpenInvite = () => {
-    if (inv?.splashStyle === 'clean' || inv?.splashStyle === 'hero' || inv?.splashStyle === 'gatefold' || inv?.splashStyle === 'regal') {
-      setIsClosing(true);
-      setTimeout(finishOpening, 800);
-      return;
-    }
-
-    if (envelopeState !== 'closed') return;
-    setEnvelopeState('opening');
-    setTimeout(() => {
-      setEnvelopeState('open');
-      // Hold here, fully risen out of the envelope and unobscured, long
-      // enough for the guest to actually read the couple's names and date
-      // before the card slides away.
-      setTimeout(() => {
-        setEnvelopeState('slid-out');
-        setIsClosing(true);
-        setTimeout(finishOpening, 800);
-      }, 2800);
-    }, 700);
-  };
-
-  // With the splash turned off there's nothing to open: the invitation
-  // starts open.
-  const isOpened = openedByGuest || inv?.showSplash === false;
-
-  // Lock scroll while the splash (or the cover photo's moment) is visible
-  useEffect(() => {
-    if (!isOpened || revealing) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => { document.body.style.overflow = ''; };
-  }, [isOpened, revealing]);
-
-  // The guest's own choice (the button in InviteNavigation) wins; otherwise
-  // follow the device's light/dark setting; before that's known (on the
-  // server) fall back to the template's default category.
-  const [chosenTheme, setTheme] = useState<'light' | 'dark' | null>(null);
-  const devicePrefersDark = useSyncExternalStore(subscribeToColorScheme, getDevicePrefersDark, getServerPrefersDark);
-  // A template can open in its own theme whatever the device says (Noite de
-  // Festa opens at night); the guest can still switch.
-  const theme: 'light' | 'dark' =
-    chosenTheme ?? tmpl.defaultTheme ?? (devicePrefersDark === null ? (tmpl.category === 'Dark' ? 'dark' : 'light') : devicePrefersDark ? 'dark' : 'light');
-
-  useEffect(() => {
-    async function load() {
-      // Set values based on current initialInvitation if it changes
-      setInv(withListDefaults(initialInvitation));
-      const t = getTemplate(initialInvitation.templateId || "onyx");
-      setTmpl(t);
-
-      const applyGuest = (g: Guest) => {
-        setGuest(g);
-        if (g.status === "CONFIRMED" || g.status === "DECLINED") {
-          setRsvpDone(true);
-          setRsvpStatus(g.status as 'CONFIRMED' | 'DECLINED');
-        }
-      };
-
-      // Already in the page when the server resolved the guest's link.
-      if (initialGuest) {
-        applyGuest(initialGuest);
-        return;
-      }
-      if (guestId && initialInvitation.id) {
-        // Fetch only this specific guest — avoids loading the full list client-side
-        try {
-          const res = await fetch(`/api/guests/${guestId}`);
-          if (res.ok) applyGuest(await res.json());
-        } catch {
-          // Guest fetch failed silently — RSVP will still work via the API
-        }
-      }
-    }
-    load();
-  }, [initialInvitation, guestId, initialGuest]);
-
-  if (!inv || !tmpl) return null;
+  const [theme, setTheme] = useInviteTheme(tmpl);
 
   const tracking: InviteTrackingContext = { eventSlug: inv.slug, guestSlug: guest?.slug, guestName: guest?.name };
 
@@ -230,125 +113,22 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
   const hasParentsDisplay = (inv.showParents !== false) && (hasBrideParents || hasGroomParents);
   const layout = resolveLayout(inv.layout, tmpl.styles.layout);
 
-  const isRsvpDeadlinePassed = () => {
-    if (!inv) return false;
-    if (isDemoInvitationId(inv.id)) return false;
-    return isInvitationRsvpDeadlinePassed(inv);
-  };
-
-  const getRsvpDeadlineText = () => {
-    if (!inv) return "";
-    const deadline = getRsvpDeadline(inv);
-    if (!deadline) return "";
-    return formatRsvpDeadline(deadline.date);
-  };
-
-  const handleRSVP = async (status: 'CONFIRMED' | 'DECLINED', details?: RsvpDetails) => {
-    setRsvpError(null);
-    setWhatsappReplyComing(false);
-    if (isRsvpDeadlinePassed()) {
-      setRsvpError("O período de confirmação de presença (RSVP) já terminou.");
-      return;
-    }
-    if (guestId && guest) {
-      try {
-        const res = await fetch(`/api/guests/${guestId}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status, ...details }),
-        });
-        if (!res.ok) {
-          setRsvpError("Ocorreu um erro ao guardar a sua confirmação. Por favor, tente novamente.");
-          if (posthog.__loaded) posthog.capture("rsvp_submitted", { status, success: false, eventSlug: inv.slug });
-          return;
-        }
-        const saved = await res.json().catch(() => null);
-        setWhatsappReplyComing(saved?.whatsappReply === "SENDING");
-        // What the server kept, for the confirmed screen and "Alterar".
-        if (saved && ("companionNames" in saved || "attendingCount" in saved)) {
-          setGuest({ ...guest, companionNames: saved.companionNames ?? null, attendingCount: saved.attendingCount ?? null });
-        }
-      } catch {
-        setRsvpError("Ocorreu um erro ao guardar a sua confirmação. Por favor, tente novamente.");
-        if (posthog.__loaded) posthog.capture("rsvp_submitted", { status, success: false, eventSlug: inv.slug });
-        return;
-      }
-      if (posthog.__loaded) posthog.capture("rsvp_submitted", { status, success: true, eventSlug: inv.slug });
-    }
-    setRsvpStatus(status);
-    setRsvpDone(true);
-  };
-
-  const getOrderedSections = () => {
-    // A birthday has no couple section (src/lib/invitation-types.ts).
-    const list: string[] = birthday ? ['hero'] : ['hero', 'couple-intro'];
-
-    if (inv.showStory) list.push('story');
-    if (inv.showProgram && inv.programItems && inv.programItems.length > 0) list.push('program');
-    if (inv.showGallery && inv.galleryImages && inv.galleryImages.length > 0) list.push('gallery');
-    if (inv.showVideo && inv.videoUrl) list.push('video');
-    list.push('rsvp');
-    if (inv.showGuestbook) list.push('messages');
-    if (inv.showRegistry) list.push('registry');
-
-    return list;
-  };
+  const sections = orderedInviteSections(inv);
 
   const scrollToNextFrom = (currentId: string) => {
-    const sections = getOrderedSections();
-    const currentIndex = sections.indexOf(currentId);
-    if (currentIndex !== -1 && currentIndex < sections.length - 1) {
-      const nextId = sections[currentIndex + 1];
-      const target = document.getElementById(nextId);
-      if (target) {
-        target.scrollIntoView({ behavior: 'smooth' });
-      }
-    }
-  };
-
-  const scrollToHero = () => {
-    document.getElementById('hero')?.scrollIntoView({ behavior: 'smooth' });
+    const next = nextInviteSection(sections, currentId);
+    if (next) scrollToSection(next);
   };
 
   const scrollToNext = () => {
-    const sections = getOrderedSections();
-    if (sections.includes('couple-intro')) {
-      document.getElementById('couple-intro')?.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      scrollToNextFrom('hero');
-    }
+    if (sections.includes('couple-intro')) scrollToSection('couple-intro');
+    else scrollToNextFrom('hero');
   };
 
-  const renderScrollButton = (currentId: string) => {
-    const sections = getOrderedSections();
-    const currentIndex = sections.indexOf(currentId);
-    if (currentIndex === -1 || currentIndex === sections.length - 1) {
-      return null;
-    }
-    return (
-      <div style={{ display: "flex", justifyContent: "center", width: "100%" }}>
-        <button
-          onClick={() => scrollToNextFrom(currentId)}
-          className="scroll-btn"
-          aria-label="Ver mais detalhes"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            opacity: 0.5,
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            color: c.primary,
-            padding: 0,
-            margin: "1.5rem 0",
-          }}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ animation: "float 2s infinite" }}><polyline points="6 9 12 15 18 9"></polyline></svg>
-        </button>
-      </div>
-    );
-  };
-
+  const renderScrollButton = (currentId: string) =>
+    nextInviteSection(sections, currentId) === null
+      ? null
+      : <ScrollNextButton color={c.primary} onClick={() => scrollToNextFrom(currentId)} />;
 
   // ── Main Layout ──────────────────────────────────────────────────────────
 
@@ -387,20 +167,20 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
         c={c}
         theme={theme}
         setTheme={setTheme}
-        activeSections={getOrderedSections()}
+        activeSections={sections}
         tracking={tracking}
         storyLabel={birthday ? "História" : "Casal"}
       />
 
       <Splash
         isOpened={isOpened}
-        isClosing={isClosing}
-        envelopeState={envelopeState}
+        isClosing={splash.isClosing}
+        envelopeState={splash.envelopeState}
         inv={inv}
         theme={theme}
         c={c}
         f={f}
-        handleOpenInvite={handleOpenInvite}
+        handleOpenInvite={splash.openInvite}
         sanitizeText={sanitizeText}
         formatDate={formatDate}
         guestName={guest?.name}
@@ -408,8 +188,8 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
         decoration={decoration}
       />
 
-      {revealing && (
-        <CoverPhotoReveal inv={inv} c={c} f={f} theme={theme} formatDate={formatDate} onDone={() => setRevealing(false)} />
+      {splash.revealing && (
+        <CoverPhotoReveal inv={inv} c={c} f={f} theme={theme} formatDate={formatDate} onDone={splash.endReveal} />
       )}
 
       {/* Main Content */}
@@ -423,30 +203,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
           </div>
         )}
 
-        {demoSlug && (() => {
-          // On a couple's own instance the owner copies the demo straight
-          // into a new draft invitation; on the brand site (no owner, no DB)
-          // the same button asks us for this model instead.
-          const style: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "0.5rem", padding: "0.6rem 1.2rem", borderRadius: "999px", background: c.primary, color: "#fff", textDecoration: "none", fontSize: "0.9rem", fontWeight: 600, boxShadow: `0 4px 18px ${c.primary}50`, touchAction: "manipulation", WebkitTapHighlightColor: "transparent" };
-          if (isBrandSite(instance.mode)) {
-            const href = buildSalesContactUrl(instance.sales, `Olá! Gostaria do modelo ${tmpl.name} (${demoSlug}) para o nosso casamento.`);
-            if (!href) return null;
-            return (
-              <div style={{ position: "fixed", top: "1.5rem", right: "1.5rem", zIndex: 50 }}>
-                <a href={href} target="_blank" rel="noopener noreferrer" style={style} onClick={() => trackSalesContact("demo", { demoSlug, templateId: tmpl.id })}>
-                  <Heart size={15} /> Quero Este Modelo
-                </a>
-              </div>
-            );
-          }
-          return (
-            <div style={{ position: "fixed", top: "1.5rem", right: "1.5rem", zIndex: 50 }}>
-              <Link href={`/dashboard/new/from-demo/${demoSlug}`} style={style}>
-                <Copy size={15} /> Usar Este Modelo
-              </Link>
-            </div>
-          );
-        })()}
+        {demoSlug && <DemoTemplateCta demoSlug={demoSlug} tmpl={tmpl} c={c} />}
 
         <div style={{ position: "fixed", top: 0, left: "50%", transform: "translateX(-50%)", width: 600, height: 600, background: `radial-gradient(circle, ${c.primary}15, transparent 70%)`, borderRadius: "50%", pointerEvents: "none", zIndex: 0 }} />
 
@@ -467,7 +224,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
             hasParentsDisplay={hasParentsDisplay}
             welcomeText={sanitizeText(inv.welcomeText)}
             formatDate={formatDate}
-            onScrollNext={scrollToHero}
+            onScrollNext={() => scrollToSection('hero')}
           />
 
           {/* ── Sections ── */}
@@ -502,146 +259,12 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
               {/* Program */}
               <ProgramSection inv={inv} c={c} f={f} renderScrollButton={renderScrollButton} />
 
-              {/* Gallery */}
-              {inv.showGallery && inv.galleryImages?.length > 0 && (
-                <section id="gallery" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
-                  {inv.galleryTitle && inv.galleryTitle.trim() !== "" && (
-                    <SectionTitle title={inv.galleryTitle} colors={c} fonts={f} />
-                  )}
+              <GallerySection inv={inv} c={c} f={f} onOpen={setSelectedImg} renderScrollButton={renderScrollButton} />
 
-                  {/* Layout Switcher */}
-                  {(!inv.galleryLayout || inv.galleryLayout === 'grid') && (
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "1.5rem", width: "100%" }}>
-                      {inv.galleryImages.map((img, i) => (
-                        <div
-                          key={i}
-                          {...galleryPhotoProps(i)}
-                          className="gallery-grid-item"
-                          style={{ position: "relative", aspectRatio: "1", borderRadius: "1.5rem", overflow: "hidden", border: `1px solid ${c.primary}10`, cursor: "zoom-in" }}
-                        >
-                          <SmallPhoto src={img.url} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: photoPosition(img.focus) }} alt={img.caption || ""} />
-                          {img.caption && (
-                            <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "1.5rem 1rem 0.75rem", background: "linear-gradient(to top, rgba(0,0,0,0.65), transparent)", color: "white", fontSize: "0.85rem", textAlign: "center" }}>
-                              {img.caption}
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {inv.galleryLayout === 'carousel' && (
-                    <div style={{ position: "relative", width: "100%", padding: "1rem 0" }}>
-                      <div className="carousel-track no-scrollbar">
-                        {inv.galleryImages.map((img, i) => (
-                          <div
-                            key={i}
-                            {...galleryPhotoProps(i)}
-                            className="carousel-card"
-                            style={{ position: "relative" }}
-                          >
-                            <SmallPhoto src={img.url} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: photoPosition(img.focus) }} alt={img.caption || ""} />
-                            {img.caption && (
-                              <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "1.5rem 1rem 0.75rem", background: "linear-gradient(to top, rgba(0,0,0,0.65), transparent)", color: "white", fontSize: "0.85rem", textAlign: "center" }}>
-                                {img.caption}
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                      <div style={{ textAlign: "center", marginTop: "1rem", color: c.muted, fontSize: "0.8rem", fontStyle: "italic" }}>
-                        ← Deslize para ver mais →
-                      </div>
-                    </div>
-                  )}
-
-                  {inv.galleryLayout === 'masonry' && (
-                    <div style={{ columnCount: 3, columnGap: "1.5rem", width: "100%" }} className="masonry-gallery">
-                      {inv.galleryImages.map((img, i) => (
-                        <div
-                          key={i}
-                          {...galleryPhotoProps(i)}
-                          style={{
-                            position: "relative",
-                            marginBottom: "1.5rem",
-                            breakInside: "avoid",
-                            borderRadius: "1.5rem",
-                            overflow: "hidden",
-                            cursor: "zoom-in",
-                            boxShadow: "0 10px 30px rgba(0,0,0,0.05)"
-                          }}
-                        >
-                          <SmallPhoto src={img.url} loading="lazy" decoding="async" style={{ width: "100%", display: "block" }} alt={img.caption || ""} />
-                          {img.caption && (
-                            <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "1.5rem 1rem 0.75rem", background: "linear-gradient(to top, rgba(0,0,0,0.65), transparent)", color: "white", fontSize: "0.85rem", textAlign: "center" }}>
-                              {img.caption}
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {inv.galleryLayout === 'stacked' && (
-                    <div className="polaroid-grid">
-                      {inv.galleryImages.map((img, i) => (
-                        <div
-                          key={i}
-                          {...galleryPhotoProps(i)}
-                          className="polaroid-card"
-                        >
-                          <div style={{ width: "100%", height: "85%", overflow: "hidden", marginBottom: "0.5rem" }}>
-                            <SmallPhoto src={img.url} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: photoPosition(img.focus) }} alt={img.caption || ""} />
-                          </div>
-                          <div style={{ fontSize: "0.7rem", color: "#666", textAlign: "center", fontFamily: "var(--serif)" }}>{img.caption || "Momentos Especiais"}</div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {renderScrollButton('gallery')}
-                </section>
-              )}
-
-              {/* Video */}
-              {inv.showVideo && inv.videoUrl && (
-                <section id="video" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", maxWidth: 800, padding: "4rem 1.5rem", boxSizing: "border-box" }}>
-                  <SectionTitle title={videoTitle(type)} colors={c} fonts={f} />
-                  <div className="glass" style={{ padding: "1rem", borderRadius: "2rem", overflow: "hidden", background: c.card, border: `1px solid ${c.primary}15`, width: "100%" }}>
-                    <div style={{ position: "relative", width: "100%", aspectRatio: "16/9", borderRadius: "1.25rem", overflow: "hidden", background: "black" }}>
-                      {inv.videoUrl.includes("youtube.com") || inv.videoUrl.includes("youtu.be") ? (
-                        <iframe
-                          src={`https://www.youtube.com/embed/${inv.videoUrl.split('v=')[1]?.split('&')[0] || inv.videoUrl.split('/').pop()}`}
-                          title="Wedding Video"
-                          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: "none" }}
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowFullScreen
-                        />
-                      ) : inv.videoUrl.includes("vimeo.com") ? (
-                        <iframe
-                          src={`https://player.vimeo.com/video/${inv.videoUrl.split('/').pop()}`}
-                          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: "none" }}
-                          allow="autoplay; fullscreen; picture-in-picture"
-                          allowFullScreen
-                        />
-                      ) : (
-                        <video
-                          src={inv.videoUrl}
-                          controls
-                          playsInline
-                          className="anim-scale"
-                          // The poster is the cover photo, so crop it (and the video) at the cover's point.
-                          style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: coverPhotoPosition(inv) }}
-                          poster={inv.splashImage || undefined}
-                        />
-                      )}
-                    </div>
-                  </div>
-                  {renderScrollButton('video')}
-                </section>
-              )}
+              <VideoSection inv={inv} c={c} f={f} renderScrollButton={renderScrollButton} />
 
               {/* RSVP */}
-              {rsvpError && (
+              {rsvp.rsvpError && (
                 <div style={{
                   margin: "0 1.5rem 1rem",
                   padding: "0.85rem 1.25rem",
@@ -653,7 +276,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                   fontWeight: 500,
                   lineHeight: 1.5,
                 }}>
-                  {rsvpError}
+                  {rsvp.rsvpError}
                 </div>
               )}
               <RsvpSection
@@ -661,13 +284,13 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                 guest={guest ?? demoRsvpGuest(inv)}
                 c={c}
                 f={f}
-                rsvpDone={rsvpDone}
-                rsvpStatus={rsvpStatus}
-                whatsappReplyComing={whatsappReplyComing}
-                setRsvpDone={setRsvpDone}
-                handleRSVP={handleRSVP}
-                isRsvpDeadlinePassed={isRsvpDeadlinePassed}
-                getRsvpDeadlineText={getRsvpDeadlineText}
+                rsvpDone={rsvp.rsvpDone}
+                rsvpStatus={rsvp.rsvpStatus}
+                whatsappReplyComing={rsvp.whatsappReplyComing}
+                setRsvpDone={rsvp.setRsvpDone}
+                handleRSVP={rsvp.handleRSVP}
+                isRsvpDeadlinePassed={rsvp.isRsvpDeadlinePassed}
+                getRsvpDeadlineText={rsvp.getRsvpDeadlineText}
                 renderScrollButton={renderScrollButton}
               />
 
