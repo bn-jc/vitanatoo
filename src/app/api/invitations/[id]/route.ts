@@ -1,5 +1,5 @@
 import { isCoverFocus } from "@/lib/cover-focus";
-import { COUPLE_NOTE_MAX_LENGTH, DATE_STYLES, DRESS_CODE_MAX_LENGTH, INVITE_IMAGE_STYLES, PROGRAM_STYLES, REGISTRY_STORE_MAX_LENGTH, VERSE_REF_MAX_LENGTH, VERSE_TEXT_MAX_LENGTH, isOptionalChoice, isOptionalText } from "@/lib/invite-options";
+import { CLOSING_SIGNATURE_MAX_LENGTH, CLOSING_TEXT_MAX_LENGTH, COUPLE_NOTE_MAX_LENGTH, DATE_STYLES, DRESS_CODE_MAX_LENGTH, INVITE_IMAGE_STYLES, PROGRAM_STYLES, REGISTRY_STORE_MAX_LENGTH, VERSE_REF_MAX_LENGTH, VERSE_TEXT_MAX_LENGTH, isOptionalChoice, isOptionalText } from "@/lib/invite-options";
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -105,6 +105,8 @@ export async function PUT(
       ["verseRef", VERSE_REF_MAX_LENGTH, "A referência do versículo"],
       ["coupleNote", COUPLE_NOTE_MAX_LENGTH, "A nota dos noivos"],
       ["dressCode", DRESS_CODE_MAX_LENGTH, "O dress code"],
+      ["closingText", CLOSING_TEXT_MAX_LENGTH, "O texto da foto final"],
+      ["closingSignature", CLOSING_SIGNATURE_MAX_LENGTH, "A assinatura da foto final"],
       ["registryStore", REGISTRY_STORE_MAX_LENGTH, "O nome da loja da lista de presentes"],
     ] as const) {
       if (data[field] === undefined) continue;
@@ -119,6 +121,7 @@ export async function PUT(
     for (const [field, label] of [
       ["splashFocus", "da capa"],
       ["storyFocus", "da foto da história"],
+      ["closingFocus", "da foto final"],
       ["brideFocus", "da foto da noiva"],
       ["groomFocus", "da foto do noivo"],
     ] as const) {

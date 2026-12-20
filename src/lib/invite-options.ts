@@ -14,6 +14,10 @@ export const VERSE_REF_MAX_LENGTH = 60;
 export const COUPLE_NOTE_MAX_LENGTH = 400;
 /** The dress code, one short line (e.g. "Smart Casual"). */
 export const DRESS_CODE_MAX_LENGTH = 80;
+/** The words under the closing photo (ClosingPhoto.tsx). */
+export const CLOSING_TEXT_MAX_LENGTH = 400;
+/** Its sign-off, one line. */
+export const CLOSING_SIGNATURE_MAX_LENGTH = 80;
 export const DIRECTIONS_MAX_LENGTH = 140;
 /** The gift list's shop, a WhatsApp template variable (one line). */
 export const REGISTRY_STORE_MAX_LENGTH = 80;

@@ -4,6 +4,7 @@ import ProgramSection from "./ProgramSection";
 import CalendarDate from "./CalendarDate";
 import VerseLine from "./VerseLine";
 import CoupleNote from "./CoupleNote";
+import ClosingPhoto from "./ClosingPhoto";
 import { type Invitation } from "@/lib/invitations";
 import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 
@@ -50,5 +51,21 @@ describe("<VerseLine /> and <CoupleNote />", () => {
     expect(screen.getByTestId("verse-line")).toHaveTextContent("“Tudo crê”1 Cor 13:7");
     expect(screen.getByText("Até já!")).toBeInTheDocument();
     expect(screen.getByText("Tomás & Helena")).toBeInTheDocument();
+  });
+});
+
+describe("<ClosingPhoto />", () => {
+  it("shows nothing without a photo or text", () => {
+    const { container } = render(<ClosingPhoto image={null} text="   " arch c={c} f={f} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("shows the photo and each line of the text, the first in its own style", () => {
+    render(<ClosingPhoto image="https://example.com/familia.jpg" focus="50% 20%" text={"Deus ouviu o nosso clamor.\nAnniyah, o nosso presente precioso."} signature=" Com amor, Família Matlombe " arch c={c} f={f} />);
+    const img = document.querySelector("#closing-photo img") as HTMLImageElement;
+    expect(img.style.objectPosition).toBe("50% 20%");
+    expect(screen.getByText("Deus ouviu o nosso clamor.").style.fontStyle).toBe("italic");
+    expect(screen.getByText("Anniyah, o nosso presente precioso.").style.fontStyle).toBe("normal");
+    expect(screen.getByText("Com amor, Família Matlombe").style.fontFamily).toContain("Great Vibes");
   });
 });
