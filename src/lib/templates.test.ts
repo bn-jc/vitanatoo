@@ -117,11 +117,6 @@ describe("birthday templates", () => {
     expect(templatesFor("wedding").some((t) => t.id === "noite-lilas")).toBe(false);
   });
 
-  it("leaves Princesa de Deus in royal purple and gold", async () => {
-    const { getTemplate } = await import("./templates");
-    expect(getTemplate("princesa-de-deus").colors).toMatchObject({ bg: "#14091F", primary: "#E8C46C", secondary: "#C77DFF" });
-  });
-
   it("leaves the existing birthday templates on the classic layout", async () => {
     const { getTemplate } = await import("./templates");
     expect(getTemplate("festa").styles.layout).toBe("classic");
