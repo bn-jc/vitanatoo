@@ -21,22 +21,8 @@ function landingCopy(selfService: boolean, host: string) {
 
   const faqs = [
     {
-      q: "O que é o Vitana.rsvp?",
-      a: `Convites digitais de casamento e de aniversário, com um painel para gerir os convidados, as mesas, o programa, os presentes e as mensagens. Cada cliente tem o seu endereço (por exemplo, ${address}).`,
-    },
-    {
-      q: "Como começamos?",
-      a: selfService
-        ? "Criem a conta com o vosso nome, o telemóvel e o endereço que querem. O código para entrar chega por WhatsApp, sem palavra-passe. Depois escolham o modelo e mudem o que quiserem: textos, fotografias, cores, programa e convidados."
-        : "Vejam os exemplos, escolham o modelo de que mais gostam e falem connosco. Criamos a vossa conta já com esse modelo, e entram com o vosso telemóvel e um código que chega por WhatsApp. A partir daí, podem mudar tudo: textos, fotografias, cores, programa e convidados.",
-    },
-    {
       q: "Os convidados precisam de criar conta?",
       a: `Não. Cada convidado recebe um link pessoal (por exemplo, ${address}/sabado/maria-silva-kqwzrtpa) e abre o convite diretamente no telemóvel, sem registo, aplicação ou palavra-passe. O código no fim do link impede que alguém abra o convite de outra pessoa só por saber o nome dela.`,
-    },
-    {
-      q: "Como é que os convidados recebem o convite?",
-      a: "Por WhatsApp, pelo número do Vitana.rsvp, enviado a partir do vosso painel um a um ou a todos de uma vez. Leva o link pessoal e, se quiserem, o convite em imagem com o nome do convidado. Quem confirma a presença recebe de volta um cartão de confirmação personalizado.",
     },
     {
       q: "Também fazem convites de aniversário?",
@@ -56,13 +42,11 @@ function landingCopy(selfService: boolean, host: string) {
     },
   ];
 
-  const steps = [
-    selfService
-      ? { title: "Criem a conta", desc: `Com o vosso nome, o telemóvel e o endereço que querem (por exemplo, ${address}). O código para entrar chega por WhatsApp.` }
-      : { title: "Falem connosco", desc: `Criamos a vossa conta, no endereço que querem (por exemplo, ${address}). Entram com o telemóvel e um código que chega por WhatsApp.` },
-    { title: "Escolham um modelo", desc: "Vejam os exemplos e escolham o de que mais gostam. Cada um abre como um convite real, e podem mudá-lo quando quiserem." },
-    { title: "Personalizem e enviem", desc: "Ajustem textos, fotografias e programa, importem os convidados e enviem a cada um o seu link pessoal por WhatsApp, a partir do painel." },
-  ];
+  // How to start, in three short lines beside the closing section's button.
+  // None with neither an account nor a contact: that page only shows the models.
+  const steps = selfService
+    ? ["Criem a conta com o vosso telemóvel", "Escolham o modelo", "Personalizem e enviem pelo WhatsApp"]
+    : ["Falem connosco e criamos a vossa conta", "Escolham o modelo", "Personalizem e enviem pelo WhatsApp"];
 
   return { faqs, steps };
 }
@@ -114,15 +98,15 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
       <BrandNav contactUrl={contactUrl} selfService={selfService} />
 
       {/* HERO */}
-      <section className="hero-section" style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", gap: "5rem", padding: "8rem 2rem 5rem", maxWidth: "1200px", margin: "0 auto" }}>
+      <section className="hero-section" style={{ minHeight: "min(100vh, 860px)", display: "flex", alignItems: "center", justifyContent: "center", gap: "5rem", padding: "8rem 2rem 5rem", maxWidth: "1200px", margin: "0 auto" }}>
         {/* Left */}
         <div className="anim-up hero-left" style={{ flex: 1, maxWidth: 560 }}>
-          <h1 style={{ fontFamily: "var(--serif)", fontSize: "clamp(2.8rem,5vw,4.2rem)", fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.02em", marginBottom: "1.5rem" }}>
-            O convite digital{" "}
-            <span className="hero-accent">do vosso dia</span>
+          <h1 style={{ fontFamily: "var(--serif)", fontSize: "clamp(2.4rem,4.2vw,3.5rem)", fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.02em", marginBottom: "1.5rem" }}>
+            O convite chega pelo WhatsApp.{" "}
+            <span className="hero-accent" style={{ display: "block" }}>A resposta, num toque.</span>
           </h1>
-          <p style={{ fontSize: "1.125rem", lineHeight: 1.75, color: "hsl(var(--fg2))", marginBottom: "2.5rem" }}>
-            Convites digitais de casamento e de aniversário, feitos em Moçambique. Cada convidado recebe por WhatsApp o seu link pessoal, para confirmar a presença, ver a mesa e deixar uma mensagem.{selfService ? " Criem a conta em minutos." : ""}
+          <p style={{ fontSize: "1.125rem", lineHeight: 1.75, maxWidth: "62ch", color: "hsl(var(--fg2))", marginBottom: "2.5rem" }}>
+            Convites digitais de casamento e de aniversário, feitos em Moçambique. Cada convidado recebe o seu link pessoal, para abrir o convite, confirmar a presença, ver a mesa e deixar uma mensagem.{selfService ? " Criem a conta em minutos." : ""}
           </p>
           <div className="hero-cta-row landing-cta-row" style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>
             <PrimaryAction contactUrl={contactUrl} selfService={selfService} placement="hero" />
@@ -147,24 +131,6 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
         </div>
       </section>
 
-      {/* HOW IT WORKS */}
-      <section className="section">
-        <div className="section-inner">
-          <div className="section-center">
-            <h2 className="section-title">Do modelo ao convite em três passos</h2>
-          </div>
-          <ol className="feat-grid" style={{ listStyle: "none", padding: 0, margin: 0 }}>
-            {steps.map((step, i) => (
-              <li key={i} className="step-item">
-                <span className="step-num" aria-hidden="true">{i + 1}</span>
-                <h3 className="feat-title">{step.title}</h3>
-                <p className="feat-desc">{step.desc}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
       {/* FAQ */}
       <section className="section" style={{ background: "hsl(var(--bg2))" }}>
         <div className="section-inner">
@@ -179,13 +145,17 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
       <section className="section">
         <div className="section-inner" style={{ maxWidth: 720, textAlign: "center" }}>
           <h2 className="section-title">Prontos para o vosso convite?</h2>
-          <p className="section-sub" style={{ marginBottom: "2rem" }}>
-            {selfService
-              ? "Escolham o modelo e criem a conta em minutos."
-              : contactUrl
-                ? "Escolham o modelo e falem connosco. Criamos a vossa conta já com esse modelo."
-                : "Vejam os exemplos e escolham o modelo de que mais gostam. Cada um abre como um convite real."}
-          </p>
+          {selfService || contactUrl ? (
+            <ol className="closing-steps">
+              {steps.map((step, i) => (
+                <li key={step}><span className="step-num" aria-hidden="true">{i + 1}</span>{step}</li>
+              ))}
+            </ol>
+          ) : (
+            <p className="section-sub" style={{ marginBottom: "2rem" }}>
+              Vejam os exemplos e escolham o modelo de que mais gostam. Cada um abre como um convite real.
+            </p>
+          )}
           <div className="landing-cta-row" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "1rem", flexWrap: "wrap" }}>
             <PrimaryAction contactUrl={contactUrl} selfService={selfService} placement="closing" />
             {showExamplesLink && examplesLink}
@@ -229,7 +199,9 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
         }}
       />
 
-      {!selfService && contactUrl && <StickyContactBar href={contactUrl}>{contactLabel(contactUrl)}</StickyContactBar>}
+      {selfService
+        ? <StickyContactBar href="/criar-conta" internal>Criar o meu convite</StickyContactBar>
+        : contactUrl && <StickyContactBar href={contactUrl}>{contactLabel(contactUrl)}</StickyContactBar>}
 
       {/* FOOTER */}
       <footer className="footer">

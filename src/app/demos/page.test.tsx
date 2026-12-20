@@ -33,7 +33,7 @@ describe("/demos", () => {
     const action = nextSection()?.querySelector("a.btn-primary");
     expect(action).toHaveTextContent("Falar no WhatsApp");
     expect(action?.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/258841234567/);
-    expect(screen.getByRole("link", { name: "Falar connosco" })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Falar no WhatsApp" })).toHaveLength(2);
   });
 
   it("offers the account on the shared app", () => {
@@ -48,6 +48,6 @@ describe("/demos", () => {
     render(<DemosPage />);
     expect(nextSection()).toBeNull();
     expect(document.querySelector("a.brand")).toHaveAttribute("href", "/dashboard");
-    expect(screen.queryByRole("link", { name: "Falar connosco" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Falar no WhatsApp" })).toBeNull();
   });
 });

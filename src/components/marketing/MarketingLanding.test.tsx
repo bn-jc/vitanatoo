@@ -20,7 +20,8 @@ describe("<MarketingLanding /> calls to action", () => {
       expect(b).toHaveTextContent("Falar no WhatsApp");
       expect(b).toHaveAttribute("href", WHATSAPP);
     }
-    expect(screen.getByRole("link", { name: "Falar connosco" })).toHaveAttribute("href", WHATSAPP);
+    // The nav says the same as the buttons: one action, one name.
+    expect(screen.getAllByRole("link", { name: "Falar no WhatsApp" })).toHaveLength(3);
     expect(document.querySelector(".sticky-contact-bar a")).toHaveAttribute("href", WHATSAPP);
     expect(screen.getAllByRole("link", { name: /Ver exemplos/ })).toHaveLength(2);
   });
@@ -44,15 +45,16 @@ describe("<MarketingLanding /> calls to action", () => {
     expect(document.querySelector(".sticky-contact-bar")).toBeNull();
   });
 
-  it("offers account creation on the shared app, with no contact bar", () => {
+  it("offers account creation on the shared app, pinned on phones too", () => {
     render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} selfService />);
     for (const b of primaryButtons()) {
       expect(b).toHaveTextContent("Criar o meu convite");
       expect(b).toHaveAttribute("href", "/criar-conta");
     }
     const closing = screen.getByRole("heading", { name: "Prontos para o vosso convite?" }).parentElement!;
-    expect(within(closing).getByText(/criem a conta em minutos/)).toBeInTheDocument();
-    expect(document.querySelector(".sticky-contact-bar")).toBeNull();
+    expect(within(closing).getByText("Criem a conta com o vosso telemóvel")).toBeInTheDocument();
+    expect(document.querySelector(".sticky-contact-bar a")).toHaveAttribute("href", "/criar-conta");
+    expect(screen.getAllByRole("link", { name: "Criar o meu convite" }).length).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -73,8 +75,7 @@ describe("<MarketingLanding /> copy", () => {
 
   it("has us create the account when visitors can't sign up here", () => {
     render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} />);
-    expect(screen.getByRole("heading", { name: "Falem connosco" })).toBeInTheDocument();
-    expect(text()).toContain("Criamos a vossa conta");
+    expect(text()).toContain("Falem connosco e criamos a vossa conta");
   });
 
   it("takes its example addresses from this site's own host", () => {

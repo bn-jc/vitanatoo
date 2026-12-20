@@ -59,18 +59,20 @@ invitation, no signup funnel, no payments, no admin surface.
      `.grad`, `.mesh-bg`, `.anim-float`) keep their look everywhere else, so
      restyle the landing page there, not in those classes. Its one filled
      action (`PrimaryAction`) is "Criar o meu convite" on `platform`, "Falar
-     no WhatsApp"/"Enviar-nos um email" with `SALES_WHATSAPP`/`SALES_EMAIL`
-     (plus `StickyContactBar` on phones, once neither action row is on
-     screen), or "Ver os modelos" with neither, so the page never loses its
-     main button; `start.sh` warns at boot when both are unset. Its hero
+     no WhatsApp"/"Enviar-nos um email" with `SALES_WHATSAPP`/`SALES_EMAIL`,
+     or "Ver os modelos" with neither, so the page never loses its main
+     button; the nav says the same words, and on phones `StickyContactBar`
+     pins it (sign-up or contact) once neither action row is on screen; `start.sh` warns at boot when both are unset. Its hero
      (`HeroWhatsAppMessage.tsx`) is the invitation as a guest receives it on
      WhatsApp: `inviteTemplate()`'s real text for `demo-marfim`, under that
      demo's `/og/demo-marfim` image, linking to the demo; never retype the
      message there (its test checks it against `TEMPLATE_BODIES`). Its
-     features section (`FeatureJourney.tsx`) is three rows (send, answer,
-     seat), each drawn as a small static copy of the real screen
-     (`aria-hidden`, Marfim's colours from `getTemplate()`, headcounts
-     through `headcountStats()`/`countPeople()`), then a short "E ainda" list.
+     features section (`FeatureJourney.tsx`) follows the guest: four rows
+     (open the invitation, answer, see their table and the gift list, then
+     the couple's dashboard), each drawn as a small static copy of the real
+     screen (`aria-hidden`, `demo-marfim`'s photo, programme and account,
+     Marfim's colours from `getTemplate()`), then a four-item "E ainda"
+     list. The "how it starts" steps sit in the closing section.
      It describes the shared app in every mode (`landingCopy()`): an account
      on `vitana.rsvp/{handle}`, messages from the Vitana number, one
      database. No customer has a site, number or database of their own any

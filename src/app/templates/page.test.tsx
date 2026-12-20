@@ -77,7 +77,7 @@ describe("/templates", () => {
     expect(screen.getByText("Clássico · Modelo atual")).toBeInTheDocument();
     // The current template needs no saving.
     expect(screen.queryByRole("region", { name: "Modelo escolhido" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Falar connosco" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Falar no WhatsApp" })).toBeNull();
 
     fireEvent.click(card("Gorongosa"));
     fireEvent.click(screen.getByRole("button", { name: /Usar este modelo/ }));

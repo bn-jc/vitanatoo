@@ -1,42 +1,53 @@
-import { Check, Minus, Plus, Sparkles, Gift, MessagesSquare, CalendarDays, PartyPopper } from "lucide-react";
+import { Check, Copy, Minus, Plus, Sparkles, MessagesSquare, CalendarDays, PartyPopper } from "lucide-react";
 import type { Guest } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
-import { getPartySizeText } from "@/lib/date-utils";
-import { countPeople, headcountStats } from "@/lib/guests/headcount";
+import { formatDate, getPartySizeText } from "@/lib/date-utils";
+import { formatCoupleFirstNames } from "@/lib/couple-names";
+import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 
 /**
- * The landing page's "what's included": the guests' journey in three steps
- * (sent, answered, counted and seated), each beside a picture of the product
- * doing it, built from the app's own labels and helpers (the Messages tab's
- * lists, the invitation's RSVP form, the guest list's headcount tiles), then
- * everything else in one short list. The pictures are sample data, hidden
- * from screen readers: the text beside each one says the same.
+ * The landing page's "what's included", told from the guest's side first:
+ * the invitation opened on a phone, the answer, their table and the gift
+ * list, then the couple's dashboard, the one picture of it. Each picture is a
+ * small static copy of the real screen, drawn from the demo-marfim invitation
+ * (its photo, names, programme and accounts) and the app's own labels, in the
+ * Marfim template's colours; then everything else in one short list. The
+ * pictures are sample data, hidden from screen readers: the text beside each
+ * one says the same.
  */
+
+const DEMO = DEMO_INVITATIONS["demo-marfim"];
+const MARFIM = getTemplate("marfim");
 
 const STEPS = [
   {
-    title: "Enviem por WhatsApp a partir do painel",
-    desc: "Um a um ou a todos de uma vez, pelo número do Vitana.rsvp, com registo de quem já foi contactado. Cada convidado recebe o seu link pessoal, com o nome dele e um código que impede que outros o abram.",
-    points: ["O convite em imagem, com o nome de cada convidado", "Quem abriu e quem ainda não respondeu"],
-    visual: <SendVisual />,
+    title: "Abrem o convite no telemóvel",
+    desc: "Cada convidado recebe o seu link pessoal, com o nome dele, e o convite abre no navegador, sem aplicação nem palavra-passe: as vossas fotografias, o programa e a contagem para o dia.",
+    points: ["Um código no link impede que outros o abram", "Cada momento do programa com o seu mapa"],
+    visual: <InviteVisual />,
   },
   {
-    title: "Os convidados respondem num toque",
-    desc: "Pelos botões da mensagem ou no próprio convite, no telemóvel, sem conta, aplicação ou palavra-passe. Quem confirma recebe de volta um cartão de confirmação personalizado.",
+    title: "Respondem num toque",
+    desc: "Pelos botões da mensagem ou no próprio convite. Quem confirma recebe de volta um cartão de confirmação personalizado.",
     points: ["Quantos vêm e o nome dos acompanhantes", "Lembrete automático a quem não respondeu"],
     visual: <RsvpVisual />,
   },
   {
-    title: "Vejam quem vem e onde se senta",
-    desc: "Importem a lista de uma folha de Excel ou CSV, organizem por grupos e famílias e acompanhem as confirmações. Quando decidirem revelar, cada convidado vê a sua mesa no próprio convite.",
-    points: ["Capacidade configurável por mesa", "A lista para imprimir, com todos os nomes"],
-    visual: <SeatingVisual />,
+    title: "Veem a sua mesa e a lista de presentes",
+    desc: "Quando decidirem revelar, cada convidado vê a sua mesa no próprio convite. A lista de presentes mostra a loja e as vossas contas M-Pesa, e-Mola ou mKesh.",
+    points: ["A mesa só aparece no dia que escolherem", "O número da conta copia-se num toque"],
+    visual: <TableGiftVisual />,
+  },
+  {
+    title: "E vocês acompanham tudo no painel",
+    desc: "Enviem o convite por WhatsApp, um a um ou a todos de uma vez, pelo número do Vitana.rsvp. Vejam quem abriu, quem confirmou e quantos vêm, e organizem as mesas.",
+    points: ["A lista de convidados importada de uma folha de Excel ou CSV", "A lista para imprimir, com todos os nomes"],
+    visual: <SendVisual />,
   },
 ];
 
 const MORE = [
   { icon: Sparkles, title: "Modelos, efeitos e música", desc: "Adaptados ao telemóvel, com música de fundo, pétalas ou confetes, selo de cera e contagem decrescente." },
-  { icon: Gift, title: "Lista de presentes", desc: "A loja onde está a vossa lista, as contas M-Pesa, e-Mola ou mKesh para quem prefere oferecer dinheiro, e os presentes que gostariam de receber." },
   { icon: MessagesSquare, title: "Mural de felicitações", desc: "Os convidados deixam mensagens, que podem ser aprovadas por vocês antes de serem publicadas." },
   { icon: CalendarDays, title: "Mais do que um dia", desc: "Um convite para cada dia, por exemplo «Sábado» e «Domingo», cada um com o seu programa e lista." },
   { icon: PartyPopper, title: "Também para aniversários", desc: "Modelos e textos próprios: o nome e a idade de quem faz anos, quem convida e o parentesco." },
@@ -147,33 +158,54 @@ function RsvpVisual() {
   );
 }
 
-/** The guest list's headcount tiles (headcountStats) and the tables. */
-function SeatingVisual() {
-  const stats = headcountStats(countPeople([
-    { status: "CONFIRMED", count: 86 },
-    { status: "PENDING", count: 22 },
-    { status: "DECLINED", count: 12 },
-  ]), "Total de Pessoas");
-  const tables = [
-    { name: "Mesa dos Noivos", seated: 10, capacity: 10 },
-    { name: "Família da noiva", seated: 8, capacity: 10 },
-    { name: "Amigos do noivo", seated: 6, capacity: 8 },
-  ];
+/** The invitation as it opens on a phone: the cover photo, the names, the
+ * date and the programme timeline, in the template's fonts and colours. */
+function InviteVisual() {
+  const c = MARFIM.colors;
+  const serif = `'${MARFIM.fonts.heading}', serif`;
   return (
-    <AppFrame title="Convidados">
-      <div className="mock-stats">
-        {stats.map((s) => (
-          <span key={s.label}><small>{s.label}</small><b style={{ color: s.color }}>{s.value}</b></span>
-        ))}
+    <div className="invite-mock" style={{ background: c.bg, color: c.text }}>
+      {/* A plain img: the demo photo is on another host, which next/image would need configured. */}
+      <img className="invite-mock-photo" src={DEMO.splashImage} alt="" width={800} height={600} loading="lazy" decoding="async" />
+      <div className="invite-mock-body">
+        <p className="invite-mock-welcome" style={{ color: c.muted }}>{DEMO.welcomeText} {DEMO.eventTitle}</p>
+        <p className="invite-mock-names" style={{ fontFamily: serif }}>{formatCoupleFirstNames(DEMO)}</p>
+        <p className="invite-mock-date" style={{ color: c.primary }}>{formatDate(DEMO.eventDate)} · {DEMO.location}</p>
+        <ol className="invite-mock-programme" style={{ borderColor: `${c.primary}40` }}>
+          {(DEMO.programItems ?? []).map((m) => (
+            <li key={m.id}>
+              <span className="invite-mock-dot" style={{ background: c.primary }} />
+              <b style={{ color: c.primary }}>{m.time}</b> {m.title}
+              <small style={{ color: c.muted }}>{m.location}</small>
+            </li>
+          ))}
+        </ol>
       </div>
-      <ul className="mock-tables">
-        {tables.map((t) => (
-          <li key={t.name}>
-            <span className="mock-table-name">{t.name}<small>{t.seated} de {t.capacity} lugares</small></span>
-            <span className="mock-bar"><span style={{ width: `${(t.seated / t.capacity) * 100}%` }} /></span>
-          </li>
-        ))}
-      </ul>
-    </AppFrame>
+    </div>
+  );
+}
+
+/** The guest's table once revealed (SeatingRevealButton's wording) and the
+ * gift list's account card, as the invitation draws them. */
+function TableGiftVisual() {
+  const c = MARFIM.colors;
+  const serif = `'${MARFIM.fonts.heading}', serif`;
+  const account = (DEMO.registryAccounts ?? [])[0];
+  return (
+    <div className="table-gift-mock" style={{ background: c.bg, color: c.text }}>
+      <div className="table-gift-card" style={{ background: c.card, borderColor: `${c.primary}25` }}>
+        <p className="table-gift-title" style={{ fontFamily: serif }}>Lugar Reservado!</p>
+        <p style={{ color: c.muted }}>Olá Ana Silva, temos um lugar especial para si na:</p>
+        <p className="table-gift-table" style={{ color: c.primary, background: `${c.primary}10` }}>Mesa 4</p>
+      </div>
+      {account && (
+        <div className="table-gift-card is-account" style={{ background: c.card, borderColor: `${c.primary}25` }}>
+          <span className="table-gift-kind" style={{ color: c.primary }}>M-Pesa</span>
+          <b>{account.accountNumber}</b>
+          <small style={{ color: c.muted }}>{account.accountHolder}</small>
+          <Copy size={15} className="table-gift-copy" style={{ color: c.primary }} />
+        </div>
+      )}
+    </div>
   );
 }
