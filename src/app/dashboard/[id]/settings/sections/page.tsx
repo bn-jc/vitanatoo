@@ -5,6 +5,7 @@ import CountdownSettings from "@/components/dashboard/settings/sections/Countdow
 import CoupleSettings from "@/components/dashboard/settings/sections/CoupleSettings";
 import StorySettings from "@/components/dashboard/settings/sections/StorySettings";
 import ProgramSettings from "@/components/dashboard/settings/sections/ProgramSettings";
+import DressCodeSettings from "@/components/dashboard/settings/sections/DressCodeSettings";
 import GallerySettings from "@/components/dashboard/settings/sections/GallerySettings";
 import VideoSettings from "@/components/dashboard/settings/sections/VideoSettings";
 import RsvpSettings from "@/components/dashboard/settings/sections/RsvpSettings";
@@ -30,6 +31,7 @@ export default function SettingsSectionsPage() {
       <CoupleSettings />
       <StorySettings />
       <ProgramSettings />
+      <DressCodeSettings />
       <GallerySettings />
       <VideoSettings />
       <RsvpSettings />

@@ -1,7 +1,7 @@
 /**
  * The optional extras a couple can switch on for their invitation, all off
  * by default (see AGENTS.md §6): the calendar date, the program timeline, a
- * verse, a note from the couple, the seat map and the wax-seal cover.
+ * verse, a dress code, a note from the couple, the seat map and the wax-seal cover.
  * Validation shared by PUT /api/invitations/[id].
  */
 
@@ -12,6 +12,8 @@ export const INVITE_IMAGE_STYLES = ["card", "seal"] as const;
 export const VERSE_TEXT_MAX_LENGTH = 200;
 export const VERSE_REF_MAX_LENGTH = 60;
 export const COUPLE_NOTE_MAX_LENGTH = 400;
+/** The dress code, one short line (e.g. "Smart Casual"). */
+export const DRESS_CODE_MAX_LENGTH = 80;
 /** The words under the closing photo (ClosingPhoto.tsx). */
 export const CLOSING_TEXT_MAX_LENGTH = 400;
 /** Its sign-off, one line. */

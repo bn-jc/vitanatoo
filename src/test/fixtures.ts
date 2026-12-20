@@ -85,6 +85,7 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
     verseText: null,
     verseRef: null,
     coupleNote: null,
+    dressCode: null,
     closingImage: null,
     closingFocus: null,
     closingText: null,

@@ -2,6 +2,7 @@
 import React from "react";
 import { Clock, Gem, Church, Wine, Camera, Music, Utensils, Heart, type LucideIcon } from "lucide-react";
 import SectionTitle from "./SectionTitle";
+import DressCode from "./DressCode";
 import { type Invitation, type InviteColors, type InviteFonts, type ProgramItem } from "@/lib/invitations";
 
 interface ProgramSectionProps {
@@ -12,7 +13,16 @@ interface ProgramSectionProps {
 }
 
 export default function ProgramSection({ inv, c, f, renderScrollButton }: ProgramSectionProps) {
-  if (!inv.showProgram || !inv.programItems?.length) return null;
+  const dressCode = inv.dressCode?.trim();
+  if (!inv.showProgram || !inv.programItems?.length) {
+    // The dress code still shows with the programme off, on its own.
+    if (!dressCode) return null;
+    return (
+      <section aria-label="Dress code" style={{ width: "100%", maxWidth: 800, padding: "3rem 1.5rem", boxSizing: "border-box" }}>
+        <DressCode value={dressCode} c={c} f={f} />
+      </section>
+    );
+  }
 
   const alignment = inv.programAlignment || "center";
   const alignItems =
@@ -79,6 +89,11 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
           </div>
         ))}
       </div>
+      )}
+      {dressCode && (
+        <div style={{ marginTop: "3rem", width: "100%" }}>
+          <DressCode value={dressCode} c={c} f={f} />
+        </div>
       )}
       {renderScrollButton("program")}
     </section>
