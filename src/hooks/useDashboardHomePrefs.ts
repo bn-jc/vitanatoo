@@ -4,7 +4,7 @@ import { isHomeSort, isHomeView, type HomeSort, type HomeView } from "@/lib/dash
 const KEY = "vitana-dashboard-home";
 
 function read(): { view: HomeView; sort: HomeSort } {
-  const fallback = { view: "cards" as HomeView, sort: "date" as HomeSort };
+  const fallback = { view: "list" as HomeView, sort: "date" as HomeSort };
   if (typeof window === "undefined") return fallback;
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}");

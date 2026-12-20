@@ -62,18 +62,27 @@ describe("<DashboardHome /> greeting and new invitation", () => {
 });
 
 describe("<DashboardHome /> choosing how to list", () => {
-  it("switches to a list, orders by name, and remembers both", async () => {
+  it("lists them as rows by default, and can switch to cards", async () => {
+    vi.mocked(getInvitations).mockResolvedValue([inv("b", undefined, "Domingo"), inv("a", undefined, "Ayla")] as never);
+    render(<DashboardHome />);
+    expect(await screen.findByRole("radio", { name: /Lista/ })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("list")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: /Cartões/ }));
+    expect(screen.getByRole("radio", { name: /Cartões/ })).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  });
+
+  it("orders by name, and remembers the layout and order", async () => {
     vi.mocked(getInvitations).mockResolvedValue([inv("b", undefined, "Domingo"), inv("a", undefined, "Ayla")] as never);
     const { unmount } = render(<DashboardHome />);
-    fireEvent.click(await screen.findByRole("radio", { name: /Lista/ }));
-    expect(screen.getByRole("radio", { name: /Lista/ })).toHaveAttribute("aria-checked", "true");
-    fireEvent.change(screen.getByRole("combobox", { name: /Ordenar por/ }), { target: { value: "name" } });
+    fireEvent.change(await screen.findByRole("combobox", { name: /Ordenar por/ }), { target: { value: "name" } });
     const rows = within(screen.getByRole("list")).getAllByRole("link");
     expect(rows.map((r) => r.getAttribute("href"))).toEqual(["/dashboard/a", "/dashboard/b"]);
+    fireEvent.click(screen.getByRole("radio", { name: /Cartões/ }));
     unmount();
 
     render(<DashboardHome />);
-    expect(await screen.findByRole("radio", { name: /Lista/ })).toHaveAttribute("aria-checked", "true");
+    expect(await screen.findByRole("radio", { name: /Cartões/ })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("combobox", { name: /Ordenar por/ })).toHaveValue("name");
   });
 

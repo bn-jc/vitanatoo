@@ -30,7 +30,12 @@ export default function InvitationRow({ inv, now }: { inv: InvitationListItem; n
             {countdown && <span className="dh-row-count" data-past={days !== null && days < 0 ? true : undefined}>{countdown}</span>}
             {stats && (
               <span style={{ fontVariantNumeric: "tabular-nums" }}>
-                {stats.total === 0 ? "Ainda sem convidados" : `${stats.confirmed}/${stats.total} confirmados`}
+                {stats.total === 0 ? "Ainda sem convidados" : (
+                  <>
+                    <strong style={{ color: "hsl(var(--fg))", fontWeight: 600 }}>{stats.confirmed}/{stats.total} confirmados</strong>
+                    {stats.pending > 0 && ` · ${stats.pending} ${stats.pending === 1 ? "pendente" : "pendentes"}`}
+                  </>
+                )}
               </span>
             )}
           </span>
