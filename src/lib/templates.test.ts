@@ -102,7 +102,7 @@ describe("birthday templates", () => {
     const prince = getTemplate("principe-de-deus");
     expect(prince.forType).toBe("birthday");
     expect(prince.styles).toMatchObject({ layout: "regal", photoShape: "arch", splash: "regal" });
-    expect(prince.colors).toMatchObject({ bg: "#0A1330", primary: "#E8C46C" });
+    expect(prince.colors).toMatchObject({ bg: "#172A5E", primary: "#F2CF7A" });
     expect(templatesFor("wedding").some((t) => t.id === "principe-de-deus")).toBe(false);
   });
 

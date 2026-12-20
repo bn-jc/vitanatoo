@@ -409,22 +409,24 @@ export const TEMPLATES: Template[] = [
   },
   {
     // The boy's counterpart of Princesa de Deus: the same regal opening, in
-    // royal navy and gold, "Príncipe de Deus".
+    // royal navy and gold, "Príncipe de Deus". A lit royal navy rather than a
+    // near-black midnight, so the blue reads as blue; every text colour stays
+    // AA on it.
     id: 'principe-de-deus',
     name: 'Príncipe de Deus',
     forType: 'birthday',
     category: 'Dark',
     tag: 'Aniversário',
     colors: {
-      primary: '#E8C46C', // Royal Gold
-      secondary: '#6FA8FF', // Sky Sapphire
-      bg: '#0A1330', // Midnight Navy
-      card: '#12204A', // Royal Blue Velvet
+      primary: '#F2CF7A', // Royal Gold
+      secondary: '#9CC4FF', // Sky Sapphire
+      bg: '#172A5E', // Royal Navy
+      card: '#213772', // Royal Blue Velvet
       text: '#F7F4EA', // Ivory
-      muted: '#AEBBDB', // Mist Blue
-      accent: '#1B2D63', // Sapphire Shadow
+      muted: '#D0DAF0', // Mist Blue
+      accent: '#2C4585', // Sapphire
       onPrimary: '#0E1B40', // deep navy on the gold buttons
-      splash: '#0A1330'
+      splash: '#172A5E'
     },
     // A guest who switches to light gets a pale blue page with a deeper gold
     // and blue that read on it.
