@@ -77,7 +77,7 @@ describe("resolveStartingTemplateId", () => {
 describe("birthday templates", () => {
   it("offers Noite de Festa to birthdays only, with its balloons, and keeps it out of the wedding gallery", async () => {
     const { templatesFor, getTemplate } = await import("./templates");
-    expect(templatesFor("birthday").map((t) => t.id)).toEqual(["festa", "noite-de-festa", "princesa-de-deus", "principe-de-deus"]);
+    expect(templatesFor("birthday").map((t) => t.id)).toEqual(["festa", "noite-de-festa", "princesa-de-deus", "principe-de-deus", "noite-lilas"]);
     expect(templatesFor("wedding").some((t) => t.forType === "birthday")).toBe(false);
     const night = getTemplate("noite-de-festa");
     expect(night.styles).toMatchObject({ decoration: "balloons", layout: "classic", specialEffect: "confetti" });
@@ -90,7 +90,7 @@ describe("birthday templates", () => {
     const queen = getTemplate("princesa-de-deus");
     expect(queen.forType).toBe("birthday");
     expect(queen.styles).toMatchObject({ layout: "regal", photoShape: "arch", decoration: "none", splash: "regal" });
-    expect(queen.colors).toMatchObject({ bg: "#14091F", primary: "#E8C46C" });
+    expect(queen.colors).toMatchObject({ bg: "#2E1650", primary: "#F2CF7A" });
     expect(templatesFor("wedding").some((t) => t.id === "princesa-de-deus")).toBe(false);
     // An invitation follows its template unless it picked a layout itself.
     expect(resolveLayout("centered", queen.styles.layout)).toBe("regal");
@@ -102,8 +102,19 @@ describe("birthday templates", () => {
     const prince = getTemplate("principe-de-deus");
     expect(prince.forType).toBe("birthday");
     expect(prince.styles).toMatchObject({ layout: "regal", photoShape: "arch", splash: "regal" });
-    expect(prince.colors).toMatchObject({ bg: "#0A1330", primary: "#E8C46C" });
+    expect(prince.colors).toMatchObject({ bg: "#172A5E", primary: "#F2CF7A" });
     expect(templatesFor("wedding").some((t) => t.id === "principe-de-deus")).toBe(false);
+  });
+
+  it("has Noite Lilás for birthdays: the regal opening in rose gold on lilac, with a beige light palette", async () => {
+    const { getTemplate, templatesFor } = await import("./templates");
+    const lilac = getTemplate("noite-lilas");
+    expect(lilac.forType).toBe("birthday");
+    expect(lilac.styles).toMatchObject({ layout: "regal", photoShape: "arch", decoration: "none", splash: "regal" });
+    expect(lilac.colors).toMatchObject({ bg: "#251B30", primary: "#E9B8A3", secondary: "#F0A6B9", text: "#F6EBDD" });
+    expect(lilac.lightColors).toMatchObject({ bg: "#FAF4EF", primary: "#985A50" });
+    expect(lilac.defaultTheme).toBe("dark");
+    expect(templatesFor("wedding").some((t) => t.id === "noite-lilas")).toBe(false);
   });
 
   it("leaves the existing birthday templates on the classic layout", async () => {
@@ -114,9 +125,10 @@ describe("birthday templates", () => {
     expect(getTemplate("noite-de-festa").styles.splash).toBeUndefined();
   });
 
-  it("starts a birthday on the regal cover only with the Princesa de Deus template", async () => {
+  it("starts a birthday on the regal cover only with a regal template (Princesa de Deus, Noite Lilás)", async () => {
     const { birthdayInvitationDefaults } = await import("./invitation-types");
     expect(birthdayInvitationDefaults({ honoreeName: "Anniyah", honoreePronoun: "ela", templateId: "princesa-de-deus" }).splashStyle).toBe("regal");
+    expect(birthdayInvitationDefaults({ honoreeName: "Anniyah", honoreePronoun: "ela", templateId: "noite-lilas" }).splashStyle).toBe("regal");
     expect(birthdayInvitationDefaults({ honoreeName: "Anniyah", honoreePronoun: "ela", templateId: "festa" })).not.toHaveProperty("splashStyle");
   });
 

@@ -5,6 +5,7 @@ import CountdownSettings from "@/components/dashboard/settings/sections/Countdow
 import CoupleSettings from "@/components/dashboard/settings/sections/CoupleSettings";
 import StorySettings from "@/components/dashboard/settings/sections/StorySettings";
 import ProgramSettings from "@/components/dashboard/settings/sections/ProgramSettings";
+import DressCodeSettings from "@/components/dashboard/settings/sections/DressCodeSettings";
 import GallerySettings from "@/components/dashboard/settings/sections/GallerySettings";
 import VideoSettings from "@/components/dashboard/settings/sections/VideoSettings";
 import RsvpSettings from "@/components/dashboard/settings/sections/RsvpSettings";
@@ -12,6 +13,7 @@ import GuestbookSettings from "@/components/dashboard/settings/sections/Guestboo
 import RegistrySettings from "@/components/dashboard/settings/sections/RegistrySettings";
 import SeatingSettings from "@/components/dashboard/settings/sections/SeatingSettings";
 import CoupleNoteSettings from "@/components/dashboard/settings/sections/CoupleNoteSettings";
+import ClosingPhotoSettings from "@/components/dashboard/settings/sections/ClosingPhotoSettings";
 
 /**
  * Settings > Secções: one card per part of the invitation, in the order
@@ -29,12 +31,14 @@ export default function SettingsSectionsPage() {
       <CoupleSettings />
       <StorySettings />
       <ProgramSettings />
+      <DressCodeSettings />
       <GallerySettings />
       <VideoSettings />
       <RsvpSettings />
       <GuestbookSettings />
       <RegistrySettings />
       <CoupleNoteSettings />
+      <ClosingPhotoSettings />
       <SeatingSettings />
     </div>
   );

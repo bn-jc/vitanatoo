@@ -3,10 +3,13 @@ import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const pushMock = vi.fn();
+// One router object, as Next gives: a new one per render would re-run the
+// page's effect on every render.
+const router = { push: pushMock };
 let searchParams = new URLSearchParams();
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: pushMock }),
+  useRouter: () => router,
   useSearchParams: () => searchParams,
 }));
 

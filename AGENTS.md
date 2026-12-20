@@ -683,7 +683,9 @@ invitation, no signup funnel, no payments, no admin surface.
    date with a countdown (`dateStyle: "calendar"`, `CalendarDate.tsx`), the
    program timeline (`programStyle: "timeline"`) and its per-moment "como
    chegar" note (`ProgramItem.directions`), a verse (`verseText`/`verseRef`,
-   `VerseLine.tsx`), a note from the couple (`coupleNote`, `CoupleNote.tsx`)
+   `VerseLine.tsx`), a note from the couple (`coupleNote`, `CoupleNote.tsx`), a dress code
+   (`dressCode`, e.g. "Smart Casual", `DressCode.tsx`, under the programme or on
+   its own when the programme is off; Settings > Secções > Dress code)
    and the seat map in the guest's table modal (`showSeatMap`, `SeatMap.tsx`:
    `Table.capacity` chairs, the guest's `count` highlighted, the others only
    as a count from `GET /api/tables`' `seated`, never names). A demo may
