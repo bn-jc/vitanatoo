@@ -15,6 +15,8 @@ const DECORATIONS = [{ id: "none", label: "Nenhuma" }, { id: "flowers", label: "
 // Balloons are a birthday's: a wedding never offers them.
 const BIRTHDAY_DECORATIONS = [...DECORATIONS, { id: "balloons", label: "Balões 🎈" }] as const;
 const EFFECTS = [{ id: "none", label: "Nenhum" }, { id: "petals", label: "Pétalas 🌸" }, { id: "confetti", label: "Confettis 🎉" }] as const;
+// Balloons rising up the screen: a birthday's too, like the balloons decoration.
+const BIRTHDAY_EFFECTS = [...EFFECTS, { id: "balloons", label: "Balões a subir 🎈" }] as const;
 
 /** A template with a cover of its own switches the cover to it; leaving it puts the envelope back. */
 function coverFor(t: ReturnType<typeof getTemplate>, current: string | undefined): { splashStyle?: "regal" | "envelope" } {
@@ -22,7 +24,7 @@ function coverFor(t: ReturnType<typeof getTemplate>, current: string | undefined
   return current === "regal" ? { splashStyle: "envelope" } : {};
 }
 
-/** The look as a whole: template, page layout, frame, corner flowers and the falling-petals/confetti effect. */
+/** The look as a whole: template, page layout, frame, corner flowers and the falling-petals/confetti or rising-balloons effect. */
 export default function StyleSettings() {
   const { inv, updateInv } = useSettingsContext();
   if (!inv) return null;
@@ -94,7 +96,7 @@ export default function StyleSettings() {
       <div className="field">
         <label className="label">Efeito especial</label>
         <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-          {EFFECTS.map((e) => <button key={e.id} type="button" {...choice(effect === e.id)} onClick={() => updateInv({ specialEffect: e.id })}>{e.label}</button>)}
+          {(isBirthday(inv) ? BIRTHDAY_EFFECTS : EFFECTS).map((e) => <button key={e.id} type="button" {...choice(effect === e.id)} onClick={() => updateInv({ specialEffect: e.id })}>{e.label}</button>)}
         </div>
       </div>
     </SettingsSection>

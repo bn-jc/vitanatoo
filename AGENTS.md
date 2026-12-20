@@ -511,7 +511,10 @@ invitation, no signup funnel, no payments, no admin surface.
      (`birthdayRsvpDeadline()`). Its photo is the cover image. The owner picks
      its "Modelo" in the birthday form and in Settings > Modelo e estilo:
      `festa`, or `noite-de-festa` ("Noite de Festa": navy and gold, opens dark,
-     floating balloons, `decoration: "balloons"`, `FloatingBalloons.tsx`).
+     floating balloons, `decoration: "balloons"`, `FloatingBalloons.tsx`). A birthday can also pick the "Balões a subir" special effect
+     (`specialEffect: "balloons"`, `RisingBalloons.tsx`, via `SpecialEffects`):
+     shaded, real-looking balloons rising up the screen, not shown with reduced
+     motion; a wedding offers only petals and confetti.
    - Anything that names the event goes through the type-aware helpers
      (`invitationNames()`, `eventName()`, `inviteTitle()`,
      `formatCoupleFirstNames()`, `coupleInitials()` in `couple-names.ts`, and

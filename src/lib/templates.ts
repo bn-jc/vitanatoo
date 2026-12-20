@@ -49,7 +49,7 @@ export interface Template {
     photoShape: 'arch' | 'diamond' | 'circle' | 'square' | 'polaroid' | 'squircle' | 'heart';
     layout: InviteLayout;
     borderStyle: 'none' | 'thin' | 'ornate';
-    specialEffect?: 'petals' | 'confetti' | 'none';
+    specialEffect?: 'petals' | 'confetti' | 'balloons' | 'none';
     /** Faint decorative background tile, drawn in the invitation's colors
      * (see templatePatterns.ts). */
     pattern?: TemplatePattern;

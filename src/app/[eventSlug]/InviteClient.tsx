@@ -160,7 +160,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
     }}>
       {decoration === "flowers" && <FloralCorners primary={c.primary} theme={theme} zIndex={-1} />}
       {decoration === "balloons" && <FloatingBalloons primary={c.primary} secondary={c.secondary} zIndex={-1} />}
-      {(inv.specialEffect || tmpl.styles.specialEffect) && (inv.specialEffect !== 'none') && <SpecialEffects type={inv.specialEffect || tmpl.styles.specialEffect || 'none'} color={c.primary} />}
+      {(inv.specialEffect || tmpl.styles.specialEffect) && (inv.specialEffect !== 'none') && <SpecialEffects type={inv.specialEffect || tmpl.styles.specialEffect || 'none'} color={c.primary} secondary={c.secondary} />}
 
       <InviteNavigation
         isOpened={isOpened}

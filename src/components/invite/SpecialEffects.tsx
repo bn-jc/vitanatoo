@@ -1,6 +1,9 @@
 "use client";
 import React, { useMemo } from "react";
 import { useIsClient } from "@/hooks/useIsClient";
+import RisingBalloons, { makeBalloons } from "./RisingBalloons";
+
+export type SpecialEffect = "petals" | "confetti" | "balloons" | "none";
 
 interface Particle {
   id: number;
@@ -47,12 +50,16 @@ function makeParticles(type: 'petals' | 'confetti'): Particle[] {
   }));
 }
 
-export default function SpecialEffects({ type, color }: { type: 'petals' | 'confetti' | 'none', color: string }) {
+/** `secondary` colours some of the balloons; petals and confetti use `color` only. */
+export default function SpecialEffects({ type, color, secondary }: { type: SpecialEffect, color: string, secondary?: string }) {
   // Decorative and fixed-position: render in the browser only, as before.
   const isClient = useIsClient();
-  const particles = useMemo(() => (type === 'none' ? [] : makeParticles(type)), [type]);
+  const particles = useMemo(() => (type === 'petals' || type === 'confetti' ? makeParticles(type) : []), [type]);
+  const balloons = useMemo(() => (type === 'balloons' ? makeBalloons(color, secondary || color, seededRandom(3)) : []), [type, color, secondary]);
 
-  if (!isClient || type === 'none' || particles.length === 0) return null;
+  if (!isClient) return null;
+  if (type === 'balloons') return <RisingBalloons balloons={balloons} />;
+  if (particles.length === 0) return null;
 
   const renderParticle = (p: Particle) => {
     const commonStyle: React.CSSProperties = {
