@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { Heart, Sparkles, Users, Send, ArrowRight, MessageCircle, Gift, MessagesSquare, Layout, Image as ImageIcon } from "lucide-react";
+import { Heart, ArrowRight } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import FAQSection from "@/components/marketing/FAQSection";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
 import StickyContactBar from "@/components/marketing/StickyContactBar";
 import HeroWhatsAppMessage from "@/components/marketing/HeroWhatsAppMessage";
+import FeatureJourney from "@/components/marketing/FeatureJourney";
 import type { SalesContactPlacement } from "@/lib/posthog-client";
 
 const faqs = [
@@ -42,16 +43,6 @@ const faqs = [
   },
 ];
 
-const features = [
-  { icon: Sparkles, title: "Modelos, Efeitos & Música", desc: "Modelos para casamentos e aniversários, adaptados ao telemóvel, com música de fundo, pétalas ou confetes, selo de cera e contagem decrescente." },
-  { icon: Users, title: "Gestão de Convidados", desc: "Importação da lista via Excel/CSV, acompanhamento de confirmações e organização por grupos e famílias." },
-  { icon: Layout, title: "Mapa de Mesas Interativo", desc: "Capacidade configurável por mesa e, quando decidirem revelar, cada convidado vê a sua mesa no próprio convite." },
-  { icon: Gift, title: "Lista de Presentes Local", desc: "No casamento: presentes em dinheiro via M-Pesa, e-Mola ou mKesh, ou itens específicos que os convidados podem reservar." },
-  { icon: MessageCircle, title: "WhatsApp do Vosso Número", desc: "Envio um a um ou em massa a partir do vosso próprio número, com modelos de mensagem e registo de quem já foi contactado." },
-  { icon: ImageIcon, title: "Convite em Imagem", desc: "O convite como imagem personalizada para cada convidado e um cartão de confirmação enviado a quem confirma — também para imprimir." },
-  { icon: Send, title: "Link Pessoal por Convidado", desc: "Cada convidado recebe o seu próprio link, com o nome dele e um código que impede que outros o abram." },
-  { icon: MessagesSquare, title: "Mural de Felicitações", desc: "Os convidados deixam mensagens aos noivos ou a quem faz anos, e podem ser aprovadas por vocês antes de serem publicadas." },
-];
 
 const steps = [
   { title: "Escolham um modelo", desc: "Vejam os exemplos e escolham o design de que mais gostam — cada um abre como um convite real." },
@@ -168,14 +159,7 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
             <h2 className="section-title">Tudo o que o vosso convite inclui</h2>
             <p className="section-sub">Para o casamento ou para o aniversário: a vossa própria instalação, com tudo incluído e preparada por nós.</p>
           </div>
-          <div className="feat-grid">
-            {features.map((f, i) => (
-              <div key={i} className="feat-card">
-                <h3 className="feat-title"><f.icon size={20} aria-hidden="true" className="feat-title-icon" />{f.title}</h3>
-                <p className="feat-desc">{f.desc}</p>
-              </div>
-            ))}
-          </div>
+          <FeatureJourney />
         </div>
       </section>
 

@@ -1979,7 +1979,6 @@ html:has(.mkt-root) .feat-title {
   display: flex; align-items: center; gap: 0.6rem;
   font-size: 1.125rem; font-weight: 600; margin-bottom: 0.6rem;
 }
-html:has(.mkt-root) .feat-title-icon { flex-shrink: 0; color: hsl(var(--p)); }
 html:has(.mkt-root) .feat-desc { font-size: 1rem; }
 /* The three steps: a numbered list, not a third row of cards. */
 html:has(.mkt-root) .step-item { padding-top: 1.5rem; border-top: 1px solid hsl(var(--border)); }
@@ -2046,6 +2045,93 @@ html:has(.mkt-root) .hero-right { min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .wa-mock, .wa-mock:hover { transition: none; transform: none; }
+}
+
+/* "Tudo o que o vosso convite inclui" (FeatureJourney): three rows of text
+   beside a picture of the product, alternating sides, then a short list. */
+.journey { display: flex; flex-direction: column; gap: 5.5rem; }
+.journey-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 4rem; align-items: center; }
+.journey-row:nth-child(even) .journey-text { order: 2; }
+.journey-title { font-family: var(--serif); font-size: clamp(1.6rem, 2.6vw, 2.1rem); font-weight: 700; line-height: 1.2; margin-bottom: 1rem; text-wrap: balance; }
+.journey-desc { font-size: 1.05rem; line-height: 1.7; color: hsl(var(--fg2)); text-wrap: pretty; max-width: 34rem; }
+.journey-points { list-style: none; margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.7rem; }
+.journey-points li { display: flex; align-items: flex-start; gap: 0.6rem; font-size: 1rem; line-height: 1.5; color: hsl(var(--fg)); }
+.journey-points svg { flex-shrink: 0; margin-top: 0.15rem; color: hsl(var(--ok)); }
+.journey-visual { display: flex; justify-content: center; min-width: 0; }
+
+.journey-more { margin-top: 6rem; padding-top: 3rem; border-top: 1px solid hsl(var(--border)); }
+.journey-more-title { font-family: var(--serif); font-size: 1.5rem; font-weight: 700; margin-bottom: 2rem; }
+.journey-more-list { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 2rem 2.5rem; }
+.journey-more-list li { display: flex; gap: 0.85rem; align-items: flex-start; }
+.journey-more-icon { flex-shrink: 0; margin-top: 0.15rem; color: hsl(var(--p)); }
+.journey-more-name { font-weight: 600; font-size: 1.02rem; margin-bottom: 0.3rem; }
+.journey-more-desc { font-size: 0.95rem; line-height: 1.6; color: hsl(var(--fg2)); text-wrap: pretty; }
+
+/* The product pictures: the dashboard's own card and type, sample data. */
+.app-frame {
+  width: 100%; max-width: 460px; border-radius: 1.25rem; overflow: hidden;
+  background: hsl(var(--card)); border: 1px solid hsl(var(--border));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 28px 56px -32px rgba(20, 20, 40, 0.3);
+}
+.app-frame-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.95rem 1.25rem; border-bottom: 1px solid hsl(var(--border)); }
+.app-frame-title { font-family: var(--serif); font-size: 1.15rem; font-weight: 700; }
+.app-frame-event { font-size: 0.8rem; color: hsl(var(--fg2)); }
+.app-frame-body { padding: 1.1rem 1.25rem 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+.mock-pills { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.mock-pill { padding: 0.35rem 0.75rem; border-radius: 999px; border: 1px solid hsl(var(--border)); font-size: 0.8rem; color: hsl(var(--fg2)); }
+.mock-pill b { color: hsl(var(--fg)); margin-left: 0.2rem; }
+.mock-pill.is-active { border-color: hsl(var(--p) / 0.4); background: hsl(var(--p) / 0.08); color: hsl(var(--p)); }
+.mock-pill.is-active b { color: hsl(var(--p)); }
+.mock-rows { list-style: none; display: flex; flex-direction: column; }
+.mock-rows li { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 0; border-top: 1px solid hsl(var(--border)); }
+.mock-rows li:first-child { border-top: none; }
+.mock-avatar { width: 2.1rem; height: 2.1rem; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: hsl(var(--card2)); color: hsl(var(--fg2)); font-size: 0.75rem; font-weight: 700; }
+.mock-name { flex: 1; min-width: 0; font-size: 0.9rem; font-weight: 600; display: flex; flex-direction: column; }
+.mock-name small { font-size: 0.75rem; font-weight: 400; color: hsl(var(--fg2)); }
+.mock-state { font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
+.mock-ok { color: hsl(var(--ok)); }
+.mock-muted { color: hsl(var(--fg2)); }
+.mock-accent { color: hsl(var(--p)); }
+.mock-button { align-self: flex-start; padding: 0.6rem 1.1rem; border-radius: 999px; background: hsl(var(--p-fill)); color: #fff; font-size: 0.85rem; font-weight: 700; }
+.mock-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+.mock-stats span { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.7rem 0.6rem; border-radius: 0.75rem; background: hsl(var(--card2) / 0.6); border: 1px solid hsl(var(--border)); }
+.mock-stats small { font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: hsl(var(--fg2)); line-height: 1.2; }
+.mock-stats b { font-size: 1.45rem; line-height: 1; }
+.mock-tables { list-style: none; display: flex; flex-direction: column; gap: 0.85rem; }
+.mock-tables li { display: flex; flex-direction: column; gap: 0.4rem; }
+.mock-table-name { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.88rem; font-weight: 600; }
+.mock-table-name small { font-weight: 400; color: hsl(var(--fg2)); }
+.mock-bar { height: 0.4rem; border-radius: 999px; background: hsl(var(--border)); overflow: hidden; }
+.mock-bar span { display: block; height: 100%; border-radius: inherit; background: hsl(var(--ok)); }
+
+/* The invitation's RSVP form: drawn in its template's own colours, so it
+   keeps them in the page's dark mode too, like the invitation itself. */
+.rsvp-mock {
+  width: 100%; max-width: 340px; padding: 1.75rem 1.5rem; border-radius: 1.25rem;
+  display: flex; flex-direction: column; align-items: center; gap: 0.6rem; text-align: center;
+  border: 1px solid rgba(140, 114, 64, 0.2);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 28px 56px -32px rgba(60, 50, 20, 0.35);
+}
+.rsvp-mock-title { font-family: var(--serif); font-size: 1.5rem; font-weight: 700; }
+.rsvp-mock-party { font-size: 0.88rem; font-weight: 600; margin-bottom: 0.4rem; }
+.rsvp-mock-label { font-size: 0.85rem; font-weight: 600; margin-top: 0.3rem; }
+.rsvp-mock-stepper { display: flex; align-items: center; gap: 1rem; }
+.rsvp-mock-stepper > span { width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 1px solid; display: flex; align-items: center; justify-content: center; }
+.rsvp-mock-stepper b { min-width: 4rem; font-size: 1.05rem; }
+.rsvp-mock-stepper small { font-weight: 400; font-size: 0.85rem; }
+.rsvp-mock-chip { padding: 0.35rem 0.85rem; border-radius: 999px; border: 1px solid; font-size: 0.85rem; background: #fff; }
+.rsvp-mock-btn { width: 100%; margin-top: 0.4rem; padding: 0.75rem; border-radius: 999px; color: #fff; font-size: 0.92rem; font-weight: 700; }
+.rsvp-mock-btn.is-ghost { margin-top: 0; background: transparent; border: 1px solid; font-weight: 600; }
+
+@media (max-width: 900px) {
+  .journey { gap: 4.5rem; }
+  .journey-row { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+  .journey-row:nth-child(even) .journey-text { order: 0; }
+  .journey-more { margin-top: 4.5rem; }
+}
+@media (max-width: 420px) {
+  .mock-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app-frame-event { display: none; }
 }
 
 /* Phones: the contact button pinned to the bottom while neither of the

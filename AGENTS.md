@@ -65,7 +65,11 @@ invitation, no signup funnel, no payments, no admin surface.
      (`HeroWhatsAppMessage.tsx`) is the invitation as a guest receives it on
      WhatsApp: `inviteTemplate()`'s real text for `demo-marfim`, under that
      demo's `/og/demo-marfim` image, linking to the demo; never retype the
-     message there (its test checks it against `TEMPLATE_BODIES`).
+     message there (its test checks it against `TEMPLATE_BODIES`). Its
+     features section (`FeatureJourney.tsx`) is three rows (send, answer,
+     seat), each drawn as a small static copy of the real screen
+     (`aria-hidden`, Marfim's colours from `getTemplate()`, headcounts
+     through `headcountStats()`/`countPeople()`), then a short "E ainda" list.
    - No client-side state management library (Redux/Zustand/etc.) — state
      is local `useState`/`useContext` per route: a route-segment
      `layout.tsx` owns data fetching and exposes it via context to its
