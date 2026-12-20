@@ -97,7 +97,7 @@ export default function Splash({
     >
       {/* A phone on its side is too short for some covers: let the splash
           scroll then, so the open button can always be reached. */}
-      <style dangerouslySetInnerHTML={{ __html: "@media (orientation: landscape) and (max-height: 500px) { .invite-splash { overflow-y: auto !important; justify-content: safe center !important; } }" }} />
+      <style dangerouslySetInnerHTML={{ __html: "@media (orientation: landscape) and (max-height: 500px) { .invite-splash { overflow-y: auto !important; justify-content: safe center !important; } } .invite-splash:has([data-testid=\"seal-cover\"]) { overflow-y: auto !important; justify-content: safe center !important; padding-bottom: env(safe-area-inset-bottom); }" }} />
       {/* Background decoration (Only if not using hero or gatefold, which have their own styled door/backdrop) */}
       {/* Fixed, not absolute: it stays put behind the cover when the splash scrolls (see above). */}
       {inv.splashStyle !== "hero" && inv.splashStyle !== "gatefold" && (
