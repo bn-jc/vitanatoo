@@ -21,12 +21,21 @@ export function regalHighlight(c: InviteColors): string {
 }
 
 /** The name's gold gradient, with a solid-colour fallback where background-clip:text is missing. */
-export const REGAL_NAME_CSS = "@supports not ((-webkit-background-clip: text) or (background-clip: text)) { .regal-name { -webkit-text-fill-color: currentColor !important; } }";
+export const REGAL_NAME_CSS = ".regal-crown-compact { width: clamp(64px, 11vh, 88px); } @supports (height: 1dvh) { .regal-crown-compact { width: clamp(64px, 11dvh, 88px); } } @supports not ((-webkit-background-clip: text) or (background-clip: text)) { .regal-name { -webkit-text-fill-color: currentColor !important; } }";
+
+/** A four-point star, drawn (not a text glyph). */
+function Star({ size }: { size: number }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width={size} height={size} style={{ display: "block" }}>
+      <path d="M12 0 C13 8 16 11 24 12 C16 13 13 16 12 24 C11 16 8 13 0 12 C8 11 11 8 12 0 Z" fill="currentColor" />
+    </svg>
+  );
+}
 
 function Crown({ color, light, compact }: { color: string; light: string; compact?: boolean }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   return (
-    <svg aria-hidden="true" viewBox="0 0 120 72" width={compact ? "clamp(52px, 8vh, 76px)" : "clamp(76px, 22vw, 104px)"} style={{ display: "block", overflow: "visible", filter: `drop-shadow(0 6px 14px ${color}66)` }}>
+    <svg aria-hidden="true" viewBox="0 0 120 72" className={compact ? "regal-crown-compact" : undefined} style={{ display: "block", overflow: "visible", width: compact ? undefined : "clamp(76px, 22vw, 104px)", height: "auto", filter: `drop-shadow(0 6px 14px ${color}66)` }}>
       <defs>
         <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor={light} />
@@ -51,7 +60,7 @@ function Crown({ color, light, compact }: { color: string; light: string; compac
  * (the cover photo) in a tall arch with a double gold frame, a crown above it
  * and a soft glow behind. Without a photo yet, her initial takes its place.
  */
-export default function RegalPortrait({ inv, c, f, width = "min(74vw, 320px)", compact = false }: {
+export default function RegalPortrait({ inv, c, f, width = "min(74vw, 320px)", compact = false, crown = true, sparkles = true }: {
   inv: Invitation;
   c: InviteColors;
   f: InviteFonts;
@@ -59,6 +68,10 @@ export default function RegalPortrait({ inv, c, f, width = "min(74vw, 320px)", c
   width?: string;
   /** Drawn smaller on the cover, where a short screen can't scroll far: a smaller crown, no photo-less initial this large. */
   compact?: boolean;
+  /** The crown over the arch; the opening screen leaves it to the cover. */
+  crown?: boolean;
+  /** The twinkling stars round the frame. */
+  sparkles?: boolean;
 }) {
   const reduce = useReducedMotion();
   const name = honoreeName(inv);
@@ -68,13 +81,15 @@ export default function RegalPortrait({ inv, c, f, width = "min(74vw, 320px)", c
   const r = `calc(${width} / 2)`;
   return (
     <div style={{ ["--r" as string]: r, position: "relative", width, display: "flex", flexDirection: "column", alignItems: "center" } as React.CSSProperties}>
-      <style dangerouslySetInnerHTML={{ __html: REGAL_NAME_CSS + " @keyframes regal-twinkle { 0%, 100% { opacity: .15; transform: scale(.7) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(20deg); } } @media (prefers-reduced-motion: reduce) { .regal-sparkle { animation: none !important; opacity: .7 !important; } }" }} />
+      <style dangerouslySetInnerHTML={{ __html: REGAL_NAME_CSS + " @keyframes regal-twinkle { 0%, 100% { opacity: .15; transform: scale(.7); } 50% { opacity: 1; transform: scale(1); } } @media (prefers-reduced-motion: reduce) { .regal-sparkle { animation: none !important; opacity: .7 !important; } }" }} />
       {/* The glow behind her. */}
-      <div aria-hidden="true" style={{ position: "absolute", left: "50%", top: "58%", width: "190%", aspectRatio: "1", transform: "translate(-50%, -50%)", background: `radial-gradient(circle, ${c.primary}38 0%, ${c.secondary}26 36%, transparent 66%)`, pointerEvents: "none" }} />
+      <div aria-hidden="true" style={{ position: "absolute", left: "50%", top: "58%", width: "150%", aspectRatio: "1", transform: "translate(-50%, -50%)", background: `radial-gradient(circle, ${c.primary}38 0%, ${c.secondary}26 36%, transparent 66%)`, pointerEvents: "none" }} />
 
-      <motion.div initial={reduce ? false : { opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.25 }} style={{ position: "relative", zIndex: 2, marginBottom: "-0.55rem" }}>
-        <Crown color={c.primary} light={light} compact={compact} />
-      </motion.div>
+      {crown && (
+        <motion.div initial={reduce ? false : { opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.25 }} style={{ position: "relative", zIndex: 2, marginBottom: "-0.55rem" }}>
+          <Crown color={c.primary} light={light} compact={compact} />
+        </motion.div>
+      )}
 
       <motion.div
         initial={reduce ? false : { opacity: 0, scale: 0.94, y: 18 }}
@@ -90,7 +105,7 @@ export default function RegalPortrait({ inv, c, f, width = "min(74vw, 320px)", c
               {photo ? (
                 <SmallPhoto src={photo} alt={`Foto de ${name}`} sizes="320px" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: inv.splashFocus ? coverPhotoPosition(inv) : "center 30%" }} />
               ) : (
-                <div aria-hidden="true" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: `radial-gradient(circle at 50% 38%, ${c.primary}30, ${c.card} 70%)`, color: c.primary, fontFamily: `'${f.heading}', serif`, fontSize: "clamp(5rem, 28vw, 8rem)" }}>
+                <div aria-hidden="true" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: `radial-gradient(circle at 50% 38%, ${c.primary}30, ${c.card} 70%)`, color: c.primary }}>
                   <div style={{ opacity: 0.85 }}><Crown color={c.primary} light={light} /></div>
                 </div>
               )}
@@ -100,14 +115,14 @@ export default function RegalPortrait({ inv, c, f, width = "min(74vw, 320px)", c
           </div>
         </div>
 
-        {SPARKLES.map(([x, y, size, delay], i) => (
+        {sparkles && SPARKLES.map(([x, y, size, delay], i) => (
           <span
             key={i}
             aria-hidden="true"
             className="regal-sparkle"
-            style={{ position: "absolute", left: `${x}%`, top: `${y}%`, width: size, height: size, marginLeft: -size / 2, marginTop: -size / 2, color: i % 2 ? light : c.primary, fontSize: size, lineHeight: 1, textAlign: "center", animation: `regal-twinkle 3.2s ease-in-out ${delay}s infinite`, pointerEvents: "none" }}
+            style={{ position: "absolute", left: `${x}%`, top: `${y}%`, width: size, height: size, marginLeft: -size / 2, marginTop: -size / 2, color: i % 2 ? light : c.primary, fontSize: size, lineHeight: 1, animation: `regal-twinkle 3.2s ease-in-out ${delay}s infinite`, pointerEvents: "none" }}
           >
-            ✦
+            <Star size={size} />
           </span>
         ))}
       </motion.div>

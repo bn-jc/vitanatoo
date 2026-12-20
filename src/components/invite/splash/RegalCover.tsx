@@ -1,5 +1,4 @@
 "use client";
-import React from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { SplashAddressee, SplashPartySize, type CoverProps } from "./shared";
 import RegalPortrait, { regalHighlight } from "../RegalPortrait";
@@ -30,9 +29,10 @@ export default function RegalCover({
     <>
       {/* The splash is a fixed box that doesn't scroll by default; this cover
           is taller than a short phone, so let it (centred when it fits). */}
-      <style dangerouslySetInnerHTML={{ __html: ".invite-splash:has([data-testid=\"regal-cover\"]) { overflow-y: auto !important; justify-content: safe center !important; padding-bottom: env(safe-area-inset-bottom); }" }} />
+      <style dangerouslySetInnerHTML={{ __html: ".invite-splash:has([data-testid=\"regal-cover\"]) { overflow-y: auto !important; overflow-x: hidden !important; justify-content: safe center !important; padding-bottom: env(safe-area-inset-bottom); } .regal-cover { --rw: min(72vw, 36vh, 320px); gap: clamp(0.6rem, 2vh, 1.2rem); } .regal-cover-name { font-size: clamp(3.2rem, min(18vw, 9vh), 5.2rem); } @supports (height: 1dvh) { .regal-cover { --rw: min(72vw, 36dvh, 320px); gap: clamp(0.6rem, 2dvh, 1.2rem); } .regal-cover-name { font-size: clamp(3.2rem, min(18vw, 9dvh), 5.2rem); } }" }} />
       <div
         data-testid="regal-cover"
+        className="regal-cover"
         style={{
           position: "relative",
           zIndex: 10,
@@ -45,7 +45,6 @@ export default function RegalCover({
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          gap: "clamp(0.6rem, 2dvh, 1.2rem)",
           textAlign: "center"
         }}
       >
@@ -54,17 +53,16 @@ export default function RegalCover({
 
 
         {/* Sized by the screen's height too, so crown, photo, name and button fit a phone. */}
-        <RegalPortrait inv={inv} c={c} f={f} width="min(72vw, 36dvh, 320px)" compact />
+        <RegalPortrait inv={inv} c={c} f={f} width="var(--rw)" compact />
 
         <motion.h1
-          className="regal-name"
+          className="regal-name regal-cover-name"
           {...rise(0.7)}
           style={{
             position: "relative",
             margin: 0,
             fontFamily: "'Alex Brush', 'Great Vibes', cursive",
             fontWeight: 400,
-            fontSize: "clamp(3.2rem, min(18vw, 9dvh), 5.2rem)",
             lineHeight: 1.35,
             color: c.primary,
             backgroundImage: gold,
@@ -93,6 +91,7 @@ export default function RegalCover({
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.6, duration: 0.7 }}
           onClick={handleOpenInvite}
+          whileHover={{ scale: 1.03 }}
           whileTap={{ scale: 0.97 }}
           style={{
             position: "relative",

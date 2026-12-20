@@ -59,7 +59,8 @@ describe("<WelcomeHeader />", () => {
       expect(screen.getByRole("heading", { level: 1, name: "Anniyah" })).toBeInTheDocument();
       expect(screen.getByText("Princesa de Deus")).toBeInTheDocument();
       expect(screen.getByText("Faz 5 anos")).toBeInTheDocument();
-      expect(screen.getByText("Convidamos para o aniversário da")).toBeInTheDocument();
+      // Her name is said once: no "Convidamos para…" line above it, and no crown (the cover has it).
+      expect(screen.queryByText("Convidamos para o aniversário da")).not.toBeInTheDocument();
       // The photo comes before the name on the page.
       const order = photo.compareDocumentPosition(container.querySelector("h1") as Node);
       expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

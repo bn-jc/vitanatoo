@@ -292,7 +292,7 @@ function CardWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatD
  * photo in a gold arch under a crown — then who's inviting to what, her name
  * in script and "Princesa de Deus" under it.
  */
-function RegalWelcome({ inv, c, f, guest, welcomeText, onScrollNext }: WelcomeHeaderProps) {
+function RegalWelcome({ inv, c, f, guest, onScrollNext }: WelcomeHeaderProps) {
   const reduce = useReducedMotion();
   const age = ageLabel(inv.honoreeAge);
   const title = inv.eventTitle?.trim() || (inv.honoreeName ?? "").trim().split(/\s+/)[0] || "";
@@ -300,18 +300,15 @@ function RegalWelcome({ inv, c, f, guest, welcomeText, onScrollNext }: WelcomeHe
   const ornament = (
     <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", gap: "0.7rem", color: c.primary }}>
       <span style={{ width: "clamp(28px, 10vw, 56px)", height: 1, background: `linear-gradient(to right, transparent, ${c.primary})` }} />
-      <span style={{ fontSize: "0.8rem" }}>✦</span>
+      <svg viewBox="0 0 24 24" width="12" height="12"><path d="M12 0 C13 8 16 11 24 12 C16 13 13 16 12 24 C11 16 8 13 0 12 C8 11 11 8 12 0 Z" fill="currentColor" /></svg>
       <span style={{ width: "clamp(28px, 10vw, 56px)", height: 1, background: `linear-gradient(to left, transparent, ${c.primary})` }} />
     </span>
   );
   return (
     <div style={{ ...screenStyle, justifyContent: "flex-start", gap: "1.6rem", padding: "2.5rem 1.5rem 5rem" }}>
-      <RegalPortrait inv={inv} c={c} f={f} />
+      <RegalPortrait inv={inv} c={c} f={f} crown={false} sparkles={false} />
 
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", maxWidth: 520 }}>
-        {welcomeText && (
-          <motion.p {...rise(0.7)} style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.34em", color: c.muted, margin: "0 0 0.4rem", lineHeight: 1.8 }}>{welcomeText}</motion.p>
-        )}
         {title && (
           <motion.h1
             className="regal-name"
