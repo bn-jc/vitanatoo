@@ -16,7 +16,7 @@ describe("regalFrameGradient", () => {
   });
 
   it("uses the palette's own gold on a light page", () => {
-    const light = getTemplate("princesa-de-deus").lightColors!;
+    const light = { ...princesa, ...getTemplate("princesa-de-deus").lightColors };
     expect(regalFrameGradient(light, true)).toMatch(/^linear-gradient\(145deg, #845A08, #845A08 38%, #[0-9a-f]{6} 62%, #845A08\)$/);
   });
 });
