@@ -123,6 +123,8 @@ export interface Invitation {
   /** Optional verse or quote under the date, and its reference. */
   verseText?: string | null;
   verseRef?: string | null;
+  /** Optional dress code, shown after the programme (e.g. "Smart Casual"). */
+  dressCode?: string | null;
   /** Optional note from the couple, signed with their names, before the footer. */
   coupleNote?: string | null;
   /** Draw the guest's table from above in the "A Minha Mesa" modal. */
