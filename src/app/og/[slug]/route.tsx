@@ -43,7 +43,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   const content = (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
       <div style={{ display: "flex", fontSize: 26, letterSpacing: 10, textTransform: "uppercase", color: accent, marginBottom: 28 }}>
-        {inv.eventTitle || "Casamento"}
+        {inv.eventTitle || (inv.type === "birthday" ? "Aniversário" : "Casamento")}
       </div>
       <div style={{ display: "flex", fontFamily: "Playfair Display", fontSize: names.length > 18 ? 88 : 108, fontWeight: 700, color: fg, lineHeight: 1.1, letterSpacing: -1 }}>
         {names}
