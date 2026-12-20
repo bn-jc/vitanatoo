@@ -123,7 +123,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
   };
 
   const handleOpenInvite = () => {
-    if (inv?.splashStyle === 'clean' || inv?.splashStyle === 'hero' || inv?.splashStyle === 'gatefold') {
+    if (inv?.splashStyle === 'clean' || inv?.splashStyle === 'hero' || inv?.splashStyle === 'gatefold' || inv?.splashStyle === 'regal') {
       setIsClosing(true);
       setTimeout(finishOpening, 800);
       return;

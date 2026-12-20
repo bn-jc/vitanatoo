@@ -11,6 +11,7 @@ import EnvelopeCover from "./splash/EnvelopeCover";
 import GatefoldCover from "./splash/GatefoldCover";
 import HeroCover from "./splash/HeroCover";
 import SealCover from "./splash/SealCover";
+import RegalCover from "./splash/RegalCover";
 import { coverPhotoPosition } from "@/lib/cover-focus";
 import type { CoverProps, EnvelopeState } from "./splash/shared";
 
@@ -100,7 +101,7 @@ export default function Splash({
       <style dangerouslySetInnerHTML={{ __html: "@media (orientation: landscape) and (max-height: 500px) { .invite-splash { overflow-y: auto !important; justify-content: safe center !important; } }" }} />
       {/* Background decoration (Only if not using hero or gatefold, which have their own styled door/backdrop) */}
       {/* Fixed, not absolute: it stays put behind the cover when the splash scrolls (see above). */}
-      {inv.splashStyle !== "hero" && inv.splashStyle !== "gatefold" && (
+      {inv.splashStyle !== "hero" && inv.splashStyle !== "gatefold" && inv.splashStyle !== "regal" && (
         inv.splashImage ? (
           <>
             <img
@@ -151,6 +152,8 @@ export default function Splash({
       {/* Each cover style draws itself; see ./splash. */}
       {inv.splashStyle === "seal" ? (
         <SealCover {...cover} />
+      ) : inv.splashStyle === "regal" ? (
+        <RegalCover {...cover} />
       ) : inv.splashStyle === "clean" ? (
         <CleanCover {...cover} />
       ) : inv.splashStyle === "hero" ? (

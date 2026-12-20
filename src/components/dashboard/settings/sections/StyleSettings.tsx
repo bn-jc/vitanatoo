@@ -14,6 +14,12 @@ const DECORATIONS = [{ id: "none", label: "Nenhuma" }, { id: "flowers", label: "
 const BIRTHDAY_DECORATIONS = [...DECORATIONS, { id: "balloons", label: "Balões 🎈" }] as const;
 const EFFECTS = [{ id: "none", label: "Nenhum" }, { id: "petals", label: "Pétalas 🌸" }, { id: "confetti", label: "Confettis 🎉" }] as const;
 
+/** A template with a cover of its own switches the cover to it; leaving it puts the envelope back. */
+function coverFor(t: ReturnType<typeof getTemplate>, current: string | undefined): { splashStyle?: "regal" | "envelope" } {
+  if (t.styles.splash) return { splashStyle: t.styles.splash };
+  return current === "regal" ? { splashStyle: "envelope" } : {};
+}
+
 /** The look as a whole: template, page layout, frame, corner flowers and the falling-petals/confetti effect. */
 export default function StyleSettings() {
   const { inv, updateInv } = useSettingsContext();
@@ -46,7 +52,7 @@ export default function StyleSettings() {
           <label className="label">Modelo</label>
           <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
             {templatesFor("birthday").map((t) => (
-              <button key={t.id} type="button" {...choice(tmpl.id === t.id)} onClick={() => updateInv({ templateId: t.id, decoration: null })}>
+              <button key={t.id} type="button" {...choice(tmpl.id === t.id)} onClick={() => updateInv({ templateId: t.id, decoration: null, ...coverFor(t, inv.splashStyle) })}>
                 <span aria-hidden="true" style={{ display: "inline-block", width: 12, height: 12, borderRadius: "50%", marginRight: 6, verticalAlign: "-1px", background: `linear-gradient(135deg, ${t.colors.bg} 50%, ${t.colors.primary} 50%)`, border: "1px solid hsl(var(--border))" }} />
                 {t.name}
               </button>

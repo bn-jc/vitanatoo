@@ -7,6 +7,7 @@ import PhotoUploadTile from "../PhotoUploadTile";
 import CoverFocusPicker from "../CoverFocusPicker";
 import Toggle from "@/components/ui/Toggle";
 import { REVEAL_COVER_STYLES } from "@/lib/cover-focus";
+import { isBirthday } from "@/lib/invitation-types";
 import { uploadLabel } from "./uploadLabel";
 
 const STYLES = [
@@ -15,6 +16,8 @@ const STYLES = [
   { id: "hero", label: "Capa Foto 📸" },
   { id: "gatefold", label: "Deslizante 🚪" },
   { id: "seal", label: "Selo de Cera 🌿" },
+  // Built around the birthday person's photo: birthdays only.
+  { id: "regal", label: "Princesa 👑", birthdayOnly: true },
 ] as const;
 
 /** The cover guests see before opening the invitation: on/off, style, photo and its two lines of text. */
@@ -32,7 +35,7 @@ export default function CoverSettings() {
       <div className="field">
         <label className="label">Estilo</label>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(7rem, 1fr))", gap: "0.5rem" }}>
-          {STYLES.map((s) => {
+          {STYLES.filter((s) => !("birthdayOnly" in s) || isBirthday(inv)).map((s) => {
             const on = (inv.splashStyle || "envelope") === s.id;
             return (
               <button key={s.id} type="button" aria-pressed={on} className={`btn ${on ? "btn-primary" : "btn-ghost"}`} style={{ padding: "0.6rem", fontSize: "0.8rem", color: on ? "white" : undefined }} onClick={() => updateInv({ splashStyle: s.id })}>

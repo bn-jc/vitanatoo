@@ -55,6 +55,8 @@ export interface Template {
     pattern?: TemplatePattern;
     /** Watercolour bouquets in the corners, or balloons at the sides. */
     decoration?: TemplateDecoration;
+    /** The cover (splash style) an invitation gets when it picks this template: unset = the invitation's own choice stays. */
+    splash?: 'regal';
   };
 }
 
@@ -400,7 +402,8 @@ export const TEMPLATES: Template[] = [
       layout: 'regal',
       borderStyle: 'ornate',
       specialEffect: 'confetti',
-      decoration: 'none'
+      decoration: 'none',
+      splash: 'regal'
     }
   }
 ];

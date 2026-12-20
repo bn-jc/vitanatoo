@@ -11,10 +11,10 @@ const SPARKLES: [number, number, number, number][] = [
   [-6, 22, 16, 0], [104, 14, 22, 0.8], [-9, 62, 12, 1.6], [106, 58, 15, 0.4], [14, -2, 12, 1.2], [90, 100, 14, 2]
 ];
 
-function Crown({ color, light }: { color: string; light: string }) {
+function Crown({ color, light, compact }: { color: string; light: string; compact?: boolean }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   return (
-    <svg aria-hidden="true" viewBox="0 0 120 72" width="clamp(76px, 22vw, 104px)" style={{ display: "block", overflow: "visible", filter: `drop-shadow(0 6px 14px ${color}66)` }}>
+    <svg aria-hidden="true" viewBox="0 0 120 72" width={compact ? "clamp(52px, 8vh, 76px)" : "clamp(76px, 22vw, 104px)"} style={{ display: "block", overflow: "visible", filter: `drop-shadow(0 6px 14px ${color}66)` }}>
       <defs>
         <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor={light} />
@@ -39,21 +39,29 @@ function Crown({ color, light }: { color: string; light: string }) {
  * (the cover photo) in a tall arch with a double gold frame, a crown above it
  * and a soft glow behind. Without a photo yet, her initial takes its place.
  */
-export default function RegalPortrait({ inv, c, f }: { inv: Invitation; c: InviteColors; f: InviteFonts }) {
+export default function RegalPortrait({ inv, c, f, width = "min(74vw, 320px)", compact = false }: {
+  inv: Invitation;
+  c: InviteColors;
+  f: InviteFonts;
+  /** The frame's width (a CSS length); the arch's top radius is half of it. */
+  width?: string;
+  /** Drawn smaller on the cover, where a short screen can't scroll far: a smaller crown, no photo-less initial this large. */
+  compact?: boolean;
+}) {
   const reduce = useReducedMotion();
   const name = honoreeName(inv);
   const photo = inv.splashImage;
   const light = "#FFF0BF";
   // Half the frame's width: the arch's top radius, so it is a true semicircle.
-  const r = "min(37vw, 160px)";
+  const r = `calc(${width} / 2)`;
   return (
-    <div style={{ ["--r" as string]: r, position: "relative", width: "min(74vw, 320px)", display: "flex", flexDirection: "column", alignItems: "center" } as React.CSSProperties}>
+    <div style={{ ["--r" as string]: r, position: "relative", width, display: "flex", flexDirection: "column", alignItems: "center" } as React.CSSProperties}>
       <style dangerouslySetInnerHTML={{ __html: "@keyframes regal-twinkle { 0%, 100% { opacity: .15; transform: scale(.7) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(20deg); } } @media (prefers-reduced-motion: reduce) { .regal-sparkle { animation: none !important; opacity: .7 !important; } }" }} />
       {/* The glow behind her. */}
       <div aria-hidden="true" style={{ position: "absolute", left: "50%", top: "58%", width: "190%", aspectRatio: "1", transform: "translate(-50%, -50%)", background: `radial-gradient(circle, ${c.primary}38 0%, ${c.secondary}26 36%, transparent 66%)`, pointerEvents: "none" }} />
 
       <motion.div initial={reduce ? false : { opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.25 }} style={{ position: "relative", zIndex: 2, marginBottom: "-0.55rem" }}>
-        <Crown color={c.primary} light={light} />
+        <Crown color={c.primary} light={light} compact={compact} />
       </motion.div>
 
       <motion.div
