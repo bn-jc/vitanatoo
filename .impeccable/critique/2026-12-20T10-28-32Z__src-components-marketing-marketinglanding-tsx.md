@@ -10,6 +10,7 @@ target_fingerprint: "sha256:35f19e316bdd34bc059b5243ff1395ddece35a4b4a7cf8cba3ba
 target_path: /home/user/vitanatoo/src/components/marketing/MarketingLanding.tsx
 timestamp: 2026-12-20T10-28-32Z
 slug: src-components-marketing-marketinglanding-tsx
+closed: true
 ---
 Method: dual-agent (A: design review · B: detector + browser overlay + taste-skill consistency.mjs)
 Target: brand landing page, src/components/marketing/MarketingLanding.tsx (INSTANCE_MODE=marketing, WhatsApp set; platform variant from source). Mode: Persuade.

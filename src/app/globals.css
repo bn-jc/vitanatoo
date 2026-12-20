@@ -2098,7 +2098,7 @@ html:has(.mkt-root) .hero-right { min-width: 0; }
   .demo-card, .demo-card-name svg { transition: none; }
 }
 
-/* The closing section's three steps, beside its button. */
+/* The closing section's three steps, above its buttons. */
 .closing-steps {
   list-style: none; margin: 0 auto 2.25rem; padding: 0; width: fit-content; max-width: 100%;
   display: flex; flex-direction: column; gap: 0.8rem;
@@ -2131,6 +2131,11 @@ html:has(.mkt-root) .closing-steps .step-num { flex-shrink: 0; width: 1.5rem; fo
   .sticky-contact-bar, .sticky-contact-bar[data-visible="true"] { transition: none; }
 }
 
+/* Text selection in the brand's accent, not the browser's blue; the FAQ
+   question marks itself on hover. */
+html:has(.mkt-root) ::selection { background: hsl(var(--p) / 0.2); color: inherit; }
+html:has(.mkt-root) .faq-q { transition: color 0.15s ease; }
+html:has(.mkt-root) .faq-q:hover { color: hsl(var(--p)) !important; }
 /* A visible keyboard focus ring (.btn drops the outline). */
 html:has(.mkt-root) :is(a, button, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
   outline: 2px solid hsl(var(--p));
