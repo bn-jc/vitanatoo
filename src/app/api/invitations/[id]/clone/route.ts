@@ -13,7 +13,7 @@ import { ownerHandleFor } from "@/lib/owner-handle";
 // Invitation columns that must never be copied onto the clone — identity,
 // timestamps, and the URL slug and preview code (regenerated below so they
 // don't collide with, or open, the original).
-const EXCLUDED_FIELDS = new Set(["id", "slug", "previewCode", "userId", "createdAt", "updatedAt"]);
+const EXCLUDED_FIELDS = new Set(["id", "slug", "previewCode", "userId", "createdAt", "updatedAt", "whatsappGuestLimit"]);
 
 /**
  * Duplicates an invitation's design, content, and settings into a brand

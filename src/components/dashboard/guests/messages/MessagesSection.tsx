@@ -24,6 +24,7 @@ import BulkSendProgressModal from "./BulkSendProgressModal";
 import AutoReminderNotice from "./AutoReminderNotice";
 import AutoThankYouNotice from "./AutoThankYouNotice";
 import RsvpReplyQueueNotice from "./RsvpReplyQueueNotice";
+import { useWhatsAppAllowance } from "@/hooks/guests/useWhatsAppAllowance";
 import RegistryMessageCard from "./RegistryMessageCard";
 import GuestGroupFilter from "../GuestGroupFilter";
 import { UNGROUPED_FILTER, UNGROUPED_LABEL } from "@/lib/guests/groups";
@@ -46,6 +47,7 @@ const CATEGORY_LABEL: Record<string, string> = {
 const PAGE_SIZE = 10;
 
 
+const WHATSAPP_NOT_APPROVED = "O envio por WhatsApp deste convite ainda aguarda a aprovação da Vitana. Entretanto, toque em \"Enviar\" em cada convidado para enviar do seu próprio WhatsApp.";
 const WHATSAPP_MISSING = "O WhatsApp ainda não está ligado, por isso as mensagens não seriam enviadas. Use \"Exportar\" ou copie o link de cada convidado.";
 
 export default function MessagesSection() {
@@ -66,6 +68,13 @@ export default function MessagesSection() {
   // Only a definite "not set up" blocks sending: with no WhatsApp the
   // server only pretends to send, and the guest would be marked contacted.
   const whatsAppMissing = whatsAppState === "not_configured";
+  // The shared app: our number sends only once the Vitana approved this
+  // invitation (src/lib/whatsapp-allowance.ts); until then, by hand.
+  const [allowanceVersion, setAllowanceVersion] = useState(0);
+  const allowance = useWhatsAppAllowance(inv?.id, allowanceVersion);
+  const notApproved = !!allowance?.applies && !allowance.approved;
+  const byHand = whatsAppMissing || notApproved;
+  const blockedMessage = whatsAppMissing ? WHATSAPP_MISSING : notApproved ? WHATSAPP_NOT_APPROVED : null;
   const isDraft = inv?.status !== "PUBLISHED";
 
   const { filter, setFilter, searchTerm, setSearchTerm, counts, bucketGuests, bucketAllGroups, groupGuests, groupFilter, setGroupFilter } = useMessageBuckets(guests);
@@ -108,6 +117,7 @@ export default function MessagesSection() {
   const afterSend = async () => {
     await refreshData();
     await loadLogs();
+    setAllowanceVersion((v) => v + 1);
   };
 
   // Refresh guest contact status once a bulk run finishes.
@@ -122,7 +132,7 @@ export default function MessagesSection() {
   // first asks to publish.
   const openSend = (guest: Guest) => {
     if (isDraft) { togglePublish(); return; }
-    if (whatsAppMissing) { sendFromOwnWhatsApp(guest); return; }
+    if (byHand) { sendFromOwnWhatsApp(guest); return; }
     setSendModalGuest(guest);
   };
 
@@ -170,7 +180,7 @@ export default function MessagesSection() {
   // and carries on if this page is closed.
   const handleResendConfirmation = async () => {
     if (!inv || eligibleForWhatsApp.length === 0) return;
-    if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
+    if (blockedMessage) { error(blockedMessage); return; }
     setResendingConfirmation(true);
     try {
       const result = await resendRsvpReplies(inv.id, eligibleForWhatsApp.map((g) => g.id));
@@ -188,7 +198,7 @@ export default function MessagesSection() {
   const startBulkWhatsApp = (eligible: Guest[]) => {
     if (eligible.length === 0) return;
     if (isDraft) { togglePublish(); return; }
-    if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
+    if (blockedMessage) { error(blockedMessage); return; }
     // Leave out guests an automatic message just covered, so nobody gets the
     // same reminder or thank-you twice (see getAutoMessageOverlap).
     const toSend = eligible.filter((g) => !getAutoMessageOverlap(g));
@@ -215,7 +225,7 @@ export default function MessagesSection() {
     const toSend = eligibleForInviteResend;
     if (toSend.length === 0) return;
     if (isDraft) { togglePublish(); return; }
-    if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
+    if (blockedMessage) { error(blockedMessage); return; }
     const n = toSend.length;
     setConfirmModal({
       show: true,
@@ -267,7 +277,7 @@ export default function MessagesSection() {
   const confirmSendRegistry = (toSend: Guest[], note?: string) => {
     if (toSend.length === 0) return;
     if (isDraft) { togglePublish(); return; }
-    if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
+    if (blockedMessage) { error(blockedMessage); return; }
     if (!inv) return;
     // The message says the list is available: never while the invitation hides it.
     if (!inv.registryStore?.trim()) { error("Indique primeiro a loja da lista de presentes, em Editar › Lista de Presentes."); return; }
@@ -297,7 +307,7 @@ export default function MessagesSection() {
   const handleSendThankYou = (toSend: Guest[], leftOut?: string) => {
     if (toSend.length === 0 || !inv) return;
     if (isDraft) { togglePublish(); return; }
-    if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
+    if (blockedMessage) { error(blockedMessage); return; }
     const n = toSend.length;
     setConfirmModal({
       show: true,
@@ -341,7 +351,7 @@ export default function MessagesSection() {
   const sendAllTemplate = filter === "NUDGE" ? "lembrete" : filter === "OPENED" ? "lembrete, ou convite a quem ainda não o recebeu" : "convite, com a imagem e os botões para responder";
   const handleSendAll = () => {
     if (isDraft) { togglePublish(); return; }
-    if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
+    if (blockedMessage) { error(blockedMessage); return; }
     const n = bucketWithPhone.length;
     setConfirmModal({
       show: true,
@@ -416,7 +426,7 @@ export default function MessagesSection() {
         <GuestGroupFilter guests={bucketAllGroups} groups={groups} groupFilter={groupFilter} setGroupFilter={setGroupFilter} countMode="guests" allLabel="Todos os grupos" />
       )}
       <MessageCategoryPills counts={counts} filter={filter} onFilterChange={setFilter} />
-      <MessageBucketHint filter={filter} byHand={whatsAppMissing} />
+      <MessageBucketHint filter={filter} byHand={byHand} />
 
       {isDraft && (
         <div className="glass msg-notice">
@@ -429,16 +439,17 @@ export default function MessagesSection() {
           </button>
         </div>
       )}
-      {whatsAppMissing && (
+      {byHand && (
         <div className="glass msg-notice">
           <AlertTriangle size={18} style={{ color: "hsl(38 92% 50%)", flexShrink: 0 }} />
           <p style={{ margin: 0, flex: 1, minWidth: 200 }}>
+            {notApproved && !whatsAppMissing && <><strong>O envio pelo WhatsApp da Vitana aguarda aprovação.</strong> Assim que o aprovarmos, os convites, lembretes e agradecimentos podem ir daqui. Até lá: </>}
             <strong>As mensagens vão do seu próprio WhatsApp.</strong> Toque em &quot;Enviar&quot; em cada convidado: abre o WhatsApp com a mensagem e o link pessoal dele já escritos, é só enviar. O convidado fica marcado como contactado.
           </p>
         </div>
       )}
 
-      {canSendAll && !whatsAppMissing && selectedIds.length === 0 && (
+      {canSendAll && !byHand && selectedIds.length === 0 && (
         <div className="glass msg-send-all">
           <p style={{ margin: 0, flex: 1, minWidth: 200, fontSize: "0.9rem" }}>
             {bucketWithPhone.length === 1 ? `1 convidado nesta lista pode receber o ${sendAllNoun} por WhatsApp.` : `${bucketWithPhone.length} convidados nesta lista podem receber o ${sendAllNoun} por WhatsApp.`}
@@ -450,7 +461,13 @@ export default function MessagesSection() {
         </div>
       )}
 
-      {!whatsAppMissing && (
+      {!byHand && allowance?.applies && allowance.limit !== null && (
+        <p role="status" style={{ margin: 0, fontSize: "0.85rem", color: allowance.used >= allowance.limit ? "hsl(var(--error))" : "hsl(var(--fg2))" }}>
+          WhatsApp aprovado: <strong>{allowance.used} de {allowance.limit}</strong> convidados já receberam mensagens.
+          {allowance.used >= allowance.limit ? " Chegou ao limite: os convidados novos só podem receber do seu próprio WhatsApp. Fale connosco para o aumentar." : ""}
+        </p>
+      )}
+      {!byHand && (
         <p style={{ margin: 0, padding: "0.85rem 1.1rem", borderRadius: "1rem", border: "1px solid hsl(210 80% 55% / 0.35)", background: "hsl(210 80% 55% / 0.08)", fontSize: "0.82rem", lineHeight: 1.45 }}>
           ℹ️ O WhatsApp envia os modelos aprovados pela Meta, escolhidos pela situação de cada convidado: o convite (com a imagem e os botões para responder) a quem ainda não o recebeu, o lembrete a quem não respondeu e a informação do dia a quem confirmou. A exportação dá o mesmo texto, para enviar à mão do seu telemóvel.
         </p>

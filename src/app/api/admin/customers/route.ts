@@ -74,8 +74,10 @@ export async function GET(req: Request) {
           orderBy: { createdAt: "asc" },
           select: {
             id: true, title: true, type: true, status: true, eventDate: true, slug: true, ownerHandle: true, previewCode: true,
-            brideName: true, groomName: true, honoreeName: true,
+            brideName: true, groomName: true, honoreeName: true, whatsappGuestLimit: true,
             _count: { select: { guests: true } },
+            // Guests already counted against the WhatsApp limit (src/lib/whatsapp-allowance.ts).
+            guests: { where: { whatsappCountedAt: { not: null } }, select: { id: true } },
           },
         },
       },
@@ -83,7 +85,7 @@ export async function GET(req: Request) {
     return NextResponse.json({
       customers: users.map((u) => ({
         ...u,
-        invitations: u.invitations.map(({ _count, ...inv }) => ({ ...inv, guests: _count.guests })),
+        invitations: u.invitations.map(({ _count, guests: counted, ...inv }) => ({ ...inv, guests: _count.guests, whatsappGuestsUsed: counted.length })),
       })),
     });
   } catch (error) {

@@ -278,3 +278,42 @@ describe("POST /api/guests/[id]/notify", () => {
     expect((await send()).status).toBe(500);
   });
 });
+
+describe("POST /api/guests/[id]/notify on the shared app (WhatsApp approval)", () => {
+  beforeEach(() => vi.stubEnv("INSTANCE_MODE", "platform"));
+
+  it("refuses until the admin approves the invitation, sending nothing", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({}, { whatsappGuestLimit: null }));
+    const res = await send();
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toMatch(/aguarda a aprovação/);
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+
+  it("sends once approved, and counts the guest the first time", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ whatsappCountedAt: null }, { whatsappGuestLimit: 10 }));
+    prismaMock.guest.count.mockResolvedValue(3);
+    expect((await send()).status).toBe(200);
+    expect(sendMock).toHaveBeenCalled();
+    expect(prismaMock.guest.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ whatsappCountedAt: expect.any(Date) }) }));
+  });
+
+  it("refuses a new guest once the limit is reached, but still messages a guest already counted", async () => {
+    prismaMock.guest.count.mockResolvedValue(10);
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ whatsappCountedAt: null }, { whatsappGuestLimit: 10 }));
+    const refused = await send();
+    expect(refused.status).toBe(403);
+    expect((await refused.json()).error).toMatch(/limite de 10/);
+    expect(sendMock).not.toHaveBeenCalled();
+
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ whatsappCountedAt: new Date() }, { whatsappGuestLimit: 10 }));
+    expect((await send()).status).toBe(200);
+    expect(sendMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("still records a message sent by hand before approval", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({}, { whatsappGuestLimit: null }));
+    expect((await send({ channel: "MANUAL", message: "Olá" })).status).toBe(200);
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+});

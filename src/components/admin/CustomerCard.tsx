@@ -4,6 +4,7 @@ import { ExternalLink, LogIn } from "lucide-react";
 import { invitationNames } from "@/lib/couple-names";
 import { formatDateBeautifully } from "@/lib/date-utils";
 import { invitePreviewPath } from "@/lib/preview-link";
+import WhatsAppApproval from "./WhatsAppApproval";
 
 export interface AdminInvitation {
   id: string;
@@ -18,6 +19,8 @@ export interface AdminInvitation {
   groomName: string | null;
   honoreeName: string | null;
   guests: number;
+  whatsappGuestLimit: number | null;
+  whatsappGuestsUsed: number;
 }
 
 export interface AdminCustomer {
@@ -104,6 +107,7 @@ export default function CustomerCard({ customer: c, siteHost }: { customer: Admi
                   {opening === inv.id ? "A abrir…" : "Abrir painel"}
                 </button>
               </div>
+              <WhatsAppApproval invitationId={inv.id} limit={inv.whatsappGuestLimit} used={inv.whatsappGuestsUsed} />
             </li>
           ))}
         </ul>

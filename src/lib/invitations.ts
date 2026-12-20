@@ -43,6 +43,8 @@ export interface Invitation {
   honoreeAge?: number | null;
   hostsLine?: string | null;
   honoreeRelation?: import("./invitation-types").HonoreeRelation | null;
+  /** Shared app: guests the admin approved this invitation to reach by WhatsApp; null = not approved (owner-only). */
+  whatsappGuestLimit?: number | null;
   brideName: string;
   groomName: string;
   brideImage?: string | null;

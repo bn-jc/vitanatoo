@@ -62,11 +62,11 @@ describe("POST /api/admin/customers", () => {
   });
 
   it("lists the customers, newest first, with their invitations and guest counts", async () => {
-    const inv = { id: "i1", title: "Ayla faz 1 ano", type: "birthday", status: "PUBLISHED", slug: "ayla-1", ownerHandle: "ayla", previewCode: "abc", _count: { guests: 40 } };
+    const inv = { id: "i1", title: "Ayla faz 1 ano", type: "birthday", status: "PUBLISHED", slug: "ayla-1", ownerHandle: "ayla", previewCode: "abc", whatsappGuestLimit: 60, _count: { guests: 40 }, guests: [{ id: "g1" }, { id: "g2" }] };
     prismaMock.user.findMany.mockResolvedValue([{ id: "u1", handle: "ayla", name: "Maria", phone: "841234567", email: null, createdAt: new Date("2026-12-18"), invitations: [inv] }] as never);
     const { GET } = await import("./route");
     const res = await GET(new Request("http://localhost/api/admin/customers", { headers: { authorization: "Bearer s3cret" } }));
-    expect(await res.json()).toMatchObject({ customers: [{ handle: "ayla", invitations: [{ id: "i1", title: "Ayla faz 1 ano", guests: 40 }] }] });
+    expect(await res.json()).toMatchObject({ customers: [{ handle: "ayla", invitations: [{ id: "i1", title: "Ayla faz 1 ano", guests: 40, whatsappGuestLimit: 60, whatsappGuestsUsed: 2 }] }] });
     expect(prismaMock.user.findMany.mock.calls[0][0]).toMatchObject({ orderBy: { createdAt: "desc" } });
     expect((await GET(new Request("http://localhost/api/admin/customers"))).status).toBe(401);
   });

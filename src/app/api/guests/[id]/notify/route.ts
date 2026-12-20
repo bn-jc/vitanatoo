@@ -15,6 +15,7 @@ import { formatDate } from "@/lib/date-utils";
 import { renderInviteHeader } from "@/lib/whatsapp-header-image";
 import { canSendWhatsAppTemplates, WHATSAPP_NOT_FOR_TYPE } from "@/lib/invitation-types";
 import { guestPath } from "@/lib/customer-handle";
+import { countedGuestData, whatsAppRefusal } from "@/lib/whatsapp-allowance";
 
 /**
  * Messages a guest from the dashboard: "WHATSAPP" sends the approved
@@ -49,6 +50,9 @@ export async function POST(
       if (!canSendWhatsAppTemplates(guest.invitation)) {
         return NextResponse.json({ error: WHATSAPP_NOT_FOR_TYPE }, { status: 400 });
       }
+      // The shared app: only once we approved this invitation, up to its number of guests.
+      const refusal = await whatsAppRefusal(guest.invitation, guest);
+      if (refusal) return NextResponse.json({ error: refusal, code: "WHATSAPP_NOT_ALLOWED" }, { status: 403 });
       const resendInvite = body.resendInvite === true;
       if (resendInvite && guest.status !== "PENDING") {
         return NextResponse.json({ error: "O convite só se reenvia a quem ainda não respondeu." }, { status: 400 });
@@ -126,13 +130,13 @@ export async function POST(
         return NextResponse.json({ error: "Falha ao enviar mensagem via WhatsApp." }, { status: 502 });
       }
       messageId = result.messageId;
-      if (body.kind === "registry") {
-        // So the gift-list card in the Messages tab doesn't send it to them again.
-        await prisma.guest.update({ where: { id: guest.id }, data: { registryNotifiedAt: new Date() } });
-      } else if (body.kind === "thank-you") {
-        // So neither the automatic thank-you nor this button thanks them again.
-        await prisma.guest.update({ where: { id: guest.id }, data: { thankYouNotifiedAt: new Date() } });
-      }
+      const sentAt = new Date();
+      const marks: Record<string, Date> = { ...countedGuestData(guest, sentAt) };
+      // So the gift-list card in the Messages tab doesn't send it to them again.
+      if (body.kind === "registry") marks.registryNotifiedAt = sentAt;
+      // So neither the automatic thank-you nor this button thanks them again.
+      else if (body.kind === "thank-you") marks.thankYouNotifiedAt = sentAt;
+      if (Object.keys(marks).length > 0) await prisma.guest.update({ where: { id: guest.id }, data: marks });
     }
 
     await prisma.sentMessage.create({

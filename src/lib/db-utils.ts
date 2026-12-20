@@ -85,7 +85,7 @@ export function toClientInvitation(dbInv: PrismaInvitation): Invitation {
  */
 export function hideOwnerOnlyFields(inv: Invitation, isOwner: boolean): Invitation {
   if (isOwner) return inv;
-  return { ...inv, previewCode: null };
+  return { ...inv, previewCode: null, whatsappGuestLimit: null };
 }
 
 export function toDbInvitation(clientInv: Partial<Invitation>): Record<string, unknown> {
@@ -113,6 +113,9 @@ export function toDbInvitation(clientInv: Partial<Invitation>): Record<string, u
   // taken from a request body.
   delete dbData.previewCode;
   delete dbData.ownerHandle;
+  // Set by the admin only (PUT /api/admin/invitations/[id]/whatsapp).
+  delete dbData.whatsappGuestLimit;
+  delete dbData.whatsappGuestsUsed;
 
   return dbData;
 }

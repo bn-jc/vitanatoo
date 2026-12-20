@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
@@ -48,5 +48,34 @@ describe("sendAutoGuestMessage", () => {
     sendWhatsAppMock.mockRejectedValue(new Error("network down"));
     expect(await sendAutoGuestMessage(input)).toBe(false);
     expect(logError).toHaveBeenCalledWith("Test Auto-Notify", expect.any(Error));
+  });
+});
+
+describe("sendAutoGuestMessage on the shared app (WhatsApp approval)", () => {
+  beforeEach(() => vi.stubEnv("INSTANCE_MODE", "platform"));
+  afterEach(() => vi.unstubAllEnvs());
+  const guest = (limit: number | null, countedAt: Date | null = null) =>
+    prismaMock.guest.findUnique.mockResolvedValue({ whatsappCountedAt: countedAt, invitation: { id: "inv1", whatsappGuestLimit: limit } } as never);
+
+  it("skips an invitation not approved yet, leaving the guest unmarked for later", async () => {
+    guest(null);
+    expect(await sendAutoGuestMessage(input)).toBe(false);
+    expect(sendWhatsAppMock).not.toHaveBeenCalled();
+    expect(prismaMock.guest.update).not.toHaveBeenCalled();
+  });
+
+  it("sends once approved and counts the guest", async () => {
+    guest(50);
+    prismaMock.guest.count.mockResolvedValue(10);
+    expect(await sendAutoGuestMessage(input)).toBe(true);
+    expect(prismaMock.guest.update).toHaveBeenCalledWith({ where: { id: "g1" }, data: { thankYouNotifiedAt: now, whatsappCountedAt: now } });
+  });
+
+  it("skips a new guest past the limit, but not one already counted", async () => {
+    prismaMock.guest.count.mockResolvedValue(50);
+    guest(50);
+    expect(await sendAutoGuestMessage(input)).toBe(false);
+    guest(50, new Date("2026-06-01"));
+    expect(await sendAutoGuestMessage(input)).toBe(true);
   });
 });
