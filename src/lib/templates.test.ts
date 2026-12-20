@@ -77,7 +77,7 @@ describe("resolveStartingTemplateId", () => {
 describe("birthday templates", () => {
   it("offers Noite de Festa to birthdays only, with its balloons, and keeps it out of the wedding gallery", async () => {
     const { templatesFor, getTemplate } = await import("./templates");
-    expect(templatesFor("birthday").map((t) => t.id)).toEqual(["festa", "noite-de-festa", "princesa-de-deus", "principe-de-deus", "noite-lilas"]);
+    expect(templatesFor("birthday").map((t) => t.id)).toEqual(["festa", "noite-de-festa", "princesa-de-deus", "principe-de-deus", "noite-lilas", "lilas-ouro-rosa"]);
     expect(templatesFor("wedding").some((t) => t.forType === "birthday")).toBe(false);
     const night = getTemplate("noite-de-festa");
     expect(night.styles).toMatchObject({ decoration: "balloons", layout: "classic", specialEffect: "confetti" });
@@ -117,6 +117,31 @@ describe("birthday templates", () => {
     expect(templatesFor("wedding").some((t) => t.id === "noite-lilas")).toBe(false);
   });
 
+  it("has Lilás e Ouro Rosa: the regal opening in lilac, rose, rose gold and beige, opening light", async () => {
+    const { getTemplate, templatesFor } = await import("./templates");
+    const t = getTemplate("lilas-ouro-rosa");
+    expect(t.forType).toBe("birthday");
+    expect(t.styles).toMatchObject({ layout: "regal", photoShape: "arch", splash: "regal" });
+    expect(t.colors).toMatchObject({ bg: "#F6EDE2", card: "#EEE3F6", splash: "#E8DBF2", primary: "#90524A", muted: "#8E4A64" });
+    expect(t.category).not.toBe("Dark");
+    expect(t.defaultTheme).toBe("light");
+    expect(templatesFor("wedding").some((w) => w.id === "lilas-ouro-rosa")).toBe(false);
+  });
+
+  it("keeps every text colour of Lilás e Ouro Rosa AA on its page, panels and cover", async () => {
+    const { getTemplate } = await import("./templates");
+    const c = getTemplate("lilas-ouro-rosa").colors;
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: string, b: string) => { const [lo, hi] = [lum(a), lum(b)].sort((x, y) => x - y); return (hi + 0.05) / (lo + 0.05); };
+    for (const fg of [c.primary, c.text, c.muted]) {
+      for (const bg of [c.bg, c.card, c.splash!]) expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrast(c.onPrimary!, c.primary)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("leaves the existing birthday templates on the classic layout", async () => {
     const { getTemplate } = await import("./templates");
     expect(getTemplate("festa").styles.layout).toBe("classic");
@@ -129,6 +154,7 @@ describe("birthday templates", () => {
     const { birthdayInvitationDefaults } = await import("./invitation-types");
     expect(birthdayInvitationDefaults({ honoreeName: "Anniyah", honoreePronoun: "ela", templateId: "princesa-de-deus" }).splashStyle).toBe("regal");
     expect(birthdayInvitationDefaults({ honoreeName: "Anniyah", honoreePronoun: "ela", templateId: "noite-lilas" }).splashStyle).toBe("regal");
+    expect(birthdayInvitationDefaults({ honoreeName: "Anniyah", honoreePronoun: "ela", templateId: "lilas-ouro-rosa" }).splashStyle).toBe("regal");
     expect(birthdayInvitationDefaults({ honoreeName: "Anniyah", honoreePronoun: "ela", templateId: "festa" })).not.toHaveProperty("splashStyle");
   });
 
