@@ -211,7 +211,7 @@ export default function InviteHero({
       <div style={{ maxWidth: 450, textAlign: "center" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem", color: c.muted, fontSize: "1.1rem" }}>
           {inv.dateStyle === "calendar" && inv.eventDate ? (
-            <CalendarDate date={inv.eventDate} c={c} f={f} />
+            <CalendarDate date={inv.eventDate} c={c} f={f} birthday={birthday} />
           ) : (
             <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", justifyContent: "center" }}>
               <Calendar size={20} color={c.primary} /> <span>{formatDate(inv.eventDate || "")}</span>

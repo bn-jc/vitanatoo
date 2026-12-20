@@ -9,6 +9,8 @@ interface CalendarDateProps {
   date: string;
   c: InviteColors;
   f: InviteFonts;
+  /** A birthday counts down to "a celebração", not "o «sim»". */
+  birthday?: boolean;
 }
 
 /**
@@ -16,12 +18,12 @@ interface CalendarDateProps {
  * how many days are left (Invitation.dateStyle "calendar"). Falls back to
  * nothing for a missing date — the caller shows the plain date line then.
  */
-export default function CalendarDate({ date, c, f }: CalendarDateProps) {
+export default function CalendarDate({ date, c, f, birthday = false }: CalendarDateProps) {
   const grid = buildMonthGrid(date);
   // The countdown depends on today's date, so it's only drawn in the browser
   // (the server's "today" may not be the guest's).
   const inBrowser = useSyncExternalStore(noSubscribe, () => true, () => false);
-  const countdown = inBrowser ? countdownText(daysUntil(date)) : null;
+  const countdown = inBrowser ? countdownText(daysUntil(date), birthday) : null;
   if (!grid) return null;
 
   return (
