@@ -5,6 +5,10 @@ export interface User {
   phone: string;
   name: string | null;
   email?: string | null;
+  /** An admin account logged in as itself (src/lib/admin-auth.ts). */
+  isAdmin?: boolean;
+  /** An admin who opened this customer's account to help (src/lib/admin-acting.ts). */
+  actingAdmin?: { name: string | null; phone: string };
 }
 
 export async function getCurrentUser(): Promise<User | null> {
@@ -12,7 +16,7 @@ export async function getCurrentUser(): Promise<User | null> {
     const res = await fetch("/api/auth/me");
     if (!res.ok) return null;
     const data = await res.json();
-    const user: User | null = data.user;
+    const user: User | null = data.user ? { ...data.user, isAdmin: data.isAdmin, actingAdmin: data.actingAdmin } : null;
 
     // Identifies the owner's own dashboard sessions so they're distinguishable
     // from anonymous guest traffic in replay/analytics — no guest PII involved,

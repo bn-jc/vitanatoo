@@ -2,19 +2,11 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AtSign, Check, Copy, LogOut, Mail, Phone, User, UserPlus } from "lucide-react";
-import LoginCodeButton from "./LoginCodeButton";
 import AuthAlert from "@/components/auth/AuthAlert";
 import { useAdminCustomerForm } from "@/hooks/admin/useAdminCustomerForm";
+import CustomerCard, { formatPhone, type AdminCustomer } from "./CustomerCard";
 
-export interface AdminCustomer {
-  id: string;
-  handle: string | null;
-  name: string | null;
-  phone: string;
-  email: string | null;
-  createdAt: string;
-  invitations: number;
-}
+export type { AdminCustomer };
 
 const problemStyle = { color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.35rem", fontWeight: 500 } as const;
 const hintStyle = { color: "hsl(var(--fg2))", fontSize: "0.8rem", marginTop: "0.35rem" } as const;
@@ -26,10 +18,6 @@ async function fetchCustomers(): Promise<{ customers: AdminCustomer[]; error?: s
   const data = await res.json().catch(() => ({}));
   if (!res.ok) return { customers: [], error: data.error ?? "Erro ao carregar os clientes." };
   return { customers: data.customers };
-}
-
-function formatPhone(phone: string): string {
-  return /^\d{9}$/.test(phone) ? `${phone.slice(0, 2)} ${phone.slice(2, 5)} ${phone.slice(5)}` : phone;
 }
 
 /** /admin signed in: create a customer, and the list of customers. */
@@ -55,10 +43,8 @@ export default function AdminConsole({ siteHost, siteUrl }: { siteHost: string; 
   const { details, problems, created } = form;
 
   const signOut = async () => {
-    // Both ways in: the admin session and, for an admin account, its login.
-    await fetch("/api/admin/session", { method: "DELETE" }).catch(() => null);
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
-    router.refresh();
+    router.push("/login");
   };
 
   return (
@@ -144,23 +130,7 @@ export default function AdminConsole({ siteHost, siteUrl }: { siteHost: string; 
         {listError && <AuthAlert message={listError} />}
         {customers === null && !listError && <p style={hintStyle}>A carregar…</p>}
         {customers?.length === 0 && <p style={hintStyle}>Ainda não há clientes.</p>}
-        {customers?.map((c) => (
-          <article key={c.id} className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "1rem 1.25rem", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontWeight: 700 }}>{c.name || "Sem nome"}</div>
-              <div style={{ fontSize: "0.85rem", color: "hsl(var(--fg2))", wordBreak: "break-all" }}>
-                {c.handle ? `${siteHost}/${c.handle}` : "Sem endereço"} · {formatPhone(c.phone)}{c.email ? ` · ${c.email}` : ""}
-              </div>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "1rem", flexWrap: "wrap", justifyContent: "flex-end" }}>
-              <div style={{ fontSize: "0.85rem", color: "hsl(var(--fg2))", textAlign: "right" }}>
-                {c.invitations} {c.invitations === 1 ? "convite" : "convites"}<br />
-                desde {new Date(c.createdAt).toLocaleDateString("pt-PT", { day: "numeric", month: "short", year: "numeric" })}
-              </div>
-              <LoginCodeButton customerId={c.id} customerName={c.name} siteUrl={siteUrl} />
-            </div>
-          </article>
-        ))}
+        {customers?.map((c) => <CustomerCard key={c.id} customer={c} siteHost={siteHost} />)}
       </section>
     </main>
   );
