@@ -2,10 +2,12 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { User, ArrowLeft, Save, Check, Loader2, Phone, Mail, LogOut, Lock } from "lucide-react";
-import { getCurrentUser, logoutUser, saveUser, changePassword, type User as UserType } from "@/lib/users";
+import { User, ArrowLeft, Save, Check, Loader2, Phone, Mail, LogOut } from "lucide-react";
+import { getCurrentUser, logoutUser, saveUser, type User as UserType } from "@/lib/users";
 import { useToast } from "@/components/ui/Toast";
 import { validateEmail } from "@/lib/validation";
+import { useInstance } from "@/lib/InstanceContext";
+import { ChangePasswordCard } from "@/components/dashboard/profile/ChangePasswordCard";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -14,10 +16,9 @@ export default function ProfilePage() {
   const [saveMsg, setSaveMsg] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [form, setForm] = useState({ name: "", email: "" });
-  const { success, error: showError } = useToast();
-  const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
-  const [pwError, setPwError] = useState<string | null>(null);
-  const [changingPw, setChangingPw] = useState(false);
+  const { error: showError } = useToast();
+  // The shared app logs in by WhatsApp code: no password to change or reset.
+  const hasPassword = useInstance().mode !== "platform";
 
   useEffect(() => {
     async function load() {
@@ -50,19 +51,6 @@ export default function ProfilePage() {
       showError("Não foi possível guardar o perfil. Tente novamente.");
     }
     setLoading(false);
-  };
-
-  const handleChangePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (pw.next.trim().length < 6) { setPwError("A nova palavra-passe deve ter pelo menos 6 caracteres."); return; }
-    if (pw.next !== pw.confirm) { setPwError("As duas palavras-passe novas não são iguais."); return; }
-    setChangingPw(true);
-    const err = await changePassword(pw.current, pw.next);
-    setChangingPw(false);
-    if (err) { setPwError(err); return; }
-    setPw({ current: "", next: "", confirm: "" });
-    setPwError(null);
-    success("Palavra-passe alterada. Use a nova da próxima vez que entrar.");
   };
 
   const logout = async () => {
@@ -126,7 +114,7 @@ export default function ProfilePage() {
               </div>
               {emailError ? (
                 <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {emailError}</div>
-              ) : (
+              ) : hasPassword && (
                 <p style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", marginTop: "0.3rem" }}>
                   Usado para receber o código de redefinição caso esqueça a sua palavra-passe.
                 </p>
@@ -142,34 +130,7 @@ export default function ProfilePage() {
           </form>
         </div>
 
-        <div className="auth-card anim-up" style={{ marginTop: "1.5rem" }}>
-          <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", margin: "0 0 1.25rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <Lock size={18} /> Mudar Palavra-passe
-          </h3>
-          <form onSubmit={handleChangePassword} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-            {([
-              ["current", "Palavra-passe atual", "current-password"],
-              ["next", "Nova palavra-passe", "new-password"],
-              ["confirm", "Repetir a nova palavra-passe", "new-password"],
-            ] as const).map(([key, label, autoComplete]) => (
-              <div className="field" key={key}>
-                <label className="label" htmlFor={`pw-${key}`}>{label}</label>
-                <div className="input-wrap">
-                  <Lock className="input-icon" size={17} />
-                  <input
-                    id={`pw-${key}`} type="password" className="input" required autoComplete={autoComplete}
-                    value={pw[key]}
-                    onChange={e => { setPw(p => ({ ...p, [key]: e.target.value })); setPwError(null); }}
-                  />
-                </div>
-              </div>
-            ))}
-            {pwError && <div role="alert" style={{ color: "hsl(var(--error))", fontSize: "0.85rem", fontWeight: 500 }}>⚠️ {pwError}</div>}
-            <button type="submit" className="btn btn-primary" style={{ color: "white", width: "100%" }} disabled={changingPw}>
-              {changingPw ? <Loader2 className="spin" size={18} /> : "Mudar Palavra-passe"}
-            </button>
-          </form>
-        </div>
+        {hasPassword && <ChangePasswordCard />}
 
         <button type="button" className="btn btn-ghost" style={{ width: "100%", marginTop: "1.5rem", color: "hsl(var(--error))" }} onClick={logout}>
           <LogOut size={18} /> Terminar Sessão
