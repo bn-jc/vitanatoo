@@ -113,6 +113,7 @@ export async function deleteInvitationAssets(invitation: {
   splashImage?: string | null;
   videoUrl?: string | null;
   storyImage?: string | null;
+  closingImage?: string | null;
   musicUrl?: string | null;
   galleryImages?: string | unknown[] | null;
 }): Promise<void> {
@@ -123,6 +124,7 @@ export async function deleteInvitationAssets(invitation: {
     invitation.splashImage,
     invitation.videoUrl,
     invitation.storyImage,
+    invitation.closingImage,
     invitation.musicUrl
   ];
 

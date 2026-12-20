@@ -14,7 +14,7 @@ const COVER_LONG_SIDE = 1600;
  * show the whole photo) and the story photo (its box is square, taller or a
  * wide band depending on the screen; up to 720px wide on a tablet, so a small
  * square looked soft there). */
-const OWN_SHAPE_FIELDS = new Set(["splashImage", "gallery", "storyImage"]);
+const OWN_SHAPE_FIELDS = new Set(["splashImage", "gallery", "storyImage", "closingImage"]);
 /** Every other photo (the couple's) is saved as this square: shown up to
  * about 320px, so sharp on screens with up to 3× pixel density. */
 const SQUARE_SIDE = 1200;

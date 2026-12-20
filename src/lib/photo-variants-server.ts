@@ -32,12 +32,13 @@ export async function storeSmallPhoto(key: string, photo: Buffer): Promise<boole
 export function invitationPhotoUrls(inv: {
   splashImage?: string | null;
   storyImage?: string | null;
+  closingImage?: string | null;
   brideImage?: string | null;
   groomImage?: string | null;
   heroImage?: string | null;
   galleryImages?: string | null;
 }): string[] {
-  const urls = [inv.splashImage, inv.storyImage, inv.brideImage, inv.groomImage, inv.heroImage];
+  const urls = [inv.splashImage, inv.storyImage, inv.closingImage, inv.brideImage, inv.groomImage, inv.heroImage];
   try {
     const gallery = inv.galleryImages ? JSON.parse(inv.galleryImages) : [];
     if (Array.isArray(gallery)) urls.push(...gallery.map(getGalleryImageUrl));

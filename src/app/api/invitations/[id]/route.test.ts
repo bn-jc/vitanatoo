@@ -156,6 +156,9 @@ describe("PUT /api/invitations/[id]", () => {
     [{ verseRef: "x".repeat(61) }],
     [{ coupleNote: "x".repeat(401) }],
     [{ coupleNote: 42 }],
+    [{ closingText: "x".repeat(401) }],
+    [{ closingFocus: "top" }],
+    [{ closingSignature: "x".repeat(81) }],
     [{ splashFocus: "50% 25%; color: red" }],
     [{ splashFocus: "120% 0%" }],
     [{ storyFocus: "center" }],
@@ -173,11 +176,11 @@ describe("PUT /api/invitations/[id]", () => {
   it("saves the optional extras, trimming text and turning blank text into null", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }) as never);
     prismaMock.invitation.update.mockResolvedValue(makeInvitation() as never);
-    const body = { splashFocus: "40% 10%", storyFocus: "60% 40%", brideFocus: "35% 50%", groomFocus: null, galleryImages: [{ url: "a.jpg", focus: "30% 20%" }, { url: "b.jpg" }], dateStyle: "calendar", programStyle: null, verseText: "  Tudo crê ", verseRef: "1 Cor 13:7", coupleNote: "   ", showSeatMap: true };
+    const body = { splashFocus: "40% 10%", storyFocus: "60% 40%", brideFocus: "35% 50%", groomFocus: null, galleryImages: [{ url: "a.jpg", focus: "30% 20%" }, { url: "b.jpg" }], dateStyle: "calendar", programStyle: null, verseText: "  Tudo crê ", verseRef: "1 Cor 13:7", coupleNote: "   ", closingText: "  Deus ouviu o nosso clamor. ", closingFocus: "50% 30%", closingSignature: " Com amor, Família Matlombe ", showSeatMap: true };
     const res = await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body }), makeParams({ id: "inv1" })));
     expect(res.status).toBe(200);
     expect(prismaMock.invitation.update).toHaveBeenLastCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ splashFocus: "40% 10%", storyFocus: "60% 40%", brideFocus: "35% 50%", groomFocus: null, galleryImages: JSON.stringify([{ url: "a.jpg", focus: "30% 20%" }, { url: "b.jpg" }]), dateStyle: "calendar", programStyle: null, verseText: "Tudo crê", verseRef: "1 Cor 13:7", coupleNote: null, showSeatMap: true }),
+      data: expect.objectContaining({ splashFocus: "40% 10%", storyFocus: "60% 40%", brideFocus: "35% 50%", groomFocus: null, galleryImages: JSON.stringify([{ url: "a.jpg", focus: "30% 20%" }, { url: "b.jpg" }]), dateStyle: "calendar", programStyle: null, verseText: "Tudo crê", verseRef: "1 Cor 13:7", coupleNote: null, closingText: "Deus ouviu o nosso clamor.", closingFocus: "50% 30%", closingSignature: "Com amor, Família Matlombe", showSeatMap: true }),
     }));
   });
 
