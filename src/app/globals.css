@@ -1905,20 +1905,25 @@ html:has(.mkt-root) .hero-right { min-width: 0; }
   html:has(.mkt-root) .brand-name { display: none; }
 }
 @media (max-width: 768px) {
-  html:has(.mkt-root) .hero-right { display: flex !important; width: 100%; }
-  html:has(.mkt-root) .hero-section { gap: 2.5rem !important; text-align: left; }
+  html:has(.mkt-root) .hero-right { display: flex !important; width: 100%; justify-content: center !important; }
+  /* Stretch, not centre: the text then starts on the same line as the nav
+     and the sections, whose gutter it shares. */
+  html:has(.mkt-root) .hero-section { gap: 2.5rem !important; text-align: left; align-items: stretch !important; padding-inline: 1.25rem !important; }
+  html:has(.mkt-root) .nav { padding-inline: 1.25rem; }
   html:has(.mkt-root) .hero-cta-row { justify-content: flex-start !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   .wa-mock, .wa-mock:hover { transition: none; transform: none; }
 }
 
-/* "Tudo o que o vosso convite inclui" (FeatureJourney): three rows of text
-   beside a picture of the product, alternating sides, then a short list. */
+/* "Do convite à mesa" (FeatureJourney): three rows of text beside a picture
+   of the product, alternating sides; then the couple's own section
+   (CouplePanel): one such row, its heading the section's, and a short list. */
 .journey { display: flex; flex-direction: column; gap: 4rem; }
 .journey-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 4rem; align-items: center; }
 .journey-row:nth-child(even) .journey-text { order: 2; }
 .journey-title { font-family: var(--serif); font-size: clamp(1.6rem, 2.6vw, 2.1rem); font-weight: 700; line-height: 1.2; margin-bottom: 1rem; text-wrap: balance; }
+.journey-panel-title { margin-bottom: 1rem; }
 .journey-desc { font-size: 1.05rem; line-height: 1.7; color: hsl(var(--fg2)); text-wrap: pretty; max-width: 34rem; }
 .journey-visual { display: flex; justify-content: center; min-width: 0; }
 

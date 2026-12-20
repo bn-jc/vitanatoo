@@ -6,9 +6,10 @@ import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 
 /**
- * The landing page's "what's included", told from the guest's side first:
- * the invitation opened on a phone, the answer, their table and the gift
- * list, then the couple's dashboard, the one picture of it. Each picture is a
+ * The landing page's "what's included", in two sections: the guest's side
+ * (FeatureJourney: the invitation opened on a phone, the answer, their table
+ * and the gift list), then the couple's (CouplePanel: the dashboard, the one
+ * picture of it, and everything else in one short list). Each picture is a
  * small static copy of the real screen, drawn from the demo-marfim invitation
  * (its photo, names, programme and accounts) and the app's own labels, in the
  * Marfim template's colours, each with one short paragraph (no bullet lists:
@@ -36,12 +37,12 @@ const STEPS = [
     desc: "No dia que escolherem, cada convidado vê a sua mesa no convite. A lista de presentes mostra a loja e as vossas contas M-Pesa, e-Mola ou mKesh, que se copiam num toque.",
     visual: <TableGiftVisual />,
   },
-  {
-    title: "E vocês acompanham tudo no painel",
-    desc: "Importem a lista de um Excel e enviem o convite por WhatsApp, a um ou a todos, pelo número do Vitana.rsvp. Vejam quem abriu e quem confirmou, e organizem as mesas.",
-    visual: <SendVisual />,
-  },
 ];
+
+const PANEL = {
+  title: "E vocês acompanham tudo no painel",
+  desc: "Importem a lista de um Excel e enviem o convite por WhatsApp, a um ou a todos, pelo número do Vitana.rsvp. Vejam quem abriu e quem confirmou, e organizem as mesas.",
+};
 
 const MORE = [
   { icon: Sparkles, title: "Modelos, efeitos e música", desc: "Música, pétalas ou confetes, selo de cera e contagem decrescente." },
@@ -50,19 +51,34 @@ const MORE = [
   { icon: PartyPopper, title: "Também para aniversários", desc: "Modelos e textos próprios, com o nome e a idade." },
 ];
 
+/** The guest's side: three rows, text beside a picture, alternating sides. */
 export default function FeatureJourney() {
   return (
-    <>
-      <div className="journey">
-        {STEPS.map((step) => (
-          <div key={step.title} className="journey-row">
-            <div className="journey-text">
-              <h3 className="journey-title">{step.title}</h3>
-              <p className="journey-desc">{step.desc}</p>
-            </div>
-            <div className="journey-visual" aria-hidden="true">{step.visual}</div>
+    <div className="journey">
+      {STEPS.map((step) => (
+        <div key={step.title} className="journey-row">
+          <div className="journey-text">
+            <h3 className="journey-title">{step.title}</h3>
+            <p className="journey-desc">{step.desc}</p>
           </div>
-        ))}
+          <div className="journey-visual" aria-hidden="true">{step.visual}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The couple's side, a section of its own: its heading (the section's h2)
+ * and text beside the Messages tab, then the extras. */
+export function CouplePanel() {
+  return (
+    <>
+      <div className="journey-row">
+        <div className="journey-text">
+          <h2 className="section-title journey-panel-title">{PANEL.title}</h2>
+          <p className="journey-desc">{PANEL.desc}</p>
+        </div>
+        <div className="journey-visual" aria-hidden="true"><SendVisual /></div>
       </div>
       <div className="journey-more">
         <h3 className="journey-more-title">E ainda</h3>

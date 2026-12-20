@@ -5,7 +5,7 @@ import SalesContactLink from "@/components/marketing/SalesContactLink";
 import BrandNav, { contactLabel } from "@/components/marketing/BrandNav";
 import StickyContactBar from "@/components/marketing/StickyContactBar";
 import HeroWhatsAppMessage from "@/components/marketing/HeroWhatsAppMessage";
-import FeatureJourney from "@/components/marketing/FeatureJourney";
+import FeatureJourney, { CouplePanel } from "@/components/marketing/FeatureJourney";
 import type { SalesContactPlacement } from "@/lib/posthog-client";
 
 /**
@@ -98,7 +98,8 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
       <BrandNav contactUrl={contactUrl} selfService={selfService} />
 
       {/* HERO */}
-      <section className="hero-section" style={{ minHeight: "min(100vh, 860px)", display: "flex", alignItems: "center", justifyContent: "center", gap: "5rem", padding: "8rem 2rem 5rem", maxWidth: "1200px", margin: "0 auto" }}>
+      {/* The same content lines as the nav and every section: 1200px inside a 2rem gutter. */}
+      <section className="hero-section" style={{ minHeight: "min(100vh, 860px)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "5rem", padding: "8rem 2rem 5rem", maxWidth: "calc(1200px + 4rem)", margin: "0 auto" }}>
         {/* Left */}
         <div className="anim-up hero-left" style={{ flex: 1, maxWidth: 560 }}>
           <h1 style={{ fontFamily: "var(--serif)", fontSize: "clamp(2.4rem,4.2vw,3.5rem)", fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.02em", marginBottom: "1.5rem" }}>
@@ -115,19 +116,25 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
         </div>
 
         {/* Right: the invitation as a guest receives it on WhatsApp */}
-        <div className="anim-up anim-up-d2 hero-right" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div className="anim-up anim-up-d2 hero-right" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "flex-end" }}>
           <HeroWhatsAppMessage />
         </div>
       </section>
 
-      {/* FEATURES */}
+      {/* FEATURES: the guest's side, then the couple's, on alternating grounds */}
       <section className="section" style={{ background: "hsl(var(--bg2))" }}>
         <div className="section-inner">
           <div className="section-center">
-            <h2 className="section-title">Tudo o que o vosso convite inclui</h2>
-            <p className="section-sub">Para o casamento ou para o aniversário, tudo a partir do vosso painel.</p>
+            <h2 className="section-title">Do convite à mesa</h2>
+            <p className="section-sub">O que cada convidado vê, no casamento ou no aniversário.</p>
           </div>
           <FeatureJourney />
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="section-inner">
+          <CouplePanel />
         </div>
       </section>
 
@@ -135,7 +142,7 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
       <section className="section" style={{ background: "hsl(var(--bg2))" }}>
         <div className="section-inner">
           <div className="section-center">
-            <h2 className="section-title">Tudo o que precisam de saber</h2>
+            <h2 className="section-title">Perguntas frequentes</h2>
           </div>
           <FAQSection faqs={faqs} />
         </div>
@@ -144,7 +151,7 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
       {/* CLOSING CTA */}
       <section className="section">
         <div className="section-inner" style={{ maxWidth: 720, textAlign: "center" }}>
-          <h2 className="section-title">Prontos para o vosso convite?</h2>
+          <h2 className="section-title">Comecem o vosso convite</h2>
           {selfService || contactUrl ? (
             <ol className="closing-steps">
               {steps.map((step, i) => (

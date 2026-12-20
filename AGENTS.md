@@ -67,12 +67,14 @@ invitation, no signup funnel, no payments, no admin surface.
      WhatsApp: `inviteTemplate()`'s real text for `demo-marfim`, under that
      demo's `/og/demo-marfim` image, linking to the demo; never retype the
      message there (its test checks it against `TEMPLATE_BODIES`). Its
-     features section (`FeatureJourney.tsx`) follows the guest: four rows
-     (open the invitation, answer, see their table and the gift list, then
-     the couple's dashboard), each drawn as a small static copy of the real
-     screen (`aria-hidden`, `demo-marfim`'s photo, programme and account,
-     Marfim's colours from `getTemplate()`), then a four-item "E ainda"
-     list. The "how it starts" steps sit in the closing section.
+     features (`FeatureJourney.tsx`) follow the guest: "Do convite à mesa",
+     three rows (open the invitation, answer, see their table and the gift
+     list), then the couple's dashboard in a section of its own
+     (`CouplePanel`, with a four-item "E ainda" list), each row a short
+     paragraph beside a small static copy of the real screen (`aria-hidden`,
+     `demo-marfim`'s photo, programme and account, Marfim's colours from
+     `getTemplate()`). The hero sits on the same 1200px content lines as the
+     nav and sections. The "how it starts" steps sit in the closing section.
      It describes the shared app in every mode (`landingCopy()`): an account
      on `vitana.rsvp/{handle}`, messages from the Vitana number, one
      database. No customer has a site, number or database of their own any

@@ -40,7 +40,7 @@ describe("<MarketingLanding /> calls to action", () => {
       expect(b).toHaveAttribute("href", "/demos");
     }
     expect(screen.queryByRole("link", { name: /Ver exemplos/ })).toBeNull();
-    const closing = screen.getByRole("heading", { name: "Prontos para o vosso convite?" }).parentElement!;
+    const closing = screen.getByRole("heading", { name: "Comecem o vosso convite" }).parentElement!;
     expect(closing.textContent).not.toMatch(/falem connosco/i);
     expect(document.querySelector(".sticky-contact-bar")).toBeNull();
   });
@@ -51,7 +51,7 @@ describe("<MarketingLanding /> calls to action", () => {
       expect(b).toHaveTextContent("Criar o meu convite");
       expect(b).toHaveAttribute("href", "/criar-conta");
     }
-    const closing = screen.getByRole("heading", { name: "Prontos para o vosso convite?" }).parentElement!;
+    const closing = screen.getByRole("heading", { name: "Comecem o vosso convite" }).parentElement!;
     expect(within(closing).getByText("Criem a conta com o vosso telemóvel")).toBeInTheDocument();
     expect(document.querySelector(".sticky-contact-bar a")).toHaveAttribute("href", "/criar-conta");
     expect(screen.getAllByRole("link", { name: "Criar o meu convite" }).length).toBeGreaterThanOrEqual(3);
