@@ -544,49 +544,6 @@ input[type="date"].input::-webkit-date-and-time-value {
 .footer-inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
 .footer-copy { font-size: 0.875rem; color: hsl(var(--fg2)); }
 
-/* ── INVITATION PREVIEW CARD ──
-   Always rendered as a dark "phone mockup" regardless of site theme, so its
-   own text/border colors are fixed rather than tied to --fg/--border —
-   otherwise light mode flips --fg to near-black and the text disappears
-   against this card's permanently-dark background. */
-.inv-preview {
-  width: 300px;
-  background: hsl(230 12% 13%);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 2rem;
-  overflow: hidden;
-  box-shadow: 0 40px 80px -20px rgba(0,0,0,0.6);
-}
-.inv-photos {
-  display: flex; align-items: center; justify-content: center; gap: 0.75rem;
-  padding: 1.75rem 1.75rem 1rem;
-  background: linear-gradient(135deg, hsl(var(--p)/0.1), hsl(var(--p2)/0.08));
-}
-.inv-photo {
-  width: 88px; height: 108px; border-radius: 1.25rem; overflow: hidden;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-  position: relative;
-}
-.inv-photo img { width: 100%; height: 100%; object-fit: cover; }
-.inv-photo-1 { transform: rotate(-4deg); }
-.inv-photo-2 { transform: rotate(4deg); }
-.inv-heart {
-  width: 2.25rem; height: 2.25rem; border-radius: 50%; flex-shrink: 0;
-  background: hsl(230 12% 20%); border: 1px solid rgba(255,255,255,0.12);
-  display: flex; align-items: center; justify-content: center;
-}
-.inv-body { padding: 1.25rem 1.75rem 1.75rem; text-align: center; }
-.inv-eyebrow { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.15em; color: rgba(255,255,255,0.55); margin-bottom: 0.25rem; }
-.inv-title { font-family: var(--serif); font-size: 1.75rem; font-weight: 700; margin-bottom: 0.4rem; color: #fff; }
-.inv-names { font-weight: 700; font-size: 1rem; color: hsl(var(--p)); margin-bottom: 0.4rem; }
-.inv-date { font-size: 0.8rem; color: rgba(255,255,255,0.6); margin-bottom: 1.25rem; }
-.inv-btn {
-  width: 100%; padding: 0.7rem; border-radius: 999px; border: none; cursor: pointer;
-  font-family: var(--font); font-weight: 700; font-size: 0.875rem;
-  background: linear-gradient(135deg, hsl(var(--p)), hsl(var(--p2)));
-  color: white; box-shadow: 0 6px 20px hsl(var(--p)/0.35);
-}
-
 /* ── AUTH LAYOUT ── */
 .auth-page {
   min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem 1.5rem;
@@ -1272,7 +1229,6 @@ input[type="date"].input::-webkit-date-and-time-value {
     gap: 2.5rem !important;
     padding: 7rem 2rem 4rem !important;
   }
-  .inv-preview { width: 260px !important; }
 }
 
 @media (max-width: 480px) {
@@ -2033,17 +1989,63 @@ html:has(.mkt-root) .step-num {
   color: hsl(var(--p));
 }
 
-/* The hero invitation card: still, straight, no glow. On its dark ground the
-   accent stays light, whatever the page's accent is. */
-html:has(.mkt-root) .inv-preview { border-radius: 1.5rem; box-shadow: 0 32px 64px -32px rgba(0, 0, 0, 0.55); }
-html:has(.mkt-root) .inv-photos { background: hsl(346 87% 62% / 0.08); }
-html:has(.mkt-root) .inv-photo { border-radius: 0.75rem; transform: none; box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.5); }
-html:has(.mkt-root) .inv-heart svg { color: hsl(346 87% 70%); fill: hsl(346 87% 70%); }
-html:has(.mkt-root) .inv-eyebrow { font-size: 0.72rem; color: rgba(255, 255, 255, 0.7); }
-html:has(.mkt-root) .inv-names { color: hsl(346 87% 74%); }
-html:has(.mkt-root) .inv-date { color: rgba(255, 255, 255, 0.72); }
-html:has(.mkt-root) .inv-btn {
-  display: block; background: hsl(346 80% 44%); box-shadow: none;
+/* The hero: the invitation as a guest receives it on WhatsApp
+   (HeroWhatsAppMessage), drawn in WhatsApp's light theme and system font, so
+   it reads as the real message. On phones it sits under the text. */
+html:has(.mkt-root) .hero-right { min-width: 0; }
+.wa-mock {
+  display: block; width: 100%; max-width: 380px;
+  border-radius: 1.5rem; overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  background: #efeae2;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 32px 64px -32px rgba(20, 20, 40, 0.35);
+  color: #111b21; text-decoration: none; text-align: left;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.wa-mock:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06), 0 40px 72px -32px rgba(20, 20, 40, 0.4); }
+.wa-head { display: flex; align-items: center; gap: 0.7rem; padding: 0.75rem 1rem; background: #f0f2f5; border-bottom: 1px solid #e3e6e8; }
+.wa-avatar {
+  width: 2.25rem; height: 2.25rem; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: #d9c9b3; color: #4a3b28; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em;
+}
+.wa-name { font-size: 0.98rem; font-weight: 600; color: #111b21; }
+.wa-chat { display: flex; flex-direction: column; align-items: flex-start; gap: 0.6rem; padding: 0.9rem 0.8rem 1.1rem; }
+.wa-day {
+  align-self: center; padding: 0.2rem 0.65rem; border-radius: 0.5rem;
+  background: #ffffff; color: #54656f; font-size: 0.75rem; box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+}
+.wa-bubble {
+  width: 92%; padding: 0.25rem; border-radius: 0 0.6rem 0.6rem 0.6rem;
+  background: #ffffff; box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+}
+.wa-img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; border-radius: 0.45rem; background: #f6f1e8; }
+.wa-text {
+  margin: 0.45rem 0.4rem 0; font-size: 0.875rem; line-height: 1.4; color: #111b21;
+  white-space: pre-line; overflow-wrap: anywhere;
+}
+.wa-link { color: #027eb5; }
+.wa-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin: 0.15rem 0.4rem 0.3rem; }
+.wa-more { font-size: 0.875rem; font-weight: 500; color: #027eb5; }
+.wa-time { font-size: 0.6875rem; color: #667781; }
+.wa-buttons { display: flex; flex-direction: column; margin: 0 -0.25rem -0.25rem; }
+.wa-buttons span {
+  display: flex; align-items: center; justify-content: center; gap: 0.45rem;
+  padding: 0.65rem 0.5rem; border-top: 1px solid #e9edef;
+  color: #027eb5; font-size: 0.9rem; font-weight: 500;
+}
+/* A narrow phone: the heart alone stands for the brand, so "Falar connosco"
+   fits beside it (the shared app's nav does the same at 440px). */
+@media (max-width: 380px) {
+  html:has(.mkt-root) .brand-name { display: none; }
+}
+@media (max-width: 768px) {
+  html:has(.mkt-root) .hero-right { display: flex !important; width: 100%; }
+  html:has(.mkt-root) .hero-section { gap: 2.5rem !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wa-mock, .wa-mock:hover { transition: none; transform: none; }
 }
 
 /* Phones: the contact button pinned to the bottom while neither of the

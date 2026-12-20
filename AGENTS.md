@@ -61,7 +61,11 @@ invitation, no signup funnel, no payments, no admin surface.
      no WhatsApp"/"Enviar-nos um email" with `SALES_WHATSAPP`/`SALES_EMAIL`
      (plus `StickyContactBar` on phones, once neither action row is on
      screen), or "Ver os modelos" with neither, so the page never loses its
-     main button; `start.sh` warns at boot when both are unset.
+     main button; `start.sh` warns at boot when both are unset. Its hero
+     (`HeroWhatsAppMessage.tsx`) is the invitation as a guest receives it on
+     WhatsApp: `inviteTemplate()`'s real text for `demo-marfim`, under that
+     demo's `/og/demo-marfim` image, linking to the demo; never retype the
+     message there (its test checks it against `TEMPLATE_BODIES`).
    - No client-side state management library (Redux/Zustand/etc.) — state
      is local `useState`/`useContext` per route: a route-segment
      `layout.tsx` owns data fetching and exposes it via context to its

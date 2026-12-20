@@ -1,10 +1,10 @@
 import Link from "next/link";
-import Image from "next/image";
 import { Heart, Sparkles, Users, Send, ArrowRight, MessageCircle, Gift, MessagesSquare, Layout, Image as ImageIcon } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import FAQSection from "@/components/marketing/FAQSection";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
 import StickyContactBar from "@/components/marketing/StickyContactBar";
+import HeroWhatsAppMessage from "@/components/marketing/HeroWhatsAppMessage";
 import type { SalesContactPlacement } from "@/lib/posthog-client";
 
 const faqs = [
@@ -155,35 +155,9 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
           </div>
         </div>
 
-        {/* Right — floating invite card */}
-        <div className="anim-up anim-up-d2 hero-right" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
-          {/* A birthday card peeking from behind the wedding one: both kinds at a glance (desktop only, like the whole column). */}
-          <style dangerouslySetInnerHTML={{ __html: "@media (max-width: 1240px) { .hero-bday-card { display: none; } }" }} />
-          <div aria-hidden="true" className="hero-bday-card" style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-160%, -54%)", width: 210, padding: "1.5rem 1.25rem", borderRadius: "1.25rem", background: "#F6F9FD", border: "1px solid #2F64A033", boxShadow: "0 24px 48px -24px rgba(47,100,160,0.35)", textAlign: "center", zIndex: 0 }}>
-            <div style={{ fontSize: "1.6rem", marginBottom: "0.35rem" }}>🎂</div>
-            <div style={{ fontSize: "0.6rem", fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: "#556375" }}>Convidamos para o aniversário da</div>
-            <div style={{ fontFamily: "var(--serif)", fontSize: "2rem", fontWeight: 700, color: "#2F64A0", margin: "0.35rem 0 0.15rem" }}>Ayla</div>
-            <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "#8A5D00" }}>Faz 1 ano</div>
-          </div>
-          <Link href="/demos" className="inv-preview" style={{ display: "block", textDecoration: "none", color: "inherit", cursor: "pointer", position: "relative", zIndex: 1 }}>
-            <div className="inv-photos">
-              <div className="inv-photo inv-photo-1">
-                <Image src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&q=80&w=400" alt="Buquê de casamento" fill sizes="88px" style={{ objectFit: "cover" }} />
-              </div>
-              <div className="inv-heart"><Heart fill="hsl(var(--p))" color="hsl(var(--p))" size={20} /></div>
-              <div className="inv-photo inv-photo-2">
-                <Image src="https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&q=80&w=400" alt="Casal no dia do casamento" fill sizes="88px" style={{ objectFit: "cover" }} />
-              </div>
-            </div>
-            <div className="inv-body">
-              <p className="inv-eyebrow">Convidam-vos para o</p>
-              <p className="inv-title">Casamento</p>
-              <p style={{ fontSize: "0.75rem", fontStyle: "italic", color: "rgba(255,255,255,0.7)", margin: "0.25rem 0 0.75rem" }}>dos seus filhos</p>
-              <div className="inv-names">Sheila &amp; Nélson</div>
-              <div className="inv-date">19 de Dezembro, 2026 · Maputo</div>
-              <span className="inv-btn">Confirmar Presença</span>
-            </div>
-          </Link>
+        {/* Right: the invitation as a guest receives it on WhatsApp */}
+        <div className="anim-up anim-up-d2 hero-right" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <HeroWhatsAppMessage />
         </div>
       </section>
 
