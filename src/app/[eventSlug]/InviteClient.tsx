@@ -220,6 +220,11 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
   const type = invitationType(inv);
   const birthday = type === "birthday";
 
+  // The closing photo (e.g. the family's) goes at the very end, or just above
+  // the mural when the owner chose that (Invitation.closingPlacement).
+  const closingAboveMessages = inv.closingPlacement === "messages";
+  const closingPhoto = <ClosingPhoto image={inv.closingImage} focus={inv.closingFocus} text={inv.closingText} signature={inv.closingSignature} arch={s.photoShape === "arch"} c={c} f={f} />;
+
   const hasBrideParents = !!(inv.brideMother || inv.brideFather);
   const hasGroomParents = !!(inv.groomMother || inv.groomFather);
   const hasParentsDisplay = (inv.showParents !== false) && (hasBrideParents || hasGroomParents);
@@ -666,6 +671,8 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                 renderScrollButton={renderScrollButton}
               />
 
+              {closingAboveMessages && closingPhoto}
+
               {/* Guestbook */}
               {inv.showGuestbook && (
                 <div id="messages" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", padding: "3rem 1.5rem", boxSizing: "border-box" }}>
@@ -681,7 +688,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                 </div>
               )}
               <CoupleNote note={inv.coupleNote} signature={birthday ? (inv.hostsLine?.trim() || formatCoupleFirstNames(inv)) : formatCoupleFirstNames(inv)} label={noteLabel(type)} c={c} />
-              <ClosingPhoto image={inv.closingImage} focus={inv.closingFocus} text={inv.closingText} signature={inv.closingSignature} arch={(inv.photoShape || tmpl.styles.photoShape) === "arch"} c={c} f={f} />
+              {!closingAboveMessages && closingPhoto}
             </>
 
         </main>

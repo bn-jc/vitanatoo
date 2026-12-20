@@ -133,6 +133,8 @@ export interface Invitation {
   closingText?: string | null;
   /** Optional sign-off under it, in handwriting, e.g. "Com amor, Família Matlombe". */
   closingSignature?: string | null;
+  /** Where that section goes: unset = the very end, "messages" = just above the mural. */
+  closingPlacement?: "end" | "messages" | null;
   /** Draw the guest's table from above in the "A Minha Mesa" modal. */
   showSeatMap?: boolean;
   /** The image invite's look: "card" (unset, like the confirmation card) or "seal" (arched panel with the wax seal). */
