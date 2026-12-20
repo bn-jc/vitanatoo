@@ -77,7 +77,7 @@ describe("resolveStartingTemplateId", () => {
 describe("birthday templates", () => {
   it("offers Noite de Festa to birthdays only, with its balloons, and keeps it out of the wedding gallery", async () => {
     const { templatesFor, getTemplate } = await import("./templates");
-    expect(templatesFor("birthday").map((t) => t.id)).toEqual(["festa", "noite-de-festa", "princesa-de-deus"]);
+    expect(templatesFor("birthday").map((t) => t.id)).toEqual(["festa", "noite-de-festa", "princesa-de-deus", "principe-de-deus"]);
     expect(templatesFor("wedding").some((t) => t.forType === "birthday")).toBe(false);
     const night = getTemplate("noite-de-festa");
     expect(night.styles).toMatchObject({ decoration: "balloons", layout: "classic", specialEffect: "confetti" });
@@ -95,6 +95,19 @@ describe("birthday templates", () => {
     // An invitation follows its template unless it picked a layout itself.
     expect(resolveLayout("centered", queen.styles.layout)).toBe("regal");
     expect(resolveLayout("classic", queen.styles.layout)).toBe("classic");
+  });
+
+  it("has Principe de Deus for boys: the same regal opening in navy and gold", async () => {
+    const { getTemplate, templatesFor, regalTitle } = await import("./templates");
+    const prince = getTemplate("principe-de-deus");
+    expect(prince.forType).toBe("birthday");
+    expect(prince.styles).toMatchObject({ layout: "regal", photoShape: "arch", splash: "regal" });
+    expect(prince.colors).toMatchObject({ bg: "#0A1330", primary: "#E8C46C" });
+    expect(templatesFor("wedding").some((t) => t.id === "principe-de-deus")).toBe(false);
+    expect(regalTitle({ templateId: "principe-de-deus" })).toBe("Príncipe de Deus");
+    expect(regalTitle({ templateId: "princesa-de-deus" })).toBe("Princesa de Deus");
+    expect(regalTitle({ templateId: "festa", honoreePronoun: "ele" })).toBe("Príncipe de Deus");
+    expect(regalTitle({ templateId: "festa", honoreePronoun: "ela" })).toBe("Princesa de Deus");
   });
 
   it("leaves the existing birthday templates on the classic layout", async () => {

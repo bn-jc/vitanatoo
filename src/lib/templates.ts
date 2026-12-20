@@ -41,6 +41,8 @@ export interface Template {
   lightColors?: Partial<Template['colors']>;
   /** The theme the invitation opens in whatever the guest's device says (they can still switch). Unset = follow the device. */
   defaultTheme?: 'light' | 'dark';
+  /** The line under the name on a regal opening ("Princesa de Deus"); unset = by the birthday's pronoun. */
+  regalTitle?: string;
   fonts: {
     heading: string;
     body: string;
@@ -405,8 +407,61 @@ export const TEMPLATES: Template[] = [
       decoration: 'none',
       splash: 'regal'
     }
+  },
+  {
+    // The boy's counterpart of Princesa de Deus: the same regal opening, in
+    // royal navy and gold, "Príncipe de Deus".
+    id: 'principe-de-deus',
+    name: 'Príncipe de Deus',
+    forType: 'birthday',
+    category: 'Dark',
+    tag: 'Aniversário',
+    regalTitle: 'Príncipe de Deus',
+    colors: {
+      primary: '#E8C46C', // Royal Gold
+      secondary: '#6FA8FF', // Sky Sapphire
+      bg: '#0A1330', // Midnight Navy
+      card: '#12204A', // Royal Blue Velvet
+      text: '#F7F4EA', // Ivory
+      muted: '#AEBBDB', // Mist Blue
+      accent: '#1B2D63', // Sapphire Shadow
+      onPrimary: '#0E1B40', // deep navy on the gold buttons
+      splash: '#0A1330'
+    },
+    // A guest who switches to light gets a pale blue page with a deeper gold
+    // and blue that read on it.
+    lightColors: {
+      primary: '#8A5F0A', // Antique Gold
+      secondary: '#1F4FBF', // Royal Blue
+      bg: '#F5F8FF', // Frost White
+      card: '#FFFFFF',
+      text: '#0E1B40',
+      muted: '#4C5C86',
+      accent: '#E3ECFF',
+      onPrimary: '#FFFFFF',
+      splash: '#F5F8FF'
+    },
+    defaultTheme: 'dark',
+    fonts: {
+      heading: 'Playfair Display',
+      body: 'Outfit'
+    },
+    styles: {
+      photoShape: 'arch',
+      layout: 'regal',
+      borderStyle: 'ornate',
+      specialEffect: 'confetti',
+      decoration: 'none',
+      splash: 'regal'
+    }
   }
 ];
+
+/** The line under the name on a regal opening: the template's own, else by the birthday's pronoun. */
+export function regalTitle(inv: { templateId?: string | null; honoreePronoun?: string | null }): string {
+  const own = TEMPLATES.find(t => t.id === inv.templateId)?.regalTitle;
+  return own ?? (inv.honoreePronoun === 'ele' ? 'Príncipe de Deus' : 'Princesa de Deus');
+}
 
 /** The templates for one invitation type, for pickers and galleries. */
 export function templatesFor(type: InvitationType): Template[] {

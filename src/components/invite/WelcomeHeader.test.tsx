@@ -66,6 +66,13 @@ describe("<WelcomeHeader />", () => {
       expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
+    it("says Príncipe de Deus for a boy or the Príncipe template", () => {
+      const boy = { ...birthday, honoreeName: "Elon Chambule", honoreePronoun: "ele", eventTitle: "Elon", templateId: "principe-de-deus" } as unknown as Invitation;
+      render(<WelcomeHeader {...regal} inv={boy} layout="regal" />);
+      expect(screen.getByText("Príncipe de Deus")).toBeInTheDocument();
+      expect(screen.queryByText("Princesa de Deus")).not.toBeInTheDocument();
+    });
+
     it("shows a crown until there is a photo", () => {
       render(<WelcomeHeader {...regal} inv={{ ...birthday, splashImage: null } as unknown as Invitation} layout="regal" />);
       expect(screen.queryByRole("img")).not.toBeInTheDocument();

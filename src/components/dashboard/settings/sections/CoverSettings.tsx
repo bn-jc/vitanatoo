@@ -17,7 +17,7 @@ const STYLES = [
   { id: "gatefold", label: "Deslizante 🚪" },
   { id: "seal", label: "Selo de Cera 🌿" },
   // Built around the birthday person's photo: birthdays only.
-  { id: "regal", label: "Princesa 👑", birthdayOnly: true },
+  { id: "regal", label: "Real 👑", birthdayOnly: true },
 ] as const;
 
 /** The cover guests see before opening the invitation: on/off, style, photo and its two lines of text. */

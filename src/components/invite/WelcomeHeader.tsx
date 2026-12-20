@@ -7,6 +7,7 @@ import ParentName from "./ParentName";
 import { COVER_PHOTO_POSITION, coverPhotoPosition, galleryPhotoFocus, storyPhotoFocus } from "@/lib/cover-focus";
 import { ageLabel, isBirthday } from "@/lib/invitation-types";
 import { motion, useReducedMotion } from "framer-motion";
+import { regalTitle } from "@/lib/templates";
 import RegalPortrait, { regalHighlight } from "./RegalPortrait";
 
 export interface WelcomeHeaderProps {
@@ -335,7 +336,7 @@ function RegalWelcome({ inv, c, f, guest, onScrollNext }: WelcomeHeaderProps) {
         <motion.div {...rise(1.1)} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.7rem" }}>
           {ornament}
           <div style={{ fontFamily: `'${f.heading}', serif`, fontStyle: "italic", fontSize: "clamp(1.15rem, 5vw, 1.5rem)", letterSpacing: "0.2em", textTransform: "uppercase", color: c.primary }}>
-            Princesa de Deus
+            {regalTitle(inv)}
           </div>
           {age && (
             <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "clamp(1.1rem, 4.6vw, 1.4rem)", color: c.text, opacity: 0.9 }}>
