@@ -1,5 +1,5 @@
 import { isCoverFocus } from "@/lib/cover-focus";
-import { CLOSING_SIGNATURE_MAX_LENGTH, CLOSING_TEXT_MAX_LENGTH, COUPLE_NOTE_MAX_LENGTH, DATE_STYLES, DRESS_CODE_MAX_LENGTH, INVITE_IMAGE_STYLES, PROGRAM_STYLES, REGISTRY_STORE_MAX_LENGTH, VERSE_REF_MAX_LENGTH, VERSE_TEXT_MAX_LENGTH, isOptionalChoice, isOptionalText } from "@/lib/invite-options";
+import { CLOSING_SIGNATURE_MAX_LENGTH, CLOSING_TEXT_MAX_LENGTH, COUPLE_NOTE_MAX_LENGTH, DATE_STYLES, DRESS_CODE_MAX_LENGTH, INVITE_IMAGE_STYLES, PROGRAM_NOTE_MAX_LENGTH, PROGRAM_STYLES, REGISTRY_STORE_MAX_LENGTH, VERSE_REF_MAX_LENGTH, VERSE_TEXT_MAX_LENGTH, isOptionalChoice, isOptionalText } from "@/lib/invite-options";
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
@@ -104,6 +104,7 @@ export async function PUT(
       ["verseText", VERSE_TEXT_MAX_LENGTH, "O versículo"],
       ["verseRef", VERSE_REF_MAX_LENGTH, "A referência do versículo"],
       ["coupleNote", COUPLE_NOTE_MAX_LENGTH, "A nota dos noivos"],
+      ["programNote", PROGRAM_NOTE_MAX_LENGTH, "A nota do programa"],
       ["dressCode", DRESS_CODE_MAX_LENGTH, "O dress code"],
       ["closingText", CLOSING_TEXT_MAX_LENGTH, "O texto da foto final"],
       ["closingSignature", CLOSING_SIGNATURE_MAX_LENGTH, "A assinatura da foto final"],

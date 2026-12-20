@@ -14,6 +14,7 @@ interface ProgramSectionProps {
 
 export default function ProgramSection({ inv, c, f, renderScrollButton }: ProgramSectionProps) {
   const dressCode = inv.dressCode?.trim();
+  const programNote = inv.programNote?.trim();
   if (!inv.showProgram || !inv.programItems?.length) {
     // The dress code still shows with the programme off, on its own.
     if (!dressCode) return null;
@@ -89,6 +90,9 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
           </div>
         ))}
       </div>
+      )}
+      {programNote && (
+        <p id="program-note" style={{ margin: "2.5rem auto 0", maxWidth: 460, textAlign: "center", fontStyle: "italic", fontSize: "1rem", lineHeight: 1.6, color: c.muted, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{programNote}</p>
       )}
       {dressCode && (
         <div style={{ marginTop: "3rem", width: "100%" }}>

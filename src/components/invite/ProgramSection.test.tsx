@@ -33,3 +33,15 @@ describe("<ProgramSection /> dress code", () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe("<ProgramSection /> note", () => {
+  it("shows the note under the programme", () => {
+    render(<ProgramSection inv={make({ programNote: "Vamos ter muitas brincadeiras para pais e crianças." })} c={c} f={f} renderScrollButton={scroll} />);
+    expect(screen.getByText("Vamos ter muitas brincadeiras para pais e crianças.")).toBeInTheDocument();
+  });
+
+  it("hides the note with the programme off", () => {
+    const { container } = render(<ProgramSection inv={make({ showProgram: false, programNote: "Brincadeiras" })} c={c} f={f} renderScrollButton={scroll} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});

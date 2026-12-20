@@ -4,6 +4,7 @@ import { Clock, Plus } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 import SettingsSection, { SectionHeadingField } from "../SettingsSection";
 import ProgramItemRow from "../ProgramItemRow";
+import { PROGRAM_NOTE_MAX_LENGTH } from "@/lib/invite-options";
 
 /** "Programa do Dia": heading, the moments of the day, and how they're laid out (list or timeline). */
 export default function ProgramSettings() {
@@ -48,6 +49,11 @@ export default function ProgramSettings() {
         }}>
           <Plus size={16} /> Adicionar momento
         </button>
+      </div>
+      <div className="field">
+        <label htmlFor="program-settings-note" className="label">Nota (opcional)</label>
+        <textarea id="program-settings-note" className="input" rows={2} maxLength={PROGRAM_NOTE_MAX_LENGTH} placeholder="Vamos ter muitas brincadeiras para pais e crianças." value={inv.programNote || ""} onChange={(e) => updateInv({ programNote: e.target.value })} style={{ resize: "vertical" }} />
+        <p className="settings-hint">Aparece por baixo dos momentos do programa. Deixe vazio para não mostrar.</p>
       </div>
       <div className="field">
         <label className="label">Estilo</label>
