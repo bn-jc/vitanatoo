@@ -5,7 +5,7 @@ import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import { Loader2, User, Send, EyeOff } from "lucide-react";
 import {
-  getInvitation, saveInvitation, getGuests, getMessages,
+  getInvitation, saveInvitationResult, getGuests, getMessages,
   type Invitation, type Guest, type Message
 } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
@@ -22,6 +22,7 @@ import RecentActivity from "@/components/dashboard/overview/RecentActivity";
 import InvitationCreatedModal from "@/components/dashboard/overview/InvitationCreatedModal";
 import NextStepCard from "@/components/dashboard/overview/NextStepCard";
 import RetentionNotice from "@/components/dashboard/overview/RetentionNotice";
+import PlanNotice from "@/components/dashboard/overview/PlanNotice";
 import { eventName, invitationNames } from "@/lib/couple-names";
 import { isBirthday } from "@/lib/invitation-types";
 import { countPeople, headcountStats } from "@/lib/guests/headcount";
@@ -105,9 +106,10 @@ export default function InvitationDetail() {
       confirmText: isPublished ? "Voltar a rascunho" : "Publicar",
       onConfirm: async () => {
         const updated: Invitation = { ...inv, status: isPublished ? "DRAFT" : "PUBLISHED" };
-        const saved = await saveInvitation(updated);
-        if (!saved) {
-          error(isPublished ? "Não foi possível passar o convite a rascunho. Tente novamente." : "Não foi possível publicar o convite. Tente novamente.");
+        const saved = await saveInvitationResult(updated);
+        if ("error" in saved) {
+          // The server's reason when publishing is refused (no plan yet, src/lib/plan-limits.ts).
+          error(isPublished ? "Não foi possível passar o convite a rascunho. Tente novamente." : saved.error);
           return;
         }
         setInv(updated);
@@ -135,6 +137,7 @@ export default function InvitationDetail() {
 
       <main className="dash-main">
         <RetentionNotice invitationId={id as string} />
+        <PlanNotice />
         <NextStepCard inv={inv} guests={guests} id={id as string} onPublish={togglePublish} />
         <DashboardHero inv={inv} tmpl={tmpl} id={id as string} stats={heroStats} onShare={handleShare} copiedLink={copiedLink} />
 

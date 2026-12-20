@@ -5,6 +5,7 @@ import { sendAutoGuestMessage } from "@/lib/guest-auto-message";
 import { isSameUtcDay } from "@/lib/date-utils";
 import { logInfo } from "@/lib/logger";
 import { requireCronSecret } from "@/lib/cron-auth";
+import { withPlanWhere } from "@/lib/plan-limits";
 import { infoTemplate } from "@/lib/whatsapp-templates";
 
 /**
@@ -29,6 +30,8 @@ export async function POST(req: NextRequest) {
       showSeating: true,
       // Only types with approved WhatsApp templates (canSendWhatsAppTemplates).
       type: { in: WHATSAPP_TEMPLATE_TYPES },
+      // On the shared app, only accounts with a plan (src/lib/plan-limits.ts).
+      ...withPlanWhere(),
       notifyGuestOnTableReveal: true,
       seatingRevealDate: { not: null },
     },

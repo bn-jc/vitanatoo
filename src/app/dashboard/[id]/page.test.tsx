@@ -22,7 +22,7 @@ vi.mock("@/lib/users", () => ({ getCurrentUser: vi.fn() }));
 
 vi.mock("@/lib/invitations", () => ({
   getInvitation: vi.fn(),
-  saveInvitation: vi.fn(),
+  saveInvitationResult: vi.fn(),
   getGuests: vi.fn(),
   getMessages: vi.fn(),
   // The retention notice (RetentionNotice): no deletion date, so no notice.
@@ -30,10 +30,10 @@ vi.mock("@/lib/invitations", () => ({
 }));
 
 import { getCurrentUser } from "@/lib/users";
-import { getInvitation, saveInvitation, getGuests, getMessages, getRetentionDate } from "@/lib/invitations";
+import { getInvitation, saveInvitationResult, getGuests, getMessages, getRetentionDate } from "@/lib/invitations";
 import InvitationDetail from "./page";
 
-const saveInvitationMock = vi.mocked(saveInvitation);
+const saveInvitationMock = vi.mocked(saveInvitationResult);
 
 const draft = {
   id: "inv1",
@@ -70,16 +70,16 @@ async function publish() {
 
 describe("<InvitationDetail /> publish toggle", () => {
   it("shows the invitation as published once the save succeeds", async () => {
-    saveInvitationMock.mockResolvedValue({ ...draft, status: "PUBLISHED" } as never);
+    saveInvitationMock.mockResolvedValue({ invitation: { ...draft, status: "PUBLISHED" } } as never);
     await publish();
     await waitFor(() => expect(screen.getByRole("button", { name: "Publicado" })).toBeInTheDocument());
     expect(errorMock).not.toHaveBeenCalled();
   });
 
-  it("keeps it a draft and shows an error when the save fails", async () => {
-    saveInvitationMock.mockResolvedValue(null);
+  it("keeps it a draft and shows the server's reason when the save fails (e.g. no plan yet)", async () => {
+    saveInvitationMock.mockResolvedValue({ error: "Para publicar o convite, precisa de um plano." });
     await publish();
-    await waitFor(() => expect(errorMock).toHaveBeenCalledWith("Não foi possível publicar o convite. Tente novamente."));
+    await waitFor(() => expect(errorMock).toHaveBeenCalledWith("Para publicar o convite, precisa de um plano."));
     expect(screen.getByRole("button", { name: "Publicar" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Publicado" })).not.toBeInTheDocument();
   });

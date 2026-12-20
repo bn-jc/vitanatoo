@@ -12,6 +12,7 @@ import { isRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { serializeCompanionNames } from "@/lib/companion-names";
 import { normalizeAttendingCount, peopleComing } from "@/lib/guests/attending";
+import { guestLimitRefusal } from "@/lib/plan-limits";
 import { canSendWhatsAppTemplates } from "@/lib/invitation-types";
 
 /** Public RSVP updates allowed per IP per minute — far more than a guest
@@ -218,6 +219,10 @@ export async function PUT(
       const countNum = Number(data.count);
       if (!Number.isInteger(countNum) || countNum < 0 || countNum > 30) {
         return NextResponse.json({ error: "Quantidade de convidados inválida (0–30)." }, { status: 400 });
+      }
+      if (countNum > guest.count) {
+        const overLimit = await guestLimitRefusal(session.user.id, guest.invitationId, countNum, [guest.id]);
+        if (overLimit) return NextResponse.json(overLimit, { status: 403 });
       }
 
       ownerData.count = countNum;

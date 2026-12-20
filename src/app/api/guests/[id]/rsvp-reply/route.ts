@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireOwnedEntity } from "@/lib/apiAuth";
 import { replyToRsvp, rsvpAnswerOf } from "@/lib/rsvp-reply-queue";
+import { whatsAppSendRefusal } from "@/lib/plan-limits";
 import { canSendWhatsAppTemplates, WHATSAPP_NOT_FOR_TYPE } from "@/lib/invitation-types";
 
 /**
@@ -30,6 +31,8 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     if (!canSendWhatsAppTemplates(guest.invitation)) {
       return NextResponse.json({ error: WHATSAPP_NOT_FOR_TYPE }, { status: 400 });
     }
+    const noPlan = await whatsAppSendRefusal(guest.invitation.userId);
+    if (noPlan) return NextResponse.json(noPlan, { status: 403 });
 
     const outcome = await replyToRsvp({ ...guest, phone: guest.phone }, answer);
     return NextResponse.json({ outcome });

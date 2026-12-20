@@ -2146,3 +2146,11 @@ html:has(.mkt-root) :is(a, button, summary, [tabindex]:not([tabindex="-1"])):foc
   html:has(.mkt-root) .anim-up { animation: none; }
   html:has(.mkt-root) .btn:hover { transform: none; }
 }
+
+/* The landing page's prices (PricingSection.tsx, shared app only): the
+   highlighted plan filled with the accent, the others plain cards. */
+html:has(.mkt-root) .pricing-muted { color: hsl(var(--fg2)); }
+html:has(.mkt-root) .pricing-check { color: hsl(var(--p)); }
+html:has(.mkt-root) .pricing-card-hi { background: hsl(var(--p-fill)) !important; border-color: hsl(var(--p-fill)) !important; color: white; }
+html:has(.mkt-root) .pricing-card-hi :is(.pricing-muted, .pricing-check) { color: hsl(0 0% 100% / 0.88); }
+html:has(.mkt-root) .pricing-tag { background: white; color: hsl(var(--p-fill)); }

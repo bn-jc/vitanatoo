@@ -3,6 +3,8 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { logError } from "@/lib/logger";
 import { isAdminAccount } from "@/lib/admin-auth";
+import { plansApply } from "@/lib/plan-limits";
+import { toPlanInfo } from "@/lib/plans";
 
 export async function GET() {
   const session = await getSession();
@@ -19,6 +21,7 @@ export async function GET() {
         phone: true,
         name: true,
         email: true,
+        plan: true,
       }
     });
 
@@ -29,8 +32,11 @@ export async function GET() {
     // isAdmin: an admin account logged in as itself (links to /admin);
     // actingAdmin: an admin who opened this customer's account to help.
     const isAdmin = !session.admin && (await isAdminAccount());
+    const { plan, ...user } = dbUser;
     return NextResponse.json({
-      user: dbUser,
+      user,
+      // Only on the shared app, which has plans (src/lib/plan-limits.ts): null with none yet.
+      ...(plansApply() ? { plan: plan ? toPlanInfo(plan) : null } : {}),
       ...(isAdmin ? { isAdmin: true } : {}),
       ...(session.admin ? { actingAdmin: { name: session.admin.name, phone: session.admin.phone } } : {}),
     });

@@ -1,0 +1,126 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import type { PlanInfo } from "@/lib/plans";
+
+/** A plan as /admin lists it: how many customers have it too. */
+export type AdminPlan = PlanInfo & { customers: number };
+
+/** The fields /admin's plan form edits, as typed (numbers as text, features one per line). */
+export interface PlanDraft {
+  name: string;
+  audience: string;
+  features: string;
+  price: string;
+  priceMax: string;
+  priceFrom: boolean;
+  guestLimit: string;
+  invitationLimit: string;
+  eventType: "" | "wedding" | "birthday";
+  highlighted: boolean;
+  isPublic: boolean;
+}
+
+export const EMPTY_PLAN_DRAFT: PlanDraft = {
+  name: "", audience: "", features: "", price: "", priceMax: "", priceFrom: false,
+  guestLimit: "", invitationLimit: "1", eventType: "wedding", highlighted: false, isPublic: true,
+};
+
+export function draftFromPlan(p: PlanInfo): PlanDraft {
+  return {
+    name: p.name,
+    audience: p.audience,
+    features: p.features.join("\n"),
+    price: String(p.price),
+    priceMax: p.priceMax === null ? "" : String(p.priceMax),
+    priceFrom: p.priceFrom,
+    guestLimit: p.guestLimit === null ? "" : String(p.guestLimit),
+    invitationLimit: p.invitationLimit === null ? "" : String(p.invitationLimit),
+    eventType: p.eventType ?? "",
+    highlighted: p.highlighted,
+    isPublic: p.isPublic,
+  };
+}
+
+/** The body POST/PUT /api/admin/plans takes; the server checks it (parsePlanInput). */
+export function draftToBody(d: PlanDraft): Record<string, unknown> {
+  return {
+    name: d.name,
+    audience: d.audience,
+    features: d.features,
+    price: d.price,
+    priceMax: d.priceMax || null,
+    priceFrom: d.priceFrom,
+    guestLimit: d.guestLimit || null,
+    invitationLimit: d.invitationLimit || null,
+    eventType: d.eventType || null,
+    highlighted: d.highlighted,
+    isPublic: d.isPublic,
+  };
+}
+
+async function call(url: string, method: string, body?: unknown): Promise<{ ok: boolean; data: Record<string, unknown> }> {
+  const res = await fetch(url, {
+    method,
+    headers: body === undefined ? undefined : { "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: "no-store",
+  }).catch(() => null);
+  if (!res) return { ok: false, data: { error: "Ocorreu um erro de rede." } };
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, data };
+}
+
+/** /admin's price plans: the list, and creating, changing, reordering and deleting them. */
+export function useAdminPlans() {
+  const [plans, setPlans] = useState<AdminPlan[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
+
+  useEffect(() => {
+    let current = true;
+    call("/api/admin/plans", "GET").then(({ ok, data }) => {
+      if (!current) return;
+      if (ok) { setPlans(data.plans as AdminPlan[]); setError(null); }
+      else setError((data.error as string) ?? "Erro ao carregar os planos.");
+    });
+    return () => { current = false; };
+  }, [version]);
+
+  /** Saves a plan (new without an id); returns the error to show, or null. */
+  const save = async (draft: PlanDraft, id?: string): Promise<string | null> => {
+    const { ok, data } = await call(id ? `/api/admin/plans/${id}` : "/api/admin/plans", id ? "PUT" : "POST", draftToBody(draft));
+    if (!ok) return (data.error as string) ?? "Erro ao guardar o plano.";
+    reload();
+    return null;
+  };
+
+  const remove = async (id: string): Promise<string | null> => {
+    const { ok, data } = await call(`/api/admin/plans/${id}`, "DELETE");
+    if (!ok) return (data.error as string) ?? "Erro ao apagar o plano.";
+    reload();
+    return null;
+  };
+
+  /** Moves a plan one place up or down in the landing page's order. */
+  const move = async (id: string, direction: -1 | 1): Promise<string | null> => {
+    if (!plans) return null;
+    const order = [...plans];
+    const from = order.findIndex((p) => p.id === id);
+    const to = from + direction;
+    if (from < 0 || to < 0 || to >= order.length) return null;
+    [order[from], order[to]] = [order[to], order[from]];
+    setPlans(order);
+    const results = await Promise.all(order.map((p, position) => (p.position === position ? null : call(`/api/admin/plans/${p.id}`, "PUT", { position }))));
+    reload();
+    return results.some((r) => r && !r.ok) ? "Erro ao mudar a ordem dos planos." : null;
+  };
+
+  return { plans, error, reload, save, remove, move };
+}
+
+/** Gives a customer a plan (or none); returns the error to show, or null. */
+export async function setCustomerPlan(customerId: string, planId: string | null): Promise<string | null> {
+  const { ok, data } = await call(`/api/admin/customers/${customerId}/plan`, "PUT", { planId });
+  return ok ? null : ((data.error as string) ?? "Erro ao mudar o plano.");
+}

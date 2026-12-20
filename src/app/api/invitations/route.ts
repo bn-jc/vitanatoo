@@ -10,6 +10,7 @@ import { countPeople } from "@/lib/guests/headcount";
 import { logError } from "@/lib/logger";
 import { validateInvitationTypeFields } from "@/lib/invitation-types";
 import { ownerHandleFor } from "@/lib/owner-handle";
+import { invitationCreationRefusal, publishRefusal } from "@/lib/plan-limits";
 
 export async function GET() {
   const { session, response } = await requireSession();
@@ -48,7 +49,13 @@ export async function POST(req: Request) {
     const data = sanitizeObject(rawData);
     const typeError = validateInvitationTypeFields(data);
     if (typeError) return NextResponse.json({ error: typeError }, { status: 400 });
+    const refused = await invitationCreationRefusal(session.user.id, data.type);
+    if (refused) return NextResponse.json(refused, { status: 403 });
     const dbData = toDbInvitation(data);
+    // The wizard publishes straight away; without a plan it starts as a draft.
+    if (dbData.status === "PUBLISHED" && (await publishRefusal(session.user.id, data))) {
+      dbData.status = "DRAFT";
+    }
     dbData.slug = await generateUniqueEventSlug(data.title || "convite");
     dbData.previewCode = randomCode();
 

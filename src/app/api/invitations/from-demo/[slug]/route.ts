@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/apiAuth";
+import { invitationCreationRefusal } from "@/lib/plan-limits";
 import { toClientInvitation, toDbInvitation } from "@/lib/db-utils";
 import { generateUniqueEventSlug } from "@/lib/generateEventSlug";
 import { randomCode } from "@/lib/random-code";
@@ -27,6 +28,9 @@ export async function POST(
   const { slug } = await params;
   const demo = DEMO_INVITATIONS[canonicalDemoSlug(slug)];
   if (!demo) return NextResponse.json({ error: "Modelo não encontrado" }, { status: 404 });
+
+  const refused = await invitationCreationRefusal(session.user.id, demo.type);
+  if (refused) return NextResponse.json(refused, { status: 403 });
 
   try {
     // Demo titles read like "Mpingo Real Demo: Yolanda & Dércio" — drop the

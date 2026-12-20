@@ -7,6 +7,7 @@ import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 import { normalizeSendStatus } from "@/lib/sent-message-status";
 import { serializeCompanionNames } from "@/lib/companion-names";
 import { normalizeAttendingCount } from "@/lib/guests/attending";
+import { guestLimitRefusal } from "@/lib/plan-limits";
 
 export async function GET(req: Request) {
   const { session, response: sessionError } = await requireSession();
@@ -105,6 +106,10 @@ export async function POST(req: Request) {
     } else {
       data.groupId = null;
     }
+
+    const people = data.count !== undefined ? Number(data.count) : 1;
+    const overLimit = await guestLimitRefusal(session.user.id, data.invitationId, Number.isFinite(people) && people > 0 ? people : 1);
+    if (overLimit) return NextResponse.json(overLimit, { status: 403 });
 
     const guest = await prisma.guest.create({ data });
     return NextResponse.json(guest);

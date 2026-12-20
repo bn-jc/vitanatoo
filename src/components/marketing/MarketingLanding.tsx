@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Heart, ArrowRight } from "lucide-react";
 import FAQSection from "@/components/marketing/FAQSection";
+import PricingSection from "@/components/marketing/PricingSection";
+import type { PlanInfo } from "@/lib/plans";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
 import BrandNav, { contactLabel } from "@/components/marketing/BrandNav";
 import StickyContactBar from "@/components/marketing/StickyContactBar";
@@ -79,7 +81,13 @@ function PrimaryAction({ contactUrl, selfService, placement }: { contactUrl: str
   return <Link href="/demos" className="btn btn-primary" style={style}>Ver os modelos <ArrowRight size={18} /></Link>;
 }
 
-export default function MarketingLanding({ siteUrl, contactUrl, selfService = false }: { siteUrl: string; contactUrl: string | null; selfService?: boolean }) {
+export default function MarketingLanding({ siteUrl, contactUrl, selfService = false, plans = [] }: {
+  siteUrl: string;
+  contactUrl: string | null;
+  selfService?: boolean;
+  /** The shared app's public plans (src/lib/public-plans.ts); none on the brand-only site. */
+  plans?: PlanInfo[];
+}) {
   // With neither an account to create nor a contact to reach, "Ver os modelos"
   // is already the primary action: no second link to the same page.
   const showExamplesLink = selfService || Boolean(contactUrl);
@@ -130,6 +138,9 @@ export default function MarketingLanding({ siteUrl, contactUrl, selfService = fa
           <FeatureJourney />
         </div>
       </section>
+
+      {/* PRICES (shared app only) */}
+      <PricingSection plans={plans} />
 
       {/* FAQ */}
       <section className="section" style={{ background: "hsl(var(--bg2))" }}>

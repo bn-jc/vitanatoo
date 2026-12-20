@@ -234,6 +234,49 @@ async function ensureSmallPhotosBackfilled() {
   }
 }
 
+/** PlatformConfig key marking that the shared app got its first plans. */
+const PLANS_SEEDED_KEY = "migration.plans";
+
+/**
+ * One-time, on the shared app: the first price list (DEFAULT_PLANS in
+ * src/lib/plans.ts), for /admin to change, and a hidden "Fundador" plan with
+ * no limits for every customer who already had an invitation before plans
+ * existed, so nobody already sending messages is stopped by them. /admin can
+ * move those customers to another plan later.
+ */
+async function ensurePlansSeeded() {
+  if (!isPlatformInstance()) return;
+  try {
+    const done = await prisma.platformConfig.findUnique({ where: { key: PLANS_SEEDED_KEY } });
+    if (done) return;
+    const { DEFAULT_PLANS } = await import("./plans");
+    await prisma.$transaction(async (tx) => {
+      if ((await tx.plan.count()) === 0) {
+        await tx.plan.createMany({ data: DEFAULT_PLANS });
+      }
+      const existing = await tx.user.findMany({
+        where: { planId: null, invitations: { some: {} } },
+        select: { id: true },
+      });
+      if (existing.length > 0) {
+        const founder = await tx.plan.create({
+          data: {
+            name: "Fundador", audience: "Clientes de antes dos planos", features: "", price: 0,
+            isPublic: false, position: 99,
+          },
+        });
+        await tx.user.updateMany({
+          where: { id: { in: existing.map((u) => u.id) } },
+          data: { planId: founder.id, planGrantedAt: new Date() },
+        });
+      }
+      await tx.platformConfig.create({ data: { key: PLANS_SEEDED_KEY, value: new Date().toISOString() } });
+    });
+  } catch (error) {
+    console.error("Failed to set up the first plans:", error);
+  }
+}
+
 // The marketing instance (vitana.rsvp) has no database at all — see
 // src/lib/instance-mode.ts. Next preloads every route module at startup, so
 // this file still gets imported there; don't let that fire boot-time queries.
@@ -245,5 +288,6 @@ if (!isMarketingInstance()) {
   // with a code) doesn't get a second code from the one-time migration.
   ensureUnsharedGuestLinksHaveCodes().then(ensureGuestSlugsBackfilled);
   ensureSmallPhotosBackfilled();
+  ensurePlansSeeded();
 }
 

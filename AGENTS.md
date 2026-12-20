@@ -169,6 +169,22 @@ invitation, no signup funnel, no payments, no admin surface.
      automatically, or must be listed there as public with the reason.
      Deleting an invitation deletes only files in its owner's own folder
      (`userFolder()`), whatever its image fields link to.
+     **Plans** (`docs/SHARED-APP.md`, Plans and prices): on `platform` each
+     account has a `User.plan` (`Plan` rows, set up in `/admin` › Planos, with
+     a price in meticais, type of event, people per invitation and invitations
+     per account), given by us from the customer's card once they've paid;
+     nothing is charged in the app. Without one, an account can build an
+     invitation and add guests but not publish (`POST /api/invitations` turns
+     the wizard's PUBLISHED into a draft) or send WhatsApp messages (notify,
+     the reply resends, and the crons via `withPlanWhere()`); `PlanNotice`
+     says so on the dashboard. Every check is in `src/lib/plan-limits.ts` and
+     answers null off `platform`, so a couple's instance is never limited; a
+     new route that publishes, sends or adds guests must call it. The landing
+     page lists the public plans (`PricingSection`, read by `src/app/page.tsx`
+     through a dynamic import of `src/lib/public-plans.ts`, only on
+     `platform`: `marketing` has no database). A boot step
+     (`migration.plans`) seeds `DEFAULT_PLANS` and gives customers who already
+     had an invitation a hidden "Fundador" plan with no limits.
      On `platform` an invitation is deleted that way 6 months after its
      `eventDate` (never one without a date), by the daily `POST /api/cron/
      retention`, as the terms (`/terms`, section 7) promise; its dashboard warns

@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { AtSign, Check, Copy, LogOut, Mail, Phone, User, UserPlus } from "lucide-react";
 import AuthAlert from "@/components/auth/AuthAlert";
 import { useAdminCustomerForm } from "@/hooks/admin/useAdminCustomerForm";
+import { useAdminPlans } from "@/hooks/admin/useAdminPlans";
 import CustomerCard, { formatPhone, type AdminCustomer } from "./CustomerCard";
+import PlansSection from "./PlansSection";
 
 export type { AdminCustomer };
 
@@ -39,6 +41,10 @@ export default function AdminConsole({ siteHost, siteUrl }: { siteHost: string; 
     return () => { current = false; };
   }, [listVersion, router]);
 
+  const plans = useAdminPlans();
+  // A customer's plan changed: their card and the plans' customer counts.
+  const onPlanChanged = () => { setListVersion((v) => v + 1); plans.reload(); };
+
   const form = useAdminCustomerForm({ onCreated: () => setListVersion((v) => v + 1) });
   const { details, problems, created } = form;
 
@@ -48,7 +54,7 @@ export default function AdminConsole({ siteHost, siteUrl }: { siteHost: string; 
   };
 
   return (
-    <main style={{ width: "100%", maxWidth: 960, margin: "0 auto", padding: "2rem 1rem 4rem", position: "relative", zIndex: 1, display: "grid", gap: "1.5rem" }}>
+    <main style={{ width: "100%", maxWidth: 960, margin: "0 auto", padding: "2rem 1rem 4rem", position: "relative", zIndex: 1, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1.5rem" }}>
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "1rem", flexWrap: "wrap" }}>
         <div>
           <h1 style={{ fontFamily: "var(--serif)", fontSize: "1.9rem", fontWeight: 700, margin: 0 }}>Administração</h1>
@@ -123,15 +129,17 @@ export default function AdminConsole({ siteHost, siteUrl }: { siteHost: string; 
         </form>
       </section>
 
-      <section aria-labelledby="admin-list" style={{ display: "grid", gap: "0.75rem" }}>
+      <section aria-labelledby="admin-list" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "0.75rem" }}>
         <h2 id="admin-list" style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", margin: 0 }}>
           Clientes {customers ? `(${customers.length})` : ""}
         </h2>
         {listError && <AuthAlert message={listError} />}
         {customers === null && !listError && <p style={hintStyle}>A carregar…</p>}
         {customers?.length === 0 && <p style={hintStyle}>Ainda não há clientes.</p>}
-        {customers?.map((c) => <CustomerCard key={c.id} customer={c} siteHost={siteHost} />)}
+        {customers?.map((c) => <CustomerCard key={c.id} customer={c} siteHost={siteHost} plans={plans.plans} onPlanChanged={onPlanChanged} />)}
       </section>
+
+      <PlansSection admin={plans} />
     </main>
   );
 }

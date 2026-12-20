@@ -26,10 +26,48 @@ model User {
   // or resetting the password bumps it, so sessions from before stop working
   // (src/lib/session.ts).
   sessionVersion      Int       @default(0)
+  // The plan the customer paid for, set by us from /admin (shared app only,
+  // src/lib/plans.ts). Null: no plan yet, so they can build an invitation
+  // but not publish it or send WhatsApp messages. Ignored on a couple's own
+  // instance.
+  planId        String?
+  plan          Plan?     @relation(fields: [planId], references: [id], onDelete: SetNull)
+  planGrantedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   invitations Invitation[]
+}
+
+// A price plan on the shared app (INSTANCE_MODE=platform), set up by us in
+// /admin and shown on the landing page. What it allows is checked by
+// src/lib/plans.ts. Prices are whole meticais.
+model Plan {
+  id              String   @id @default(cuid())
+  name            String
+  // Who it's for, e.g. "Até 120 convidados".
+  audience        String   @default("")
+  // What it includes, one item per line, as the landing page lists it.
+  features        String   @default("")
+  price           Int
+  // The top of a price range ("1 500 – 2 500"); null for one price.
+  priceMax        Int?
+  // A "+" after the price ("12 000+ MZN").
+  priceFrom       Boolean  @default(false)
+  // People per invitation (each guest counts as their party size); null = no limit.
+  guestLimit      Int?
+  // Invitations per account; null = no limit.
+  invitationLimit Int?
+  // "wedding" or "birthday": the only type of invitation it allows; null = any.
+  eventType       String?
+  highlighted     Boolean  @default(false)
+  // Shown on the landing page.
+  isPublic        Boolean  @default(true)
+  position        Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  users User[]
 }
 
 model Invitation {

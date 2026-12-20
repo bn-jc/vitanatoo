@@ -5,6 +5,7 @@ import { sendAutoGuestMessage } from "@/lib/guest-auto-message";
 import { manualThankYouCutoff, computeThankYouTriggerDate, isWithinThankYouWindow } from "@/lib/thank-you-notifications";
 import { logInfo } from "@/lib/logger";
 import { requireCronSecret } from "@/lib/cron-auth";
+import { withPlanWhere } from "@/lib/plan-limits";
 import { thankYouTemplate } from "@/lib/whatsapp-templates";
 
 /**
@@ -30,6 +31,8 @@ export async function POST(req: NextRequest) {
       thankYouEnabled: true,
       // Only types with approved WhatsApp templates (canSendWhatsAppTemplates).
       type: { in: WHATSAPP_TEMPLATE_TYPES },
+      // On the shared app, only accounts with a plan (src/lib/plan-limits.ts).
+      ...withPlanWhere(),
       eventDate: { not: null, lte: now },
     },
     select: {

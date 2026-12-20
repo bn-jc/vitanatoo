@@ -112,6 +112,45 @@ which customer.
 sign-in form and handed customers their login codes by hand. Both are gone:
 customers get their codes by WhatsApp.)
 
+## Plans and prices
+
+Each customer pays once per event, by M-Pesa, e-Mola or transfer, and we give
+their account the plan they paid for in `/admin`. Nothing is charged in the
+app itself.
+
+- **Planos** (at the bottom of `/admin`): the price plans, in the order the
+  landing page shows them (the arrows move one up or down). Each has a name,
+  who it's for, a price in meticais (one price, a range such as 1 500 – 2 500,
+  or "a partir de" 12 000+), what it includes (one item per line), and its
+  limits: the type of event (weddings only, birthdays only, or any), people per
+  invitation (each guest counts as their party size; blank = no limit) and
+  invitations per account (blank = no limit). "Em destaque" marks it "O mais
+  escolhido"; "Mostrar na página inicial" off hides it from the landing page
+  but keeps it for customers who have it. A plan someone has can't be deleted.
+- **A customer's plan**: the "Plano" picker on their card, "Sem plano" to take it
+  away. Its date shows beside it.
+- **Without a plan** a customer can sign up, build their invitation and add
+  guests, but can't publish it (the wizard creates it as a draft) or send
+  WhatsApp messages, and no automatic message goes to their guests. Their
+  dashboard says so, with a link to the prices and to us (`SALES_WHATSAPP`/
+  `SALES_EMAIL`).
+- **With a plan**, its limits refuse a new invitation of another type or past
+  its number, publishing an invitation of another type, and guests (added,
+  imported or made bigger) past its people per invitation, each with a message
+  naming the plan. A limit lowered later undoes nothing: an invitation already
+  over it can still shrink, and taking a plan away unpublishes nothing.
+- **The landing page** shows the plans marked to show, read when the page
+  loads (`#precos`). The brand-only site (`marketing`) has no database, so no
+  prices.
+- **The first time** the shared app starts with this, it creates the first price
+  list (`DEFAULT_PLANS` in `src/lib/plans.ts`), to change in `/admin`, and a
+  hidden "Fundador" plan with no limits for every customer who already had an
+  invitation, so nobody already sending is stopped. Move them to another plan
+  whenever you like.
+
+The checks are in `src/lib/plan-limits.ts`; plans exist only on the shared
+app, so a couple's own instance is never limited.
+
 ## Creating a customer from a script (optional)
 
 Customers sign up themselves, and `/admin` creates one for them. From a script:
@@ -162,7 +201,6 @@ The terms (`/terms`, section 7) promise it, and the app does it
 
 These are steps of `docs/PLAN-self-service.md`:
 - a login code by email when WhatsApp fails, and a second phone per account;
-- payments (Zenofy);
-- the `/admin` pages;
+- payments in the app (Zenofy); today a customer pays us and we give the plan in `/admin`;
 - per-customer send limits;
 - moving existing couples' instances in.

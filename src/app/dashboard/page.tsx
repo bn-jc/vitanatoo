@@ -13,6 +13,7 @@ import InvitationRow from "@/components/dashboard/home/InvitationRow";
 import HomeToolbar from "@/components/dashboard/home/HomeToolbar";
 import { invitationLook } from "@/components/dashboard/home/invitationLook";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import PlanNotice from "@/components/dashboard/overview/PlanNotice";
 
 /**
  * A user can own several invitations (e.g. a two-day wedding). With zero,
@@ -90,6 +91,8 @@ export default function DashboardHome() {
             </button>
           </nav>
         </header>
+
+        <PlanNotice />
 
         <section className="dh-hello" aria-live="polite">
           <h1 className="dh-title">

@@ -9,6 +9,7 @@ import { validateGroupName, sameGroupName } from "@/lib/guests/groups";
 import { logError } from "@/lib/logger";
 import { normalizeAttendingCount, peopleComing } from "@/lib/guests/attending";
 import { serializeCompanionNames } from "@/lib/companion-names";
+import { guestLimitRefusal } from "@/lib/plan-limits";
 
 interface ValidatedGuestRow {
   id?: string | null;
@@ -160,6 +161,12 @@ export async function POST(req: NextRequest) {
         validatedCreates.push({ name, slug, phone, count, status: status ?? "PENDING", tableName, message, attendingCount, companionNames, groupName });
       }
     }
+
+    // The plan's people-per-invitation limit (shared app only): the new
+    // guests plus the updated ones at their new party sizes.
+    const changedPeople = [...validatedCreates, ...validatedUpdates].reduce((sum, vg) => sum + vg.count, 0);
+    const overLimit = await guestLimitRefusal(session.user.id, invitationId, changedPeople, validatedUpdates.map((vg) => vg.id as string));
+    if (overLimit) return NextResponse.json(overLimit, { status: 403 });
 
     // Groups are only looked up when the file has a "Grupo" column at all.
     const usesGroups = [...validatedCreates, ...validatedUpdates].some((vg) => vg.groupName !== undefined);

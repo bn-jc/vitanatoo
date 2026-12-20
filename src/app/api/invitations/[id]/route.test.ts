@@ -241,3 +241,35 @@ describe("DELETE /api/invitations/[id]", () => {
     expect(json.error).toBe("constraint violation");
   });
 });
+
+describe("PUT /api/invitations/[id] publishing on the shared app", () => {
+  const publish = () => withSession({ user: sessionUser }, () =>
+    PUT(makeRequest("http://localhost/x", { method: "PUT", body: { status: "PUBLISHED" } }), makeParams({ id: "inv1" })));
+
+  beforeEach(() => {
+    vi.stubEnv("INSTANCE_MODE", "platform");
+    prismaMock.invitation.update.mockResolvedValue(makeInvitation({ id: "inv1", userId: sessionUser.id, status: "PUBLISHED" }));
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("needs a plan to publish a draft", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ id: "inv1", userId: sessionUser.id, status: "DRAFT" }));
+    prismaMock.user.findUnique.mockResolvedValue({ plan: null } as never);
+    const res = await publish();
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: "PLAN_REQUIRED" });
+    expect(prismaMock.invitation.update).not.toHaveBeenCalled();
+  });
+
+  it("publishes with a plan", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ id: "inv1", userId: sessionUser.id, status: "DRAFT" }));
+    prismaMock.user.findUnique.mockResolvedValue({ plan: { id: "p1", name: "Essencial", eventType: "wedding" } } as never);
+    expect((await publish()).status).toBe(200);
+  });
+
+  it("keeps saving one already published, even without a plan", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ id: "inv1", userId: sessionUser.id, status: "PUBLISHED" }));
+    prismaMock.user.findUnique.mockResolvedValue({ plan: null } as never);
+    expect((await publish()).status).toBe(200);
+  });
+});

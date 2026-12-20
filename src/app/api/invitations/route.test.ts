@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
@@ -117,5 +117,39 @@ describe("POST /api/invitations", () => {
     const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body })));
     expect(res.status).toBe(500);
     expect(logError).toHaveBeenCalledWith("Create invitation", expect.any(Error));
+  });
+});
+
+describe("POST /api/invitations on the shared app, with plans", () => {
+  const body = { title: "Sábado", brideName: "Ana", groomName: "Bruno", status: "PUBLISHED" };
+  const create = () => withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body })));
+
+  beforeEach(() => {
+    vi.stubEnv("INSTANCE_MODE", "platform");
+    prismaMock.invitation.findUnique.mockResolvedValue(null);
+    prismaMock.invitation.create.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("without a plan, creates it as a draft even when the wizard asks to publish", async () => {
+    prismaMock.user.findUnique.mockResolvedValue({ plan: null } as never);
+    expect((await create()).status).toBe(200);
+    expect(prismaMock.invitation.create.mock.calls[0][0].data.status).toBe("DRAFT");
+  });
+
+  it("with a plan, publishes it straight away", async () => {
+    prismaMock.user.findUnique.mockResolvedValue({ plan: { id: "p1", name: "Completo", eventType: "wedding", invitationLimit: 2, guestLimit: 300 } } as never);
+    prismaMock.invitation.count.mockResolvedValue(1);
+    expect((await create()).status).toBe(200);
+    expect(prismaMock.invitation.create.mock.calls[0][0].data.status).toBe("PUBLISHED");
+  });
+
+  it("refuses an invitation past the plan's number, saying why", async () => {
+    prismaMock.user.findUnique.mockResolvedValue({ plan: { id: "p1", name: "Essencial", eventType: "wedding", invitationLimit: 1, guestLimit: 120 } } as never);
+    prismaMock.invitation.count.mockResolvedValue(1);
+    const res = await create();
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toContain("permite 1 convite");
+    expect(prismaMock.invitation.create).not.toHaveBeenCalled();
   });
 });

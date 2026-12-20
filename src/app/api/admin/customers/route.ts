@@ -69,7 +69,7 @@ export async function GET(req: Request) {
       orderBy: { createdAt: "desc" },
       take: 500,
       select: {
-        id: true, handle: true, name: true, phone: true, email: true, createdAt: true,
+        id: true, handle: true, name: true, phone: true, email: true, createdAt: true, planId: true, planGrantedAt: true,
         invitations: {
           orderBy: { createdAt: "asc" },
           select: {

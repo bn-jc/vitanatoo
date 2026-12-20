@@ -14,6 +14,7 @@ import { isRegistryRevealed } from "@/lib/registry-reveal";
 import { formatDate } from "@/lib/date-utils";
 import { renderInviteHeader } from "@/lib/whatsapp-header-image";
 import { canSendWhatsAppTemplates, WHATSAPP_NOT_FOR_TYPE } from "@/lib/invitation-types";
+import { whatsAppSendRefusal } from "@/lib/plan-limits";
 import { guestPath } from "@/lib/customer-handle";
 
 /**
@@ -49,6 +50,8 @@ export async function POST(
       if (!canSendWhatsAppTemplates(guest.invitation)) {
         return NextResponse.json({ error: WHATSAPP_NOT_FOR_TYPE }, { status: 400 });
       }
+      const noPlan = await whatsAppSendRefusal(guest.invitation.userId);
+      if (noPlan) return NextResponse.json(noPlan, { status: 403 });
       const resendInvite = body.resendInvite === true;
       if (resendInvite && guest.status !== "PENDING") {
         return NextResponse.json({ error: "O convite só se reenvia a quem ainda não respondeu." }, { status: 400 });
