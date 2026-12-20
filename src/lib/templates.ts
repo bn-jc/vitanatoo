@@ -501,6 +501,42 @@ export const TEMPLATES: Template[] = [
       decoration: 'none',
       splash: 'regal'
     }
+  },
+  {
+    // Princesa de Deus's regal opening with all four of a customer's colours
+    // in view: a lilac cover and lilac panels on a beige page, rose gold for
+    // the name, frame and buttons, deep rose for the smaller text and plum
+    // ink. Every text colour, the lilac included, is AA on the page, the
+    // panels and the cover.
+    id: 'lilas-ouro-rosa',
+    name: 'Lilás e Ouro Rosa',
+    forType: 'birthday',
+    category: 'Clássico',
+    tag: 'Aniversário',
+    colors: {
+      primary: '#8A4E57', // Rose Gold (pink-leaning, so it reads as rose gold, not brick)
+      secondary: '#6F55A0', // Lilac (the frame's and the name's sheen; AA as text too)
+      bg: '#F6EDE2', // Beige
+      card: '#EEE3F6', // Lilac Panel
+      text: '#3A2745', // Plum Ink
+      muted: '#8E4A64', // Deep Rose
+      accent: '#EFC9D3', // Rose Blush
+      onPrimary: '#FFF8F0', // beige on the rose-gold buttons
+      splash: '#E8DBF2' // Lilac cover
+    },
+    defaultTheme: 'light',
+    fonts: {
+      heading: 'Playfair Display',
+      body: 'Outfit'
+    },
+    styles: {
+      photoShape: 'arch',
+      layout: 'regal',
+      borderStyle: 'ornate',
+      specialEffect: 'confetti',
+      decoration: 'none',
+      splash: 'regal'
+    }
   }
 ];
 
