@@ -39,9 +39,11 @@ export default function SealCover({
         zIndex: 10,
         width: "100%",
         maxWidth: 520,
-        height: "100%",
+        // minHeight, not height: if the screen is shorter than the content
+        // (a browser bar eating space), the splash scrolls to the button.
+        minHeight: "100%",
         boxSizing: "border-box",
-        padding: "0 1.5rem 1.5rem",
+        padding: "0 1.5rem 2.5rem",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
