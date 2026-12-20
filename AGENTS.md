@@ -377,6 +377,19 @@ invitation, no signup funnel, no payments, no admin surface.
      guest's as PNG or A4 PDF from the guest drawer
      (`GET /api/guests/[id]/invite-image`), and preview a sample in Settings
      (`GET /api/invitations/[id]/invite-image`).
+   - The dashboard's "Exportar PDF" (`KeepsakeDownloadButton`, in the
+     overview's hero) downloads the whole invitation as an A4 keepsake PDF
+     (`GET /api/invitations/[id]/keepsake`, owner-only): its opening (the
+     confirmation card's own, `Invitation`/`FramedPhoto` from
+     `rsvp-card-render.tsx`), programme, story, gallery, closing photo and
+     note, and every approved mural message (a shared mural's too, and even
+     with the mural turned off; other hidden sections are left out), in the
+     card's colours and theme. `src/lib/keepsake.ts` decides what goes on
+     which page (messages by estimated height), `keepsake-render.tsx` draws
+     each page with next/og and makes it a JPEG with sharp, and
+     `jpegPagesToPdf()` (`png-to-pdf.ts`) puts them in the PDF. Emoji are
+     dropped from its texts: only the bundled Latin fonts are there, and an
+     instance may have no internet to fetch emoji images.
    - Guests answer with the invitation's or reminder's buttons, or the RSVP
      form. A tap reaches the public `POST /api/whatsapp/webhook` (signed with
      `META_WHATSAPP_APP_SECRET`; `GET` answers Meta's verification with

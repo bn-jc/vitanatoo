@@ -3,7 +3,8 @@ import { inflateSync, deflateSync } from "node:zlib";
 /**
  * Wraps a PNG in a one-page, print-ready A4 PDF: the image centred and
  * scaled to fit inside the margins. Used for the printable RSVP confirmation
- * card (GET /api/guests/[id]/rsvp-card?format=pdf).
+ * card (GET /api/guests/[id]/rsvp-card?format=pdf); jpegPagesToPdf below
+ * makes the multi-page keepsake.
  *
  * Hand-rolled rather than a PDF library: one image on one page needs only a
  * handful of objects. Handles what next/og produces (8-bit RGB or RGBA,
@@ -111,12 +112,6 @@ export function pngToPdf(png: Buffer, title?: string): Buffer {
   const content = Buffer.from(`q ${fmt(drawW)} 0 0 ${fmt(drawH)} ${fmt(x)} ${fmt(y)} cm /Im0 Do Q\n`, "latin1");
   const image = deflateSync(rgb);
 
-  // UTF-16BE with a BOM, so accented names survive in the document title.
-  const pdfText = (text: string) => {
-    const utf16 = Buffer.from(`﻿${text}`, "utf16le").swap16();
-    return `<${utf16.toString("hex")}>`;
-  };
-
   const objects: Buffer[] = [
     Buffer.from("<< /Type /Catalog /Pages 2 0 R >>"),
     Buffer.from("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
@@ -124,18 +119,65 @@ export function pngToPdf(png: Buffer, title?: string): Buffer {
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${fmt(PAGE.width)} ${fmt(PAGE.height)}] ` +
       "/Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>"
     ),
-    Buffer.concat([Buffer.from(`<< /Length ${content.length} >>\nstream\n`), content, Buffer.from("\nendstream")]),
-    Buffer.concat([
-      Buffer.from(
-        `<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} ` +
-        `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${image.length} >>\nstream\n`
-      ),
-      image,
-      Buffer.from("\nendstream"),
-    ]),
-    Buffer.from(`<< /Producer (Vitana)${title ? ` /Title ${pdfText(title)}` : ""} >>`),
+    stream("", content),
+    stream(`/Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode `, image),
+    info(title),
   ];
+  return writePdf(objects);
+}
 
+/** One page of jpegPagesToPdf: an RGB JPEG and its size in pixels. */
+export interface JpegPage {
+  jpeg: Buffer;
+  width: number;
+  height: number;
+}
+
+/**
+ * Puts JPEG images one per A4 portrait page, each filling the whole page
+ * (they're drawn at A4's proportions, src/lib/keepsake-render.tsx). The
+ * JPEG bytes go in as they are (DCTDecode), so photo pages stay a fraction
+ * of the size a flattened PNG would be. Used for the invitation's keepsake
+ * PDF (GET /api/invitations/[id]/keepsake).
+ */
+export function jpegPagesToPdf(pages: JpegPage[], title?: string): Buffer {
+  if (pages.length === 0) throw new Error("A PDF needs at least one page");
+  // Objects: 1 catalog, 2 pages, then per page its page, content and image; the info last.
+  const pageObj = (i: number) => 3 + i * 3;
+  const mediaBox = `/MediaBox [0 0 ${fmt(PAGE.width)} ${fmt(PAGE.height)}]`;
+  const objects: Buffer[] = [
+    Buffer.from("<< /Type /Catalog /Pages 2 0 R >>"),
+    Buffer.from(`<< /Type /Pages /Kids [${pages.map((_, i) => `${pageObj(i)} 0 R`).join(" ")}] /Count ${pages.length} >>`),
+  ];
+  const content = Buffer.from(`q ${fmt(PAGE.width)} 0 0 ${fmt(PAGE.height)} 0 0 cm /Im0 Do Q\n`, "latin1");
+  pages.forEach((page, i) => {
+    objects.push(
+      Buffer.from(
+        `<< /Type /Page /Parent 2 0 R ${mediaBox} ` +
+        `/Resources << /XObject << /Im0 ${pageObj(i) + 2} 0 R >> >> /Contents ${pageObj(i) + 1} 0 R >>`
+      ),
+      stream("", content),
+      stream(`/Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode `, page.jpeg),
+    );
+  });
+  objects.push(info(title));
+  return writePdf(objects);
+}
+
+function stream(dict: string, data: Buffer): Buffer {
+  return Buffer.concat([Buffer.from(`<< ${dict}/Length ${data.length} >>\nstream\n`), data, Buffer.from("\nendstream")]);
+}
+
+/** The document's info dictionary; the title in UTF-16BE with a BOM, so
+ * accented names survive. */
+function info(title?: string): Buffer {
+  const pdfText = (text: string) => `<${Buffer.from(`\ufeff${text}`, "utf16le").swap16().toString("hex")}>`;
+  return Buffer.from(`<< /Producer (Vitana)${title ? ` /Title ${pdfText(title)}` : ""} >>`);
+}
+
+/** Numbers the objects 1..n in order (the info dictionary last) and writes
+ * the header, the objects, the cross-reference table and the trailer. */
+function writePdf(objects: Buffer[]): Buffer {
   const chunks: Buffer[] = [Buffer.from("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n", "latin1")];
   let offset = chunks[0].length;
   const offsets: number[] = [];

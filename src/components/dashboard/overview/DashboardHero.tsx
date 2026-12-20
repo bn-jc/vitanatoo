@@ -8,6 +8,7 @@ import { formatDateBeautifully } from "@/lib/date-utils";
 import { invitationNames } from "@/lib/couple-names";
 import type { HeadcountStat } from "@/lib/guests/headcount";
 import { isBirthday } from "@/lib/invitation-types";
+import KeepsakeDownloadButton from "./KeepsakeDownloadButton";
 
 interface DashboardHeroProps {
   inv: Invitation;
@@ -76,6 +77,7 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
               {tmpl.name}
             </Link>
           )}
+          <KeepsakeDownloadButton invitationId={inv.id} />
           <button type="button" className="btn btn-ghost" onClick={onShare} title="Partilhar convite">
             <Share2 size={15} /> {copiedLink ? "Copiado!" : "Partilhar"}
           </button>

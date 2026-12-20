@@ -155,7 +155,7 @@ const column: CSSProperties = { display: "flex", flexDirection: "column", alignI
 const SANS = "Outfit";
 const SERIF = "Playfair Display";
 
-interface Palette {
+export interface Palette {
   /** Guest name, title, accents. */
   accent: string;
   /** Parents, programme titles. */
@@ -168,7 +168,7 @@ interface Palette {
   onAccent: string;
 }
 
-function headingFamily(font: string): string {
+export function headingFamily(font: string): string {
   return font === "Outfit" ? SANS : SERIF;
 }
 
@@ -232,7 +232,9 @@ function GuestHeader({ data, nameColor, labelColor }: { data: RsvpCardData; name
   );
 }
 
-function Invitation({ data, palette }: { data: RsvpCardData; palette: Palette }) {
+/** The invitation's opening: parents, "Convidam-vos ao", the event, the
+ * names. Also the keepsake PDF's cover (src/lib/keepsake-render.tsx). */
+export function Invitation({ data, palette }: { data: RsvpCardData; palette: Palette }) {
   const heading = headingFamily(data.headingFont);
   return (
     <div style={{ ...column, maxWidth: 960 }}>
@@ -370,8 +372,9 @@ function heartClip(size: number): string {
 }
 
 /** The couple photo cut to the invitation's photo shape, outlined per its
- * border style: none, thin (one ring) or ornate (two rings). */
-function FramedPhoto({ src, position, shape, borderStyle, color, scale }: {
+ * border style: none, thin (one ring) or ornate (two rings). Shared with the
+ * keepsake PDF (src/lib/keepsake-render.tsx). */
+export function FramedPhoto({ src, position, shape, borderStyle, color, scale }: {
   src: string; position: string; shape: CardPhotoShape; borderStyle: "none" | "thin" | "ornate"; color: string; scale: number;
 }) {
   const s = (n: number) => Math.round(n * scale);

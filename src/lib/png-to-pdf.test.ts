@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { deflateSync, inflateSync } from "node:zlib";
-import { decodePng, pngToPdf } from "./png-to-pdf";
+import { decodePng, jpegPagesToPdf, pngToPdf } from "./png-to-pdf";
 
 /** CRCs aren't checked by the decoder, so chunks carry a dummy one. */
 function chunk(type: string, data: Buffer): Buffer {
@@ -95,5 +95,30 @@ describe("pngToPdf", () => {
   it("titles the document, accents included", () => {
     const hex = Buffer.from("﻿Convite — Ana", "utf16le").swap16().toString("hex");
     expect(text).toContain(`/Title <${hex}>`);
+  });
+});
+
+describe("jpegPagesToPdf", () => {
+  const page = (bytes: string, width = 1240, height = 1754) => ({ jpeg: Buffer.from(bytes, "latin1"), width, height });
+
+  it("puts each JPEG on its own full A4 page, bytes as they are", () => {
+    const pdf = jpegPagesToPdf([page("\xff\xd8JPEG-ONE\xff\xd9"), page("\xff\xd8JPEG-TWO\xff\xd9")], "Ana & Rui");
+    const text = pdf.toString("latin1");
+    expect(text.startsWith("%PDF-1.4")).toBe(true);
+    expect(text).toContain("/Kids [3 0 R 6 0 R] /Count 2");
+    expect(text.match(/\/Filter \/DCTDecode/g)).toHaveLength(2);
+    expect(text).toContain("\xff\xd8JPEG-ONE\xff\xd9");
+    expect(text).toContain("\xff\xd8JPEG-TWO\xff\xd9");
+    // Drawn over the whole page.
+    expect(text).toContain("q 595.28 0 0 841.89 0 0 cm /Im0 Do Q");
+    expect(text).toContain(`/Title <${Buffer.from("\ufeffAna & Rui", "utf16le").swap16().toString("hex")}>`);
+    // The cross-reference table points at each object.
+    const offsets = [...text.matchAll(/(\d{10}) 00000 n/g)].map((m) => Number(m[1]));
+    expect(offsets).toHaveLength(9);
+    offsets.forEach((offset, i) => expect(text.slice(offset, offset + 12)).toMatch(new RegExp(`^${i + 1} 0 obj`)));
+  });
+
+  it("refuses an empty document", () => {
+    expect(() => jpegPagesToPdf([])).toThrow();
   });
 });
