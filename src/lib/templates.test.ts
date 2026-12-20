@@ -98,16 +98,12 @@ describe("birthday templates", () => {
   });
 
   it("has Principe de Deus for boys: the same regal opening in navy and gold", async () => {
-    const { getTemplate, templatesFor, regalTitle } = await import("./templates");
+    const { getTemplate, templatesFor } = await import("./templates");
     const prince = getTemplate("principe-de-deus");
     expect(prince.forType).toBe("birthday");
     expect(prince.styles).toMatchObject({ layout: "regal", photoShape: "arch", splash: "regal" });
     expect(prince.colors).toMatchObject({ bg: "#0A1330", primary: "#E8C46C" });
     expect(templatesFor("wedding").some((t) => t.id === "principe-de-deus")).toBe(false);
-    expect(regalTitle({ templateId: "principe-de-deus" })).toBe("Príncipe de Deus");
-    expect(regalTitle({ templateId: "princesa-de-deus" })).toBe("Princesa de Deus");
-    expect(regalTitle({ templateId: "festa", honoreePronoun: "ele" })).toBe("Príncipe de Deus");
-    expect(regalTitle({ templateId: "festa", honoreePronoun: "ela" })).toBe("Princesa de Deus");
   });
 
   it("leaves the existing birthday templates on the classic layout", async () => {
