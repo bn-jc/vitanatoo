@@ -169,6 +169,13 @@ invitation, no signup funnel, no payments, no admin surface.
      automatically, or must be listed there as public with the reason.
      Deleting an invitation deletes only files in its owner's own folder
      (`userFolder()`), whatever its image fields link to.
+     On `platform` an invitation is deleted that way 6 months after its
+     `eventDate` (never one without a date), by the daily `POST /api/cron/
+     retention`, as the terms (`/terms`, section 7) promise; its dashboard warns
+     for the last 30 days (`RetentionNotice`), and nothing is deleted sooner
+     than 30 days after retention first ran (`retention.startedAt`). The numbers
+     live in `src/lib/retention.ts`, which the terms read: change both together
+     (`docs/SHARED-APP.md`, Retention).
    - Uploads go under the optional `S3_KEY_PREFIX` (`buildUploadKey()` in
      `src/lib/storage.ts`) so couples can share a bucket.
 

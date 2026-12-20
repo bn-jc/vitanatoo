@@ -286,7 +286,8 @@ the `coolify` network).
    `status`. Never give these to a customer.
 5. **Cron:** `/api/cron/{rsvp-reminder,table-reveal,thank-you}` are
    HTTP-triggered with `CRON_SECRET`, daily; `/api/cron/rsvp-replies` (RSVP
-   replies that waited while WhatsApp was down) every 10–15 minutes. Use Coolify's scheduled tasks
+   replies that waited while WhatsApp was down) every 10–15 minutes; on the
+   shared app also `/api/cron/retention`, daily (see `docs/SHARED-APP.md`). Use Coolify's scheduled tasks
    per resource, or one external scheduler that loops over the instance list.
    Each instance gets its own `CRON_SECRET`.
    `GET /api/health/whatsapp` (same bearer token) is the uptime-monitor probe

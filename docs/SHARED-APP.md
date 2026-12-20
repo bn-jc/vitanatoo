@@ -26,7 +26,7 @@ these variables.
 | `DATABASE_URL` | a PostgreSQL database for the shared app (it gets every customer's data) |
 | `JWT_SECRET` | a random secret: `openssl rand -hex 32` |
 | `ADMIN_SECRET` | optional: another random secret, only for creating customers from a script |
-| `CRON_SECRET` | for the scheduled reminders, table reveal, thank-you and reply queue |
+| `CRON_SECRET` | for the scheduled reminders, table reveal, thank-you, reply queue and retention |
 | `S3_*` | storage for photos; every customer's go under `users/{id}/` |
 | `META_WHATSAPP_PHONE_NUMBER_ID`, `META_WHATSAPP_ACCESS_TOKEN`, `META_WHATSAPP_APP_SECRET`, `META_WHATSAPP_VERIFY_TOKEN` | the Vitana WhatsApp number, shared by every customer |
 | `SALES_WHATSAPP` / `SALES_EMAIL` | where the brand pages' "Quero este modelo" goes |
@@ -129,6 +129,29 @@ curl -X POST https://vitana.rsvp/api/admin/customers \
 
 A handle or phone that already has an account gets a 409.
 
+## Retention
+
+The terms (`/terms`, section 7) promise it, and the app does it
+(`src/lib/retention.ts`, `src/lib/retention-server.ts`):
+
+- **Six months after its event, an invitation is deleted**, as if its owner had
+  deleted it: its files (only those in the owner's folder), then the row, with
+  its guests, tables, mural messages and sent messages. An invitation without
+  an event date is kept. The account itself stays until the customer asks.
+- **The owner is told first.** During the last 30 days the invitation's
+  dashboard shows the date and a link to export the guest list
+  (`RetentionNotice`, fed by `GET /api/invitations/[id]/retention`).
+- **Nobody is caught out by the launch.** The first time anything asks, the
+  date retention started is stored (`PlatformConfig` `retention.startedAt`),
+  and nothing is deleted sooner than 30 days after it, however old its event.
+- **It runs on a schedule:** `POST /api/cron/retention` with
+  `Authorization: Bearer $CRON_SECRET`, once a day (a Coolify scheduled task,
+  like the other crons). Without it nothing is deleted, and the terms are not
+  kept: schedule it with the others. It answers `{ deleted, failed }`;
+  a failure is logged and tried again the next day.
+- **The shared app only.** On a couple's own instance (`couple` mode) the cron
+  does nothing and no notice shows.
+
 ## Safety
 
 - **Every API route is checked against other customers.** `src/app/api/cross-account.test.ts` runs every route as customer B with customer A's ids. Each must refuse, or answer with nothing of A's, and must write nothing. A route added later is picked up automatically.
@@ -142,5 +165,4 @@ These are steps of `docs/PLAN-self-service.md`:
 - payments (Zenofy);
 - the `/admin` pages;
 - per-customer send limits;
-- retention (archive and delete);
 - moving existing couples' instances in.

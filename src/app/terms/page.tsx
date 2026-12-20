@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import BrandNav from "@/components/marketing/BrandNav";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
 import { buildSalesContactUrl, getInstanceMode, getLandingContactMessage, getSalesContact } from "@/lib/instance-mode";
+import { RETENTION_MONTHS, RETENTION_WARNING_DAYS } from "@/lib/retention";
 
 export const metadata: Metadata = {
   title: "Termos e condições",
@@ -21,8 +22,9 @@ const linkStyle = { color: "hsl(var(--p))", textDecoration: "underline", textUnd
  * The brand site's terms (marketing and platform; 404s on a couple's
  * instance, see src/lib/instance-routes.ts). They describe the shared app as
  * it runs: one account per customer on vitana.rsvp/{handle}, login by a
- * WhatsApp code, messages from the Vitana number, one database, no automatic
- * retention yet (docs/SHARED-APP.md). Keep them true to the code: a claim
+ * WhatsApp code, messages from the Vitana number, one database, invitations
+ * deleted RETENTION_MONTHS after their event (src/lib/retention.ts,
+ * docs/SHARED-APP.md). Keep them true to the code: a claim
  * here is a promise.
  */
 export default function TermsPage() {
@@ -112,7 +114,10 @@ export default function TermsPage() {
               Todas as contas funcionam no mesmo serviço e na mesma base de dados; os dados de cada conta só são acessíveis ao seu titular e, nos termos da secção 9, à equipa da Vitana. Os ficheiros (fotografias, vídeos e músicas) são guardados em armazenamento na nuvem.
             </p>
             <p style={pNextStyle}>
-              O cliente pode apagar qualquer convite no painel, a qualquer momento: com ele são apagados de forma permanente os seus convidados, respostas, mensagens e os ficheiros que carregou. A lista de convidados pode ser exportada para Excel no painel a qualquer momento, e o cliente pode pedir-nos uma cópia das suas fotografias. Não há, por agora, um prazo de conservação automático: os dados ficam guardados enquanto a conta existir. Para apagar a conta e todos os seus dados, o cliente pode pedi-lo pelos contactos da secção 11.
+              Cada convite é apagado automaticamente <strong>{RETENTION_MONTHS} meses depois da data do evento</strong>, de forma permanente, com os seus convidados, respostas, mensagens e os ficheiros que carregou. Durante os {RETENTION_WARNING_DAYS} dias anteriores, o painel do convite avisa da data. Os convites sem data do evento não são apagados automaticamente.
+            </p>
+            <p style={pNextStyle}>
+              Antes disso, o cliente pode exportar a lista de convidados para Excel no painel, pedir-nos uma cópia das suas fotografias, ou apagar ele próprio qualquer convite, a qualquer momento. A conta (nome, telemóvel e e-mail do titular) fica até o cliente pedir que seja apagada, pelos contactos da secção 11.
             </p>
           </section>
 

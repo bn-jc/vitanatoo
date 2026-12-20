@@ -19,8 +19,9 @@ describe("/terms", () => {
     expect(text).toContain("vitana.rsvp/criar-conta");
     // The old model: an installation of their own, their own number and email, passwords.
     expect(text).not.toMatch(/instalação|palavra-passe temporária|número de WhatsApp do próprio casal|restrições alimentares/i);
-    // No retention period is promised while none is built.
-    expect(text).toContain("Não há, por agora, um prazo de conservação automático");
+    // The retention src/lib/retention.ts enforces, in its own numbers.
+    expect(text).toContain("apagado automaticamente 6 meses depois da data do evento");
+    expect(text).toContain("Durante os 30 dias anteriores, o painel do convite avisa da data");
   });
 
   it("shares the brand pages' nav and offers the contact on the brand site", () => {
