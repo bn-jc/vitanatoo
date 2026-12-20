@@ -53,8 +53,8 @@ invitation, no signup funnel, no payments, no admin surface.
      steps through them.
    - The brand landing page (`MarketingLanding.tsx`) has its own scoped block
      at the very end of `globals.css`, `html:has(.mkt-root)` (a hidden marker
-     the page renders, as does `/demos`, which shares its top bar,
-     `BrandNav.tsx`): one solid accent, no violet `--p2`, no gradient text,
+     the page renders, as do `/demos` and `/templates`, which share its top
+     bar, `BrandNav.tsx`): one solid accent, no violet `--p2`, no gradient text,
      glows, tilts, blobs or scroll reveals. Shared classes (`.btn-primary`,
      `.grad`, `.mesh-bg`, `.anim-float`) keep their look everywhere else, so
      restyle the landing page there, not in those classes. Its one filled
@@ -100,6 +100,11 @@ invitation, no signup funnel, no payments, no admin surface.
      runs with **no database** (`start.sh` skips `prisma db push`). Keep
      every page reachable in marketing mode free of Prisma/`@/lib/db`
      imports.
+   - `/templates` (wedding templates only) saves the chosen template to
+     `?invId=` for an owner (couple, or `platform` with an invitation), asks
+     us for it in marketing mode, and sends `platform` visitors to
+     `/criar-conta`; each card's "Ver exemplo" opens that template's demo in
+     another tab, so a new template needs a demo in `DEMO_INVITATIONS`.
    - Demo "Usar Este Modelo" copies the demo into the owner's instance in
      couple mode, but becomes "Quero este modelo" (a WhatsApp/email to us,
      `SALES_WHATSAPP`/`SALES_EMAIL`) in marketing mode. Client components
