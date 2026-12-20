@@ -189,8 +189,9 @@ invitation, no signup funnel, no payments, no admin surface.
      password-reset code) through Meta's authentication template
      `vitana_codigo` (`sendWhatsAppLoginCode()`), which on a live server never
      falls back to logging the code. `/api/auth/code/send` answers the same
-     whether or not the number has an account. The password login and reset
-     routes 404 there (`notOnPlatform()`), and the code and signup routes 404
+     whether or not the number has an account. The password login, reset and
+     change routes 404 there (`notOnPlatform()`), and the profile page shows no
+     password card (`ChangePasswordCard`), and the code and signup routes 404
      everywhere else (`platformOnly()`, `src/lib/platform-only.ts`). What
      follows describes a couple's own instance.
    - Login is **phone number + password** (`src/app/api/auth/login/route.ts`

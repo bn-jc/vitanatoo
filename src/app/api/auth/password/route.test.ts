@@ -13,11 +13,20 @@ const sessionUser = { id: "u1", phone: "841234567", name: "Ana", role: "USER" };
 const post = (body: unknown, session: unknown = { user: sessionUser }) =>
   withSession(session as never, () => POST(makeRequest("http://localhost/x", { method: "POST", body })));
 
-beforeEach(() => resetPrismaMock());
+beforeEach(() => {
+  resetPrismaMock();
+  vi.unstubAllEnvs();
+});
 
 describe("POST /api/auth/password", () => {
   it("returns 401 with no session", async () => {
     expect((await post({ currentPassword: "a", newPassword: "bbbbbb" }, null)).status).toBe(401);
+  });
+
+  it("404s on the shared app, which has no passwords", async () => {
+    vi.stubEnv("INSTANCE_MODE", "platform");
+    expect((await post({ currentPassword: "old-password", newPassword: "new-password" })).status).toBe(404);
+    expect(prismaMock.user.update).not.toHaveBeenCalled();
   });
 
   it("rejects a new password shorter than 6 characters", async () => {
