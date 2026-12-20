@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
@@ -209,5 +209,30 @@ describe("POST /api/guests", () => {
       method: "POST", body: { ...body, slug: "preview" },
     })));
     expect(prismaMock.guest.create.mock.calls[0][0].data.slug).toMatch(/^preview-[a-z]{8}$/);
+  });
+});
+
+describe("POST /api/guests under a plan's people limit (shared app)", () => {
+  const add = (count: number) => withSession({ user: sessionUser }, () =>
+    POST(makeRequest("http://localhost/api/guests", { method: "POST", body: { invitationId: "inv1", name: "Ana", count } })));
+
+  beforeEach(() => {
+    vi.stubEnv("INSTANCE_MODE", "platform");
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    prismaMock.guest.create.mockResolvedValue(makeGuest());
+    prismaMock.user.findUnique.mockResolvedValue({ plan: { id: "p1", name: "Essencial", guestLimit: 120 } } as never);
+    prismaMock.guest.aggregate.mockResolvedValue({ _sum: { count: 118 } } as never);
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("adds a party that still fits", async () => {
+    expect((await add(2)).status).toBe(200);
+  });
+
+  it("refuses one that would go over, counting their whole party", async () => {
+    const res = await add(3);
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toContain("até 120 pessoas");
+    expect(prismaMock.guest.create).not.toHaveBeenCalled();
   });
 });

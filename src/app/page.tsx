@@ -22,7 +22,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const { utm_source } = await searchParams;
   const source = typeof utm_source === "string" ? utm_source : null;
   const contactUrl = buildSalesContactUrl(getSalesContact(), getLandingContactMessage(source));
-  // "Criar convite" and "Entrar" only on the shared app, which has the
+  // "Criar convite", "Entrar" and the prices only on the shared app, which has the
   // accounts; the brand-only site has no database behind them.
-  return <MarketingLanding siteUrl={getSiteUrl()} contactUrl={contactUrl} selfService={getInstanceMode() === "platform"} />;
+  const platform = getInstanceMode() === "platform";
+  // The prices come from the database, which only the shared app has: a
+  // dynamic import, so the brand-only site never loads @/lib/db.
+  const plans = platform ? await (await import("@/lib/public-plans")).getPublicPlans() : [];
+  return <MarketingLanding siteUrl={getSiteUrl()} contactUrl={contactUrl} selfService={platform} plans={plans} />;
 }

@@ -9,6 +9,7 @@ import { randomCode } from "@/lib/random-code";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 import { logError } from "@/lib/logger";
 import { ownerHandleFor } from "@/lib/owner-handle";
+import { invitationCreationRefusal } from "@/lib/plan-limits";
 
 // Invitation columns that must never be copied onto the clone — identity,
 // timestamps, and the URL slug and preview code (regenerated below so they
@@ -44,6 +45,9 @@ export async function POST(
       (inv) => inv.userId
     );
     if (response) return response;
+
+    const refused = await invitationCreationRefusal(session.user.id, source.type);
+    if (refused) return NextResponse.json(refused, { status: 403 });
 
     const rawBody = await req.json().catch(() => ({}));
     const body = sanitizeObject(rawBody);

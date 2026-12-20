@@ -4,6 +4,8 @@ import { ExternalLink, LogIn } from "lucide-react";
 import { invitationNames } from "@/lib/couple-names";
 import { formatDateBeautifully } from "@/lib/date-utils";
 import { invitePreviewPath } from "@/lib/preview-link";
+import { formatPlanPrice } from "@/lib/plans";
+import { setCustomerPlan, type AdminPlan } from "@/hooks/admin/useAdminPlans";
 
 export interface AdminInvitation {
   id: string;
@@ -27,6 +29,8 @@ export interface AdminCustomer {
   phone: string;
   email: string | null;
   createdAt: string;
+  planId: string | null;
+  planGrantedAt: string | null;
   invitations: AdminInvitation[];
 }
 
@@ -40,9 +44,25 @@ export function formatPhone(phone: string): string {
  * One customer in /admin, with their invitations. "Abrir painel" opens that
  * invitation's dashboard as the customer, to help them (src/lib/admin-acting.ts).
  */
-export default function CustomerCard({ customer: c, siteHost }: { customer: AdminCustomer; siteHost: string }) {
+export default function CustomerCard({ customer: c, siteHost, plans, onPlanChanged }: {
+  customer: AdminCustomer;
+  siteHost: string;
+  /** Every plan, to pick from; null while they load. */
+  plans: AdminPlan[] | null;
+  onPlanChanged: () => void;
+}) {
   const [opening, setOpening] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [savingPlan, setSavingPlan] = useState(false);
+
+  const changePlan = async (planId: string) => {
+    setSavingPlan(true);
+    setError(null);
+    const problem = await setCustomerPlan(c.id, planId || null);
+    setSavingPlan(false);
+    if (problem) setError(problem);
+    else onPlanChanged();
+  };
 
   const openAs = async (target: string, key: string) => {
     setOpening(key);
@@ -58,7 +78,7 @@ export default function CustomerCard({ customer: c, siteHost }: { customer: Admi
   };
 
   return (
-    <article className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "1rem 1.25rem", display: "grid", gap: "0.75rem" }}>
+    <article className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "1rem 1.25rem", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "0.75rem" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "0.75rem", flexWrap: "wrap" }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontWeight: 700 }}>{c.name || "Sem nome"}</div>
@@ -73,6 +93,19 @@ export default function CustomerCard({ customer: c, siteHost }: { customer: Admi
           style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
           <LogIn size={15} /> {opening === "account" ? "A abrir…" : "Entrar como cliente"}
         </button>
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
+        <label htmlFor={`plan-${c.id}`} style={{ ...muted, fontWeight: 600 }}>Plano</label>
+        <select id={`plan-${c.id}`} className="input" style={{ flex: "1 1 12rem", width: "100%", minWidth: 0, maxWidth: "24rem", padding: "0.4rem 0.75rem", fontSize: "0.9rem" }}
+          value={c.planId ?? ""} disabled={plans === null || savingPlan} onChange={(e) => changePlan(e.target.value)}>
+          <option value="">Sem plano</option>
+          {plans?.map((p) => <option key={p.id} value={p.id}>{p.name} · {formatPlanPrice(p)} MZN</option>)}
+        </select>
+        {savingPlan && <span style={muted}>A guardar…</span>}
+        {!savingPlan && c.planId && c.planGrantedAt && (
+          <span style={{ ...muted, fontSize: "0.8rem" }}>desde {new Date(c.planGrantedAt).toLocaleDateString("pt-PT", { day: "numeric", month: "short", year: "numeric" })}</span>
+        )}
       </div>
 
       {c.invitations.length === 0 ? (

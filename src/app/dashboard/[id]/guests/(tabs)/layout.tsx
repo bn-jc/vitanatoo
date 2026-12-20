@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { Loader2, Send, EyeOff } from "lucide-react";
 import {
-  getInvitation, saveInvitation, getGuests, getTables, getGuestGroups, getSentMessages,
+  getInvitation, saveInvitationResult, getGuests, getTables, getGuestGroups, getSentMessages,
   type Invitation, type Guest, type Table, type GuestGroup, type SentMessage
 } from "@/lib/invitations";
 import { useToast } from "@/components/ui/Toast";
@@ -122,9 +122,10 @@ export default function GuestsTabsLayout({ children }: { children: React.ReactNo
       confirmText: isPublished ? "Voltar a rascunho" : "Publicar",
       onConfirm: async () => {
         const updated: Invitation = { ...inv, status: isPublished ? "DRAFT" : "PUBLISHED" };
-        const saved = await saveInvitation(updated);
-        if (!saved) {
-          error(isPublished ? "Não foi possível passar o convite a rascunho. Tente novamente." : "Não foi possível publicar o convite. Tente novamente.");
+        const saved = await saveInvitationResult(updated);
+        if ("error" in saved) {
+          // The server's reason when publishing is refused (no plan yet, src/lib/plan-limits.ts).
+          error(isPublished ? "Não foi possível passar o convite a rascunho. Tente novamente." : saved.error);
           return;
         }
         setInv(updated);

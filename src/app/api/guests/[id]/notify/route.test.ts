@@ -278,3 +278,23 @@ describe("POST /api/guests/[id]/notify", () => {
     expect((await send()).status).toBe(500);
   });
 });
+
+describe("POST /api/guests/[id]/notify without a plan (shared app)", () => {
+  beforeEach(() => {
+    vi.stubEnv("INSTANCE_MODE", "platform");
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation());
+    prismaMock.user.findUnique.mockResolvedValue({ plan: null } as never);
+  });
+
+  it("refuses to WhatsApp a guest, saying a plan is needed", async () => {
+    const res = await send({ channel: "WHATSAPP" });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: "PLAN_REQUIRED" });
+    expect(sendMock).not.toHaveBeenCalled();
+  });
+
+  it("still records a message the owner sent by hand", async () => {
+    prismaMock.guest.update.mockResolvedValue({} as never);
+    expect((await send({ channel: "MANUAL", message: "Olá" })).status).toBe(200);
+  });
+});

@@ -1,0 +1,89 @@
+"use client";
+import { useState } from "react";
+import AuthAlert from "@/components/auth/AuthAlert";
+import type { PlanDraft } from "@/hooks/admin/useAdminPlans";
+
+const hintStyle = { color: "hsl(var(--fg2))", fontSize: "0.8rem", marginTop: "0.35rem" } as const;
+const checkStyle = { display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.9rem", cursor: "pointer" } as const;
+
+/** /admin's form for one plan, new or existing. The server checks it all again. */
+export default function PlanEditor({ idPrefix, initial, onSave, onCancel, saveLabel }: {
+  idPrefix: string;
+  initial: PlanDraft;
+  onSave: (draft: PlanDraft) => Promise<string | null>;
+  onCancel: () => void;
+  saveLabel: string;
+}) {
+  const [draft, setDraft] = useState<PlanDraft>(initial);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const set = <K extends keyof PlanDraft>(key: K, value: PlanDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
+  const id = (name: string) => `${idPrefix}-${name}`;
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError(await onSave(draft));
+    setSaving(false);
+  };
+
+  const number = (key: "price" | "priceMax" | "guestLimit" | "invitationLimit", label: string, hint?: string, placeholder?: string) => (
+    <div className="field">
+      <label className="label" htmlFor={id(key)}>{label}</label>
+      <input id={id(key)} className="input" inputMode="numeric" placeholder={placeholder} value={draft[key]}
+        onChange={(e) => set(key, e.target.value.replace(/[^\d]/g, ""))} />
+      {hint && <div style={hintStyle}>{hint}</div>}
+    </div>
+  );
+
+  return (
+    <form onSubmit={submit} noValidate style={{ display: "grid", gap: "1rem" }}>
+      {error && <AuthAlert message={error} />}
+      <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))" }}>
+        <div className="field">
+          <label className="label" htmlFor={id("name")}>Nome</label>
+          <input id={id("name")} className="input" placeholder="Casamento Essencial" value={draft.name} onChange={(e) => set("name", e.target.value)} />
+        </div>
+        <div className="field">
+          <label className="label" htmlFor={id("audience")}>Para quem</label>
+          <input id={id("audience")} className="input" placeholder="Até 120 convidados" value={draft.audience} onChange={(e) => set("audience", e.target.value)} />
+        </div>
+        <div className="field">
+          <label className="label" htmlFor={id("eventType")}>Tipo de evento</label>
+          <select id={id("eventType")} className="input" value={draft.eventType} onChange={(e) => set("eventType", e.target.value as PlanDraft["eventType"])}>
+            <option value="wedding">Só casamentos</option>
+            <option value="birthday">Só aniversários</option>
+            <option value="">Qualquer evento</option>
+          </select>
+        </div>
+      </div>
+
+      <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))" }}>
+        {number("price", "Preço (MZN)", undefined, "4000")}
+        {number("priceMax", "Até (MZN, opcional)", "Para um intervalo, ex.: 1 500 – 2 500.")}
+        {number("guestLimit", "Pessoas por convite", "Vazio: sem limite. Cada convidado conta pelas pessoas do convite.")}
+        {number("invitationLimit", "Convites por conta", "Vazio: sem limite.")}
+      </div>
+
+      <div className="field">
+        <label className="label" htmlFor={id("features")}>O que inclui (um por linha)</label>
+        <textarea id={id("features")} className="input" rows={4} style={{ resize: "vertical", minHeight: "6rem" }}
+          placeholder={"Convite personalizado por convidado\nConfirmações e lembretes automáticos"}
+          value={draft.features} onChange={(e) => set("features", e.target.value)} />
+      </div>
+
+      <div style={{ display: "flex", gap: "1.25rem", flexWrap: "wrap" }}>
+        <label style={checkStyle}><input type="checkbox" checked={draft.priceFrom} disabled={!!draft.priceMax} onChange={(e) => set("priceFrom", e.target.checked)} /> &ldquo;A partir de&rdquo; (12 000+)</label>
+        <label style={checkStyle}><input type="checkbox" checked={draft.highlighted} onChange={(e) => set("highlighted", e.target.checked)} /> Em destaque (&ldquo;O mais escolhido&rdquo;)</label>
+        <label style={checkStyle}><input type="checkbox" checked={draft.isPublic} onChange={(e) => set("isPublic", e.target.checked)} /> Mostrar na página inicial</label>
+      </div>
+
+      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+        <button type="submit" className="btn btn-primary" style={{ color: "white" }} disabled={saving || !draft.name.trim() || !draft.price}>
+          {saving ? "A guardar…" : saveLabel}
+        </button>
+        <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={saving}>Cancelar</button>
+      </div>
+    </form>
+  );
+}

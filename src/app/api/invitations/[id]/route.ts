@@ -15,6 +15,7 @@ import { isRsvpCardStyle, isRsvpCardTheme } from "@/lib/rsvp-card";
 import { SHARE_TITLE_MAX_LENGTH, isNameOrder } from "@/lib/couple-names";
 import { logError } from "@/lib/logger";
 import { invitationType, validateInvitationTypeFields } from "@/lib/invitation-types";
+import { publishRefusal } from "@/lib/plan-limits";
 
 export async function GET(
   req: Request,
@@ -148,6 +149,13 @@ export async function PUT(
 
     const typeError = validateInvitationTypeFields(data, invitationType(existing));
     if (typeError) return NextResponse.json({ error: typeError }, { status: 400 });
+
+    // Publishing needs a plan on the shared app (src/lib/plan-limits.ts);
+    // one already published stays so, whatever is saved with it.
+    if (data.status === "PUBLISHED" && existing.status !== "PUBLISHED") {
+      const refused = await publishRefusal(existing.userId, existing);
+      if (refused) return NextResponse.json(refused, { status: 403 });
+    }
 
     const dbData = toDbInvitation(data);
 
