@@ -81,6 +81,8 @@ export interface Invitation {
   splashFocus?: string | null;
   /** Show the cover photo sharp, full-screen, between the cover and the invitation (see cover-focus.ts' revealsCoverPhoto). Off by default. */
   splashReveal?: boolean;
+  /** The regal arch frame (cover and opening screen) all in the main colour, gold on gold, without the second colour (RegalPortrait). Off by default. */
+  regalGoldFrame?: boolean;
   showSeating: boolean;
   seatingRevealDate?: string;
   /** Optional extra text shown after the "a sua mesa será revelada no dia…" message, before seatingRevealDate. */

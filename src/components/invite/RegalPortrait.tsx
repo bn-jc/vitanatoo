@@ -20,6 +20,27 @@ export function regalHighlight(c: InviteColors): string {
   return lum < 0.5 ? "#FFF0BF" : c.primary;
 }
 
+/** A #rrggbb colour darkened by `amount` (0 to 1); anything else comes back as it is. */
+function deepen(hex: string, amount: number): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const ch = (shift: number) => Math.round(((n >> shift) & 255) * (1 - amount)).toString(16).padStart(2, "0");
+  return `#${ch(16)}${ch(8)}${ch(0)}`;
+}
+
+/**
+ * The arch's outer ring. By default the gold turns through the second colour
+ * (orchid, sapphire, rose...); with `allGold` (Invitation.regalGoldFrame) it
+ * stays one metal: highlight, gold, a deeper gold where the light falls away,
+ * gold again, like the crown above it.
+ */
+export function regalFrameGradient(c: InviteColors, allGold = false): string {
+  const light = regalHighlight(c);
+  const turn = allGold ? deepen(c.primary, 0.38) : `${c.secondary}aa`;
+  return `linear-gradient(145deg, ${light}, ${c.primary} 38%, ${turn} 62%, ${c.primary})`;
+}
+
 /** The name's gold gradient, with a solid-colour fallback where background-clip:text is missing. */
 export const REGAL_NAME_CSS = ".regal-crown-compact { width: clamp(64px, 11vh, 88px); } @supports (height: 1dvh) { .regal-crown-compact { width: clamp(64px, 11dvh, 88px); } } @supports not ((-webkit-background-clip: text) or (background-clip: text)) { .regal-name { -webkit-text-fill-color: currentColor !important; } }";
 
@@ -98,7 +119,7 @@ export default function RegalPortrait({ inv, c, f, width = "min(74vw, 320px)", c
         style={{ position: "relative", width: "100%" }}
       >
         {/* Outer gold ring */}
-        <div style={{ padding: 6, borderRadius: "var(--r) var(--r) 22px 22px", background: `linear-gradient(145deg, ${light}, ${c.primary} 38%, ${c.secondary}aa 62%, ${c.primary})`, boxShadow: `0 28px 60px -22px ${c.primary}80, 0 0 0 1px ${c.primary}55` }}>
+        <div style={{ padding: 6, borderRadius: "var(--r) var(--r) 22px 22px", background: regalFrameGradient(c, !!inv.regalGoldFrame), boxShadow: `0 28px 60px -22px ${c.primary}80, 0 0 0 1px ${c.primary}55` }}>
           {/* A thin gap of page colour, then the photo */}
           <div style={{ padding: 5, borderRadius: "calc(var(--r) - 6px) calc(var(--r) - 6px) 16px 16px", background: c.bg }}>
             <div style={{ position: "relative", aspectRatio: "3 / 4", overflow: "hidden", borderRadius: "calc(var(--r) - 11px) calc(var(--r) - 11px) 12px 12px", background: c.card }}>
