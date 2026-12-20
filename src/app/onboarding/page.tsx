@@ -39,13 +39,18 @@ function OnboardingGate() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    // A check that outlives its effect (unmounted, or re-run) stops at its
+    // next await, so it never redirects or updates a page that's gone.
+    let cancelled = false;
     async function check() {
       const user = await getCurrentUser();
+      if (cancelled) return;
       if (!user) {
         router.push("/login");
         return;
       }
       const invitations = await getInvitations();
+      if (cancelled) return;
       if (invitations.length > 0) {
         router.push("/dashboard");
         return;
@@ -53,6 +58,9 @@ function OnboardingGate() {
       setReady(true);
     }
     check();
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
   if (!ready) return <LoadingScreen />;
