@@ -53,7 +53,8 @@ invitation, no signup funnel, no payments, no admin surface.
      steps through them.
    - The brand landing page (`MarketingLanding.tsx`) has its own scoped block
      at the very end of `globals.css`, `html:has(.mkt-root)` (a hidden marker
-     the page renders): one solid accent, no violet `--p2`, no gradient text,
+     the page renders, as does `/demos`, which shares its top bar,
+     `BrandNav.tsx`): one solid accent, no violet `--p2`, no gradient text,
      glows, tilts, blobs or scroll reveals. Shared classes (`.btn-primary`,
      `.grad`, `.mesh-bg`, `.anim-float`) keep their look everywhere else, so
      restyle the landing page there, not in those classes. Its one filled
