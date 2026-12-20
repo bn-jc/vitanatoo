@@ -451,6 +451,53 @@ export const TEMPLATES: Template[] = [
       decoration: 'none',
       splash: 'regal'
     }
+  },
+  {
+    // Princesa de Deus's regal opening (crown, arch, gold-ringed photo) in
+    // lilac, rose, rose gold and beige: rose gold on a dusky lilac night,
+    // beige text, rose as the second colour. "Noite Lilás".
+    id: 'noite-lilas',
+    name: 'Noite Lilás',
+    forType: 'birthday',
+    category: 'Dark',
+    tag: 'Aniversário',
+    colors: {
+      primary: '#E9B8A3', // Rose Gold
+      secondary: '#F0A6B9', // Rose
+      bg: '#251B30', // Lilac Night
+      card: '#33263F', // Plum Velvet
+      text: '#F6EBDD', // Beige
+      muted: '#C9B6DA', // Lilac Mist
+      accent: '#433352', // Lilac Shadow
+      onPrimary: '#3A2436', // deep plum on the rose-gold buttons
+      splash: '#251B30'
+    },
+    // A guest who switches to light gets a beige page with a deeper rose gold
+    // and lilac that read on it.
+    lightColors: {
+      primary: '#985A50', // Deep Rose Gold
+      secondary: '#7E5BA6', // Lilac
+      bg: '#FAF4EF', // Beige
+      card: '#FFFFFF',
+      text: '#3A2436', // Plum Ink
+      muted: '#6E5A72',
+      accent: '#EFE3EC', // Rose Mist
+      onPrimary: '#FFFFFF',
+      splash: '#FAF4EF'
+    },
+    defaultTheme: 'dark',
+    fonts: {
+      heading: 'Playfair Display',
+      body: 'Outfit'
+    },
+    styles: {
+      photoShape: 'arch',
+      layout: 'regal',
+      borderStyle: 'ornate',
+      specialEffect: 'confetti',
+      decoration: 'none',
+      splash: 'regal'
+    }
   }
 ];
 
