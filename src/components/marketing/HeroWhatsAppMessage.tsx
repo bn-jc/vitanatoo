@@ -37,7 +37,11 @@ function withLinks(text: string) {
   );
 }
 
-export default function HeroWhatsAppMessage() {
+/**
+ * `sharedNumber`: on the shared app (platform) the invitation comes from the
+ * Vitana number, so the chat is with Vitana.rsvp, not with the couple.
+ */
+export default function HeroWhatsAppMessage({ sharedNumber = false }: { sharedNumber?: boolean }) {
   const inv = DEMO_INVITATIONS[HERO_DEMO_SLUG];
   const names = formatCoupleFirstNames(inv);
   return (
@@ -48,8 +52,8 @@ export default function HeroWhatsAppMessage() {
     >
       <div aria-hidden="true">
         <div className="wa-head">
-          <span className="wa-avatar">{coupleInitials(inv).join("")}</span>
-          <span className="wa-name">{names}</span>
+          <span className="wa-avatar">{sharedNumber ? "V" : coupleInitials(inv).join("")}</span>
+          <span className="wa-name">{sharedNumber ? "Vitana.rsvp" : names}</span>
         </div>
         <div className="wa-chat">
           <span className="wa-day">Hoje</span>

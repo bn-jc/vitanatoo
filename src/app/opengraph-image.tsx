@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
-export const alt = "Vitana.rsvp — Convites Digitais de Casamento e Aniversário";
+export const alt = "Vitana.rsvp — Convites digitais de casamento e aniversário";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -74,7 +74,7 @@ export default async function OpengraphImage() {
             zIndex: 1,
           }}
         >
-          Convites Digitais de Casamento e Aniversário
+          Convites digitais de casamento e aniversário
         </div>
       </div>
     ),

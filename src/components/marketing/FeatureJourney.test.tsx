@@ -12,7 +12,7 @@ describe("<FeatureJourney />", () => {
       "Vejam quem vem e onde se senta",
       "E ainda",
     ]);
-    expect(screen.getByText("Lista de presentes local")).toBeInTheDocument();
+    expect(screen.getByText("Lista de presentes")).toBeInTheDocument();
   });
 
   it("keeps the sample product pictures away from screen readers", () => {

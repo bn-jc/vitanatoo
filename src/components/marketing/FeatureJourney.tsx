@@ -13,10 +13,12 @@ import { countPeople, headcountStats } from "@/lib/guests/headcount";
  * from screen readers: the text beside each one says the same.
  */
 
-const STEPS = [
+// `sharedNumber`: the shared app (platform), where every customer sends from
+// the Vitana number rather than their own (docs/SHARED-APP.md).
+const steps = (sharedNumber: boolean) => [
   {
-    title: "Enviem por WhatsApp, do vosso número",
-    desc: "Um a um ou em massa a partir do painel, com registo de quem já foi contactado. Cada convidado recebe o seu link pessoal, com o nome dele e um código que impede que outros o abram.",
+    title: sharedNumber ? "Enviem por WhatsApp a partir do painel" : "Enviem por WhatsApp, do vosso número",
+    desc: `Um a um ou a todos de uma vez${sharedNumber ? ", pelo número do Vitana.rsvp" : ", a partir do painel"}, com registo de quem já foi contactado. Cada convidado recebe o seu link pessoal, com o nome dele e um código que impede que outros o abram.`,
     points: ["O convite em imagem, com o nome de cada convidado", "Quem abriu e quem ainda não respondeu"],
     visual: <SendVisual />,
   },
@@ -28,7 +30,7 @@ const STEPS = [
   },
   {
     title: "Vejam quem vem e onde se senta",
-    desc: "Importem a lista via Excel/CSV, organizem por grupos e famílias e acompanhem as confirmações. Quando decidirem revelar, cada convidado vê a sua mesa no próprio convite.",
+    desc: "Importem a lista de uma folha de Excel ou CSV, organizem por grupos e famílias e acompanhem as confirmações. Quando decidirem revelar, cada convidado vê a sua mesa no próprio convite.",
     points: ["Capacidade configurável por mesa", "A lista para imprimir, com todos os nomes"],
     visual: <SeatingVisual />,
   },
@@ -36,17 +38,17 @@ const STEPS = [
 
 const MORE = [
   { icon: Sparkles, title: "Modelos, efeitos e música", desc: "Adaptados ao telemóvel, com música de fundo, pétalas ou confetes, selo de cera e contagem decrescente." },
-  { icon: Gift, title: "Lista de presentes local", desc: "No casamento: presentes em dinheiro via M-Pesa, e-Mola ou mKesh, ou itens que os convidados podem reservar." },
+  { icon: Gift, title: "Lista de presentes", desc: "A loja onde está a vossa lista, as contas M-Pesa, e-Mola ou mKesh para quem prefere oferecer dinheiro, e os presentes que gostariam de receber." },
   { icon: MessagesSquare, title: "Mural de felicitações", desc: "Os convidados deixam mensagens, que podem ser aprovadas por vocês antes de serem publicadas." },
-  { icon: CalendarDays, title: "Mais do que um dia", desc: "Um convite para cada dia, por exemplo \"Sábado\" e \"Domingo\", cada um com o seu programa e lista." },
+  { icon: CalendarDays, title: "Mais do que um dia", desc: "Um convite para cada dia, por exemplo «Sábado» e «Domingo», cada um com o seu programa e lista." },
   { icon: PartyPopper, title: "Também para aniversários", desc: "Modelos e textos próprios: o nome e a idade de quem faz anos, quem convida e o parentesco." },
 ];
 
-export default function FeatureJourney() {
+export default function FeatureJourney({ sharedNumber = false }: { sharedNumber?: boolean }) {
   return (
     <>
       <div className="journey">
-        {STEPS.map((step) => (
+        {steps(sharedNumber).map((step) => (
           <div key={step.title} className="journey-row">
             <div className="journey-text">
               <h3 className="journey-title">{step.title}</h3>

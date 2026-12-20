@@ -55,3 +55,30 @@ describe("<MarketingLanding /> calls to action", () => {
     expect(document.querySelector(".sticky-contact-bar")).toBeNull();
   });
 });
+
+describe("<MarketingLanding /> copy", () => {
+  const text = () => document.body.textContent ?? "";
+
+  it("describes the managed service on the brand site: their own site, number and database", () => {
+    render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} />);
+    expect(text()).toContain("ana-e-joao.vitana.rsvp");
+    expect(text()).toContain("do vosso número");
+    expect(text()).toContain("a sua própria base de dados");
+    expect(text()).not.toMatch(/instalação/);
+  });
+
+  it("never promises the shared app's customers their own number, subdomain or database", () => {
+    render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} selfService />);
+    expect(text()).toContain("vitana.rsvp/ana-e-joao/sabado/");
+    expect(text()).toContain("pelo número do Vitana.rsvp");
+    expect(text()).not.toContain("ana-e-joao.vitana.rsvp");
+    expect(text()).not.toMatch(/vosso (próprio )?número|base de dados|falem connosco|Preparamos/);
+    // The sample chat is with Vitana, not the couple.
+    expect(document.querySelector(".wa-name")).toHaveTextContent("Vitana.rsvp");
+  });
+
+  it("takes its example addresses from this site's own host", () => {
+    render(<MarketingLanding siteUrl="https://convites.example" contactUrl={null} />);
+    expect(text()).toContain("ana-e-joao.convites.example");
+  });
+});

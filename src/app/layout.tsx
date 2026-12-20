@@ -13,7 +13,7 @@ import { getSiteUrl } from "@/lib/site-url";
 // <couple>.vitana.rsvp — so nothing may be prerendered with build-time values.
 export const dynamic = "force-dynamic";
 
-const TITLE = "Vitana.rsvp — Convites Digitais de Casamento e Aniversário em Moçambique";
+const TITLE = "Vitana.rsvp — Convites digitais de casamento e aniversário em Moçambique";
 const DESCRIPTION = "Convites digitais de casamento e de aniversário em Moçambique: link pessoal para cada convidado por WhatsApp, confirmação de presença (RSVP), mapa de mesas e presentes via M-Pesa, e-Mola e mKesh.";
 
 export async function generateMetadata(): Promise<Metadata> {

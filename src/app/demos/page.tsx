@@ -11,8 +11,8 @@ import SalesContactLink from "@/components/marketing/SalesContactLink";
 import { buildSalesContactUrl, getInstanceMode, getLandingContactMessage, getSalesContact, isBrandSite } from "@/lib/instance-mode";
 
 export const metadata: Metadata = {
-  title: "Exemplos de Convites de Casamento Digitais",
-  description: "Veja convites de casamento digitais reais em ação: um exemplo completo para cada modelo, com RSVP, mapa de mesas, mural e lista de presentes via M-Pesa e e-Mola.",
+  title: "Exemplos de convites de casamento digitais",
+  description: "Vejam convites de casamento digitais em ação: um exemplo completo para cada modelo, com confirmação de presença, mapa de mesas, mural e lista de presentes.",
   alternates: {
     canonical: "/demos",
   },
