@@ -1,4 +1,4 @@
-import { Check, Copy, Minus, Plus, Sparkles, MessagesSquare, CalendarDays, PartyPopper } from "lucide-react";
+import { Copy, Minus, Plus, Sparkles, MessagesSquare, CalendarDays, PartyPopper } from "lucide-react";
 import type { Guest } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
 import { formatDate, getPartySizeText } from "@/lib/date-utils";
@@ -11,7 +11,8 @@ import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
  * list, then the couple's dashboard, the one picture of it. Each picture is a
  * small static copy of the real screen, drawn from the demo-marfim invitation
  * (its photo, names, programme and accounts) and the app's own labels, in the
- * Marfim template's colours; then everything else in one short list. The
+ * Marfim template's colours, each with one short paragraph (no bullet lists:
+ * the page stays short); then everything else in one short list. The
  * pictures are sample data, hidden from screen readers: the text beside each
  * one says the same.
  */
@@ -22,35 +23,31 @@ const MARFIM = getTemplate("marfim");
 const STEPS = [
   {
     title: "Abrem o convite no telemóvel",
-    desc: "Cada convidado recebe o seu link pessoal, com o nome dele, e o convite abre no navegador, sem aplicação nem palavra-passe: as vossas fotografias, o programa e a contagem para o dia.",
-    points: ["Um código no link impede que outros o abram", "Cada momento do programa com o seu mapa"],
+    desc: "Cada convidado recebe o seu link pessoal e o convite abre no navegador, sem aplicação nem palavra-passe: as vossas fotografias, o programa com os mapas e a contagem para o dia.",
     visual: <InviteVisual />,
   },
   {
     title: "Respondem num toque",
-    desc: "Pelos botões da mensagem ou no próprio convite. Quem confirma recebe de volta um cartão de confirmação personalizado.",
-    points: ["Quantos vêm e o nome dos acompanhantes", "Lembrete automático a quem não respondeu"],
+    desc: "Pelos botões da mensagem ou no próprio convite, com quantos vêm e o nome dos acompanhantes. Quem confirma recebe um cartão de confirmação; quem não responde, um lembrete.",
     visual: <RsvpVisual />,
   },
   {
     title: "Veem a sua mesa e a lista de presentes",
-    desc: "Quando decidirem revelar, cada convidado vê a sua mesa no próprio convite. A lista de presentes mostra a loja e as vossas contas M-Pesa, e-Mola ou mKesh.",
-    points: ["A mesa só aparece no dia que escolherem", "O número da conta copia-se num toque"],
+    desc: "No dia que escolherem, cada convidado vê a sua mesa no convite. A lista de presentes mostra a loja e as vossas contas M-Pesa, e-Mola ou mKesh, que se copiam num toque.",
     visual: <TableGiftVisual />,
   },
   {
     title: "E vocês acompanham tudo no painel",
-    desc: "Enviem o convite por WhatsApp, um a um ou a todos de uma vez, pelo número do Vitana.rsvp. Vejam quem abriu, quem confirmou e quantos vêm, e organizem as mesas.",
-    points: ["A lista de convidados importada de uma folha de Excel ou CSV", "A lista para imprimir, com todos os nomes"],
+    desc: "Importem a lista de um Excel e enviem o convite por WhatsApp, a um ou a todos, pelo número do Vitana.rsvp. Vejam quem abriu e quem confirmou, e organizem as mesas.",
     visual: <SendVisual />,
   },
 ];
 
 const MORE = [
-  { icon: Sparkles, title: "Modelos, efeitos e música", desc: "Adaptados ao telemóvel, com música de fundo, pétalas ou confetes, selo de cera e contagem decrescente." },
-  { icon: MessagesSquare, title: "Mural de felicitações", desc: "Os convidados deixam mensagens, que podem ser aprovadas por vocês antes de serem publicadas." },
-  { icon: CalendarDays, title: "Mais do que um dia", desc: "Um convite para cada dia, por exemplo «Sábado» e «Domingo», cada um com o seu programa e lista." },
-  { icon: PartyPopper, title: "Também para aniversários", desc: "Modelos e textos próprios: o nome e a idade de quem faz anos, quem convida e o parentesco." },
+  { icon: Sparkles, title: "Modelos, efeitos e música", desc: "Música, pétalas ou confetes, selo de cera e contagem decrescente." },
+  { icon: MessagesSquare, title: "Mural de felicitações", desc: "Mensagens dos convidados, que podem aprovar antes de aparecerem." },
+  { icon: CalendarDays, title: "Mais do que um dia", desc: "Um convite por dia, cada um com o seu programa." },
+  { icon: PartyPopper, title: "Também para aniversários", desc: "Modelos e textos próprios, com o nome e a idade." },
 ];
 
 export default function FeatureJourney() {
@@ -62,11 +59,6 @@ export default function FeatureJourney() {
             <div className="journey-text">
               <h3 className="journey-title">{step.title}</h3>
               <p className="journey-desc">{step.desc}</p>
-              <ul className="journey-points">
-                {step.points.map((p) => (
-                  <li key={p}><Check size={18} aria-hidden="true" />{p}</li>
-                ))}
-              </ul>
             </div>
             <div className="journey-visual" aria-hidden="true">{step.visual}</div>
           </div>
