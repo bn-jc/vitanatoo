@@ -122,7 +122,7 @@ describe("birthday templates", () => {
     const t = getTemplate("lilas-ouro-rosa");
     expect(t.forType).toBe("birthday");
     expect(t.styles).toMatchObject({ layout: "regal", photoShape: "arch", splash: "regal" });
-    expect(t.colors).toMatchObject({ bg: "#F6EDE2", card: "#EEE3F6", splash: "#E8DBF2", primary: "#90524A", muted: "#8E4A64" });
+    expect(t.colors).toMatchObject({ bg: "#F6EDE2", card: "#EEE3F6", splash: "#E8DBF2", primary: "#8A4E57", secondary: "#6F55A0", muted: "#8E4A64" });
     expect(t.category).not.toBe("Dark");
     expect(t.defaultTheme).toBe("light");
     expect(templatesFor("wedding").some((w) => w.id === "lilas-ouro-rosa")).toBe(false);
@@ -136,7 +136,7 @@ describe("birthday templates", () => {
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
     const contrast = (a: string, b: string) => { const [lo, hi] = [lum(a), lum(b)].sort((x, y) => x - y); return (hi + 0.05) / (lo + 0.05); };
-    for (const fg of [c.primary, c.text, c.muted]) {
+    for (const fg of [c.primary, c.secondary, c.text, c.muted]) {
       for (const bg of [c.bg, c.card, c.splash!]) expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
     }
     expect(contrast(c.onPrimary!, c.primary)).toBeGreaterThanOrEqual(4.5);
