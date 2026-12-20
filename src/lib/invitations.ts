@@ -130,7 +130,7 @@ export interface Invitation {
   /** The image invite's look: "card" (unset, like the confirmation card) or "seal" (arched panel with the wax seal). */
   inviteImageStyle?: 'card' | 'seal' | null;
   showSplash?: boolean;
-  splashStyle?: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal';
+  splashStyle?: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal' | 'regal';
   showParents?: boolean;
   /** Who's named first in "A & B" — see src/lib/couple-names.ts. Null keeps each spot's original order. */
   nameOrder?: NameOrder | null;

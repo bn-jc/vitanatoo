@@ -5,9 +5,11 @@ import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { type InviteLayout } from "@/lib/layouts";
 import ParentName from "./ParentName";
 import { COVER_PHOTO_POSITION, coverPhotoPosition, galleryPhotoFocus, storyPhotoFocus } from "@/lib/cover-focus";
-import { isBirthday } from "@/lib/invitation-types";
+import { ageLabel, isBirthday } from "@/lib/invitation-types";
+import { motion, useReducedMotion } from "framer-motion";
+import RegalPortrait, { regalHighlight } from "./RegalPortrait";
 
-interface WelcomeHeaderProps {
+export interface WelcomeHeaderProps {
   inv: Invitation;
   layout: InviteLayout;
   c: InviteColors;
@@ -28,6 +30,8 @@ interface WelcomeHeaderProps {
 export default function WelcomeHeader(props: WelcomeHeaderProps) {
   if (props.layout === "editorial") return <EditorialWelcome {...props} />;
   if (props.layout === "card") return <CardWelcome {...props} />;
+  // Built around the birthday person's photo, so only a birthday has it.
+  if (props.layout === "regal" && isBirthday(props.inv)) return <RegalWelcome {...props} />;
   return <ClassicWelcome {...props} />;
 }
 
@@ -279,6 +283,71 @@ function CardWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatD
       </div>
 
       <ScrollButton color={c.primary} onClick={onScrollNext} label={isBirthday(inv) ? "Ver o convite" : undefined} />
+    </div>
+  );
+}
+
+/**
+ * The "Princesa de Deus" opening: the birthday girl first and largest — her
+ * photo in a gold arch under a crown — then who's inviting to what, her name
+ * in script and "Princesa de Deus" under it.
+ */
+function RegalWelcome({ inv, c, f, guest, onScrollNext }: WelcomeHeaderProps) {
+  const reduce = useReducedMotion();
+  const age = ageLabel(inv.honoreeAge);
+  const title = inv.eventTitle?.trim() || (inv.honoreeName ?? "").trim().split(/\s+/)[0] || "";
+  const rise = (delay: number) => (reduce ? {} : { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.9, delay } });
+  const ornament = (
+    <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", gap: "0.7rem", color: c.primary }}>
+      <span style={{ width: "clamp(28px, 10vw, 56px)", height: 1, background: `linear-gradient(to right, transparent, ${c.primary})` }} />
+      <svg viewBox="0 0 24 24" width="12" height="12"><path d="M12 0 C13 8 16 11 24 12 C16 13 13 16 12 24 C11 16 8 13 0 12 C8 11 11 8 12 0 Z" fill="currentColor" /></svg>
+      <span style={{ width: "clamp(28px, 10vw, 56px)", height: 1, background: `linear-gradient(to left, transparent, ${c.primary})` }} />
+    </span>
+  );
+  return (
+    <div style={{ ...screenStyle, justifyContent: "flex-start", gap: "1.6rem", padding: "2.5rem 1.5rem 5rem" }}>
+      <RegalPortrait inv={inv} c={c} f={f} crown={false} sparkles={false} />
+
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", maxWidth: 520 }}>
+        {title && (
+          <motion.h1
+            className="regal-name"
+            {...rise(0.9)}
+            style={{
+              fontFamily: `'Alex Brush', 'Great Vibes', cursive`,
+              fontSize: "clamp(4rem, 19vw, 6.8rem)",
+              fontWeight: 400,
+              lineHeight: 1.35,
+              margin: "-0.15rem 0 0.4rem",
+              color: c.primary,
+              backgroundImage: `linear-gradient(180deg, ${regalHighlight(c)} 0%, ${c.primary} 55%, ${c.secondary} 130%)`,
+              WebkitBackgroundClip: "text",
+              backgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              overflowWrap: "anywhere",
+              paddingInline: "0.3em",
+              paddingBlock: "0.1em 0.18em"
+            }}
+          >
+            {title}
+          </motion.h1>
+        )}
+        <motion.div {...rise(1.1)} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.7rem" }}>
+          {ornament}
+          <div style={{ fontFamily: `'${f.heading}', serif`, fontStyle: "italic", fontSize: "clamp(1.15rem, 5vw, 1.5rem)", letterSpacing: "0.2em", textTransform: "uppercase", color: c.primary }}>
+            Princesa de Deus
+          </div>
+          {age && (
+            <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "clamp(1.1rem, 4.6vw, 1.4rem)", color: c.text, opacity: 0.9 }}>
+              Faz {age}
+            </div>
+          )}
+        </motion.div>
+      </div>
+
+      <GuestGreeting guest={guest} c={c} f={f} />
+
+      <ScrollButton color={c.primary} onClick={onScrollNext} label="Ver o convite" />
     </div>
   );
 }

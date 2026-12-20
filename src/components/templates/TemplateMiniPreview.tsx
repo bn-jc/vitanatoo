@@ -52,6 +52,7 @@ export default function TemplateMiniPreview({ template: t, names, date, title = 
         {l === "editorial" && <Editorial t={t} names={names} date={date} title={title} />}
         {l === "card" && <Card t={t} names={names} date={date} title={title} />}
         {l === "classic" && <Classic t={t} names={names} date={date} title={title} />}
+        {l === "regal" && <Regal t={t} names={names} date={date} title={title} />}
       </div>
     </div>
   );
@@ -80,6 +81,20 @@ function Classic({ t, names, date, title }: PartProps) {
       <div style={{ fontFamily: `'${t.fonts.heading}', serif`, fontStyle: "italic", color: c.primary, fontSize: 26, lineHeight: 1.05 }}>{title}</div>
       <div style={{ fontFamily: `'${t.fonts.heading}', serif`, color: c.text, fontSize: 13, fontWeight: 700 }}>{names}</div>
       <div style={{ fontFamily: `'${t.fonts.body}', sans-serif`, color: c.muted, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase" }}>{date}</div>
+    </div>
+  );
+}
+
+function Regal({ t, date, title }: PartProps) {
+  const c = t.colors;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, textAlign: "center" }}>
+      <div aria-hidden="true" style={{ color: c.primary, fontSize: 16, lineHeight: 1 }}>♛</div>
+      <div style={{ width: 54, height: 68, borderRadius: "27px 27px 5px 5px", padding: 3, background: `linear-gradient(145deg, #FFF0BF, ${c.primary} 45%, ${c.secondary}aa)` }}>
+        <div style={{ width: "100%", height: "100%", borderRadius: "24px 24px 3px 3px", background: `radial-gradient(circle at 50% 38%, ${c.primary}40, ${c.card} 75%)` }} />
+      </div>
+      <div style={{ fontFamily: "'Alex Brush', 'Great Vibes', cursive", color: c.primary, fontSize: 24, lineHeight: 1 }}>{title}</div>
+      <div style={{ fontFamily: `'${t.fonts.body}', sans-serif`, color: c.muted, fontSize: 7, letterSpacing: "0.2em", textTransform: "uppercase" }}>{date}</div>
     </div>
   );
 }

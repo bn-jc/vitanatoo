@@ -38,6 +38,8 @@ describe("daysUntil / countdownText", () => {
   it("words it, and says nothing once the day has passed", () => {
     expect(countdownText(367)).toBe("Faltam 367 dias para o «sim»");
     expect(countdownText(1)).toBe("Falta 1 dia para o «sim»");
+    expect(countdownText(5, true)).toBe("Faltam 5 dias para a celebração");
+    expect(countdownText(1, true)).toBe("Falta 1 dia para a celebração");
     expect(countdownText(0)).toBe("É hoje!");
     expect(countdownText(-2)).toBeNull();
     expect(countdownText(null)).toBeNull();

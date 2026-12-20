@@ -8,6 +8,8 @@ interface LayoutPickerProps {
   templateLayout: InviteLayout;
   onChange: (layout: 'centered' | InviteLayout) => void;
   primaryColor: string;
+  /** Offers the layouts made only for birthdays. */
+  birthday?: boolean;
 }
 
 /**
@@ -16,12 +18,12 @@ interface LayoutPickerProps {
  * so switching templates later also switches the layout unless the couple
  * picked one explicitly.
  */
-export default function LayoutPicker({ value, templateLayout, onChange, primaryColor }: LayoutPickerProps) {
-  const explicit = LAYOUTS.some((l) => l.id === value) ? value : null;
+export default function LayoutPicker({ value, templateLayout, onChange, primaryColor, birthday = false }: LayoutPickerProps) {
+  const explicit = LAYOUTS.some((l) => l.id === value && (!l.birthdayOnly || birthday)) ? value : null;
   const templateLabel = LAYOUTS.find((l) => l.id === templateLayout)?.label ?? templateLayout;
   const options: { id: 'centered' | InviteLayout; label: string; description: string }[] = [
     { id: 'centered', label: 'Do modelo', description: `Usa o layout do modelo escolhido (${templateLabel})` },
-    ...LAYOUTS,
+    ...LAYOUTS.filter((l) => !l.birthdayOnly || birthday),
   ];
 
   return (

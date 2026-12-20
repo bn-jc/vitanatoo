@@ -37,7 +37,7 @@ export function buildMonthGrid(dateStr: string | null | undefined): MonthGrid | 
   return { monthName: MONTHS[month], year, day: date.getDate(), weeks };
 }
 
-/** Whole calendar days from `now` to the wedding day (0 on the day, negative after). */
+/** Whole calendar days from `now` to the event day (0 on the day, negative after). */
 export function daysUntil(dateStr: string | null | undefined, now: Date = new Date()): number | null {
   if (!dateStr) return null;
   const date = new Date(dateStr);
@@ -47,8 +47,9 @@ export function daysUntil(dateStr: string | null | undefined, now: Date = new Da
 }
 
 /** "faltam 367 dias" / "falta 1 dia" / "é hoje!" — nothing once the day has passed. */
-export function countdownText(days: number | null): string | null {
+export function countdownText(days: number | null, birthday = false): string | null {
   if (days === null || days < 0) return null;
   if (days === 0) return "É hoje!";
-  return days === 1 ? "Falta 1 dia para o «sim»" : `Faltam ${days} dias para o «sim»`;
+  const goal = birthday ? "a celebração" : "o «sim»";
+  return days === 1 ? `Falta 1 dia para ${goal}` : `Faltam ${days} dias para ${goal}`;
 }

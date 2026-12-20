@@ -8,6 +8,8 @@
  * bride/groom fields). See docs/PLAN-self-service.md, "Invitation types".
  */
 
+import { getTemplate } from "@/lib/templates";
+
 export const INVITATION_TYPES = ["wedding", "birthday"] as const;
 export type InvitationType = (typeof INVITATION_TYPES)[number];
 
@@ -195,6 +197,8 @@ export function birthdayInvitationDefaults(details: BirthdayDetails): Record<str
     storyImage: null,
     galleryImages: [],
     templateId: details.templateId || "festa",
+    // A template with a cover of its own (Princesa de Deus) starts on it.
+    ...(getTemplate(details.templateId || "festa").styles.splash ? { splashStyle: getTemplate(details.templateId || "festa").styles.splash } : {}),
     // The name is the headline: "Convidamos para o aniversário da" / "Ayla".
     welcomeText: `Convidamos para o aniversário ${ofHonoree(who).split(" ")[0]}`,
     eventTitle: name.split(/\s+/)[0],

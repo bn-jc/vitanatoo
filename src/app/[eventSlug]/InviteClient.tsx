@@ -123,7 +123,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
   };
 
   const handleOpenInvite = () => {
-    if (inv?.splashStyle === 'clean' || inv?.splashStyle === 'hero' || inv?.splashStyle === 'gatefold') {
+    if (inv?.splashStyle === 'clean' || inv?.splashStyle === 'hero' || inv?.splashStyle === 'gatefold' || inv?.splashStyle === 'regal') {
       setIsClosing(true);
       setTimeout(finishOpening, 800);
       return;
@@ -350,6 +350,8 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
     <InviteLayoutContext.Provider value={layout}>
       {/* Decorative fonts used only on the invite page — loaded here to avoid polluting global CSS.
           Caveat (handwriting) only when the couple's note, the calendar's countdown or the wax-seal cover uses it. */}
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       <link
         rel="stylesheet"
         href={`https://fonts.googleapis.com/css2?family=Alex+Brush&family=Great+Vibes${inv.coupleNote?.trim() || inv.dateStyle === "calendar" || inv.splashStyle === "seal" ? "&family=Caveat:wght@500;700" : ""}&display=swap`}
@@ -474,6 +476,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                 formatDate={formatDate}
                 scrollToNext={scrollToNext}
                 guest={guest}
+                hidePortrait={birthday && layout === "regal"}
               />
 
               {/* Couple Intro / Scrollytelling — the component renders its own <section id="couple-intro"> with height: 100vh. Weddings only. */}

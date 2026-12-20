@@ -64,6 +64,8 @@ interface InviteHeroProps {
   formatDate: (dateStr: string) => string;
   scrollToNext: () => void;
   guest?: Guest | null;
+  /** A birthday whose opening screen already shows her photo (the "regal" layout): no second portrait here. */
+  hidePortrait?: boolean;
 }
 
 export default function InviteHero({
@@ -74,7 +76,8 @@ export default function InviteHero({
   f,
   formatDate,
   scrollToNext,
-  guest
+  guest,
+  hidePortrait = false
 }: InviteHeroProps) {
   const getPhotoStyleClass = () => {
     const shape = inv.photoShape || tmpl.styles.photoShape;
@@ -152,7 +155,7 @@ export default function InviteHero({
       }}
     >
       {birthday ? (
-        <BirthdayPortrait inv={inv} c={c} f={f} className={getPhotoStyleClass()} photoStyle={{ ...getPhotoStyle(), border: s.photoShape === "heart" ? "none" : getBorder() }} imgStyle={getImgStyle(inv.splashFocus)} />
+        hidePortrait ? null : <BirthdayPortrait inv={inv} c={c} f={f} className={getPhotoStyleClass()} photoStyle={{ ...getPhotoStyle(), border: s.photoShape === "heart" ? "none" : getBorder() }} imgStyle={getImgStyle(inv.splashFocus)} />
       ) : (
       /* Couple Photos — groom on the left, bride on the right (Mozambican convention) */
       <div className={`couple-row couple-row-${s.photoShape || "default"} ${s.photoShape === "original" ? "couple-row-stacked" : ""}`}>
@@ -208,7 +211,7 @@ export default function InviteHero({
       <div style={{ maxWidth: 450, textAlign: "center" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem", color: c.muted, fontSize: "1.1rem" }}>
           {inv.dateStyle === "calendar" && inv.eventDate ? (
-            <CalendarDate date={inv.eventDate} c={c} f={f} />
+            <CalendarDate date={inv.eventDate} c={c} f={f} birthday={birthday} />
           ) : (
             <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", justifyContent: "center" }}>
               <Calendar size={20} color={c.primary} /> <span>{formatDate(inv.eventDate || "")}</span>

@@ -77,11 +77,38 @@ describe("resolveStartingTemplateId", () => {
 describe("birthday templates", () => {
   it("offers Noite de Festa to birthdays only, with its balloons, and keeps it out of the wedding gallery", async () => {
     const { templatesFor, getTemplate } = await import("./templates");
-    expect(templatesFor("birthday").map((t) => t.id)).toEqual(["festa", "noite-de-festa"]);
+    expect(templatesFor("birthday").map((t) => t.id)).toEqual(["festa", "noite-de-festa", "princesa-de-deus"]);
     expect(templatesFor("wedding").some((t) => t.forType === "birthday")).toBe(false);
     const night = getTemplate("noite-de-festa");
     expect(night.styles).toMatchObject({ decoration: "balloons", layout: "classic", specialEffect: "confetti" });
     expect(night.colors).toMatchObject({ bg: "#101426", primary: "#FFD166", secondary: "#FF6B6B" });
+  });
+
+  it("has Princesa de Deus for birthdays, with its regal layout and gold on royal purple", async () => {
+    const { getTemplate, templatesFor } = await import("./templates");
+    const { resolveLayout } = await import("./layouts");
+    const queen = getTemplate("princesa-de-deus");
+    expect(queen.forType).toBe("birthday");
+    expect(queen.styles).toMatchObject({ layout: "regal", photoShape: "arch", decoration: "none", splash: "regal" });
+    expect(queen.colors).toMatchObject({ bg: "#14091F", primary: "#E8C46C" });
+    expect(templatesFor("wedding").some((t) => t.id === "princesa-de-deus")).toBe(false);
+    // An invitation follows its template unless it picked a layout itself.
+    expect(resolveLayout("centered", queen.styles.layout)).toBe("regal");
+    expect(resolveLayout("classic", queen.styles.layout)).toBe("classic");
+  });
+
+  it("leaves the existing birthday templates on the classic layout", async () => {
+    const { getTemplate } = await import("./templates");
+    expect(getTemplate("festa").styles.layout).toBe("classic");
+    expect(getTemplate("noite-de-festa").styles.layout).toBe("classic");
+    expect(getTemplate("festa").styles.splash).toBeUndefined();
+    expect(getTemplate("noite-de-festa").styles.splash).toBeUndefined();
+  });
+
+  it("starts a birthday on the regal cover only with the Princesa de Deus template", async () => {
+    const { birthdayInvitationDefaults } = await import("./invitation-types");
+    expect(birthdayInvitationDefaults({ honoreeName: "Anniyah", honoreePronoun: "ela", templateId: "princesa-de-deus" }).splashStyle).toBe("regal");
+    expect(birthdayInvitationDefaults({ honoreeName: "Anniyah", honoreePronoun: "ela", templateId: "festa" })).not.toHaveProperty("splashStyle");
   });
 
   it("starts a birthday on the template chosen in the form, Festa otherwise", async () => {

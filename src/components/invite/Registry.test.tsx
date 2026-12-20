@@ -27,6 +27,12 @@ describe("<Registry />", () => {
     expect(screen.getByText("Torradeira")).toBeInTheDocument();
   });
 
+  it("speaks of the birthday, never of noivos", () => {
+    renderRegistry(makeInv({ type: "birthday", registryStore: "Loja", honoreeName: "Anniyah", registryRevealDate: "2999-01-01" } as Partial<Invitation>));
+    expect(screen.getByText(/Quem convida partilhará/)).toBeInTheDocument();
+    expect(screen.queryByText(/noivos/i)).not.toBeInTheDocument();
+  });
+
   it("shows only a 'coming soon' message before the reveal date", () => {
     renderRegistry(makeInv({ registryRevealDate: new Date(Date.now() + 86400000).toISOString() }));
     expect(screen.getByText(/partilharão a lista de presentes a partir do dia/)).toBeInTheDocument();

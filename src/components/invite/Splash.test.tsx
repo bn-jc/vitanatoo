@@ -113,3 +113,32 @@ describe("<Splash /> seal", () => {
     expect(screen.getByText("CONVITE DE CASAMENTO")).toBeInTheDocument();
   });
 });
+
+describe("<Splash /> regal (a birthday)", () => {
+  const regal = {
+    ...DEMO_INVITATIONS.demo, type: "birthday", honoreeName: "Anniyah Ndzalama", honoreePronoun: "ela",
+    brideName: "", groomName: "", eventTitle: "Anniyah", splashStyle: "regal", splashButton: undefined,
+    splashImage: "https://example.com/anniyah.jpg", splashIntro: undefined,
+  } as unknown as Invitation;
+
+  it("puts her photo and name on the cover and opens with the button", () => {
+    const open = renderSplash(regal, vi.fn(), "Benjamim Chambule", 2);
+    expect(screen.getByTestId("regal-cover")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Foto de Anniyah Ndzalama" })).toHaveAttribute("src", "https://example.com/anniyah.jpg");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Anniyah");
+    // The cover is only her and the button; the title belongs to the opening screen.
+    expect(screen.queryByText("Princesa de Deus")).not.toBeInTheDocument();
+    expect(screen.queryByText("Convite de Aniversário")).not.toBeInTheDocument();
+    expect(screen.getByTestId("splash-addressee")).toHaveTextContent("Benjamim Chambule");
+    expect(screen.getByTestId("splash-party-size")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Abrir o convite" }));
+    expect(open).toHaveBeenCalledOnce();
+  });
+
+  it("never shows a wedding's wording or a blank &, on the seal cover either", () => {
+    renderSplash({ ...regal, splashStyle: "seal" } as Invitation);
+    expect(screen.getByText("O ANIVERSÁRIO DE")).toBeInTheDocument();
+    expect(screen.queryByText(/CASAMENTO/)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^Anniyah Ndzalama$/);
+  });
+});

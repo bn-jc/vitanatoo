@@ -55,6 +55,8 @@ export interface Template {
     pattern?: TemplatePattern;
     /** Watercolour bouquets in the corners, or balloons at the sides. */
     decoration?: TemplateDecoration;
+    /** The cover (splash style) an invitation gets when it picks this template: unset = the invitation's own choice stays. */
+    splash?: 'regal';
   };
 }
 
@@ -355,6 +357,53 @@ export const TEMPLATES: Template[] = [
       borderStyle: 'thin',
       specialEffect: 'confetti',
       decoration: 'balloons'
+    }
+  },
+  {
+    // For a girl's birthday that should open like a royal invitation: her
+    // photo large in a gold arch under a crown (layout 'regal'), royal purple
+    // and gold, "Princesa de Deus".
+    id: 'princesa-de-deus',
+    name: 'Princesa de Deus',
+    forType: 'birthday',
+    category: 'Dark',
+    tag: 'Aniversário',
+    colors: {
+      primary: '#E8C46C', // Royal Gold
+      secondary: '#C77DFF', // Orchid
+      bg: '#14091F', // Palace Night
+      card: '#211238', // Velvet
+      text: '#FFF8EC', // Ivory
+      muted: '#C2B2D8', // Lilac Mist
+      accent: '#2D1850', // Amethyst Shadow
+      onPrimary: '#2A1240', // deep violet on the gold buttons
+      splash: '#14091F'
+    },
+    // A guest who switches to light gets a pale lavender page with a deeper
+    // gold and violet that read on it.
+    lightColors: {
+      primary: '#9A6A0B', // Antique Gold
+      secondary: '#7B2CBF', // Royal Violet
+      bg: '#FBF6FF', // Lavender White
+      card: '#FFFFFF',
+      text: '#2A1240',
+      muted: '#675480',
+      accent: '#F1E4FF',
+      onPrimary: '#FFFFFF',
+      splash: '#FBF6FF'
+    },
+    defaultTheme: 'dark',
+    fonts: {
+      heading: 'Playfair Display',
+      body: 'Outfit'
+    },
+    styles: {
+      photoShape: 'arch',
+      layout: 'regal',
+      borderStyle: 'ornate',
+      specialEffect: 'confetti',
+      decoration: 'none',
+      splash: 'regal'
     }
   }
 ];
