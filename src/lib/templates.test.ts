@@ -90,7 +90,7 @@ describe("birthday templates", () => {
     const queen = getTemplate("princesa-de-deus");
     expect(queen.forType).toBe("birthday");
     expect(queen.styles).toMatchObject({ layout: "regal", photoShape: "arch", decoration: "none", splash: "regal" });
-    expect(queen.colors).toMatchObject({ bg: "#14091F", primary: "#E8C46C" });
+    expect(queen.colors).toMatchObject({ bg: "#2E1650", primary: "#F2CF7A" });
     expect(templatesFor("wedding").some((t) => t.id === "princesa-de-deus")).toBe(false);
     // An invitation follows its template unless it picked a layout itself.
     expect(resolveLayout("centered", queen.styles.layout)).toBe("regal");
