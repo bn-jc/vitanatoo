@@ -48,3 +48,14 @@ describe("<DashboardHome /> invitation list", () => {
     expect(screen.getByText("Ana & João")).toBeInTheDocument();
   });
 });
+
+describe("<DashboardHome /> greeting and new invitation", () => {
+  it("greets the owner by first name and offers a wedding or a birthday", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: "u1", phone: "841234567", name: "Benjamim Chambule" } as never);
+    vi.mocked(getInvitations).mockResolvedValue([inv("sat", undefined, "Sábado")] as never);
+    render(<DashboardHome />);
+    expect(await screen.findByText(/, Benjamim$/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Casamento/ })).toHaveAttribute("href", "/dashboard/new");
+    expect(screen.getByRole("link", { name: /Aniversário/ })).toHaveAttribute("href", "/dashboard/new?tipo=aniversario");
+  });
+});

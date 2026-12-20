@@ -1,12 +1,14 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Heart, Plus, ChevronRight, User, LogOut, Shield } from "lucide-react";
+import { Heart, LogOut, Shield, User } from "lucide-react";
 import { getInvitations, type InvitationListItem } from "@/lib/invitations";
 import { getCurrentUser, logoutUser } from "@/lib/users";
-import { formatDateBeautifully } from "@/lib/date-utils";
-import { invitationNames } from "@/lib/couple-names";
+import { daysUntil, greeting, summaryLine } from "@/lib/dashboard-home";
+import InvitationCard from "@/components/dashboard/home/InvitationCard";
+import NewInvitationTile from "@/components/dashboard/home/NewInvitationTile";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 
 /**
  * A user can own several invitations (e.g. a two-day wedding). With zero,
@@ -14,12 +16,16 @@ import { invitationNames } from "@/lib/couple-names";
  * one or more, this always shows the full list — even a single invitation
  * — so the owner can always see everything they have and always has a
  * visible way to create another one (`/dashboard/new`, not `/onboarding`,
- * which never runs again after the first invitation exists).
+ * which never runs again after the first invitation exists). Each
+ * invitation is drawn in its own template's colours and cover photo
+ * (InvitationCard), the soonest first.
  */
 export default function DashboardHome() {
   const router = useRouter();
   const [invitations, setInvitations] = useState<InvitationListItem[] | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [firstName, setFirstName] = useState<string | null>(null);
+  const [now] = useState(() => new Date());
 
   useEffect(() => {
     async function load() {
@@ -35,116 +41,191 @@ export default function DashboardHome() {
         router.replace(user.isAdmin ? "/admin" : "/onboarding");
       } else {
         setIsAdmin(!!user.isAdmin);
+        setFirstName(user.name?.trim().split(/\s+/)[0] || null);
         setInvitations(invs);
       }
     }
     load();
   }, [router]);
 
+  // The coming ones first, soonest first; then those already past, latest first.
+  const ordered = useMemo(() => {
+    if (!invitations) return null;
+    const key = (inv: InvitationListItem) => daysUntil(inv.eventDate, now);
+    return [...invitations].sort((a, b) => {
+      const da = key(a), db = key(b);
+      if (da === null || db === null) return da === null ? 1 : -1;
+      if ((da >= 0) !== (db >= 0)) return da >= 0 ? -1 : 1;
+      return da >= 0 ? da - db : db - da;
+    });
+  }, [invitations, now]);
+
   const logout = async () => {
     await logoutUser();
     router.push("/login");
   };
 
-  if (!invitations) {
-    return (
-      <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "1.5rem", background: "hsl(var(--bg))" }}>
-        <div className="brand-icon spin" style={{ width: "4rem", height: "4rem" }}>
-          <Heart fill="white" color="white" size={24} />
-        </div>
-        <p style={{ color: "hsl(var(--fg2))", fontWeight: 600 }}>A carregar...</p>
-      </div>
-    );
-  }
-
   return (
-    <div style={{ minHeight: "100vh", background: "hsl(var(--bg))", padding: "2rem 1.25rem" }}>
-      <main style={{ maxWidth: 640, margin: "0 auto" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap", marginBottom: "1.5rem" }}>
-          <h1 style={{ fontFamily: "var(--serif)", fontSize: "1.6rem", fontWeight: 700, margin: 0 }}>
-            Os Seus Convites
-          </h1>
-          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+    <div className="dh-page">
+      <style dangerouslySetInnerHTML={{ __html: DASHBOARD_HOME_CSS }} />
+      <main className="dh-main">
+        <header className="dh-top">
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "0.55rem", fontWeight: 700, letterSpacing: "-0.01em" }}>
+            <span className="brand-icon" style={{ width: "2.1rem", height: "2.1rem", borderRadius: "0.7rem" }} aria-hidden>
+              <Heart fill="white" color="white" size={15} />
+            </span>
+            Vitana
+          </span>
+          <nav aria-label="Conta" style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap", justifyContent: "flex-end" }}>
+            <ThemeToggle />
             {isAdmin && (
               <Link href="/admin" className="btn btn-ghost btn-sm">
-                <Shield size={15} /> Clientes
+                <Shield size={15} aria-hidden /> Clientes
               </Link>
             )}
             <Link href="/dashboard/profile" className="btn btn-ghost btn-sm">
-              <User size={15} /> Conta
+              <User size={15} aria-hidden /> Conta
             </Link>
             <button type="button" className="btn btn-ghost btn-sm" onClick={logout}>
-              <LogOut size={15} /> Sair
+              <LogOut size={15} aria-hidden /> Sair
             </button>
-          </div>
-        </div>
+          </nav>
+        </header>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
-          {invitations.map(inv => (
-            <Link
-              key={inv.id}
-              href={`/dashboard/${inv.id}`}
-              className="glass hover-scale"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "1rem",
-                padding: "1.25rem 1.5rem",
-                borderRadius: "1.25rem",
-                textDecoration: "none",
-                color: "hsl(var(--fg))",
-              }}
-            >
-              <div>
-                <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.3rem" }}>
-                  <span style={{ fontFamily: "var(--serif)", fontWeight: 700, fontSize: "1.1rem" }}>
-                    {inv.title?.trim() || invitationNames(inv, "bride-first")}
-                  </span>
-                  <span style={{
-                    fontSize: "0.7rem", fontWeight: 700, padding: "0.15rem 0.5rem", borderRadius: "999px",
-                    background: inv.status === "PUBLISHED" ? "hsl(var(--ok) / 0.15)" : "hsl(var(--border)/0.5)",
-                    color: inv.status === "PUBLISHED" ? "hsl(var(--ok))" : "hsl(var(--fg2))",
-                  }}>
-                    {inv.status === "PUBLISHED" ? "Publicado" : "Rascunho"}
-                  </span>
+        <section className="dh-hello" aria-live="polite">
+          <h1 className="dh-title">
+            {greeting(now)}{firstName ? `, ${firstName}` : ""}
+          </h1>
+          <p className="dh-sub">
+            {ordered ? summaryLine(ordered.map((i) => i.eventDate), now) : "A carregar os seus convites…"}
+          </p>
+          <span className="sr-only">Os Seus Convites</span>
+        </section>
+
+        {!ordered ? (
+          <div className="dh-grid" aria-hidden>
+            {[0, 1].map((i) => (
+              <div key={i} className="dh-skeleton">
+                <div className="dh-skel-cover" />
+                <div style={{ padding: "1.1rem 1.25rem", display: "grid", gap: "0.6rem" }}>
+                  <div className="dh-skel-line" style={{ width: "60%" }} />
+                  <div className="dh-skel-line" style={{ width: "40%" }} />
                 </div>
-                <p style={{ margin: 0, fontSize: "0.9rem", color: "hsl(var(--fg2))" }}>
-                  {formatDateBeautifully(inv.eventDate)}
-                </p>
-                {inv.guestStats && (
-                  <p style={{ margin: "0.3rem 0 0", fontSize: "0.82rem", color: "hsl(var(--fg2))" }}>
-                    {inv.guestStats.total === 0 ? "Ainda sem convidados" : (
-                      <>
-                        <strong style={{ color: "hsl(var(--ok))" }}>{inv.guestStats.confirmed}/{inv.guestStats.total} confirmados</strong>
-                        {inv.guestStats.pending > 0 && ` · ${inv.guestStats.pending} ${inv.guestStats.pending === 1 ? "pendente" : "pendentes"}`}
-                      </>
-                    )}
-                  </p>
-                )}
               </div>
-              <ChevronRight size={20} style={{ color: "hsl(var(--fg2))", flexShrink: 0 }} />
-            </Link>
-          ))}
-
-          <Link
-            href="/dashboard/new"
-            className="btn btn-ghost"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "0.5rem",
-              padding: "1.1rem 1.5rem",
-              borderRadius: "1.25rem",
-              border: "1px dashed hsl(var(--border))",
-              textDecoration: "none",
-            }}
-          >
-            <Plus size={18} /> Criar Novo Convite
-          </Link>
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div className="dh-grid">
+            {ordered.map((inv, i) => <InvitationCard key={inv.id} inv={inv} index={i} now={now} />)}
+            <NewInvitationTile index={ordered.length} />
+          </div>
+        )}
       </main>
     </div>
   );
 }
+
+const DASHBOARD_HOME_CSS = `
+.dh-page {
+  min-height: 100vh;
+  background:
+    radial-gradient(60rem 30rem at 100% -10%, hsl(var(--p) / 0.07), transparent 60%),
+    radial-gradient(50rem 28rem at -10% 0%, hsl(var(--p2) / 0.06), transparent 55%),
+    hsl(var(--bg));
+}
+.dh-main { max-width: 1040px; margin: 0 auto; padding: 1.25rem 1.25rem 4rem; }
+.dh-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.dh-hello { margin: clamp(2rem, 6vw, 3.5rem) 0 clamp(1.5rem, 4vw, 2.25rem); }
+.dh-title {
+  margin: 0; font-family: var(--serif); font-weight: 700; letter-spacing: -0.02em;
+  font-size: clamp(2rem, 6.5vw, 3.1rem); line-height: 1.08; text-wrap: balance; overflow-wrap: anywhere;
+}
+.dh-sub { margin: 0.6rem 0 0; color: hsl(var(--fg2)); font-size: clamp(0.95rem, 2.4vw, 1.05rem); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.dh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 1.25rem; align-items: start; }
+
+.dh-card, .dh-new, .dh-skeleton {
+  border-radius: 1.5rem; background: hsl(var(--card)); border: 1px solid hsl(var(--border));
+  box-shadow: 0 1px 2px hsl(230 20% 10% / 0.04), 0 8px 24px -12px hsl(230 20% 10% / 0.12);
+}
+.dh-card {
+  display: flex; flex-direction: column; overflow: hidden; text-decoration: none; color: hsl(var(--fg));
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.35s;
+  animation: dh-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.dh-card:hover { transform: translateY(-3px); border-color: hsl(var(--p) / 0.35); box-shadow: 0 2px 4px hsl(230 20% 10% / 0.05), 0 22px 40px -18px hsl(230 20% 10% / 0.28); }
+.dh-card:focus-visible { outline: 2px solid hsl(var(--p)); outline-offset: 3px; }
+
+.dh-cover { position: relative; aspect-ratio: 16 / 9; overflow: hidden; isolation: isolate; }
+.dh-cover-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
+.dh-card:hover .dh-cover-img { transform: scale(1.04); }
+.dh-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,8,12,0.18) 0%, rgba(10,8,12,0) 35%, rgba(10,8,12,0.62) 100%); }
+.dh-cover-text { position: absolute; left: 1.25rem; right: 1.25rem; bottom: 1rem; display: grid; gap: 0.2rem; }
+.dh-kind { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; color: hsl(var(--fg2)); }
+.dh-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.dh-heading {
+  margin: 0; font-family: var(--serif); font-weight: 700; font-size: clamp(1.45rem, 4.6vw, 1.85rem);
+  line-height: 1.12; letter-spacing: -0.015em; overflow-wrap: anywhere; text-wrap: balance;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.dh-status {
+  position: absolute; top: 0.85rem; left: 0.85rem; display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.3rem 0.65rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+  background: rgba(255,255,255,0.94); color: #3a3a44; box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+}
+.dh-status-dot { width: 0.45rem; height: 0.45rem; border-radius: 50%; background: #9a9aa6; }
+.dh-status[data-published] { color: hsl(145 60% 24%); }
+.dh-status[data-published] .dh-status-dot { background: hsl(145 60% 38%); box-shadow: 0 0 0 3px hsl(145 60% 38% / 0.2); }
+
+.dh-body { padding: 1rem 1.25rem 1.15rem; display: grid; gap: 0.85rem; }
+.dh-when { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.4rem 0.6rem; font-size: 0.9rem; line-height: 1.35; flex-wrap: wrap; }
+.dh-countdown {
+  flex-shrink: 0; padding: 0.22rem 0.6rem; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
+  color: hsl(var(--p)); background: hsl(var(--p) / 0.1); font-variant-numeric: tabular-nums;
+}
+.dh-countdown[data-past] { color: hsl(var(--fg2)); background: hsl(var(--fg2) / 0.1); }
+.dh-guests { display: grid; gap: 0.5rem; }
+.dh-bar { display: flex; gap: 3px; height: 6px; border-radius: 999px; overflow: hidden; }
+.dh-bar > span { min-width: 0; border-radius: 999px; }
+.dh-open {
+  display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.86rem; font-weight: 700; color: hsl(var(--p));
+}
+.dh-open svg { transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+.dh-card:hover .dh-open svg { transform: translate(2px, -2px); }
+
+.dh-new {
+  display: grid; gap: 0.85rem; padding: 1.4rem 1.25rem; border-style: dashed; border-color: hsl(var(--p) / 0.3);
+  background: linear-gradient(160deg, hsl(var(--p) / 0.05), hsl(var(--p2) / 0.04)), hsl(var(--card));
+  box-shadow: none; animation: dh-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.dh-new-plus { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 0.7rem; color: white; background: linear-gradient(135deg, hsl(var(--p-fill)), hsl(var(--p2))); }
+.dh-new-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.dh-choice {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 48px; padding: 0 0.75rem;
+  border-radius: 1rem; border: 1px solid hsl(var(--border)); background: hsl(var(--card));
+  color: hsl(var(--fg)); font-weight: 600; font-size: 0.92rem; text-decoration: none;
+  transition: border-color 0.25s, background 0.25s, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.dh-choice svg { color: hsl(var(--p)); }
+.dh-choice:hover { border-color: hsl(var(--p) / 0.45); background: hsl(var(--p) / 0.06); transform: translateY(-1px); }
+.dh-choice:focus-visible { outline: 2px solid hsl(var(--p)); outline-offset: 2px; }
+
+.dh-skeleton { overflow: hidden; }
+.dh-skel-cover { aspect-ratio: 16 / 9; background: hsl(var(--card2)); }
+.dh-skel-line { height: 0.8rem; border-radius: 999px; background: hsl(var(--card2)); }
+.dh-skeleton > * { animation: dh-pulse 1.4s ease-in-out infinite; }
+
+@keyframes dh-rise { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes dh-pulse { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) {
+  .dh-card, .dh-new { animation: none; }
+  .dh-skeleton > * { animation: none; }
+  .dh-card, .dh-cover-img, .dh-choice, .dh-open svg { transition: none; }
+  .dh-card:hover { transform: none; }
+  .dh-card:hover .dh-cover-img { transform: none; }
+}
+@media (max-width: 360px) {
+  .dh-new-choices { grid-template-columns: 1fr; }
+}
+`;
