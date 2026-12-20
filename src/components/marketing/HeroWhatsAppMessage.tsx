@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Reply, ExternalLink } from "lucide-react";
 import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
-import { coupleInitials, formatCoupleFirstNames } from "@/lib/couple-names";
+import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { inviteTemplate } from "@/lib/whatsapp-templates";
 
 /** The demo the hero shows: its share image, its programme, its link. */
@@ -37,11 +37,8 @@ function withLinks(text: string) {
   );
 }
 
-/**
- * `sharedNumber`: on the shared app (platform) the invitation comes from the
- * Vitana number, so the chat is with Vitana.rsvp, not with the couple.
- */
-export default function HeroWhatsAppMessage({ sharedNumber = false }: { sharedNumber?: boolean }) {
+// The invitation comes from the Vitana number, so the chat is with Vitana.rsvp.
+export default function HeroWhatsAppMessage() {
   const inv = DEMO_INVITATIONS[HERO_DEMO_SLUG];
   const names = formatCoupleFirstNames(inv);
   return (
@@ -52,8 +49,8 @@ export default function HeroWhatsAppMessage({ sharedNumber = false }: { sharedNu
     >
       <div aria-hidden="true">
         <div className="wa-head">
-          <span className="wa-avatar">{sharedNumber ? "V" : coupleInitials(inv).join("")}</span>
-          <span className="wa-name">{sharedNumber ? "Vitana.rsvp" : names}</span>
+          <span className="wa-avatar">V</span>
+          <span className="wa-name">Vitana.rsvp</span>
         </div>
         <div className="wa-chat">
           <span className="wa-day">Hoje</span>

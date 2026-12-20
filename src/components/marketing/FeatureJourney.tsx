@@ -13,12 +13,10 @@ import { countPeople, headcountStats } from "@/lib/guests/headcount";
  * from screen readers: the text beside each one says the same.
  */
 
-// `sharedNumber`: the shared app (platform), where every customer sends from
-// the Vitana number rather than their own (docs/SHARED-APP.md).
-const steps = (sharedNumber: boolean) => [
+const STEPS = [
   {
-    title: sharedNumber ? "Enviem por WhatsApp a partir do painel" : "Enviem por WhatsApp, do vosso número",
-    desc: `Um a um ou a todos de uma vez${sharedNumber ? ", pelo número do Vitana.rsvp" : ", a partir do painel"}, com registo de quem já foi contactado. Cada convidado recebe o seu link pessoal, com o nome dele e um código que impede que outros o abram.`,
+    title: "Enviem por WhatsApp a partir do painel",
+    desc: "Um a um ou a todos de uma vez, pelo número do Vitana.rsvp, com registo de quem já foi contactado. Cada convidado recebe o seu link pessoal, com o nome dele e um código que impede que outros o abram.",
     points: ["O convite em imagem, com o nome de cada convidado", "Quem abriu e quem ainda não respondeu"],
     visual: <SendVisual />,
   },
@@ -44,11 +42,11 @@ const MORE = [
   { icon: PartyPopper, title: "Também para aniversários", desc: "Modelos e textos próprios: o nome e a idade de quem faz anos, quem convida e o parentesco." },
 ];
 
-export default function FeatureJourney({ sharedNumber = false }: { sharedNumber?: boolean }) {
+export default function FeatureJourney() {
   return (
     <>
       <div className="journey">
-        {steps(sharedNumber).map((step) => (
+        {STEPS.map((step) => (
           <div key={step.title} className="journey-row">
             <div className="journey-text">
               <h3 className="journey-title">{step.title}</h3>

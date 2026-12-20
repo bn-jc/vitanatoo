@@ -59,26 +59,26 @@ describe("<MarketingLanding /> calls to action", () => {
 describe("<MarketingLanding /> copy", () => {
   const text = () => document.body.textContent ?? "";
 
-  it("describes the managed service on the brand site: their own site, number and database", () => {
-    render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} />);
-    expect(text()).toContain("ana-e-joao.vitana.rsvp");
-    expect(text()).toContain("do vosso número");
-    expect(text()).toContain("a sua própria base de dados");
-    expect(text()).not.toMatch(/instalação/);
-  });
+  // One shared app in every mode: no customer has a site, number or database of their own.
+  for (const [label, selfService] of [["the brand site", false], ["the shared app", true]] as const) {
+    it(`describes the shared app on ${label}`, () => {
+      render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} selfService={selfService} />);
+      expect(text()).toContain("vitana.rsvp/ana-e-joao/sabado/");
+      expect(text()).toContain("pelo número do Vitana.rsvp");
+      expect(text()).not.toContain("ana-e-joao.vitana.rsvp");
+      expect(text()).not.toMatch(/instalação|vosso (próprio )?número|base de dados|Preparamos/);
+      expect(document.querySelector(".wa-name")).toHaveTextContent("Vitana.rsvp");
+    });
+  }
 
-  it("never promises the shared app's customers their own number, subdomain or database", () => {
-    render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} selfService />);
-    expect(text()).toContain("vitana.rsvp/ana-e-joao/sabado/");
-    expect(text()).toContain("pelo número do Vitana.rsvp");
-    expect(text()).not.toContain("ana-e-joao.vitana.rsvp");
-    expect(text()).not.toMatch(/vosso (próprio )?número|base de dados|falem connosco|Preparamos/);
-    // The sample chat is with Vitana, not the couple.
-    expect(document.querySelector(".wa-name")).toHaveTextContent("Vitana.rsvp");
+  it("has us create the account when visitors can't sign up here", () => {
+    render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} />);
+    expect(screen.getByRole("heading", { name: "Falem connosco" })).toBeInTheDocument();
+    expect(text()).toContain("Criamos a vossa conta");
   });
 
   it("takes its example addresses from this site's own host", () => {
     render(<MarketingLanding siteUrl="https://convites.example" contactUrl={null} />);
-    expect(text()).toContain("ana-e-joao.convites.example");
+    expect(text()).toContain("convites.example/ana-e-joao");
   });
 });

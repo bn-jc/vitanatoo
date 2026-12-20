@@ -80,7 +80,7 @@ export default function DemosPage() {
             <p className="demos-sub">
               {selfService
                 ? "Criem a conta e comecem com o modelo que escolheram."
-                : "Digam-nos qual e preparamos o vosso convite com esse modelo."}
+                : "Digam-nos qual e criamos a vossa conta já com esse modelo."}
             </p>
             {selfService ? (
               <Link href="/criar-conta" className="btn btn-primary" style={{ color: "white" }}>Criar o meu convite <ArrowRight size={18} /></Link>

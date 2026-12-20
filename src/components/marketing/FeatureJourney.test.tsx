@@ -7,7 +7,7 @@ describe("<FeatureJourney />", () => {
     render(<FeatureJourney />);
     const steps = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
     expect(steps).toEqual([
-      "Enviem por WhatsApp, do vosso número",
+      "Enviem por WhatsApp a partir do painel",
       "Os convidados respondem num toque",
       "Vejam quem vem e onde se senta",
       "E ainda",

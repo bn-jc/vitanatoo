@@ -71,12 +71,12 @@ invitation, no signup funnel, no payments, no admin surface.
      seat), each drawn as a small static copy of the real screen
      (`aria-hidden`, Marfim's colours from `getTemplate()`, headcounts
      through `headcountStats()`/`countPeople()`), then a short "E ainda" list.
-     What it says depends on the mode (`landingCopy()`, and the
-     `sharedNumber` prop of `FeatureJourney`/`HeroWhatsAppMessage`): on
-     `marketing` the managed service (a site of their own on its own address
-     and database, sending from their own number), on `platform` the shared
-     app (`vitana.rsvp/{handle}`, the Vitana number, one database); never
-     promise one mode's customers the other's.
+     It describes the shared app in every mode (`landingCopy()`): an account
+     on `vitana.rsvp/{handle}`, messages from the Vitana number, one
+     database. No customer has a site, number or database of their own any
+     more, so don't promise one; only how the account starts differs (they
+     sign up on `platform`, we create it from `/admin` after they write).
+
    - No client-side state management library (Redux/Zustand/etc.) — state
      is local `useState`/`useContext` per route: a route-segment
      `layout.tsx` owns data fetching and exposes it via context to its
