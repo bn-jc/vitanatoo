@@ -511,10 +511,16 @@ invitation, no signup funnel, no payments, no admin surface.
      (`birthdayRsvpDeadline()`). Its photo is the cover image. The owner picks
      its "Modelo" in the birthday form and in Settings > Modelo e estilo:
      `festa`, or `noite-de-festa` ("Noite de Festa": navy and gold, opens dark,
-     floating balloons, `decoration: "balloons"`, `FloatingBalloons.tsx`). A birthday can also pick the "Balões a subir" special effect
-     (`specialEffect: "balloons"`, `RisingBalloons.tsx`, via `SpecialEffects`):
-     shaded, real-looking balloons rising up the screen, not shown with reduced
-     motion; a wedding offers only petals and confetti.
+     floating balloons, `decoration: "balloons"`, `FloatingBalloons.tsx`). A birthday can also pick the "Balões a voar" special effect
+     (`specialEffect: "balloons"`, `RisingBalloons.tsx`, drawn by `InviteClient`
+     in place of `SpecialEffects`): shaded, real-looking balloons let go when the
+     guest opens the invitation (a release, a few stragglers, then nothing within
+     about a minute) and again when they confirm, behind the page's content
+     (`zIndex: -1`, never over text or buttons), in the invitation's colours plus
+     party colours that show on its background and aren't near-twins of them
+     (`balloonColours()`). It hides the flat "Balões nos lados" decoration on the
+     page while it's on, and isn't shown with reduced motion. A wedding offers only
+     petals and confetti.
    - Anything that names the event goes through the type-aware helpers
      (`invitationNames()`, `eventName()`, `inviteTitle()`,
      `formatCoupleFirstNames()`, `coupleInitials()` in `couple-names.ts`, and

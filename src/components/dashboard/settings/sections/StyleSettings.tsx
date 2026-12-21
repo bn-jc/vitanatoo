@@ -13,10 +13,10 @@ import Toggle from "@/components/ui/Toggle";
 const BORDERS = [{ id: "none", label: "Nenhuma" }, { id: "thin", label: "Fina" }, { id: "ornate", label: "Ornada" }] as const;
 const DECORATIONS = [{ id: "none", label: "Nenhuma" }, { id: "flowers", label: "Flores nos cantos 🌼" }] as const;
 // Balloons are a birthday's: a wedding never offers them.
-const BIRTHDAY_DECORATIONS = [...DECORATIONS, { id: "balloons", label: "Balões 🎈" }] as const;
+const BIRTHDAY_DECORATIONS = [...DECORATIONS, { id: "balloons", label: "Balões nos lados 🎈" }] as const;
 const EFFECTS = [{ id: "none", label: "Nenhum" }, { id: "petals", label: "Pétalas 🌸" }, { id: "confetti", label: "Confettis 🎉" }] as const;
-// Balloons rising up the screen: a birthday's too, like the balloons decoration.
-const BIRTHDAY_EFFECTS = [...EFFECTS, { id: "balloons", label: "Balões a subir 🎈" }] as const;
+// Balloons let go when the invitation opens: a birthday's, like the balloons decoration.
+const BIRTHDAY_EFFECTS = [...EFFECTS, { id: "balloons", label: "Balões a voar 🎈" }] as const;
 
 /** A template with a cover of its own switches the cover to it; leaving it puts the envelope back. */
 function coverFor(t: ReturnType<typeof getTemplate>, current: string | undefined): { splashStyle?: "regal" | "envelope" } {
@@ -98,6 +98,11 @@ export default function StyleSettings() {
         <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
           {(isBirthday(inv) ? BIRTHDAY_EFFECTS : EFFECTS).map((e) => <button key={e.id} type="button" {...choice(effect === e.id)} onClick={() => updateInv({ specialEffect: e.id })}>{e.label}</button>)}
         </div>
+        {effect === "balloons" && (
+          <p style={{ margin: "0.5rem 0 0", fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>
+            Os balões sobem por trás do texto quando o convidado abre o convite, e outra vez quando confirma presença.{decoration === "balloons" ? " Substituem os balões nos lados." : ""}
+          </p>
+        )}
       </div>
     </SettingsSection>
   );

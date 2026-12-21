@@ -23,27 +23,3 @@ describe("<SpecialEffects />", () => {
     expect(particles(container)).toHaveLength(15);
   });
 });
-
-describe("<SpecialEffects type=\"balloons\" />", () => {
-  const balloons = (container: HTMLElement) => container.querySelectorAll(".vitana-rising-balloon");
-
-  it("lets go of ten shaded balloons across the screen, hidden from screen readers", () => {
-    const { container } = render(<SpecialEffects type="balloons" color="#d4a" secondary="#123456" />);
-    const root = container.querySelector(".vitana-rising-balloons") as HTMLElement;
-    expect(root.getAttribute("aria-hidden")).toBe("true");
-    expect(root.style.pointerEvents).toBe("none");
-    const items = balloons(container);
-    expect(items).toHaveLength(10);
-    expect(new Set(Array.from(items, el => (el as HTMLElement).style.left)).size).toBe(10);
-    // Drawn like a real balloon: a lit gradient body, in the invitation's colours among others.
-    expect(container.querySelectorAll("radialGradient").length).toBeGreaterThanOrEqual(10);
-    const stops = Array.from(container.querySelectorAll("stop"), s => s.getAttribute("stop-color"));
-    expect(stops).toContain("#d4a");
-    expect(stops).toContain("#123456");
-  });
-
-  it("is never shown to people who ask for reduced motion", () => {
-    const { container } = render(<SpecialEffects type="balloons" color="#d4a" />);
-    expect(container.innerHTML).toContain("prefers-reduced-motion: reduce");
-  });
-});
