@@ -111,6 +111,11 @@ describe("<RsvpSection />", () => {
     expect(screen.getByText(/Este convite não é extensível a crianças fora do número de pessoas indicado/)).toBeInTheDocument();
   });
 
+  it("hides the children note when the couple turned it off", () => {
+    render(<RsvpSection {...(baseProps({ inv: makeInvitation({ showChildrenNote: false }), guest: makeGuest({ count: 4 }) }))} />);
+    expect(screen.queryByText(/não é extensível a crianças/)).not.toBeInTheDocument();
+  });
+
   it("tells a confirming guest to expect the WhatsApp confirmation, only when one is on its way", () => {
     const { rerender } = render(<RsvpSection {...baseProps({ rsvpDone: true, rsvpStatus: "CONFIRMED" })} />);
     expect(screen.queryByTestId("rsvp-whatsapp-note")).not.toBeInTheDocument();

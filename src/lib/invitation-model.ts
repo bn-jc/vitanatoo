@@ -178,6 +178,8 @@ export interface Invitation {
   askAttendingCount?: boolean;
   /** The RSVP form asks a guest invited with others for their names (Guest.companionNames). Defaults to false. */
   askCompanionNames?: boolean;
+  /** The RSVP form shows the note that the invitation isn't extensible to children beyond the people invited. Defaults to true. */
+  showChildrenNote?: boolean;
   /** The personalised confirmation card (src/lib/rsvp-card.ts): "framed" (default), "photo" or "none". */
   rsvpCardStyle?: RsvpCardStyle;
   /** That card's colours, "light" (default) or "dark" — see src/lib/rsvp-card.ts. */

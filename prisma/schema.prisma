@@ -193,6 +193,7 @@ model Invitation {
   rsvpDeadlineDate  DateTime?
   askAttendingCount Boolean   @default(false) // the RSVP form lets a guest invited with others say fewer are coming (Guest.attendingCount)
   askCompanionNames Boolean   @default(false) // the RSVP form asks a guest invited with others for their names (Guest.companionNames)
+  showChildrenNote  Boolean   @default(true) // the RSVP form shows the note that the invitation isn't extensible to children beyond the people invited
   notifyGuestOnRsvp Boolean   @default(true) // auto-sends the confirmation/refusal WhatsApp template when the guest answers (RSVP form or the invitation's buttons)
   rsvpCardStyle     String    @default("framed") // the confirmation card (WhatsApp, laid out wide, and print): "framed" | "photo" | "none" (src/lib/rsvp-card.ts)
   rsvpCardTheme     String    @default("light") // that card's colours: "light" | "dark" (an image can't follow each guest's light/dark setting)

@@ -125,6 +125,7 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
     notifyGuestOnRsvp: true,
     askCompanionNames: false,
     askAttendingCount: false,
+    showChildrenNote: true,
     rsvpCardStyle: "framed",
     rsvpCardTheme: "light",
     notifyGuestOnTableReveal: true,
