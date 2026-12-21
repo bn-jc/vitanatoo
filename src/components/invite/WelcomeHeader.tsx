@@ -5,7 +5,7 @@ import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { type InviteLayout } from "@/lib/layouts";
 import ParentName from "./ParentName";
 import { COVER_PHOTO_POSITION, coverPhotoPosition, galleryPhotoFocus, storyPhotoFocus } from "@/lib/cover-focus";
-import { isBirthday } from "@/lib/invitation-types";
+import { isBirthday, isHonoreeAge } from "@/lib/invitation-types";
 import BirthdayAge from "./BirthdayAge";
 import { motion, useReducedMotion } from "framer-motion";
 import RegalPortrait, { regalHighlight } from "./RegalPortrait";
@@ -332,7 +332,8 @@ function RegalWelcome({ inv, c, f, guest, onScrollNext }: WelcomeHeaderProps) {
           </motion.h1>
         )}
         <motion.div {...rise(1.1)} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.7rem" }}>
-          {ornament}
+          {/* The age badge has its own gold rules; the star line only stands in without an age. */}
+          {isHonoreeAge(inv.honoreeAge) ? null : ornament}
           <BirthdayAge age={inv.honoreeAge} f={f} c={c} />
         </motion.div>
       </div>
