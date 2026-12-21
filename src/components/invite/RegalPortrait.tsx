@@ -5,6 +5,7 @@ import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invi
 import { coverPhotoPosition } from "@/lib/cover-focus";
 import { honoreeName } from "@/lib/invitation-types";
 import SmallPhoto from "./SmallPhoto";
+import { FOUR_POINT_STAR_PATH } from "./four-point-star";
 
 /** Sparkles around the frame: [left %, top %, size px, delay s]. */
 const SPARKLES: [number, number, number, number][] = [
@@ -48,7 +49,7 @@ export const REGAL_NAME_CSS = ".regal-crown-compact { width: clamp(64px, 11vh, 8
 function Star({ size }: { size: number }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" width={size} height={size} style={{ display: "block" }}>
-      <path d="M12 0 C13 8 16 11 24 12 C16 13 13 16 12 24 C11 16 8 13 0 12 C8 11 11 8 12 0 Z" fill="currentColor" />
+      <path d={FOUR_POINT_STAR_PATH} fill="currentColor" />
     </svg>
   );
 }

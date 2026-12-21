@@ -128,6 +128,10 @@ describe("birthday templates", () => {
     expect(templatesFor("wedding").some((w) => w.id === "lilas-ouro-rosa")).toBe(false);
   });
 
+  it("gives only Lilás e Ouro Rosa sparkles when its countdown ticks", () => {
+    expect(TEMPLATES.filter((t) => t.styles.countdownTick).map((t) => [t.id, t.styles.countdownTick])).toEqual([["lilas-ouro-rosa", "sparkles"]]);
+  });
+
   it("keeps every text colour of Lilás e Ouro Rosa AA on its page, panels and cover", async () => {
     const { getTemplate } = await import("./templates");
     const c = getTemplate("lilas-ouro-rosa").colors;

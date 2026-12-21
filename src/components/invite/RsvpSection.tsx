@@ -38,11 +38,13 @@ interface RsvpSectionProps {
   isRsvpDeadlinePassed: () => boolean;
   getRsvpDeadlineText: () => string;
   renderScrollButton: (id: string) => React.ReactNode;
+  /** The template's countdown tick effect (Template.styles.countdownTick). */
+  countdownTick?: "sparkles";
 }
 
 export default function RsvpSection({
   inv, guest, c, f, rsvpDone, rsvpStatus, whatsappReplyComing = false, setRsvpDone,
-  handleRSVP, isRsvpDeadlinePassed, getRsvpDeadlineText, renderScrollButton,
+  handleRSVP, isRsvpDeadlinePassed, getRsvpDeadlineText, renderScrollButton, countdownTick,
 }: RsvpSectionProps) {
   // The calendar message's {{link}}: this page, known only in the browser.
   // Empty on the server and while hydrating, so both render the same links.
@@ -95,7 +97,7 @@ export default function RsvpSection({
     >
       {inv.showCountdown && inv.eventDate && (
         <div style={{ marginBottom: "2.5rem", width: "100%", display: "flex", justifyContent: "center" }}>
-          <Countdown date={inv.eventDate} colors={c} fonts={f} />
+          <Countdown date={inv.eventDate} colors={c} fonts={f} tick={countdownTick} />
         </div>
       )}
 

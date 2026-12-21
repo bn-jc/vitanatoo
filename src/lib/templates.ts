@@ -79,6 +79,8 @@ export interface Template {
     decoration?: TemplateDecoration;
     /** The cover (splash style) an invitation gets when it picks this template: unset = the invitation's own choice stays. */
     splash?: 'regal';
+    /** What the RSVP countdown throws out of a number each time it ticks. Unset = nothing (the plain flip every older template has). */
+    countdownTick?: 'sparkles';
   };
 }
 
@@ -584,7 +586,8 @@ export const TEMPLATES: Template[] = [
       borderStyle: 'ornate',
       specialEffect: 'confetti',
       decoration: 'none',
-      splash: 'regal'
+      splash: 'regal',
+      countdownTick: 'sparkles'
     }
   }
 ];

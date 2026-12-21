@@ -209,6 +209,36 @@ body::-webkit-scrollbar {
   transform-origin: top center;
 }
 
+/* Lilás e Ouro Rosa's countdown (Template.styles.countdownTick "sparkles",
+ * Countdown.tsx): each number bounces in as it ticks and throws the
+ * template's stars out of its top (a pop every second, a bigger spray when a
+ * minute, hour or day rolls over, a burst all round when tapped). Under
+ * reduced motion nothing moves and one star rests by the seconds. */
+@keyframes countdown-bounce-in {
+  0%   { transform: translateY(-35%) scale(.6); opacity: 0; }
+  55%  { transform: translateY(4%) scale(1.14); opacity: 1; }
+  78%  { transform: translateY(-2%) scale(.96); }
+  100% { transform: none; }
+}
+.countdown-val.countdown-val-bounce {
+  transform-origin: center bottom;
+  animation: countdown-bounce-in .55s cubic-bezier(.34, 1.4, .64, 1) both,
+             countdown-glow-pulse 2s ease-in-out infinite;
+}
+.vitana-countdown-sparkles { position: absolute; inset: 0; pointer-events: none; }
+@keyframes vitana-countdown-spray {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(.2) rotate(0deg); }
+  20%  { opacity: 1; transform: translate(calc(-50% + var(--dx) * .5), calc(-50% + var(--dy) * .5)) scale(1.15) rotate(calc(var(--r) * .4)); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 6px)) scale(.8) rotate(var(--r)); }
+}
+.vitana-countdown-spray-piece { position: absolute; left: 50%; top: 10%; animation: vitana-countdown-spray .85s cubic-bezier(.16, 1, .3, 1) both; }
+.vitana-countdown-rest { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .countdown-val, .countdown-val.countdown-val-bounce { animation: none; }
+  .vitana-countdown-sparkles { display: none; }
+  .vitana-countdown-rest { display: block; position: absolute; right: -14px; top: 0; opacity: .7; }
+}
+
 /* ── Story ── */
 .story-grid {
   display: grid;
