@@ -2,7 +2,7 @@
 import React, { useSyncExternalStore } from "react";
 import { buildMonthGrid, countdownText, daysUntil, WEEKDAY_LABELS } from "@/lib/invite-calendar";
 import type { InviteColors, InviteFonts } from "@/lib/invitations";
-import BirthdayCalendar from "./BirthdayCalendar";
+import BirthdayCalendar, { type BirthdayCalendarLook } from "./BirthdayCalendar";
 
 const noSubscribe = () => () => {};
 
@@ -12,19 +12,23 @@ interface CalendarDateProps {
   f: InviteFonts;
   /** A birthday gets its own, party-style calendar (BirthdayCalendar). */
   birthday?: boolean;
+  /** For a birthday: what its template draws, for the calendar to match. */
+  look?: BirthdayCalendarLook;
 }
+
+const PLAIN_BIRTHDAY: BirthdayCalendarLook = { regal: false, allGold: false, balloons: false, confetti: false };
 
 /**
  * The event's month as a little calendar with the day circled by hand, and
  * how many days are left (Invitation.dateStyle "calendar"). Falls back to
  * nothing for a missing date — the caller shows the plain date line then.
  */
-export default function CalendarDate({ date, c, f, birthday = false }: CalendarDateProps) {
-  if (birthday) return <BirthdayCalendar date={date} c={c} f={f} />;
+export default function CalendarDate({ date, c, f, birthday = false, look = PLAIN_BIRTHDAY }: CalendarDateProps) {
+  if (birthday) return <BirthdayCalendar date={date} c={c} f={f} look={look} />;
   return <WeddingCalendar date={date} c={c} f={f} />;
 }
 
-function WeddingCalendar({ date, c, f }: Omit<CalendarDateProps, "birthday">) {
+function WeddingCalendar({ date, c, f }: Pick<CalendarDateProps, "date" | "c" | "f">) {
   const grid = buildMonthGrid(date);
   // The countdown depends on today's date, so it's only drawn in the browser
   // (the server's "today" may not be the guest's).
