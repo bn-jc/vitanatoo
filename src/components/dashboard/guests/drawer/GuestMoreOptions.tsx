@@ -7,6 +7,7 @@ import { slugifyName } from "@/lib/slug";
 import { COMPANION_NAME_MAX_LENGTH } from "@/lib/companion-names";
 import NameChipsInput from "@/components/ui/NameChipsInput";
 import type { GuestFormValues } from "@/hooks/guests/useGuestCrud";
+import RichTextArea from "@/components/ui/RichTextArea";
 
 interface GuestMoreOptionsProps {
   guestForm: GuestFormValues;
@@ -117,13 +118,13 @@ export default function GuestMoreOptions({ guestForm, setGuestForm, savedSlug, i
 
                 <div className="field">
                   <label htmlFor="guest-drawer-mensagem-personalizada-do-convite" className="label">Mensagem Personalizada do Convite (Opcional)</label>
-                  <textarea id="guest-drawer-mensagem-personalizada-do-convite"
+                  <RichTextArea id="guest-drawer-mensagem-personalizada-do-convite"
                     className="input"
                     rows={3}
                     style={{ borderRadius: "1rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", color: "hsl(var(--fg))", padding: "1rem 1.25rem", fontSize: "0.95rem", lineHeight: 1.45, resize: "vertical" }}
                     placeholder="Mensagem específica para este convidado. Deixe em branco para usar a mensagem padrão do convite."
                     value={guestForm.message}
-                    onChange={(e) => setGuestForm((p) => ({ ...p, message: e.target.value }))}
+                    onChange={(v) => setGuestForm((p) => ({ ...p, message: v }))}
                   />
                 </div>
 

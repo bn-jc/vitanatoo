@@ -7,6 +7,7 @@ import Toggle from "@/components/ui/Toggle";
 import SettingsSection, { SectionHeadingField } from "../SettingsSection";
 import RevealDateField from "./RevealDateField";
 import { formatDate } from "@/lib/date-utils";
+import RichTextArea from "@/components/ui/RichTextArea";
 
 /** "Mapa de Mesas": heading, when guests see their table, and the WhatsApp on that day. */
 export default function SeatingSettings() {
@@ -40,7 +41,7 @@ export default function SeatingSettings() {
         <>
           <div className="field">
             <label htmlFor="seating-settings-nota-ate-la-opcional" className="label">Nota até lá (opcional)</label>
-            <textarea id="seating-settings-nota-ate-la-opcional" className="input" rows={3} style={{ borderRadius: "1rem", width: "100%", resize: "vertical" }} placeholder="Ex: Entretanto, não se esqueça de confirmar a sua presença!" value={inv.seatingRevealNote || ""} onChange={(e) => updateInv({ seatingRevealNote: e.target.value })} />
+            <RichTextArea id="seating-settings-nota-ate-la-opcional" className="input" rows={3} style={{ borderRadius: "1rem", width: "100%", resize: "vertical" }} placeholder="Ex: Entretanto, não se esqueça de confirmar a sua presença!" value={inv.seatingRevealNote || ""} onChange={(v) => updateInv({ seatingRevealNote: v })} />
             <p className="settings-hint">Aparece por baixo de «A sua mesa será revelada no dia…» até à data.</p>
           </div>
           <div className="settings-option-row">

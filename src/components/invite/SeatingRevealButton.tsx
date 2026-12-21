@@ -8,6 +8,7 @@ import { isRegistryRevealed } from "@/lib/registry-reveal";
 import { formatDate } from "@/lib/date-utils";
 import SeatMap from "./SeatMap";
 import { peopleComing } from "@/lib/guests/attending";
+import { renderFormattedText } from "@/lib/richText";
 
 interface SeatingRevealButtonProps {
   /** Who's preparing the seats, in the guest's words: "os noivos" (default) or, on a birthday, "quem convida". */
@@ -197,7 +198,7 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
                     </button>
                   )}
                   {revealNote?.trim() && (
-                    <p style={{ color: c.muted, margin: "0.75rem 0 0", lineHeight: 1.6, whiteSpace: "pre-line" }}>{revealNote.trim()}</p>
+                    <p style={{ color: c.muted, margin: "0.75rem 0 0", lineHeight: 1.6, whiteSpace: "pre-line" }}>{renderFormattedText(revealNote.trim())}</p>
                   )}
                 </>
               ) : !table ? (

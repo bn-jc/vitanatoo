@@ -46,3 +46,13 @@ export function parseParagraphAlign(paragraph: string): { align: TextAlign; text
   if (!match) return { align: "left", text: paragraph };
   return { align: match[1] as TextAlign, text: paragraph.slice(match[0].length) };
 }
+
+/** `text` without its story-syntax marks (the `[center]`-style line prefixes
+ * and the bold and italic asterisks), for places that can only draw plain
+ * text: the keepsake PDF, images, previews. Line breaks are kept. */
+export function stripFormatting(text: string): string {
+  return text
+    .split("\n")
+    .map((line) => line.replace(ALIGN_PREFIX_RE, "").replace(FORMAT_RE.story, "$1$2"))
+    .join("\n");
+}
