@@ -115,6 +115,17 @@ describe("<Countdown />", () => {
       expect(sparkles()[0].closest(".countdown-item")?.textContent).toContain("Minutos");
     });
 
+    it("never leaves a stale number beside the seconds (the number and its sparkle share no key)", () => {
+      const { container } = render(<Countdown date={new Date(Date.now() + 2 * 86400000 + 630500).toISOString()} colors={colors} fonts={fonts} tick="sparkles" />);
+      for (let t = 0; t < 70; t++) {
+        seconds(1);
+        for (const item of container.querySelectorAll(".countdown-item")) {
+          expect(item.querySelectorAll(".countdown-val")).toHaveLength(1);
+        }
+      }
+      expect(screen.getByText("Segundos").closest(".countdown-item")?.querySelector(".countdown-val")?.textContent).toBe("20");
+    });
+
     it("stays still off screen and while the guest types in the RSVP form", () => {
       visible = false;
       render(
