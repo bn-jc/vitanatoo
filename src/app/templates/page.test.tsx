@@ -63,7 +63,7 @@ describe("/templates", () => {
 
   it("sends the shared app's visitors to create an account", () => {
     renderAs("platform");
-    fireEvent.click(card("Tofo Azul"));
+    fireEvent.click(card("Mpingo Real"));
     fireEvent.click(screen.getByRole("button", { name: /Criar o meu convite/ }));
     expect(push).toHaveBeenCalledWith("/criar-conta");
   });
@@ -79,10 +79,10 @@ describe("/templates", () => {
     expect(screen.queryByRole("region", { name: "Modelo escolhido" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Falar no WhatsApp" })).toBeNull();
 
-    fireEvent.click(card("Gorongosa"));
+    fireEvent.click(card("Mpingo Real"));
     fireEvent.click(screen.getByRole("button", { name: /Usar este modelo/ }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/inv1"));
-    expect(saveInvitation).toHaveBeenCalledWith(expect.objectContaining({ id: "inv1", templateId: "emerald" }));
+    expect(saveInvitation).toHaveBeenCalledWith(expect.objectContaining({ id: "inv1", templateId: "onyx" }));
   });
 
   it("says so when saving fails", async () => {
@@ -91,7 +91,7 @@ describe("/templates", () => {
     saveInvitation.mockResolvedValue(null);
     renderAs("couple");
     await waitFor(() => expect(card("Marfim Floral")).toHaveAttribute("aria-pressed", "true"));
-    fireEvent.click(card("Gorongosa"));
+    fireEvent.click(card("Mpingo Real"));
     fireEvent.click(screen.getByRole("button", { name: /Usar este modelo/ }));
     expect(await screen.findByText("Não foi possível mudar o modelo. Tentem de novo.")).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();

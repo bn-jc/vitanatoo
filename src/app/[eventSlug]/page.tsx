@@ -14,13 +14,13 @@ interface Props {
 /**
  * A real invitation is always reached at `/{eventSlug}/{guestSlug}` (see
  * [guestSlug]/page.tsx) — this bare top-level route only ever renders one
- * of the public demos (`demo`, `demo-mpingo`, etc., all in DEMO_INVITATIONS),
+ * of the public demos (`demo-mpingo`, `demo-princesa`, etc., all in DEMO_INVITATIONS),
  * so the showcase templates work without needing a guest slug. Anything
  * else 404s here.
  */
 function resolveDemo(eventSlug: string) {
   if (eventSlug in DEMO_INVITATIONS) {
-    return { invitation: DEMO_INVITATIONS[eventSlug], indexable: eventSlug === "demo" };
+    return { invitation: DEMO_INVITATIONS[eventSlug], indexable: eventSlug === "demo-mpingo" };
   }
   return null;
 }
