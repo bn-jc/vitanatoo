@@ -226,6 +226,43 @@ export function birthdayInvitationDefaults(details: BirthdayDetails): Record<str
 }
 
 /**
+ * The wedding wording a birthday must never show: the database's defaults for
+ * the cover and opening texts ("Casamento", "Convite de Casamento", "Convidam
+ * vos ao"), which a birthday gets when it's created without them (the API, an
+ * older wizard) or when Settings fills in a blank one.
+ */
+export const WEDDING_TEXT_DEFAULTS = {
+  eventTitle: "Casamento",
+  splashIntro: "Convite de Casamento",
+  welcomeText: "Convidam vos ao",
+} as const;
+
+type BirthdayTextField = keyof typeof WEDDING_TEXT_DEFAULTS;
+
+/**
+ * For a birthday, the birthday wording (as `birthdayInvitationDefaults()`
+ * starts it) for each of those texts that is blank, missing or still the
+ * wedding default; nothing for a wedding, or for a text the owner wrote.
+ */
+export function birthdayTextFixes(
+  inv: HonoreeFields & { type?: string | null } & Partial<Record<BirthdayTextField, string | null>>,
+): Partial<Record<BirthdayTextField, string>> {
+  if (invitationType(inv) !== "birthday") return {};
+  const name = honoreeName(inv);
+  const wanted: Record<BirthdayTextField, string> = {
+    eventTitle: name.split(/\s+/)[0] ?? "",
+    splashIntro: "Convite de Aniversário",
+    welcomeText: ["Convidamos para o aniversário", ofHonoree(inv).split(" ")[0]].filter(Boolean).join(" "),
+  };
+  const fixes: Partial<Record<BirthdayTextField, string>> = {};
+  for (const key of Object.keys(wanted) as BirthdayTextField[]) {
+    const current = inv[key]?.trim();
+    if ((!current || current === WEDDING_TEXT_DEFAULTS[key]) && wanted[key]) fixes[key] = wanted[key];
+  }
+  return fixes;
+}
+
+/**
  * Checks and tidies the type and birthday fields of an invitation being
  * created (`current` undefined) or saved (`current` its stored type), in
  * place: trims the texts and turns blanks into null. Returns the error to show,

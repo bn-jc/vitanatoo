@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  ageLabel, birthdayInvitationDefaults, birthdayRsvpDeadline, forHonoree, guestbookEmojis, invitationType, isBirthday,
+  ageLabel, birthdayInvitationDefaults, birthdayRsvpDeadline, birthdayTextFixes, forHonoree, guestbookEmojis, invitationType, isBirthday,
   ofHonoree, validateInvitationTypeFields, BIRTHDAY_EMOJIS, WEDDING_EMOJIS,
 } from "./invitation-types";
 import { coupleInitials, eventName, formatCoupleFirstNames, invitationNames, inviteTitle } from "./couple-names";
@@ -122,5 +122,33 @@ describe("birthdayRsvpDeadline", () => {
   it("is never a day already gone", () => {
     expect(birthdayRsvpDeadline("2026-12-16", today)).toBe("2026-12-16");
     expect(birthdayRsvpDeadline("2026-12-17", today)).toBe("2026-12-16");
+  });
+});
+
+describe("birthdayTextFixes", () => {
+  const ayla = { type: "birthday", honoreeName: "Ayla Chambule", honoreePronoun: "ela" };
+
+  it("replaces the database's wedding defaults with the birthday's wording", () => {
+    expect(birthdayTextFixes({ ...ayla, eventTitle: "Casamento", splashIntro: "Convite de Casamento", welcomeText: "Convidam vos ao" })).toEqual({
+      eventTitle: "Ayla",
+      splashIntro: "Convite de Aniversário",
+      welcomeText: "Convidamos para o aniversário da",
+    });
+  });
+
+  it("fills blank or missing texts, the same as a new birthday starts", () => {
+    const start = birthdayInvitationDefaults({ honoreeName: "Ayla Chambule", honoreePronoun: "ela" });
+    expect(birthdayTextFixes({ ...ayla, eventTitle: "  " })).toEqual({
+      eventTitle: start.eventTitle, splashIntro: start.splashIntro, welcomeText: start.welcomeText,
+    });
+  });
+
+  it("keeps what the owner wrote", () => {
+    expect(birthdayTextFixes({ ...ayla, eventTitle: "Festa da Ayla", splashIntro: "Vem festejar", welcomeText: "Olá" })).toEqual({});
+  });
+
+  it("never touches a wedding", () => {
+    expect(birthdayTextFixes({ type: "wedding", eventTitle: "", splashIntro: "" })).toEqual({});
+    expect(birthdayTextFixes({ eventTitle: "Casamento" })).toEqual({});
   });
 });

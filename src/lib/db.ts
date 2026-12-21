@@ -277,6 +277,40 @@ async function ensurePlansSeeded() {
   }
 }
 
+const BIRTHDAY_WORDING_KEY = "migration.birthdayWording";
+
+/**
+ * One-time: a birthday created without its own wording (through the API, or
+ * resaved from Settings when it refilled a blank title) kept the database's
+ * wedding defaults, so its cover said "Casamento". Gives those texts the
+ * birthday's wording (birthdayTextFixes()); texts the owner wrote are kept.
+ */
+async function ensureBirthdayWordingFixed() {
+  try {
+    const done = await prisma.platformConfig.findUnique({ where: { key: BIRTHDAY_WORDING_KEY } });
+    if (done) return;
+    const { birthdayTextFixes, WEDDING_TEXT_DEFAULTS } = await import("./invitation-types");
+    const rows = await prisma.invitation.findMany({
+      where: {
+        type: "birthday",
+        OR: [
+          { eventTitle: { in: [WEDDING_TEXT_DEFAULTS.eventTitle, ""] } },
+          { splashIntro: { in: [WEDDING_TEXT_DEFAULTS.splashIntro, ""] } },
+          { welcomeText: { in: [WEDDING_TEXT_DEFAULTS.welcomeText, ""] } },
+        ],
+      },
+      select: { id: true, type: true, honoreeName: true, honoreePronoun: true, eventTitle: true, splashIntro: true, welcomeText: true },
+    });
+    for (const row of rows) {
+      const fixes = birthdayTextFixes(row);
+      if (Object.keys(fixes).length > 0) await prisma.invitation.update({ where: { id: row.id }, data: fixes });
+    }
+    await prisma.platformConfig.create({ data: { key: BIRTHDAY_WORDING_KEY, value: new Date().toISOString() } });
+  } catch (error) {
+    console.error("Failed to fix birthday wording:", error);
+  }
+}
+
 // The marketing instance (vitana.rsvp) has no database at all — see
 // src/lib/instance-mode.ts. Next preloads every route module at startup, so
 // this file still gets imported there; don't let that fire boot-time queries.
@@ -289,5 +323,6 @@ if (!isMarketingInstance()) {
   ensureUnsharedGuestLinksHaveCodes().then(ensureGuestSlugsBackfilled);
   ensureSmallPhotosBackfilled();
   ensurePlansSeeded();
+  ensureBirthdayWordingFixed();
 }
 
