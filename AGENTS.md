@@ -713,10 +713,13 @@ invitation, no signup funnel, no payments, no admin surface.
    the classic layout.
    A template may also carry its own light palette (`lightColors`, used when
    a Dark template is shown light, or `darkColors` when a light one is
-   shown dark), a theme it opens in (`defaultTheme`, the
+   shown dark; a light template with `darkColors` also opens dark on a
+   dark-mode phone, `useInviteTheme()`), a theme it opens in (`defaultTheme`, the
    guest can still switch) and `colors.onPrimary`/`colors.splash` (text on its
-   buttons, its cover background); all optional, so templates without them
-   draw as before.
+   buttons, its cover background), plus `nav`, `label`, `track`, `disabled` and
+   `ageGold` (the nav bar, form labels, hairlines, a disabled button, the
+   birthday age's gradient; only Lilás e Ouro Rosa's dark palette sets them);
+   all optional, so templates without them draw as before.
    Corner flowers (`styles.decoration: 'flowers'`, drawn by
    `src/components/invite/FloralCorners.tsx`) follow the same rule: only the
    `marfim` template has them by default; any other invitation gets them

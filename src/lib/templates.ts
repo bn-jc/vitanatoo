@@ -31,6 +31,16 @@ export interface Template {
     onPrimary?: string;
     /** The cover's background. Unset = the neutral near-black (dark) or cream (light) every older template has. */
     splash?: string;
+    /** The bottom navigation bar's background. Unset = the neutral near-black (dark) or white (light) every older template has. */
+    nav?: string;
+      /** A form field's resting label. Unset = the muted colour at 60%. */
+    label?: string;
+      /** Hairlines such as the guestbook's counter ring. Unset = 8% black. */
+    track?: string;
+      /** A disabled button's background, with the text colour on it. Unset = the primary colour at 25% with the button's own text. */
+    disabled?: string;
+      /** The birthday age's gradient ("Faz 5 anos"). Unset = the polished gold every template shares. */
+    ageGold?: string;
   };
   /**
    * Its own palette for a guest who switches a Dark template to light
@@ -530,18 +540,25 @@ export const TEMPLATES: Template[] = [
       onPrimary: '#FFF8F0', // beige on the rose-gold buttons
       splash: '#E8DBF2' // Lilac cover
     },
-    // A guest who switches to dark gets a lit dusky lilac, not near-black,
-    // with a light rose gold, lilac and rose that read on it.
+    // In dark (a guest's dark-mode phone, or the toggle) it's a lit dusky
+    // lilac, never near-black, with a light rose gold, lilac and rose that
+    // read on it, its own nav bar, form labels and disabled button, and the
+    // age in rose gold rather than the shared yellow gold.
     darkColors: {
-      primary: '#F2C6B6', // Light Rose Gold
-      secondary: '#DCCBF3', // Light Lilac
-      bg: '#4A3A5C', // Dusky Lilac
-      card: '#58466C', // Lilac Panel
-      text: '#FBF3EA', // Beige
-      muted: '#F5CAD6', // Rose
-      accent: '#6B5582', // Lilac Shadow
+      primary: '#F6D0C2', // Light Rose Gold
+      secondary: '#E4D6F7', // Light Lilac
+      bg: '#554469', // Dusky Lilac
+      card: '#5F4C74', // Lilac Panel
+      text: '#FDF6EE', // Beige
+      muted: '#F8D3DD', // Rose
+      accent: '#6E5A84', // Lilac Shadow
       onPrimary: '#3A2745', // plum ink on the rose-gold buttons
-      splash: '#524066' // Lilac cover
+      splash: '#5B496F', // Lilac cover
+      nav: 'rgba(95, 76, 116, 0.9)', // the panel lilac
+      label: '#E9CFDF',
+      track: 'rgba(253, 246, 238, 0.18)',
+      disabled: '#7A6790',
+      ageGold: 'linear-gradient(100deg, #C98F7E 0%, #FBE3D8 22%, #E2A994 40%, #FFF3EC 52%, #D49A86 66%, #F6D0C2 82%, #B77C6C 100%)'
     },
     defaultTheme: 'light',
     fonts: {

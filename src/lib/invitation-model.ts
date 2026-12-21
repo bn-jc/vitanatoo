@@ -316,6 +316,16 @@ export interface InviteColors {
   onPrimary?: string;
   /** The cover's background; the neutral near-black or cream when a template doesn't say. */
   splash?: string;
+  /** The bottom navigation bar's background. Unset = the neutral near-black (dark) or white (light) every older template has. */
+  nav?: string;
+  /** A form field's resting label. Unset = the muted colour at 60%. */
+  label?: string;
+  /** Hairlines such as the guestbook's counter ring. Unset = 8% black. */
+  track?: string;
+  /** A disabled button's background, with the text colour on it. Unset = the primary colour at 25% with the button's own text. */
+  disabled?: string;
+  /** The birthday age's gradient ("Faz 5 anos"). Unset = the polished gold every template shares. */
+  ageGold?: string;
 }
 
 export interface InviteFonts {

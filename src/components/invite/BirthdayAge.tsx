@@ -48,7 +48,7 @@ function Spark({ size, style, delay, fill }: { size: number; style: React.CSSPro
 export default function BirthdayAge({ age, f, c }: { age?: number | null; f: InviteFonts; c: InviteColors }) {
   if (!isHonoreeAge(age)) return null;
   const dark = isDarkBg(c);
-  const gold = goldGradient(dark);
+  const gold = c.ageGold ?? goldGradient(dark);
   const unit = age === 1 ? "ano" : "anos";
   const goldText: React.CSSProperties = {
     color: dark ? "#E9C766" : "#A8741A",
