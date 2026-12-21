@@ -119,8 +119,21 @@ export async function phonePage(browser: Browser, width: number, storageState?: 
 }
 
 // Opens the invitation past its splash, then scrolls to the end so sections
-// that animate in on scroll are actually rendered.
+// that animate in on scroll are actually rendered. The dev server can reload
+// the page meanwhile (see visit()), putting it back on its splash: then it
+// waits for the reload and opens it again.
 export async function openInvitation(page: Page) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await openInvitationOnce(page);
+    } catch (error) {
+      if (attempt >= 3 || !/Execution context was destroyed|navigation/i.test((error as Error).message)) throw error;
+      await page.waitForLoadState("networkidle");
+    }
+  }
+}
+
+async function openInvitationOnce(page: Page) {
   // The splash locks page scroll until the guest opens it (InviteClient).
   const locked = () => page.evaluate(() => document.body.style.overflow === "hidden");
   if (await locked()) {
@@ -188,20 +201,25 @@ export async function checkInvitation(page: Page, path: string) {
 // The dev server can reload the page while this runs, which puts the opened
 // invitation back on its cover, on top of everything (CI failed that way on
 // unrelated changes). Then, and only then, it opens the invitation again and
-// checks once more: a reload says nothing about the lightbox. Any other
-// failure, or a second one, fails the test.
+// checks again, up to three times in all: a reload says nothing about the
+// lightbox, and while another worker compiles a route it can come twice. Any
+// other failure fails the test.
 export async function checkLightbox(page: Page) {
   let navigations = 0;
   const count = (frame: Frame) => { if (frame === page.mainFrame()) navigations++; };
   page.on("framenavigated", count);
   try {
-    await checkLightboxOnce(page);
-  } catch (error) {
-    const coverBack = await page.locator(".invite-splash").count().catch(() => 0);
-    if (navigations === 0 && coverBack === 0) throw error;
-    await page.waitForLoadState("networkidle");
-    await openInvitation(page);
-    await checkLightboxOnce(page);
+    for (let attempt = 1; ; attempt++) {
+      const seen = navigations;
+      try {
+        return await checkLightboxOnce(page);
+      } catch (error) {
+        const coverBack = await page.locator(".invite-splash").count().catch(() => 0);
+        if (attempt >= 3 || (navigations === seen && coverBack === 0)) throw error;
+        await page.waitForLoadState("networkidle");
+        await openInvitation(page);
+      }
+    }
   } finally {
     page.off("framenavigated", count);
   }

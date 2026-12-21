@@ -2,7 +2,7 @@ import { test } from "@playwright/test";
 import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 import { WIDTHS, checkInvitation, phonePage, visit } from "./helpers";
 
-// Every demo invitation (they cover every template and gallery style) at
+// Every demo invitation (one per template still offered) at
 // phone widths. Independent of each other, so they run in parallel.
 test.describe.configure({ mode: "parallel" });
 
@@ -11,7 +11,7 @@ test.describe("demo invitations", () => {
   // can briefly disrupt that page; get it out of the way before measuring.
   test.beforeAll(async ({ browser }) => {
     const page = await phonePage(browser, 375);
-    await visit(page, "/demo");
+    await visit(page, "/demo-mpingo");
     await page.context().close();
   });
 

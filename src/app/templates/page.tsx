@@ -16,7 +16,7 @@ import ThemeToggle from "@/components/ui/ThemeToggle";
 // The gallery shows wedding templates; birthday ones are picked when a birthday invitation is made.
 const TEMPLATES = templatesFor("wedding");
 
-// Each template's public demo (/demo, /demo-mpingo, …), so its card can open
+// Each template's public demo (/demo-mpingo, /demo-marfim), so its card can open
 // the real invitation instead of a mock-up.
 const DEMO_FOR_TEMPLATE: Record<string, string> = Object.fromEntries(
   Object.entries(DEMO_INVITATIONS).map(([slug, inv]) => [inv.templateId, slug]),

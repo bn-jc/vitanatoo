@@ -152,7 +152,7 @@ describe("<OnboardingPage />", () => {
   });
 
   it("starts on the template picked in the /templates gallery (?template=)", async () => {
-    searchParams = new URLSearchParams({ template: "bazaruto" });
+    searchParams = new URLSearchParams({ template: "marfim" });
     createInvitationMock.mockResolvedValue({ id: "inv-new" } as never);
     const user = userEvent.setup();
     render(<OnboardingPage />);
@@ -162,7 +162,7 @@ describe("<OnboardingPage />", () => {
     await user.click(screen.getByRole("button", { name: /Criar Convite/ }));
 
     await waitFor(() => expect(createInvitationMock).toHaveBeenCalled());
-    expect(createInvitationMock.mock.calls[0][0].templateId).toBe("bazaruto");
+    expect(createInvitationMock.mock.calls[0][0].templateId).toBe("marfim");
   });
 
   it("prefills bride/groom/date from query params", async () => {

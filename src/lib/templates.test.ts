@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { TEMPLATES, CATEGORIES, getTemplate, resolveDecoration, resolveStartingTemplateId } from "./templates";
+import { TEMPLATES, CATEGORIES, getTemplate, resolveDecoration, resolveStartingTemplateId, templatesFor } from "./templates";
 
 describe("TEMPLATES catalog", () => {
   it("has unique ids", () => {
@@ -190,5 +190,17 @@ describe("birthday templates", () => {
     const { birthdayInvitationDefaults } = await import("./invitation-types");
     expect(birthdayInvitationDefaults({ honoreeName: "Ayla", honoreePronoun: "ela", templateId: "noite-de-festa" }).templateId).toBe("noite-de-festa");
     expect(birthdayInvitationDefaults({ honoreeName: "Ayla", honoreePronoun: "ela" }).templateId).toBe("festa");
+  });
+});
+
+describe("retired templates", () => {
+  it("are offered nowhere but still draw the invitations that use them", () => {
+    expect(templatesFor("wedding").map((t) => t.id)).toEqual(["onyx", "marfim"]);
+    const retired = TEMPLATES.filter((t) => t.retired);
+    expect(retired.map((t) => t.id)).toEqual(["vitana", "bazaruto", "sakura", "minimal", "emerald", "tofo", "capulana"]);
+    for (const t of retired) {
+      expect(getTemplate(t.id)).toBe(t);
+      expect(templatesFor("birthday")).not.toContain(t);
+    }
   });
 });
