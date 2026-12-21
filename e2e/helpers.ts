@@ -201,20 +201,25 @@ export async function checkInvitation(page: Page, path: string) {
 // The dev server can reload the page while this runs, which puts the opened
 // invitation back on its cover, on top of everything (CI failed that way on
 // unrelated changes). Then, and only then, it opens the invitation again and
-// checks once more: a reload says nothing about the lightbox. Any other
-// failure, or a second one, fails the test.
+// checks again, up to three times in all: a reload says nothing about the
+// lightbox, and while another worker compiles a route it can come twice. Any
+// other failure fails the test.
 export async function checkLightbox(page: Page) {
   let navigations = 0;
   const count = (frame: Frame) => { if (frame === page.mainFrame()) navigations++; };
   page.on("framenavigated", count);
   try {
-    await checkLightboxOnce(page);
-  } catch (error) {
-    const coverBack = await page.locator(".invite-splash").count().catch(() => 0);
-    if (navigations === 0 && coverBack === 0) throw error;
-    await page.waitForLoadState("networkidle");
-    await openInvitation(page);
-    await checkLightboxOnce(page);
+    for (let attempt = 1; ; attempt++) {
+      const seen = navigations;
+      try {
+        return await checkLightboxOnce(page);
+      } catch (error) {
+        const coverBack = await page.locator(".invite-splash").count().catch(() => 0);
+        if (attempt >= 3 || (navigations === seen && coverBack === 0)) throw error;
+        await page.waitForLoadState("networkidle");
+        await openInvitation(page);
+      }
+    }
   } finally {
     page.off("framenavigated", count);
   }
