@@ -39,6 +39,12 @@ export interface Template {
    * before it, which keep the plain one.
    */
   lightColors?: Partial<Template['colors']>;
+  /**
+   * The same for a guest who switches a light template to dark, instead of
+   * the plain near-black, which its deep colours can't survive. Unset on
+   * every template made before it, which keep the plain one.
+   */
+  darkColors?: Partial<Template['colors']>;
   /** The theme the invitation opens in whatever the guest's device says (they can still switch). Unset = follow the device. */
   defaultTheme?: 'light' | 'dark';
   fonts: {
@@ -523,6 +529,19 @@ export const TEMPLATES: Template[] = [
       accent: '#EFC9D3', // Rose Blush
       onPrimary: '#FFF8F0', // beige on the rose-gold buttons
       splash: '#E8DBF2' // Lilac cover
+    },
+    // A guest who switches to dark gets a lit dusky lilac, not near-black,
+    // with a light rose gold, lilac and rose that read on it.
+    darkColors: {
+      primary: '#F2C6B6', // Light Rose Gold
+      secondary: '#DCCBF3', // Light Lilac
+      bg: '#4A3A5C', // Dusky Lilac
+      card: '#58466C', // Lilac Panel
+      text: '#FBF3EA', // Beige
+      muted: '#F5CAD6', // Rose
+      accent: '#6B5582', // Lilac Shadow
+      onPrimary: '#3A2745', // plum ink on the rose-gold buttons
+      splash: '#524066' // Lilac cover
     },
     defaultTheme: 'light',
     fonts: {
