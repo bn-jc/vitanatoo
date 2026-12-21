@@ -119,8 +119,21 @@ export async function phonePage(browser: Browser, width: number, storageState?: 
 }
 
 // Opens the invitation past its splash, then scrolls to the end so sections
-// that animate in on scroll are actually rendered.
+// that animate in on scroll are actually rendered. The dev server can reload
+// the page meanwhile (see visit()), putting it back on its splash: then it
+// waits for the reload and opens it again.
 export async function openInvitation(page: Page) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await openInvitationOnce(page);
+    } catch (error) {
+      if (attempt >= 3 || !/Execution context was destroyed|navigation/i.test((error as Error).message)) throw error;
+      await page.waitForLoadState("networkidle");
+    }
+  }
+}
+
+async function openInvitationOnce(page: Page) {
   // The splash locks page scroll until the guest opens it (InviteClient).
   const locked = () => page.evaluate(() => document.body.style.overflow === "hidden");
   if (await locked()) {
