@@ -14,62 +14,47 @@ interface CountdownProps {
 
 type Unit = "days" | "hours" | "mins" | "secs";
 
-/** What one number shows as it ticks: a twinkle in place, or a spray when a bigger unit rolls over. */
-type Sparkle = { id: number; kind: "twinkle" | "spray" };
+/**
+ * What one number throws as it ticks: a little pop of stars every second, a
+ * bigger spray when a minute, hour or day rolls over, and a burst all round
+ * when the guest taps it.
+ */
+type SparkleKind = "pop" | "spray" | "burst";
+type Sparkle = { id: number; kind: SparkleKind };
 
-/** How many seconds twinkle each time the countdown comes into view; after that only rollovers sparkle. */
-export const SECONDS_THAT_TWINKLE = 10;
-
-// The spray on a minute, hour or day rollover, from the top of the digits, as
-// [x px, y px, size px, delay ms]: only upwards and sideways, never down onto
-// the label, and short enough to stay inside the countdown's own row.
-const SPRAY: [number, number, number, number][] = [
-  [-30, -26, 12, 0], [28, -30, 11, 30], [-4, -36, 9, 60], [40, -12, 8, 20],
-  [-42, -10, 9, 50], [16, -38, 7, 80], [-20, -34, 7, 70], [46, -24, 7, 40],
-];
+// Each kind's pieces, from the top of the digits, as [x px, y px, size px, delay ms].
+// The pop and the spray only go up and sideways, so they never land on the
+// labels; the pop stays short, since the seconds can wrap under another row.
+const PIECES: Record<SparkleKind, [number, number, number, number][]> = {
+  pop: [[-26, -14, 11, 0], [24, -18, 10, 30], [-2, -20, 8, 60], [36, -4, 7, 20], [-36, -2, 7, 50], [12, -20, 6, 70]],
+  spray: [
+    [-30, -26, 12, 0], [28, -30, 11, 30], [-4, -36, 9, 60], [40, -12, 8, 20],
+    [-42, -10, 9, 50], [16, -38, 7, 80], [-20, -34, 7, 70], [46, -24, 7, 40],
+  ],
+  burst: [
+    [-46, -30, 14, 0], [44, -34, 13, 20], [0, -48, 12, 40], [56, 4, 10, 10], [-58, 0, 10, 30], [-22, -46, 9, 60],
+    [24, -46, 9, 50], [-40, 26, 8, 70], [40, 28, 8, 80], [70, -18, 7, 30], [-70, -16, 7, 40], [0, 36, 7, 90],
+  ],
+};
 
 /**
- * The sparkle over one number, mounted for one tick and removed once it has
- * played. A twinkle is the template's own (its portrait's): one or two stars
- * blooming in place at the digits' shoulder. A spray throws the stars and
- * specks out of the top of the digits.
+ * The sparkle over one number, mounted for one tick (or tap) and removed once
+ * it has played: the template's four-point stars, and a few specks, thrown
+ * out of the digits in its rose gold, lilac and deep rose.
  */
 function TickSparkle({ unit, sparkle, colours, onDone }: { unit: Unit; sparkle: Sparkle; colours: string[]; onDone: (unit: Unit, id: number) => void }) {
-  // Removed once it has played (the longest piece ends by about 0.93s).
+  // Removed once it has played (the longest piece ends by about 0.95s).
   useEffect(() => {
     const t = setTimeout(() => onDone(unit, sparkle.id), 1000);
     return () => clearTimeout(t);
   }, [onDone, unit, sparkle.id]);
 
-  if (sparkle.kind === "twinkle") {
-    // One star on a shoulder of the digits, alternating sides, and every third
-    // tick a second, smaller one lower on the other side.
-    const side = sparkle.id % 2 ? "right" : "left";
-    const other = side === "right" ? "left" : "right";
-    const stars: { side: "left" | "right"; top: number; size: number; delay: number }[] = [{ side, top: -2, size: 12, delay: 0 }];
-    if (sparkle.id % 3 === 0) stars.push({ side: other, top: 14, size: 8, delay: 120 });
-    return (
-      <span aria-hidden="true" data-testid="countdown-sparkles" className="vitana-countdown-sparkles">
-        {stars.map((star, i) => (
-          <svg
-            key={i}
-            className="vitana-countdown-twinkle"
-            viewBox="0 0 24 24"
-            width={star.size}
-            height={star.size}
-            style={{ top: star.top, [star.side]: -star.size - 2, animationDelay: `${star.delay}ms` }}
-          >
-            <path d={FOUR_POINT_STAR_PATH} fill={colours[(sparkle.id + i) % 2]} />
-          </svg>
-        ))}
-      </span>
-    );
-  }
-
+  // Mirror every other pop, so the seconds don't throw the same shape twice running.
+  const flip = sparkle.kind === "pop" && sparkle.id % 2 ? -1 : 1;
   return (
-    <span aria-hidden="true" data-testid="countdown-sparkles" className="vitana-countdown-sparkles vitana-countdown-spray">
-      {SPRAY.map(([dx, dy, size, delay], i) => {
-        const style = { animationDelay: `${delay}ms`, "--dx": `${dx}px`, "--dy": `${dy}px`, "--r": `${i % 2 ? 90 : -90}deg` } as React.CSSProperties;
+    <span aria-hidden="true" data-testid="countdown-sparkles" data-kind={sparkle.kind} className="vitana-countdown-sparkles">
+      {PIECES[sparkle.kind].map(([dx, dy, size, delay], i) => {
+        const style = { animationDelay: `${delay}ms`, "--dx": `${dx * flip}px`, "--dy": `${dy}px`, "--r": `${i % 2 ? 120 : -120}deg` } as React.CSSProperties;
         const colour = colours[(i + sparkle.id) % colours.length];
         return i % 3 === 2 ? (
           <span key={i} className="vitana-countdown-spray-piece" style={{ ...style, width: size * 0.55, height: size * 0.55, borderRadius: "50%", background: colour }} />
@@ -96,19 +81,16 @@ export default function Countdown({ date, colors, fonts, tick }: CountdownProps)
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, mins: 0, secs: 0 });
   const [sparkles, setSparkles] = useState<Partial<Record<Unit, Sparkle>>>({});
   const gridRef = useRef<HTMLDivElement>(null);
-  // Whether the countdown is on screen, and how many more seconds may twinkle
-  // before only rollovers sparkle (refilled each time it comes into view).
+  // Whether the countdown is on screen: nothing sparkles off it.
   const inView = useRef(false);
-  const twinklesLeft = useRef(0);
+  const nextId = useRef(0);
 
   useEffect(() => {
     if (!tick) return;
     const el = gridRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver((entries) => {
-      const visible = entries.some((e) => e.isIntersecting);
-      if (visible && !inView.current) twinklesLeft.current = SECONDS_THAT_TWINKLE;
-      inView.current = visible;
+      inView.current = entries.some((e) => e.isIntersecting);
     }, { threshold: 0.5 });
     io.observe(el);
     return () => io.disconnect();
@@ -117,7 +99,6 @@ export default function Countdown({ date, colors, fonts, tick }: CountdownProps)
   useEffect(() => {
     const target = new Date(date).getTime();
     let last: Record<Unit, number> | null = null;
-    let id = 0;
     const update = () => {
       const diff = target - Date.now();
       if (!(diff > 0)) return;
@@ -137,12 +118,9 @@ export default function Countdown({ date, colors, fonts, tick }: CountdownProps)
       if (!inView.current || busy) return;
       const fresh: Partial<Record<Unit, Sparkle>> = {};
       for (const u of ["days", "hours", "mins"] as Unit[]) {
-        if (next[u] !== prev[u]) fresh[u] = { id: ++id, kind: "spray" };
+        if (next[u] !== prev[u]) fresh[u] = { id: ++nextId.current, kind: "spray" };
       }
-      if (next.secs !== prev.secs && twinklesLeft.current > 0) {
-        twinklesLeft.current -= 1;
-        fresh.secs = { id: ++id, kind: "twinkle" };
-      }
+      if (next.secs !== prev.secs) fresh.secs = { id: ++nextId.current, kind: "pop" };
       if (Object.keys(fresh).length) setSparkles((s) => ({ ...s, ...fresh }));
     };
     update();
@@ -154,6 +132,8 @@ export default function Countdown({ date, colors, fonts, tick }: CountdownProps)
   const clearSparkle = useCallback((unit: Unit, id: number) => {
     setSparkles((s) => (s[unit]?.id === id ? { ...s, [unit]: undefined } : s));
   }, []);
+  // A tap on a number throws a burst out of it, just for fun.
+  const burst = (unit: Unit) => setSparkles((s) => ({ ...s, [unit]: { id: ++nextId.current, kind: "burst" } }));
 
   return (
     <div
@@ -169,13 +149,18 @@ export default function Countdown({ date, colors, fonts, tick }: CountdownProps)
       ].map((item) => {
         const sparkle = sparkles[item.unit];
         return (
-          <div key={item.label} className="countdown-item">
+          <div
+            key={item.label}
+            className="countdown-item"
+            onPointerDown={tick === "sparkles" ? () => burst(item.unit) : undefined}
+            style={tick === "sparkles" ? { cursor: "pointer", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" } : undefined}
+          >
             {/* The digits' own box, so a sparkle sits on them and never on the label. */}
             <span style={tick ? { position: "relative", display: "inline-block" } : { display: "inline-block" }}>
-              {/* key={item.val} causes React to re-mount → re-triggers the flip animation */}
+              {/* key={item.val} causes React to re-mount → re-triggers the flip (or bounce) animation */}
               <div
                 key={item.val}
-                className="countdown-val"
+                className={tick === "sparkles" ? "countdown-val countdown-val-bounce" : "countdown-val"}
                 style={{ color: colors.primary, fontFamily: `'${fonts.heading}', serif` }}
               >
                 {String(item.val).padStart(2, "0")}

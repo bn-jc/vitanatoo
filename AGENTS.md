@@ -733,15 +733,16 @@ invitation, no signup funnel, no payments, no admin surface.
    `ageGold` (the nav bar, form labels, hairlines, a disabled button, the
    birthday age's gradient; only Lilás e Ouro Rosa's dark palette sets them)
    and `styles.countdownTick` (`'sparkles'`: the RSVP countdown, `Countdown.tsx`,
-   twinkles the template's four-point star at the seconds' shoulder for the
-   first ten ticks each time it comes into view, then sparkles only when a
-   minute, hour or day rolls over (a spray up out of the digits, never onto
-   the labels); nothing off screen, in a hidden tab or while an RSVP field has
-   focus, and with reduced motion one star rests by the seconds; only Lilás e
-   Ouro Rosa sets it. A deliberate change to that template's live invitations,
-   asked for by the owner); all optional, so templates without them draw as
-   before. Under reduced motion every template's countdown numbers stop
-   flipping and glowing.
+   is made fun: each number bounces in as it ticks and throws the template's
+   four-point stars out of its top, a pop every second, a bigger spray when a
+   minute, hour or day rolls over, and a burst all round when the guest taps
+   a number; the pop and spray only go up and sideways, never onto the
+   labels. Nothing off screen, in a hidden tab or while an RSVP field has
+   focus, and with reduced motion nothing moves and one star rests by the
+   seconds; only Lilás e Ouro Rosa sets it. A deliberate change to that
+   template's live invitations, asked for by the owner); all optional, so
+   templates without them draw as before. Under reduced motion every
+   template's countdown numbers stop flipping and glowing.
    Corner flowers (`styles.decoration: 'flowers'`, drawn by
    `src/components/invite/FloralCorners.tsx`) follow the same rule: only the
    `marfim` template has them by default; any other invitation gets them

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, act, cleanup } from "@testing-library/react";
-import Countdown, { SECONDS_THAT_TWINKLE } from "./Countdown";
+import { render, screen, act, cleanup, fireEvent } from "@testing-library/react";
+import Countdown from "./Countdown";
 import type { InviteColors, InviteFonts } from "@/lib/invitations";
 
 const colors: InviteColors = { primary: "#000", secondary: "#111", bg: "#fff", card: "#fff", text: "#000", muted: "#999" };
@@ -74,37 +74,45 @@ describe("<Countdown />", () => {
     // A second at a time, so React commits (and schedules each sparkle's removal) as a browser would.
     const seconds = (n: number) => { for (let i = 0; i < n; i++) act(() => vi.advanceTimersByTime(1000)); };
 
-    it("twinkles the seconds only once they tick, and for the first ticks in view only", () => {
+    it("pops out of the seconds every second, but not on the first draw", () => {
       // 2 days, 10 minutes and 30 s away: no bigger unit rolls over in the next 30 s.
       render(<Countdown date={new Date(Date.now() + 2 * 86400000 + 630500).toISOString()} colors={colors} fonts={fonts} tick="sparkles" />);
       expect(sparkles()).toHaveLength(0);
-      act(() => vi.advanceTimersByTime(1000));
-      expect(sparkles()).toHaveLength(1);
+      for (let i = 0; i < 20; i++) {
+        seconds(1);
+        expect(sparkles()).toHaveLength(1);
+        expect(sparkles()[0].dataset.kind).toBe("pop");
+      }
       expect(sparkles()[0].getAttribute("aria-hidden")).toBe("true");
-      seconds(SECONDS_THAT_TWINKLE + 1);
-      // Ten twinkles, then the last has played and gone: the seconds rest.
-      expect(sparkles()).toHaveLength(0);
-      act(() => vi.advanceTimersByTime(1000));
-      expect(sparkles()).toHaveLength(0);
     });
 
-    it("comes back when the countdown comes into view again", () => {
+    it("bounces each number in, only on the sparkles template", () => {
+      const date = new Date(Date.now() + 2 * 86400000 + 630500).toISOString();
+      const { container, unmount } = render(<Countdown date={date} colors={colors} fonts={fonts} tick="sparkles" />);
+      expect(container.querySelectorAll(".countdown-val-bounce")).toHaveLength(4);
+      unmount();
+      const plain = render(<Countdown date={date} colors={colors} fonts={fonts} />);
+      expect(plain.container.querySelectorAll(".countdown-val-bounce")).toHaveLength(0);
+    });
+
+    it("throws a burst out of a number when it's tapped", () => {
       render(<Countdown date={new Date(Date.now() + 2 * 86400000 + 630500).toISOString()} colors={colors} fonts={fonts} tick="sparkles" />);
-      seconds(SECONDS_THAT_TWINKLE + 2);
-      expect(sparkles()).toHaveLength(0);
-      act(() => { observe?.([{ isIntersecting: false }]); observe?.([{ isIntersecting: true }]); });
-      act(() => vi.advanceTimersByTime(1000));
+      fireEvent.pointerDown(screen.getByText("Horas"));
       expect(sparkles()).toHaveLength(1);
+      expect(sparkles()[0].dataset.kind).toBe("burst");
+      expect(sparkles()[0].closest(".countdown-item")?.textContent).toContain("Horas");
+      seconds(2);
+      expect(sparkles().filter((el) => el.dataset.kind === "burst")).toHaveLength(0);
     });
 
-    it("sprays when a minute rolls over, even once the seconds have stopped", () => {
-      // 2 days, 1 minute and 30 s away: the minute rolls over in 31 s, after the ten twinkles.
+    it("sprays out of the minutes when a minute rolls over", () => {
+      // 2 days, 1 minute and 30 s away: the minute rolls over in 31 s.
       render(<Countdown date={new Date(Date.now() + 2 * 86400000 + 90000 + 500).toISOString()} colors={colors} fonts={fonts} tick="sparkles" />);
       seconds(30);
-      expect(sparkles()).toHaveLength(0);
-      act(() => vi.advanceTimersByTime(1000));
-      expect(sparkles()).toHaveLength(1);
-      expect(sparkles()[0].className).toContain("vitana-countdown-spray");
+      expect(sparkles().map((el) => el.dataset.kind)).toEqual(["pop"]);
+      seconds(1);
+      expect(sparkles().map((el) => el.dataset.kind)).toEqual(["spray", "pop"]);
+      expect(sparkles()[0].closest(".countdown-item")?.textContent).toContain("Minutos");
     });
 
     it("stays still off screen and while the guest types in the RSVP form", () => {
