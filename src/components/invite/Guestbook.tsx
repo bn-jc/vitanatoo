@@ -51,7 +51,7 @@ function Avatar({ name, size = 40 }: { name: string; size?: number }) {
 }
 
 /** Circular progress ring */
-function CircularProgress({ value, max, size = 36, primary }: { value: number; max: number; size?: number; primary: string }) {
+function CircularProgress({ value, max, size = 36, primary, track }: { value: number; max: number; size?: number; primary: string; track?: string }) {
   const pct = Math.min(value / max, 1);
   const radius = (size - 4) / 2;
   const circ = 2 * Math.PI * radius;
@@ -59,7 +59,7 @@ function CircularProgress({ value, max, size = 36, primary }: { value: number; m
   const strokeColor = isNearLimit ? (value >= max ? "#EF4444" : "#F59E0B") : primary;
   return (
     <svg width={size} height={size} style={{ transform: "rotate(-90deg)", flexShrink: 0 }}>
-      <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="rgba(0,0,0,0.08)" strokeWidth={3.5} />
+      <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={track ?? "rgba(0,0,0,0.08)"} strokeWidth={3.5} />
       <circle
         cx={size / 2} cy={size / 2} r={radius} fill="none"
         stroke={strokeColor} strokeWidth={3.5}
@@ -165,7 +165,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
     top: focused || hasValue ? "-0.5rem" : "50%",
     transform: focused || hasValue ? "translateY(0) scale(0.78)" : "translateY(-50%) scale(1)",
     transformOrigin: "left center",
-    color: focused ? c.primary : `${c.muted}99`,
+    color: focused ? c.primary : c.label ?? `${c.muted}99`,
     fontFamily: `'${fonts.body}', sans-serif`,
     fontSize: "0.95rem",
     fontWeight: focused || hasValue ? 700 : 400,
@@ -365,7 +365,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
               }}>
                 {content.length}/{MAX_CONTENT}
               </span>
-              <CircularProgress value={content.length} max={MAX_CONTENT} size={30} primary={c.primary} />
+              <CircularProgress value={content.length} max={MAX_CONTENT} size={30} primary={c.primary} track={c.track} />
             </div>
           </div>
         </div>
@@ -389,8 +389,8 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
                 ? "linear-gradient(135deg, #22C55E, #16A34A)"
                 : content.trim() && author.trim()
                   ? `linear-gradient(135deg, ${c.primary}, ${c.secondary})`
-                  : `${c.primary}40`,
-              color: c.onPrimary ?? "white",
+                  : c.disabled ?? `${c.primary}40`,
+              color: c.disabled && !submitSuccess && !(content.trim() && author.trim()) ? c.text : c.onPrimary ?? "white",
               border: "none",
               fontWeight: 800,
               fontSize: "1rem",

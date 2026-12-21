@@ -8,7 +8,8 @@ import CalendarDate from "./CalendarDate";
 import VerseLine from "./VerseLine";
 import { photoPosition } from "@/lib/cover-focus";
 import SmallPhoto from "./SmallPhoto";
-import { ageLabel, defaultHeroMessage, honoreeName, invitationType, isBirthday } from "@/lib/invitation-types";
+import BirthdayAge from "./BirthdayAge";
+import { defaultHeroMessage, honoreeName, invitationType, isBirthday } from "@/lib/invitation-types";
 
 /**
  * A birthday's hero: the birthday person's photo (the cover photo; their
@@ -24,7 +25,6 @@ function BirthdayPortrait({ inv, c, f, className, photoStyle, imgStyle }: {
   imgStyle: React.CSSProperties;
 }) {
   const name = honoreeName(inv);
-  const age = ageLabel(inv.honoreeAge);
   const photo = inv.splashImage;
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "1.1rem", marginBottom: "2rem", padding: "0 1.5rem" }}>
@@ -44,11 +44,7 @@ function BirthdayPortrait({ inv, c, f, className, photoStyle, imgStyle }: {
           {name}
         </div>
       )}
-      {age && (
-        <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "clamp(1.4rem, 6vw, 1.9rem)", color: c.primary, marginTop: "0.25rem" }}>
-          Faz {age}
-        </div>
-      )}
+      <BirthdayAge age={inv.honoreeAge} f={f} c={c} />
     </div>
   );
 }

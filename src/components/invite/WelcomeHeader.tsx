@@ -5,7 +5,8 @@ import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { type InviteLayout } from "@/lib/layouts";
 import ParentName from "./ParentName";
 import { COVER_PHOTO_POSITION, coverPhotoPosition, galleryPhotoFocus, storyPhotoFocus } from "@/lib/cover-focus";
-import { ageLabel, isBirthday } from "@/lib/invitation-types";
+import { isBirthday, isHonoreeAge } from "@/lib/invitation-types";
+import BirthdayAge from "./BirthdayAge";
 import { motion, useReducedMotion } from "framer-motion";
 import RegalPortrait, { regalHighlight } from "./RegalPortrait";
 
@@ -293,7 +294,6 @@ function CardWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatD
  */
 function RegalWelcome({ inv, c, f, guest, onScrollNext }: WelcomeHeaderProps) {
   const reduce = useReducedMotion();
-  const age = ageLabel(inv.honoreeAge);
   const title = inv.eventTitle?.trim() || (inv.honoreeName ?? "").trim().split(/\s+/)[0] || "";
   const rise = (delay: number) => (reduce ? {} : { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.9, delay } });
   const ornament = (
@@ -332,12 +332,9 @@ function RegalWelcome({ inv, c, f, guest, onScrollNext }: WelcomeHeaderProps) {
           </motion.h1>
         )}
         <motion.div {...rise(1.1)} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.7rem" }}>
-          {ornament}
-          {age && (
-            <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "clamp(1.1rem, 4.6vw, 1.4rem)", color: c.text, opacity: 0.9 }}>
-              Faz {age}
-            </div>
-          )}
+          {/* The age badge has its own gold rules; the star line only stands in without an age. */}
+          {isHonoreeAge(inv.honoreeAge) ? null : ornament}
+          <BirthdayAge age={inv.honoreeAge} f={f} c={c} />
         </motion.div>
       </div>
 

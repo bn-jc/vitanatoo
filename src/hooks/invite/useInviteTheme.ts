@@ -22,14 +22,17 @@ export type InviteTheme = "light" | "dark";
 /**
  * The invitation's light/dark theme. The guest's own choice (the button in
  * InviteNavigation) wins; then a template that opens in its own theme
- * whatever the device says (Noite de Festa opens at night); then the
- * device's setting; before that's known (on the server) the template's
- * default category.
+ * whatever the device says (Noite de Festa opens at night), unless it has a
+ * dark palette of its own (Lilás e Ouro Rosa's darkColors) and the device
+ * is dark; then the device's setting; before that's
+ * known (on the server) the template's default.
  */
 export function useInviteTheme(tmpl: Template): [InviteTheme, (theme: InviteTheme) => void] {
   const [chosenTheme, setTheme] = useState<InviteTheme | null>(null);
   const devicePrefersDark = useSyncExternalStore(subscribeToColorScheme, getDevicePrefersDark, getServerPrefersDark);
+  // A light template with its own dark palette opens dark on a dark-mode phone.
+  const followsDevice = devicePrefersDark !== null && (!tmpl.defaultTheme || (devicePrefersDark && !!tmpl.darkColors));
   const theme: InviteTheme =
-    chosenTheme ?? tmpl.defaultTheme ?? (devicePrefersDark === null ? (tmpl.category === 'Dark' ? 'dark' : 'light') : devicePrefersDark ? 'dark' : 'light');
+    chosenTheme ?? (followsDevice ? (devicePrefersDark ? 'dark' : 'light') : tmpl.defaultTheme ?? (tmpl.category === 'Dark' ? 'dark' : 'light'));
   return [theme, setTheme];
 }
