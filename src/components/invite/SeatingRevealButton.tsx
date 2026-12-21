@@ -198,7 +198,7 @@ export default function SeatingRevealButton({ invitationId, colors: c, fonts, re
                     </button>
                   )}
                   {revealNote?.trim() && (
-                    <p style={{ color: c.muted, margin: "0.75rem 0 0", lineHeight: 1.6, whiteSpace: "pre-line" }}>{renderFormattedText(revealNote.trim())}</p>
+                    <p style={{ color: c.muted, margin: "0.75rem 0 0", lineHeight: 1.6, whiteSpace: "pre-line" }}>{renderFormattedText(revealNote.trim(), "story", c)}</p>
                   )}
                 </>
               ) : !table ? (

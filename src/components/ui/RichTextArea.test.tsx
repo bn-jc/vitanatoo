@@ -3,9 +3,11 @@ import { useState } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import RichTextArea from "./RichTextArea";
 
-function Harness({ initial, align = false, maxLength }: { initial: string; align?: boolean; maxLength?: number }) {
+const colors = { primary: "#a9784b", secondary: "#d9a566", bg: "#fff", card: "#fff", text: "#222", muted: "#777" };
+
+function Harness({ initial, align = false, maxLength, withColours = false }: { initial: string; align?: boolean; maxLength?: number; withColours?: boolean }) {
   const [value, setValue] = useState(initial);
-  return <RichTextArea aria-label="Texto" value={value} onChange={setValue} align={align} maxLength={maxLength} />;
+  return <RichTextArea aria-label="Texto" value={value} onChange={setValue} align={align} maxLength={maxLength} colors={withColours ? colors : undefined} />;
 }
 
 function select(start: number, end: number) {
@@ -52,5 +54,26 @@ describe("RichTextArea", () => {
     select(0, 4);
     fireEvent.click(screen.getByRole("button", { name: "Negrito" }));
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("colours the selection, swaps the colour and takes it off", () => {
+    render(<Harness initial="Olá Ana" withColours />);
+    const el = select(4, 7);
+    fireEvent.click(screen.getByRole("button", { name: "Cor" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cor principal" }));
+    expect(el.value).toBe("Olá [cor:principal]Ana[/cor]");
+    select(19, 22);
+    fireEvent.click(screen.getByRole("button", { name: "Cor" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cor suave" }));
+    expect(el.value).toBe("Olá [cor:suave]Ana[/cor]");
+    select(15, 18);
+    fireEvent.click(screen.getByRole("button", { name: "Cor" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tirar a cor" }));
+    expect(el.value).toBe("Olá Ana");
+  });
+
+  it("offers colours only with the invitation's colours", () => {
+    render(<Harness initial="a" />);
+    expect(screen.queryByRole("button", { name: "Cor" })).toBeNull();
   });
 });

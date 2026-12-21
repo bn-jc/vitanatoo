@@ -52,7 +52,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
             <strong style={{ color: c.text }}>{formatDate(inv.registryRevealDate)}</strong>.
           </p>
           {inv.registryRevealNote?.trim() && (
-            <p style={{ color: c.muted, margin: "0.75rem 0 0", lineHeight: 1.6, whiteSpace: "pre-line" }}>{renderFormattedText(inv.registryRevealNote.trim())}</p>
+            <p style={{ color: c.muted, margin: "0.75rem 0 0", lineHeight: 1.6, whiteSpace: "pre-line" }}>{renderFormattedText(inv.registryRevealNote.trim(), "story", c)}</p>
           )}
         </div>
       </section>

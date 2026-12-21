@@ -244,7 +244,7 @@ export default function InviteHero({
           <VerseLine text={inv.verseText} reference={inv.verseRef} c={c} f={f} />
           <p style={{ lineHeight: 1.8, fontStyle: "italic" }}>
             &ldquo;
-            {renderFormattedText((guest?.message && guest.message.trim() !== "") ? guest.message : (inv.message || defaultHeroMessage(invitationType(inv))))}
+            {renderFormattedText((guest?.message && guest.message.trim() !== "") ? guest.message : (inv.message || defaultHeroMessage(invitationType(inv))), "story", c)}
             &rdquo;
           </p>
           {birthday && inv.hostsLine?.trim() && (

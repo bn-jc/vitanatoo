@@ -65,7 +65,7 @@ export default function StorySection({ inv, c, f, renderScrollButton }: StorySec
                     textAlign: align,
                   }}
                 >
-                  {isFirst && `"`}{renderFormattedText(para)}{isLast && `"`}
+                  {isFirst && `"`}{renderFormattedText(para, "story", c)}{isLast && `"`}
                 </p>
               );
             })}

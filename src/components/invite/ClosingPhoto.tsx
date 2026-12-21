@@ -62,7 +62,7 @@ export default function ClosingPhoto({ image, focus, text, signature, arch, c, f
                 overflowWrap: "anywhere",
               }}
             >
-              {renderFormattedText(p)}
+              {renderFormattedText(p, "story", c)}
             </p>
           ))}
           {signoff && (

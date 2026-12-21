@@ -8,6 +8,7 @@ import { uploadLabel } from "./uploadLabel";
 import CoverFocusPicker from "../CoverFocusPicker";
 import { storyPhotoFocus } from "@/lib/cover-focus";
 import RichTextArea from "@/components/ui/RichTextArea";
+import { inviteTextColours } from "../inviteTextColours";
 
 /** The shapes the story photo's box (invite.css .story-img) takes: a little
  * taller than wide beside the text (computers), 4:3 above it (phones and
@@ -33,7 +34,7 @@ export default function StorySettings() {
       <SectionHeadingField value={inv.storyTitle} placeholder="Nossa História" onChange={(v) => updateInv({ storyTitle: v })} />
       <div className="field">
         <label htmlFor="story-settings-text" className="label">O vosso texto</label>
-        <RichTextArea id="story-settings-text" align className="input" rows={6} style={{ borderRadius: "1rem" }} value={inv.storyContent || ""} onChange={(v) => updateInv({ storyContent: v })} />
+        <RichTextArea colors={inviteTextColours(inv)} id="story-settings-text" align className="input" rows={6} style={{ borderRadius: "1rem" }} value={inv.storyContent || ""} onChange={(v) => updateInv({ storyContent: v })} />
         <p className="settings-hint">Selecione um trecho e use Negrito/Itálico. Cada parágrafo pode ser alinhado com o cursor nele.</p>
       </div>
       <div className="field">

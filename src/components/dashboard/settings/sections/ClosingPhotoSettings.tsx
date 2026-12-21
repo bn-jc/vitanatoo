@@ -9,6 +9,7 @@ import CoverFocusPicker from "../CoverFocusPicker";
 import { validFocus } from "@/lib/cover-focus";
 import { CLOSING_SIGNATURE_MAX_LENGTH, CLOSING_TEXT_MAX_LENGTH } from "@/lib/invite-options";
 import RichTextArea from "@/components/ui/RichTextArea";
+import { inviteTextColours } from "../inviteTextColours";
 
 /** The closing photo's box on the invite (ClosingPhoto.tsx): 4:5. */
 const CLOSING_PREVIEWS = [{ label: "Convite", width: 64, height: 80 }];
@@ -50,7 +51,7 @@ export default function ClosingPhotoSettings() {
       )}
       <div className="field">
         <label htmlFor="closing-photo-text" className="label">Texto (opcional)</label>
-        <RichTextArea id="closing-photo-text" className="input" rows={4} maxLength={CLOSING_TEXT_MAX_LENGTH} style={{ borderRadius: "1rem", width: "100%", resize: "vertical" }} placeholder="Obrigado por fazerem parte deste dia." value={inv.closingText || ""} onChange={(v) => updateInv({ closingText: v })} />
+        <RichTextArea colors={inviteTextColours(inv)} id="closing-photo-text" className="input" rows={4} maxLength={CLOSING_TEXT_MAX_LENGTH} style={{ borderRadius: "1rem", width: "100%", resize: "vertical" }} placeholder="Obrigado por fazerem parte deste dia." value={inv.closingText || ""} onChange={(v) => updateInv({ closingText: v })} />
         <p className="settings-hint">Aparece por baixo da foto. A primeira linha fica em destaque; mude de linha para começar outra frase. Deixe a foto e o texto vazios para não mostrar.</p>
       </div>
       <div className="field">

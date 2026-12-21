@@ -93,7 +93,7 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
       </div>
       )}
       {programNote && (
-        <p id="program-note" style={{ margin: "2.5rem auto 0", maxWidth: 460, textAlign: "center", fontStyle: "italic", fontSize: "1rem", lineHeight: 1.6, color: c.muted, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{renderFormattedText(programNote)}</p>
+        <p id="program-note" style={{ margin: "2.5rem auto 0", maxWidth: 460, textAlign: "center", fontStyle: "italic", fontSize: "1rem", lineHeight: 1.6, color: c.muted, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{renderFormattedText(programNote, "story", c)}</p>
       )}
       {dressCode && (
         <div style={{ marginTop: "3rem", width: "100%" }}>

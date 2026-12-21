@@ -9,6 +9,7 @@ import type { RegistryItem, RegistryAccount } from "@/lib/invitations";
 import { formatDate } from "@/lib/date-utils";
 import { REGISTRY_STORE_MAX_LENGTH } from "@/lib/invite-options";
 import RichTextArea from "@/components/ui/RichTextArea";
+import { inviteTextColours } from "../inviteTextColours";
 
 const MOZ_BANKS = ["BIM", "Standard Bank", "BCI", "Socremo", "FNB", "Moza Banco", "Absa", "Nedbank", "Access Bank"];
 
@@ -158,7 +159,7 @@ export default function RegistrySettings() {
       {inv.registryRevealDate && (
         <div className="field">
           <label htmlFor="registry-settings-nota-ate-la-opcional" className="label">Nota até lá (opcional)</label>
-          <RichTextArea id="registry-settings-nota-ate-la-opcional" className="input" rows={3} style={{ borderRadius: "1rem", width: "100%", resize: "vertical" }} placeholder="Ex: Para quem preferir, também aceitamos presentes no dia da cerimónia." value={inv.registryRevealNote || ""} onChange={(v) => updateInv({ registryRevealNote: v })} />
+          <RichTextArea colors={inviteTextColours(inv)} id="registry-settings-nota-ate-la-opcional" className="input" rows={3} style={{ borderRadius: "1rem", width: "100%", resize: "vertical" }} placeholder="Ex: Para quem preferir, também aceitamos presentes no dia da cerimónia." value={inv.registryRevealNote || ""} onChange={(v) => updateInv({ registryRevealNote: v })} />
           <p className="settings-hint">Aparece por baixo de «Os noivos partilharão a lista de presentes a partir do dia…» até à data.</p>
         </div>
       )}

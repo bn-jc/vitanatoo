@@ -57,3 +57,26 @@ describe("stripFormatting", () => {
     expect(stripFormatting("2 * 3")).toBe("2 * 3");
   });
 });
+
+describe("story colours", () => {
+  const colors = { primary: "#a9784b", secondary: "#d9a566", bg: "#fff", card: "#fff", text: "#222222", muted: "#777777" };
+  const render = (t: string, c?: typeof colors) => renderToStaticMarkup(<p>{renderFormattedText(t, "story", c)}</p>);
+
+  it("colours text in one of the invitation's own colours, with bold inside", () => {
+    expect(render("Olá [cor:principal]**Ana**[/cor]!", colors)).toBe('<p>Olá <span style="color:#a9784b"><strong>Ana</strong></span>!</p>');
+    expect(render("[cor:suave]x[/cor]", colors)).toBe('<p><span style="color:#777777">x</span></p>');
+  });
+
+  it("leaves the colour off without the invitation's colours, and unknown names as typed", () => {
+    expect(render("[cor:principal]x[/cor]")).toBe("<p><span>x</span></p>");
+    expect(render("[cor:vermelho]x[/cor]", colors)).toBe("<p>[cor:vermelho]x[/cor]</p>");
+  });
+
+  it("is never read in WhatsApp texts", () => {
+    expect(renderToStaticMarkup(<p>{renderFormattedText("[cor:principal]x[/cor]", "whatsapp")}</p>)).toBe("<p>[cor:principal]x[/cor]</p>");
+  });
+
+  it("is stripped with the other marks, nested or not", () => {
+    expect(stripFormatting("[cor:principal]**Ana**[/cor] e *[cor:texto]Rui[/cor]*")).toBe("Ana e Rui");
+  });
+});

@@ -2,7 +2,7 @@
 import React, { useRef, useState } from "react";
 import { User, Phone, Users, UserPlus, ChevronDown, Check, Loader2, Trash2, MessageSquare } from "lucide-react";
 import Portal from "@/components/ui/Portal";
-import { type Table, type GuestGroup, type SentMessage } from "@/lib/invitations";
+import { type Table, type GuestGroup, type SentMessage, type InviteColors } from "@/lib/invitations";
 import CountInput from "@/components/ui/CountInput";
 import type { GuestFormValues } from "@/hooks/guests/useGuestCrud";
 import { peopleComing } from "@/lib/guests/attending";
@@ -33,6 +33,8 @@ interface GuestDrawerProps {
   setGuestForm: React.Dispatch<React.SetStateAction<GuestFormValues>>;
   /** Invitation's own slug, used to preview the guest's full invite URL. */
   eventSlug?: string;
+  /** The invitation's colours, for the personal message's "Cor" swatches. */
+  textColours?: InviteColors;
   tables: Table[];
   /** The invitation's guest groups, for the "Grupo" picker. */
   groups?: GuestGroup[];
@@ -60,6 +62,7 @@ export default function GuestDrawer({
   guestForm,
   setGuestForm,
   eventSlug,
+  textColours,
   tables,
   groups = [],
   onManageGroups,
@@ -249,6 +252,7 @@ export default function GuestDrawer({
                     savedSlug={guest?.slug}
                     isEdit={isEdit}
                     eventSlug={eventSlug}
+                    textColours={textColours}
                     tables={tables}
                     groups={groups}
                     onManageGroups={onManageGroups}

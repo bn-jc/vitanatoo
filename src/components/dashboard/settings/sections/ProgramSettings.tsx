@@ -6,6 +6,7 @@ import SettingsSection, { SectionHeadingField } from "../SettingsSection";
 import ProgramItemRow from "../ProgramItemRow";
 import { PROGRAM_NOTE_MAX_LENGTH } from "@/lib/invite-options";
 import RichTextArea from "@/components/ui/RichTextArea";
+import { inviteTextColours } from "../inviteTextColours";
 
 /** "Programa do Dia": heading, the moments of the day, and how they're laid out (list or timeline). */
 export default function ProgramSettings() {
@@ -53,7 +54,7 @@ export default function ProgramSettings() {
       </div>
       <div className="field">
         <label htmlFor="program-settings-note" className="label">Nota (opcional)</label>
-        <RichTextArea id="program-settings-note" className="input" rows={2} maxLength={PROGRAM_NOTE_MAX_LENGTH} placeholder="Vamos ter muitas brincadeiras para pais e crianças." value={inv.programNote || ""} onChange={(v) => updateInv({ programNote: v })} style={{ resize: "vertical" }} />
+        <RichTextArea colors={inviteTextColours(inv)} id="program-settings-note" className="input" rows={2} maxLength={PROGRAM_NOTE_MAX_LENGTH} placeholder="Vamos ter muitas brincadeiras para pais e crianças." value={inv.programNote || ""} onChange={(v) => updateInv({ programNote: v })} style={{ resize: "vertical" }} />
         <p className="settings-hint">Aparece por baixo dos momentos do programa. Deixe vazio para não mostrar.</p>
       </div>
       <div className="field">
