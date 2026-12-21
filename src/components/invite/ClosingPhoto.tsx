@@ -65,7 +65,7 @@ export default function ClosingPhoto({ image, focus, text, signature, arch, c, f
             </p>
           ))}
           {signoff && (
-            <p style={{ margin: "0.5rem 0 0", fontFamily: "'Great Vibes', cursive", fontSize: "clamp(1.7rem, 6vw, 2.1rem)", lineHeight: 1.2, wordSpacing: "0.15em", color: c.primary, overflowWrap: "anywhere" }}>{signoff}</p>
+            <p style={{ margin: "0.5rem 0 0", fontFamily: "'Great Vibes', cursive", fontSize: "clamp(1.7rem, 6vw, 2.1rem)", lineHeight: 1.2, wordSpacing: "0.3em", color: c.primary, overflowWrap: "anywhere" }}>{signoff}</p>
           )}
         </div>
       )}
