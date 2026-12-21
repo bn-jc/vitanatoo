@@ -142,6 +142,26 @@ describe("birthday templates", () => {
     expect(contrast(c.onPrimary!, c.primary)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("shows Lilás e Ouro Rosa dark in its own lit lilac, AA throughout, and leaves other light templates on the plain dark", async () => {
+    const { getTemplate } = await import("./templates");
+    const { resolveInviteColors } = await import("./invite-colors");
+    const t = getTemplate("lilas-ouro-rosa");
+    const c = resolveInviteColors({}, t, "dark");
+    expect(c).toMatchObject({ bg: "#4A3A5C", card: "#58466C", splash: "#524066", primary: "#F2C6B6" });
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: string, b: string) => { const [lo, hi] = [lum(a), lum(b)].sort((x, y) => x - y); return (hi + 0.05) / (lo + 0.05); };
+    expect(lum(c.bg)).toBeGreaterThan(lum("#1A1A1A"));
+    for (const fg of [c.primary, c.secondary, c.text, c.muted]) {
+      for (const bg of [c.bg, c.card, c.splash!]) expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrast(c.onPrimary!, c.primary)).toBeGreaterThanOrEqual(4.5);
+    expect(resolveInviteColors({}, t, "light").bg).toBe("#F6EDE2");
+    expect(resolveInviteColors({}, getTemplate("festa"), "dark").bg).toBe("#0A0A0A");
+  });
+
   it("leaves the existing birthday templates on the classic layout", async () => {
     const { getTemplate } = await import("./templates");
     expect(getTemplate("festa").styles.layout).toBe("classic");

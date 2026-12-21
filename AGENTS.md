@@ -712,7 +712,8 @@ invitation, no signup funnel, no payments, no admin surface.
    template id**. `src/lib/templates.test.ts` pins the existing templates to
    the classic layout.
    A template may also carry its own light palette (`lightColors`, used when
-   a Dark template is shown light), a theme it opens in (`defaultTheme`, the
+   a Dark template is shown light, or `darkColors` when a light one is
+   shown dark), a theme it opens in (`defaultTheme`, the
    guest can still switch) and `colors.onPrimary`/`colors.splash` (text on its
    buttons, its cover background); all optional, so templates without them
    draw as before.
