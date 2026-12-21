@@ -118,7 +118,7 @@ export interface Invitation {
   requireMessageModeration?: boolean;
   /** The mural also shows the messages of the owner's other invitations with this on (src/lib/guestbook-sharing.ts). Defaults to false. */
   shareGuestbook?: boolean;
-  specialEffect?: 'petals' | 'confetti' | 'none';
+  specialEffect?: 'petals' | 'confetti' | 'balloons' | 'none';
   /** Corner flowers (src/components/invite/FloralCorners.tsx); unset = the template's. */
   decoration?: TemplateDecoration | null;
   /** "calendar": a month calendar with the day circled and a countdown; unset = the plain date line. */

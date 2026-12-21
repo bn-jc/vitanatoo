@@ -1,6 +1,8 @@
 "use client";
 import React, { useMemo } from "react";
 import { useIsClient } from "@/hooks/useIsClient";
+/** "balloons" is drawn by RisingBalloons (behind the content, let go on opening); this draws petals and confetti. */
+export type SpecialEffect = "petals" | "confetti" | "balloons" | "none";
 
 interface Particle {
   id: number;
@@ -47,12 +49,12 @@ function makeParticles(type: 'petals' | 'confetti'): Particle[] {
   }));
 }
 
-export default function SpecialEffects({ type, color }: { type: 'petals' | 'confetti' | 'none', color: string }) {
+export default function SpecialEffects({ type, color }: { type: SpecialEffect, color: string }) {
   // Decorative and fixed-position: render in the browser only, as before.
   const isClient = useIsClient();
-  const particles = useMemo(() => (type === 'none' ? [] : makeParticles(type)), [type]);
+  const particles = useMemo(() => (type === 'petals' || type === 'confetti' ? makeParticles(type) : []), [type]);
 
-  if (!isClient || type === 'none' || particles.length === 0) return null;
+  if (!isClient || particles.length === 0) return null;
 
   const renderParticle = (p: Particle) => {
     const commonStyle: React.CSSProperties = {

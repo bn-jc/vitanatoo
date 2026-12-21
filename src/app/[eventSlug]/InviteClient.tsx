@@ -19,6 +19,7 @@ import Registry from "@/components/invite/Registry";
 import SpecialEffects from "@/components/invite/SpecialEffects";
 import FloralCorners from "@/components/invite/FloralCorners";
 import FloatingBalloons from "@/components/invite/FloatingBalloons";
+import RisingBalloons from "@/components/invite/RisingBalloons";
 import CoupleNote from "@/components/invite/CoupleNote";
 import ClosingPhoto from "@/components/invite/ClosingPhoto";
 import ScrollytellingCouple from "@/components/invite/ScrollytellingCouple";
@@ -100,6 +101,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
   };
 
   const decoration = resolveDecoration(inv.decoration, tmpl);
+  const effect = inv.specialEffect || tmpl.styles.specialEffect || "none";
   const type = invitationType(inv);
   const birthday = type === "birthday";
 
@@ -159,8 +161,11 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
       backgroundAttachment: "fixed"
     }}>
       {decoration === "flowers" && <FloralCorners primary={c.primary} theme={theme} zIndex={-1} />}
-      {decoration === "balloons" && <FloatingBalloons primary={c.primary} secondary={c.secondary} zIndex={-1} />}
-      {(inv.specialEffect || tmpl.styles.specialEffect) && (inv.specialEffect !== 'none') && <SpecialEffects type={inv.specialEffect || tmpl.styles.specialEffect || 'none'} color={c.primary} />}
+      {/* Rising balloons replace the flat side balloons, so the page never shows two kinds at once. */}
+      {decoration === "balloons" && effect !== "balloons" && <FloatingBalloons primary={c.primary} secondary={c.secondary} zIndex={-1} />}
+      {effect === "balloons" ? (
+        <RisingBalloons primary={c.primary} secondary={c.secondary} bg={c.bg} started={isOpened} celebrate={rsvp.rsvpStatus === "CONFIRMED"} zIndex={-1} />
+      ) : effect !== "none" && <SpecialEffects type={effect} color={c.primary} />}
 
       <InviteNavigation
         isOpened={isOpened}
