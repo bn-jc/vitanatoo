@@ -3,6 +3,8 @@ import React from "react";
 import { Type } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 import SettingsSection from "../SettingsSection";
+import RichTextArea from "@/components/ui/RichTextArea";
+import { inviteTextColours } from "../inviteTextColours";
 
 const DATE_STYLES = [{ id: "text", label: "Texto simples" }, { id: "calendar", label: "Calendário 📅" }] as const;
 
@@ -51,7 +53,7 @@ export default function FirstPageSettings() {
       </div>
       <div className="field">
         <label htmlFor="first-page-settings-mensagem-de-boas-vindas" className="label">Mensagem de boas-vindas (opcional)</label>
-        <textarea id="first-page-settings-mensagem-de-boas-vindas" className="input" rows={3} style={{ borderRadius: "1rem" }} placeholder="A nossa jornada juntos..." value={inv.message || ""} onChange={(e) => updateInv({ message: e.target.value })} />
+        <RichTextArea colors={inviteTextColours(inv)} id="first-page-settings-mensagem-de-boas-vindas" className="input" rows={3} style={{ borderRadius: "1rem" }} placeholder="A nossa jornada juntos..." value={inv.message || ""} onChange={(v) => updateInv({ message: v })} />
         <p className="settings-hint">Uma citação ou mensagem, logo abaixo da data e do local.</p>
       </div>
     </SettingsSection>

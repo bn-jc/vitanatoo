@@ -7,6 +7,7 @@ import { getShortPartySizeText } from "@/lib/date-utils";
 import { formatRsvpDeadline, getRsvpDeadline } from "@/lib/rsvp-deadline";
 import { peopleComing } from "@/lib/guests/attending";
 import { guestPath } from "@/lib/customer-handle";
+import { stripFormatting } from "@/lib/richText";
 
 /**
  * The image invite's "seal" style (Invitation.inviteImageStyle "seal", see
@@ -120,7 +121,7 @@ export function buildSealInviteData(
   const path = guest.slug && inv.slug ? guestPath(inv, guest.slug) : "";
   const deadline = getRsvpDeadline(inv);
   const verse = inv.verseText?.trim();
-  const note = inv.coupleNote?.trim();
+  const note = stripFormatting(inv.coupleNote ?? "").trim() || undefined;
 
   return {
     // An image can't follow each guest's light/dark setting; it uses the

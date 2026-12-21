@@ -3,6 +3,7 @@ import React from "react";
 import type { InviteColors, InviteFonts } from "@/lib/invitations";
 import { photoPosition } from "@/lib/cover-focus";
 import SmallPhoto from "./SmallPhoto";
+import { renderFormattedText } from "@/lib/richText";
 
 /**
  * The invitation's last word: a photo (e.g. the family's) with a few lines
@@ -61,7 +62,7 @@ export default function ClosingPhoto({ image, focus, text, signature, arch, c, f
                 overflowWrap: "anywhere",
               }}
             >
-              {p}
+              {renderFormattedText(p, "story", c)}
             </p>
           ))}
           {signoff && (

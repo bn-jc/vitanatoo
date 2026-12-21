@@ -4,12 +4,15 @@ import { PenLine } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 import SettingsSection from "../SettingsSection";
 import { formatCoupleFirstNames } from "@/lib/couple-names";
+import RichTextArea from "@/components/ui/RichTextArea";
+import { stripFormatting } from "@/lib/richText";
+import { inviteTextColours } from "../inviteTextColours";
 
 /** "Nota dos noivos": a short handwritten-style note, signed with the couple's names, at the end of the invitation. */
 export default function CoupleNoteSettings() {
   const { inv, updateInv } = useSettingsContext();
   if (!inv) return null;
-  const note = inv.coupleNote?.trim();
+  const note = stripFormatting(inv.coupleNote ?? "").trim();
   return (
     <SettingsSection
       id="couple-note" icon={<PenLine size={18} />} title="Nota dos noivos" previewTarget="couple-note"
@@ -17,7 +20,7 @@ export default function CoupleNoteSettings() {
     >
       <div className="field">
         <label htmlFor="couple-note-settings-a-vossa-nota-opcional" className="label">A vossa nota (opcional)</label>
-        <textarea id="couple-note-settings-a-vossa-nota-opcional" className="input" rows={3} maxLength={400} style={{ borderRadius: "1rem", width: "100%", resize: "vertical" }} placeholder="Mal podemos esperar para celebrar convosco!" value={inv.coupleNote || ""} onChange={(e) => updateInv({ coupleNote: e.target.value })} />
+        <RichTextArea colors={inviteTextColours(inv)} id="couple-note-settings-a-vossa-nota-opcional" className="input" rows={3} maxLength={400} style={{ borderRadius: "1rem", width: "100%", resize: "vertical" }} placeholder="Mal podemos esperar para celebrar convosco!" value={inv.coupleNote || ""} onChange={(v) => updateInv({ coupleNote: v })} />
         <p className="settings-hint">Aparece no fim do convite, com letra de mão e assinada «{formatCoupleFirstNames(inv) || "os noivos"}». Deixe vazio para não mostrar.</p>
       </div>
     </SettingsSection>

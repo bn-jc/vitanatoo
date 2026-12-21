@@ -1,14 +1,17 @@
 "use client";
 import React from "react";
 import { Users, Tag, Link as LinkIcon } from "lucide-react";
-import { type Table, type GuestGroup } from "@/lib/invitations";
+import { type Table, type GuestGroup, type InviteColors } from "@/lib/invitations";
 import { UNGROUPED_LABEL } from "@/lib/guests/groups";
 import { slugifyName } from "@/lib/slug";
 import { COMPANION_NAME_MAX_LENGTH } from "@/lib/companion-names";
 import NameChipsInput from "@/components/ui/NameChipsInput";
 import type { GuestFormValues } from "@/hooks/guests/useGuestCrud";
+import RichTextArea from "@/components/ui/RichTextArea";
 
 interface GuestMoreOptionsProps {
+  /** The invitation's colours, for the personal message's "Cor" swatches. */
+  textColours?: InviteColors;
   guestForm: GuestFormValues;
   setGuestForm: React.Dispatch<React.SetStateAction<GuestFormValues>>;
   /** The guest's current link slug in edit mode; undefined when creating. */
@@ -28,7 +31,7 @@ interface GuestMoreOptionsProps {
 const HINT: React.CSSProperties = { fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0" };
 
 /** The drawer's "Mais opções": companions, how many come, group, table, personal message and link. */
-export default function GuestMoreOptions({ guestForm, setGuestForm, savedSlug, isEdit, eventSlug, tables, groups, onManageGroups, companionSlots, companions, fewerComing }: GuestMoreOptionsProps) {
+export default function GuestMoreOptions({ textColours, guestForm, setGuestForm, savedSlug, isEdit, eventSlug, tables, groups, onManageGroups, companionSlots, companions, fewerComing }: GuestMoreOptionsProps) {
   return (
                   <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
                   {companionSlots > 0 && (
@@ -117,13 +120,13 @@ export default function GuestMoreOptions({ guestForm, setGuestForm, savedSlug, i
 
                 <div className="field">
                   <label htmlFor="guest-drawer-mensagem-personalizada-do-convite" className="label">Mensagem Personalizada do Convite (Opcional)</label>
-                  <textarea id="guest-drawer-mensagem-personalizada-do-convite"
+                  <RichTextArea id="guest-drawer-mensagem-personalizada-do-convite" colors={textColours}
                     className="input"
                     rows={3}
                     style={{ borderRadius: "1rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", color: "hsl(var(--fg))", padding: "1rem 1.25rem", fontSize: "0.95rem", lineHeight: 1.45, resize: "vertical" }}
                     placeholder="Mensagem específica para este convidado. Deixe em branco para usar a mensagem padrão do convite."
                     value={guestForm.message}
-                    onChange={(e) => setGuestForm((p) => ({ ...p, message: e.target.value }))}
+                    onChange={(v) => setGuestForm((p) => ({ ...p, message: v }))}
                   />
                 </div>
 

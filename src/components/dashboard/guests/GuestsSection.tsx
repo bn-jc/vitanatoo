@@ -27,6 +27,7 @@ import { useGuestFilters } from "@/hooks/guests/useGuestFilters";
 import { useGuestGroups } from "@/hooks/guests/useGuestGroups";
 import { useGuestRowActions } from "@/hooks/guests/useGuestRowActions";
 import { eventPathSegment } from "@/lib/customer-handle";
+import { inviteTextColours } from "@/components/dashboard/settings/inviteTextColours";
 
 /** The Convidados > Lista tab: stats, filters, the guest list and its drawer and modals. */
 export default function GuestsSection() {
@@ -370,6 +371,7 @@ export default function GuestsSection() {
           guestForm={drawer.guestForm}
           setGuestForm={drawer.setGuestForm}
           eventSlug={eventSlug}
+          textColours={inviteTextColours(inv)}
           tables={tables}
           groups={groups}
           onManageGroups={() => setShowGroupsModal(true)}

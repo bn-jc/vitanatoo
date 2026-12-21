@@ -4,6 +4,7 @@ import { invitationNames } from "@/lib/couple-names";
 import { isBirthday } from "@/lib/invitation-types";
 import { photoPosition } from "@/lib/cover-focus";
 import { buildRsvpCardData, type RsvpCardData } from "@/lib/rsvp-card";
+import { stripFormatting } from "@/lib/richText";
 
 /**
  * The invitation's keepsake: everything it holds — the opening, the
@@ -86,7 +87,7 @@ export function buildKeepsakeData(inv: Invitation, messages: KeepsakeMessageRow[
   const pages: KeepsakePage[] = [{ kind: "cover" }];
 
   const programmeItems = inv.showProgram ? (inv.programItems ?? []).filter((i) => i.time?.trim() || i.title?.trim()) : [];
-  const programNote = plain(inv.programNote);
+  const programNote = plain(stripFormatting(inv.programNote ?? ""));
   const dressCode = plain(inv.dressCode);
   if (programmeItems.length > 0 || dressCode) {
     const chunks = chunk(programmeItems, PROGRAMME_PER_PAGE);
@@ -128,8 +129,8 @@ export function buildKeepsakeData(inv: Invitation, messages: KeepsakeMessageRow[
   });
 
   const closingPhoto = inv.closingImage ? { url: inv.closingImage, caption: "", position: photoPosition(inv.closingFocus) } : null;
-  const closingText = plain(inv.closingText, { keepLines: true });
-  const note = plain(inv.coupleNote, { keepLines: true });
+  const closingText = plain(stripFormatting(inv.closingText ?? ""), { keepLines: true });
+  const note = plain(stripFormatting(inv.coupleNote ?? ""), { keepLines: true });
   if (closingPhoto || closingText || note) {
     pages.push({
       kind: "closing",
@@ -234,7 +235,7 @@ function cut(text: string, max: number): string {
 export function paragraphs(text?: string | null): string[] {
   return (text ?? "")
     .split("\n")
-    .map((p) => plain(p.replace(/^\[(left|center|right)\]\s*/, "").replace(/\*\*(.+?)\*\*|\*(.+?)\*/g, "$1$2")))
+    .map((p) => plain(stripFormatting(p)))
     .filter(Boolean);
 }
 
