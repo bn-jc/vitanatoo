@@ -157,9 +157,11 @@ export default function Countdown({ date, colors, fonts, tick }: CountdownProps)
           >
             {/* The digits' own box, so a sparkle sits on them and never on the label. */}
             <span style={tick ? { position: "relative", display: "inline-block" } : { display: "inline-block" }}>
-              {/* key={item.val} causes React to re-mount → re-triggers the flip (or bounce) animation */}
+              {/* A new key per value re-mounts the number, re-triggering the flip (or bounce).
+                  The "v-"/"s-" prefixes keep it from ever sharing a key with the sparkle beside
+                  it: with bare numbers, value 3 and sparkle 3 collided and left a stale number. */}
               <div
-                key={item.val}
+                key={`v-${item.val}`}
                 className={tick === "sparkles" ? "countdown-val countdown-val-bounce" : "countdown-val"}
                 style={{ color: colors.primary, fontFamily: `'${fonts.heading}', serif` }}
               >
@@ -167,7 +169,7 @@ export default function Countdown({ date, colors, fonts, tick }: CountdownProps)
               </div>
               {tick === "sparkles" && sparkle && (
                 <TickSparkle
-                  key={sparkle.id}
+                  key={`s-${sparkle.id}`}
                   unit={item.unit}
                   sparkle={sparkle}
                   colours={sparkleColours}
