@@ -98,7 +98,7 @@ export default function InviteNavigation({
           className="invite-nav-inner"
           style={{
             border: `1.5px solid ${c.primary}30`,
-            background: theme === "dark" ? "rgba(18, 18, 18, 0.88)" : "rgba(255, 255, 255, 0.88)",
+            background: c.nav ?? (theme === "dark" ? "rgba(18, 18, 18, 0.88)" : "rgba(255, 255, 255, 0.88)"),
             backdropFilter: "blur(20px)",
             WebkitBackdropFilter: "blur(20px)",
           }}
