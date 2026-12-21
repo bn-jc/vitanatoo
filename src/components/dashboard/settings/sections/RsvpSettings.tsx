@@ -52,6 +52,13 @@ export default function RsvpSettings() {
       </div>
       <div className="settings-option-row">
         <div>
+          <label className="label">Aviso sobre crianças</label>
+          <p className="settings-hint" style={{ margin: 0 }}>Mostra no formulário: «Este convite não é extensível a crianças fora do número de pessoas indicado. Crianças incluídas no convite devem vir sempre acompanhadas por um responsável.»</p>
+        </div>
+        <Toggle label="Aviso sobre crianças" enabled={inv.showChildrenNote !== false} onToggle={(v) => updateInv({ showChildrenNote: v })} />
+      </div>
+      <div className="settings-option-row">
+        <div>
           <label className="label">Mensagem de WhatsApp a quem responde</label>
           <p className="settings-hint" style={{ margin: 0 }}>Assim que um convidado confirma ou recusa, pelo convite ou pelos botões da mensagem, recebe o modelo aprovado de confirmação (com o cartão) ou de recusa.</p>
         </div>
