@@ -209,6 +209,30 @@ body::-webkit-scrollbar {
   transform-origin: top center;
 }
 
+/* Lilás e Ouro Rosa's countdown (Template.styles.countdownTick "sparkles",
+ * Countdown.tsx): a star twinkling in place at the seconds' shoulder for the
+ * first ticks in view, a spray out of the top of the digits when a minute,
+ * hour or day rolls over. Under reduced motion one star rests by the seconds. */
+.vitana-countdown-sparkles { position: absolute; inset: 0; pointer-events: none; }
+@keyframes vitana-countdown-twinkle {
+  0%   { opacity: 0; transform: scale(.2) rotate(0deg); }
+  45%  { opacity: 1; transform: scale(1) rotate(45deg); }
+  100% { opacity: 0; transform: scale(.3) rotate(90deg); }
+}
+.vitana-countdown-twinkle { position: absolute; animation: vitana-countdown-twinkle .7s ease-in-out both; }
+@keyframes vitana-countdown-spray {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(.2) rotate(0deg); }
+  25%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1) rotate(var(--r)); }
+}
+.vitana-countdown-spray-piece { position: absolute; left: 50%; top: 10%; animation: vitana-countdown-spray .85s cubic-bezier(.16, 1, .3, 1) both; }
+.vitana-countdown-rest { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .countdown-val { animation: none; }
+  .vitana-countdown-sparkles { display: none; }
+  .vitana-countdown-rest { display: block; position: absolute; right: -14px; top: 0; opacity: .7; }
+}
+
 /* ── Story ── */
 .story-grid {
   display: grid;
