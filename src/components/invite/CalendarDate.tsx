@@ -2,6 +2,7 @@
 import React, { useSyncExternalStore } from "react";
 import { buildMonthGrid, countdownText, daysUntil, WEEKDAY_LABELS } from "@/lib/invite-calendar";
 import type { InviteColors, InviteFonts } from "@/lib/invitations";
+import BirthdayCalendar, { type BirthdayCalendarLook } from "./BirthdayCalendar";
 
 const noSubscribe = () => () => {};
 
@@ -9,21 +10,32 @@ interface CalendarDateProps {
   date: string;
   c: InviteColors;
   f: InviteFonts;
-  /** A birthday counts down to "a celebração", not "o «sim»". */
+  /** A birthday gets its own, party-style calendar (BirthdayCalendar). */
   birthday?: boolean;
+  /** For a birthday: what its template draws, for the calendar to match. */
+  look?: BirthdayCalendarLook;
+  /** For a birthday: the birthday person's name, said on the day itself. */
+  honoree?: string;
 }
+
+const PLAIN_BIRTHDAY: BirthdayCalendarLook = { regal: false, allGold: false, confetti: false };
 
 /**
  * The event's month as a little calendar with the day circled by hand, and
  * how many days are left (Invitation.dateStyle "calendar"). Falls back to
  * nothing for a missing date — the caller shows the plain date line then.
  */
-export default function CalendarDate({ date, c, f, birthday = false }: CalendarDateProps) {
+export default function CalendarDate({ date, c, f, birthday = false, look = PLAIN_BIRTHDAY, honoree }: CalendarDateProps) {
+  if (birthday) return <BirthdayCalendar date={date} c={c} f={f} look={look} honoree={honoree} />;
+  return <WeddingCalendar date={date} c={c} f={f} />;
+}
+
+function WeddingCalendar({ date, c, f }: Pick<CalendarDateProps, "date" | "c" | "f">) {
   const grid = buildMonthGrid(date);
   // The countdown depends on today's date, so it's only drawn in the browser
   // (the server's "today" may not be the guest's).
   const inBrowser = useSyncExternalStore(noSubscribe, () => true, () => false);
-  const countdown = inBrowser ? countdownText(daysUntil(date), birthday) : null;
+  const countdown = inBrowser ? countdownText(daysUntil(date)) : null;
   if (!grid) return null;
 
   return (
@@ -45,7 +57,7 @@ export default function CalendarDate({ date, c, f, birthday = false }: CalendarD
       }}
     >
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "0.5rem" }}>
-        <span style={{ fontFamily: birthday ? "'Alex Brush', 'Great Vibes', cursive" : "'Great Vibes', cursive", fontSize: "2rem", lineHeight: 1, color: c.text }}>{grid.monthName}</span>
+        <span style={{ fontFamily: "'Great Vibes', cursive", fontSize: "2rem", lineHeight: 1, color: c.text }}>{grid.monthName}</span>
         <span style={{ fontSize: "0.8rem", letterSpacing: "0.25em", fontWeight: 700, color: c.primary }}>{grid.year}</span>
       </div>
       <div role="table" aria-label={`${grid.monthName} de ${grid.year}`} style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", rowGap: "0.3rem", textAlign: "center", fontSize: "0.8rem", color: c.muted }}>
@@ -72,7 +84,7 @@ export default function CalendarDate({ date, c, f, birthday = false }: CalendarD
         ))}
       </div>
       {/* Its room is kept while the browser works out today's date, so the page doesn't jump. */}
-      <div style={{ paddingTop: "0.6rem", borderTop: `1px dashed ${c.primary}30`, textAlign: "center", fontFamily: birthday ? "'Alex Brush', 'Great Vibes', cursive" : "'Caveat', cursive", fontSize: "1.35rem", minHeight: "2.4rem", color: c.primary }}>
+      <div style={{ paddingTop: "0.6rem", borderTop: `1px dashed ${c.primary}30`, textAlign: "center", fontFamily: "'Caveat', cursive", fontSize: "1.35rem", minHeight: "2.4rem", color: c.primary }}>
         {countdown}
       </div>
     </div>
