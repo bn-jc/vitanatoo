@@ -49,4 +49,23 @@ describe("<Countdown />", () => {
     // the displayed value freezes at the last computed tick rather than going negative.
     expect(screen.queryByText("Dias")).toBeInTheDocument();
   });
+
+  it("throws no sparkles without the template's tick effect", () => {
+    const target = new Date(Date.now() + 10000).toISOString();
+    render(<Countdown date={target} colors={colors} fonts={fonts} />);
+    act(() => vi.advanceTimersByTime(2000));
+    expect(screen.queryByTestId("countdown-sparkles")).toBeNull();
+  });
+
+  it("with sparkles, throws them out of a number only once it ticks, not on the first draw", () => {
+    // 2 days, 0h, 1 min and 1 s away: the next two ticks change the seconds, then the minutes.
+    const target = new Date(Date.now() + 2 * 86400000 + 61000).toISOString();
+    render(<Countdown date={target} colors={colors} fonts={fonts} tick="sparkles" />);
+    expect(screen.queryByTestId("countdown-sparkles")).toBeNull();
+    act(() => vi.advanceTimersByTime(1000));
+    expect(screen.getAllByTestId("countdown-sparkles")).toHaveLength(1); // the seconds
+    act(() => vi.advanceTimersByTime(1000));
+    expect(screen.getAllByTestId("countdown-sparkles")).toHaveLength(2); // the minutes rolled over too
+    for (const el of screen.getAllByTestId("countdown-sparkles")) expect(el.getAttribute("aria-hidden")).toBe("true");
+  });
 });

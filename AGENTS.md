@@ -731,8 +731,11 @@ invitation, no signup funnel, no payments, no admin surface.
    guest can still switch) and `colors.onPrimary`/`colors.splash` (text on its
    buttons, its cover background), plus `nav`, `label`, `track`, `disabled` and
    `ageGold` (the nav bar, form labels, hairlines, a disabled button, the
-   birthday age's gradient; only Lilás e Ouro Rosa's dark palette sets them);
-   all optional, so templates without them draw as before.
+   birthday age's gradient; only Lilás e Ouro Rosa's dark palette sets them)
+   and `styles.countdownTick` (`'sparkles'`: the RSVP countdown, `Countdown.tsx`,
+   throws a few sparkles out of each number as it ticks, a fuller burst when a
+   minute, hour or day rolls over, none with reduced motion; only Lilás e Ouro
+   Rosa sets it); all optional, so templates without them draw as before.
    Corner flowers (`styles.decoration: 'flowers'`, drawn by
    `src/components/invite/FloralCorners.tsx`) follow the same rule: only the
    `marfim` template has them by default; any other invitation gets them

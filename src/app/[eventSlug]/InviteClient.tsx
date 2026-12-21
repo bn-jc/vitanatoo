@@ -297,6 +297,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                 isRsvpDeadlinePassed={rsvp.isRsvpDeadlinePassed}
                 getRsvpDeadlineText={rsvp.getRsvpDeadlineText}
                 renderScrollButton={renderScrollButton}
+                countdownTick={tmpl.styles.countdownTick}
               />
 
               {closingAboveMessages && closingPhoto}
