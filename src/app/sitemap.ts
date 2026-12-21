@@ -16,7 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: base, lastModified: now, changeFrequency: "weekly", priority: 1 },
     { url: `${base}/templates`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     { url: `${base}/demos`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
-    { url: `${base}/demo`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${base}/demo-mpingo`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/terms`, lastModified: now, changeFrequency: "yearly", priority: 0.2 },
   ];
 }

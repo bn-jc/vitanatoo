@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 import { formatCoupleFirstNames } from "@/lib/couple-names";
+import { isBirthday } from "@/lib/invitation-types";
 import { getTemplate } from "@/lib/templates";
 import { formatDate } from "@/lib/date-utils";
 import TemplateMiniPreview from "@/components/templates/TemplateMiniPreview";
@@ -11,8 +12,8 @@ import SalesContactLink from "@/components/marketing/SalesContactLink";
 import { buildSalesContactUrl, getInstanceMode, getLandingContactMessage, getSalesContact, isBrandSite } from "@/lib/instance-mode";
 
 export const metadata: Metadata = {
-  title: "Exemplos de convites de casamento digitais",
-  description: "Vejam convites de casamento digitais em ação: um exemplo completo para cada modelo, com confirmação de presença, mapa de mesas, mural e lista de presentes.",
+  title: "Exemplos de convites digitais de casamento e aniversário",
+  description: "Vejam convites digitais de casamento e de aniversário em ação: um exemplo completo para cada modelo, com programa, confirmação de presença e mural.",
   alternates: {
     canonical: "/demos",
   },
@@ -39,7 +40,7 @@ export default function DemosPage() {
         <header className="demos-head">
           <h1 className="demos-title">Um convite de exemplo para cada modelo</h1>
           <p className="demos-sub">
-            Cada um abre como o convite que os convidados recebem, com o programa, a confirmação de presença, o mapa de mesas, o mural e a lista de presentes.
+            Casamentos e aniversários. Cada um abre como o convite que os convidados recebem, com o programa, a confirmação de presença e o mural.
           </p>
         </header>
 
@@ -54,7 +55,7 @@ export default function DemosPage() {
                       template={tmpl}
                       names={formatCoupleFirstNames(inv)}
                       date={formatDate(inv.eventDate)}
-                      title={inv.eventTitle || "Casamento"}
+                      title={isBirthday(inv) ? "Aniversário" : inv.eventTitle || "Casamento"}
                     />
                   </div>
                   <div className="demo-card-foot">

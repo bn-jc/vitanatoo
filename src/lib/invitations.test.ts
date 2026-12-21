@@ -31,23 +31,23 @@ describe("createInvitation", () => {
 });
 
 describe("demo slugs", () => {
-  it("every old slug redirects to a demo that exists, and isn't itself a demo", () => {
+  it("every old slug redirects to a demo that exists, or to the gallery, and isn't itself a demo", () => {
     for (const [oldSlug, newSlug] of Object.entries(DEMO_SLUG_REDIRECTS)) {
-      expect(DEMO_INVITATIONS).toHaveProperty(newSlug);
+      if (newSlug !== "demos") expect(DEMO_INVITATIONS).toHaveProperty(newSlug);
       expect(DEMO_INVITATIONS).not.toHaveProperty(oldSlug);
     }
   });
 
   it("canonicalDemoSlug follows a redirect and leaves current slugs alone", () => {
     expect(canonicalDemoSlug("demo-onyx")).toBe("demo-mpingo");
-    expect(canonicalDemoSlug("demo-polana")).toBe("demo");
-    expect(canonicalDemoSlug("demo-capulana")).toBe("demo-capulana");
+    expect(canonicalDemoSlug("demo-capulana")).toBe("demos");
+    expect(canonicalDemoSlug("demo-marfim")).toBe("demo-marfim");
     expect(canonicalDemoSlug("constructor")).toBe("constructor");
   });
 
-  it("each demo's id matches its slug (the flagship keeps its historical id)", () => {
+  it("each demo's id matches its slug", () => {
     for (const [slug, inv] of Object.entries(DEMO_INVITATIONS)) {
-      if (slug !== "demo") expect(inv.id).toBe(slug);
+      expect(inv.id).toBe(slug);
     }
   });
 });

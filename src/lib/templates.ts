@@ -19,6 +19,12 @@ export interface Template {
   forType?: InvitationType;
   category: Category;
   tag?: string;
+  /**
+   * No longer offered: left out of every picker, gallery and demo
+   * (templatesFor()), but still drawn exactly as before for the invitations
+   * that already use it (getTemplate()). Never delete a template instead.
+   */
+  retired?: boolean;
   colors: {
     primary: string;
     secondary: string;
@@ -81,6 +87,7 @@ export interface Template {
 export const TEMPLATES: Template[] = [
   {
     id: 'vitana',
+    retired: true,
     name: 'Polana Dourada',
     category: 'Moderno',
     tag: 'Assinatura',
@@ -131,6 +138,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'bazaruto',
+    retired: true,
     name: 'Bazaruto Sol',
     category: 'Moderno',
     tag: 'Solar',
@@ -156,6 +164,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'sakura',
+    retired: true,
     name: 'Jacarandá',
     category: 'Clássico',
     colors: {
@@ -180,6 +189,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'minimal',
+    retired: true,
     name: 'Makonde',
     category: 'Minimalista',
     colors: {
@@ -204,6 +214,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'emerald',
+    retired: true,
     name: 'Gorongosa',
     category: 'Vintage',
     colors: {
@@ -228,6 +239,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'tofo',
+    retired: true,
     name: 'Tofo Azul',
     category: 'Moderno',
     tag: 'Fresco',
@@ -253,6 +265,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'capulana',
+    retired: true,
     name: 'Capulana Viva',
     category: 'Moderno',
     tag: 'Moçambique',
@@ -580,9 +593,9 @@ export const TEMPLATES: Template[] = [
 ];
 
 
-/** The templates for one invitation type, for pickers and galleries. */
+/** The templates offered for one invitation type, for pickers and galleries: the retired ones left out. */
 export function templatesFor(type: InvitationType): Template[] {
-  return TEMPLATES.filter(t => (t.forType ?? 'wedding') === type);
+  return TEMPLATES.filter(t => !t.retired && (t.forType ?? 'wedding') === type);
 }
 
 export function getTemplate(id: string): Template {
