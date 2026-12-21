@@ -2,7 +2,7 @@
 import React from "react";
 import { Heart, Calendar, MapPin } from "lucide-react";
 import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
-import { resolveDecoration, type Template } from "@/lib/templates";
+import { type Template } from "@/lib/templates";
 import { resolveLayout } from "@/lib/layouts";
 import CalendarDate from "./CalendarDate";
 import VerseLine from "./VerseLine";
@@ -132,14 +132,13 @@ export default function InviteHero({
   };
 
   const birthday = isBirthday(inv);
-  // The birthday calendar takes after its template: regal, balloons, confetti.
+  // The birthday calendar takes after its template: regal, or confetti.
   // An invitation's stored effect defaults to "none", so the template's own
   // effect counts unless the owner picked another one.
   const effect = inv.specialEffect && inv.specialEffect !== "none" ? inv.specialEffect : tmpl.styles.specialEffect || "none";
   const calendarLook = {
     regal: resolveLayout(inv.layout, tmpl.styles.layout) === "regal",
     allGold: !!inv.regalGoldFrame,
-    balloons: resolveDecoration(inv.decoration, tmpl) === "balloons" || effect === "balloons",
     confetti: effect === "confetti",
   };
 
@@ -222,7 +221,7 @@ export default function InviteHero({
       <div style={{ maxWidth: 450, textAlign: "center" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem", color: c.muted, fontSize: "1.1rem" }}>
           {inv.dateStyle === "calendar" && inv.eventDate ? (
-            <CalendarDate date={inv.eventDate} c={c} f={f} birthday={birthday} look={calendarLook} />
+            <CalendarDate date={inv.eventDate} c={c} f={f} birthday={birthday} look={calendarLook} honoree={honoreeName(inv)} />
           ) : (
             <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", justifyContent: "center" }}>
               <Calendar size={20} color={c.primary} /> <span>{formatDate(inv.eventDate || "")}</span>

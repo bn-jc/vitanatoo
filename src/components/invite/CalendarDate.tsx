@@ -14,17 +14,19 @@ interface CalendarDateProps {
   birthday?: boolean;
   /** For a birthday: what its template draws, for the calendar to match. */
   look?: BirthdayCalendarLook;
+  /** For a birthday: the birthday person's name, said on the day itself. */
+  honoree?: string;
 }
 
-const PLAIN_BIRTHDAY: BirthdayCalendarLook = { regal: false, allGold: false, balloons: false, confetti: false };
+const PLAIN_BIRTHDAY: BirthdayCalendarLook = { regal: false, allGold: false, confetti: false };
 
 /**
  * The event's month as a little calendar with the day circled by hand, and
  * how many days are left (Invitation.dateStyle "calendar"). Falls back to
  * nothing for a missing date — the caller shows the plain date line then.
  */
-export default function CalendarDate({ date, c, f, birthday = false, look = PLAIN_BIRTHDAY }: CalendarDateProps) {
-  if (birthday) return <BirthdayCalendar date={date} c={c} f={f} look={look} />;
+export default function CalendarDate({ date, c, f, birthday = false, look = PLAIN_BIRTHDAY, honoree }: CalendarDateProps) {
+  if (birthday) return <BirthdayCalendar date={date} c={c} f={f} look={look} honoree={honoree} />;
   return <WeddingCalendar date={date} c={c} f={f} />;
 }
 

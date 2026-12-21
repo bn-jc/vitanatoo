@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { contrastRatio, readableOn } from "./calendar-contrast";
+import { TEMPLATES } from "@/lib/templates";
+
+describe("contrastRatio", () => {
+  it("matches the WCAG numbers", () => {
+    expect(contrastRatio("#000000", "#FFFFFF")).toBeCloseTo(21, 1);
+    expect(contrastRatio("#FFFFFF", "#B7791F")).toBeCloseTo(3.64, 1);
+    expect(contrastRatio("#FFFFFF", "#FFFFFF")).toBe(1);
+  });
+
+  it("leaves colours it can't read alone", () => {
+    expect(contrastRatio("red", "#FFFFFF")).toBe(21);
+  });
+});
+
+describe("readableOn", () => {
+  it("keeps a colour that already reads", () => {
+    expect(readableOn("#2F64A0", "#FFFFFF", 4.5)).toBe("#2F64A0");
+  });
+
+  it("darkens a colour that's too light under white text (Noite de Festa in daylight)", () => {
+    const fill = readableOn("#B7791F", "#FFFFFF", 4.5);
+    expect(fill).not.toBe("#B7791F");
+    expect(contrastRatio(fill, "#FFFFFF")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("lightens a colour that's too dark on a dark card", () => {
+    const fill = readableOn("#3A2436", "#1C2743", 4.5);
+    expect(contrastRatio(fill, "#1C2743")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("gives every birthday template, in both themes, a countdown fill and labels that read", () => {
+    for (const t of TEMPLATES.filter((t) => t.forType === "birthday")) {
+      // A light or dark palette only lists what it changes; the rest is the template's own.
+      for (const c of [t.colors, { ...t.colors, ...t.lightColors }, { ...t.colors, ...t.darkColors }]) {
+        const text = c.onPrimary ?? "#FFFFFF";
+        expect(contrastRatio(text, readableOn(c.primary, text, 4.5)), `${t.id} countdown`).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(readableOn(c.primary, c.card, 4.5), c.card), `${t.id} labels`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+});
