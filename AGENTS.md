@@ -686,19 +686,6 @@ invitation, no signup funnel, no payments, no admin surface.
    - CI (`.github/workflows/ci.yml`) runs type-check, lint, unit tests and
      the e2e suite on every pull request and on main. Keep them green; a
      PR isn't done while CI is red.
-   - **GitHub Actions is currently off for this repository** (the account's
-     Actions billing is blocked, and the owner has chosen not to pay), so
-     neither CI nor `docker-publish.yml` runs: a run shows as failed with "The
-     job was not started because recent account payments have failed…". Don't
-     wait for CI or re-run it. Before merging any PR, run all four checks
-     locally on its head: `npx tsc --noEmit`, `npm run lint` (no new
-     warnings), `npm run test`, and `npm run test:e2e -- --trace off`. Merge
-     only when all pass, and put the results in a comment on the PR. The
-     Docker image is built and pushed by hand
-     (`docker buildx build --platform linux/amd64 --build-arg APP_VERSION=<sha>
-     -t ghcr.io/bn-jc/vitanatoo:latest -t ghcr.io/bn-jc/vitanatoo:sha-<short sha>
-     --push .`), so a merge to main doesn't publish an image by itself. Remove
-     this note once Actions runs again.
    - For manual/UI verification: `npm run dev -- --webpack` (Turbopack
      has no native bindings on Windows x64 — it silently falls back to
      WASM and currently errors out; the webpack flag is required there).
