@@ -74,7 +74,7 @@ function birthdayDemo(details: Parameters<typeof birthdayInvitationDefaults>[0],
 }
 
 /**
- * The public demo invitations, as many weddings as birthdays, each on a
+ * The public demo invitations, weddings and birthdays, each on its own
  * template still offered (templatesFor()) and fully populated, so a visitor
  * sees a real invitation rather than an empty shell. Keyed by the slug it's
  * served at under `/[slug]`. The templates that are no longer offered lost
@@ -197,6 +197,23 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
       closingPlacement: 'messages',
       askAttendingCount: true,
       askCompanionNames: true,
+    },
+  ),
+
+  "demo-princesa-de-deus": birthdayDemo(
+    { honoreeName: 'Yara Cossa', honoreePronoun: 'ela', honoreeAge: 7, honoreeRelation: 'filho', hostsLine: 'Com carinho, Marta e Hélio', templateId: 'princesa-de-deus' },
+    {
+      id: 'demo-princesa-de-deus',
+      title: 'Princesa de Deus Demo: Yara',
+      eventDate: '2027-04-17T14:00:00.000Z',
+      location: 'Jardim Tunduru, Maputo',
+      programItems: [
+        { id: '1', time: '14:00', title: 'Chegada e Brincadeiras', location: 'Jardim Tunduru' },
+        { id: '2', time: '15:30', title: 'Teatro de Fantoches', location: 'Coreto do Jardim' },
+        { id: '3', time: '16:30', title: 'Bolo e Parabéns', location: 'Tenda Real' },
+      ],
+      programNote: 'Vamos ter muitas brincadeiras para pais e crianças.',
+      dressCode: 'Princesas e príncipes',
     },
   ),
 
