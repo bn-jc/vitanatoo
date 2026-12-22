@@ -1,4 +1,4 @@
-import { DEMO_INVITATIONS, DEMO_SLUG_REDIRECTS } from "@/lib/demo-invitations";
+import { DEMO_ART, DEMO_INVITATIONS, DEMO_SLUG_REDIRECTS } from "@/lib/demo-invitations";
 
 /**
  * Which paths exist in each instance mode — enforced by src/proxy.ts. See
@@ -15,7 +15,7 @@ const MARKETING_EXACT_PATHS = new Set([
   "/api/health",
 ]);
 
-const MARKETING_PREFIXES = ["/_next/", "/ingest/"];
+const MARKETING_PREFIXES = ["/_next/", "/ingest/", `${DEMO_ART}/`];
 
 /** Whether `pathname` exists on the marketing instance (vitana.rsvp). */
 export function isMarketingPath(pathname: string): boolean {

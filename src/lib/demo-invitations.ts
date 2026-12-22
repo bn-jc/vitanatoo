@@ -25,6 +25,10 @@ const DEMO_BRIDE_IMAGE = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/de
 const DEMO_GROOM_IMAGE = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-groom.jpg";
 const DEMO_MUSIC_URL = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-music.mp3";
 
+/** Drawings (public/demo-art) for a demo that shouldn't show anyone's photos:
+ * bundled with the app, so they need no storage. */
+export const DEMO_ART = "/demo-art";
+
 /** Shared by every demo: every section switched on — except Video, since
  * there's no real demo video asset to embed — so that any single demo link
  * is a full tour of the product, not just a template's colors. */
@@ -54,8 +58,8 @@ const DEMO_BASE: Partial<Invitation> = {
 /**
  * A birthday demo starts from what a new birthday invitation gets
  * (birthdayInvitationDefaults: no couple, parents, story, gift list or
- * tables), published, with music and the cover. No photos: the demo photos
- * are of a couple.
+ * tables), published, with music and the cover. No photos of its own: the
+ * demo photos are of a couple (a birthday can use DEMO_ART's drawings).
  */
 function birthdayDemo(details: Parameters<typeof birthdayInvitationDefaults>[0], own: Partial<Invitation>): Invitation {
   return {
@@ -70,8 +74,8 @@ function birthdayDemo(details: Parameters<typeof birthdayInvitationDefaults>[0],
 }
 
 /**
- * The public demo invitations, as many weddings as birthdays: one for each
- * template still offered (templatesFor()), fully populated, so a visitor
+ * The public demo invitations, weddings and birthdays, each on its own
+ * template still offered (templatesFor()) and fully populated, so a visitor
  * sees a real invitation rather than an empty shell. Keyed by the slug it's
  * served at under `/[slug]`. The templates that are no longer offered lost
  * their demos; their slugs redirect to /demos (DEMO_SLUG_REDIRECTS).
@@ -154,12 +158,54 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     coupleSubtitle: 'Sua presença tornará este momento ainda mais especial',
   } as Invitation,
 
+  // A little girl's first birthday, set up the way a real family used the
+  // template: envelope, arch all in gold, balloons, verse, captioned gallery
+  // and a closing note. Everyone and everywhere in it is made up.
   "demo-princesa": birthdayDemo(
-    { honoreeName: 'Kiara Mabunda', honoreePronoun: 'ela', honoreeAge: 7, honoreeRelation: 'filho', hostsLine: 'Com carinho, Celina e Arlindo', templateId: 'princesa-de-deus' },
+    { honoreeName: 'Kiara Mabunda', honoreePronoun: 'ela', honoreeAge: 1, honoreeRelation: 'filho', hostsLine: 'Celina e Arlindo Mabunda', templateId: 'lilas-ouro-rosa' },
     {
       id: 'demo-princesa',
-      title: 'Princesa de Deus Demo: Kiara',
-      eventDate: '2027-03-20T14:00:00.000Z',
+      title: 'Lilás e Ouro Rosa Demo: Kiara',
+      eventDate: '2027-03-20T13:00:00.000Z',
+      rsvpDeadlineDate: '2027-03-06T00:00:00.000Z',
+      location: 'Jardim das Acácias, Maputo',
+      message: 'A sua presença vai tornar este dia ainda mais especial. Venha celebrar connosco!',
+      splashImage: `${DEMO_ART}/capa.jpg`,
+      splashStyle: 'envelope',
+      splashReveal: true,
+      regalGoldFrame: true,
+      customColors: { primary: '#952fa2' },
+      decoration: 'balloons',
+      specialEffect: 'balloons',
+      dateStyle: 'calendar',
+      verseText: 'Tudo crê, tudo espera, tudo suporta.',
+      verseRef: '1 Cor 13:7',
+      programItems: [
+        { id: '1', time: '13:00', title: 'Celebração', location: 'Jardim das Acácias' },
+      ],
+      programNote: 'Vamos ter muitas brincadeiras para pais e crianças.',
+      showGallery: true,
+      galleryLayout: 'grid',
+      galleryImages: [
+        { url: `${DEMO_ART}/lua.jpg`, caption: 'Antes de chegares, já sonhávamos contigo.' },
+        { url: `${DEMO_ART}/sapatinhos.jpg`, caption: 'Os primeiros passos de uma grande aventura.' },
+        { url: `${DEMO_ART}/bolo.jpg`, caption: 'E, num instante, já faz um ano!' },
+      ],
+      closingImage: `${DEMO_ART}/familia.jpg`,
+      closingText: 'Há um ano, a nossa casa ficou mais cheia de luz.\n\nEntre **sorrisos, colo e muitas descobertas**, a [cor:principal]**Kiara**[/cor] ensinou-nos a ver o mundo de novo.\n\nNo dia *20 de Março de 2027*, queremos celebrar o seu primeiro ano com quem mais gostamos.\n\nCom muito amor e gratidão',
+      closingSignature: 'Celina e Arlindo',
+      closingPlacement: 'messages',
+      askAttendingCount: true,
+      askCompanionNames: true,
+    },
+  ),
+
+  "demo-princesa-de-deus": birthdayDemo(
+    { honoreeName: 'Yara Cossa', honoreePronoun: 'ela', honoreeAge: 7, honoreeRelation: 'filho', hostsLine: 'Com carinho, Marta e Hélio', templateId: 'princesa-de-deus' },
+    {
+      id: 'demo-princesa-de-deus',
+      title: 'Princesa de Deus Demo: Yara',
+      eventDate: '2027-04-17T14:00:00.000Z',
       location: 'Jardim Tunduru, Maputo',
       programItems: [
         { id: '1', time: '14:00', title: 'Chegada e Brincadeiras', location: 'Jardim Tunduru' },
@@ -267,9 +313,15 @@ const DEMO_SEED_MESSAGES: Omit<Message, 'invitationId'>[] = [
   { id: 'demo-seed-2', author: 'Kelvin Mabote', content: 'Mal posso esperar para celebrar convosco! 🥂', createdAt: '2026-08-03T15:30:00.000Z', approved: true },
 ];
 
+const DEMO_BIRTHDAY_SEED_MESSAGES: Omit<Message, 'invitationId'>[] = [
+  { ...DEMO_SEED_MESSAGES[0], content: 'Muitos parabéns! Que seja um dia cheio de alegria! 🎂' },
+  { ...DEMO_SEED_MESSAGES[1], content: 'Mal posso esperar para celebrar convosco! 🎈' },
+];
+
 export function getDemoMessages(invitationId: string): Message[] {
   const own = readDemoSessionValue<Message[]>(`vitana_demo_messages_${invitationId}`, []);
-  const seed = DEMO_SEED_MESSAGES.map(m => ({ ...m, invitationId }));
+  const birthday = DEMO_INVITATIONS_BY_ID[invitationId]?.type === 'birthday';
+  const seed = (birthday ? DEMO_BIRTHDAY_SEED_MESSAGES : DEMO_SEED_MESSAGES).map(m => ({ ...m, invitationId }));
   return [...own, ...seed];
 }
 

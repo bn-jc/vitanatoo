@@ -112,7 +112,10 @@ invitation, no signup funnel, no payments, no admin surface.
      `?invId=` for an owner (couple, or `platform` with an invitation), asks
      us for it in marketing mode, and sends `platform` visitors to
      `/criar-conta`; each card's "Ver exemplo" opens that template's demo in
-     another tab, so a new template needs a demo in `DEMO_INVITATIONS`.
+     another tab, so a new template needs a demo in `DEMO_INVITATIONS`
+     (a card without one just has no "Ver exemplo"). Demos never use a
+     customer's names, photos, venue or words; `demo-princesa` uses drawings
+     bundled in `public/demo-art` instead of photos.
    - Demo "Usar Este Modelo" copies the demo into the owner's instance in
      couple mode, but becomes "Quero este modelo" (a WhatsApp/email to us,
      `SALES_WHATSAPP`/`SALES_EMAIL`) in marketing mode. Client components
