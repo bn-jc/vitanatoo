@@ -401,7 +401,7 @@ invitation, no signup funnel, no payments, no admin surface.
      (`GET /api/invitations/[id]/keepsake`, owner-only): its opening (the
      confirmation card's own, `Invitation`/`FramedPhoto` from
      `rsvp-card-render.tsx`), programme, story, gallery, closing photo and
-     note, and every approved mural message (a shared mural's too, and even
+     note, then, always last, every approved mural message (a shared mural's too, and even
      with the mural turned off; other hidden sections are left out), in the
      card's colours and theme. `src/lib/keepsake.ts` decides what goes on
      which page (messages by estimated height), `keepsake-render.tsx` draws

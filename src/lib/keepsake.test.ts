@@ -8,7 +8,7 @@ const kinds = (pages: { kind: string }[]) => pages.map((p) => p.kind);
 const msg = (content: string): KeepsakeMessage => ({ author: "A", content, dateText: "" });
 
 describe("buildKeepsakeData", () => {
-  it("puts the sections in the invitation's order: opening, programme, story, photos, messages, closing", () => {
+  it("puts the invitation's sections in order, then the messages after everything else", () => {
     const data = buildKeepsakeData(inv({
       programItems: JSON.stringify([{ id: "1", time: "10:00", title: "Cerimónia", location: "Igreja" }]),
       storyContent: "Conhecemo-nos em Maputo.",
@@ -16,7 +16,7 @@ describe("buildKeepsakeData", () => {
       closingText: "Obrigado!",
     }), [{ author: "Rui", content: "Felicidades!", createdAt: new Date("2027-03-12T10:00:00Z") }]);
 
-    expect(kinds(data.pages)).toEqual(["cover", "programme", "story", "photos", "messages", "closing"]);
+    expect(kinds(data.pages)).toEqual(["cover", "programme", "story", "photos", "closing", "messages"]);
     expect(data.title).toBe("Bruno & Ana");
     const photos = data.pages.find((p) => p.kind === "photos");
     expect(photos).toMatchObject({ title: "Galeria de Fotos", photos: [{ url: "https://x/1.jpg", caption: "O pedido", position: "50% 20%" }] });

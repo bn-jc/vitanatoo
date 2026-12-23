@@ -121,13 +121,6 @@ export function buildKeepsakeData(inv: Invitation, messages: KeepsakeMessageRow[
     pages.push({ kind: "photos", title: inv.galleryTitle?.trim() || "Galeria de Fotos", photos: group, continued: i > 0 });
   });
 
-  const keepsakeMessages = messages
-    .map((m) => ({ author: plain(m.author), content: cut(plain(m.content, { keepLines: true }), MESSAGE_MAX_CHARS), dateText: formatShortDate(m.createdAt) }))
-    .filter((m) => m.content);
-  splitMessages(keepsakeMessages).forEach((group, i) => {
-    pages.push({ kind: "messages", title: inv.messagesTitle?.trim() || "Felicitações", messages: group, continued: i > 0 });
-  });
-
   const closingPhoto = inv.closingImage ? { url: inv.closingImage, caption: "", position: photoPosition(inv.closingFocus) } : null;
   const closingText = plain(stripFormatting(inv.closingText ?? ""), { keepLines: true });
   const note = plain(stripFormatting(inv.coupleNote ?? ""), { keepLines: true });
@@ -141,6 +134,15 @@ export function buildKeepsakeData(inv: Invitation, messages: KeepsakeMessageRow[
       noteSignature: note ? invitationNames(inv) : "",
     });
   }
+
+  // Always last, after the closing: the messages run on for as many pages as
+  // there are, and shouldn't come between the invitation's own sections.
+  const keepsakeMessages = messages
+    .map((m) => ({ author: plain(m.author), content: cut(plain(m.content, { keepLines: true }), MESSAGE_MAX_CHARS), dateText: formatShortDate(m.createdAt) }))
+    .filter((m) => m.content);
+  splitMessages(keepsakeMessages).forEach((group, i) => {
+    pages.push({ kind: "messages", title: inv.messagesTitle?.trim() || "Felicitações", messages: group, continued: i > 0 });
+  });
 
   return {
     title: invitationNames(inv) || inv.title,
