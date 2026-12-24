@@ -740,11 +740,23 @@ invitation, no signup funnel, no payments, no admin surface.
    `portas-do-jardim`, `album`, and `livro-de-historias` for birthdays) also
    choose the cover, the cover photo's moment, the gallery, the programme and
    the date style. Picking one copies those into the invitation as its own
-   settings, with its photo shape, border and effect (`templateSetup()` at
+   settings (`templateStart()` at
    creation, `switchTemplate()` when changing, `src/lib/template-setup.ts`),
    so the owner can change any of them after; changing template takes back
-   what the old one set, never what the owner changed since, nor texts, photos
-   or colours. Anything that changes an invitation's template goes through
+   what the old one set, never what the owner changed since, nor photos or
+   colours. Every template also copies its photo shape, border and effect that
+   way, and its `starter`: options its demo shows off, words that suit it and
+   (new invitations only) a programme and which sections show. A `starter` is
+   only ever copied, never read when drawing, so unlike `setup` an existing
+   template may get one. **An invitation must be good untouched**: clients
+   don't change things, so what a template gives is final-quality words true
+   for anyone, never a made-up fact a guest would act on (no venue, map or
+   account; hours are a guess the couple corrects). `switchTemplate()` replaces
+   only generic words or the last template's, never typed ones. **Demos start
+   from `templateStart()`** and show nothing picking the template wouldn't
+   give, and no two wedding demos show the same cover, gallery or extra
+   (`template-setup.test.ts` checks both). Copying a demo leaves its sample
+   accounts out. A person without a photo shows their initial in the frame. Anything that changes an invitation's template goes through
    those two. Never add a `setup` to a template that already exists. Each
    offered template has an `about` line saying what sets it apart, shown in
    the galleries and pickers.
@@ -783,6 +795,6 @@ invitation, no signup funnel, no payments, no admin surface.
    as a count from `GET /api/tables`' `seated`, never names), and on a birthday
    with the regal cover or layout, the arch round the photo all in gold, without
    the template's second colour (`regalGoldFrame`, "Arco só em dourado" in
-   Settings > Modelo e estilo, `regalFrameGradient()` in `RegalPortrait.tsx`). A demo may
-   turn some on to show them off (`demo-marfim` does); never change what
+   Settings > Modelo e estilo, `regalFrameGradient()` in `RegalPortrait.tsx`). A template's
+   `starter` may turn some on for new invitations; never change what
    an existing invitation shows by default.

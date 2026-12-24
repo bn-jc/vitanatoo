@@ -32,7 +32,7 @@ test.describe("demo invitations", () => {
     const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
     const cta = await box('a:has-text("Este Modelo")');
     const theme = await box(".invite-theme-btn");
-    const music = await box(".music-player-btn");
+    const music = await box(".music-player-trigger");
     expect(cta.x + cta.width).toBeLessThanOrEqual(theme.x);
     expect(cta.x).toBeGreaterThanOrEqual(music.x + music.width);
     await page.context().close();

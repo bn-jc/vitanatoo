@@ -1,6 +1,7 @@
 import type { TemplatePattern } from './templatePatterns';
 import type { InviteLayout } from './layouts';
 import type { InvitationType } from './invitation-types';
+import type { Invitation } from './invitation-model';
 
 /** Ornament drawn over the page: watercolour flowers in the corners
  * (src/components/invite/FloralCorners.tsx) or balloons floating at the
@@ -24,6 +25,24 @@ export interface TemplateSetup {
   programStyle: 'list' | 'timeline';
   dateStyle: 'text' | 'calendar';
 }
+
+/**
+ * What an invitation starts with on a template beyond its look and `setup`:
+ * the options its demo shows off and words that suit it, true for anyone, so
+ * the invitation is good before the owner changes a thing. Copied in like
+ * `setup` (src/lib/template-setup.ts), never read when an invitation is
+ * drawn, so any template may have one without touching live invitations.
+ */
+export interface TemplateStarter {
+  options?: Partial<Pick<Invitation, 'splashStyle' | 'galleryLayout' | 'askAttendingCount' | 'askCompanionNames' | 'showSeatMap' | 'inviteImageStyle' | 'rsvpCardStyle' | 'rsvpCardTheme'>>;
+  words?: Partial<Pick<Invitation, StarterWord>>;
+  /** Only on a new invitation: a later change of template never hides or replaces what the owner has. */
+  fresh?: Partial<Pick<Invitation, 'showStory' | 'programItems' | 'splashImage'>>;
+}
+
+/** The texts a template may bring (TemplateStarter.words). */
+export const STARTER_WORDS = ['splashIntro', 'splashButton', 'coupleTitle', 'coupleSubtitle', 'message', 'storyTitle', 'storyContent', 'programTitle', 'programNote', 'galleryTitle', 'rsvpTitle', 'verseText', 'verseRef', 'dressCode', 'coupleNote', 'closingText'] as const;
+export type StarterWord = typeof STARTER_WORDS[number];
 
 export interface Template {
   id: string;
@@ -106,6 +125,7 @@ export interface Template {
    * invitation's own settings alone.
    */
   setup?: TemplateSetup;
+  starter?: TemplateStarter;
 }
 
 export const TEMPLATES: Template[] = [
@@ -159,6 +179,18 @@ export const TEMPLATES: Template[] = [
       layout: 'classic',
       borderStyle: 'ornate',
       specialEffect: 'none'
+    },
+    starter: {
+      options: { splashStyle: 'hero', galleryLayout: 'masonry', rsvpCardTheme: 'dark' },
+      words: { coupleTitle: 'Dois Destinos, Uma Coroa', coupleSubtitle: 'Onde a elegância encontra a eternidade', programTitle: 'A Noite' },
+      fresh: {
+        showStory: false,
+        programItems: [
+          { id: '1', time: '18:00', title: 'Cerimónia', location: '' },
+          { id: '2', time: '19:30', title: 'Jantar de Gala', location: '' },
+          { id: '3', time: '23:00', title: 'Baile', location: '' }
+        ]
+      }
     }
   },
   {
@@ -340,6 +372,18 @@ export const TEMPLATES: Template[] = [
       borderStyle: 'thin',
       specialEffect: 'none',
       decoration: 'flowers'
+    },
+    starter: {
+      options: { splashStyle: 'seal', askAttendingCount: true, askCompanionNames: true, showSeatMap: true },
+      words: {
+        splashButton: 'Quebrar o Selo',
+        verseText: 'Tudo crê, tudo espera, tudo suporta.',
+        verseRef: '1 Cor 13:7',
+        coupleTitle: 'Escolhemos Dizer "Sim"',
+        coupleSubtitle: 'A vossa presença tornará este momento ainda mais especial',
+        storyTitle: 'Como Tudo Começou',
+        storyContent: 'Entre conversas e gargalhadas, percebemos que queríamos partilhar a mesa, a casa e a vida. Agora queremos partilhar este dia convosco.'
+      }
     }
   },
   {
@@ -382,7 +426,27 @@ export const TEMPLATES: Template[] = [
       borderStyle: 'none',
       specialEffect: 'none'
     },
-    setup: { splashStyle: 'clean', galleryLayout: 'carousel', programStyle: 'list', dateStyle: 'text' }
+    setup: { splashStyle: 'clean', galleryLayout: 'carousel', programStyle: 'list', dateStyle: 'text' },
+    starter: {
+      options: { rsvpCardStyle: 'photo' },
+      words: {
+        coupleTitle: 'Edição Única',
+        coupleSubtitle: 'Dois nomes na mesma capa, para a vida toda',
+        storyTitle: 'A Nossa História',
+        storyContent: 'Há histórias que começam sem ninguém dar por isso. A nossa começou assim, devagar, e foi crescendo até ao dia em que dissemos: é para a vida toda.\nFalta a página mais bonita, e queremos escrevê-la convosco.',
+        galleryTitle: 'O Ensaio',
+        programTitle: 'O Programa',
+        rsvpTitle: 'Contamos convosco?',
+        dressCode: 'Formal'
+      },
+      fresh: {
+        programItems: [
+          { id: '1', time: '15:00', title: 'Cerimónia', location: '' },
+          { id: '2', time: '17:00', title: 'Cocktail', location: '' },
+          { id: '3', time: '19:30', title: 'Jantar e Festa', location: '' }
+        ]
+      }
+    }
   },
   {
     // A printed invitation in a garden: two doors that slide apart onto the
@@ -424,7 +488,27 @@ export const TEMPLATES: Template[] = [
       specialEffect: 'petals',
       decoration: 'flowers'
     },
-    setup: { splashStyle: 'gatefold', galleryLayout: 'grid', programStyle: 'timeline', dateStyle: 'text' }
+    setup: { splashStyle: 'gatefold', galleryLayout: 'grid', programStyle: 'timeline', dateStyle: 'text' },
+    starter: {
+      options: { inviteImageStyle: 'seal' },
+      words: {
+        coupleTitle: 'Um Amor em Flor',
+        coupleSubtitle: 'Venham florescer connosco',
+        programTitle: 'O Nosso Dia',
+        programNote: 'Cheguem uns minutos antes, para vivermos juntos cada momento.',
+        galleryTitle: 'No Jardim',
+        rsvpTitle: 'Confirme a sua presença'
+      },
+      fresh: {
+        showStory: false,
+        programItems: [
+          { id: '1', time: '10:00', title: 'Cerimónia Religiosa', location: '' },
+          { id: '2', time: '12:00', title: 'Sessão de Fotos', location: '' },
+          { id: '3', time: '13:00', title: 'Almoço', location: '' },
+          { id: '4', time: '16:00', title: 'Música e Dança', location: '' }
+        ]
+      }
+    }
   },
   {
     // A photo album: the envelope opens onto the cover photo, then instant
@@ -465,7 +549,18 @@ export const TEMPLATES: Template[] = [
       borderStyle: 'none',
       specialEffect: 'none'
     },
-    setup: { splashStyle: 'envelope', splashReveal: true, galleryLayout: 'stacked', programStyle: 'list', dateStyle: 'calendar' }
+    setup: { splashStyle: 'envelope', splashReveal: true, galleryLayout: 'stacked', programStyle: 'list', dateStyle: 'calendar' },
+    starter: {
+      words: {
+        coupleTitle: 'Uma Fotografia de Cada Vez',
+        coupleSubtitle: 'E a próxima é convosco',
+        programTitle: 'O Grande Dia',
+        galleryTitle: 'O Nosso Álbum',
+        rsvpTitle: 'Confirme a sua presença',
+        coupleNote: 'Faltam as fotografias mais importantes: as que vamos tirar convosco.'
+      },
+      fresh: { showStory: false }
+    }
   },
   {
     // The first birthday template, in the spirit of the gift page made for
@@ -753,7 +848,7 @@ export const TEMPLATES: Template[] = [
     // with balloons let go as it opens. Cream paper, indigo ink, raspberry.
     id: 'livro-de-historias',
     name: 'Livro de Histórias',
-    about: 'Abre como um livro, com a foto a página inteira, balões a voar e a festa numa linha do tempo.',
+    about: 'Um conto de aniversário: capa ilustrada, a festa em capítulos, confetes e um final feliz.',
     forType: 'birthday',
     category: 'Clássico',
     tag: 'Aniversário',
@@ -783,12 +878,31 @@ export const TEMPLATES: Template[] = [
       body: 'Outfit'
     },
     styles: {
-      photoShape: 'polaroid',
-      layout: 'editorial',
+      photoShape: 'squircle',
+      layout: 'classic',
       borderStyle: 'none',
-      specialEffect: 'balloons'
+      specialEffect: 'confetti'
     },
-    setup: { splashStyle: 'gatefold', galleryLayout: 'stacked', programStyle: 'timeline', dateStyle: 'calendar' }
+    setup: { splashStyle: 'hero', galleryLayout: 'grid', programStyle: 'list', dateStyle: 'text' },
+    starter: {
+      options: { askAttendingCount: true },
+      words: {
+        splashIntro: 'Era uma vez…',
+        splashButton: 'Abrir o livro',
+        message: 'Era uma vez uma festa que só ficava completa com todos os amigos. Venha fazer parte da história!',
+        programTitle: 'Os Capítulos',
+        galleryTitle: 'As Ilustrações',
+        closingText: 'E brincaram felizes até ao fim da festa.'
+      },
+      fresh: {
+        splashImage: '/demo-art/lua.jpg',
+        programItems: [
+          { id: '1', time: '14:00', title: 'Capítulo 1: A Chegada', location: '' },
+          { id: '2', time: '15:00', title: 'Capítulo 2: Jogos e Música', location: '' },
+          { id: '3', time: '16:30', title: 'Capítulo 3: O Bolo', location: '' }
+        ]
+      }
+    }
   }
 ];
 

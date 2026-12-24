@@ -148,6 +148,15 @@ export default function InviteHero({
     return "none";
   };
 
+  /** The photo, or their initial in the same frame until there is one, instead of an empty frame. */
+  const personPhoto = (src: string | null | undefined, focus: string | null | undefined, name: string) => src ? (
+    <SmallPhoto src={src} style={getImgStyle(focus)} alt="" />
+  ) : (
+    <div aria-hidden="true" style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: `${c.primary}14`, color: c.primary, fontFamily: `'${f.heading}', serif`, fontSize: "clamp(3rem, 15vw, 6rem)", lineHeight: 1 }}>
+      <span style={s.photoShape === "diamond" ? { transform: "rotate(-45deg)" } : undefined}>{name.trim().charAt(0).toLocaleUpperCase("pt-PT")}</span>
+    </div>
+  );
+
   /* Couple Photos — groom on the left, bride on the right (Mozambican convention) */
   const couplePhotos = (
     <div className={`couple-row couple-row-${s.photoShape || "default"} ${s.photoShape === "original" ? "couple-row-stacked" : ""}`}>
@@ -162,7 +171,7 @@ export default function InviteHero({
               background: isContainFit ? "transparent" : undefined
             }}
           >
-            <SmallPhoto src={inv.groomImage} style={getImgStyle(inv.groomFocus)} alt="" />
+            {personPhoto(inv.groomImage, inv.groomFocus, inv.groomName)}
           </div>
         </div>
         {!isDefaultNames && (
@@ -187,7 +196,7 @@ export default function InviteHero({
               background: isContainFit ? "transparent" : undefined
             }}
           >
-            <SmallPhoto src={inv.brideImage} style={getImgStyle(inv.brideFocus)} alt="" />
+            {personPhoto(inv.brideImage, inv.brideFocus, inv.brideName)}
           </div>
         </div>
         {!isDefaultNames && (

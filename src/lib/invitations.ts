@@ -4,6 +4,7 @@
  * here, so "@/lib/invitations" stays the one place to import both from.
  */
 import { DEMO_INVITATIONS_BY_ID, addDemoMessage, getDemoMessages, isDemoInvitationId } from './demo-invitations';
+import { DEFAULT_STORY } from './default-words';
 import { fetchJsonOr, fetchJsonOrThrow, fetchOk, fetchResult, jsonRequest } from './api-fetch';
 import type {
   CloneInvitationOptions,
@@ -45,10 +46,13 @@ export function deleteInvitation(id: string): Promise<boolean> {
 }
 
 /** What a new invitation starts with, before `data` overrides it. */
-function newInvitationDefaults(data: Partial<Invitation>) {
+export function newInvitationDefaults(data: Partial<Invitation>) {
   return {
     title: `${data.groomName || 'Noivo'} & ${data.brideName || 'Noiva'}`,
     brideName: 'Noiva',
+    nameOrder: 'groom-first', // the same order everywhere, as in the title
+    welcomeText: 'Convidam-vos para o',
+    parentsText: 'Com a bênção de Deus e de',
     groomName: 'Noivo',
     brideFather: '',
     brideMother: '',
@@ -70,12 +74,13 @@ function newInvitationDefaults(data: Partial<Invitation>) {
     ],
     showStory: true,
     storyTitle: 'Nossa História',
-    storyContent: 'Tudo começou com um olhar, um sorriso e a certeza de que tínhamos encontrado algo especial.',
+    storyContent: DEFAULT_STORY,
     storyImage: 'https://images.unsplash.com/photo-1519225495810-75123329584b?q=80&w=1974',
     showProgram: true,
     programItems: [
-      { id: '1', time: '14:00', title: 'Cerimónia Religiosa', location: 'Catedral de Maputo', map: 'https://maps.app.goo.gl/atedralMaputo' },
-      { id: '2', time: '16:00', title: 'Copo de Água', location: 'Salão Nobre', map: 'https://maps.app.goo.gl/salaoNobre' }
+      // No places: a made-up venue would send the guests there.
+      { id: '1', time: '14:00', title: 'Cerimónia Religiosa', location: '' },
+      { id: '2', time: '16:00', title: 'Copo de Água', location: '' }
     ],
     showRegistry: false,
     // No default music URL — couples should upload their own

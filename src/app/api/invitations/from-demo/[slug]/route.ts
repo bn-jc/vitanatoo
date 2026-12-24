@@ -38,7 +38,8 @@ export async function POST(
     // plain couple-names title instead of carrying the demo branding.
     const newTitle = demo.title.replace(/^.*\bDemo:\s*/, "").trim() || demo.title;
 
-    const dbData = toDbInvitation(demo);
+    // Not the sample accounts: a guest would send the gift to that number.
+    const dbData = toDbInvitation({ ...demo, registryAccounts: [] });
     dbData.title = newTitle;
     dbData.status = "DRAFT";
     dbData.slug = await generateUniqueEventSlug(newTitle);

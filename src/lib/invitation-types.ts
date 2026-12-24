@@ -8,7 +8,10 @@
  * bride/groom fields). See docs/PLAN-self-service.md, "Invitation types".
  */
 
-import { templateSetup } from "@/lib/template-setup";
+import { templateStart } from "@/lib/template-setup";
+import { defaultHeroMessage } from "@/lib/default-words";
+
+export { defaultHeroMessage };
 
 export const INVITATION_TYPES = ["wedding", "birthday"] as const;
 export type InvitationType = (typeof INVITATION_TYPES)[number];
@@ -116,13 +119,6 @@ export function videoTitle(type: InvitationType): string {
   return type === "birthday" ? "Vídeo" : "Vídeo do Casal";
 }
 
-/** The hero's quote when the invitation has no message of its own. */
-export function defaultHeroMessage(type: InvitationType): string {
-  return type === "birthday"
-    ? "A sua presença vai tornar este dia ainda mais especial. Venha celebrar connosco!"
-    : "A nossa jornada juntos está prestes a começar um novo capítulo, e a vossa presença tornará este momento inesquecível.";
-}
-
 /**
  * Who the honoree is to the hosts, when the owner says (optional):
  * "proprio" when they invite to their own birthday, "conjuge" for a
@@ -196,8 +192,6 @@ export function birthdayInvitationDefaults(details: BirthdayDetails): Record<str
     splashImage: null,
     storyImage: null,
     galleryImages: [],
-    // With the template's own cover, gallery, programme... if it has them (Princesa de Deus, Livro de Histórias).
-    ...templateSetup(details.templateId || "festa"),
     // The name is the headline: "Convidamos para o aniversário da" / "Ayla".
     welcomeText: `Convidamos para o aniversário ${ofHonoree(who).split(" ")[0]}`,
     eventTitle: name.split(/\s+/)[0],
@@ -221,6 +215,8 @@ export function birthdayInvitationDefaults(details: BirthdayDetails): Record<str
     coupleTitle: "",
     coupleSubtitle: "",
     requireMessageModeration: true,
+    // Last, so the template's own cover, gallery, words and programme win, if it has them.
+    ...templateStart(details.templateId || "festa"),
   };
 }
 

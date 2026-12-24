@@ -3,7 +3,7 @@
 // visitor's messages in their own browser tab instead of the database.
 import type { GalleryImage, Guest, Invitation, Message } from './invitations';
 import { birthdayInvitationDefaults } from './invitation-types';
-import { templateSetup } from './template-setup';
+import { templateStart } from './template-setup';
 
 /** Any id/slug starting with "demo" is a fixture, never a real invitation
  * (real ones get a cuid() from Prisma, which never starts with "demo") —
@@ -34,9 +34,10 @@ const REVISTA_PHOTO = unsplash('1606216794074-735e91aa2c92');
  * bundled with the app, so they need no storage. */
 export const DEMO_ART = "/demo-art";
 
-/** Shared by every demo: every section switched on — except Video, since
- * there's no real demo video asset to embed — so that any single demo link
- * is a full tour of the product, not just a template's colors. */
+/** Shared by every wedding demo. Each then starts from its template
+ * (templateStart), exactly what a couple who picks it gets, and shows only
+ * that template's own features: no two demos show off the same ones. The
+ * gift list is shown by demo-mpingo and the tables by demo-marfim alone. */
 const DEMO_BASE: Partial<Invitation> = {
   welcomeText: 'Convidam-vos para o',
   eventTitle: 'Casamento',
@@ -55,8 +56,8 @@ const DEMO_BASE: Partial<Invitation> = {
   splashImage: DEMO_SPLASH_IMAGE,
   brideImage: DEMO_BRIDE_IMAGE,
   groomImage: DEMO_GROOM_IMAGE,
-  showSeating: true,
-  showRegistry: true,
+  showSeating: false,
+  showRegistry: false,
   showSplash: true,
 };
 
@@ -88,20 +89,14 @@ function birthdayDemo(details: Parameters<typeof birthdayInvitationDefaults>[0],
 export const DEMO_INVITATIONS: Record<string, Invitation> = {
   "demo-mpingo": {
     ...DEMO_BASE,
+    ...templateStart('onyx'),
     id: 'demo-mpingo',
+    showRegistry: true,
     title: 'Mpingo Real Demo: Yolanda & Dércio',
     brideName: 'Yolanda',
     groomName: 'Dércio',
-    brideMother: 'Isabel Sitoe',
-    brideFather: 'Ricardo Sitoe',
-    groomMother: 'Teresa Mabunda',
-    groomFather: 'Vasco Mabunda',
     eventDate: '2027-02-13T18:00:00.000Z',
     location: 'Costa do Sol, Maputo',
-    templateId: 'onyx',
-    galleryLayout: 'masonry',
-    storyTitle: 'Uma Noite Inesquecível',
-    storyContent: 'Conhecemo-nos numa gala de fim de ano, entre luzes douradas e marrabenta ao vivo. Desde então, cada noite ao teu lado é a nossa favorita.',
     programItems: [
       { id: '1', time: '18:00', title: 'Cerimónia à Luz de Velas', location: 'Terraço sobre a Baía' },
       { id: '2', time: '19:30', title: 'Jantar de Gala', location: 'Salão Dourado' },
@@ -116,56 +111,33 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
       { id: 'a1', type: 'MPESA', accountHolder: 'Yolanda Sitoe', accountNumber: '842217064' },
       { id: 'a2', type: 'EMOLA', accountHolder: 'Yolanda Sitoe', accountNumber: '866160371' },
     ],
-    specialEffect: 'none',
-    splashStyle: 'hero',
-    coupleTitle: 'Dois Destinos, Uma Coroa',
-    coupleSubtitle: 'Onde a elegância encontra a eternidade',
   } as Invitation,
 
   "demo-marfim": {
     ...DEMO_BASE,
+    ...templateStart('marfim'),
     id: 'demo-marfim',
+    showSeating: true,
     title: 'Marfim Floral Demo: Helena & Tomás',
     brideName: 'Helena',
     groomName: 'Tomás',
     eventDate: '2027-10-09T09:00:00.000Z',
     location: 'Maputo',
-    templateId: 'marfim',
-    storyTitle: 'Como Tudo Começou',
     storyContent: 'Conhecemo-nos num casamento de amigos, a dividir a mesma mesa. Entre conversas e gargalhadas, percebemos que queríamos continuar a partilhar a mesa — e a vida.',
-    verseText: 'Tudo crê, tudo espera, tudo suporta.',
-    verseRef: '1 Cor 13:7',
-    dateStyle: 'calendar',
-    programStyle: 'timeline',
-    coupleNote: 'Mal podemos esperar para celebrar convosco. Obrigado por fazerem parte da nossa história!',
-    // "Quantos vêm?" and the companion names, shown on the RSVP form with
-    // DEMO_RSVP_GUEST's party.
-    askAttendingCount: true,
-    askCompanionNames: true,
     programItems: [
       { id: '1', time: '09:00', title: 'Cerimónia Civil', location: 'Conservatória do Registo Civil', directions: 'Na avenida principal, perto do mercado' },
       { id: '2', time: '13:00', title: 'Cerimónia Religiosa', location: 'Igreja da Paróquia', directions: 'Ao lado da escola primária' },
       { id: '3', time: '15:00', title: 'Copo d\'Água', location: 'Salão de Festas', directions: 'Entrada pela rua lateral, há estacionamento' }
     ],
-    registryItems: [
-      { id: 'r1', name: 'Jogo de Jantar' },
-      { id: 'r2', name: 'Roupa de Cama' },
-      { id: 'r3', name: 'Contribuição para a Lua de Mel' },
-    ],
+    // Not on the invitation: the landing page draws its gift list row from it (FeatureJourney).
     registryAccounts: [
       { id: 'a1', type: 'MPESA', accountHolder: 'Helena Sitoe', accountNumber: '842217064' },
-      { id: 'a2', type: 'EMOLA', accountHolder: 'Tomás Nhantumbo', accountNumber: '866160371' },
     ],
-    specialEffect: 'none',
-    splashStyle: 'seal',
-    splashButton: 'Quebrar o Selo',
-    coupleTitle: 'Escolheram Dizer "Sim"',
-    coupleSubtitle: 'Sua presença tornará este momento ainda mais especial',
   } as Invitation,
 
   "demo-revista": {
     ...DEMO_BASE,
-    ...templateSetup('revista'),
+    ...templateStart('revista'),
     id: 'demo-revista',
     title: 'Revista Demo: Naira & Ivan',
     brideName: 'Naira',
@@ -178,37 +150,23 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     groomImage: `${REVISTA_PHOTO}&rect=1931,2887,1245,1658&flip=h`,
     brideImage: `${REVISTA_PHOTO}&rect=946,2987,996,1328&flip=h`,
     storyImage: unsplash('1532712938310-34cb3982ef74'),
-    galleryTitle: 'O Ensaio',
     galleryImages: [
       { url: unsplash('1520854221256-17451cc331bf') },
       { url: unsplash('1460978812857-470ed1c77af0') },
       { url: unsplash('1529636798458-92182e662485') },
       { url: unsplash('1519225421980-715cb0215aed') },
     ],
-    programTitle: 'O Programa',
-    rsvpTitle: 'Contamos convosco?',
-    storyTitle: 'A Nossa História',
     storyContent: 'Um elevador avariado, vinte minutos de conversa e um café que ficou por beber. Três anos depois, continuamos a rir-nos das mesmas coisas.',
     programItems: [
       { id: '1', time: '15:00', title: 'Cerimónia', location: 'Jardim da Marginal' },
       { id: '2', time: '17:00', title: 'Cocktail ao Pôr do Sol', location: 'Terraço' },
       { id: '3', time: '19:30', title: 'Jantar e Festa', location: 'Sala Principal' }
     ],
-    dressCode: 'Cocktail',
-    registryItems: [
-      { id: 'r1', name: 'Máquina de Café' },
-      { id: 'r2', name: 'Contribuição para a Lua de Mel' },
-    ],
-    registryAccounts: [
-      { id: 'a1', type: 'MPESA', accountHolder: 'Naira Langa', accountNumber: '842217064' },
-    ],
-    coupleTitle: 'Vinte Minutos Bastaram',
-    coupleSubtitle: 'E agora queremos a vida toda',
   } as Invitation,
 
   "demo-portas-do-jardim": {
     ...DEMO_BASE,
-    ...templateSetup('portas-do-jardim'),
+    ...templateStart('portas-do-jardim'),
     id: 'demo-portas-do-jardim',
     title: 'Portas do Jardim Demo: Lurdes & Amílcar',
     brideName: 'Lurdes',
@@ -219,63 +177,34 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     groomFather: 'Jorge Nhaca',
     eventDate: '2027-09-04T10:00:00.000Z',
     location: 'Namaacha',
-    programTitle: 'O Nosso Dia',
-    galleryTitle: 'No Jardim',
-    rsvpTitle: 'Confirme a sua presença',
-    storyTitle: 'Onde Tudo Floresceu',
-    storyContent: 'Crescemos na mesma rua e só nos encontrámos anos mais tarde, num jardim cheio de gente. É num jardim que queremos dizer que sim.',
+    showGallery: false, // the day itself is what this one shows
     programItems: [
       { id: '1', time: '10:00', title: 'Cerimónia Religiosa', location: 'Capela do Jardim', directions: 'Entrada pelo portão verde' },
       { id: '2', time: '12:00', title: 'Sessão de Fotos', location: 'Alameda das Árvores' },
       { id: '3', time: '13:00', title: 'Almoço', location: 'Tenda do Relvado', directions: 'Cinco minutos a pé da capela' },
       { id: '4', time: '16:00', title: 'Música e Dança', location: 'Relvado' }
     ],
-    programNote: 'A tarde é ao ar livre: tragam calçado confortável.',
-    registryItems: [
-      { id: 'r1', name: 'Jogo de Chá' },
-      { id: 'r2', name: 'Plantas para a Varanda' },
-    ],
-    registryAccounts: [
-      { id: 'a1', type: 'EMOLA', accountHolder: 'Amílcar Nhaca', accountNumber: '866160371' },
-    ],
-    coupleTitle: 'Da Mesma Rua ao Mesmo Altar',
-    coupleSubtitle: 'Venham florescer connosco',
   } as Invitation,
 
   "demo-album": {
     ...DEMO_BASE,
-    ...templateSetup('album'),
+    ...templateStart('album'),
     id: 'demo-album',
     title: 'Álbum Demo: Célia & Nuno',
     brideName: 'Célia',
     groomName: 'Nuno',
     eventDate: '2027-07-17T14:00:00.000Z',
     location: 'Bilene',
-    programTitle: 'O Grande Dia',
-    galleryTitle: 'O Nosso Álbum',
-    rsvpTitle: 'Confirme a sua presença',
     galleryImages: [
       { url: DEMO_GALLERY_IMAGES[0].url, caption: 'O primeiro passeio' },
       { url: DEMO_GALLERY_IMAGES[1].url, caption: 'Aquele domingo' },
       { url: DEMO_GALLERY_IMAGES[2].url, caption: 'O dia do sim' },
       { url: DEMO_GALLERY_IMAGES[3].url, caption: 'Só nós dois' },
     ],
-    storyTitle: 'Página Um',
-    storyContent: 'Tudo começou com uma máquina fotográfica emprestada e um rolo por acabar. Ainda guardamos as fotografias tremidas.',
     programItems: [
       { id: '1', time: '14:00', title: 'Cerimónia', location: 'À Beira da Lagoa' },
       { id: '2', time: '16:00', title: 'Copo d\'Água', location: 'Casa da Praia' }
     ],
-    coupleNote: 'Faltam as fotografias mais importantes: as que vamos tirar convosco.',
-    registryItems: [
-      { id: 'r1', name: 'Máquina Fotográfica' },
-      { id: 'r2', name: 'Contribuição para a Lua de Mel' },
-    ],
-    registryAccounts: [
-      { id: 'a1', type: 'MPESA', accountHolder: 'Célia Tembe', accountNumber: '842217064' },
-    ],
-    coupleTitle: 'Uma Fotografia de Cada Vez',
-    coupleSubtitle: 'E a próxima é convosco',
   } as Invitation,
 
   // A little girl's first birthday, set up the way a real family used the
@@ -361,17 +290,12 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
       title: 'Livro de Histórias Demo: Denzel',
       eventDate: '2027-08-14T14:00:00.000Z',
       location: 'Jardim dos Professores, Maputo',
-      splashImage: `${DEMO_ART}/lua.jpg`,
-      splashIntro: 'Era uma vez…',
-      splashButton: 'Abrir o livro',
-      message: 'Era uma vez um menino que ia fazer quatro anos e queria todos os amigos na sua festa.',
       programItems: [
-        { id: '1', time: '14:00', title: 'Hora do Conto', location: 'Debaixo da Mangueira' },
-        { id: '2', time: '15:00', title: 'Jogos e Música', location: 'Relvado' },
-        { id: '3', time: '16:30', title: 'Bolo e Parabéns', location: 'Mesa Grande' },
+        { id: '1', time: '14:00', title: 'Capítulo 1: A Chegada', location: 'Debaixo da Mangueira' },
+        { id: '2', time: '15:00', title: 'Capítulo 2: Jogos e Música', location: 'Relvado' },
+        { id: '3', time: '16:30', title: 'Capítulo 3: O Bolo', location: 'Mesa Grande' },
       ],
       showGallery: true,
-      galleryTitle: 'Os Capítulos',
       galleryImages: [
         { url: `${DEMO_ART}/capa.jpg`, caption: 'O herói da história' },
         { url: `${DEMO_ART}/sapatinhos.jpg`, caption: 'Os primeiros passos' },

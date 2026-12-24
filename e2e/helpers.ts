@@ -134,6 +134,8 @@ export async function openInvitation(page: Page) {
 }
 
 async function openInvitationOnce(page: Page) {
+  // A page caught mid-reload has no body yet.
+  await page.waitForFunction(() => !!document.body);
   // The splash locks page scroll until the guest opens it (InviteClient).
   const locked = () => page.evaluate(() => document.body.style.overflow === "hidden");
   if (await locked()) {

@@ -137,7 +137,7 @@ function TemplatesContent() {
           <h1 className="demos-title">{visitor === "owner" ? "Escolham o modelo do convite" : "Escolham o modelo de que mais gostam"}</h1>
           <p className="demos-sub">
             {visitor === "owner"
-              ? "O modelo muda as cores, as letras e a disposição, e alguns também a capa, a galeria, o programa e a data. Os textos, as fotografias e os convidados ficam como estão, e podem voltar a mudar quando quiserem."
+              ? "O modelo muda as cores, as letras e a disposição, e alguns também a capa, a galeria, o programa e a data. Traz também textos à medida, sem mexer no que já escreveram. As fotografias e os convidados ficam como estão, e podem voltar a mudar quando quiserem."
               : visitor === "browse"
                 ? "Cada modelo abre como um convite de exemplo completo."
                 : "Toquem num modelo para o escolher. Em \u201cVer exemplo\u201d, abre como o convite que os convidados recebem."}

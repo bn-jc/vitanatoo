@@ -33,7 +33,7 @@ describe("magazine layout", () => {
     const section = <ProgramSection inv={inv} c={c} f={f} renderScrollButton={() => null} />;
     const { unmount } = within("magazine", section);
     expect(screen.getByTestId("magazine-programme").textContent).toContain("Cocktail ao Pôr do Sol");
-    expect(screen.getAllByText("Cocktail")).toHaveLength(1);
+    expect(screen.getAllByText("Formal")).toHaveLength(1);
     unmount();
     within("editorial", section);
     expect(screen.queryByTestId("magazine-programme")).toBeNull();
@@ -42,7 +42,7 @@ describe("magazine layout", () => {
   it("keeps the timeline when the couple chose it", () => {
     within("magazine", <ProgramSection inv={{ ...inv, programStyle: "timeline" }} c={c} f={f} renderScrollButton={() => null} />);
     expect(screen.getByTestId("program-timeline")).toBeTruthy();
-    expect(screen.getAllByText("Cocktail")).toHaveLength(1);
+    expect(screen.getAllByText("Formal")).toHaveLength(1);
   });
 
   it("sets the story as an article, without quotation marks", () => {
@@ -52,7 +52,7 @@ describe("magazine layout", () => {
 
   it("copies an account number from a named button", () => {
     const onCopy = vi.fn();
-    render(<MagazineRegistry inv={inv} c={c} f={f} accountName={() => "M-Pesa"} onCopy={onCopy} />);
+    render(<MagazineRegistry inv={{ ...inv, registryAccounts: [{ id: "a1", type: "MPESA", accountHolder: "Naira Langa", accountNumber: "842217064" }] }} c={c} f={f} accountName={() => "M-Pesa"} onCopy={onCopy} />);
     fireEvent.click(screen.getByRole("button", { name: "Copiar o número 842217064" }));
     expect(onCopy).toHaveBeenCalledWith("842217064");
   });
