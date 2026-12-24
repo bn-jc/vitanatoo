@@ -3,7 +3,8 @@
  *
  * - **Admin accounts** (`ADMIN_PHONES`, comma-separated, e.g. "849902174"):
  *   an account logged in normally (phone + WhatsApp code) whose number is
- *   listed. A customer can't change their number, numbers are unique, and an
+ *   listed. A customer can't change their number (we can, from /admin, but
+ *   never to or from an admin's: src/lib/login-phones.ts), numbers are unique, and an
  *   account needs a code sent to its number, so only that phone's owner gets
  *   in. This is the only way into /admin. An admin can also open a
  *   customer's dashboard as them, to help (src/lib/admin-acting.ts).

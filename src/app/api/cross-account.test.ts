@@ -23,6 +23,7 @@ const NOT_OWNER_SCOPED: Record<string, string> = {
   "admin/customers": "ours: admin accounts (ADMIN_PHONES) or ADMIN_SECRET as a bearer",
   "admin/customers/[id]/act-as": "ours: admin accounts only (tested in its own route test)",
   "admin/customers/[id]/plan": "ours: admin accounts (ADMIN_PHONES) or ADMIN_SECRET as a bearer",
+  "admin/customers/[id]/phones": "ours: admin accounts (ADMIN_PHONES) or ADMIN_SECRET as a bearer",
   "admin/plans": "ours: admin accounts (ADMIN_PHONES) or ADMIN_SECRET as a bearer",
   "admin/plans/[id]": "ours: admin accounts (ADMIN_PHONES) or ADMIN_SECRET as a bearer",
   "admin/return": "only an admin acting as a customer, back to their own account",

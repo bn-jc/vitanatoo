@@ -32,7 +32,7 @@ export async function PATCH(request: Request) {
     }
 
     const updatedUser = await prisma.user.update({
-      where: { phone: session.user.phone },
+      where: { id: session.user.id },
       data: updateData,
     });
 

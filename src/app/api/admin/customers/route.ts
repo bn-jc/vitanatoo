@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
 import { handleProblem } from "@/lib/customer-handle";
+import { phoneHasAccount } from "@/lib/login-phones";
 import { validateMozambicanPhone } from "@/lib/phone";
 import { logError } from "@/lib/logger";
 
@@ -49,6 +50,9 @@ export async function POST(req: Request) {
       const what = taken.handle === handle ? "Esse nome no link" : "Esse número";
       return NextResponse.json({ error: `${what} já tem conta.` }, { status: 409 });
     }
+    if (await phoneHasAccount(phone.cleanPhone)) {
+      return NextResponse.json({ error: "Esse número já tem conta." }, { status: 409 });
+    }
     const user = await prisma.user.create({
       data: { handle, phone: phone.cleanPhone, password: password ? await bcrypt.hash(password, 10) : null, name, email },
       select: { id: true, handle: true, phone: true, name: true },
@@ -70,6 +74,7 @@ export async function GET(req: Request) {
       take: 500,
       select: {
         id: true, handle: true, name: true, phone: true, email: true, createdAt: true, planId: true, planGrantedAt: true,
+        loginPhones: { orderBy: { createdAt: "asc" }, select: { phone: true } },
         invitations: {
           orderBy: { createdAt: "asc" },
           select: {
@@ -81,8 +86,9 @@ export async function GET(req: Request) {
       },
     });
     return NextResponse.json({
-      customers: users.map((u) => ({
+      customers: users.map(({ loginPhones, ...u }) => ({
         ...u,
+        extraPhones: loginPhones.map((p) => p.phone),
         invitations: u.invitations.map(({ _count, ...inv }) => ({ ...inv, guests: _count.guests })),
       })),
     });

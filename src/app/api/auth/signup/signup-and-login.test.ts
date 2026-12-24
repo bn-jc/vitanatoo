@@ -31,6 +31,7 @@ beforeEach(() => {
   vi.mocked(login).mockReset();
   vi.stubEnv("INSTANCE_MODE", "platform");
   prismaMock.user.findUnique.mockResolvedValue(null);
+  prismaMock.loginPhone.findUnique.mockResolvedValue(null);
   prismaMock.user.findMany.mockResolvedValue([]);
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -88,6 +89,29 @@ describe("login by code", () => {
     prismaMock.user.findUnique.mockResolvedValue(null);
     expect((await post(codeVerify, { phone: "841234567", code: "123456" })).status).toBe(400);
     expect(login).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a number added to an account from /admin", () => {
+  const added = { phone: "851112222", user: { id: "u1", phone: "841234567", name: "Luísa", sessionVersion: 0, failedLoginAttempts: 0, loginLockedUntil: null } };
+  beforeEach(() => { prismaMock.loginPhone.findUnique.mockResolvedValue(added as never); });
+
+  it("gets its own code and logs in to that account", async () => {
+    await post(codeSend, { phone: "851112222" });
+    expect(sendCodeByWhatsApp).toHaveBeenCalledWith("851112222");
+    expect((await post(codeVerify, { phone: "851112222", code: "123456" })).status).toBe(200);
+    expect(login).toHaveBeenCalledWith(added.user);
+  });
+
+  it("never logs in to an admin account", async () => {
+    vi.stubEnv("ADMIN_PHONES", "841234567");
+    expect((await post(codeVerify, { phone: "851112222", code: "123456" })).status).toBe(400);
+    expect(login).not.toHaveBeenCalled();
+  });
+
+  it("can't sign up for another account", async () => {
+    const res = await post(signupStart, { ...details, phone: "851112222" });
+    expect((await res.json()).problems.phone).toMatch(/já tem conta/);
   });
 });
 

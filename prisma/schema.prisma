@@ -37,6 +37,20 @@ model User {
   updatedAt DateTime @updatedAt
 
   invitations Invitation[]
+  loginPhones LoginPhone[]
+}
+
+// Another number that logs in to a customer's account (shared app only),
+// besides User.phone: the other partner's, say. Added by us from /admin
+// (src/lib/login-phones.ts). A number belongs to one account only, here or
+// as its User.phone.
+model LoginPhone {
+  phone     String   @id // 9 digits, like User.phone
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 // A price plan on the shared app (INSTANCE_MODE=platform), set up by us in

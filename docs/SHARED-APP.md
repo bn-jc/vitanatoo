@@ -90,7 +90,7 @@ invitations live.
 **Who can open it:** only admin accounts, the numbers in `ADMIN_PHONES`
 (comma-separated, e.g. `842217064`). Such an account logs in at `/login` like
 any customer, by phone and WhatsApp code, and then opens `/admin`. A customer
-can't change their number, numbers are unique, and an account needs a code
+can't change their own number, numbers are unique, and an account needs a code
 sent to its number, so only that phone's owner gets in. Anyone else logged in
 gets a 404; someone logged out is sent to the login first. It exists only on
 the shared app, and is never indexed.
@@ -107,6 +107,20 @@ yellow banner shows whose account you are in, with **Voltar à administração**
 to go back. It ends by itself after 8 hours, and at once if your number is
 taken off `ADMIN_PHONES`. Each time, the server log notes which admin opened
 which customer.
+
+**Numbers that log in:** a customer's card lists them. **Adicionar número**
+lets another phone log in to the same account with its own WhatsApp code (the
+other partner's, say), able to do everything in it. **Tornar principal** makes
+an added number the account's own, to hand an account over; the old one still
+logs in until you take it off with the ×. Taking a number off or changing the
+main one logs everyone out of that account. A number belongs to one account
+only, and admin accounts can't have added ones, as being an admin goes by the
+account's number (`src/lib/login-phones.ts`).
+
+**Setting an account up for a customer:** create it with their number, open it
+with **Entrar como cliente** and build the invitation. When it's ready, tell them
+to log in at `/login` with their phone; they carry on from there. Nothing is sent to them
+before that.
 
 (Until Meta approved `vitana_codigo`, `/admin` also had an `ADMIN_SECRET`
 sign-in form and handed customers their login codes by hand. Both are gone:
@@ -200,7 +214,7 @@ The terms (`/terms`, section 7) promise it, and the app does it
 ## Not built yet
 
 These are steps of `docs/PLAN-self-service.md`:
-- a login code by email when WhatsApp fails, and a second phone per account;
+- a login code by email when WhatsApp fails;
 - payments in the app (Zenofy); today a customer pays us and we give the plan in `/admin`;
 - per-customer send limits;
 - moving existing couples' instances in.

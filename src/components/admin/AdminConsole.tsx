@@ -5,7 +5,8 @@ import { AtSign, Check, Copy, LogOut, Mail, Phone, User, UserPlus } from "lucide
 import AuthAlert from "@/components/auth/AuthAlert";
 import { useAdminCustomerForm } from "@/hooks/admin/useAdminCustomerForm";
 import { useAdminPlans } from "@/hooks/admin/useAdminPlans";
-import CustomerCard, { formatPhone, type AdminCustomer } from "./CustomerCard";
+import { formatPhone } from "./format-phone";
+import CustomerCard, { type AdminCustomer } from "./CustomerCard";
 import PlansSection from "./PlansSection";
 
 export type { AdminCustomer };
@@ -136,7 +137,7 @@ export default function AdminConsole({ siteHost, siteUrl }: { siteHost: string; 
         {listError && <AuthAlert message={listError} />}
         {customers === null && !listError && <p style={hintStyle}>A carregar…</p>}
         {customers?.length === 0 && <p style={hintStyle}>Ainda não há clientes.</p>}
-        {customers?.map((c) => <CustomerCard key={c.id} customer={c} siteHost={siteHost} plans={plans.plans} onPlanChanged={onPlanChanged} />)}
+        {customers?.map((c) => <CustomerCard key={c.id} customer={c} siteHost={siteHost} plans={plans.plans} onPlanChanged={onPlanChanged} onPhonesChanged={() => setListVersion((v) => v + 1)} />)}
       </section>
 
       <PlansSection admin={plans} />

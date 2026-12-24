@@ -152,7 +152,12 @@ invitation, no signup funnel, no payments, no admin surface.
      is, and "Voltar à administração" (`POST /api/admin/return`) logs the admin
      back in as themselves. `getSession()` ends it after 8 hours, once the
      admin's number leaves `ADMIN_PHONES`, or when either account's sessions
-     are ended. An admin with no invitations of their own lands on `/admin`
+     are ended. A customer's card also adds other numbers that log in to the
+     same account (`LoginPhone`, `POST`/`PUT`/`DELETE /api/admin/customers/[id]/
+     phones`: add, make it the account's own to hand it over, take off), so
+     find an account by phone with `findAccountByPhone()`/`phoneHasAccount()`
+     (`src/lib/login-phones.ts`), never `User.phone` alone; admin accounts
+     can't have any. An admin with no invitations of their own lands on `/admin`
      after logging in. Every `/api/admin` route calls
      `requireAdmin()`, which also takes `ADMIN_SECRET` as a bearer, for scripts
      only: there is no admin password form, admin cookie or login codes handed

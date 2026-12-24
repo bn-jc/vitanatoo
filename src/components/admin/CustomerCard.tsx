@@ -5,6 +5,8 @@ import { invitationNames } from "@/lib/couple-names";
 import { formatDateBeautifully } from "@/lib/date-utils";
 import { invitePreviewPath } from "@/lib/preview-link";
 import { formatPlanPrice } from "@/lib/plans";
+import { formatPhone } from "./format-phone";
+import CustomerPhones from "./CustomerPhones";
 import { setCustomerPlan, type AdminPlan } from "@/hooks/admin/useAdminPlans";
 
 export interface AdminInvitation {
@@ -27,6 +29,8 @@ export interface AdminCustomer {
   handle: string | null;
   name: string | null;
   phone: string;
+  /** Other numbers that log in to this account (src/lib/login-phones.ts). */
+  extraPhones: string[];
   email: string | null;
   createdAt: string;
   planId: string | null;
@@ -36,20 +40,17 @@ export interface AdminCustomer {
 
 const muted = { fontSize: "0.85rem", color: "hsl(var(--fg2))" } as const;
 
-export function formatPhone(phone: string): string {
-  return /^\d{9}$/.test(phone) ? `${phone.slice(0, 2)} ${phone.slice(2, 5)} ${phone.slice(5)}` : phone;
-}
-
 /**
  * One customer in /admin, with their invitations. "Abrir painel" opens that
  * invitation's dashboard as the customer, to help them (src/lib/admin-acting.ts).
  */
-export default function CustomerCard({ customer: c, siteHost, plans, onPlanChanged }: {
+export default function CustomerCard({ customer: c, siteHost, plans, onPlanChanged, onPhonesChanged }: {
   customer: AdminCustomer;
   siteHost: string;
   /** Every plan, to pick from; null while they load. */
   plans: AdminPlan[] | null;
   onPlanChanged: () => void;
+  onPhonesChanged: () => void;
 }) {
   const [opening, setOpening] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -107,6 +108,8 @@ export default function CustomerCard({ customer: c, siteHost, plans, onPlanChang
           <span style={{ ...muted, fontSize: "0.8rem" }}>desde {new Date(c.planGrantedAt).toLocaleDateString("pt-PT", { day: "numeric", month: "short", year: "numeric" })}</span>
         )}
       </div>
+
+      <CustomerPhones customer={c} onChanged={onPhonesChanged} />
 
       {c.invitations.length === 0 ? (
         <p style={{ ...muted, margin: 0 }}>Ainda sem convites.</p>
