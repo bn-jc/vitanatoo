@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import AuthAlert from "@/components/auth/AuthAlert";
+import { primaryButton } from "./admin-styles";
 import type { PlanDraft } from "@/hooks/admin/useAdminPlans";
 
 const hintStyle = { color: "hsl(var(--fg2))", fontSize: "0.8rem", marginTop: "0.35rem" } as const;
@@ -79,7 +80,7 @@ export default function PlanEditor({ idPrefix, initial, onSave, onCancel, saveLa
       </div>
 
       <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-        <button type="submit" className="btn btn-primary" style={{ color: "white" }} disabled={saving || !draft.name.trim() || !draft.price}>
+        <button type="submit" className="btn btn-primary" style={primaryButton} disabled={saving || !draft.name.trim() || !draft.price}>
           {saving ? "A guardar…" : saveLabel}
         </button>
         <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={saving}>Cancelar</button>

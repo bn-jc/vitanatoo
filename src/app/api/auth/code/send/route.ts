@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
+import { findAccountByPhone } from "@/lib/login-phones";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { validateMozambicanPhone } from "@/lib/phone";
 import { sendCodeByWhatsApp } from "@/lib/login-code";
@@ -11,7 +11,7 @@ const SENT = "Se este número tiver conta, enviámos um código por WhatsApp.";
 
 /**
  * Login on the shared app, step 1: a code by WhatsApp to the account's
- * phone. The answer is the same whether or not the number has an account,
+ * phone (its own, or another added in /admin). The answer is the same whether or not the number has an account,
  * whether the code went or the number is waiting out a cooldown or lock, so
  * the page can't be used to find out who's a customer.
  */
@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
     const { phone } = await req.json().catch(() => ({}));
     const check = validateMozambicanPhone(typeof phone === "string" ? phone : "");
     if (!check.valid) return NextResponse.json({ error: check.error }, { status: 400 });
-    const user = await prisma.user.findUnique({ where: { phone: check.cleanPhone }, select: { id: true } });
+    const user = await findAccountByPhone(check.cleanPhone);
     if (user) {
       const sent = await sendCodeByWhatsApp(check.cleanPhone);
       // A failed send isn't hidden: the person can't tell it from no account

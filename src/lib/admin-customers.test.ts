@@ -1,0 +1,43 @@
+import { describe, it, expect } from "vitest";
+import { invitationsLine, matchesFilter, matchesSearch, welcomeMessage, type AdminCustomer, type AdminInvitation } from "./admin-customers";
+
+const invitation = (status: string, title = "Casamento Sábado") => ({ status, title, brideName: "Ana", groomName: "Rui" }) as AdminInvitation;
+const luisa: AdminCustomer = {
+  id: "u1", handle: "luisa-c", name: "Luísa Chambule", phone: "841002222", extraPhones: ["862223333"], isAdmin: false,
+  email: "luisa@example.com", createdAt: "", planId: null, planGrantedAt: null, invitations: [invitation("DRAFT")],
+};
+
+describe("matchesSearch", () => {
+  it("finds by name without accents, address, email, invitation and any of the numbers, however written", () => {
+    for (const q of ["", "luisa", "chambule LUÍSA", "luisa-c", "@example", "sabado", "84 100", "+258 86 222 3333", "2222"]) {
+      expect(matchesSearch(luisa, q), q).toBe(true);
+    }
+    for (const q of ["marta", "luisa marta", "85 999"]) expect(matchesSearch(luisa, q), q).toBe(false);
+  });
+});
+
+describe("matchesFilter", () => {
+  it("lists who has no plan, leaving our own accounts out", () => {
+    expect(matchesFilter(luisa, "no-plan")).toBe(true);
+    expect(matchesFilter({ ...luisa, planId: "p" }, "no-plan")).toBe(false);
+    expect(matchesFilter({ ...luisa, isAdmin: true }, "no-plan")).toBe(false);
+  });
+
+  it("lists who has invitations but none published", () => {
+    expect(matchesFilter(luisa, "unpublished")).toBe(true);
+    expect(matchesFilter({ ...luisa, invitations: [invitation("DRAFT"), invitation("PUBLISHED")] }, "unpublished")).toBe(false);
+    expect(matchesFilter({ ...luisa, invitations: [] }, "unpublished")).toBe(false);
+  });
+});
+
+it("sums up a customer's invitations", () => {
+  expect(invitationsLine([])).toBe("Sem convites");
+  expect(invitationsLine([invitation("PUBLISHED"), invitation("DRAFT"), invitation("DRAFT")])).toBe("1 publicado, 2 rascunhos");
+});
+
+it("writes the handover message with every number that logs in", () => {
+  expect(welcomeMessage({ ...luisa, extraPhones: [] }, "https://x.test")).toContain("Olá Luísa! A sua conta no Vitana.rsvp está pronta.\n\nEntre em https://x.test/login com o número 84 100 2222.");
+  const both = welcomeMessage(luisa, "https://x.test");
+  expect(both).toContain("84 100 2222 ou 86 222 3333");
+  expect(both).toContain("https://x.test/luisa-c/");
+});

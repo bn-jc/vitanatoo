@@ -1,0 +1,88 @@
+/**
+ * /admin's customer list, worked out in the browser: what a row says, what the
+ * search and filters find, and the message that hands an account over.
+ */
+export interface AdminInvitation {
+  id: string;
+  title: string | null;
+  type: string | null;
+  status: string;
+  eventDate: string | null;
+  slug: string | null;
+  ownerHandle: string | null;
+  previewCode: string | null;
+  brideName: string | null;
+  groomName: string | null;
+  honoreeName: string | null;
+  guests: number;
+}
+
+export interface AdminCustomer {
+  id: string;
+  handle: string | null;
+  name: string | null;
+  phone: string;
+  /** Other numbers that log in to this account (src/lib/login-phones.ts). */
+  extraPhones: string[];
+  /** One of ours (ADMIN_PHONES): it can't have other numbers. */
+  isAdmin: boolean;
+  email: string | null;
+  createdAt: string;
+  planId: string | null;
+  planGrantedAt: string | null;
+  invitations: AdminInvitation[];
+}
+
+export type CustomerFilter = "all" | "no-plan" | "unpublished";
+
+/** A stored Mozambican number as people write it: "84 123 4567". */
+export function formatPhone(phone: string): string {
+  return /^\d{9}$/.test(phone) ? `${phone.slice(0, 2)} ${phone.slice(2, 5)} ${phone.slice(5)}` : phone;
+}
+
+export function matchesFilter(c: AdminCustomer, filter: CustomerFilter): boolean {
+  if (filter === "no-plan") return !c.planId && !c.isAdmin;
+  if (filter === "unpublished") return c.invitations.length > 0 && c.invitations.every((i) => i.status !== "PUBLISHED");
+  return true;
+}
+
+const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+/** Whether every word typed is in the customer's name, address, email or invitations, or it's (part of) one of their numbers. */
+export function matchesSearch(c: AdminCustomer, search: string): boolean {
+  const query = plain(search);
+  if (!query) return true;
+  if (/^[+\d\s()-]+$/.test(query)) {
+    const digits = query.replace(/\D/g, "").replace(/^258(?=\d)/, "");
+    if (digits && [c.phone, ...c.extraPhones].some((p) => p.includes(digits))) return true;
+  }
+  const text = plain([
+    c.name, c.handle, c.email,
+    ...c.invitations.flatMap((i) => [i.title, i.brideName, i.groomName, i.honoreeName]),
+  ].filter(Boolean).join(" "));
+  return query.split(/\s+/).every((word) => text.includes(word));
+}
+
+/** "1 publicado, 2 rascunhos", or "Sem convites". */
+export function invitationsLine(invitations: Pick<AdminInvitation, "status">[]): string {
+  const published = invitations.filter((i) => i.status === "PUBLISHED").length;
+  const drafts = invitations.length - published;
+  return [
+    published && `${published} ${published === 1 ? "publicado" : "publicados"}`,
+    drafts && `${drafts} ${drafts === 1 ? "rascunho" : "rascunhos"}`,
+  ].filter(Boolean).join(", ") || "Sem convites";
+}
+
+/** The message that hands an account to its customer: where to log in, with which number, and where their invitations live. */
+export function welcomeMessage(c: { name: string | null; handle: string | null; phone: string; extraPhones?: string[] }, siteUrl: string): string {
+  const phones = [c.phone, ...(c.extraPhones ?? [])].map(formatPhone);
+  const numbers = phones.length === 1
+    ? `o número ${phones[0]}`
+    : `um destes números: ${phones.slice(0, -1).join(", ")} ou ${phones[phones.length - 1]}`;
+  return [
+    `Olá${c.name ? ` ${c.name.split(" ")[0]}` : ""}! A sua conta no Vitana.rsvp está pronta.`,
+    "",
+    `Entre em ${siteUrl}/login com ${numbers}. Recebe um código por WhatsApp.`,
+    ...(c.handle ? [`Os seus convites ficam em ${siteUrl}/${c.handle}/…`] : []),
+  ].join("\n");
+}

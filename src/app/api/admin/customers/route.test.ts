@@ -61,12 +61,19 @@ describe("POST /api/admin/customers", () => {
     expect((await res.json()).error).toMatch(/nome no link/);
   });
 
+  it("refuses a phone that already logs in to another account", async () => {
+    prismaMock.loginPhone.findUnique.mockResolvedValue({ phone: "841234567" } as never);
+    expect((await create(ayla)).status).toBe(409);
+    expect(prismaMock.user.create).not.toHaveBeenCalled();
+  });
+
   it("lists the customers, newest first, with their invitations and guest counts", async () => {
     const inv = { id: "i1", title: "Ayla faz 1 ano", type: "birthday", status: "PUBLISHED", slug: "ayla-1", ownerHandle: "ayla", previewCode: "abc", _count: { guests: 40 } };
-    prismaMock.user.findMany.mockResolvedValue([{ id: "u1", handle: "ayla", name: "Maria", phone: "841234567", email: null, createdAt: new Date("2026-12-18"), invitations: [inv] }] as never);
+    prismaMock.user.findMany.mockResolvedValue([{ id: "u1", handle: "ayla", name: "Maria", phone: "841234567", email: null, createdAt: new Date("2026-12-18"), loginPhones: [{ phone: "851112222" }], invitations: [inv] }] as never);
+    prismaMock.user.count.mockResolvedValue(501);
     const { GET } = await import("./route");
     const res = await GET(new Request("http://localhost/api/admin/customers", { headers: { authorization: "Bearer s3cret" } }));
-    expect(await res.json()).toMatchObject({ customers: [{ handle: "ayla", invitations: [{ id: "i1", title: "Ayla faz 1 ano", guests: 40 }] }] });
+    expect(await res.json()).toMatchObject({ total: 501, customers: [{ handle: "ayla", isAdmin: false, extraPhones: ["851112222"], invitations: [{ id: "i1", title: "Ayla faz 1 ano", guests: 40 }] }] });
     expect(prismaMock.user.findMany.mock.calls[0][0]).toMatchObject({ orderBy: { createdAt: "desc" } });
     expect((await GET(new Request("http://localhost/api/admin/customers"))).status).toBe(401);
   });

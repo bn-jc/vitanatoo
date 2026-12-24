@@ -6,6 +6,7 @@
  */
 import { prisma } from "@/lib/db";
 import { HANDLE_MAX_LENGTH, handleProblem } from "@/lib/customer-handle";
+import { phoneHasAccount } from "@/lib/login-phones";
 import { validateMozambicanPhone } from "@/lib/phone";
 import { slugifyName } from "@/lib/slug";
 import { validateEmail, validateName } from "@/lib/validation";
@@ -45,7 +46,7 @@ export function readSignup(body: Record<string, unknown>): { input: SignupInput;
 export async function takenProblems(input: Pick<SignupInput, "phone" | "handle">): Promise<SignupProblems> {
   const problems: SignupProblems = {};
   const [byPhone, byHandle] = await Promise.all([
-    input.phone ? prisma.user.findUnique({ where: { phone: input.phone }, select: { id: true } }) : null,
+    input.phone ? phoneHasAccount(input.phone) : false,
     input.handle ? prisma.user.findUnique({ where: { handle: input.handle }, select: { id: true } }) : null,
   ]);
   if (byPhone) problems.phone = "Este número já tem conta. Entre com ele.";

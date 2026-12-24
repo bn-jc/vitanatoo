@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
+import { adminPhones } from "@/lib/admin-phones";
 import { handleProblem } from "@/lib/customer-handle";
+import { phoneHasAccount } from "@/lib/login-phones";
 import { validateMozambicanPhone } from "@/lib/phone";
 import { logError } from "@/lib/logger";
 
@@ -49,6 +51,9 @@ export async function POST(req: Request) {
       const what = taken.handle === handle ? "Esse nome no link" : "Esse número";
       return NextResponse.json({ error: `${what} já tem conta.` }, { status: 409 });
     }
+    if (await phoneHasAccount(phone.cleanPhone)) {
+      return NextResponse.json({ error: "Esse número já tem conta." }, { status: 409 });
+    }
     const user = await prisma.user.create({
       data: { handle, phone: phone.cleanPhone, password: password ? await bcrypt.hash(password, 10) : null, name, email },
       select: { id: true, handle: true, phone: true, name: true },
@@ -60,16 +65,18 @@ export async function POST(req: Request) {
   }
 }
 
-/** The customers, newest first, with their invitations: /admin's list. */
+/** The newest 500 customers (and how many there are), with their invitations: /admin's list. */
 export async function GET(req: Request) {
   const refused = await requireAdmin(req);
   if (refused) return refused;
   try {
+    const total = await prisma.user.count();
     const users = await prisma.user.findMany({
       orderBy: { createdAt: "desc" },
       take: 500,
       select: {
         id: true, handle: true, name: true, phone: true, email: true, createdAt: true, planId: true, planGrantedAt: true,
+        loginPhones: { orderBy: { createdAt: "asc" }, select: { phone: true } },
         invitations: {
           orderBy: { createdAt: "asc" },
           select: {
@@ -80,9 +87,13 @@ export async function GET(req: Request) {
         },
       },
     });
+    const admins = adminPhones();
     return NextResponse.json({
-      customers: users.map((u) => ({
+      total,
+      customers: users.map(({ loginPhones, ...u }) => ({
         ...u,
+        isAdmin: admins.includes(u.phone),
+        extraPhones: loginPhones.map((p) => p.phone),
         invitations: u.invitations.map(({ _count, ...inv }) => ({ ...inv, guests: _count.guests })),
       })),
     });
