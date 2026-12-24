@@ -35,6 +35,7 @@ function Avatar({ name, size = 40 }: { name: string; size?: number }) {
   const hue = nameToHue(name);
   return (
     <div
+      className="guestbook-avatar"
       style={{
         width: size, height: size, borderRadius: "50%",
         background: `linear-gradient(135deg, hsl(${hue} 65% 55%), hsl(${(hue + 40) % 360} 70% 60%))`,

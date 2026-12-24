@@ -33,7 +33,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
 
   const t = getTemplate(inv.templateId || "vitana");
   const c = t.colors;
-  const editorial = t.styles.layout === "editorial";
+  const editorial = t.styles.layout === "editorial" || t.styles.layout === "magazine";
   const names = formatCoupleFirstNames(inv);
   const details = [formatDate(inv.eventDate), inv.location].filter(Boolean).join("  ·  ");
   const fg = editorial ? "#FFFFFF" : c.text;

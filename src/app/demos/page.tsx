@@ -55,6 +55,7 @@ export default function DemosPage() {
                       template={tmpl}
                       names={formatCoupleFirstNames(inv)}
                       date={formatDate(inv.eventDate)}
+                      photo={tmpl.setup ? inv : null}
                       title={isBirthday(inv) ? "Aniversário" : inv.eventTitle || "Casamento"}
                     />
                   </div>

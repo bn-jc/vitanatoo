@@ -142,3 +142,16 @@ describe("<Splash /> regal (a birthday)", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^Anniyah Ndzalama$/);
   });
 });
+
+describe("<Splash /> text over the cover photo", () => {
+  const hint = (templateId: string) => {
+    renderSplash({ ...envelope, templateId, splashImage: "/cover.jpg" });
+    return screen.getByText("Clique no lacre de cera para abrir").style.color;
+  };
+  it("stays white on the older templates", () => {
+    expect(hint("onyx")).toBe("white");
+  });
+  it("takes the invitation's text colour on a template with a setup", () => {
+    expect(hint("album")).toBe("rgb(17, 17, 17)");
+  });
+});

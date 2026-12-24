@@ -688,3 +688,156 @@ body::-webkit-scrollbar {
   .envelope-card-names { font-size: 1.15rem !important; margin: 0.25rem 0 !important; }
   .envelope-card-rule  { margin: 0.5rem 0 !important; }
 }
+
+
+/* ═══════════════════════════════════════
+   MAGAZINE LAYOUT (src/lib/layouts.ts "magazine")
+   Square corners, ruled lines, everything on the left edge.
+   Last in the file so it wins over the breakpoints above.
+═══════════════════════════════════════ */
+/* Bodoni Moda's hairlines thin out with size on their own, until they vanish
+   over a photo or on a phone in the sun: its sturdier cuts are set by hand. */
+.invite-magazine { --mag-gutter: clamp(1.25rem, 5.5vw, 3.5rem); font-variation-settings: "opsz" 11; }
+.invite-magazine :is(h1, h2) { font-variation-settings: "opsz" 18; }
+.invite-magazine ::selection { background: var(--mag-primary); color: var(--mag-on-primary); }
+.mag-section {
+  width: 100%;
+  max-width: 1000px;
+  box-sizing: border-box;
+  padding: clamp(4rem, 14vw, 7rem) var(--mag-gutter) 0;
+}
+/* Breaks out of <main>'s max-width; `margin: 0 auto !important` above rules out negative margins. */
+.mag-bleed {
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100vw;
+  box-sizing: border-box;
+  padding-inline: max(var(--mag-gutter), calc(50vw - 500px + var(--mag-gutter)));
+}
+.mag-cover {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3rem;
+  padding-block: 5.5rem 7rem;
+  color: #fff;
+  overflow: hidden;
+}
+.mag-cover-top { position: relative; display: flex; flex-direction: column; gap: 1.25rem; }
+.mag-cover-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: mag-cover-settle 2.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes mag-cover-settle { from { transform: scale(1.09); } to { transform: none; } }
+.mag-quote {
+  min-height: 78vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-block: 5rem;
+}
+.invite-main > section.mag-quote { margin-top: clamp(4rem, 14vw, 7rem) !important; }
+.mag-row {
+  display: grid;
+  grid-template-columns: clamp(5.4rem, 25vw, 10rem) minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1rem 0;
+  align-items: baseline;
+}
+.mag-programme-row { padding: 1.4rem 0; }
+.mag-link {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+.mag-link:hover { text-decoration-thickness: 2px; }
+.mag-hero-text { display: flex; flex-direction: column; gap: 2rem; }
+.mag-hero { display: flex; flex-direction: column; gap: 2.5rem; }
+.mag-hero .couple-heart { display: none; }
+.mag-hero .couple-row:not(.couple-row-stacked) { gap: 0 !important; padding-bottom: 0 !important; width: 100%; align-items: flex-start; }
+.mag-hero .couple-photo-item { flex: 1 1 0; min-width: 0; }
+.mag-hero .couple-row:not(.couple-row-stacked) .couple-photo-name {
+  position: static !important;
+  transform: none;
+  width: auto;
+  max-width: 100%;
+  margin-top: 0.75rem !important;
+  overflow-wrap: anywhere;
+}
+/* Square photos (this layout's own shape) meet in the middle, full size. */
+.mag-hero .couple-row-square .couple-photo-item { align-items: stretch; text-align: left; }
+.mag-hero .couple-row-square .couple-photo-frame { display: block; filter: none; }
+.mag-hero .couple-row-square .couple-photo-img { width: 100% !important; height: auto !important; aspect-ratio: 3 / 4 !important; border-radius: 0 !important; }
+.mag-story { display: grid; grid-template-columns: 5fr 6fr; gap: 3.5rem; align-items: center; }
+.mag-story-single { grid-template-columns: minmax(0, 1fr); }
+.mag-story-photo { aspect-ratio: 4 / 5; overflow: hidden; }
+.mag-dropcap::first-letter {
+  float: left;
+  font-family: var(--mag-heading);
+  font-size: 4.4em;
+  line-height: 0.8;
+  padding: 0.07em 0.09em 0 0;
+  color: var(--mag-primary);
+}
+.invite-magazine #gallery { min-height: 0 !important; }
+.invite-magazine .carousel-track {
+  --mag-edge: max(var(--mag-gutter), calc(50vw - 500px + var(--mag-gutter)));
+  gap: 0.6rem;
+  padding: 0 var(--mag-edge);
+  scroll-padding-inline: var(--mag-edge);
+}
+.invite-magazine .carousel-card { flex: 0 0 min(72vw, 340px); border-radius: 0; box-shadow: none; scroll-snap-align: start; }
+.invite-magazine #gallery .gallery-grid-item,
+.invite-magazine .masonry-gallery > div { border-radius: 0 !important; box-shadow: none !important; }
+.invite-magazine .rsvp-card {
+  position: relative;
+  border: 2px dashed var(--mag-primary) !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  overflow: visible !important;
+  max-width: 560px;
+  text-align: left;
+}
+.invite-magazine .rsvp-card p { text-align: left !important; }
+.invite-magazine .rsvp-card div { margin-inline: 0 !important; }
+.invite-magazine .rsvp-card > div { padding-inline: 0 !important; }
+.invite-magazine .rsvp-card div:has(> .rsvp-change-btn) { justify-content: flex-start !important; }
+/* Everything hangs from the same left edge as the titles. */
+.invite-magazine :is(#rsvp, #messages, #registry) { align-items: flex-start !important; }
+.invite-magazine :is(#rsvp, #messages, #registry) :is(form, input, textarea, button, a, div) { border-radius: 0 !important; }
+.invite-magazine .guestbook-avatar { background: var(--mag-primary) !important; color: var(--mag-on-primary) !important; box-shadow: none !important; }
+.invite-magazine .countdown-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; width: 100%; max-width: 560px; }
+.invite-magazine .countdown-item { min-width: 0; }
+.invite-magazine .countdown-item + .countdown-item { border-left: 1px solid color-mix(in srgb, var(--mag-text) 20%, transparent); }
+.invite-magazine .countdown-val { font-size: clamp(2.2rem, 10vw, 3.6rem); font-weight: 500; line-height: 1.15; animation: none; font-variant-numeric: lining-nums tabular-nums; }
+/* Its label: as written, small enough that "Segundos" fits a quarter of a phone. */
+.invite-magazine .countdown-item > div:last-child { font-size: 0.8rem !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; }
+@media (max-width: 768px) {
+  .mag-story { grid-template-columns: minmax(0, 1fr); gap: 2.25rem; }
+  .mag-story-photo { margin-inline: calc(var(--mag-gutter) * -1); }
+  .mag-hero .couple-row-square { margin-inline: calc(var(--mag-gutter) * -1); width: auto !important; }
+  .mag-hero .couple-row-square .couple-photo-item:first-child .couple-photo-name { padding-left: var(--mag-gutter); }
+  .mag-hero .couple-row-square .couple-photo-item:last-child .couple-photo-name { padding-left: 0.75rem; }
+}
+@media (min-width: 769px) {
+  /* The countdown beside the coupon, two by two. */
+  .invite-magazine #rsvp { flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; gap: 4rem; }
+  .invite-magazine #rsvp > div:has(> .countdown-grid) { order: 2; flex: 1; width: auto !important; margin: 0 !important; }
+  .invite-magazine .countdown-grid { grid-template-columns: repeat(2, 1fr); gap: 2rem 0; }
+  .invite-magazine .countdown-item:nth-child(3) { border-left: 0; }
+  .mag-hero { display: grid; grid-template-columns: 6fr 5fr; gap: 3.5rem; align-items: center; }
+}
+@media (prefers-reduced-motion: reduce) { .mag-cover-photo { animation: none; } }

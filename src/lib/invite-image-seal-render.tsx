@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { ImageResponse } from "next/og";
 import type { SealInviteData } from "@/lib/invite-image-seal";
-import { CARD_SIZE, loadCardFonts } from "@/lib/rsvp-card-render";
+import { CARD_SIZE, headingFamily, loadCardFonts } from "@/lib/rsvp-card-render";
 import { layoutSeats, seatsCaption } from "@/lib/seat-map";
 
 /**
@@ -45,7 +45,7 @@ function SealInvite({ data }: { data: SealInviteData }) {
   // on a dark one — always the darker of the two, with the page colour as ink.
   const panel = darkPage ? c.card : c.text;
   const panelInk = darkPage ? c.text : c.bg;
-  const heading = ["Playfair Display", "Outfit"].includes(data.headingFont) ? data.headingFont : SERIF;
+  const heading = headingFamily(data.headingFont);
   const { width, height } = CARD_SIZE;
 
   return (

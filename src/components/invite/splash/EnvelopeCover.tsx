@@ -13,6 +13,7 @@ export default function EnvelopeCover({
   theme,
   addressee,
   partySize,
+  whiteInk,
   handleOpenInvite,
   sanitizeText,
   formatDate,
@@ -326,7 +327,7 @@ export default function EnvelopeCover({
           text={partySize}
           f={f}
           c={c}
-          onDark={!!inv.splashImage}
+          onDark={whiteInk}
           style={{ marginTop: "1.75rem" }}
         />
       )}
@@ -337,7 +338,7 @@ export default function EnvelopeCover({
           onClick={handleOpenInvite}
           style={{
             marginTop: partySize ? "1.25rem" : "2.5rem",
-            color: inv.splashImage ? "white" : c.text,
+            color: whiteInk ? "white" : c.text,
             fontFamily: `'${f.body}', sans-serif`,
             fontSize: "0.72rem",
             textTransform: "uppercase",
@@ -346,7 +347,7 @@ export default function EnvelopeCover({
             whiteSpace: "nowrap",
             cursor: "pointer",
             fontWeight: 700,
-            textShadow: inv.splashImage ? "0 2px 8px rgba(0,0,0,0.5)" : "none"
+            textShadow: whiteInk ? "0 2px 8px rgba(0,0,0,0.5)" : "none"
           }}
           animate={{
             y: [0, 5, 0]

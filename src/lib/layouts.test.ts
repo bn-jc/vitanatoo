@@ -14,6 +14,6 @@ describe("resolveLayout", () => {
   });
 
   it("ignores unknown values", () => {
-    expect(resolveLayout("magazine", "classic")).toBe("classic");
+    expect(resolveLayout("newspaper", "classic")).toBe("classic");
   });
 });

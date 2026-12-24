@@ -26,6 +26,10 @@ const DEMO_BRIDE_IMAGE = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/de
 const DEMO_GROOM_IMAGE = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-groom.jpg";
 const DEMO_MUSIC_URL = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-music.mp3";
 
+/** A free-licence photo from Unsplash, which asks for it to be loaded from there. */
+const unsplash = (id: string) => `https://images.unsplash.com/photo-${id}?q=75&w=1200&auto=format`;
+const REVISTA_PHOTO = unsplash('1606216794074-735e91aa2c92');
+
 /** Drawings (public/demo-art) for a demo that shouldn't show anyone's photos:
  * bundled with the app, so they need no storage. */
 export const DEMO_ART = "/demo-art";
@@ -168,6 +172,21 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     groomName: 'Ivan',
     eventDate: '2027-05-22T15:00:00.000Z',
     location: 'Marginal de Maputo',
+    splashImage: REVISTA_PHOTO,
+    splashFocus: '50% 62%',
+    // The groom and the bride from the same photo, turned to face each other.
+    groomImage: `${REVISTA_PHOTO}&rect=1931,2887,1245,1658&flip=h`,
+    brideImage: `${REVISTA_PHOTO}&rect=946,2987,996,1328&flip=h`,
+    storyImage: unsplash('1532712938310-34cb3982ef74'),
+    galleryTitle: 'O Ensaio',
+    galleryImages: [
+      { url: unsplash('1520854221256-17451cc331bf') },
+      { url: unsplash('1460978812857-470ed1c77af0') },
+      { url: unsplash('1529636798458-92182e662485') },
+      { url: unsplash('1519225421980-715cb0215aed') },
+    ],
+    programTitle: 'O Programa',
+    rsvpTitle: 'Contamos convosco?',
     storyTitle: 'A Nossa História',
     storyContent: 'Um elevador avariado, vinte minutos de conversa e um café que ficou por beber. Três anos depois, continuamos a rir-nos das mesmas coisas.',
     programItems: [
@@ -200,6 +219,9 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     groomFather: 'Jorge Nhaca',
     eventDate: '2027-09-04T10:00:00.000Z',
     location: 'Namaacha',
+    programTitle: 'O Nosso Dia',
+    galleryTitle: 'No Jardim',
+    rsvpTitle: 'Confirme a sua presença',
     storyTitle: 'Onde Tudo Floresceu',
     storyContent: 'Crescemos na mesma rua e só nos encontrámos anos mais tarde, num jardim cheio de gente. É num jardim que queremos dizer que sim.',
     programItems: [
@@ -229,7 +251,9 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     groomName: 'Nuno',
     eventDate: '2027-07-17T14:00:00.000Z',
     location: 'Bilene',
+    programTitle: 'O Grande Dia',
     galleryTitle: 'O Nosso Álbum',
+    rsvpTitle: 'Confirme a sua presença',
     galleryImages: [
       { url: DEMO_GALLERY_IMAGES[0].url, caption: 'O primeiro passeio' },
       { url: DEMO_GALLERY_IMAGES[1].url, caption: 'Aquele domingo' },

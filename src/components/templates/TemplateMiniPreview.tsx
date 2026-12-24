@@ -1,5 +1,7 @@
 import React from "react";
 import type { Template } from "@/lib/templates";
+import type { Invitation } from "@/lib/invitations";
+import { coverPhotoPosition } from "@/lib/cover-focus";
 import type { InviteLayout } from "@/lib/layouts";
 import { patternBackground } from "@/lib/templatePatterns";
 import FloralCorners from "@/components/invite/FloralCorners";
@@ -16,6 +18,8 @@ interface TemplateMiniPreviewProps {
   layout?: InviteLayout;
   /** Shrinks the whole drawing, for small tiles (1 = the card-sized design). */
   scale?: number;
+  /** A cover photo behind a layout that opens on one (editorial, magazine), in place of the plain colour. */
+  photo?: Pick<Invitation, "splashImage" | "splashFocus"> | null;
 }
 
 /** Size the drawing is designed at; `scale` shrinks it for smaller tiles. */
@@ -28,9 +32,10 @@ const H = 190;
  * background pattern, corner flowers and opening doors — for template pickers and demo cards. Fills its
  * parent; plain markup with no hooks, so it renders on the server too.
  */
-export default function TemplateMiniPreview({ template: t, names, date, title = "Casamento", layout, scale = 1 }: TemplateMiniPreviewProps) {
+export default function TemplateMiniPreview({ template: t, names, date, title = "Casamento", layout, scale = 1, photo }: TemplateMiniPreviewProps) {
   const l = layout ?? t.styles.layout;
   const c = t.colors;
+  const onPhoto = l === "editorial" || l === "magazine";
   const pattern = t.styles.pattern ? patternBackground(t.styles.pattern, c) : undefined;
 
   const outer: React.CSSProperties = {
@@ -40,16 +45,23 @@ export default function TemplateMiniPreview({ template: t, names, date, title = 
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    background: l === "editorial" ? `linear-gradient(160deg, ${c.primary}, ${c.text})` : c.bg,
-    backgroundImage: l === "editorial" ? undefined : pattern,
+    background: onPhoto ? `linear-gradient(160deg, ${c.primary}, ${c.text})` : c.bg,
+    backgroundImage: onPhoto ? undefined : pattern,
   };
 
   return (
     <div style={outer} data-layout={l}>
-      {t.styles.decoration === "flowers" && l !== "editorial" && <FloralCorners primary={c.primary} theme="light" size="34%" />}
-      {t.styles.decoration === "balloons" && l !== "editorial" && <FloatingBalloons primary={c.primary} secondary={c.secondary} compact />}
-      <div style={{ width: W, height: H, flexShrink: 0, transform: `scale(${scale})`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      {onPhoto && photo?.splashImage && (
+        <>
+          <img src={photo.splashImage} alt="" loading="lazy" decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: coverPhotoPosition(photo) }} />
+          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0.05), rgba(0,0,0,0.72))" }} />
+        </>
+      )}
+      {t.styles.decoration === "flowers" && !onPhoto && <FloralCorners primary={c.primary} theme="light" size="34%" />}
+      {t.styles.decoration === "balloons" && !onPhoto && <FloatingBalloons primary={c.primary} secondary={c.secondary} compact />}
+      <div style={{ width: W, height: H, flexShrink: 0, position: "relative", transform: `scale(${scale})`, display: "flex", alignItems: "center", justifyContent: "center" }}>
         {l === "editorial" && <Editorial t={t} names={names} date={date} title={title} />}
+        {l === "magazine" && <Magazine t={t} names={names} date={date} title={title} />}
         {l === "card" && <Card t={t} names={names} date={date} title={title} />}
         {l === "classic" && <Classic t={t} names={names} date={date} title={title} />}
         {l === "regal" && <Regal t={t} names={names} date={date} title={title} />}
@@ -119,6 +131,20 @@ function Editorial({ t, names, date, title }: PartProps) {
       <div style={{ fontFamily: `'${t.fonts.heading}', serif`, fontSize: 28, fontWeight: 700, lineHeight: 1, letterSpacing: "-0.02em" }}>{names}</div>
       <div style={{ width: 28, height: 1, background: "rgba(255,255,255,0.8)", margin: "10px 0 7px" }} />
       <div style={{ fontFamily: `'${t.fonts.body}', sans-serif`, fontSize: 7.5, letterSpacing: "0.28em", textTransform: "uppercase", opacity: 0.85 }}>{date}</div>
+    </div>
+  );
+}
+
+/** The cover photo's place is a darker band of the template's colour; the names stack large at the bottom left. */
+function Magazine({ t, names, date, title }: PartProps) {
+  return (
+    <div style={{ width: "100%", height: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column", justifyContent: "flex-end", padding: "0 20px 16px", color: "#fff" }}>
+      <div style={{ fontFamily: `'${t.fonts.heading}', serif`, fontSize: 38, fontWeight: 500, lineHeight: 0.94, letterSpacing: "-0.03em" }}>
+        {names.split(" & ").map((n, i) => <div key={i}>{i ? `& ${n}` : n}</div>)}
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 9, paddingTop: 6, borderTop: "1px solid rgba(255,255,255,0.65)", fontFamily: `'${t.fonts.body}', sans-serif`, fontSize: 8.5, fontWeight: 600 }}>
+        <span>{date}</span><span>{title}</span>
+      </div>
     </div>
   );
 }

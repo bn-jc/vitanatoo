@@ -748,6 +748,18 @@ invitation, no signup funnel, no payments, no admin surface.
    those two. Never add a `setup` to a template that already exists. Each
    offered template has an `about` line saying what sets it apart, shown in
    the galleries and pickers.
+   A template with a `setup` also gets, whatever its settings: its own text
+   colours instead of white over the washed cover photo (`CoverProps.whiteInk`),
+   and petals or balloons kept to the sides of the page, behind its content
+   (`edges` on `SpecialEffects`/`RisingBalloons`). Older templates keep both as
+   they were.
+   `revista` has a page layout of its own, `magazine` (`src/lib/layouts.ts`,
+   weddings only; drawn by `src/components/invite/magazine/` and the
+   `.invite-magazine`/`.mag-*` rules at the end of `invite.css`): square
+   corners, ruled lists, everything on the left edge, a page of the main colour
+   in place of the drawn couple, and the RSVP as a cut-out coupon. Its fonts
+   are Bodoni Moda (bundled in `public/fonts` for the card images too) and
+   Archivo. It ignores `programAlignment`. Its demo's photos come from Unsplash.
    Corner flowers (`styles.decoration: 'flowers'`, drawn by
    `src/components/invite/FloralCorners.tsx`) follow the same rule: only the
    `marfim` and `portas-do-jardim` templates have them by default; any other invitation gets them

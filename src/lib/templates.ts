@@ -348,7 +348,7 @@ export const TEMPLATES: Template[] = [
     // ink, one wine red.
     id: 'revista',
     name: 'Revista',
-    about: 'Os vossos nomes sobre a foto em ecrã inteiro, como numa capa de revista, e a galeria a deslizar.',
+    about: 'Uma revista do princípio ao fim: capa com os vossos nomes, a história em reportagem e um cupão de resposta.',
     category: 'Minimalista',
     tag: 'Fotografia',
     colors: {
@@ -373,12 +373,12 @@ export const TEMPLATES: Template[] = [
       splash: '#1B1718'
     },
     fonts: {
-      heading: 'Playfair Display',
-      body: 'Outfit'
+      heading: 'Bodoni Moda',
+      body: 'Archivo'
     },
     styles: {
       photoShape: 'square',
-      layout: 'editorial',
+      layout: 'magazine',
       borderStyle: 'none',
       specialEffect: 'none'
     },

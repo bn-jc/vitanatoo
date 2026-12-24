@@ -186,7 +186,7 @@ function TemplateCard({ template: t, demoSlug, selectable, selected, isCurrent, 
   const body = (
     <>
       <span className="demo-card-preview" aria-hidden="true">
-        <TemplateMiniPreview template={t} names="Nélson & Sheila" date="19 Dezembro 2026" />
+        <TemplateMiniPreview template={t} names="Nélson & Sheila" date="19 Dezembro 2026" photo={t.setup && demoSlug ? DEMO_INVITATIONS[demoSlug] : null} />
       </span>
       <span className="demo-card-foot">
         <span>

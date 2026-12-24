@@ -4,6 +4,7 @@ import { type Invitation, type InviteColors, type InviteFonts, type Guest } from
 import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { type InviteLayout } from "@/lib/layouts";
 import ParentName from "./ParentName";
+import MagazineWelcome from "./magazine/MagazineWelcome";
 import { COVER_PHOTO_POSITION, coverPhotoPosition, galleryPhotoFocus, storyPhotoFocus } from "@/lib/cover-focus";
 import { isBirthday, isHonoreeAge } from "@/lib/invitation-types";
 import BirthdayAge from "./BirthdayAge";
@@ -30,6 +31,7 @@ export interface WelcomeHeaderProps {
  */
 export default function WelcomeHeader(props: WelcomeHeaderProps) {
   if (props.layout === "editorial") return <EditorialWelcome {...props} />;
+  if (props.layout === "magazine") return <MagazineWelcome {...props} />;
   if (props.layout === "card") return <CardWelcome {...props} />;
   // Built around the birthday person's photo, so only a birthday has it.
   if (props.layout === "regal" && isBirthday(props.inv)) return <RegalWelcome {...props} />;

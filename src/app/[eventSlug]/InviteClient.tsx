@@ -37,6 +37,7 @@ import RsvpSection from "@/components/invite/RsvpSection";
 import InviteFooter from "@/components/invite/InviteFooter";
 import WelcomeHeader from "@/components/invite/WelcomeHeader";
 import { InviteLayoutContext } from "@/components/invite/InviteLayoutContext";
+import MagazinePullQuote from "@/components/invite/magazine/MagazinePullQuote";
 import { resolveLayout } from "@/lib/layouts";
 import { invitationType, noteLabel } from "@/lib/invitation-types";
 import { resolveInviteColors } from "@/lib/invite-colors";
@@ -113,7 +114,10 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
   const hasBrideParents = !!(inv.brideMother || inv.brideFather);
   const hasGroomParents = !!(inv.groomMother || inv.groomFather);
   const hasParentsDisplay = (inv.showParents !== false) && (hasBrideParents || hasGroomParents);
-  const layout = resolveLayout(inv.layout, tmpl.styles.layout);
+  const chosenLayout = resolveLayout(inv.layout, tmpl.styles.layout);
+  const layout = birthday && chosenLayout === "magazine" ? "editorial" : chosenLayout;
+  const magazine = layout === "magazine";
+  const sectionPadding = magazine ? "clamp(4rem, 14vw, 7rem) var(--mag-gutter) 0" : "3rem 1.5rem";
 
   const sections = orderedInviteSections(inv);
 
@@ -128,7 +132,8 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
   };
 
   const renderScrollButton = (currentId: string) =>
-    nextInviteSection(sections, currentId) === null
+    // A magazine reads straight on; its ruled titles already say what's next.
+    magazine || nextInviteSection(sections, currentId) === null
       ? null
       : <ScrollNextButton color={c.primary} onClick={() => scrollToNextFrom(currentId)} />;
 
@@ -144,7 +149,8 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
         rel="stylesheet"
         href={`https://fonts.googleapis.com/css2?family=Alex+Brush&family=Great+Vibes${inv.coupleNote?.trim() || inv.dateStyle === "calendar" || inv.splashStyle === "seal" ? "&family=Caveat:wght@500;700" : ""}&display=swap`}
       />
-    <div style={{
+    <div className={magazine ? "invite-magazine" : undefined} style={{
+      ...(magazine ? { "--mag-primary": c.primary, "--mag-on-primary": c.onFill ?? "#fff", "--mag-text": c.text, "--mag-bg": c.bg } as React.CSSProperties : {}),
       minHeight: "100vh",
       width: "100%",
       overflowX: "hidden",
@@ -164,8 +170,8 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
       {/* Rising balloons replace the flat side balloons, so the page never shows two kinds at once. */}
       {decoration === "balloons" && effect !== "balloons" && <FloatingBalloons primary={c.primary} secondary={c.secondary} zIndex={-1} />}
       {effect === "balloons" ? (
-        <RisingBalloons primary={c.primary} secondary={c.secondary} bg={c.bg} started={isOpened} celebrate={rsvp.rsvpStatus === "CONFIRMED"} zIndex={-1} />
-      ) : effect !== "none" && <SpecialEffects type={effect} color={c.primary} />}
+        <RisingBalloons primary={c.primary} secondary={c.secondary} bg={c.bg} started={isOpened} celebrate={rsvp.rsvpStatus === "CONFIRMED"} edges={!!tmpl.setup} zIndex={-1} />
+      ) : effect !== "none" && <SpecialEffects type={effect} color={c.primary} edges={!!tmpl.setup} />}
 
       <InviteNavigation
         isOpened={isOpened}
@@ -210,7 +216,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
 
         {demoSlug && <DemoTemplateCta demoSlug={demoSlug} tmpl={tmpl} c={c} />}
 
-        <div style={{ position: "fixed", top: 0, left: "50%", transform: "translateX(-50%)", width: 600, height: 600, background: `radial-gradient(circle, ${c.primary}15, transparent 70%)`, borderRadius: "50%", pointerEvents: "none", zIndex: 0 }} />
+        {!magazine && <div style={{ position: "fixed", top: 0, left: "50%", transform: "translateX(-50%)", width: 600, height: 600, background: `radial-gradient(circle, ${c.primary}15, transparent 70%)`, borderRadius: "50%", pointerEvents: "none", zIndex: 0 }} />}
 
         <main className="invite-main" style={{
           position: "relative",
@@ -248,7 +254,9 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
               />
 
               {/* Couple Intro / Scrollytelling — the component renders its own <section id="couple-intro"> with height: 100vh. Weddings only. */}
-              {!birthday && (
+              {magazine ? (
+                <MagazinePullQuote title={inv.coupleTitle} subtitle={inv.coupleSubtitle} c={c} f={f} />
+              ) : !birthday && (
                 <ScrollytellingCouple
                   colors={c}
                   fonts={f}
@@ -304,7 +312,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
 
               {/* Guestbook */}
               {inv.showGuestbook && (
-                <div id="messages" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", padding: "3rem 1.5rem", boxSizing: "border-box" }}>
+                <div id="messages" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", padding: sectionPadding, boxSizing: "border-box" }}>
                   <Guestbook invitationId={id} colors={c} fonts={f} predefinedAuthor={guest?.name} title={inv.messagesTitle || "Felicitações"} guestId={guestId} invitationType={type} />
                   {renderScrollButton('messages')}
                 </div>
@@ -312,7 +320,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
 
               {/* Registry */}
               {inv.showRegistry && (
-                <div id="registry" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", padding: "3rem 1.5rem", boxSizing: "border-box" }}>
+                <div id="registry" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", padding: sectionPadding, boxSizing: "border-box" }}>
                   <Registry inv={inv} colors={c} fonts={f} title={inv.registryTitle || "Lista de Presentes"} />
                 </div>
               )}

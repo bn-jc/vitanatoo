@@ -3,6 +3,8 @@ import React from "react";
 import { Clock, Gem, Church, Wine, Camera, Music, Utensils, Heart, type LucideIcon } from "lucide-react";
 import SectionTitle from "./SectionTitle";
 import DressCode from "./DressCode";
+import MagazineProgramme from "./magazine/MagazineProgramme";
+import { useInviteLayout } from "./InviteLayoutContext";
 import { type Invitation, type InviteColors, type InviteFonts, type ProgramItem } from "@/lib/invitations";
 import { renderFormattedText } from "@/lib/richText";
 
@@ -14,6 +16,7 @@ interface ProgramSectionProps {
 }
 
 export default function ProgramSection({ inv, c, f, renderScrollButton }: ProgramSectionProps) {
+  const magazine = useInviteLayout() === "magazine";
   const dressCode = inv.dressCode?.trim();
   const programNote = inv.programNote?.trim();
   if (!inv.showProgram || !inv.programItems?.length) {
@@ -41,8 +44,8 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
         justifyContent: "center",
         alignItems: "center",
         width: "100%",
-        maxWidth: 800,
-        padding: "3rem 1.5rem",
+        maxWidth: magazine ? 1000 : 800,
+        padding: magazine ? "clamp(4rem, 14vw, 7rem) var(--mag-gutter) 0" : "3rem 1.5rem",
         boxSizing: "border-box",
       }}
     >
@@ -51,6 +54,8 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
       )}
       {inv.programStyle === "timeline" ? (
         <ProgramTimeline items={inv.programItems} c={c} f={f} />
+      ) : magazine ? (
+        <MagazineProgramme items={inv.programItems} dressCode={dressCode} c={c} f={f} />
       ) : (
       <div style={{ display: "flex", flexDirection: "column", gap: "3rem", textAlign: alignment, alignItems, width: "100%" }}>
         {inv.programItems?.map((item) => (
@@ -93,9 +98,9 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
       </div>
       )}
       {programNote && (
-        <p id="program-note" style={{ margin: "2.5rem auto 0", maxWidth: 460, textAlign: "center", fontStyle: "italic", fontSize: "1rem", lineHeight: 1.6, color: c.muted, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{renderFormattedText(programNote, "story", c)}</p>
+        <p id="program-note" style={{ margin: magazine ? "1.5rem 0 0" : "2.5rem auto 0", maxWidth: magazine ? "none" : 460, width: magazine ? "100%" : undefined, textAlign: magazine ? "left" : "center", fontStyle: "italic", fontSize: "1rem", lineHeight: 1.6, color: c.muted, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{renderFormattedText(programNote, "story", c)}</p>
       )}
-      {dressCode && (
+      {dressCode && !(magazine && inv.programStyle !== "timeline") && (
         <div style={{ marginTop: "3rem", width: "100%" }}>
           <DressCode value={dressCode} c={c} f={f} />
         </div>

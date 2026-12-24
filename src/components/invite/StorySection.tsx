@@ -5,6 +5,8 @@ import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invi
 import { renderFormattedText, parseParagraphAlign } from "@/lib/richText";
 import { storyPhotoPosition } from "@/lib/cover-focus";
 import SmallPhoto from "./SmallPhoto";
+import MagazineStory from "./magazine/MagazineStory";
+import { useInviteLayout } from "./InviteLayoutContext";
 
 interface StorySectionProps {
   inv: Invitation;
@@ -14,7 +16,9 @@ interface StorySectionProps {
 }
 
 export default function StorySection({ inv, c, f, renderScrollButton }: StorySectionProps) {
+  const magazine = useInviteLayout() === "magazine";
   if (!inv.showStory) return null;
+  if (magazine) return <MagazineStory inv={inv} c={c} f={f} />;
 
   return (
     <section

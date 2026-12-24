@@ -3,7 +3,7 @@ import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invi
 import { getShortPartySizeText } from "@/lib/date-utils";
 import { inCoupleOrder } from "@/lib/couple-names";
 import { honoreeName, isBirthday } from "@/lib/invitation-types";
-import type { TemplateDecoration } from "@/lib/templates";
+import { getTemplate, type TemplateDecoration } from "@/lib/templates";
 import FloralCorners from "./FloralCorners";
 import FloatingBalloons from "./FloatingBalloons";
 import CleanCover from "./splash/CleanCover";
@@ -63,6 +63,7 @@ export default function Splash({
     c,
     f,
     theme,
+    whiteInk: !!inv.splashImage && !getTemplate(inv.templateId || "onyx").setup,
     addressee,
     partySize,
     firstName,

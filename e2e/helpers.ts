@@ -6,7 +6,7 @@ import { expect, type Browser, type Frame, type Page } from "@playwright/test";
 // plus a real invitation in each layout) and every dashboard page.
 
 export const WIDTHS = [320, 375];
-export const LAYOUTS = ["classic", "editorial", "card"];
+export const LAYOUTS = ["classic", "editorial", "card", "magazine"];
 // Long, unbroken names are what usually push a row past the screen edge.
 export const LONG_NAME = "Maria Fernanda Albuquerque dos Santos Machava";
 

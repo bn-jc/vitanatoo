@@ -14,6 +14,7 @@ export default function CleanCover({
   partySize,
   firstName,
   secondName,
+  whiteInk,
   handleOpenInvite,
   sanitizeText,
   formatDate
@@ -49,7 +50,7 @@ export default function CleanCover({
           color: c.primary,
           marginBottom: "1.5rem",
           fontWeight: 700,
-          textShadow: inv.splashImage ? "0 2px 8px rgba(0,0,0,0.4)" : "none"
+          textShadow: whiteInk ? "0 2px 8px rgba(0,0,0,0.4)" : "none"
         }}
       >
         {sanitizeText(inv.splashIntro, defaultSplashIntro(invitationType(inv)))}
@@ -85,7 +86,7 @@ export default function CleanCover({
           margin: "1rem 0",
           lineHeight: 1.25,
           fontWeight: 500,
-          textShadow: inv.splashImage ? "0 4px 12px rgba(0,0,0,0.5)" : "none"
+          textShadow: whiteInk ? "0 4px 12px rgba(0,0,0,0.5)" : "none"
         }}
       >
         {firstName}{" "}
@@ -122,12 +123,12 @@ export default function CleanCover({
         transition={{ delay: 1, duration: 1.3 }}
         style={{
           fontSize: "0.9rem",
-          color: inv.splashImage ? "white" : c.text,
+          color: whiteInk ? "white" : c.text,
           letterSpacing: "0.12em",
           fontWeight: 500,
           textTransform: "uppercase",
           marginBottom: addressee ? "1.5rem" : "3rem",
-          textShadow: inv.splashImage ? "0 2px 8px rgba(0,0,0,0.5)" : "none"
+          textShadow: whiteInk ? "0 2px 8px rgba(0,0,0,0.5)" : "none"
         }}
       >
         {formatDate(inv.eventDate || "")}
@@ -137,12 +138,12 @@ export default function CleanCover({
         <SplashAddressee
           name={addressee}
           f={f}
-          labelColor={inv.splashImage ? "rgba(255,255,255,0.8)" : c.muted}
-          nameColor={inv.splashImage ? "#ffffff" : c.primary}
+          labelColor={whiteInk ? "rgba(255,255,255,0.8)" : c.muted}
+          nameColor={whiteInk ? "#ffffff" : c.primary}
           style={{
             marginBottom: partySize ? "0.6rem" : "2rem",
             fontSize: "clamp(1.1rem, 4.5vw, 1.4rem)",
-            textShadow: inv.splashImage ? "0 2px 8px rgba(0,0,0,0.5)" : "none"
+            textShadow: whiteInk ? "0 2px 8px rgba(0,0,0,0.5)" : "none"
           }}
         />
       )}
@@ -151,7 +152,7 @@ export default function CleanCover({
           text={partySize}
           f={f}
           c={c}
-          onDark={!!inv.splashImage}
+          onDark={whiteInk}
           style={{ marginBottom: "1.5rem" }}
         />
       )}

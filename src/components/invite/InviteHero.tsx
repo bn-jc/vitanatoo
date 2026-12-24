@@ -3,6 +3,8 @@ import React from "react";
 import { Heart, Calendar, MapPin } from "lucide-react";
 import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
 import { type Template } from "@/lib/templates";
+import { useInviteLayout } from "./InviteLayoutContext";
+import MagazineHero from "./magazine/MagazineHero";
 import { resolveLayout } from "@/lib/layouts";
 import CalendarDate from "./CalendarDate";
 import VerseLine from "./VerseLine";
@@ -129,6 +131,7 @@ export default function InviteHero({
   };
 
   const birthday = isBirthday(inv);
+  const magazine = useInviteLayout() === "magazine";
   // The birthday calendar takes after its template: regal, or confetti.
   // An invitation's stored effect defaults to "none", so the template's own
   // effect counts unless the owner picked another one.
@@ -144,6 +147,76 @@ export default function InviteHero({
     if (s.borderStyle === "ornate") return `4px double ${c.primary}60`;
     return "none";
   };
+
+  /* Couple Photos — groom on the left, bride on the right (Mozambican convention) */
+  const couplePhotos = (
+    <div className={`couple-row couple-row-${s.photoShape || "default"} ${s.photoShape === "original" ? "couple-row-stacked" : ""}`}>
+      <div className="couple-photo-item">
+        <div className="couple-photo-frame" style={{ filter: isContainFit || s.photoShape === "polaroid" ? "none" : undefined }}>
+          <div
+            className={getPhotoStyleClass()}
+            style={{
+              ...getPhotoStyle(),
+              border: isContainFit || s.photoShape === "heart" ? "none" : getBorder(),
+              boxShadow: isContainFit ? "none" : undefined,
+              background: isContainFit ? "transparent" : undefined
+            }}
+          >
+            <SmallPhoto src={inv.groomImage} style={getImgStyle(inv.groomFocus)} alt="" />
+          </div>
+        </div>
+        {!isDefaultNames && (
+          <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>
+            {inv.groomName}
+          </div>
+        )}
+      </div>
+
+      <div className="couple-heart" style={{ background: c.bg, border: `1px solid ${c.primary}40` }}>
+        <Heart fill={c.primary} color={c.primary} size={24} className="anim-float" />
+      </div>
+
+      <div className="couple-photo-item">
+        <div className="couple-photo-frame" style={{ filter: isContainFit || s.photoShape === "polaroid" ? "none" : undefined }}>
+          <div
+            className={getPhotoStyleClass()}
+            style={{
+              ...getPhotoStyle(),
+              border: isContainFit || s.photoShape === "heart" ? "none" : getBorder(),
+              boxShadow: isContainFit ? "none" : undefined,
+              background: isContainFit ? "transparent" : undefined
+            }}
+          >
+            <SmallPhoto src={inv.brideImage} style={getImgStyle(inv.brideFocus)} alt="" />
+          </div>
+        </div>
+        {!isDefaultNames && (
+          <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>
+            {inv.brideName}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+  const calendar = inv.dateStyle === "calendar" && inv.eventDate
+    ? <CalendarDate date={inv.eventDate} c={c} f={f} birthday={birthday} look={calendarLook} honoree={honoreeName(inv)} />
+    : null;
+  const message = renderFormattedText((guest?.message && guest.message.trim() !== "") ? guest.message : (inv.message || defaultHeroMessage(invitationType(inv))), "story", c);
+
+  if (magazine) {
+    return (
+      <MagazineHero
+        inv={inv}
+        c={c}
+        f={f}
+        photos={couplePhotos}
+        message={message}
+        calendar={calendar}
+        verse={<VerseLine text={inv.verseText} reference={inv.verseRef} c={c} f={f} />}
+        formatDate={formatDate}
+      />
+    );
+  }
 
   return (
     <div
@@ -164,62 +237,13 @@ export default function InviteHero({
       {birthday ? (
         hidePortrait ? null : <BirthdayPortrait inv={inv} c={c} f={f} className={getPhotoStyleClass()} photoStyle={{ ...getPhotoStyle(), border: s.photoShape === "heart" ? "none" : getBorder() }} imgStyle={getImgStyle(inv.splashFocus)} />
       ) : (
-      /* Couple Photos — groom on the left, bride on the right (Mozambican convention) */
-      <div className={`couple-row couple-row-${s.photoShape || "default"} ${s.photoShape === "original" ? "couple-row-stacked" : ""}`}>
-        <div className="couple-photo-item">
-          <div className="couple-photo-frame" style={{ filter: isContainFit || s.photoShape === "polaroid" ? "none" : undefined }}>
-            <div
-              className={getPhotoStyleClass()}
-              style={{
-                ...getPhotoStyle(),
-                border: isContainFit || s.photoShape === "heart" ? "none" : getBorder(),
-                boxShadow: isContainFit ? "none" : undefined,
-                background: isContainFit ? "transparent" : undefined
-              }}
-            >
-              <SmallPhoto src={inv.groomImage} style={getImgStyle(inv.groomFocus)} alt="" />
-            </div>
-          </div>
-          {!isDefaultNames && (
-            <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>
-              {inv.groomName}
-            </div>
-          )}
-        </div>
-
-        <div className="couple-heart" style={{ background: c.bg, border: `1px solid ${c.primary}40` }}>
-          <Heart fill={c.primary} color={c.primary} size={24} className="anim-float" />
-        </div>
-
-        <div className="couple-photo-item">
-          <div className="couple-photo-frame" style={{ filter: isContainFit || s.photoShape === "polaroid" ? "none" : undefined }}>
-            <div
-              className={getPhotoStyleClass()}
-              style={{
-                ...getPhotoStyle(),
-                border: isContainFit || s.photoShape === "heart" ? "none" : getBorder(),
-                boxShadow: isContainFit ? "none" : undefined,
-                background: isContainFit ? "transparent" : undefined
-              }}
-            >
-              <SmallPhoto src={inv.brideImage} style={getImgStyle(inv.brideFocus)} alt="" />
-            </div>
-          </div>
-          {!isDefaultNames && (
-            <div className="couple-photo-name" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>
-              {inv.brideName}
-            </div>
-          )}
-        </div>
-      </div>
+        couplePhotos
       )}
 
-      {/* Intro Text */}
-      <div style={{ maxWidth: 450, textAlign: "center" }}>
+      {/* Intro Text (set in from the screen edge, where the petals and balloons are, on templates with a setup) */}
+      <div style={{ maxWidth: 450, textAlign: "center", ...(tmpl.setup ? { padding: "0 1.1rem", boxSizing: "border-box" } : {}) }}>
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem", color: c.muted, fontSize: "1.1rem" }}>
-          {inv.dateStyle === "calendar" && inv.eventDate ? (
-            <CalendarDate date={inv.eventDate} c={c} f={f} birthday={birthday} look={calendarLook} honoree={honoreeName(inv)} />
-          ) : (
+          {calendar ?? (
             <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", justifyContent: "center" }}>
               <Calendar size={20} color={c.primary} /> <span>{formatDate(inv.eventDate || "")}</span>
             </div>
@@ -244,7 +268,7 @@ export default function InviteHero({
           <VerseLine text={inv.verseText} reference={inv.verseRef} c={c} f={f} />
           <p style={{ lineHeight: 1.8, fontStyle: "italic" }}>
             &ldquo;
-            {renderFormattedText((guest?.message && guest.message.trim() !== "") ? guest.message : (inv.message || defaultHeroMessage(invitationType(inv))), "story", c)}
+            {message}
             &rdquo;
           </p>
           {birthday && inv.hostsLine?.trim() && (

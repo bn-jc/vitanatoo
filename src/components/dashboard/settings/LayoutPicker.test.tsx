@@ -21,6 +21,13 @@ describe("<LayoutPicker />", () => {
     expect(onChange).toHaveBeenCalledWith("card");
   });
 
+  it("offers the Revista layout to a wedding only", () => {
+    const { rerender } = render(<LayoutPicker value="centered" templateLayout="classic" onChange={() => {}} primaryColor="#B8452A" />);
+    expect(screen.getByRole("radio", { name: /^Revista/ })).toBeInTheDocument();
+    rerender(<LayoutPicker value="centered" templateLayout="classic" onChange={() => {}} primaryColor="#B8452A" birthday />);
+    expect(screen.queryByRole("radio", { name: /^Revista/ })).not.toBeInTheDocument();
+  });
+
   it("offers the Real layout to a birthday only", () => {
     const { rerender } = render(<LayoutPicker value="centered" templateLayout="classic" onChange={() => {}} primaryColor="#B8452A" />);
     expect(screen.queryByRole("radio", { name: /^Real/ })).not.toBeInTheDocument();
