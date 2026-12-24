@@ -10,6 +10,7 @@ import { getInvitation, saveInvitation } from "@/lib/invitations";
 import { useInstance } from "@/lib/InstanceContext";
 import { buildSalesContactUrl, getLandingContactMessage } from "@/lib/instance-mode";
 import { trackSalesContact } from "@/lib/posthog-client";
+import DemoScreens from "@/components/templates/DemoScreens";
 import TemplateMiniPreview from "@/components/templates/TemplateMiniPreview";
 import BrandNav from "@/components/marketing/BrandNav";
 import ThemeToggle from "@/components/ui/ThemeToggle";
@@ -186,7 +187,7 @@ function TemplateCard({ template: t, demoSlug, selectable, selected, isCurrent, 
   const body = (
     <>
       <span className="demo-card-preview" aria-hidden="true">
-        <TemplateMiniPreview template={t} names="Nélson & Sheila" date="19 Dezembro 2026" photo={t.setup && demoSlug ? DEMO_INVITATIONS[demoSlug] : null} />
+        {demoSlug ? <DemoScreens slug={demoSlug} template={t} /> : <TemplateMiniPreview template={t} names="" date="" />}
       </span>
       <span className="demo-card-foot">
         <span>

@@ -15,6 +15,8 @@ interface GuestbookProps {
   guestId?: string;
   /** Decides the emoji row and who "approves" in the pending notice. Defaults to a wedding. */
   invitationType?: InvitationType;
+  /** Avatars in the invitation's own colour instead of one from each name (templates with a setup). */
+  ownColours?: boolean;
 }
 
 /** Derive a deterministic hue from a string */
@@ -25,7 +27,7 @@ function nameToHue(name: string): number {
 }
 
 /** Avatar initials bubble */
-function Avatar({ name, size = 40 }: { name: string; size?: number }) {
+function Avatar({ name, size = 40, fill }: { name: string; size?: number; fill?: { background: string; color: string } }) {
   const initials = name
     .split(" ")
     .map(w => w[0])
@@ -44,6 +46,7 @@ function Avatar({ name, size = 40 }: { name: string; size?: number }) {
         flexShrink: 0, letterSpacing: "0.05em",
         boxShadow: `0 4px 14px hsl(${hue} 65% 55% / 0.35)`,
         fontFamily: "system-ui, sans-serif",
+        ...(fill ? { ...fill, boxShadow: "none" } : {}),
       }}
     >
       {initials || "?"}
@@ -76,8 +79,9 @@ function CircularProgress({ value, max, size = 36, primary, track }: { value: nu
 const MAX_CONTENT = 500;
 const PAGE_SIZE = 5;
 
-export default function Guestbook({ invitationId, colors, fonts, predefinedAuthor, title = "Felicitações", guestId, invitationType = "wedding" }: GuestbookProps) {
+export default function Guestbook({ invitationId, colors, fonts, predefinedAuthor, title = "Felicitações", guestId, invitationType = "wedding", ownColours = false }: GuestbookProps) {
   const c = colors;
+  const fill = ownColours ? { background: c.primary, color: c.onFill ?? "#FFFFFF" } : undefined;
   const emojis = guestbookEmojis(invitationType);
   const [msgs, setMsgs] = useState<Message[]>([]);
   // What the guest typed, if anything; until then their own name (known
@@ -456,7 +460,7 @@ export default function Guestbook({ invitationId, colors, fonts, predefinedAutho
               whileHover={{ y: -3, boxShadow: `0 12px 32px ${c.primary}12` }}
             >
               <div style={{ display: "flex", gap: "0.85rem", alignItems: "flex-start" }}>
-                <Avatar name={m.author} size={38} />
+                <Avatar name={m.author} size={38} fill={fill} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.35rem", gap: "0.75rem" }}>
                     <div style={{ fontWeight: 800, color: c.primary, fontSize: "0.95rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>

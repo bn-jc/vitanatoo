@@ -760,10 +760,24 @@ invitation, no signup funnel, no payments, no admin surface.
    those two. Never add a `setup` to a template that already exists. Each
    offered template has an `about` line saying what sets it apart, shown in
    the galleries and pickers.
+   **Improving an older template without touching live invitations** goes
+   through per-invitation settings its `starter` turns on, never the template's
+   own look: `openTheme` (`dark`/`light`/`device`, null = as before; new Mpingo
+   Real invitations open black, with `openThemeColors` making the gold and its
+   buttons readable only for invitations that carry the setting) and
+   `openingNames` (names, date and place on the classic layout's first screen),
+   both in Settings > Modelo e estilo. Each wedding template's `starter` has its
+   own welcome `message`. The cards on `/templates` and `/demos` show two real
+   screens of each demo (`DemoScreens.tsx`, `public/demo-art/ecras`): after
+   changing a demo or its template's look, redraw them with
+   `node scripts/demo-screens.mjs http://localhost:3000`. Each wedding demo has
+   its own couple (free-licence Pexels photos, cropped and bundled in
+   `public/demo-art/casais`).
    A template with a `setup` also gets, whatever its settings: its own text
    colours instead of white over the washed cover photo (`CoverProps.whiteInk`),
    and petals or balloons kept to the sides of the page, behind its content
-   (`edges` on `SpecialEffects`/`RisingBalloons`). Older templates keep both as
+   (`edges` on `SpecialEffects`/`RisingBalloons`), mural avatars in its own colour,
+   and an envelope whose card stays blank until the seal breaks. Older templates keep both as
    they were.
    `revista` has a page layout of its own, `magazine` (`src/lib/layouts.ts`,
    weddings only; drawn by `src/components/invite/magazine/` and the

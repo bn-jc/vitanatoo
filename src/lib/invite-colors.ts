@@ -15,6 +15,18 @@ export type InviteTheme = "light" | "dark";
  * which uses the couple's chosen card theme), so both always match.
  */
 export function resolveInviteColors(
+  inv: Pick<Invitation, "customColors" | "openTheme">,
+  tmpl: Pick<Template, "colors" | "category" | "lightColors" | "darkColors" | "openThemeColors">,
+  theme: InviteTheme,
+): InviteColors {
+  const c = themedColors(inv, tmpl, theme);
+  // Only for invitations that carry the setting, so live ones keep their look;
+  // a couple's own colour (and the text on it) is theirs.
+  const own = inv.openTheme ? tmpl.openThemeColors?.[theme] : undefined;
+  return own && !inv.customColors?.primary && !inv.customColors?.bg ? { ...c, ...own } : c;
+}
+
+function themedColors(
   inv: Pick<Invitation, "customColors">,
   tmpl: Pick<Template, "colors" | "category" | "lightColors" | "darkColors">,
   theme: InviteTheme,

@@ -23,7 +23,7 @@ export default function DemoTemplateCta({ demoSlug, tmpl, c }: { demoSlug: strin
     const href = buildSalesContactUrl(instance.sales, `Olá! Gostaria do modelo ${tmpl.name} (${demoSlug}) para o nosso casamento.`);
     if (!href) return null;
     return (
-      <div style={CORNER}>
+      <div className="demo-template-cta" style={CORNER}>
         <a href={href} target="_blank" rel="noopener noreferrer" style={style} onClick={() => trackSalesContact("demo", { demoSlug, templateId: tmpl.id })}>
           <Heart size={15} /> Quero Este Modelo
         </a>
@@ -31,7 +31,7 @@ export default function DemoTemplateCta({ demoSlug, tmpl, c }: { demoSlug: strin
     );
   }
   return (
-    <div style={CORNER}>
+    <div className="demo-template-cta" style={CORNER}>
       <Link href={`/dashboard/new/from-demo/${demoSlug}`} style={style}>
         <Copy size={15} /> Usar Este Modelo
       </Link>

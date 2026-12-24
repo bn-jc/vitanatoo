@@ -21,6 +21,12 @@ describe("<WelcomeHeader />", () => {
     expect(screen.queryByText("Nélson & Sheila")).not.toBeInTheDocument();
   });
 
+  it("classic with openingNames: the couple, date and venue too", () => {
+    render(<WelcomeHeader {...base} inv={{ ...inv, openingNames: true }} layout="classic" />);
+    expect(screen.getByText("Nélson & Sheila")).toBeInTheDocument();
+    expect(screen.getByText(/19 de Dezembro de 2026/)).toHaveTextContent("Fortaleza de Maputo");
+  });
+
   it("editorial: couple names as the headline over the cover photo, with date and venue", () => {
     const { container } = render(<WelcomeHeader {...base} layout="editorial" />);
     expect(screen.getByRole("heading", { level: 1, name: "Nélson & Sheila" })).toBeInTheDocument();

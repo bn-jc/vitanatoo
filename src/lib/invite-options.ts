@@ -7,6 +7,9 @@
 
 export const DATE_STYLES = ["text", "calendar"] as const;
 export const PROGRAM_STYLES = ["list", "timeline"] as const;
+/** The theme an invitation opens in; null = as before the setting existed. */
+export const OPEN_THEMES = ["dark", "light", "device"] as const;
+export type OpenTheme = typeof OPEN_THEMES[number];
 export const INVITE_IMAGE_STYLES = ["card", "seal"] as const;
 /** Where the closing photo goes: null = the very end, "messages" = just above the mural. */
 export const CLOSING_PLACEMENTS = ["end", "messages"] as const;

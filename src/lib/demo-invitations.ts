@@ -13,17 +13,6 @@ export function isDemoInvitationId(id: string | null | undefined): boolean {
   return !!id && id.startsWith('demo');
 }
 
-const DEMO_GALLERY_IMAGES: GalleryImage[] = [
-  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-1.jpg" },
-  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-3.jpg" },
-  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-6.jpg" },
-  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-splash.jpg" },
-  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-bride.jpg" },
-  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-groom.jpg" }
-];
-const DEMO_SPLASH_IMAGE = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-splash.jpg";
-const DEMO_BRIDE_IMAGE = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-bride.jpg";
-const DEMO_GROOM_IMAGE = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-groom.jpg";
 const DEMO_MUSIC_URL = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-music.mp3";
 
 /** A free-licence photo from Unsplash, which asks for it to be loaded from there. */
@@ -34,6 +23,15 @@ const REVISTA_PHOTO = unsplash('1606216794074-735e91aa2c92');
  * bundled with the app, so they need no storage. */
 export const DEMO_ART = "/demo-art";
 
+/** Each wedding demo's own couple: free-licence photos from Pexels, cropped and
+ * bundled (public/demo-art/casais), so no two demos show the same people. */
+const couplePhotos = (couple: string, story: string): Pick<Invitation, "splashImage" | "groomImage" | "brideImage" | "storyImage"> => {
+  const photo = (name: string) => `${DEMO_ART}/casais/${couple}-${name}.jpg`;
+  return { splashImage: photo("capa"), groomImage: photo("noivo"), brideImage: photo("noiva"), storyImage: photo(story) };
+};
+const coupleGallery = (couple: string, ...captions: (string | undefined)[]): GalleryImage[] =>
+  captions.map((caption, i) => ({ url: `${DEMO_ART}/casais/${couple}-${i + 1}.jpg`, ...(caption ? { caption } : {}) }));
+
 /** Shared by every wedding demo. Each then starts from its template
  * (templateStart), exactly what a couple who picks it gets, and shows only
  * that template's own features: no two demos show off the same ones. The
@@ -42,20 +40,16 @@ const DEMO_BASE: Partial<Invitation> = {
   welcomeText: 'Convidam-vos para o',
   eventTitle: 'Casamento',
   parentsText: 'Com a bênção de Deus e de',
+  nameOrder: 'groom-first', // as every new invitation has it
   status: 'PUBLISHED',
   createdAt: '2026-05-16T12:00:00.000Z',
   showCountdown: true,
   showVideo: false,
   showGuestbook: true,
   showGallery: true,
-  galleryImages: DEMO_GALLERY_IMAGES,
   showStory: true,
-  storyImage: DEMO_SPLASH_IMAGE,
   showProgram: true,
   musicUrl: DEMO_MUSIC_URL,
-  splashImage: DEMO_SPLASH_IMAGE,
-  brideImage: DEMO_BRIDE_IMAGE,
-  groomImage: DEMO_GROOM_IMAGE,
   showSeating: false,
   showRegistry: false,
   showSplash: true,
@@ -91,6 +85,8 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     ...DEMO_BASE,
     ...templateStart('onyx'),
     id: 'demo-mpingo',
+    ...couplePhotos('mpingo', '3'),
+    galleryImages: coupleGallery('mpingo', undefined, undefined, undefined, undefined),
     showRegistry: true,
     title: 'Mpingo Real Demo: Yolanda & Dércio',
     brideName: 'Yolanda',
@@ -117,6 +113,8 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     ...DEMO_BASE,
     ...templateStart('marfim'),
     id: 'demo-marfim',
+    ...couplePhotos('marfim', 'historia'),
+    galleryImages: coupleGallery('marfim', undefined, undefined, undefined),
     showSeating: true,
     title: 'Marfim Floral Demo: Helena & Tomás',
     brideName: 'Helena',
@@ -168,6 +166,8 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     ...DEMO_BASE,
     ...templateStart('portas-do-jardim'),
     id: 'demo-portas-do-jardim',
+    ...couplePhotos('portas', 'historia'),
+    galleryImages: [],
     title: 'Portas do Jardim Demo: Lurdes & Amílcar',
     brideName: 'Lurdes',
     groomName: 'Amílcar',
@@ -195,12 +195,8 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     groomName: 'Nuno',
     eventDate: '2027-07-17T14:00:00.000Z',
     location: 'Bilene',
-    galleryImages: [
-      { url: DEMO_GALLERY_IMAGES[0].url, caption: 'O primeiro passeio' },
-      { url: DEMO_GALLERY_IMAGES[1].url, caption: 'Aquele domingo' },
-      { url: DEMO_GALLERY_IMAGES[2].url, caption: 'O dia do sim' },
-      { url: DEMO_GALLERY_IMAGES[3].url, caption: 'Só nós dois' },
-    ],
+    ...couplePhotos('album', '4'),
+    galleryImages: coupleGallery('album', 'Debaixo da nossa árvore', 'Só nós dois', 'O dia do sim', 'Pose de casados'),
     programItems: [
       { id: '1', time: '14:00', title: 'Cerimónia', location: 'À Beira da Lagoa' },
       { id: '2', time: '16:00', title: 'Copo d\'Água', location: 'Casa da Praia' }

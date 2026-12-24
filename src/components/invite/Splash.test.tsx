@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 import Splash from "./Splash";
 import { type Invitation } from "@/lib/invitations";
 import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
@@ -71,6 +71,16 @@ describe("<Splash /> envelope without a guest", () => {
   it("is addressed to the guest instead when there is one", () => {
     renderSplash(envelope, vi.fn(), "Ana Silva");
     expect(screen.queryByTestId("envelope-couple")).not.toBeInTheDocument();
+  });
+});
+
+describe("<Splash /> envelope's card behind the seal", () => {
+  it("stays blank until the seal breaks on a template with a setup, and as before on the others", () => {
+    renderSplash({ ...envelope, templateId: "album" }, vi.fn(), "Ana Silva");
+    expect(screen.getByTestId("envelope-card-content")).toHaveStyle({ opacity: "0" });
+    cleanup();
+    renderSplash({ ...envelope, templateId: "onyx" }, vi.fn(), "Ana Silva");
+    expect(screen.getByTestId("envelope-card-content")).toHaveStyle({ opacity: "1" });
   });
 });
 

@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Heart } from "lucide-react";
 import { formatCoupleFirstNames, invitationNames } from "@/lib/couple-names";
 import { SplashAddressee, SplashPartySize, type CoverProps, type EnvelopeState } from "./shared";
+import { getTemplate } from "@/lib/templates";
 import { defaultSplashIntro, invitationType } from "@/lib/invitation-types";
 
 /** The default cover: an envelope addressed to the guest; breaking its wax seal slides the card out. */
@@ -19,6 +20,9 @@ export default function EnvelopeCover({
   formatDate,
   envelopeState
 }: Omit<CoverProps, "firstName" | "secondName"> & { envelopeState: EnvelopeState }) {
+  // Templates with a setup keep the card blank until the seal breaks, which
+  // would otherwise sit on the couple's names; they're on the front anyway.
+  const cardWaits = !!getTemplate(inv.templateId || "onyx").setup && envelopeState === "closed";
   return (
     <div
       style={{
@@ -96,6 +100,7 @@ export default function EnvelopeCover({
             ease: "easeInOut"
           }}
         >
+          <div data-testid="envelope-card-content" style={{ display: "flex", flexDirection: "column", alignItems: "center", opacity: cardWaits ? 0 : 1, transition: "opacity 0.3s" }}>
           <div
             style={{
               fontFamily: `'${f.heading}', serif`,
@@ -152,6 +157,7 @@ export default function EnvelopeCover({
             }}
           >
             {formatDate(inv.eventDate || "")}
+          </div>
           </div>
         </motion.div>
 

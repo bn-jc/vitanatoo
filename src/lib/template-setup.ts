@@ -23,6 +23,8 @@ const DEFAULTS: SetupFields = {
   askAttendingCount: false,
   askCompanionNames: false,
   showSeatMap: false,
+  openTheme: null,
+  openingNames: false,
   inviteImageStyle: null,
   rsvpCardStyle: "framed",
   rsvpCardTheme: "light",

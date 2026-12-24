@@ -34,7 +34,7 @@ export interface TemplateSetup {
  * drawn, so any template may have one without touching live invitations.
  */
 export interface TemplateStarter {
-  options?: Partial<Pick<Invitation, 'splashStyle' | 'galleryLayout' | 'askAttendingCount' | 'askCompanionNames' | 'showSeatMap' | 'inviteImageStyle' | 'rsvpCardStyle' | 'rsvpCardTheme'>>;
+  options?: Partial<Pick<Invitation, 'splashStyle' | 'galleryLayout' | 'askAttendingCount' | 'askCompanionNames' | 'showSeatMap' | 'openTheme' | 'openingNames' | 'inviteImageStyle' | 'rsvpCardStyle' | 'rsvpCardTheme'>>;
   words?: Partial<Pick<Invitation, StarterWord>>;
   /** Only on a new invitation: a later change of template never hides or replaces what the owner has. */
   fresh?: Partial<Pick<Invitation, 'showStory' | 'programItems' | 'splashImage'>>;
@@ -98,6 +98,12 @@ export interface Template {
    * every template made before it, which keep the plain one.
    */
   darkColors?: Partial<Template['colors']>;
+  /**
+   * Corrections, per theme, only for invitations with an `openTheme` of their
+   * own (new ones on a template whose starter sets it): how an older template
+   * gets readable colours without touching the live invitations on it.
+   */
+  openThemeColors?: Partial<Record<'light' | 'dark', Partial<Template['colors']>>>;
   /** The theme the invitation opens in whatever the guest's device says (they can still switch). Unset = follow the device. */
   defaultTheme?: 'light' | 'dark';
   fonts: {
@@ -158,7 +164,7 @@ export const TEMPLATES: Template[] = [
   {
     id: 'onyx',
     name: 'Mpingo Real',
-    about: 'Preto e dourado, para uma celebração de gala.',
+    about: 'Gala em preto e dourado: a vossa foto na capa, galeria em mosaico e lista de presentes.',
     category: 'Dark',
     tag: 'Premium',
     colors: {
@@ -169,6 +175,10 @@ export const TEMPLATES: Template[] = [
       text: '#FFFFFF',
       muted: '#A0A0A0',
       accent: '#332900'
+    },
+    openThemeColors: {
+      dark: { onPrimary: '#1F1700', onFill: '#1F1700' },
+      light: { primary: '#7D5F0E', secondary: '#8A6410' }
     },
     fonts: {
       heading: 'Playfair Display',
@@ -181,8 +191,8 @@ export const TEMPLATES: Template[] = [
       specialEffect: 'none'
     },
     starter: {
-      options: { splashStyle: 'hero', galleryLayout: 'masonry', rsvpCardTheme: 'dark' },
-      words: { coupleTitle: 'Dois Destinos, Uma Coroa', coupleSubtitle: 'Onde a elegância encontra a eternidade', programTitle: 'A Noite' },
+      options: { splashStyle: 'hero', galleryLayout: 'masonry', rsvpCardTheme: 'dark', openTheme: 'dark', openingNames: true },
+      words: { message: 'Uma noite, uma promessa e as pessoas de quem mais gostamos. Vistam-se a rigor e venham brindar connosco.', coupleTitle: 'Dois Destinos, Uma Coroa', coupleSubtitle: 'Onde a elegância encontra a eternidade', programTitle: 'A Noite' },
       fresh: {
         showStory: false,
         programItems: [
@@ -350,7 +360,7 @@ export const TEMPLATES: Template[] = [
   {
     id: 'marfim',
     name: 'Marfim Floral',
-    about: 'Flores em aguarela nos cantos, em marfim e ouro velho.',
+    about: 'Um selo de cera para quebrar, um versículo, flores em aguarela e o mapa da mesa de cada convidado.',
     category: 'Clássico',
     tag: 'Floral',
     colors: {
@@ -374,9 +384,10 @@ export const TEMPLATES: Template[] = [
       decoration: 'flowers'
     },
     starter: {
-      options: { splashStyle: 'seal', askAttendingCount: true, askCompanionNames: true, showSeatMap: true },
+      options: { splashStyle: 'seal', askAttendingCount: true, askCompanionNames: true, showSeatMap: true, openingNames: true },
       words: {
         splashButton: 'Quebrar o Selo',
+        message: 'Com o coração cheio de gratidão, pedimos a vossa companhia no dia em que prometemos cuidar um do outro para sempre.',
         verseText: 'Tudo crê, tudo espera, tudo suporta.',
         verseRef: '1 Cor 13:7',
         coupleTitle: 'Escolhemos Dizer "Sim"',
@@ -430,6 +441,7 @@ export const TEMPLATES: Template[] = [
     starter: {
       options: { rsvpCardStyle: 'photo' },
       words: {
+        message: 'Guardem esta data. O resto contamos ao vivo, com música, mesa posta e toda a gente de quem gostamos.',
         coupleTitle: 'Edição Única',
         coupleSubtitle: 'Dois nomes na mesma capa, para a vida toda',
         storyTitle: 'A Nossa História',
@@ -492,6 +504,7 @@ export const TEMPLATES: Template[] = [
     starter: {
       options: { inviteImageStyle: 'seal' },
       words: {
+        message: 'O que plantámos a dois dá flor neste dia, e queremos colhê-la rodeados das nossas famílias e amigos.',
         coupleTitle: 'Um Amor em Flor',
         coupleSubtitle: 'Venham florescer connosco',
         programTitle: 'O Nosso Dia',
@@ -551,7 +564,9 @@ export const TEMPLATES: Template[] = [
     },
     setup: { splashStyle: 'envelope', splashReveal: true, galleryLayout: 'stacked', programStyle: 'list', dateStyle: 'calendar' },
     starter: {
+      options: { openingNames: true },
       words: {
+        message: 'Guardámos um lugar para vocês nas fotografias deste dia. Tragam o vosso melhor sorriso.',
         coupleTitle: 'Uma Fotografia de Cada Vez',
         coupleSubtitle: 'E a próxima é convosco',
         programTitle: 'O Grande Dia',

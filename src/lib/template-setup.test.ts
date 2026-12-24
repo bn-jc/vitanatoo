@@ -1,4 +1,6 @@
+import { existsSync } from "node:fs";
 import { describe, it, expect } from "vitest";
+import { demoScreens } from "@/components/templates/DemoScreens";
 import { birthdayInvitationDefaults } from "./invitation-types";
 import { DEMO_INVITATIONS } from "./demo-invitations";
 import { resolveInviteColors } from "./invite-colors";
@@ -89,6 +91,19 @@ describe("the demos", () => {
     }
   });
 
+  it("each have their own couple, welcome sentence and card screens, all bundled", () => {
+    const weddings = templatesFor("wedding").map((t) => demoOf(t.id)!);
+    for (const key of ["splashImage", "brideImage", "groomImage", "message"] as const) {
+      const values = weddings.map((d) => d[key]);
+      expect(values.every(Boolean), key).toBe(true);
+      expect(new Set(values).size, key).toBe(weddings.length);
+    }
+    for (const [slug, d] of Object.entries(DEMO_INVITATIONS)) {
+      const photos = [d.splashImage, d.brideImage, d.groomImage, d.storyImage, ...(d.galleryImages ?? []).map((g) => g.url)].filter((u) => u?.startsWith("/"));
+      for (const file of [...photos, ...demoScreens(slug)]) expect(existsSync(`public${file}`), `${slug} ${file}`).toBe(true);
+    }
+  });
+
   it("each show different features: no cover, gallery or extra twice among the weddings", () => {
     const seen = new Map<string, string>();
     for (const t of templatesFor("wedding")) {
@@ -103,6 +118,27 @@ describe("the demos", () => {
         seen.set(feature, t.id);
       }
     }
+  });
+});
+
+describe("Mpingo Real's black and gold", () => {
+  const onyx = getTemplate("onyx");
+
+  it("reads on a new invitation, in both themes, and leaves live ones exactly as they were", () => {
+    const start = templateStart("onyx");
+    expect(start).toMatchObject({ openTheme: "dark", openingNames: true });
+    for (const theme of ["light", "dark"] as const) {
+      const c = resolveInviteColors(start, onyx, theme);
+      for (const bg of [c.bg, c.card]) expect(contrast(c.primary, bg), theme).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(c.onPrimary ?? "#FFFFFF", c.primary), theme).toBeGreaterThanOrEqual(4.5);
+      const live = resolveInviteColors({}, onyx, theme);
+      expect(live.primary).toBe("#D4AF37");
+      expect(live).not.toHaveProperty("onPrimary");
+    }
+  });
+
+  it("keeps the couple's own colour", () => {
+    expect(resolveInviteColors({ openTheme: "dark", customColors: { primary: "#112233" } }, onyx, "light").primary).toBe("#112233");
   });
 });
 

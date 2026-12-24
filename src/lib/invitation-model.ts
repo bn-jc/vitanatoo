@@ -3,6 +3,7 @@
  * receives. Import them from "@/lib/invitations", which re-exports them.
  */
 import type { InviteLayout } from './layouts';
+import type { OpenTheme } from './invite-options';
 import type { RsvpCardStyle, RsvpCardTheme } from './rsvp-card';
 import type { NameOrder } from './couple-names';
 import type { TemplateDecoration } from './templates';
@@ -84,6 +85,10 @@ export interface Invitation {
   splashFocus?: string | null;
   /** Show the cover photo sharp, full-screen, between the cover and the invitation (see cover-focus.ts' revealsCoverPhoto). Off by default. */
   splashReveal?: boolean;
+  /** The theme it opens in (the guest can still switch); "device" follows their phone. Unset = the template's way, as before the setting existed. */
+  openTheme?: OpenTheme | null;
+  /** The classic layout's first screen also shows the couple's names, date and place. Off by default. */
+  openingNames?: boolean;
   /** The regal arch frame (cover and opening screen) all in the main colour, gold on gold, without the second colour (RegalPortrait). Off by default. */
   regalGoldFrame?: boolean;
   showSeating: boolean;

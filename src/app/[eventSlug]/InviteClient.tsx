@@ -87,7 +87,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
   const splash = useSplashOpening(inv);
   const { isOpened } = splash;
   const [selectedImg, setSelectedImg] = useState<number | null>(null);
-  const [theme, setTheme] = useInviteTheme(tmpl);
+  const [theme, setTheme] = useInviteTheme(tmpl, inv.openTheme);
 
   const tracking: InviteTrackingContext = { eventSlug: inv.slug, guestSlug: guest?.slug, guestName: guest?.name };
 
@@ -313,7 +313,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
               {/* Guestbook */}
               {inv.showGuestbook && (
                 <div id="messages" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", padding: sectionPadding, boxSizing: "border-box" }}>
-                  <Guestbook invitationId={id} colors={c} fonts={f} predefinedAuthor={guest?.name} title={inv.messagesTitle || "Felicitações"} guestId={guestId} invitationType={type} />
+                  <Guestbook invitationId={id} colors={c} fonts={f} predefinedAuthor={guest?.name} title={inv.messagesTitle || "Felicitações"} ownColours={!!tmpl.setup} guestId={guestId} invitationType={type} />
                   {renderScrollButton('messages')}
                 </div>
               )}

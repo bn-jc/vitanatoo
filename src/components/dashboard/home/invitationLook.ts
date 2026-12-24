@@ -6,7 +6,7 @@ import { resolveInviteColors } from "@/lib/invite-colors";
 /** What the dashboard home draws an invitation with: its heading and its template's own colours. */
 export function invitationLook(inv: InvitationListItem) {
   const tmpl = getTemplate(inv.templateId || "vitana");
-  const theme = tmpl.defaultTheme ?? (tmpl.category === "Dark" ? "dark" : "light");
+  const theme = inv.openTheme === "dark" || inv.openTheme === "light" ? inv.openTheme : tmpl.defaultTheme ?? (tmpl.category === "Dark" ? "dark" : "light");
   return {
     heading: inv.title?.trim() || invitationNames(inv, "bride-first"),
     colors: resolveInviteColors(inv, tmpl, theme),

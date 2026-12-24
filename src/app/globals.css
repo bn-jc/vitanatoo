@@ -1379,10 +1379,10 @@ input[type="date"].input::-webkit-date-and-time-value {
 .template-card .demo-card-foot { height: 4rem; }
 .template-card:has(.template-card-demo) .demo-card-foot { padding-right: 8.5rem; }
 .template-card-demo {
-  /* Beside the name, right under the preview (its 220px and the card's border). */
+  /* Beside the name, right under the preview (its 300px and the card's border). */
   position: absolute;
   right: 0.5rem;
-  top: 221px;
+  top: 301px;
   height: 4rem;
   display: inline-flex;
   align-items: center;
@@ -2061,7 +2061,11 @@ html:has(.mkt-root) .hero-right { min-width: 0; }
   transition: border-color 0.2s;
 }
 .demo-card:hover { border-color: hsl(var(--fg2) / 0.6); }
-.demo-card-preview { height: 220px; position: relative; overflow: hidden; }
+.demo-card-preview { height: 300px; position: relative; overflow: hidden; }
+/* The demo's own screens (DemoScreens.tsx): two phones, running off the bottom edge. */
+.demo-screens { position: absolute; inset: 0; display: flex; justify-content: center; align-items: flex-start; gap: 0.9rem; padding: 1.25rem 1rem 0; }
+.demo-screens img { width: 46%; max-width: 172px; height: auto; border-radius: 1.1rem; border: 3px solid #17171c; box-sizing: border-box; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 10px 24px -12px rgba(0, 0, 0, 0.45); }
+.demo-screens img + img { margin-top: 1.75rem; }
 .demo-card-foot {
   background: hsl(var(--card));
   padding: 0.875rem 1rem;

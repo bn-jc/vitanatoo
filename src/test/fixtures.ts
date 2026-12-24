@@ -45,6 +45,8 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
     groomFocus: null,
     splashReveal: false,
     regalGoldFrame: false,
+    openTheme: null,
+    openingNames: false,
     eventDate: new Date("2026-12-31T18:00:00Z"),
     location: null,
     message: null,

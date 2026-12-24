@@ -19,6 +19,8 @@ const EFFECTS = [{ id: "none", label: "Nenhum" }, { id: "petals", label: "Pétal
 // Balloons let go when the invitation opens: a birthday's, like the balloons decoration.
 const BIRTHDAY_EFFECTS = [...EFFECTS, { id: "balloons", label: "Balões a voar 🎈" }] as const;
 
+const OPEN_THEME_CHOICES = [{ id: "device", label: "Como o telemóvel" }, { id: "light", label: "Claro" }, { id: "dark", label: "Escuro" }] as const;
+
 /** The look as a whole: template, page layout, frame, corner flowers and the falling-petals/confetti or rising-balloons effect. */
 export default function StyleSettings() {
   const { inv, updateInv } = useSettingsContext();
@@ -29,6 +31,9 @@ export default function StyleSettings() {
   const effect = inv.specialEffect || tmpl.styles.specialEffect || "none";
   // The arch round the photo: the "Real" cover and the regal page layout (birthdays) draw it.
   const hasArch = isBirthday(inv) && (inv.splashStyle === "regal" || resolveLayout(inv.layout, tmpl.styles.layout) === "regal");
+  // Until it's chosen, an invitation opens the template's way (useInviteTheme).
+  const openTheme = inv.openTheme ?? tmpl.defaultTheme ?? "device";
+  const classicWedding = !isBirthday(inv) && resolveLayout(inv.layout, tmpl.styles.layout) === "classic";
   const choice = (on: boolean) => ({ className: `btn ${on ? "btn-primary" : "btn-ghost"}`, style: { flex: 1, padding: "0.6rem", fontSize: "0.8rem", color: on ? "white" : undefined } as React.CSSProperties, "aria-pressed": on });
 
   return (
@@ -65,6 +70,22 @@ export default function StyleSettings() {
       <div className="field">
         <label className="label">Layout da página</label>
         <LayoutPicker value={inv.layout} templateLayout={tmpl.styles.layout} onChange={(layout) => updateInv({ layout })} primaryColor={inv.customColors?.primary || tmpl.colors.primary} birthday={isBirthday(inv)} />
+      </div>
+      {classicWedding && (
+        <div className="settings-option-row">
+          <div>
+            <label className="label">Nomes e data no primeiro ecrã</label>
+            <p className="settings-hint" style={{ margin: 0 }}>Logo ao abrir, por baixo do título: os vossos nomes, a data e o local.</p>
+          </div>
+          <Toggle label="Nomes e data no primeiro ecrã" enabled={!!inv.openingNames} onToggle={(v) => updateInv({ openingNames: v })} />
+        </div>
+      )}
+      <div className="field">
+        <label className="label">O convite abre em</label>
+        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+          {OPEN_THEME_CHOICES.map((o) => <button key={o.id} type="button" {...choice(openTheme === o.id)} onClick={() => updateInv({ openTheme: o.id })}>{o.label}</button>)}
+        </div>
+        <p className="settings-hint" style={{ margin: "0.5rem 0 0" }}>Cada convidado pode mudar entre claro e escuro no próprio convite.</p>
       </div>
       <div className="field">
         <label className="label">Moldura</label>

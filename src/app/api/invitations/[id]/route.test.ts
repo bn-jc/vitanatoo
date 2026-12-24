@@ -151,6 +151,7 @@ describe("PUT /api/invitations/[id]", () => {
 
   it.each([
     [{ dateStyle: "poster" }],
+    [{ openTheme: "sepia" }],
     [{ programStyle: "grid" }],
     [{ verseText: "x".repeat(201) }],
     [{ verseRef: "x".repeat(61) }],
