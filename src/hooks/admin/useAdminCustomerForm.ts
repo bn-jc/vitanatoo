@@ -24,7 +24,6 @@ export function useAdminCustomerForm({ onCreated }: { onCreated: () => void }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<Created | null>(null);
-  const [copied, setCopied] = useState(false);
   const seq = useRef(0);
 
   const set = (field: Field, value: string) => {
@@ -62,7 +61,6 @@ export function useAdminCustomerForm({ onCreated }: { onCreated: () => void }) {
       const { ok, data } = await postJson("/api/admin/customers", details);
       if (ok) {
         setCreated(data.customer as Created);
-        setCopied(false);
         setDetails(empty);
         setHandleEdited(false);
         setHandleFree(false);
@@ -87,13 +85,5 @@ export function useAdminCustomerForm({ onCreated }: { onCreated: () => void }) {
     setProblems((p) => ({ ...p, handle: undefined }));
   };
 
-  /** A message to send the new customer: where to log in and where their invitations live. */
-  const copyWelcome = async (siteUrl: string) => {
-    if (!created) return;
-    const text = `Olá${created.name ? ` ${created.name.split(" ")[0]}` : ""}! A sua conta no Vitana.rsvp está pronta.\n\nEntre em ${siteUrl}/login com o seu número; recebe um código por WhatsApp.\nOs seus convites ficam em ${siteUrl}/${created.handle}/…`;
-    await navigator.clipboard?.writeText(text).catch(() => null);
-    setCopied(true);
-  };
-
-  return { details, set, problems, suggestions, handleFree, pickHandle, loading, error, created, copied, submit, copyWelcome };
+  return { details, set, problems, suggestions, handleFree, pickHandle, loading, error, created, submit };
 }

@@ -5,16 +5,17 @@ import AuthAlert from "@/components/auth/AuthAlert";
 import { formatPlanPrice, planLimitsLine } from "@/lib/plans";
 import { EMPTY_PLAN_DRAFT, draftFromPlan, type useAdminPlans } from "@/hooks/admin/useAdminPlans";
 import ConfirmModal, { type ConfirmModalState } from "@/components/ui/ConfirmModal";
+import Portal from "@/components/ui/Portal";
 import PlanEditor from "./PlanEditor";
 
 const muted = { fontSize: "0.85rem", color: "hsl(var(--fg2))" } as const;
 // width: auto beats .btn's full width on phones, so the actions stay on one row.
-const iconButton = { width: "auto", padding: "0.35rem 0.55rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" } as const;
+const iconButton = { width: "auto", minHeight: 44, padding: "0.35rem 0.55rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" } as const;
 
 /**
  * /admin's "Planos": the price plans the landing page shows, in its order,
  * and what each allows (src/lib/plan-limits.ts). A customer gets one on
- * their card below, once they've paid.
+ * their row above, once they've paid.
  */
 export default function PlansSection({ admin }: { admin: ReturnType<typeof useAdminPlans> }) {
   const { plans, error } = admin;
@@ -105,7 +106,8 @@ export default function PlansSection({ admin }: { admin: ReturnType<typeof useAd
           </li>
         ))}
       </ul>
-      <ConfirmModal confirmModal={confirm} onCancel={() => setConfirm(null)} />
+      {/* Out of this card, whose blur would trap a fixed dialog inside it. */}
+      <Portal><ConfirmModal confirmModal={confirm} onCancel={() => setConfirm(null)} /></Portal>
     </section>
   );
 }

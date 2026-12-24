@@ -1,33 +1,43 @@
 "use client";
 import { useState } from "react";
 
+const DONE = {
+  POST: "Número adicionado. Já entra com um código por WhatsApp.",
+  PUT: "Número principal mudado.",
+  DELETE: "Número retirado.",
+} as const;
+
 /** Adding, taking off and making main the other numbers that log in to a customer's account, from /admin. */
-export function useCustomerPhones(customerId: string, onChanged: () => void) {
+export function useCustomerPhones(customerId: string, onChanged: () => Promise<void>) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const clear = () => { setError(null); setDone(null); };
 
-  const send = async (method: "POST" | "PUT" | "DELETE", phone: string): Promise<boolean> => {
+  const send = async (method: keyof typeof DONE, phone: string): Promise<boolean> => {
     setSaving(true);
-    setError(null);
+    clear();
     const res = await fetch(`/api/admin/customers/${customerId}/phones`, {
       method,
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ phone }),
     }).catch(() => null);
     const data = await res?.json().catch(() => ({}));
-    setSaving(false);
-    if (!res?.ok) {
+    if (res?.ok) {
+      await onChanged();
+      setDone(DONE[method]);
+    } else {
       setError(data?.error ?? "Ocorreu um erro de rede.");
-      return false;
     }
-    onChanged();
-    return true;
+    setSaving(false);
+    return !!res?.ok;
   };
 
   return {
     saving,
     error,
-    clearError: () => setError(null),
+    done,
+    clear,
     add: (phone: string) => send("POST", phone),
     /** Makes an added number the account's own; the one it had stays as an added one. */
     makeMain: (phone: string) => send("PUT", phone),

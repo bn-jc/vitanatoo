@@ -152,7 +152,9 @@ invitation, no signup funnel, no payments, no admin surface.
      is, and "Voltar à administração" (`POST /api/admin/return`) logs the admin
      back in as themselves. `getSession()` ends it after 8 hours, once the
      admin's number leaves `ADMIN_PHONES`, or when either account's sessions
-     are ended. A customer's card also adds other numbers that log in to the
+     are ended. The list is compact rows that open in place
+     (`CustomerRow`; search and filters in `src/lib/admin-customers.ts`), and a
+     plan is saved with a button, never on select. A customer's row also adds other numbers that log in to the
      same account (`LoginPhone`, `POST`/`PUT`/`DELETE /api/admin/customers/[id]/
      phones`: add, make it the account's own to hand it over, take off), so
      find an account by phone with `findAccountByPhone()`/`phoneHasAccount()`
@@ -180,7 +182,7 @@ invitation, no signup funnel, no payments, no admin surface.
      **Plans** (`docs/SHARED-APP.md`, Plans and prices): on `platform` each
      account has a `User.plan` (`Plan` rows, set up in `/admin` › Planos, with
      a price in meticais, type of event, people per invitation and invitations
-     per account), given by us from the customer's card once they've paid;
+     per account), given by us from the customer's row in `/admin` once they've paid;
      nothing is charged in the app. Without one, an account can build an
      invitation and add guests but not publish (`POST /api/invitations` turns
      the wizard's PUBLISHED into a draft) or send WhatsApp messages (notify,

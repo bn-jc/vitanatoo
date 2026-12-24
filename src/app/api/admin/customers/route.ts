@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
+import { adminPhones } from "@/lib/admin-phones";
 import { handleProblem } from "@/lib/customer-handle";
 import { phoneHasAccount } from "@/lib/login-phones";
 import { validateMozambicanPhone } from "@/lib/phone";
@@ -64,11 +65,12 @@ export async function POST(req: Request) {
   }
 }
 
-/** The customers, newest first, with their invitations: /admin's list. */
+/** The newest 500 customers (and how many there are), with their invitations: /admin's list. */
 export async function GET(req: Request) {
   const refused = await requireAdmin(req);
   if (refused) return refused;
   try {
+    const total = await prisma.user.count();
     const users = await prisma.user.findMany({
       orderBy: { createdAt: "desc" },
       take: 500,
@@ -85,9 +87,12 @@ export async function GET(req: Request) {
         },
       },
     });
+    const admins = adminPhones();
     return NextResponse.json({
+      total,
       customers: users.map(({ loginPhones, ...u }) => ({
         ...u,
+        isAdmin: admins.includes(u.phone),
         extraPhones: loginPhones.map((p) => p.phone),
         invitations: u.invitations.map(({ _count, ...inv }) => ({ ...inv, guests: _count.guests })),
       })),
