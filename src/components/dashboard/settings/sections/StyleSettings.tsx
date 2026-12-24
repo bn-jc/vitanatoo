@@ -80,6 +80,13 @@ export default function StyleSettings() {
           <Toggle label="Nomes e data no primeiro ecrã" enabled={!!inv.openingNames} onToggle={(v) => updateInv({ openingNames: v })} />
         </div>
       )}
+      <div className="settings-option-row">
+        <div>
+          <label className="label">Leitura mais fácil</label>
+          <p className="settings-hint" style={{ margin: 0 }}>Letras pequenas e botões maiores. Ao descer na página, os botões do topo saem da frente do texto.</p>
+        </div>
+        <Toggle label="Leitura mais fácil" enabled={!!inv.easyReading} onToggle={(v) => updateInv({ easyReading: v })} />
+      </div>
       <div className="field">
         <label className="label">O convite abre em</label>
         <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>

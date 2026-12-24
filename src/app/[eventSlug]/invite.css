@@ -841,3 +841,38 @@ body::-webkit-scrollbar {
   .mag-hero { display: grid; grid-template-columns: 6fr 5fr; gap: 3.5rem; align-items: center; }
 }
 @media (prefers-reduced-motion: reduce) { .mag-cover-photo { animation: none; } }
+
+/* ═══════════════════════════════════════
+   EASIER READING (Invitation.easyReading): new invitations start with it,
+   older ones keep their look. After the media queries, which it overrides.
+═══════════════════════════════════════ */
+.invite-easy .invite-nav-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.invite-easy .invite-nav-btn { min-height: 44px; justify-content: center; }
+.invite-easy .invite-map-btn { min-height: 44px; padding-inline: 1.15rem; font-size: 0.875rem; }
+.invite-easy .programme-map-link { min-height: 44px !important; font-size: 0.8125rem !important; }
+.invite-easy .mag-programme-row .mag-link { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* The buttons at the top step out of the text's way while the guest reads on. */
+.invite-easy .music-player-wrap,
+.invite-easy .invite-theme-toggle,
+.invite-easy .demo-template-cta { transition: opacity 0.25s ease-out, visibility 0.25s; }
+.invite-easy[data-reading] .music-player-wrap:not(:has(:focus-visible, [role="dialog"])),
+.invite-easy[data-reading] .invite-theme-toggle:not(:has(:focus-visible)),
+.invite-easy[data-reading] .demo-template-cta:not(:has(:focus-visible)) {
+  opacity: 0;
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .invite-easy .music-player-wrap,
+  .invite-easy .invite-theme-toggle,
+  .invite-easy .demo-template-cta { transition: none; }
+}
+@media (max-width: 480px) {
+  .invite-easy .masonry-gallery { column-count: 2 !important; column-gap: 0.75rem !important; }
+  .invite-easy .masonry-gallery > div { margin-bottom: 0.75rem !important; border-radius: 1rem !important; }
+}

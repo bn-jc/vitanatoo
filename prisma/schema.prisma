@@ -100,6 +100,7 @@ model Invitation {
   splashImage   String?   // Used for the entrance splash screen
   regalGoldFrame Boolean  @default(false) // the regal layout's/cover's arch frame all in the main (gold) colour, without the second colour (RegalPortrait.tsx)
   openTheme     String?   // the theme it opens in: "dark", "light" or "device"; null = as before the setting existed (useInviteTheme.ts)
+  easyReading   Boolean   @default(false) // bigger small print and tap targets, two-column mosaic on phones, top buttons out of the way while scrolling down (.invite-easy in invite.css); every new invitation starts with it
   openingNames  Boolean   @default(false) // the classic layout's first screen also shows the couple's names, date and place (WelcomeHeader.tsx)
   splashReveal  Boolean   @default(false) // after the envelope/clean/seal cover opens, show the cover photo sharp and full-screen for a moment (CoverPhotoReveal.tsx)
   brideFocus    String?   // the bride's photo's focus point, "x% y%" (src/lib/cover-focus.ts); null = the centre

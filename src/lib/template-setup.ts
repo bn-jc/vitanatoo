@@ -96,13 +96,14 @@ function templateSetup(templateId: string): Partial<Invitation> {
 
 /**
  * Everything a new invitation starts with on a template: its look and
- * options, words that suit it and a programme to adjust. The public demos
+ * options, words that suit it and a programme to adjust, and (whatever the
+ * template) the easier reading older invitations don't have. The public demos
  * start from this too, so a demo never shows what picking its template
  * wouldn't give.
  */
 export function templateStart(templateId: string): Partial<Invitation> {
   const { starter } = getTemplate(templateId);
-  return { ...templateSetup(templateId), ...starter?.words, ...starter?.fresh };
+  return { ...templateSetup(templateId), easyReading: true, ...starter?.words, ...starter?.fresh };
 }
 
 /**

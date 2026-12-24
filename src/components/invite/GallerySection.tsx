@@ -50,7 +50,7 @@ export default function GallerySection({ inv, c, f, onOpen, renderScrollButton }
       )}
 
       {(!inv.galleryLayout || inv.galleryLayout === 'grid') && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "1.5rem", width: "100%" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(300px, 100%), 1fr))", gap: "1.5rem", width: "100%" }}>
           {images.map((img, i) => (
             <div
               key={i}

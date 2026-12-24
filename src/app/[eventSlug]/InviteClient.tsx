@@ -44,6 +44,7 @@ import { resolveInviteColors } from "@/lib/invite-colors";
 import "./invite.css";
 import CoverPhotoReveal from "@/components/invite/CoverPhotoReveal";
 import { useCountGuestOpen } from "@/hooks/invite/useCountGuestOpen";
+import { useHideWhileReading } from "@/hooks/invite/useHideWhileReading";
 import { useInviteTheme } from "@/hooks/invite/useInviteTheme";
 import { useSplashOpening } from "@/hooks/invite/useSplashOpening";
 import { useInviteRsvp } from "@/hooks/invite/useInviteRsvp";
@@ -88,6 +89,8 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
   const { isOpened } = splash;
   const [selectedImg, setSelectedImg] = useState<number | null>(null);
   const [theme, setTheme] = useInviteTheme(tmpl, inv.openTheme);
+
+  const pageRef = useHideWhileReading<HTMLDivElement>(!!inv.easyReading);
 
   const tracking: InviteTrackingContext = { eventSlug: inv.slug, guestSlug: guest?.slug, guestName: guest?.name };
 
@@ -149,7 +152,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
         rel="stylesheet"
         href={`https://fonts.googleapis.com/css2?family=Alex+Brush&family=Great+Vibes${inv.coupleNote?.trim() || inv.dateStyle === "calendar" || inv.splashStyle === "seal" ? "&family=Caveat:wght@500;700" : ""}&display=swap`}
       />
-    <div className={magazine ? "invite-magazine" : undefined} style={{
+    <div ref={pageRef} className={[magazine && "invite-magazine", inv.easyReading && "invite-easy"].filter(Boolean).join(" ") || undefined} style={{
       ...(magazine ? { "--mag-primary": c.primary, "--mag-on-primary": c.onFill ?? "#fff", "--mag-text": c.text, "--mag-bg": c.bg } as React.CSSProperties : {}),
       minHeight: "100vh",
       width: "100%",

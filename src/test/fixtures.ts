@@ -47,6 +47,7 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
     regalGoldFrame: false,
     openTheme: null,
     openingNames: false,
+    easyReading: false,
     eventDate: new Date("2026-12-31T18:00:00Z"),
     location: null,
     message: null,

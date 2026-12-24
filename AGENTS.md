@@ -766,7 +766,13 @@ invitation, no signup funnel, no payments, no admin surface.
    Real invitations open black, with `openThemeColors` making the gold and its
    buttons readable only for invitations that carry the setting) and
    `openingNames` (names, date and place on the classic layout's first screen),
-   both in Settings > Modelo e estilo. Each wedding template's `starter` has its
+   both in Settings > Modelo e estilo. `easyReading` ("Leitura mais fácil",
+   the same place) is for every template: `templateStart()` turns it on for all
+   new invitations, `switchTemplate()` never touches it, and invitations from
+   before it keep their look. It gives bigger small print and tap targets, a
+   two-column mosaic on phones, and top buttons that step aside while the guest
+   scrolls down (`.invite-easy` in `invite.css`, `useHideWhileReading()`).
+   Each wedding template's `starter` has its
    own welcome `message`. The cards on `/templates` and `/demos` show two real
    screens of each demo (`DemoScreens.tsx`, `public/demo-art/ecras`): after
    changing a demo or its template's look, redraw them with

@@ -153,7 +153,7 @@ function ProgramTimeline({ items, c, f }: { items: ProgramItem[]; c: InviteColor
                 </span>
               )}
               {href && (
-                <a href={href} target="_blank" rel="noopener noreferrer" style={{ alignSelf: "flex-start", minHeight: 36, display: "inline-flex", alignItems: "center", fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.1em", color: c.primary, textTransform: "uppercase" }}>
+                <a className="programme-map-link" href={href} target="_blank" rel="noopener noreferrer" style={{ alignSelf: "flex-start", minHeight: 36, display: "inline-flex", alignItems: "center", fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.1em", color: c.primary, textTransform: "uppercase" }}>
                   Ver no mapa
                 </a>
               )}
