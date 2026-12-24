@@ -4,6 +4,7 @@ import { type Invitation, type InviteColors, type InviteFonts, type Guest } from
 import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { type InviteLayout } from "@/lib/layouts";
 import ParentName from "./ParentName";
+import MagazineWelcome from "./magazine/MagazineWelcome";
 import { COVER_PHOTO_POSITION, coverPhotoPosition, galleryPhotoFocus, storyPhotoFocus } from "@/lib/cover-focus";
 import { isBirthday, isHonoreeAge } from "@/lib/invitation-types";
 import BirthdayAge from "./BirthdayAge";
@@ -30,6 +31,7 @@ export interface WelcomeHeaderProps {
  */
 export default function WelcomeHeader(props: WelcomeHeaderProps) {
   if (props.layout === "editorial") return <EditorialWelcome {...props} />;
+  if (props.layout === "magazine") return <MagazineWelcome {...props} />;
   if (props.layout === "card") return <CardWelcome {...props} />;
   // Built around the birthday person's photo, so only a birthday has it.
   if (props.layout === "regal" && isBirthday(props.inv)) return <RegalWelcome {...props} />;
@@ -151,7 +153,8 @@ const screenStyle: React.CSSProperties = {
   textAlign: "center"
 };
 
-function ClassicWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, onScrollNext }: WelcomeHeaderProps) {
+function ClassicWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatDate, onScrollNext }: WelcomeHeaderProps) {
+  const names = inv.openingNames && !isBirthday(inv) ? coupleNames(inv) : "";
   return (
     <div style={screenStyle}>
       <GuestGreeting guest={guest} c={c} f={f} />
@@ -170,6 +173,7 @@ function ClassicWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, onSc
             )}
           </>
         )}
+        {names && <NamesAndDate names={names} inv={inv} c={c} f={f} formatDate={formatDate} />}
       </div>
 
       <ScrollButton color={c.primary} onClick={onScrollNext} label={isBirthday(inv) ? "Ver o convite" : undefined} />
@@ -253,6 +257,22 @@ function EditorialWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, fo
   );
 }
 
+/** Who, when and where, under the event's title: the opening screen says it all. */
+function NamesAndDate({ names, inv, c, f, formatDate }: Pick<WelcomeHeaderProps, "inv" | "c" | "f" | "formatDate"> & { names: string }) {
+  return (
+    <>
+      <p style={{ fontFamily: `'${f.heading}', serif`, fontSize: "clamp(1.6rem, 6vw, 2.2rem)", fontWeight: 600, lineHeight: 1.25, color: c.text, margin: "0.25rem 0 1.5rem", overflowWrap: "anywhere" }}>
+        {names}
+      </p>
+      <div aria-hidden="true" style={{ width: 64, height: 1, background: `${c.primary}60`, marginBottom: "1.25rem" }} />
+      <p style={{ fontSize: "0.75rem", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.25em", color: c.muted, margin: 0, lineHeight: 1.9 }}>
+        {formatDate(inv.eventDate || "")}
+        {inv.location && <><br />{inv.location}</>}
+      </p>
+    </>
+  );
+}
+
 function CardWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatDate, onScrollNext }: WelcomeHeaderProps) {
   return (
     <div style={{ ...screenStyle, justifyContent: "center", gap: "2rem", padding: "4rem 1rem 5rem" }}>
@@ -273,14 +293,7 @@ function CardWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatD
         {hasParentsDisplay && (
           <p style={{ fontSize: "0.95rem", fontStyle: "italic", color: c.muted, margin: "0 0 1.25rem", letterSpacing: "0.08em" }}>dos seus filhos</p>
         )}
-        <p style={{ fontFamily: `'${f.heading}', serif`, fontSize: "clamp(1.6rem, 6vw, 2.2rem)", fontWeight: 600, color: c.text, margin: "0.25rem 0 1.5rem" }}>
-          {coupleNames(inv)}
-        </p>
-        <div aria-hidden="true" style={{ width: 64, height: 1, background: `${c.primary}60`, marginBottom: "1.25rem" }} />
-        <p style={{ fontSize: "0.75rem", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.25em", color: c.muted, margin: 0, lineHeight: 1.9 }}>
-          {formatDate(inv.eventDate || "")}
-          {inv.location && <><br />{inv.location}</>}
-        </p>
+        <NamesAndDate names={coupleNames(inv)} inv={inv} c={c} f={f} formatDate={formatDate} />
       </div>
 
       <ScrollButton color={c.primary} onClick={onScrollNext} label={isBirthday(inv) ? "Ver o convite" : undefined} />

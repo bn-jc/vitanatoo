@@ -1,6 +1,6 @@
-import { test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
-import { WIDTHS, checkInvitation, phonePage, visit } from "./helpers";
+import { WIDTHS, checkInvitation, openInvitation, phonePage, visit } from "./helpers";
 
 // Every demo invitation (one per template still offered) at
 // phone widths. Independent of each other, so they run in parallel.
@@ -24,4 +24,17 @@ test.describe("demo invitations", () => {
       });
     }
   }
+
+  test("the demo's own button is clear of the music and theme buttons", async ({ browser }) => {
+    const page = await phonePage(browser, 320);
+    await visit(page, "/demo-revista");
+    await openInvitation(page);
+    const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
+    const cta = await box('a:has-text("Este Modelo")');
+    const theme = await box(".invite-theme-btn");
+    const music = await box(".music-player-trigger");
+    expect(cta.x + cta.width).toBeLessThanOrEqual(theme.x);
+    expect(cta.x).toBeGreaterThanOrEqual(music.x + music.width);
+    await page.context().close();
+  });
 });

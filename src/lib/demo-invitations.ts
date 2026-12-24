@@ -3,6 +3,7 @@
 // visitor's messages in their own browser tab instead of the database.
 import type { GalleryImage, Guest, Invitation, Message } from './invitations';
 import { birthdayInvitationDefaults } from './invitation-types';
+import { templateStart } from './template-setup';
 
 /** Any id/slug starting with "demo" is a fixture, never a real invitation
  * (real ones get a cuid() from Prisma, which never starts with "demo") —
@@ -12,46 +13,45 @@ export function isDemoInvitationId(id: string | null | undefined): boolean {
   return !!id && id.startsWith('demo');
 }
 
-const DEMO_GALLERY_IMAGES: GalleryImage[] = [
-  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-1.jpg" },
-  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-3.jpg" },
-  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-gallery-6.jpg" },
-  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-splash.jpg" },
-  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-bride.jpg" },
-  { url: "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-groom.jpg" }
-];
-const DEMO_SPLASH_IMAGE = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-splash.jpg";
-const DEMO_BRIDE_IMAGE = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-bride.jpg";
-const DEMO_GROOM_IMAGE = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-groom.jpg";
 const DEMO_MUSIC_URL = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-music.mp3";
+
+/** A free-licence photo from Unsplash, which asks for it to be loaded from there. */
+const unsplash = (id: string) => `https://images.unsplash.com/photo-${id}?q=75&w=1200&auto=format`;
+const REVISTA_PHOTO = unsplash('1606216794074-735e91aa2c92');
 
 /** Drawings (public/demo-art) for a demo that shouldn't show anyone's photos:
  * bundled with the app, so they need no storage. */
 export const DEMO_ART = "/demo-art";
 
-/** Shared by every demo: every section switched on — except Video, since
- * there's no real demo video asset to embed — so that any single demo link
- * is a full tour of the product, not just a template's colors. */
+/** Each wedding demo's own couple: free-licence photos from Pexels, cropped and
+ * bundled (public/demo-art/casais), so no two demos show the same people. */
+const couplePhotos = (couple: string, story: string): Pick<Invitation, "splashImage" | "groomImage" | "brideImage" | "storyImage"> => {
+  const photo = (name: string) => `${DEMO_ART}/casais/${couple}-${name}.jpg`;
+  return { splashImage: photo("capa"), groomImage: photo("noivo"), brideImage: photo("noiva"), storyImage: photo(story) };
+};
+const coupleGallery = (couple: string, ...captions: (string | undefined)[]): GalleryImage[] =>
+  captions.map((caption, i) => ({ url: `${DEMO_ART}/casais/${couple}-${i + 1}.jpg`, ...(caption ? { caption } : {}) }));
+
+/** Shared by every wedding demo. Each then starts from its template
+ * (templateStart), exactly what a couple who picks it gets, and shows only
+ * that template's own features: no two demos show off the same ones. The
+ * gift list is shown by demo-mpingo and the tables by demo-marfim alone. */
 const DEMO_BASE: Partial<Invitation> = {
   welcomeText: 'Convidam-vos para o',
   eventTitle: 'Casamento',
   parentsText: 'Com a bênção de Deus e de',
+  nameOrder: 'groom-first', // as every new invitation has it
   status: 'PUBLISHED',
   createdAt: '2026-05-16T12:00:00.000Z',
   showCountdown: true,
   showVideo: false,
   showGuestbook: true,
   showGallery: true,
-  galleryImages: DEMO_GALLERY_IMAGES,
   showStory: true,
-  storyImage: DEMO_SPLASH_IMAGE,
   showProgram: true,
   musicUrl: DEMO_MUSIC_URL,
-  splashImage: DEMO_SPLASH_IMAGE,
-  brideImage: DEMO_BRIDE_IMAGE,
-  groomImage: DEMO_GROOM_IMAGE,
-  showSeating: true,
-  showRegistry: true,
+  showSeating: false,
+  showRegistry: false,
   showSplash: true,
 };
 
@@ -83,20 +83,16 @@ function birthdayDemo(details: Parameters<typeof birthdayInvitationDefaults>[0],
 export const DEMO_INVITATIONS: Record<string, Invitation> = {
   "demo-mpingo": {
     ...DEMO_BASE,
+    ...templateStart('onyx'),
     id: 'demo-mpingo',
+    ...couplePhotos('mpingo', '3'),
+    galleryImages: coupleGallery('mpingo', undefined, undefined, undefined, undefined),
+    showRegistry: true,
     title: 'Mpingo Real Demo: Yolanda & Dércio',
     brideName: 'Yolanda',
     groomName: 'Dércio',
-    brideMother: 'Isabel Sitoe',
-    brideFather: 'Ricardo Sitoe',
-    groomMother: 'Teresa Mabunda',
-    groomFather: 'Vasco Mabunda',
     eventDate: '2027-02-13T18:00:00.000Z',
     location: 'Costa do Sol, Maputo',
-    templateId: 'onyx',
-    galleryLayout: 'masonry',
-    storyTitle: 'Uma Noite Inesquecível',
-    storyContent: 'Conhecemo-nos numa gala de fim de ano, entre luzes douradas e marrabenta ao vivo. Desde então, cada noite ao teu lado é a nossa favorita.',
     programItems: [
       { id: '1', time: '18:00', title: 'Cerimónia à Luz de Velas', location: 'Terraço sobre a Baía' },
       { id: '2', time: '19:30', title: 'Jantar de Gala', location: 'Salão Dourado' },
@@ -111,51 +107,100 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
       { id: 'a1', type: 'MPESA', accountHolder: 'Yolanda Sitoe', accountNumber: '842217064' },
       { id: 'a2', type: 'EMOLA', accountHolder: 'Yolanda Sitoe', accountNumber: '866160371' },
     ],
-    specialEffect: 'none',
-    splashStyle: 'hero',
-    coupleTitle: 'Dois Destinos, Uma Coroa',
-    coupleSubtitle: 'Onde a elegância encontra a eternidade',
   } as Invitation,
 
   "demo-marfim": {
     ...DEMO_BASE,
+    ...templateStart('marfim'),
     id: 'demo-marfim',
+    ...couplePhotos('marfim', 'historia'),
+    galleryImages: coupleGallery('marfim', undefined, undefined, undefined),
+    showSeating: true,
     title: 'Marfim Floral Demo: Helena & Tomás',
     brideName: 'Helena',
     groomName: 'Tomás',
     eventDate: '2027-10-09T09:00:00.000Z',
     location: 'Maputo',
-    templateId: 'marfim',
-    storyTitle: 'Como Tudo Começou',
     storyContent: 'Conhecemo-nos num casamento de amigos, a dividir a mesma mesa. Entre conversas e gargalhadas, percebemos que queríamos continuar a partilhar a mesa — e a vida.',
-    verseText: 'Tudo crê, tudo espera, tudo suporta.',
-    verseRef: '1 Cor 13:7',
-    dateStyle: 'calendar',
-    programStyle: 'timeline',
-    coupleNote: 'Mal podemos esperar para celebrar convosco. Obrigado por fazerem parte da nossa história!',
-    // "Quantos vêm?" and the companion names, shown on the RSVP form with
-    // DEMO_RSVP_GUEST's party.
-    askAttendingCount: true,
-    askCompanionNames: true,
     programItems: [
       { id: '1', time: '09:00', title: 'Cerimónia Civil', location: 'Conservatória do Registo Civil', directions: 'Na avenida principal, perto do mercado' },
       { id: '2', time: '13:00', title: 'Cerimónia Religiosa', location: 'Igreja da Paróquia', directions: 'Ao lado da escola primária' },
       { id: '3', time: '15:00', title: 'Copo d\'Água', location: 'Salão de Festas', directions: 'Entrada pela rua lateral, há estacionamento' }
     ],
-    registryItems: [
-      { id: 'r1', name: 'Jogo de Jantar' },
-      { id: 'r2', name: 'Roupa de Cama' },
-      { id: 'r3', name: 'Contribuição para a Lua de Mel' },
-    ],
+    // Not on the invitation: the landing page draws its gift list row from it (FeatureJourney).
     registryAccounts: [
       { id: 'a1', type: 'MPESA', accountHolder: 'Helena Sitoe', accountNumber: '842217064' },
-      { id: 'a2', type: 'EMOLA', accountHolder: 'Tomás Nhantumbo', accountNumber: '866160371' },
     ],
-    specialEffect: 'none',
-    splashStyle: 'seal',
-    splashButton: 'Quebrar o Selo',
-    coupleTitle: 'Escolheram Dizer "Sim"',
-    coupleSubtitle: 'Sua presença tornará este momento ainda mais especial',
+  } as Invitation,
+
+  "demo-revista": {
+    ...DEMO_BASE,
+    ...templateStart('revista'),
+    id: 'demo-revista',
+    title: 'Revista Demo: Naira & Ivan',
+    brideName: 'Naira',
+    groomName: 'Ivan',
+    eventDate: '2027-05-22T15:00:00.000Z',
+    location: 'Marginal de Maputo',
+    splashImage: REVISTA_PHOTO,
+    splashFocus: '50% 62%',
+    // The groom and the bride from the same photo, turned to face each other.
+    groomImage: `${REVISTA_PHOTO}&rect=1931,2887,1245,1658&flip=h`,
+    brideImage: `${REVISTA_PHOTO}&rect=946,2987,996,1328&flip=h`,
+    storyImage: unsplash('1532712938310-34cb3982ef74'),
+    galleryImages: [
+      { url: unsplash('1520854221256-17451cc331bf') },
+      { url: unsplash('1460978812857-470ed1c77af0') },
+      { url: unsplash('1529636798458-92182e662485') },
+      { url: unsplash('1519225421980-715cb0215aed') },
+    ],
+    storyContent: 'Um elevador avariado, vinte minutos de conversa e um café que ficou por beber. Três anos depois, continuamos a rir-nos das mesmas coisas.',
+    programItems: [
+      { id: '1', time: '15:00', title: 'Cerimónia', location: 'Jardim da Marginal' },
+      { id: '2', time: '17:00', title: 'Cocktail ao Pôr do Sol', location: 'Terraço' },
+      { id: '3', time: '19:30', title: 'Jantar e Festa', location: 'Sala Principal' }
+    ],
+  } as Invitation,
+
+  "demo-portas-do-jardim": {
+    ...DEMO_BASE,
+    ...templateStart('portas-do-jardim'),
+    id: 'demo-portas-do-jardim',
+    ...couplePhotos('portas', 'historia'),
+    galleryImages: [],
+    title: 'Portas do Jardim Demo: Lurdes & Amílcar',
+    brideName: 'Lurdes',
+    groomName: 'Amílcar',
+    brideMother: 'Graça Muianga',
+    brideFather: 'Alberto Muianga',
+    groomMother: 'Fátima Nhaca',
+    groomFather: 'Jorge Nhaca',
+    eventDate: '2027-09-04T10:00:00.000Z',
+    location: 'Namaacha',
+    showGallery: false, // the day itself is what this one shows
+    programItems: [
+      { id: '1', time: '10:00', title: 'Cerimónia Religiosa', location: 'Capela do Jardim', directions: 'Entrada pelo portão verde' },
+      { id: '2', time: '12:00', title: 'Sessão de Fotos', location: 'Alameda das Árvores' },
+      { id: '3', time: '13:00', title: 'Almoço', location: 'Tenda do Relvado', directions: 'Cinco minutos a pé da capela' },
+      { id: '4', time: '16:00', title: 'Música e Dança', location: 'Relvado' }
+    ],
+  } as Invitation,
+
+  "demo-album": {
+    ...DEMO_BASE,
+    ...templateStart('album'),
+    id: 'demo-album',
+    title: 'Álbum Demo: Célia & Nuno',
+    brideName: 'Célia',
+    groomName: 'Nuno',
+    eventDate: '2027-07-17T14:00:00.000Z',
+    location: 'Bilene',
+    ...couplePhotos('album', '4'),
+    galleryImages: coupleGallery('album', 'Debaixo da nossa árvore', 'Só nós dois', 'O dia do sim', 'Pose de casados'),
+    programItems: [
+      { id: '1', time: '14:00', title: 'Cerimónia', location: 'À Beira da Lagoa' },
+      { id: '2', time: '16:00', title: 'Copo d\'Água', location: 'Casa da Praia' }
+    ],
   } as Invitation,
 
   // A little girl's first birthday, set up the way a real family used the
@@ -231,6 +276,27 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
       ],
       dressCode: 'Smart Casual',
       askAttendingCount: true,
+    },
+  ),
+
+  "demo-livro-de-historias": birthdayDemo(
+    { honoreeName: 'Denzel Uamusse', honoreePronoun: 'ele', honoreeAge: 4, honoreeRelation: 'filho', hostsLine: 'Os pais do Denzel', templateId: 'livro-de-historias' },
+    {
+      id: 'demo-livro-de-historias',
+      title: 'Livro de Histórias Demo: Denzel',
+      eventDate: '2027-08-14T14:00:00.000Z',
+      location: 'Jardim dos Professores, Maputo',
+      programItems: [
+        { id: '1', time: '14:00', title: 'Capítulo 1: A Chegada', location: 'Debaixo da Mangueira' },
+        { id: '2', time: '15:00', title: 'Capítulo 2: Jogos e Música', location: 'Relvado' },
+        { id: '3', time: '16:30', title: 'Capítulo 3: O Bolo', location: 'Mesa Grande' },
+      ],
+      showGallery: true,
+      galleryImages: [
+        { url: `${DEMO_ART}/capa.jpg`, caption: 'O herói da história' },
+        { url: `${DEMO_ART}/sapatinhos.jpg`, caption: 'Os primeiros passos' },
+        { url: `${DEMO_ART}/bolo.jpg`, caption: 'E chegou a festa' },
+      ],
     },
   ),
 };

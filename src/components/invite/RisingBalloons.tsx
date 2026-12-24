@@ -152,6 +152,13 @@ export function makeBalloons(colours: string[], random: () => number, { count = 
   ];
 }
 
+/** Alternate sides: spread over a wide screen's margin; on a phone, half off
+ * the edge, where only the page's own margin is. */
+function edgePosition(b: RisingBalloon): React.CSSProperties {
+  const offset = `max(${Math.round(b.size * -0.6)}px, min(${Math.round((b.x % 40) * 0.7)}vw, calc(50vw - 520px)))`;
+  return b.id % 2 ? { right: offset } : { left: offset };
+}
+
 function Balloon({ colour, width, tilt, swing }: { colour: string; width: number; tilt: number; swing: number }) {
   const id = useId().replace(/:/g, "");
   const body = `rb-body-${id}`;
@@ -216,11 +223,14 @@ interface RisingBalloonsProps {
   started: boolean;
   /** Turning true lets a second, smaller release go (the guest confirmed). */
   celebrate?: boolean;
+  /** Kept to the sides of the page, clear of the text, with no stragglers
+   * (templates with a `setup`); otherwise they rise across the whole width. */
+  edges?: boolean;
   /** Stacking within the positioned box it sits in; -1 keeps it under the page's content (the box must be `isolation: isolate`). */
   zIndex?: number;
 }
 
-export default function RisingBalloons({ primary, secondary, bg, started, celebrate = false, zIndex }: RisingBalloonsProps) {
+export default function RisingBalloons({ primary, secondary, bg, started, celebrate = false, edges = false, zIndex }: RisingBalloonsProps) {
   // Each time `celebrate` turns true, a new release (adjusting state while
   // rendering, as React recommends, rather than in an effect).
   const [wasCelebrating, setWasCelebrating] = useState(celebrate);
@@ -232,7 +242,7 @@ export default function RisingBalloons({ primary, secondary, bg, started, celebr
 
   const colours = balloonColours(primary, secondary, bg);
   // Seeded per release, so each looks different but the render stays pure.
-  const balloons = makeBalloons(colours, seededRandom(3 + release), release === 0 ? {} : { count: CONFIRM_COUNT, stragglers: false });
+  const balloons = makeBalloons(colours, seededRandom(3 + release), release === 0 ? { stragglers: !edges } : { count: CONFIRM_COUNT, stragglers: false });
 
   if (!started) return null;
   return (
@@ -243,10 +253,10 @@ export default function RisingBalloons({ primary, secondary, bg, started, celebr
           className="vitana-rising-balloon"
           style={{
             position: "absolute",
-            left: `${b.x}%`,
+            ...(edges ? edgePosition(b) : { left: `${b.x}%` }),
             top: "100%",
             animation: `vitana-balloon-rise ${b.duration}s linear ${b.delay}s 1 both`,
-            ["--drift" as string]: `${b.drift}px`,
+            ["--drift" as string]: `${edges ? 0 : b.drift}px`,
           }}
         >
           {/* Sways about the knot, so the body rocks and the string hangs. */}

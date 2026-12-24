@@ -3,6 +3,8 @@ import React from "react";
 import { Clock, Gem, Church, Wine, Camera, Music, Utensils, Heart, type LucideIcon } from "lucide-react";
 import SectionTitle from "./SectionTitle";
 import DressCode from "./DressCode";
+import MagazineProgramme from "./magazine/MagazineProgramme";
+import { useInviteLayout } from "./InviteLayoutContext";
 import { type Invitation, type InviteColors, type InviteFonts, type ProgramItem } from "@/lib/invitations";
 import { renderFormattedText } from "@/lib/richText";
 
@@ -14,6 +16,7 @@ interface ProgramSectionProps {
 }
 
 export default function ProgramSection({ inv, c, f, renderScrollButton }: ProgramSectionProps) {
+  const magazine = useInviteLayout() === "magazine";
   const dressCode = inv.dressCode?.trim();
   const programNote = inv.programNote?.trim();
   if (!inv.showProgram || !inv.programItems?.length) {
@@ -41,8 +44,8 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
         justifyContent: "center",
         alignItems: "center",
         width: "100%",
-        maxWidth: 800,
-        padding: "3rem 1.5rem",
+        maxWidth: magazine ? 1000 : 800,
+        padding: magazine ? "clamp(4rem, 14vw, 7rem) var(--mag-gutter) 0" : "3rem 1.5rem",
         boxSizing: "border-box",
       }}
     >
@@ -51,6 +54,8 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
       )}
       {inv.programStyle === "timeline" ? (
         <ProgramTimeline items={inv.programItems} c={c} f={f} />
+      ) : magazine ? (
+        <MagazineProgramme items={inv.programItems} dressCode={dressCode} c={c} f={f} />
       ) : (
       <div style={{ display: "flex", flexDirection: "column", gap: "3rem", textAlign: alignment, alignItems, width: "100%" }}>
         {inv.programItems?.map((item) => (
@@ -93,9 +98,9 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
       </div>
       )}
       {programNote && (
-        <p id="program-note" style={{ margin: "2.5rem auto 0", maxWidth: 460, textAlign: "center", fontStyle: "italic", fontSize: "1rem", lineHeight: 1.6, color: c.muted, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{renderFormattedText(programNote, "story", c)}</p>
+        <p id="program-note" style={{ margin: magazine ? "1.5rem 0 0" : "2.5rem auto 0", maxWidth: magazine ? "none" : 460, width: magazine ? "100%" : undefined, textAlign: magazine ? "left" : "center", fontStyle: "italic", fontSize: "1rem", lineHeight: 1.6, color: c.muted, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{renderFormattedText(programNote, "story", c)}</p>
       )}
-      {dressCode && (
+      {dressCode && !(magazine && inv.programStyle !== "timeline") && (
         <div style={{ marginTop: "3rem", width: "100%" }}>
           <DressCode value={dressCode} c={c} f={f} />
         </div>
@@ -133,7 +138,7 @@ function ProgramTimeline({ items, c, f }: { items: ProgramItem[]; c: InviteColor
         return (
           <li key={item.id} style={{ display: "flex", gap: "1rem" }}>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 44, flexShrink: 0 }}>
-              <span style={{ width: 44, height: 44, borderRadius: "50%", background: last ? c.primary : `${c.primary}18`, color: last ? "#ffffff" : c.primary, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <span style={{ width: 44, height: 44, borderRadius: "50%", background: last ? c.primary : `${c.primary}18`, color: last ? c.onFill ?? "#ffffff" : c.primary, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                 <Icon size={20} aria-hidden="true" />
               </span>
               {!last && <span style={{ flex: 1, width: 2, minHeight: 24, background: `${c.primary}30` }} />}
@@ -148,7 +153,7 @@ function ProgramTimeline({ items, c, f }: { items: ProgramItem[]; c: InviteColor
                 </span>
               )}
               {href && (
-                <a href={href} target="_blank" rel="noopener noreferrer" style={{ alignSelf: "flex-start", minHeight: 36, display: "inline-flex", alignItems: "center", fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.1em", color: c.primary, textTransform: "uppercase" }}>
+                <a className="programme-map-link" href={href} target="_blank" rel="noopener noreferrer" style={{ alignSelf: "flex-start", minHeight: 36, display: "inline-flex", alignItems: "center", fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.1em", color: c.primary, textTransform: "uppercase" }}>
                   Ver no mapa
                 </a>
               )}

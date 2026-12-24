@@ -3,7 +3,7 @@ import { ImageResponse } from "next/og";
 import type { Invitation } from "@/lib/invitations";
 import { buildInviteImageData } from "@/lib/invite-image";
 import { buildRsvpCardData, resolveRsvpCardStyle, type RsvpCardData } from "@/lib/rsvp-card";
-import { loadCardFonts, loadCardPhoto } from "@/lib/rsvp-card-render";
+import { headingFamily, loadCardFonts, loadCardPhoto } from "@/lib/rsvp-card-render";
 import { guestPath } from "@/lib/customer-handle";
 
 /**
@@ -92,7 +92,7 @@ function coupleSize(names: string): number {
 
 function Banner({ data, photo, extras }: { data: RsvpCardData; photo: string | null; extras: BannerExtras }) {
   const c = data.colors;
-  const heading = data.headingFont === "Outfit" ? SANS : SERIF;
+  const heading = headingFamily(data.headingFont);
   return (
     <div style={{ ...flex, width: "100%", height: "100%", background: c.bg, padding: 34 }}>
       {photo && <Photo src={photo} position={data.photoPosition} shape={data.photoShape} ring={data.borderStyle !== "none"} color={c.primary} />}

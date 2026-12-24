@@ -10,6 +10,10 @@ export interface CoverProps {
   c: InviteColors;
   f: InviteFonts;
   theme: "light" | "dark";
+  /** Text straight on the cover photo is white. False on templates built
+   * around features (Template.setup): the photo is washed pale in light mode,
+   * where white can't be read, so they keep the invitation's own text colours. */
+  whiteInk: boolean;
   /** The guest's name, trimmed; "" on the preview and the demos. */
   addressee: string;
   /** "Válido para 3 pessoas", or null when there's no guest or it's just them. */

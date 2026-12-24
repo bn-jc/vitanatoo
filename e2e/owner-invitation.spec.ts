@@ -1,5 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { E2E_OWNER } from "./owner";
+import { birthdayInvitationDefaults } from "@/lib/invitation-types";
+import { newInvitationDefaults } from "@/lib/invitations";
+import { templateStart } from "@/lib/template-setup";
+import { templatesFor } from "@/lib/templates";
 import { LAYOUTS, LONG_NAME, WIDTHS, checkInvitation, expectNoOverflow, openInvitation, phonePage, visit } from "./helpers";
 
 // A real invitation the e2e owner creates, its guest pages in every layout
@@ -91,6 +95,27 @@ test.describe("owner's invitation", () => {
         });
       }
     }
+  });
+
+  // What a couple gets when they only pick a template and type their names:
+  // no photos, nothing changed in Settings.
+  test("a new invitation on each template, untouched", async ({ browser, playwright, baseURL }) => {
+    const api = await playwright.request.newContext({ baseURL, storageState: auth });
+    for (const template of [...templatesFor("wedding"), ...templatesFor("birthday")]) {
+      await test.step(template.name, async () => {
+        const start = template.forType === "birthday"
+          ? birthdayInvitationDefaults({ honoreeName: "Ayla Chambule", honoreePronoun: "ela", honoreeAge: 4, templateId: template.id })
+          : { ...newInvitationDefaults({}), brideName: "Lurdes", groomName: "Amílcar", brideImage: "", groomImage: "", splashImage: "", storyImage: "", galleryImages: [], showGallery: false, ...templateStart(template.id) };
+        const created = await api.post("/api/invitations", { data: { ...start, title: template.name, eventDate: "2027-09-04", status: "DRAFT" } });
+        expect(created.ok(), await created.text()).toBe(true);
+        const { slug, previewCode } = await created.json();
+        const page = await phonePage(browser, 320);
+        await checkInvitation(page, `/${slug}/preview-${previewCode}`);
+        await expect(page.getByText(/Catedral de Maputo|undefined/)).toHaveCount(0);
+        await page.context().close();
+      });
+    }
+    await api.dispose();
   });
 
   // Every optional extra switched on, with long text: the wax-seal cover,

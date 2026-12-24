@@ -22,6 +22,14 @@ export default function SectionTitle({ title, colors, fonts, compact }: SectionT
     );
   }
 
+  if (layout === "magazine") {
+    return (
+      <div className="section-title" style={{ marginBottom: compact ? "1.25rem" : "2rem", textAlign: "left", width: "100%" }}>
+        <h2 style={{ margin: 0, fontFamily: `'${fonts.heading}', serif`, fontSize: compact ? "clamp(1.9rem, 8.6vw, 2.75rem)" : "clamp(2.5rem, 12vw, 4.25rem)", fontWeight: 500, lineHeight: 1.02, letterSpacing: "-0.025em", textWrap: "balance", color: colors.text, overflowWrap: "break-word" }}>{title}</h2>
+      </div>
+    );
+  }
+
   if (layout === "card") {
     return (
       <div className="section-title" style={{ marginBottom, textAlign: "center" }}>

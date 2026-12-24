@@ -19,11 +19,12 @@ interface LayoutPickerProps {
  * picked one explicitly.
  */
 export default function LayoutPicker({ value, templateLayout, onChange, primaryColor, birthday = false }: LayoutPickerProps) {
-  const explicit = LAYOUTS.some((l) => l.id === value && (!l.birthdayOnly || birthday)) ? value : null;
+  const offered = (l: (typeof LAYOUTS)[number]) => (birthday ? !l.weddingOnly : !l.birthdayOnly);
+  const explicit = LAYOUTS.some((l) => l.id === value && offered(l)) ? value : null;
   const templateLabel = LAYOUTS.find((l) => l.id === templateLayout)?.label ?? templateLayout;
   const options: { id: 'centered' | InviteLayout; label: string; description: string }[] = [
     { id: 'centered', label: 'Do modelo', description: `Usa o layout do modelo escolhido (${templateLabel})` },
-    ...LAYOUTS.filter((l) => !l.birthdayOnly || birthday),
+    ...LAYOUTS.filter(offered),
   ];
 
   return (

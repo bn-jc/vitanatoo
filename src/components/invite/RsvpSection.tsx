@@ -1,8 +1,9 @@
 "use client";
 import React, { useState, useSyncExternalStore } from "react";
-import { Clock, Check, X, Loader2, Minus, Plus } from "lucide-react";
+import { Clock, Scissors, Check, X, Loader2, Minus, Plus } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import SectionTitle from "./SectionTitle";
+import { useInviteLayout } from "./InviteLayoutContext";
 import Countdown from "./Countdown";
 import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
 import { getGoogleCalendarUrl, getIcsUrl, getOutlookUrl, getPartySizeText } from "@/lib/date-utils";
@@ -89,11 +90,13 @@ export default function RsvpSection({
   };
 
   const isLoading = loadingStatus !== null;
+  // The magazine layout's RSVP is a coupon to cut out (dashed in invite.css).
+  const coupon = useInviteLayout() === "magazine";
 
   return (
     <div
       id="rsvp"
-      style={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "2.5rem 1.5rem", boxSizing: "border-box" }}
+      style={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: coupon ? "clamp(4rem, 14vw, 7rem) var(--mag-gutter) 0" : "2.5rem 1.5rem", boxSizing: "border-box" }}
     >
       {inv.showCountdown && inv.eventDate && (
         <div style={{ marginBottom: "2.5rem", width: "100%", display: "flex", justifyContent: "center" }}>
@@ -105,6 +108,11 @@ export default function RsvpSection({
         className="rsvp-card"
         style={{ background: c.card, border: `1px solid ${c.primary}15`, boxShadow: "0 40px 100px rgba(0,0,0,0.05)", width: "100%", overflow: "hidden" }}
       >
+        {coupon && (
+          <span aria-hidden="true" style={{ position: "absolute", top: -12, left: "1.5rem", display: "flex", padding: "0 0.4rem", background: c.bg, color: c.primary }}>
+            <Scissors size={22} />
+          </span>
+        )}
         {inv.rsvpTitle && inv.rsvpTitle.trim() !== "" && (
           <SectionTitle title={inv.rsvpTitle} colors={c} fonts={f} compact />
         )}
@@ -267,7 +275,7 @@ export default function RsvpSection({
                 </p>
               )}
               {inv.showChildrenNote !== false && (
-              <p style={{ color: c.muted, fontSize: "0.8rem", fontStyle: "italic", lineHeight: 1.5, textAlign: "center", opacity: 0.85 }}>
+              <p style={{ color: inv.easyReading ? c.text : c.muted, fontSize: inv.easyReading ? "0.875rem" : "0.8rem", fontStyle: "italic", lineHeight: 1.5, textAlign: "center", opacity: 0.85 }}>
                 Este convite não é extensível a crianças fora do número de pessoas indicado. Crianças incluídas no convite devem vir sempre acompanhadas por um responsável.
               </p>
               )}

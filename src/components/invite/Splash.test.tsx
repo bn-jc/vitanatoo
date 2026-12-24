@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 import Splash from "./Splash";
 import { type Invitation } from "@/lib/invitations";
 import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
@@ -74,6 +74,16 @@ describe("<Splash /> envelope without a guest", () => {
   });
 });
 
+describe("<Splash /> envelope's card behind the seal", () => {
+  it("stays blank until the seal breaks on a template with a setup, and as before on the others", () => {
+    renderSplash({ ...envelope, templateId: "album" }, vi.fn(), "Ana Silva");
+    expect(screen.getByTestId("envelope-card-content")).toHaveStyle({ opacity: "0" });
+    cleanup();
+    renderSplash({ ...envelope, templateId: "onyx" }, vi.fn(), "Ana Silva");
+    expect(screen.getByTestId("envelope-card-content")).toHaveStyle({ opacity: "1" });
+  });
+});
+
 describe("<Splash /> party size", () => {
   for (const splashStyle of ["envelope", "clean", "hero", "gatefold"] as const) {
     it(`shows the ${splashStyle} splash's party size for 2 or more`, () => {
@@ -140,5 +150,18 @@ describe("<Splash /> regal (a birthday)", () => {
     expect(screen.getByText("O ANIVERSÁRIO DE")).toBeInTheDocument();
     expect(screen.queryByText(/CASAMENTO/)).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^Anniyah Ndzalama$/);
+  });
+});
+
+describe("<Splash /> text over the cover photo", () => {
+  const hint = (templateId: string) => {
+    renderSplash({ ...envelope, templateId, splashImage: "/cover.jpg" });
+    return screen.getByText("Clique no lacre de cera para abrir").style.color;
+  };
+  it("stays white on the older templates", () => {
+    expect(hint("onyx")).toBe("white");
+  });
+  it("takes the invitation's text colour on a template with a setup", () => {
+    expect(hint("album")).toBe("rgb(17, 17, 17)");
   });
 });

@@ -2,11 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
-import { formatCoupleFirstNames } from "@/lib/couple-names";
-import { isBirthday } from "@/lib/invitation-types";
 import { getTemplate } from "@/lib/templates";
-import { formatDate } from "@/lib/date-utils";
-import TemplateMiniPreview from "@/components/templates/TemplateMiniPreview";
+import DemoScreens from "@/components/templates/DemoScreens";
 import BrandNav, { contactLabel } from "@/components/marketing/BrandNav";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
 import { buildSalesContactUrl, getInstanceMode, getLandingContactMessage, getSalesContact, isBrandSite } from "@/lib/instance-mode";
@@ -51,12 +48,7 @@ export default function DemosPage() {
               <li key={slug}>
                 <Link href={`/${slug}`} className="demo-card">
                   <div className="demo-card-preview" aria-hidden="true">
-                    <TemplateMiniPreview
-                      template={tmpl}
-                      names={formatCoupleFirstNames(inv)}
-                      date={formatDate(inv.eventDate)}
-                      title={isBirthday(inv) ? "Aniversário" : inv.eventTitle || "Casamento"}
-                    />
+                    <DemoScreens slug={slug} template={tmpl} />
                   </div>
                   <div className="demo-card-foot">
                     <div>
@@ -69,6 +61,7 @@ export default function DemosPage() {
                       ))}
                     </div>
                   </div>
+                  {tmpl.about && <p className="demo-card-about">{tmpl.about}</p>}
                 </Link>
               </li>
             );

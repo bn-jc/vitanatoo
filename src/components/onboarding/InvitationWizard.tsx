@@ -4,12 +4,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Heart, ChevronLeft, ChevronRight, Send, Loader2 } from "lucide-react";
 import { createInvitation } from "@/lib/invitations";
 import { resolveStartingTemplateId } from "@/lib/templates";
+import { templateStart } from "@/lib/template-setup";
 import Link from "next/link";
 import { useToast } from "@/components/ui/Toast";
 import BirthdayStep from "./BirthdayStep";
 import CoupleStep, { coupleStepComplete, type WeddingWizardForm } from "./wizard/CoupleStep";
 import VisualStep from "./wizard/VisualStep";
-import { rolePhotoUrl, type PhotoRole } from "./wizard/wizard-photos";
+import { galleryPhotos, rolePhotoUrl, type PhotoRole } from "./wizard/wizard-photos";
 import { useWizardUploads } from "@/hooks/onboarding/useWizardUploads";
 
 const STEPS = ["Casal", "Visual"] as const;
@@ -60,19 +61,20 @@ export default function InvitationWizard() {
 
   const handleComplete = async () => {
     setLoading(true);
+    const gallery = galleryPhotos(uploads.photos);
     try {
       const inv = await createInvitation({
         title: `${form.groomName} & ${form.brideName}`,
         ...form,
-        templateId,
+        ...templateStart(templateId),
         status: 'PUBLISHED',
         brideImage: getRolePhoto("bride"),
         groomImage: getRolePhoto("groom"),
         splashImage: getRolePhoto("splash"),
-        galleryImages: [{ url: getRolePhoto("gallery") }],
-        storyImage: getRolePhoto("gallery"),
+        galleryImages: gallery,
+        storyImage: getRolePhoto("gallery") || gallery[0]?.url || "",
         showVideo: false,
-        showGallery: !!getRolePhoto("gallery"),
+        showGallery: gallery.length > 0,
       });
       if (inv) {
         router.push(`/dashboard/${inv.id}?created=true`);

@@ -2,6 +2,8 @@
 import React from 'react';
 import { Gift, Copy, Clock, Store } from "lucide-react";
 import SectionTitle from "./SectionTitle";
+import { useInviteLayout } from "./InviteLayoutContext";
+import MagazineRegistry from "./magazine/MagazineRegistry";
 import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import { useToast } from "../ui/Toast";
 import { isRegistryRevealed } from "@/lib/registry-reveal";
@@ -27,6 +29,13 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
 
   const c = colors;
   const { success } = useToast();
+  const magazine = useInviteLayout() === "magazine";
+  const accountName = (acc: Invitation["registryAccounts"][number]) =>
+    acc.type === 'IBAN' ? (acc.bankName || "Transferência Bancária") : (typeLabels[acc.type] || acc.type);
+  const copy = (accountNumber: string) => {
+    navigator.clipboard.writeText(accountNumber);
+    success("Copiado!");
+  };
 
   const items = inv.registryItems || [];
   // The shop holding the gift list (Settings > Lista de Presentes), named in
@@ -82,23 +91,22 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
           </div>
         )}
 
+        {magazine && <MagazineRegistry inv={inv} c={c} f={fonts} accountName={accountName} onCopy={copy} />}
+
         {/* Accounts */}
-        {inv.registryAccounts?.length > 0 && (
+        {!magazine && inv.registryAccounts?.length > 0 && (
           <div style={{ textAlign: "center" }}>
             <p style={{ color: c.muted, marginBottom: "2rem", fontSize: "1.1rem" }}>Para quem deseja presentear com uma contribuição direta:</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "1.5rem" }}>
               {inv.registryAccounts.map(acc => (
                 <div key={acc.id} style={{ background: c.card, padding: "2rem", borderRadius: "2rem", border: `1px solid ${c.primary}15`, position: "relative" }}>
                   <div style={{ color: c.primary, fontWeight: 800, fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: "1rem" }}>
-                    {acc.type === 'IBAN' ? (acc.bankName || "Transferência Bancária") : (typeLabels[acc.type] || acc.type)}
+                    {accountName(acc)}
                   </div>
                   <div style={{ fontSize: "1.2rem", fontWeight: 700, marginBottom: "0.5rem" }}>{acc.accountNumber}</div>
                   <div style={{ color: c.muted, fontSize: "0.9rem" }}>{acc.accountHolder}</div>
                   <button
-                    onClick={() => {
-                      navigator.clipboard.writeText(acc.accountNumber);
-                      success("Copiado!");
-                    }}
+                    onClick={() => copy(acc.accountNumber)}
                     style={{ position: "absolute", top: "1rem", right: "1rem", background: "none", border: "none", color: c.primary, cursor: "pointer", opacity: 0.5 }}
                   >
                     <Copy size={16} />
@@ -110,7 +118,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
         )}
 
         {/* Items */}
-        {items.length > 0 && (
+        {!magazine && items.length > 0 && (
           <div>
             <p style={{ color: c.muted, marginBottom: "2rem", fontSize: "1.1rem", textAlign: "center" }}>Alguns itens que gostaríamos para o nosso novo lar:</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "1.5rem" }}>

@@ -17,6 +17,13 @@ export const ROLE_SUMMARY_LABEL: Record<PhotoRole, string> = { splash: "Capa", b
 
 export const rolePhotoUrl = (photos: PhotoItem[], role: PhotoRole) => photos.find(p => p.role === role)?.url || "";
 
+/** The gallery: the photo of the couple first, then every photo given no role, so none uploaded is lost. */
+export const galleryPhotos = (photos: PhotoItem[]) =>
+  photos
+    .filter(p => p.type === "image" && (p.role === "gallery" || p.role === null))
+    .sort((a, b) => Number(b.role === "gallery") - Number(a.role === "gallery"))
+    .map(({ url }) => ({ url }));
+
 /** Gives `role` to photo `index`, taking it from whichever photo had it. */
 export function withRole(photos: PhotoItem[], index: number, role: PhotoRole): PhotoItem[] {
   return photos.map((p, i) => (i === index ? { ...p, role } : p.role === role ? { ...p, role: null } : p));

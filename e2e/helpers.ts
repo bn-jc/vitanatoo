@@ -6,7 +6,7 @@ import { expect, type Browser, type Frame, type Page } from "@playwright/test";
 // plus a real invitation in each layout) and every dashboard page.
 
 export const WIDTHS = [320, 375];
-export const LAYOUTS = ["classic", "editorial", "card"];
+export const LAYOUTS = ["classic", "editorial", "card", "magazine"];
 // Long, unbroken names are what usually push a row past the screen edge.
 export const LONG_NAME = "Maria Fernanda Albuquerque dos Santos Machava";
 
@@ -134,9 +134,17 @@ export async function openInvitation(page: Page) {
 }
 
 async function openInvitationOnce(page: Page) {
+  // A page caught mid-reload has no body yet.
+  await page.waitForFunction(() => !!document.body);
   // The splash locks page scroll until the guest opens it (InviteClient).
   const locked = () => page.evaluate(() => document.body.style.overflow === "hidden");
-  if (await locked()) {
+  // The cover is in the server's HTML, but only locks scroll, and only opens,
+  // once React has started. An unlocked page with a cover is a slow start,
+  // not an open invitation: skipping it tested the gallery under the cover.
+  const covered = () => page.locator(".invite-splash").count();
+  // A reload between the tap and the cover going puts it back: tap again.
+  for (let taps = 1; await covered(); taps++) {
+    await expect.poll(locked, { message: "the cover should be ready to open", timeout: 30_000 }).toBe(true);
     // An "Abrir Convite" / "Quebrar o Selo" button, or the unlabelled wax seal on the envelope.
     // Picked from the page's own DOM so Next's dev-tools button never matches.
     await page.evaluate(() => {
@@ -144,6 +152,7 @@ async function openInvitationOnce(page: Page) {
       (buttons.find(b => /abrir|open|selo/i.test(b.innerText)) ?? buttons[0])?.click();
     });
     await expect.poll(locked, { message: "invitation should open", timeout: 15_000 }).toBe(false);
+    expect(taps, "the cover should stay open").toBeLessThan(4);
   }
   await page.waitForTimeout(1000);
   const height = await page.evaluate(() => document.documentElement.scrollHeight);

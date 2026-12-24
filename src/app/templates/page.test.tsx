@@ -85,6 +85,17 @@ describe("/templates", () => {
     expect(saveInvitation).toHaveBeenCalledWith(expect.objectContaining({ id: "inv1", templateId: "onyx" }));
   });
 
+  it("turns on the features of a template built around them", async () => {
+    params = new URLSearchParams("invId=inv1");
+    getInvitation.mockResolvedValue({ id: "inv1", templateId: "marfim", splashStyle: "seal", coupleNote: "Até já" });
+    saveInvitation.mockResolvedValue({ id: "inv1" });
+    renderAs("couple");
+    await waitFor(() => expect(card("Marfim Floral")).toHaveAttribute("aria-pressed", "true"));
+    fireEvent.click(card("Portas do Jardim"));
+    fireEvent.click(screen.getByRole("button", { name: /Usar este modelo/ }));
+    await waitFor(() => expect(saveInvitation).toHaveBeenCalledWith(expect.objectContaining({ templateId: "portas-do-jardim", splashStyle: "gatefold", programStyle: "timeline", coupleNote: "Até já" })));
+  });
+
   it("says so when saving fails", async () => {
     params = new URLSearchParams("invId=inv1");
     getInvitation.mockResolvedValue({ id: "inv1", templateId: "marfim" });

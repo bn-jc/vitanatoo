@@ -4,11 +4,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, ExternalLink } from "lucide-react";
 import { templatesFor, type Template } from "@/lib/templates";
+import { switchTemplate } from "@/lib/template-setup";
 import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 import { getInvitation, saveInvitation } from "@/lib/invitations";
 import { useInstance } from "@/lib/InstanceContext";
 import { buildSalesContactUrl, getLandingContactMessage } from "@/lib/instance-mode";
 import { trackSalesContact } from "@/lib/posthog-client";
+import DemoScreens from "@/components/templates/DemoScreens";
 import TemplateMiniPreview from "@/components/templates/TemplateMiniPreview";
 import BrandNav from "@/components/marketing/BrandNav";
 import ThemeToggle from "@/components/ui/ThemeToggle";
@@ -94,7 +96,7 @@ function TemplatesContent() {
       setBusy(true);
       const inv = await getInvitation(invId);
       if (inv) {
-        const saved = await saveInvitation({ ...inv, templateId: chosen.id });
+        const saved = await saveInvitation({ ...inv, ...switchTemplate(inv, chosen.id) });
         if (saved) {
           router.push(`/dashboard/${invId}`);
           return;
@@ -136,7 +138,7 @@ function TemplatesContent() {
           <h1 className="demos-title">{visitor === "owner" ? "Escolham o modelo do convite" : "Escolham o modelo de que mais gostam"}</h1>
           <p className="demos-sub">
             {visitor === "owner"
-              ? "O modelo muda as cores, as letras e a disposição. Os textos, as fotografias e os convidados ficam como estão, e podem voltar a mudar quando quiserem."
+              ? "O modelo muda as cores, as letras e a disposição, e alguns também a capa, a galeria, o programa e a data. Traz também textos à medida, sem mexer no que já escreveram. As fotografias e os convidados ficam como estão, e podem voltar a mudar quando quiserem."
               : visitor === "browse"
                 ? "Cada modelo abre como um convite de exemplo completo."
                 : "Toquem num modelo para o escolher. Em \u201cVer exemplo\u201d, abre como o convite que os convidados recebem."}
@@ -185,7 +187,7 @@ function TemplateCard({ template: t, demoSlug, selectable, selected, isCurrent, 
   const body = (
     <>
       <span className="demo-card-preview" aria-hidden="true">
-        <TemplateMiniPreview template={t} names="Nélson & Sheila" date="19 Dezembro 2026" />
+        {demoSlug ? <DemoScreens slug={demoSlug} template={t} /> : <TemplateMiniPreview template={t} names="" date="" />}
       </span>
       <span className="demo-card-foot">
         <span>
@@ -193,6 +195,7 @@ function TemplateCard({ template: t, demoSlug, selectable, selected, isCurrent, 
           <span className="demo-card-meta">{isCurrent ? `${t.category} · Modelo atual` : t.category}</span>
         </span>
       </span>
+      {t.about && <span className="demo-card-about">{t.about}</span>}
     </>
   );
 

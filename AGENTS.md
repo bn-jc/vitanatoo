@@ -733,9 +733,68 @@ invitation, no signup funnel, no payments, no admin surface.
    template's live invitations, asked for by the owner); all optional, so
    templates without them draw as before. Under reduced motion every
    template's countdown numbers stop flipping and glowing.
+   `colors.onFill` is the same for text on the main colour where older
+   templates always have white (the clean cover's button, the timeline's last
+   dot, a demo's own button).
+   **Templates built around features** (`Template.setup`: `revista`,
+   `portas-do-jardim`, `album`, and `livro-de-historias` for birthdays) also
+   choose the cover, the cover photo's moment, the gallery, the programme and
+   the date style. Picking one copies those into the invitation as its own
+   settings (`templateStart()` at
+   creation, `switchTemplate()` when changing, `src/lib/template-setup.ts`),
+   so the owner can change any of them after; changing template takes back
+   what the old one set, never what the owner changed since, nor photos or
+   colours. Every template also copies its photo shape, border and effect that
+   way, and its `starter`: options its demo shows off, words that suit it and
+   (new invitations only) a programme and which sections show. A `starter` is
+   only ever copied, never read when drawing, so unlike `setup` an existing
+   template may get one. **An invitation must be good untouched**: clients
+   don't change things, so what a template gives is final-quality words true
+   for anyone, never a made-up fact a guest would act on (no venue, map or
+   account; hours are a guess the couple corrects). `switchTemplate()` replaces
+   only generic words or the last template's, never typed ones. **Demos start
+   from `templateStart()`** and show nothing picking the template wouldn't
+   give, and no two wedding demos show the same cover, gallery or extra
+   (`template-setup.test.ts` checks both). Copying a demo leaves its sample
+   accounts out. A person without a photo shows their initial in the frame. Anything that changes an invitation's template goes through
+   those two. Never add a `setup` to a template that already exists. Each
+   offered template has an `about` line saying what sets it apart, shown in
+   the galleries and pickers.
+   **Improving an older template without touching live invitations** goes
+   through per-invitation settings its `starter` turns on, never the template's
+   own look: `openTheme` (`dark`/`light`/`device`, null = as before; new Mpingo
+   Real invitations open black, with `openThemeColors` making the gold and its
+   buttons readable only for invitations that carry the setting) and
+   `openingNames` (names, date and place on the classic layout's first screen),
+   both in Settings > Modelo e estilo. `easyReading` ("Leitura mais fácil",
+   the same place) is for every template: `templateStart()` turns it on for all
+   new invitations, `switchTemplate()` never touches it, and invitations from
+   before it keep their look. It gives bigger small print and tap targets, a
+   two-column mosaic on phones, and top buttons that step aside while the guest
+   scrolls down (`.invite-easy` in `invite.css`, `useHideWhileReading()`).
+   Each wedding template's `starter` has its
+   own welcome `message`. The cards on `/templates` and `/demos` show two real
+   screens of each demo (`DemoScreens.tsx`, `public/demo-art/ecras`): after
+   changing a demo or its template's look, redraw them with
+   `node scripts/demo-screens.mjs http://localhost:3000`. Each wedding demo has
+   its own couple (free-licence Pexels photos, cropped and bundled in
+   `public/demo-art/casais`).
+   A template with a `setup` also gets, whatever its settings: its own text
+   colours instead of white over the washed cover photo (`CoverProps.whiteInk`),
+   and petals or balloons kept to the sides of the page, behind its content
+   (`edges` on `SpecialEffects`/`RisingBalloons`), mural avatars in its own colour,
+   and an envelope whose card stays blank until the seal breaks. Older templates keep both as
+   they were.
+   `revista` has a page layout of its own, `magazine` (`src/lib/layouts.ts`,
+   weddings only; drawn by `src/components/invite/magazine/` and the
+   `.invite-magazine`/`.mag-*` rules at the end of `invite.css`): square
+   corners, ruled lists, everything on the left edge, a page of the main colour
+   in place of the drawn couple, and the RSVP as a cut-out coupon. Its fonts
+   are Bodoni Moda (bundled in `public/fonts` for the card images too) and
+   Archivo. It ignores `programAlignment`. Its demo's photos come from Unsplash.
    Corner flowers (`styles.decoration: 'flowers'`, drawn by
    `src/components/invite/FloralCorners.tsx`) follow the same rule: only the
-   `marfim` template has them by default; any other invitation gets them
+   `marfim` and `portas-do-jardim` templates have them by default; any other invitation gets them
    only when the couple picks "Flores nos cantos" in Settings > Modelo e
    estilo (`Invitation.decoration`, null = follow the template).
    The same goes for the other optional extras, which are per-invitation
@@ -756,6 +815,6 @@ invitation, no signup funnel, no payments, no admin surface.
    as a count from `GET /api/tables`' `seated`, never names), and on a birthday
    with the regal cover or layout, the arch round the photo all in gold, without
    the template's second colour (`regalGoldFrame`, "Arco só em dourado" in
-   Settings > Modelo e estilo, `regalFrameGradient()` in `RegalPortrait.tsx`). A demo may
-   turn some on to show them off (`demo-marfim` does); never change what
+   Settings > Modelo e estilo, `regalFrameGradient()` in `RegalPortrait.tsx`). A template's
+   `starter` may turn some on for new invitations; never change what
    an existing invitation shows by default.

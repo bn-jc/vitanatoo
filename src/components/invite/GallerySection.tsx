@@ -3,6 +3,7 @@ import type { KeyboardEvent, ReactNode } from "react";
 import type { GalleryImage, Invitation, InviteColors, InviteFonts } from "@/lib/invitations";
 import { photoPosition } from "@/lib/cover-focus";
 import SectionTitle from "./SectionTitle";
+import { useInviteLayout } from "./InviteLayoutContext";
 import SmallPhoto from "./SmallPhoto";
 
 interface GallerySectionProps {
@@ -26,6 +27,7 @@ function CroppedPhoto({ img }: { img: GalleryImage }) {
 
 /** The invitation's photo gallery, in the layout the couple chose; each photo opens the lightbox. */
 export default function GallerySection({ inv, c, f, onOpen, renderScrollButton }: GallerySectionProps) {
+  const magazine = useInviteLayout() === "magazine";
   if (!inv.showGallery || !(inv.galleryImages?.length > 0)) return null;
   const images = inv.galleryImages;
 
@@ -42,13 +44,13 @@ export default function GallerySection({ inv, c, f, onOpen, renderScrollButton }
   });
 
   return (
-    <section id="gallery" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: "4rem 1.5rem", boxSizing: "border-box" }}>
+    <section id="gallery" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: "100%", padding: magazine ? "clamp(4rem, 14vw, 7rem) var(--mag-gutter) 0" : "4rem 1.5rem", boxSizing: "border-box" }}>
       {inv.galleryTitle && inv.galleryTitle.trim() !== "" && (
         <SectionTitle title={inv.galleryTitle} colors={c} fonts={f} />
       )}
 
       {(!inv.galleryLayout || inv.galleryLayout === 'grid') && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "1.5rem", width: "100%" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(300px, 100%), 1fr))", gap: "1.5rem", width: "100%" }}>
           {images.map((img, i) => (
             <div
               key={i}
@@ -64,7 +66,8 @@ export default function GallerySection({ inv, c, f, onOpen, renderScrollButton }
       )}
 
       {inv.galleryLayout === 'carousel' && (
-        <div style={{ position: "relative", width: "100%", padding: "1rem 0" }}>
+        // The magazine's strip runs edge to edge, the next photo showing past the screen.
+        <div style={magazine ? { position: "relative", left: "50%", transform: "translateX(-50%)", width: "100vw", alignSelf: "flex-start" } : { position: "relative", width: "100%", padding: "1rem 0" }}>
           <div className="carousel-track no-scrollbar">
             {images.map((img, i) => (
               <div key={i} {...photoProps(i)} className="carousel-card" style={{ position: "relative" }}>
@@ -73,9 +76,11 @@ export default function GallerySection({ inv, c, f, onOpen, renderScrollButton }
               </div>
             ))}
           </div>
-          <div style={{ textAlign: "center", marginTop: "1rem", color: c.muted, fontSize: "0.8rem", fontStyle: "italic" }}>
-            ← Deslize para ver mais →
-          </div>
+          {!magazine && (
+            <div style={{ textAlign: "center", marginTop: "1rem", color: c.muted, fontSize: "0.8rem", fontStyle: "italic" }}>
+              ← Deslize para ver mais →
+            </div>
+          )}
         </div>
       )}
 

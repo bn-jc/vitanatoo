@@ -1,6 +1,7 @@
 import type { TemplatePattern } from './templatePatterns';
 import type { InviteLayout } from './layouts';
 import type { InvitationType } from './invitation-types';
+import type { Invitation } from './invitation-model';
 
 /** Ornament drawn over the page: watercolour flowers in the corners
  * (src/components/invite/FloralCorners.tsx) or balloons floating at the
@@ -11,9 +12,43 @@ export type Category = 'Clássico' | 'Moderno' | 'Minimalista' | 'Dark' | 'Vinta
 
 export const CATEGORIES: Category[] = ['Clássico', 'Moderno', 'Minimalista', 'Dark', 'Vintage'];
 
+/**
+ * What a template switches on besides its look, copied into the invitation
+ * when the template is picked (src/lib/template-setup.ts), so the owner sees
+ * it as their own settings and can change any of it afterwards.
+ */
+export interface TemplateSetup {
+  splashStyle: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal';
+  /** The cover photo, sharp and full-screen, for a moment once the cover opens. */
+  splashReveal?: boolean;
+  galleryLayout: 'grid' | 'carousel' | 'masonry' | 'stacked';
+  programStyle: 'list' | 'timeline';
+  dateStyle: 'text' | 'calendar';
+}
+
+/**
+ * What an invitation starts with on a template beyond its look and `setup`:
+ * the options its demo shows off and words that suit it, true for anyone, so
+ * the invitation is good before the owner changes a thing. Copied in like
+ * `setup` (src/lib/template-setup.ts), never read when an invitation is
+ * drawn, so any template may have one without touching live invitations.
+ */
+export interface TemplateStarter {
+  options?: Partial<Pick<Invitation, 'splashStyle' | 'galleryLayout' | 'askAttendingCount' | 'askCompanionNames' | 'showSeatMap' | 'openTheme' | 'openingNames' | 'inviteImageStyle' | 'rsvpCardStyle' | 'rsvpCardTheme'>>;
+  words?: Partial<Pick<Invitation, StarterWord>>;
+  /** Only on a new invitation: a later change of template never hides or replaces what the owner has. */
+  fresh?: Partial<Pick<Invitation, 'showStory' | 'programItems' | 'splashImage'>>;
+}
+
+/** The texts a template may bring (TemplateStarter.words). */
+export const STARTER_WORDS = ['splashIntro', 'splashButton', 'coupleTitle', 'coupleSubtitle', 'message', 'storyTitle', 'storyContent', 'programTitle', 'programNote', 'galleryTitle', 'rsvpTitle', 'verseText', 'verseRef', 'dressCode', 'coupleNote', 'closingText'] as const;
+export type StarterWord = typeof STARTER_WORDS[number];
+
 export interface Template {
   id: string;
   name: string;
+  /** What sets it apart, one short line for the pickers and galleries. */
+  about?: string;
   /** The invitation type it's designed for; unset = a wedding (every
    * template made before types existed). See templatesFor(). */
   forType?: InvitationType;
@@ -35,6 +70,8 @@ export interface Template {
     accent?: string;
     /** Text on the primary colour (its buttons): set when white doesn't read on it. Unset = white. */
     onPrimary?: string;
+    /** Text on the primary colour where every older template has white (the clean cover's button, the timeline's last dot). Unset = white. */
+    onFill?: string;
     /** The cover's background. Unset = the neutral near-black (dark) or cream (light) every older template has. */
     splash?: string;
     /** The bottom navigation bar's background. Unset = the neutral near-black (dark) or white (light) every older template has. */
@@ -61,6 +98,12 @@ export interface Template {
    * every template made before it, which keep the plain one.
    */
   darkColors?: Partial<Template['colors']>;
+  /**
+   * Corrections, per theme, only for invitations with an `openTheme` of their
+   * own (new ones on a template whose starter sets it): how an older template
+   * gets readable colours without touching the live invitations on it.
+   */
+  openThemeColors?: Partial<Record<'light' | 'dark', Partial<Template['colors']>>>;
   /** The theme the invitation opens in whatever the guest's device says (they can still switch). Unset = follow the device. */
   defaultTheme?: 'light' | 'dark';
   fonts: {
@@ -82,6 +125,13 @@ export interface Template {
     /** What the RSVP countdown throws out of a number each time it ticks. Unset = nothing (the plain flip every older template has). */
     countdownTick?: 'sparkles';
   };
+  /**
+   * The features it's built around: its cover, gallery, programme and date
+   * styles. Unset on every template made before it, which leave the
+   * invitation's own settings alone.
+   */
+  setup?: TemplateSetup;
+  starter?: TemplateStarter;
 }
 
 export const TEMPLATES: Template[] = [
@@ -114,6 +164,7 @@ export const TEMPLATES: Template[] = [
   {
     id: 'onyx',
     name: 'Mpingo Real',
+    about: 'Gala em preto e dourado: a vossa foto na capa, galeria em mosaico e lista de presentes.',
     category: 'Dark',
     tag: 'Premium',
     colors: {
@@ -125,6 +176,10 @@ export const TEMPLATES: Template[] = [
       muted: '#A0A0A0',
       accent: '#332900'
     },
+    openThemeColors: {
+      dark: { onPrimary: '#1F1700', onFill: '#1F1700' },
+      light: { primary: '#7D5F0E', secondary: '#8A6410' }
+    },
     fonts: {
       heading: 'Playfair Display',
       body: 'Outfit'
@@ -134,6 +189,18 @@ export const TEMPLATES: Template[] = [
       layout: 'classic',
       borderStyle: 'ornate',
       specialEffect: 'none'
+    },
+    starter: {
+      options: { splashStyle: 'hero', galleryLayout: 'masonry', rsvpCardTheme: 'dark', openTheme: 'dark', openingNames: true },
+      words: { message: 'Uma noite, uma promessa e as pessoas de quem mais gostamos. Vistam-se a rigor e venham brindar connosco.', coupleTitle: 'Dois Destinos, Uma Coroa', coupleSubtitle: 'Onde a elegância encontra a eternidade', programTitle: 'A Noite' },
+      fresh: {
+        showStory: false,
+        programItems: [
+          { id: '1', time: '18:00', title: 'Cerimónia', location: '' },
+          { id: '2', time: '19:30', title: 'Jantar de Gala', location: '' },
+          { id: '3', time: '23:00', title: 'Baile', location: '' }
+        ]
+      }
     }
   },
   {
@@ -293,6 +360,7 @@ export const TEMPLATES: Template[] = [
   {
     id: 'marfim',
     name: 'Marfim Floral',
+    about: 'Um selo de cera para quebrar, um versículo, flores em aguarela e o mapa da mesa de cada convidado.',
     category: 'Clássico',
     tag: 'Floral',
     colors: {
@@ -314,6 +382,199 @@ export const TEMPLATES: Template[] = [
       borderStyle: 'thin',
       specialEffect: 'none',
       decoration: 'flowers'
+    },
+    starter: {
+      options: { splashStyle: 'seal', askAttendingCount: true, askCompanionNames: true, showSeatMap: true, openingNames: true },
+      words: {
+        splashButton: 'Quebrar o Selo',
+        message: 'Com o coração cheio de gratidão, pedimos a vossa companhia no dia em que prometemos cuidar um do outro para sempre.',
+        verseText: 'Tudo crê, tudo espera, tudo suporta.',
+        verseRef: '1 Cor 13:7',
+        coupleTitle: 'Escolhemos Dizer "Sim"',
+        coupleSubtitle: 'A vossa presença tornará este momento ainda mais especial',
+        storyTitle: 'Como Tudo Começou',
+        storyContent: 'Entre conversas e gargalhadas, percebemos que queríamos partilhar a mesa, a casa e a vida. Agora queremos partilhar este dia convosco.'
+      }
+    }
+  },
+  {
+    // Built around the photographs: the editorial layout's full-screen cover,
+    // like a magazine's, and a gallery to swipe through. Near-white paper and
+    // ink, one wine red.
+    id: 'revista',
+    name: 'Revista',
+    about: 'Uma revista do princípio ao fim: capa com os vossos nomes, a história em reportagem e um cupão de resposta.',
+    category: 'Minimalista',
+    tag: 'Fotografia',
+    colors: {
+      primary: '#8E2F3C', // Wine
+      secondary: '#8F5F46', // Clay
+      bg: '#FAF8F6', // Coated Paper
+      card: '#FFFFFF',
+      text: '#1B1718', // Ink
+      muted: '#6A6062',
+      accent: '#EDE3DE'
+    },
+    darkColors: {
+      primary: '#E0909B', // Rosé
+      secondary: '#D3A78E',
+      bg: '#1B1718',
+      card: '#262021',
+      text: '#FAF6F4',
+      muted: '#BFB3B2',
+      accent: '#3A2F31',
+      onPrimary: '#2A1216',
+      onFill: '#2A1216',
+      splash: '#1B1718'
+    },
+    fonts: {
+      heading: 'Bodoni Moda',
+      body: 'Archivo'
+    },
+    styles: {
+      photoShape: 'square',
+      layout: 'magazine',
+      borderStyle: 'none',
+      specialEffect: 'none'
+    },
+    setup: { splashStyle: 'clean', galleryLayout: 'carousel', programStyle: 'list', dateStyle: 'text' },
+    starter: {
+      options: { rsvpCardStyle: 'photo' },
+      words: {
+        message: 'Guardem esta data. O resto contamos ao vivo, com música, mesa posta e toda a gente de quem gostamos.',
+        coupleTitle: 'Edição Única',
+        coupleSubtitle: 'Dois nomes na mesma capa, para a vida toda',
+        storyTitle: 'A Nossa História',
+        storyContent: 'Há histórias que começam sem ninguém dar por isso. A nossa começou assim, devagar, e foi crescendo até ao dia em que dissemos: é para a vida toda.\nFalta a página mais bonita, e queremos escrevê-la convosco.',
+        galleryTitle: 'O Ensaio',
+        programTitle: 'O Programa',
+        rsvpTitle: 'Contamos convosco?',
+        dressCode: 'Formal'
+      },
+      fresh: {
+        programItems: [
+          { id: '1', time: '15:00', title: 'Cerimónia', location: '' },
+          { id: '2', time: '17:00', title: 'Cocktail', location: '' },
+          { id: '3', time: '19:30', title: 'Jantar e Festa', location: '' }
+        ]
+      }
+    }
+  },
+  {
+    // A printed invitation in a garden: two doors that slide apart onto the
+    // card layout, the day as a timeline, flowers and falling petals.
+    id: 'portas-do-jardim',
+    name: 'Portas do Jardim',
+    about: 'Duas portas abrem-se para um convite em cartão, com pétalas a cair e o dia numa linha do tempo.',
+    category: 'Vintage',
+    tag: 'Jardim',
+    colors: {
+      primary: '#3F6549', // Garden Green
+      secondary: '#955840', // Terracotta Pot
+      bg: '#F7F8F2', // Morning Light
+      card: '#FFFFFF',
+      text: '#1F2C22', // Hedge
+      muted: '#5B6A5D',
+      accent: '#E1EADB'
+    },
+    darkColors: {
+      primary: '#8FBF9A', // Lit Leaf
+      secondary: '#DDA189',
+      bg: '#17201A', // Garden at Night
+      card: '#202B23',
+      text: '#F3F6EE',
+      muted: '#B0BFB0',
+      accent: '#2D3B31',
+      onPrimary: '#14251A',
+      onFill: '#14251A',
+      splash: '#17201A'
+    },
+    fonts: {
+      heading: 'Playfair Display',
+      body: 'Outfit'
+    },
+    styles: {
+      photoShape: 'circle',
+      layout: 'card',
+      borderStyle: 'ornate',
+      specialEffect: 'petals',
+      decoration: 'flowers'
+    },
+    setup: { splashStyle: 'gatefold', galleryLayout: 'grid', programStyle: 'timeline', dateStyle: 'text' },
+    starter: {
+      options: { inviteImageStyle: 'seal' },
+      words: {
+        message: 'O que plantámos a dois dá flor neste dia, e queremos colhê-la rodeados das nossas famílias e amigos.',
+        coupleTitle: 'Um Amor em Flor',
+        coupleSubtitle: 'Venham florescer connosco',
+        programTitle: 'O Nosso Dia',
+        programNote: 'Cheguem uns minutos antes, para vivermos juntos cada momento.',
+        galleryTitle: 'No Jardim',
+        rsvpTitle: 'Confirme a sua presença'
+      },
+      fresh: {
+        showStory: false,
+        programItems: [
+          { id: '1', time: '10:00', title: 'Cerimónia Religiosa', location: '' },
+          { id: '2', time: '12:00', title: 'Sessão de Fotos', location: '' },
+          { id: '3', time: '13:00', title: 'Almoço', location: '' },
+          { id: '4', time: '16:00', title: 'Música e Dança', location: '' }
+        ]
+      }
+    }
+  },
+  {
+    // A photo album: the envelope opens onto the cover photo, then instant
+    // photos, a pile of them in the gallery, and the day circled on a calendar.
+    id: 'album',
+    name: 'Álbum',
+    about: 'O envelope abre para a vossa foto; depois, fotos instantâneas e o dia marcado no calendário.',
+    category: 'Vintage',
+    tag: 'Memórias',
+    colors: {
+      primary: '#2F5876', // Ink Blue
+      secondary: '#9C5227', // Leather Corner
+      bg: '#F4F1EA', // Album Page
+      card: '#FFFFFF',
+      text: '#22303A',
+      muted: '#5C6870',
+      accent: '#DEE6EA'
+    },
+    darkColors: {
+      primary: '#8DB9D6', // Washed Blue
+      secondary: '#DFA077',
+      bg: '#19222A',
+      card: '#222D37',
+      text: '#F5F2EA',
+      muted: '#B3BEC6',
+      accent: '#2F3D49',
+      onPrimary: '#12222E',
+      onFill: '#12222E',
+      splash: '#19222A'
+    },
+    fonts: {
+      heading: 'Playfair Display',
+      body: 'Outfit'
+    },
+    styles: {
+      photoShape: 'polaroid',
+      layout: 'classic',
+      borderStyle: 'none',
+      specialEffect: 'none'
+    },
+    setup: { splashStyle: 'envelope', splashReveal: true, galleryLayout: 'stacked', programStyle: 'list', dateStyle: 'calendar' },
+    starter: {
+      options: { openingNames: true },
+      words: {
+        message: 'Guardámos um lugar para vocês nas fotografias deste dia. Tragam o vosso melhor sorriso.',
+        coupleTitle: 'Uma Fotografia de Cada Vez',
+        coupleSubtitle: 'E a próxima é convosco',
+        programTitle: 'O Grande Dia',
+        galleryTitle: 'O Nosso Álbum',
+        rsvpTitle: 'Confirme a sua presença',
+        coupleNote: 'Faltam as fotografias mais importantes: as que vamos tirar convosco.'
+      },
+      fresh: { showStory: false }
     }
   },
   {
@@ -322,6 +583,7 @@ export const TEMPLATES: Template[] = [
     // confetti.
     id: 'festa',
     name: 'Festa',
+    about: 'Azul e amarelo, com a foto redonda e confetes.',
     forType: 'birthday',
     category: 'Moderno',
     tag: 'Aniversário',
@@ -350,6 +612,7 @@ export const TEMPLATES: Template[] = [
     // teal balloons over deep navy.
     id: 'noite-de-festa',
     name: 'Noite de Festa',
+    about: 'Festa à noite, com balões a flutuar dos lados.',
     forType: 'birthday',
     category: 'Dark',
     tag: 'Aniversário',
@@ -397,6 +660,7 @@ export const TEMPLATES: Template[] = [
     // night, so the purple reads as purple; every text colour stays AA on it.
     id: 'princesa-de-deus',
     name: 'Princesa de Deus',
+    about: 'Capa com coroa e a foto num arco dourado, em roxo real.',
     forType: 'birthday',
     category: 'Dark',
     tag: 'Aniversário',
@@ -445,6 +709,7 @@ export const TEMPLATES: Template[] = [
     // AA on it.
     id: 'principe-de-deus',
     name: 'Príncipe de Deus',
+    about: 'Capa com coroa e a foto num arco dourado, em azul real.',
     forType: 'birthday',
     category: 'Dark',
     tag: 'Aniversário',
@@ -492,6 +757,7 @@ export const TEMPLATES: Template[] = [
     // beige text, rose as the second colour. "Noite Lilás".
     id: 'noite-lilas',
     name: 'Noite Lilás',
+    about: 'Capa com coroa e a foto em arco, em ouro rosa e lilás escuro.',
     forType: 'birthday',
     category: 'Dark',
     tag: 'Aniversário',
@@ -541,6 +807,7 @@ export const TEMPLATES: Template[] = [
     // panels and the cover.
     id: 'lilas-ouro-rosa',
     name: 'Lilás e Ouro Rosa',
+    about: 'Capa com coroa, a foto em arco e uma contagem decrescente com estrelas.',
     forType: 'birthday',
     category: 'Clássico',
     tag: 'Aniversário',
@@ -588,6 +855,68 @@ export const TEMPLATES: Template[] = [
       decoration: 'none',
       splash: 'regal',
       countdownTick: 'sparkles'
+    }
+  },
+  {
+    // A picture book: the cover opens in the middle onto a full-page picture
+    // with the name over it, then the party's timeline and instant photos,
+    // with balloons let go as it opens. Cream paper, indigo ink, raspberry.
+    id: 'livro-de-historias',
+    name: 'Livro de Histórias',
+    about: 'Um conto de aniversário: capa ilustrada, a festa em capítulos, confetes e um final feliz.',
+    forType: 'birthday',
+    category: 'Clássico',
+    tag: 'Aniversário',
+    colors: {
+      primary: '#54459B', // Indigo Ink
+      secondary: '#B0395A', // Raspberry Cover
+      bg: '#FFF9EE', // Cream Page
+      card: '#FFFFFF',
+      text: '#2B2447',
+      muted: '#655D80',
+      accent: '#EAE4F8'
+    },
+    darkColors: {
+      primary: '#B9ACF2', // Moonlit Indigo
+      secondary: '#F4A3B8',
+      bg: '#211C36', // Bedtime
+      card: '#2C2647',
+      text: '#FFF9EE',
+      muted: '#C5BDDD',
+      accent: '#3A3359',
+      onPrimary: '#211C36',
+      onFill: '#211C36',
+      splash: '#211C36'
+    },
+    fonts: {
+      heading: 'Playfair Display',
+      body: 'Outfit'
+    },
+    styles: {
+      photoShape: 'squircle',
+      layout: 'classic',
+      borderStyle: 'none',
+      specialEffect: 'confetti'
+    },
+    setup: { splashStyle: 'hero', galleryLayout: 'grid', programStyle: 'list', dateStyle: 'text' },
+    starter: {
+      options: { askAttendingCount: true },
+      words: {
+        splashIntro: 'Era uma vez…',
+        splashButton: 'Abrir o livro',
+        message: 'Era uma vez uma festa que só ficava completa com todos os amigos. Venha fazer parte da história!',
+        programTitle: 'Os Capítulos',
+        galleryTitle: 'As Ilustrações',
+        closingText: 'E brincaram felizes até ao fim da festa.'
+      },
+      fresh: {
+        splashImage: '/demo-art/lua.jpg',
+        programItems: [
+          { id: '1', time: '14:00', title: 'Capítulo 1: A Chegada', location: '' },
+          { id: '2', time: '15:00', title: 'Capítulo 2: Jogos e Música', location: '' },
+          { id: '3', time: '16:30', title: 'Capítulo 3: O Bolo', location: '' }
+        ]
+      }
     }
   }
 ];
