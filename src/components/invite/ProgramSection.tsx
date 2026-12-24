@@ -133,7 +133,7 @@ function ProgramTimeline({ items, c, f }: { items: ProgramItem[]; c: InviteColor
         return (
           <li key={item.id} style={{ display: "flex", gap: "1rem" }}>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 44, flexShrink: 0 }}>
-              <span style={{ width: 44, height: 44, borderRadius: "50%", background: last ? c.primary : `${c.primary}18`, color: last ? "#ffffff" : c.primary, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <span style={{ width: 44, height: 44, borderRadius: "50%", background: last ? c.primary : `${c.primary}18`, color: last ? c.onFill ?? "#ffffff" : c.primary, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                 <Icon size={20} aria-hidden="true" />
               </span>
               {!last && <span style={{ flex: 1, width: 2, minHeight: 24, background: `${c.primary}30` }} />}

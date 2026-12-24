@@ -8,7 +8,7 @@ import {
   relationLabel, type HonoreePronoun, type HonoreeRelation,
 } from "@/lib/invitation-types";
 import { validateName } from "@/lib/validation";
-import { templatesFor } from "@/lib/templates";
+import { getTemplate, templatesFor } from "@/lib/templates";
 import { useToast } from "@/components/ui/Toast";
 
 const errorStyle: React.CSSProperties = { color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.3rem", fontWeight: 500 };
@@ -134,6 +134,7 @@ export default function BirthdayStep() {
               );
             })}
           </div>
+          <p aria-live="polite" style={{ margin: "0.6rem 0 0", fontSize: "0.85rem", color: "hsl(var(--fg2))" }}>{getTemplate(templateId).about}</p>
         </div>
 
         <button type="button" className="btn btn-primary" style={{ color: "white", marginTop: "0.5rem" }} disabled={!canCreate} onClick={handleCreate}>

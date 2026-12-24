@@ -6,6 +6,7 @@ import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContex
 import SettingsSection from "../SettingsSection";
 import LayoutPicker from "../LayoutPicker";
 import { getTemplate, resolveDecoration, templatesFor } from "@/lib/templates";
+import { switchTemplate } from "@/lib/template-setup";
 import { isBirthday } from "@/lib/invitation-types";
 import { resolveLayout } from "@/lib/layouts";
 import Toggle from "@/components/ui/Toggle";
@@ -17,12 +18,6 @@ const BIRTHDAY_DECORATIONS = [...DECORATIONS, { id: "balloons", label: "Balões 
 const EFFECTS = [{ id: "none", label: "Nenhum" }, { id: "petals", label: "Pétalas 🌸" }, { id: "confetti", label: "Confettis 🎉" }] as const;
 // Balloons let go when the invitation opens: a birthday's, like the balloons decoration.
 const BIRTHDAY_EFFECTS = [...EFFECTS, { id: "balloons", label: "Balões a voar 🎈" }] as const;
-
-/** A template with a cover of its own switches the cover to it; leaving it puts the envelope back. */
-function coverFor(t: ReturnType<typeof getTemplate>, current: string | undefined): { splashStyle?: "regal" | "envelope" } {
-  if (t.styles.splash) return { splashStyle: t.styles.splash };
-  return current === "regal" ? { splashStyle: "envelope" } : {};
-}
 
 /** The look as a whole: template, page layout, frame, corner flowers and the falling-petals/confetti or rising-balloons effect. */
 export default function StyleSettings() {
@@ -58,12 +53,13 @@ export default function StyleSettings() {
           <label className="label">Modelo</label>
           <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
             {templatesFor("birthday").map((t) => (
-              <button key={t.id} type="button" {...choice(tmpl.id === t.id)} onClick={() => updateInv({ templateId: t.id, decoration: null, ...coverFor(t, inv.splashStyle) })}>
+              <button key={t.id} type="button" {...choice(tmpl.id === t.id)} onClick={() => { if (t.id !== tmpl.id) updateInv({ decoration: null, ...switchTemplate(inv, t.id) }); }}>
                 <span aria-hidden="true" style={{ display: "inline-block", width: 12, height: 12, borderRadius: "50%", marginRight: 6, verticalAlign: "-1px", background: `linear-gradient(135deg, ${t.colors.bg} 50%, ${t.colors.primary} 50%)`, border: "1px solid hsl(var(--border))" }} />
                 {t.name}
               </button>
             ))}
           </div>
+          <p className="settings-hint" style={{ margin: "0.5rem 0 0" }}>{tmpl.about}{tmpl.setup ? " A capa, a galeria, o programa e a data vêm com o modelo e podem mudar-se nas suas secções." : ""}</p>
         </div>
       )}
       <div className="field">

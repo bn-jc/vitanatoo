@@ -316,6 +316,8 @@ export interface InviteColors {
   accent?: string;
   /** Text on the primary colour (its buttons); white when a template doesn't say. */
   onPrimary?: string;
+  /** Text on the primary colour where every older template has white (the clean cover's button, the timeline's last dot). Unset = white. */
+  onFill?: string;
   /** The cover's background; the neutral near-black or cream when a template doesn't say. */
   splash?: string;
   /** The bottom navigation bar's background. Unset = the neutral near-black (dark) or white (light) every older template has. */

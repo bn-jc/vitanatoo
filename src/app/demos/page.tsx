@@ -69,6 +69,7 @@ export default function DemosPage() {
                       ))}
                     </div>
                   </div>
+                  {tmpl.about && <p className="demo-card-about">{tmpl.about}</p>}
                 </Link>
               </li>
             );

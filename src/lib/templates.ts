@@ -11,9 +11,25 @@ export type Category = 'Clássico' | 'Moderno' | 'Minimalista' | 'Dark' | 'Vinta
 
 export const CATEGORIES: Category[] = ['Clássico', 'Moderno', 'Minimalista', 'Dark', 'Vintage'];
 
+/**
+ * What a template switches on besides its look, copied into the invitation
+ * when the template is picked (src/lib/template-setup.ts), so the owner sees
+ * it as their own settings and can change any of it afterwards.
+ */
+export interface TemplateSetup {
+  splashStyle: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal';
+  /** The cover photo, sharp and full-screen, for a moment once the cover opens. */
+  splashReveal?: boolean;
+  galleryLayout: 'grid' | 'carousel' | 'masonry' | 'stacked';
+  programStyle: 'list' | 'timeline';
+  dateStyle: 'text' | 'calendar';
+}
+
 export interface Template {
   id: string;
   name: string;
+  /** What sets it apart, one short line for the pickers and galleries. */
+  about?: string;
   /** The invitation type it's designed for; unset = a wedding (every
    * template made before types existed). See templatesFor(). */
   forType?: InvitationType;
@@ -35,6 +51,8 @@ export interface Template {
     accent?: string;
     /** Text on the primary colour (its buttons): set when white doesn't read on it. Unset = white. */
     onPrimary?: string;
+    /** Text on the primary colour where every older template has white (the clean cover's button, the timeline's last dot). Unset = white. */
+    onFill?: string;
     /** The cover's background. Unset = the neutral near-black (dark) or cream (light) every older template has. */
     splash?: string;
     /** The bottom navigation bar's background. Unset = the neutral near-black (dark) or white (light) every older template has. */
@@ -82,6 +100,12 @@ export interface Template {
     /** What the RSVP countdown throws out of a number each time it ticks. Unset = nothing (the plain flip every older template has). */
     countdownTick?: 'sparkles';
   };
+  /**
+   * The features it's built around: its cover, gallery, programme and date
+   * styles. Unset on every template made before it, which leave the
+   * invitation's own settings alone.
+   */
+  setup?: TemplateSetup;
 }
 
 export const TEMPLATES: Template[] = [
@@ -114,6 +138,7 @@ export const TEMPLATES: Template[] = [
   {
     id: 'onyx',
     name: 'Mpingo Real',
+    about: 'Preto e dourado, para uma celebração de gala.',
     category: 'Dark',
     tag: 'Premium',
     colors: {
@@ -293,6 +318,7 @@ export const TEMPLATES: Template[] = [
   {
     id: 'marfim',
     name: 'Marfim Floral',
+    about: 'Flores em aguarela nos cantos, em marfim e ouro velho.',
     category: 'Clássico',
     tag: 'Floral',
     colors: {
@@ -317,11 +343,137 @@ export const TEMPLATES: Template[] = [
     }
   },
   {
+    // Built around the photographs: the editorial layout's full-screen cover,
+    // like a magazine's, and a gallery to swipe through. Near-white paper and
+    // ink, one wine red.
+    id: 'revista',
+    name: 'Revista',
+    about: 'Os vossos nomes sobre a foto em ecrã inteiro, como numa capa de revista, e a galeria a deslizar.',
+    category: 'Minimalista',
+    tag: 'Fotografia',
+    colors: {
+      primary: '#8E2F3C', // Wine
+      secondary: '#8F5F46', // Clay
+      bg: '#FAF8F6', // Coated Paper
+      card: '#FFFFFF',
+      text: '#1B1718', // Ink
+      muted: '#6A6062',
+      accent: '#EDE3DE'
+    },
+    darkColors: {
+      primary: '#E0909B', // Rosé
+      secondary: '#D3A78E',
+      bg: '#1B1718',
+      card: '#262021',
+      text: '#FAF6F4',
+      muted: '#BFB3B2',
+      accent: '#3A2F31',
+      onPrimary: '#2A1216',
+      onFill: '#2A1216',
+      splash: '#1B1718'
+    },
+    fonts: {
+      heading: 'Playfair Display',
+      body: 'Outfit'
+    },
+    styles: {
+      photoShape: 'square',
+      layout: 'editorial',
+      borderStyle: 'none',
+      specialEffect: 'none'
+    },
+    setup: { splashStyle: 'clean', galleryLayout: 'carousel', programStyle: 'list', dateStyle: 'text' }
+  },
+  {
+    // A printed invitation in a garden: two doors that slide apart onto the
+    // card layout, the day as a timeline, flowers and falling petals.
+    id: 'portas-do-jardim',
+    name: 'Portas do Jardim',
+    about: 'Duas portas abrem-se para um convite em cartão, com pétalas a cair e o dia numa linha do tempo.',
+    category: 'Vintage',
+    tag: 'Jardim',
+    colors: {
+      primary: '#3F6549', // Garden Green
+      secondary: '#955840', // Terracotta Pot
+      bg: '#F7F8F2', // Morning Light
+      card: '#FFFFFF',
+      text: '#1F2C22', // Hedge
+      muted: '#5B6A5D',
+      accent: '#E1EADB'
+    },
+    darkColors: {
+      primary: '#8FBF9A', // Lit Leaf
+      secondary: '#DDA189',
+      bg: '#17201A', // Garden at Night
+      card: '#202B23',
+      text: '#F3F6EE',
+      muted: '#B0BFB0',
+      accent: '#2D3B31',
+      onPrimary: '#14251A',
+      onFill: '#14251A',
+      splash: '#17201A'
+    },
+    fonts: {
+      heading: 'Playfair Display',
+      body: 'Outfit'
+    },
+    styles: {
+      photoShape: 'circle',
+      layout: 'card',
+      borderStyle: 'ornate',
+      specialEffect: 'petals',
+      decoration: 'flowers'
+    },
+    setup: { splashStyle: 'gatefold', galleryLayout: 'grid', programStyle: 'timeline', dateStyle: 'text' }
+  },
+  {
+    // A photo album: the envelope opens onto the cover photo, then instant
+    // photos, a pile of them in the gallery, and the day circled on a calendar.
+    id: 'album',
+    name: 'Álbum',
+    about: 'O envelope abre para a vossa foto; depois, fotos instantâneas e o dia marcado no calendário.',
+    category: 'Vintage',
+    tag: 'Memórias',
+    colors: {
+      primary: '#2F5876', // Ink Blue
+      secondary: '#9C5227', // Leather Corner
+      bg: '#F4F1EA', // Album Page
+      card: '#FFFFFF',
+      text: '#22303A',
+      muted: '#5C6870',
+      accent: '#DEE6EA'
+    },
+    darkColors: {
+      primary: '#8DB9D6', // Washed Blue
+      secondary: '#DFA077',
+      bg: '#19222A',
+      card: '#222D37',
+      text: '#F5F2EA',
+      muted: '#B3BEC6',
+      accent: '#2F3D49',
+      onPrimary: '#12222E',
+      onFill: '#12222E',
+      splash: '#19222A'
+    },
+    fonts: {
+      heading: 'Playfair Display',
+      body: 'Outfit'
+    },
+    styles: {
+      photoShape: 'polaroid',
+      layout: 'classic',
+      borderStyle: 'none',
+      specialEffect: 'none'
+    },
+    setup: { splashStyle: 'envelope', splashReveal: true, galleryLayout: 'stacked', programStyle: 'list', dateStyle: 'calendar' }
+  },
+  {
     // The first birthday template, in the spirit of the gift page made for
     // Ayla's first birthday: light sky blue with a warm yellow, round photo,
     // confetti.
     id: 'festa',
     name: 'Festa',
+    about: 'Azul e amarelo, com a foto redonda e confetes.',
     forType: 'birthday',
     category: 'Moderno',
     tag: 'Aniversário',
@@ -350,6 +502,7 @@ export const TEMPLATES: Template[] = [
     // teal balloons over deep navy.
     id: 'noite-de-festa',
     name: 'Noite de Festa',
+    about: 'Festa à noite, com balões a flutuar dos lados.',
     forType: 'birthday',
     category: 'Dark',
     tag: 'Aniversário',
@@ -397,6 +550,7 @@ export const TEMPLATES: Template[] = [
     // night, so the purple reads as purple; every text colour stays AA on it.
     id: 'princesa-de-deus',
     name: 'Princesa de Deus',
+    about: 'Capa com coroa e a foto num arco dourado, em roxo real.',
     forType: 'birthday',
     category: 'Dark',
     tag: 'Aniversário',
@@ -445,6 +599,7 @@ export const TEMPLATES: Template[] = [
     // AA on it.
     id: 'principe-de-deus',
     name: 'Príncipe de Deus',
+    about: 'Capa com coroa e a foto num arco dourado, em azul real.',
     forType: 'birthday',
     category: 'Dark',
     tag: 'Aniversário',
@@ -492,6 +647,7 @@ export const TEMPLATES: Template[] = [
     // beige text, rose as the second colour. "Noite Lilás".
     id: 'noite-lilas',
     name: 'Noite Lilás',
+    about: 'Capa com coroa e a foto em arco, em ouro rosa e lilás escuro.',
     forType: 'birthday',
     category: 'Dark',
     tag: 'Aniversário',
@@ -541,6 +697,7 @@ export const TEMPLATES: Template[] = [
     // panels and the cover.
     id: 'lilas-ouro-rosa',
     name: 'Lilás e Ouro Rosa',
+    about: 'Capa com coroa, a foto em arco e uma contagem decrescente com estrelas.',
     forType: 'birthday',
     category: 'Clássico',
     tag: 'Aniversário',
@@ -589,6 +746,49 @@ export const TEMPLATES: Template[] = [
       splash: 'regal',
       countdownTick: 'sparkles'
     }
+  },
+  {
+    // A picture book: the cover opens in the middle onto a full-page picture
+    // with the name over it, then the party's timeline and instant photos,
+    // with balloons let go as it opens. Cream paper, indigo ink, raspberry.
+    id: 'livro-de-historias',
+    name: 'Livro de Histórias',
+    about: 'Abre como um livro, com a foto a página inteira, balões a voar e a festa numa linha do tempo.',
+    forType: 'birthday',
+    category: 'Clássico',
+    tag: 'Aniversário',
+    colors: {
+      primary: '#54459B', // Indigo Ink
+      secondary: '#B0395A', // Raspberry Cover
+      bg: '#FFF9EE', // Cream Page
+      card: '#FFFFFF',
+      text: '#2B2447',
+      muted: '#655D80',
+      accent: '#EAE4F8'
+    },
+    darkColors: {
+      primary: '#B9ACF2', // Moonlit Indigo
+      secondary: '#F4A3B8',
+      bg: '#211C36', // Bedtime
+      card: '#2C2647',
+      text: '#FFF9EE',
+      muted: '#C5BDDD',
+      accent: '#3A3359',
+      onPrimary: '#211C36',
+      onFill: '#211C36',
+      splash: '#211C36'
+    },
+    fonts: {
+      heading: 'Playfair Display',
+      body: 'Outfit'
+    },
+    styles: {
+      photoShape: 'polaroid',
+      layout: 'editorial',
+      borderStyle: 'none',
+      specialEffect: 'balloons'
+    },
+    setup: { splashStyle: 'gatefold', galleryLayout: 'stacked', programStyle: 'timeline', dateStyle: 'calendar' }
   }
 ];
 

@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Heart, ChevronLeft, ChevronRight, Send, Loader2 } from "lucide-react";
 import { createInvitation } from "@/lib/invitations";
 import { resolveStartingTemplateId } from "@/lib/templates";
+import { templateSetup } from "@/lib/template-setup";
 import Link from "next/link";
 import { useToast } from "@/components/ui/Toast";
 import BirthdayStep from "./BirthdayStep";
@@ -64,7 +65,7 @@ export default function InvitationWizard() {
       const inv = await createInvitation({
         title: `${form.groomName} & ${form.brideName}`,
         ...form,
-        templateId,
+        ...templateSetup(templateId),
         status: 'PUBLISHED',
         brideImage: getRolePhoto("bride"),
         groomImage: getRolePhoto("groom"),

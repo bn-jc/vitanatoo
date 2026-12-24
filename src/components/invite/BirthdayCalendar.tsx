@@ -186,7 +186,8 @@ function DayTopper({ regal, c, fill }: { regal: boolean; c: InviteColors; fill: 
 /** Party bunting strung across the top of the card, its flags in the invitation's colours. */
 function Bunting({ colours }: { colours: string[] }) {
   const flags = 11;
-  const sag = (x: number) => 5 + 9 * Math.sin((Math.PI * x) / 300);
+  // Rounded: the last digits of a sine can differ between the server and the browser.
+  const sag = (x: number) => Math.round((5 + 9 * Math.sin((Math.PI * x) / 300)) * 100) / 100;
   return (
     <svg aria-hidden="true" viewBox="0 0 300 34" preserveAspectRatio="none" style={{ position: "absolute", left: 0, top: 0, width: "100%", height: 34, pointerEvents: "none" }}>
       <path d={`M0 ${sag(0)} Q150 ${sag(150) * 2 - 5} 300 ${sag(300)}`} fill="none" stroke={colours[0]} strokeOpacity=".55" strokeWidth="1" vectorEffect="non-scaling-stroke" />

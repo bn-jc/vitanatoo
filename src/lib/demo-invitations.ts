@@ -3,6 +3,7 @@
 // visitor's messages in their own browser tab instead of the database.
 import type { GalleryImage, Guest, Invitation, Message } from './invitations';
 import { birthdayInvitationDefaults } from './invitation-types';
+import { templateSetup } from './template-setup';
 
 /** Any id/slug starting with "demo" is a fixture, never a real invitation
  * (real ones get a cuid() from Prisma, which never starts with "demo") —
@@ -158,6 +159,101 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     coupleSubtitle: 'Sua presença tornará este momento ainda mais especial',
   } as Invitation,
 
+  "demo-revista": {
+    ...DEMO_BASE,
+    ...templateSetup('revista'),
+    id: 'demo-revista',
+    title: 'Revista Demo: Naira & Ivan',
+    brideName: 'Naira',
+    groomName: 'Ivan',
+    eventDate: '2027-05-22T15:00:00.000Z',
+    location: 'Marginal de Maputo',
+    storyTitle: 'A Nossa História',
+    storyContent: 'Um elevador avariado, vinte minutos de conversa e um café que ficou por beber. Três anos depois, continuamos a rir-nos das mesmas coisas.',
+    programItems: [
+      { id: '1', time: '15:00', title: 'Cerimónia', location: 'Jardim da Marginal' },
+      { id: '2', time: '17:00', title: 'Cocktail ao Pôr do Sol', location: 'Terraço' },
+      { id: '3', time: '19:30', title: 'Jantar e Festa', location: 'Sala Principal' }
+    ],
+    dressCode: 'Cocktail',
+    registryItems: [
+      { id: 'r1', name: 'Máquina de Café' },
+      { id: 'r2', name: 'Contribuição para a Lua de Mel' },
+    ],
+    registryAccounts: [
+      { id: 'a1', type: 'MPESA', accountHolder: 'Naira Langa', accountNumber: '842217064' },
+    ],
+    coupleTitle: 'Vinte Minutos Bastaram',
+    coupleSubtitle: 'E agora queremos a vida toda',
+  } as Invitation,
+
+  "demo-portas-do-jardim": {
+    ...DEMO_BASE,
+    ...templateSetup('portas-do-jardim'),
+    id: 'demo-portas-do-jardim',
+    title: 'Portas do Jardim Demo: Lurdes & Amílcar',
+    brideName: 'Lurdes',
+    groomName: 'Amílcar',
+    brideMother: 'Graça Muianga',
+    brideFather: 'Alberto Muianga',
+    groomMother: 'Fátima Nhaca',
+    groomFather: 'Jorge Nhaca',
+    eventDate: '2027-09-04T10:00:00.000Z',
+    location: 'Namaacha',
+    storyTitle: 'Onde Tudo Floresceu',
+    storyContent: 'Crescemos na mesma rua e só nos encontrámos anos mais tarde, num jardim cheio de gente. É num jardim que queremos dizer que sim.',
+    programItems: [
+      { id: '1', time: '10:00', title: 'Cerimónia Religiosa', location: 'Capela do Jardim', directions: 'Entrada pelo portão verde' },
+      { id: '2', time: '12:00', title: 'Sessão de Fotos', location: 'Alameda das Árvores' },
+      { id: '3', time: '13:00', title: 'Almoço', location: 'Tenda do Relvado', directions: 'Cinco minutos a pé da capela' },
+      { id: '4', time: '16:00', title: 'Música e Dança', location: 'Relvado' }
+    ],
+    programNote: 'A tarde é ao ar livre: tragam calçado confortável.',
+    registryItems: [
+      { id: 'r1', name: 'Jogo de Chá' },
+      { id: 'r2', name: 'Plantas para a Varanda' },
+    ],
+    registryAccounts: [
+      { id: 'a1', type: 'EMOLA', accountHolder: 'Amílcar Nhaca', accountNumber: '866160371' },
+    ],
+    coupleTitle: 'Da Mesma Rua ao Mesmo Altar',
+    coupleSubtitle: 'Venham florescer connosco',
+  } as Invitation,
+
+  "demo-album": {
+    ...DEMO_BASE,
+    ...templateSetup('album'),
+    id: 'demo-album',
+    title: 'Álbum Demo: Célia & Nuno',
+    brideName: 'Célia',
+    groomName: 'Nuno',
+    eventDate: '2027-07-17T14:00:00.000Z',
+    location: 'Bilene',
+    galleryTitle: 'O Nosso Álbum',
+    galleryImages: [
+      { url: DEMO_GALLERY_IMAGES[0].url, caption: 'O primeiro passeio' },
+      { url: DEMO_GALLERY_IMAGES[1].url, caption: 'Aquele domingo' },
+      { url: DEMO_GALLERY_IMAGES[2].url, caption: 'O dia do sim' },
+      { url: DEMO_GALLERY_IMAGES[3].url, caption: 'Só nós dois' },
+    ],
+    storyTitle: 'Página Um',
+    storyContent: 'Tudo começou com uma máquina fotográfica emprestada e um rolo por acabar. Ainda guardamos as fotografias tremidas.',
+    programItems: [
+      { id: '1', time: '14:00', title: 'Cerimónia', location: 'À Beira da Lagoa' },
+      { id: '2', time: '16:00', title: 'Copo d\'Água', location: 'Casa da Praia' }
+    ],
+    coupleNote: 'Faltam as fotografias mais importantes: as que vamos tirar convosco.',
+    registryItems: [
+      { id: 'r1', name: 'Máquina Fotográfica' },
+      { id: 'r2', name: 'Contribuição para a Lua de Mel' },
+    ],
+    registryAccounts: [
+      { id: 'a1', type: 'MPESA', accountHolder: 'Célia Tembe', accountNumber: '842217064' },
+    ],
+    coupleTitle: 'Uma Fotografia de Cada Vez',
+    coupleSubtitle: 'E a próxima é convosco',
+  } as Invitation,
+
   // A little girl's first birthday, set up the way a real family used the
   // template: envelope, arch all in gold, balloons, verse, captioned gallery
   // and a closing note. Everyone and everywhere in it is made up.
@@ -231,6 +327,32 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
       ],
       dressCode: 'Smart Casual',
       askAttendingCount: true,
+    },
+  ),
+
+  "demo-livro-de-historias": birthdayDemo(
+    { honoreeName: 'Denzel Uamusse', honoreePronoun: 'ele', honoreeAge: 4, honoreeRelation: 'filho', hostsLine: 'Os pais do Denzel', templateId: 'livro-de-historias' },
+    {
+      id: 'demo-livro-de-historias',
+      title: 'Livro de Histórias Demo: Denzel',
+      eventDate: '2027-08-14T14:00:00.000Z',
+      location: 'Jardim dos Professores, Maputo',
+      splashImage: `${DEMO_ART}/lua.jpg`,
+      splashIntro: 'Era uma vez…',
+      splashButton: 'Abrir o livro',
+      message: 'Era uma vez um menino que ia fazer quatro anos e queria todos os amigos na sua festa.',
+      programItems: [
+        { id: '1', time: '14:00', title: 'Hora do Conto', location: 'Debaixo da Mangueira' },
+        { id: '2', time: '15:00', title: 'Jogos e Música', location: 'Relvado' },
+        { id: '3', time: '16:30', title: 'Bolo e Parabéns', location: 'Mesa Grande' },
+      ],
+      showGallery: true,
+      galleryTitle: 'Os Capítulos',
+      galleryImages: [
+        { url: `${DEMO_ART}/capa.jpg`, caption: 'O herói da história' },
+        { url: `${DEMO_ART}/sapatinhos.jpg`, caption: 'Os primeiros passos' },
+        { url: `${DEMO_ART}/bolo.jpg`, caption: 'E chegou a festa' },
+      ],
     },
   ),
 };

@@ -733,9 +733,24 @@ invitation, no signup funnel, no payments, no admin surface.
    template's live invitations, asked for by the owner); all optional, so
    templates without them draw as before. Under reduced motion every
    template's countdown numbers stop flipping and glowing.
+   `colors.onFill` is the same for text on the main colour where older
+   templates always have white (the clean cover's button, the timeline's last
+   dot, a demo's own button).
+   **Templates built around features** (`Template.setup`: `revista`,
+   `portas-do-jardim`, `album`, and `livro-de-historias` for birthdays) also
+   choose the cover, the cover photo's moment, the gallery, the programme and
+   the date style. Picking one copies those into the invitation as its own
+   settings, with its photo shape, border and effect (`templateSetup()` at
+   creation, `switchTemplate()` when changing, `src/lib/template-setup.ts`),
+   so the owner can change any of them after; changing template takes back
+   what the old one set, never what the owner changed since, nor texts, photos
+   or colours. Anything that changes an invitation's template goes through
+   those two. Never add a `setup` to a template that already exists. Each
+   offered template has an `about` line saying what sets it apart, shown in
+   the galleries and pickers.
    Corner flowers (`styles.decoration: 'flowers'`, drawn by
    `src/components/invite/FloralCorners.tsx`) follow the same rule: only the
-   `marfim` template has them by default; any other invitation gets them
+   `marfim` and `portas-do-jardim` templates have them by default; any other invitation gets them
    only when the couple picks "Flores nos cantos" in Settings > Modelo e
    estilo (`Invitation.decoration`, null = follow the template).
    The same goes for the other optional extras, which are per-invitation

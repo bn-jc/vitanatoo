@@ -77,7 +77,7 @@ describe("resolveStartingTemplateId", () => {
 describe("birthday templates", () => {
   it("offers Noite de Festa to birthdays only, with its balloons, and keeps it out of the wedding gallery", async () => {
     const { templatesFor, getTemplate } = await import("./templates");
-    expect(templatesFor("birthday").map((t) => t.id)).toEqual(["festa", "noite-de-festa", "princesa-de-deus", "principe-de-deus", "noite-lilas", "lilas-ouro-rosa"]);
+    expect(templatesFor("birthday").map((t) => t.id)).toEqual(["festa", "noite-de-festa", "princesa-de-deus", "principe-de-deus", "noite-lilas", "lilas-ouro-rosa", "livro-de-historias"]);
     expect(templatesFor("wedding").some((t) => t.forType === "birthday")).toBe(false);
     const night = getTemplate("noite-de-festa");
     expect(night.styles).toMatchObject({ decoration: "balloons", layout: "classic", specialEffect: "confetti" });
@@ -199,7 +199,7 @@ describe("birthday templates", () => {
 
 describe("retired templates", () => {
   it("are offered nowhere but still draw the invitations that use them", () => {
-    expect(templatesFor("wedding").map((t) => t.id)).toEqual(["onyx", "marfim"]);
+    expect(templatesFor("wedding").map((t) => t.id)).toEqual(["onyx", "marfim", "revista", "portas-do-jardim", "album"]);
     const retired = TEMPLATES.filter((t) => t.retired);
     expect(retired.map((t) => t.id)).toEqual(["vitana", "bazaruto", "sakura", "minimal", "emerald", "tofo", "capulana"]);
     for (const t of retired) {

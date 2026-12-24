@@ -25,7 +25,7 @@ const H = 190;
 /**
  * A miniature of a template's opening screen — its layout (classic,
  * editorial or card, see src/lib/layouts.ts), colors, fonts, photo shape
- * background pattern and corner flowers — for template pickers and demo cards. Fills its
+ * background pattern, corner flowers and opening doors — for template pickers and demo cards. Fills its
  * parent; plain markup with no hooks, so it renders on the server too.
  */
 export default function TemplateMiniPreview({ template: t, names, date, title = "Casamento", layout, scale = 1 }: TemplateMiniPreviewProps) {
@@ -54,7 +54,20 @@ export default function TemplateMiniPreview({ template: t, names, date, title = 
         {l === "classic" && <Classic t={t} names={names} date={date} title={title} />}
         {l === "regal" && <Regal t={t} names={names} date={date} title={title} />}
       </div>
+      {t.setup?.splashStyle === "gatefold" && <OpenDoors t={t} />}
     </div>
+  );
+}
+
+/** The gatefold cover's two doors, part-way open over the page. */
+function OpenDoors({ t }: { t: Template }) {
+  const door: React.CSSProperties = { position: "absolute", top: 0, bottom: 0, width: "11%", display: "flex", alignItems: "center", background: t.colors.card, boxShadow: "0 0 14px rgba(0,0,0,0.22)" };
+  const handle = <span style={{ width: 2, height: "24%", margin: "0 5px", borderRadius: 2, background: t.colors.primary, opacity: 0.5 }} />;
+  return (
+    <>
+      <div style={{ ...door, left: 0, justifyContent: "flex-end" }}>{handle}</div>
+      <div style={{ ...door, right: 0 }}>{handle}</div>
+    </>
   );
 }
 
@@ -65,7 +78,7 @@ function photoFrame(t: Template, tint: string, tilt: number): React.CSSPropertie
   const base: React.CSSProperties = { width: 40, height: 50, background: `${tint}30`, border: `2px solid ${tint}55`, borderRadius: radius[t.styles.photoShape] ?? "10px", transform: `rotate(${tilt}deg)` };
   if (t.styles.photoShape === "diamond") return { ...base, width: 36, height: 36, transform: "rotate(45deg)" };
   if (t.styles.photoShape === "circle") return { ...base, width: 44, height: 44 };
-  if (t.styles.photoShape === "polaroid") return { ...base, background: "#fff", borderColor: "#fff", boxShadow: "0 3px 8px rgba(0,0,0,0.15)", borderBottomWidth: 9 };
+  if (t.styles.photoShape === "polaroid") return { ...base, boxSizing: "border-box", padding: 2, background: `linear-gradient(${tint}55, ${tint}55) content-box, #fff`, borderColor: "#fff", boxShadow: "0 3px 8px rgba(0,0,0,0.15)", borderBottomWidth: 9 };
   return base;
 }
 

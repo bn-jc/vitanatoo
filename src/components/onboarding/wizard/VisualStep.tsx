@@ -67,6 +67,7 @@ function formatEventDate(dateStr: string): string {
                 date={formatEventDate(form.eventDate)}
               />
             </div>
+            <p style={{ margin: 0, fontSize: "0.85rem", lineHeight: 1.5, color: "hsl(var(--fg2))" }}><strong style={{ color: "hsl(var(--fg))" }}>{previewTemplate.name}.</strong> {previewTemplate.about}</p>
           </div>
         </div>
       </div>

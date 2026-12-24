@@ -167,7 +167,7 @@ export default function CleanCover({
           fontSize: "0.85rem",
           textTransform: "uppercase",
           letterSpacing: "0.2em",
-          color: "#ffffff",
+          color: c.onFill ?? "#ffffff",
           background: c.primary,
           border: "none",
           borderRadius: "999px",

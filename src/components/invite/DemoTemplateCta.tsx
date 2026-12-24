@@ -16,7 +16,7 @@ const CORNER: React.CSSProperties = { position: "fixed", top: "1.5rem", right: "
  */
 export default function DemoTemplateCta({ demoSlug, tmpl, c }: { demoSlug: string; tmpl: Template; c: InviteColors }) {
   const instance = useInstance();
-  const style: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "0.5rem", padding: "0.6rem 1.2rem", borderRadius: "999px", background: c.primary, color: "#fff", textDecoration: "none", fontSize: "0.9rem", fontWeight: 600, boxShadow: `0 4px 18px ${c.primary}50`, touchAction: "manipulation", WebkitTapHighlightColor: "transparent" };
+  const style: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "0.5rem", padding: "0.6rem 1.2rem", borderRadius: "999px", background: c.primary, color: c.onFill ?? "#fff", textDecoration: "none", fontSize: "0.9rem", fontWeight: 600, boxShadow: `0 4px 18px ${c.primary}50`, touchAction: "manipulation", WebkitTapHighlightColor: "transparent" };
 
   if (isBrandSite(instance.mode)) {
     const href = buildSalesContactUrl(instance.sales, `Olá! Gostaria do modelo ${tmpl.name} (${demoSlug}) para o nosso casamento.`);
