@@ -5,7 +5,8 @@ vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 const getSession = vi.fn();
 vi.mock("@/lib/session", () => ({ getSession: () => getSession() }));
 const notFound = vi.fn(() => { throw new Error("NEXT_NOT_FOUND"); });
-vi.mock("next/navigation", () => ({ notFound: () => notFound() }));
+const redirect = vi.fn((to: string) => { throw new Error(`REDIRECT ${to}`); });
+vi.mock("next/navigation", () => ({ notFound: () => notFound(), redirect: (to: string) => redirect(to) }));
 
 import { makeInvitation, makeGuest } from "@/test/fixtures";
 import { InvitePage } from "./[eventSlug]/invite-page";
@@ -73,6 +74,20 @@ describe("guest links on the shared app (/{customer}/{event}/{guest})", () => {
     prismaMock.guest.findUnique.mockResolvedValue(makeGuest({ slug: "ana-silva-qwertyui" }));
   });
   afterEach(() => vi.unstubAllEnvs());
+
+  it("sends a link from before the invitation moved on to its new address", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(withOwner("ayla") as never);
+    prismaMock.invitationFormerHandle.findUnique.mockResolvedValue({ invitationId: "i", handle: "rui" } as never);
+    await expect(render("ana-silva-qwertyui", "rui")).rejects.toThrow("REDIRECT /ayla/sabado/ana-silva-qwertyui");
+    await expect(render("preview-yeuejhjs", "rui")).rejects.toThrow("REDIRECT /ayla/sabado/preview-yeuejhjs");
+  });
+
+  it("gives nothing away under an old address for a guest that doesn't exist", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(withOwner("ayla") as never);
+    prismaMock.invitationFormerHandle.findUnique.mockResolvedValue({ invitationId: "i", handle: "rui" } as never);
+    prismaMock.guest.findUnique.mockResolvedValue(null);
+    await expect(render("ninguem", "rui")).rejects.toThrow("NEXT_NOT_FOUND");
+  });
 
   it("opens under the owner's own handle", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(withOwner("ayla") as never);

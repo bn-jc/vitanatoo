@@ -11,7 +11,7 @@ const customer = (over: Partial<AdminCustomer>): AdminCustomer => ({
 const plans = [{ id: "p1", name: "Essencial", price: 4000, priceMax: null, priceFrom: false }] as AdminPlan[];
 const onPlanChanged = vi.fn(async () => {});
 const show = (customers: AdminCustomer[], total = customers.length) =>
-  render(<CustomersSection customers={customers} total={total} error={null} siteHost="x.test" siteUrl="https://x.test" plans={plans} onPlanChanged={onPlanChanged} onPhonesChanged={async () => {}} />);
+  render(<CustomersSection customers={customers} total={total} error={null} siteHost="x.test" siteUrl="https://x.test" plans={plans} onPlanChanged={onPlanChanged} onPhonesChanged={async () => {}} onInvitationMoved={async () => {}} />);
 const row = (name: RegExp) => screen.getByRole("button", { name });
 const fetchMock = vi.fn(async () => new Response("{}"));
 
@@ -57,10 +57,27 @@ describe("CustomersSection", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/admin/customers/u1/plan", expect.objectContaining({ body: '{"planId":null}' })));
   });
 
+  it("moves an invitation to the customer picked, once confirmed", async () => {
+    show([
+      customer({ invitations: [{ id: "i1", title: "Anos da Ayla", status: "PUBLISHED", guests: 2 } as AdminCustomer["invitations"][number]] }),
+      customer({ id: "u2", handle: "rui", name: "Rui Matsinhe", phone: "841003333" }),
+    ]);
+    fireEvent.click(row(/Luísa/));
+    fireEvent.click(row(/Mover para outro cliente/));
+    fireEvent.change(screen.getByLabelText("Mover para a conta de"), { target: { value: "u2" } });
+    fireEvent.click(row(/Mover convite/));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("alertdialog").textContent).toMatch(/Rui Matsinhe ainda não tem plano/);
+    fireEvent.click(row(/^Mover$/));
+    await screen.findByText('"Anos da Ayla" está agora na conta de Rui Matsinhe.');
+    expect(fetchMock).toHaveBeenCalledWith("/api/admin/invitations/i1/move", expect.objectContaining({ method: "POST", body: '{"customerId":"u2"}' }));
+  });
+
   it("offers no extra numbers or handover on one of our own accounts", () => {
     show([customer({ isAdmin: true })]);
     fireEvent.click(row(/Luísa/));
     expect(screen.queryByRole("button", { name: /Adicionar número/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Copiar mensagem/ })).toBeNull();
+    expect(screen.getByText(/conta de administração/)).toBeTruthy();
   });
 });
