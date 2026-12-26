@@ -9,7 +9,7 @@ import { type Invitation, type Guest } from "@/lib/invitations";
 import { inviteTitle } from "@/lib/couple-names";
 import { Suspense, cache } from "react";
 import { Loader2 } from "lucide-react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { hideUnrevealedRegistry } from "@/lib/registry-reveal";
 import { shareImagePath } from "@/lib/share-image";
@@ -36,6 +36,8 @@ interface ResolvedInvite {
    * splash can greet them without a second request once the page loads. */
   guest?: Guest;
   isOwner: boolean;
+  /** Where this link lives now, when it's from before the invitation moved to another customer's account. */
+  movedTo?: string;
 }
 
 const getInvitationByEventSlugCached = cache(async (eventSlug: string) => {
@@ -51,6 +53,14 @@ const getGuestByInvitationAndSlugCached = cache(async (invitationId: string, gue
     return await prisma.guest.findUnique({ where: { invitationId_slug: { invitationId, slug: guestSlug } } });
   } catch {
     return null;
+  }
+});
+
+const wasOwnedBy = cache(async (invitationId: string, handle: string) => {
+  try {
+    return !!(await prisma.invitationFormerHandle.findUnique({ where: { invitationId_handle: { invitationId, handle } } }));
+  } catch {
+    return false;
   }
 });
 
@@ -83,13 +93,19 @@ async function resolveInvite({ customer, eventSlug, guestSlug }: InviteRef): Pro
   const { user, ...invitation } = found;
   // The owner's real handle, never the invitation's copy of it: a link
   // under someone else's name must not open.
-  if (customer !== null && user.handle !== customer) return null;
+  // Except a customer's who had the invitation before it was moved
+  // (src/lib/move-invitation.ts): that link goes on to the owner's now.
+  let movedTo: string | undefined;
+  if (customer !== null && user.handle !== customer) {
+    if (!user.handle || !(await wasOwnedBy(invitation.id, customer))) return null;
+    movedTo = `/${user.handle}/${eventSlug}/${guestSlug}`;
+  }
 
   const session = await getSession();
 
   if (invitation.previewCode && guestSlug === previewGuestSlug(invitation.previewCode)) {
     const isOwner = session ? invitation.userId === session.user.id : false;
-    return { invitation: forViewer(invitation, isOwner), isOwner };
+    return { invitation: forViewer(invitation, isOwner), isOwner, movedTo };
   }
 
   const guest = await getGuestByInvitationAndSlugCached(invitation.id, guestSlug);
@@ -105,6 +121,7 @@ async function resolveInvite({ customer, eventSlug, guestSlug }: InviteRef): Pro
     guestId: guest.id,
     guest: toPublicGuest(guest),
     isOwner,
+    movedTo,
   };
 }
 
@@ -117,6 +134,8 @@ export async function inviteMetadata(ref: InviteRef): Promise<Metadata> {
       description: "Este convite não existe ou foi removido.",
     };
   }
+
+  if (resolved.movedTo) redirect(resolved.movedTo);
 
   const { invitation: clientInv } = resolved;
   const title = inviteTitle(clientInv);
@@ -163,6 +182,7 @@ export async function InvitePage({ inviteRef }: { inviteRef: InviteRef }) {
   if (!resolved) {
     return notFound();
   }
+  if (resolved.movedTo) redirect(resolved.movedTo);
 
   // The guest's browser counts the visit (useCountGuestOpen), not this render:
   // link previews and reloads would count otherwise.

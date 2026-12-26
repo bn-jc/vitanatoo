@@ -242,6 +242,7 @@ model Invitation {
   guestGroups   GuestGroup[]
   sentMessages  SentMessage[]
   queuedRsvpReplies QueuedRsvpReply[]
+  formerHandles InvitationFormerHandle[]
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -291,6 +292,17 @@ model Guest {
 // invitation by the owner. Used to filter the guest list, break down the
 // headcount and print one list per group. Deleting a group leaves its guests
 // ungrouped rather than deleting them.
+// The handle of an account an invitation used to be in (moved from /admin,
+// src/lib/move-invitation.ts): links already sent under it redirect to the
+// owner's now. A table of its own, so it never goes out with the invitation.
+model InvitationFormerHandle {
+  invitationId String
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  handle       String
+
+  @@id([invitationId, handle])
+}
+
 model GuestGroup {
   id            String      @id @default(cuid())
   name          String

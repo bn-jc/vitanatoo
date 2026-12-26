@@ -45,7 +45,7 @@ export default function AdminConsole({ siteHost, siteUrl }: { siteHost: string; 
       {creating && <CreateCustomerForm id="admin-create" siteHost={siteHost} siteUrl={siteUrl} focus={createOpen === true} onCreated={() => { setCreateOpen(true); void list.reload(); }} />}
 
       <CustomersSection customers={list.customers} total={list.total} error={list.error} siteHost={siteHost} siteUrl={siteUrl}
-        plans={plans.plans} onPlanChanged={onPlanChanged} onPhonesChanged={list.reload} />
+        plans={plans.plans} onPlanChanged={onPlanChanged} onPhonesChanged={list.reload} onInvitationMoved={list.reload} />
 
       <PlansSection admin={plans} />
     </main>

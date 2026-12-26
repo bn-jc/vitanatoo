@@ -121,6 +121,16 @@ main one logs everyone out of that account. A number belongs to one account
 only, and admin accounts can't have added ones, as being an admin goes by the
 account's number (`src/lib/login-phones.ts`).
 
+**Moving an invitation to another customer:** **Mover para outro cliente**, on
+an invitation in a customer's row, hands it to the account picked (e.g. one you
+built in your own), with its guests, tables, mural, message history and photos
+(`src/lib/move-invitation.ts`). Its links get the new owner's address, and
+those already sent redirect to it (`InvitationFormerHandle`). It stops sharing
+its mural with the old owner's other invitations. A plan that doesn't fit it
+(type of event, number of invitations or people) refuses it, so change the plan
+first; an account with no plan can receive it, but not send messages until it
+has one.
+
 **Setting an account up for a customer:** create it with their number, open it
 with **Entrar como cliente** and build the invitation. When it's ready, send them the
 **mensagem de entrega**; they log in with their phone and carry on. Nothing is sent to them

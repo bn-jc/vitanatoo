@@ -76,7 +76,11 @@ export default function CustomerPhones({ customer: c, onChanged }: { customer: A
               <button type="button" className="btn btn-ghost btn-sm" style={rowButton} disabled={phones.saving} onClick={() => { close(); phones.clear(); }}>Cancelar</button>
             </div>
           </form>
-        ) : !c.isAdmin && (
+        ) : c.isAdmin ? (
+          <p style={{ ...muted, margin: 0 }}>
+            Esta é uma conta de administração, por isso só entra com o seu próprio número: quem entra nela vê todos os clientes. Para outra pessoa gerir um convite, mova-o para a conta dela.
+          </p>
+        ) : (
           <button type="button" className="btn btn-ghost btn-sm" style={rowButton} disabled={phones.saving} onClick={() => { phones.clear(); setAdding(true); }}>
             <Plus size={15} /> Adicionar número
           </button>

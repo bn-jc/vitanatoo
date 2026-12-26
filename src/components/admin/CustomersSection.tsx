@@ -14,7 +14,7 @@ const FILTERS: { id: CustomerFilter; label: string }[] = [
 ];
 
 /** /admin's customers: search, filters, and a row for each that opens. */
-export default function CustomersSection({ customers, total, error, siteHost, siteUrl, plans, onPlanChanged, onPhonesChanged }: {
+export default function CustomersSection({ customers, total, error, siteHost, siteUrl, plans, onPlanChanged, onPhonesChanged, onInvitationMoved }: {
   /** Null while they load. */
   customers: AdminCustomer[] | null;
   /** How many there are in all: the list only has the newest. */
@@ -25,6 +25,7 @@ export default function CustomersSection({ customers, total, error, siteHost, si
   plans: AdminPlan[] | null;
   onPlanChanged: () => Promise<void>;
   onPhonesChanged: () => Promise<void>;
+  onInvitationMoved: () => Promise<void>;
 }) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<CustomerFilter>("all");
@@ -59,7 +60,7 @@ export default function CustomersSection({ customers, total, error, siteHost, si
           <p role="status" style={srOnly}>{shown.length === 1 ? "1 cliente" : `${shown.length} clientes`}</p>
           {shown.length > 0 ? (
             <ul className="admin-rows">
-              {shown.map((c) => <CustomerRow key={c.id} customer={c} siteHost={siteHost} siteUrl={siteUrl} plans={plans} onPlanChanged={onPlanChanged} onPhonesChanged={onPhonesChanged} />)}
+              {shown.map((c) => <CustomerRow key={c.id} customer={c} customers={customers} siteHost={siteHost} siteUrl={siteUrl} plans={plans} onPlanChanged={onPlanChanged} onPhonesChanged={onPhonesChanged} onInvitationMoved={onInvitationMoved} />)}
             </ul>
           ) : (
             <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
