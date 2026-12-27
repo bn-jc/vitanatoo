@@ -9,6 +9,7 @@ import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 import { getInvitation, saveInvitation } from "@/lib/invitations";
 import { useInstance } from "@/lib/InstanceContext";
 import { buildSalesContactUrl, getLandingContactMessage } from "@/lib/instance-mode";
+import { authPath } from "@/lib/safe-next-path";
 import { trackSalesContact } from "@/lib/posthog-client";
 import DemoScreens from "@/components/templates/DemoScreens";
 import TemplateMiniPreview from "@/components/templates/TemplateMiniPreview";
@@ -37,7 +38,7 @@ export default function TemplatesPage() {
  * - `owner`: an owner changing one invitation's template (`?invId=`, from the
  *   dashboard; on a couple's instance also with none, to start a new one).
  * - `sales`: the brand site (marketing), where choosing opens a message to us.
- * - `signup`: the shared app (platform) without an invitation: create the account.
+ * - `signup`: the shared app (platform) without an invitation: create the account, then start with the chosen template.
  * - `browse`: the brand site with no sales contact set: the cards only open the demos.
  */
 type Visitor = "owner" | "sales" | "signup" | "browse";
@@ -88,7 +89,7 @@ function TemplatesContent() {
       return;
     }
     if (visitor === "signup") {
-      router.push("/criar-conta");
+      router.push(authPath("/criar-conta", `/dashboard/new?template=${encodeURIComponent(chosen.id)}`));
       return;
     }
 

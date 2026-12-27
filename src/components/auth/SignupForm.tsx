@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, AtSign, Check, Mail, User } from "lucide-react";
+import { authPath } from "@/lib/safe-next-path";
 import { useSignup } from "@/hooks/auth/useSignup";
 import AuthAlert from "./AuthAlert";
 import AuthHeading from "./AuthHeading";
@@ -13,7 +14,7 @@ const problemStyle = { color: "hsl(var(--error))", fontSize: "0.82rem", marginTo
 const hintStyle = { color: "hsl(var(--fg2))", fontSize: "0.8rem", marginTop: "0.35rem" } as const;
 
 /** Signing up on the shared app: name, phone, email and their link, then the WhatsApp code. */
-export default function SignupForm({ onSignedUp, siteHost }: { onSignedUp: () => void; siteHost: string }) {
+export default function SignupForm({ onSignedUp, siteHost, next }: { onSignedUp: () => void; siteHost: string; next?: string | null }) {
   const s = useSignup({ onSignedUp });
   const { details, problems, step, loading } = s;
   const ready = details.name && details.phone && details.email && details.handle && !Object.values(problems).some(Boolean);
@@ -57,7 +58,7 @@ export default function SignupForm({ onSignedUp, siteHost }: { onSignedUp: () =>
           {problems.phone && (
             <div style={problemStyle}>
               {problems.phone}{" "}
-              {/já tem conta/.test(problems.phone) && <Link href="/login" style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Entrar</Link>}
+              {/já tem conta/.test(problems.phone) && <Link href={authPath("/login", next)} style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Entrar</Link>}
             </div>
           )}
           {!problems.phone && <div style={hintStyle}>É com ele que entra: recebe o código por WhatsApp.</div>}
@@ -92,7 +93,7 @@ export default function SignupForm({ onSignedUp, siteHost }: { onSignedUp: () =>
           <span>Receber código por WhatsApp</span><ArrowRight size={17} />
         </AuthSubmitButton>
         <p style={{ margin: 0, textAlign: "center", fontSize: "0.9rem", color: "hsl(var(--fg2))" }}>
-          Já tem conta? <Link href="/login" style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Entrar</Link>
+          Já tem conta? <Link href={authPath("/login", next)} style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Entrar</Link>
         </p>
       </form>
     </>

@@ -5,22 +5,28 @@ import type { InviteColors } from "@/lib/invitations";
 import type { Template } from "@/lib/templates";
 import { trackSalesContact } from "@/lib/posthog-client";
 import { useInstance } from "@/lib/InstanceContext";
-import { buildSalesContactUrl, isBrandSite } from "@/lib/instance-mode";
+import { buildSalesContactUrl } from "@/lib/instance-mode";
+import { authPath, fromDemoPath } from "@/lib/safe-next-path";
+import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
+import { invitationType } from "@/lib/invitation-types";
 
 // Beside the light/dark button (.invite-theme-toggle, 3rem wide in the corner), level with it.
 const CORNER: React.CSSProperties = { position: "fixed", top: "1rem", right: "4.6rem", height: "3rem", display: "flex", alignItems: "center", zIndex: 50 };
 
 /**
  * A demo's call to action. On a couple's own instance the owner copies the
- * demo straight into a new draft invitation; on the brand site (no owner, no
- * DB) the same button asks us for this model instead.
+ * demo straight into a new draft invitation; on the shared app a visitor does
+ * too, creating their account on the way (/criar-conta goes straight on when
+ * they're logged in); on the marketing site (no accounts, no DB) the same
+ * button asks us for this model instead.
  */
 export default function DemoTemplateCta({ demoSlug, tmpl, c }: { demoSlug: string; tmpl: Template; c: InviteColors }) {
   const instance = useInstance();
   const style: React.CSSProperties = { display: "inline-flex", alignItems: "center", gap: "0.4rem", whiteSpace: "nowrap", padding: "0.55rem 0.95rem", borderRadius: "999px", background: c.primary, color: c.onFill ?? "#fff", textDecoration: "none", fontSize: "0.82rem", fontWeight: 600, boxShadow: `0 4px 18px ${c.primary}50`, touchAction: "manipulation", WebkitTapHighlightColor: "transparent" };
 
-  if (isBrandSite(instance.mode)) {
-    const href = buildSalesContactUrl(instance.sales, `Olá! Gostaria do modelo ${tmpl.name} (${demoSlug}) para o nosso casamento.`);
+  if (instance.mode === "marketing") {
+    const event = invitationType(DEMO_INVITATIONS[demoSlug]) === "birthday" ? "a nossa festa de aniversário" : "o nosso casamento";
+    const href = buildSalesContactUrl(instance.sales, `Olá! Gostaria do modelo ${tmpl.name} (${demoSlug}) para ${event}.`);
     if (!href) return null;
     return (
       <div className="demo-template-cta" style={CORNER}>
@@ -30,9 +36,10 @@ export default function DemoTemplateCta({ demoSlug, tmpl, c }: { demoSlug: strin
       </div>
     );
   }
+  const copyPath = fromDemoPath(demoSlug);
   return (
     <div className="demo-template-cta" style={CORNER}>
-      <Link href={`/dashboard/new/from-demo/${demoSlug}`} style={style}>
+      <Link href={instance.mode === "platform" ? authPath("/criar-conta", copyPath) : copyPath} style={style}>
         <Copy size={15} /> Usar Este Modelo
       </Link>
     </div>

@@ -5,8 +5,8 @@ import { ArrowLeft } from "lucide-react";
 import SignupForm from "@/components/auth/SignupForm";
 import DashboardMarker from "@/components/dashboard/DashboardMarker";
 
-/** /criar-conta's page: the signup card, then on to creating the first invitation. */
-export default function SignupCard({ siteHost }: { siteHost: string }) {
+/** /criar-conta's page: the signup card, then on to `next`, or to creating the first invitation. */
+export default function SignupCard({ siteHost, next }: { siteHost: string; next: string | null }) {
   const router = useRouter();
   return (
     <div className="auth-page" style={{ position: "relative" }}>
@@ -18,7 +18,7 @@ export default function SignupCard({ siteHost }: { siteHost: string }) {
         </Link>
       </div>
       <div className="auth-card anim-up glow" style={{ maxWidth: 480 }}>
-        <SignupForm siteHost={siteHost} onSignedUp={() => router.push("/onboarding")} />
+        <SignupForm siteHost={siteHost} next={next} onSignedUp={() => router.replace(next ?? "/onboarding")} />
       </div>
     </div>
   );
