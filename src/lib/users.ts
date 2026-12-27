@@ -1,4 +1,5 @@
 import { posthog } from "@/lib/posthog-client";
+import type { PaymentAccounts } from "@/lib/payment-accounts";
 import type { PlanInfo } from "@/lib/plans";
 
 export interface User {
@@ -12,6 +13,8 @@ export interface User {
   actingAdmin?: { name: string | null; phone: string };
   /** The account's plan on the shared app (null: none yet); absent where there are no plans (src/lib/plan-limits.ts). */
   plan?: PlanInfo | null;
+  /** Where to send the money for a plan, for an account without one, when it's set. */
+  payTo?: PaymentAccounts;
 }
 
 export async function getCurrentUser(): Promise<User | null> {
@@ -19,7 +22,7 @@ export async function getCurrentUser(): Promise<User | null> {
     const res = await fetch("/api/auth/me");
     if (!res.ok) return null;
     const data = await res.json();
-    const user: User | null = data.user ? { ...data.user, isAdmin: data.isAdmin, actingAdmin: data.actingAdmin, ...(data.plan !== undefined ? { plan: data.plan } : {}) } : null;
+    const user: User | null = data.user ? { ...data.user, isAdmin: data.isAdmin, actingAdmin: data.actingAdmin, ...(data.plan !== undefined ? { plan: data.plan } : {}), ...(data.payTo ? { payTo: data.payTo } : {}) } : null;
 
     // Identifies the owner's own dashboard sessions so they're distinguishable
     // from anonymous guest traffic in replay/analytics — no guest PII involved,

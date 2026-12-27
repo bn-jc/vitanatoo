@@ -88,18 +88,33 @@ export async function expectNoOverflow(page: Page) {
   // a check caught mid-reload, whether the page went away under it or had no
   // document yet, is retried rather than failing the test.
   const reloading = { page: -1, clipped: ["(page reloaded, checking again)"], hidden: [] };
-  const check = () => findOverflow(page).then(
-    (found) => found ?? reloading,
-    async (error: Error) => {
-      if (!/Execution context was destroyed|navigation/i.test(error.message)) throw error;
+  for (let attempt = 0; ; attempt++) {
+    let midReload = false;
+    const check = () => findOverflow(page).then(
+      (found) => {
+        midReload = !found;
+        return found ?? reloading;
+      },
+      async (error: Error) => {
+        if (!/Execution context was destroyed|navigation/i.test(error.message)) throw error;
+        midReload = true;
+        await page.waitForLoadState("networkidle");
+        return reloading;
+      },
+    );
+    try {
+      await expect.poll(check, {
+        message: `sideways overflow on ${page.url()} at ${page.viewportSize()?.width}px`,
+        timeout: 5_000,
+      }).toEqual({ page: 0, clipped: [], hidden: [] });
+      return;
+    } catch (error) {
+      // A slow reload can outlast those seconds with nothing measured yet:
+      // wait it out and start them again. A page that was measured fails here.
+      if (!midReload || attempt >= MAX_RELOADS) throw error;
       await page.waitForLoadState("networkidle");
-      return reloading;
-    },
-  );
-  await expect.poll(check, {
-    message: `sideways overflow on ${page.url()} at ${page.viewportSize()?.width}px`,
-    timeout: 5_000,
-  }).toEqual({ page: 0, clipped: [], hidden: [] });
+    }
+  }
 }
 
 // Demo photos live on R2 and Unsplash. Answer those requests with placeholder

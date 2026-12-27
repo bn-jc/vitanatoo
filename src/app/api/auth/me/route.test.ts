@@ -38,4 +38,17 @@ describe("GET /api/auth/me", () => {
     await expect(res.json()).resolves.toEqual({ user: sessionUser });
     expect(logError).toHaveBeenCalledWith("Auth me", expect.any(Error));
   });
+
+  it("says where to pay only on the shared app, to an account without a plan", async () => {
+    vi.stubEnv("PAY_MPESA_NUMBER", "840000000");
+    const me = async (plan: object | null) => {
+      prismaMock.user.findUnique.mockResolvedValue({ ...sessionUser, plan } as never);
+      return (await withSession({ user: sessionUser }, () => GET())).json();
+    };
+    expect(await me(null)).not.toHaveProperty("payTo");
+    vi.stubEnv("INSTANCE_MODE", "platform");
+    expect((await me(null)).payTo).toEqual({ mpesa: "840000000", emola: null, name: null });
+    expect(await me({ id: "p1", features: "" })).not.toHaveProperty("payTo");
+    vi.unstubAllEnvs();
+  });
 });
