@@ -13,8 +13,9 @@ describe("<PricingSection />", () => {
     const section = screen.getByRole("region", { name: "Preços" });
     expect(section).toHaveAttribute("id", "precos");
     const cards = within(section).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    expect(cards).toEqual(["Aniversário", "Casamento Essencial", "Casamento Completo", "Casamento Premium"]);
-    expect(section.textContent).toContain("1\u00a0500 – 2\u00a0500 MZN");
+    expect(cards).toEqual(["Aniversário", "Aniversário Grande", "Casamento Essencial", "Casamento Completo", "Casamento Premium"]);
+    expect(section.textContent).toContain("1\u00a0500 MZN");
+    expect(section.textContent).toContain("2\u00a0500 MZN");
     expect(section.textContent).toContain("12\u00a0000+ MZN");
     expect(within(section).getAllByText("O mais escolhido")).toHaveLength(1);
     expect(within(section).getByText("Mesas, mural e lista de presentes")).toBeInTheDocument();
