@@ -206,7 +206,9 @@ invitation, no signup funnel, no payments, no admin surface.
      invitation and add guests but not publish (`POST /api/invitations` turns
      the wizard's PUBLISHED into a draft) or send WhatsApp messages (notify,
      the reply resends, and the crons via `withPlanWhere()`); `PlanNotice`
-     says so on the dashboard. Every check is in `src/lib/plan-limits.ts` and
+     says so on the dashboard, with our M-Pesa/e-Mola numbers (`PAY_*`,
+     `src/lib/payment-accounts.ts`, sent by `/api/auth/me` only to an account
+     without a plan) and a WhatsApp button for the receipt. Every check is in `src/lib/plan-limits.ts` and
      answers null off `platform`, so a couple's instance is never limited; a
      new route that publishes, sends or adds guests must call it. The landing
      page lists the public plans (`PricingSection`, read by `src/app/page.tsx`

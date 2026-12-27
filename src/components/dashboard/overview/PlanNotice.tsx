@@ -2,34 +2,72 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Tag } from "lucide-react";
-import { getCurrentUser } from "@/lib/users";
+import { formatPhone } from "@/lib/admin-customers";
+import { getCurrentUser, type User } from "@/lib/users";
+import PaymentDetails from "./PaymentDetails";
 import { useInstance } from "@/lib/InstanceContext";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
 import { buildSalesContactUrl, salesWhatsAppNumber } from "@/lib/instance-mode";
 
 const linkStyle = { color: "hsl(var(--p))", fontWeight: 600, textDecoration: "underline", textUnderlineOffset: "3px" } as const;
 
+const boxStyle = {
+  display: "flex",
+  alignItems: "flex-start",
+  gap: "0.75rem",
+  padding: "0.95rem 1.1rem",
+  margin: "0.75rem 0 1.25rem",
+  borderRadius: "1rem",
+  border: "1px solid hsl(var(--p) / 0.3)",
+  background: "hsl(var(--p) / 0.06)",
+  fontSize: "0.88rem",
+  lineHeight: 1.5,
+} as const;
+const iconStyle = { flexShrink: 0, marginTop: "0.1rem", color: "hsl(var(--p))" } as const;
+
 /**
  * On the shared app, for an account with no plan yet (src/lib/plan-limits.ts):
  * it can build the invitation and the guest list, but publishing and WhatsApp
  * messages wait for a plan, which we give in /admin once they've paid. Says
- * so, with the prices and how to reach us. Nothing with a plan, or where
+ * so, with the prices, our M-Pesa and e-Mola numbers where they're set
+ * (src/lib/payment-accounts.ts) and how to reach us. Nothing with a plan, or where
  * there are no plans.
  */
 export default function PlanNotice() {
   const { sales } = useInstance();
-  const [noPlan, setNoPlan] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    getCurrentUser().then((user) => {
+    getCurrentUser().then((current) => {
       // An admin helping a customer sees what the customer sees.
-      if (!cancelled) setNoPlan(!!user && user.plan === null);
+      if (!cancelled && current?.plan === null) setUser(current);
     });
     return () => { cancelled = true; };
   }, []);
 
-  if (!noPlan) return null;
+  if (!user) return null;
+  if (user.payTo) {
+    // Says whose account it is, so we know who to give the plan to in /admin.
+    const receipt = buildSalesContactUrl(sales, `Olá! Paguei um plano na Vitana e envio o comprovativo.\nConta: ${[user.name, formatPhone(user.phone)].filter(Boolean).join(", ")}\nPlano: `);
+    return (
+      <div role="note" style={boxStyle}>
+        <Tag size={18} aria-hidden="true" style={iconStyle} />
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <p style={{ margin: 0, textWrap: "pretty" }}>
+            <strong>Ainda sem plano.</strong> Pode montar o convite e a lista de convidados à vontade. Para o publicar e enviar as mensagens por WhatsApp, <Link href="/#precos" style={linkStyle}>escolha um plano</Link> e envie o valor para:
+          </p>
+          <PaymentDetails accounts={user.payTo} />
+          <p style={{ margin: 0, textWrap: "pretty" }}>Depois envie-nos o comprovativo. Ativamos o plano assim que o recebermos.</p>
+          {receipt && (
+            <SalesContactLink href={receipt} placement="plan" className="btn btn-primary btn-sm" style={{ width: "auto", minHeight: 44, marginTop: "0.75rem" }}>
+              {sales.whatsapp ? "Enviar comprovativo por WhatsApp" : "Enviar comprovativo por email"}
+            </SalesContactLink>
+          )}
+        </div>
+      </div>
+    );
+  }
   const message = "Olá! Quero ativar um plano para o meu convite na Vitana.";
   const whatsapp = salesWhatsAppNumber(sales, message);
   const contact = buildSalesContactUrl(sales, message);
@@ -37,20 +75,9 @@ export default function PlanNotice() {
   return (
     <div
       role="note"
-      style={{
-        display: "flex",
-        alignItems: "flex-start",
-        gap: "0.75rem",
-        padding: "0.95rem 1.1rem",
-        marginBottom: "1.25rem",
-        borderRadius: "1rem",
-        border: "1px solid hsl(var(--p) / 0.3)",
-        background: "hsl(var(--p) / 0.06)",
-        fontSize: "0.88rem",
-        lineHeight: 1.5,
-      }}
+      style={boxStyle}
     >
-      <Tag size={18} aria-hidden="true" style={{ flexShrink: 0, marginTop: "0.1rem", color: "hsl(var(--p))" }} />
+      <Tag size={18} aria-hidden="true" style={iconStyle} />
       <p style={{ margin: 0, minWidth: 0, textWrap: "pretty" }}>
         <strong>Ainda sem plano.</strong> Pode montar o convite e a lista de convidados à vontade. Para o publicar e enviar as mensagens por WhatsApp, precisa de um plano:{" "}
         <Link href="/#precos" style={linkStyle}>veja os preços</Link>

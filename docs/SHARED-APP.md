@@ -30,6 +30,7 @@ these variables.
 | `S3_*` | storage for photos; every customer's go under `users/{id}/` |
 | `META_WHATSAPP_PHONE_NUMBER_ID`, `META_WHATSAPP_ACCESS_TOKEN`, `META_WHATSAPP_APP_SECRET`, `META_WHATSAPP_VERIFY_TOKEN` | the Vitana WhatsApp number, shared by every customer |
 | `SALES_WHATSAPP` / `SALES_EMAIL` | where the brand pages' contact links go (a demo's "Usar Este Modelo" goes to `/criar-conta` instead); a blank number uses `VITANA_WHATSAPP` (`src/lib/instance-mode.ts`) |
+| `PAY_MPESA_NUMBER`, `PAY_EMOLA_NUMBER`, `PAY_ACCOUNT_NAME` | where customers send the money for their plan (Plans and prices, below); a number that isn't M-Pesa's (84/85) or e-Mola's (86/87) isn't shown |
 | `POSTHOG_KEY` | as before (optional) |
 
 Leave `OWNER_PHONE`/`OWNER_PASSWORD` unset: on the shared app, customers sign
@@ -173,8 +174,11 @@ app itself.
 - **Without a plan** a customer can sign up, build their invitation and add
   guests, but can't publish it (the wizard creates it as a draft) or send
   WhatsApp messages, and no automatic message goes to their guests. Their
-  dashboard says so, with a link to the prices and to us (`SALES_WHATSAPP`/
-  `SALES_EMAIL`).
+  dashboard says so, with a link to the prices, our M-Pesa and e-Mola numbers
+  (`PAY_*`) to copy, and a button that opens WhatsApp with the message to send
+  us the receipt with, saying whose account it is. Check the money arrived, then
+  give them the plan. Without `PAY_*` it only links to the prices and to us
+  (`SALES_WHATSAPP`/`SALES_EMAIL`).
 - **With a plan**, its limits refuse a new invitation of another type or past
   its number, publishing an invitation of another type, and guests (added,
   imported or made bigger) past its people per invitation, each with a message
