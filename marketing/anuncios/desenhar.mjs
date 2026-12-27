@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? "@playwright/test");
 const here = fileURLToPath(new URL(".", import.meta.url));
-const NAMES = ["um-a-um", "pdf", "parabens", "chamadas", "quantos", "localizacao"];
+const NAMES = ["um-a-um", "pdf", "parabens", "chamadas", "quantos", "localizacao",
+  "aniversario-turma", "aniversario-bolo", "aniversario-nome-errado", "aniversario-hora-mudou", "aniversario-primos", "aniversario-era-hoje"];
 
 const browser = await chromium.launch();
 for (const [format, height] of [["feed", 1350], ["story", 1920]]) {

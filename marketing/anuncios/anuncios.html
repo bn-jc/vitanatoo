@@ -40,6 +40,7 @@ const av=(n,i)=>{const[a,b]=T[i%5].split(' ');return`<span class="av" style="bac
 const pdf='<svg width="24" height="30" viewBox="0 0 24 30"><path d="M3 0h12l9 9v18a3 3 0 0 1-3 3H3a3 3 0 0 1-3-3V3a3 3 0 0 1 3-3z" fill="#d93a3a"/><path d="M15 0l9 9h-9z" fill="#fff8"/></svg>';
 const tick='<svg width="34" height="22" viewBox="0 0 34 22" fill="none" stroke="#8a989f" stroke-width="3"><path d="M2 12l7 7L23 3M15 17l3 2L32 3"/></svg>';
 const call='<svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="COL" stroke-width="3.4" stroke-linecap="round"><path d="M5 21L21 5M9 5h12v12"/></svg>';
+const chat=a=>a.map(([n,m,c])=>`<div class="b" style="--n:${c}"><em>${n}</em>${m}</div>`).join('');
 const ads={
 1:{g:'#ca1640',t:'#fff',h:'Ainda enviam os convites um a um?',
  p:'<div class="panel">'+[['Tia Graça','20:41'],['Primo Nelson','20:44'],['Dona Celeste','20:52'],['Edson Trabalho','21:07'],['Madrinha Rosa','21:30'],['Vizinha Amélia','21:58'],['Pastor Elias','22:26'],['Tio Armando','23:03'],['Sheila Faculdade','23:39'],['Prima Lurdes','00:12'],['Colega Hélio','00:35']].map(([n,t],i)=>`<div class="row">${av(n,i)}<div><b>${n}</b><small>${tick}${pdf}Convite_casamento.pdf</small></div><time>${t}</time></div>`).join('')+'</div>',
@@ -59,14 +60,36 @@ const ads={
  f:'Na Vitana, cada convite diz para quantas pessoas é. O total aparece feito no painel.'},
 6:{g:'#1d4d4f',t:'#fff',h:'«Manda a localização.» Outra vez.',
  p:'<div class="chat"><div style="align-self:center;background:#fff;border-radius:14px;padding:8px 22px;font-size:27px;color:#54656f">Sábado, dia do casamento</div>'+[['Primo Nelson','Manda a localização','12:47','#2f6f3a'],['Dona Celeste','Filha, a igreja é onde mesmo?','12:51','#27629c'],['Edson','Bro, localização pf 🙏','13:02','#8a6209'],['Tia Graça','Estamos perdidos','13:08','#b3325a'],['Colega Hélio','O salão é o mesmo sítio da igreja?','13:10','#6b469c'],['Vizinha Amélia','Localização??','13:14','#2f6f3a'],['Tio Armando','Não encontro o PDF. Manda o mapa','13:15','#27629c'],['Prima Lurdes','Já começou? Onde é?','13:21','#b3325a']].map(([n,m,t,c])=>`<div class="b" style="--n:${c}"><em>${n}</em>${m}<time>${t}</time></div>`).join('')+'</div>',
- f:'No convite da Vitana, cada momento do programa abre logo no mapa.'}};
+ f:'No convite da Vitana, cada momento do programa abre logo no mapa.'},
+// Birthdays
+7:{g:'#ffd34d',t:'#1d1b4b',fg:'#1d1b4b',ft:'#fff',h:'Perdeu-se no grupo da turma.',
+ p:'<div class="chat"><div class="b me" style="padding:10px;width:46%;margin-top:-130px"><div class="bear" style="height:225px;border-radius:16px">Kiara faz 1 ano!</div></div><div style="align-self:center;background:#fff;border-radius:14px;padding:8px 22px;font-size:27px;color:#54656f">214 mensagens não lidas</div>'+chat([['Mãe do Yuran','Amanhã há teste de quê?','#2f6f3a'],['Pai da Shelsea','Quem tem a foto do TPC?','#27629c'],['Mãe do Júnior','Vendo bolos e salgados 🍰','#b3325a'],['Mãe da Naila','Alguém viu um casaco azul?','#6b469c'],['Pai do Yuran','👍','#8a6209'],['Mãe do Denzel','A reunião é às quantas?','#27629c']])+'</div>',
+ f:'Com a Vitana, o convite vai direto para cada família, que responde num toque.'},
+8:{g:'#cdb4e8',t:'#33124f',h:'O bolo é para 40. Quantos vêm?',full:1,
+ p:'<div class="cake"></div><div class="sticky">Bolo: 40<br>Sumos: 40<br>Lembranças: 25<br>Convidados:<br><b>??? </b></div>',
+ f:'Na Vitana, as confirmações somam-se sozinhas. Encomende o bolo com o número certo.'},
+9:{g:'#0f1a3d',t:'#fff',h:'Mandou «Querida Sheila» ao Hélio.',
+ p:`<div class="chat" style="padding:0 0 32px;gap:22px"><div class="row" style="background:#fff;width:100%">${av('Hélio Trabalho',2)}<div><b>Hélio Trabalho</b><small>online</small></div></div><div class="b me" style="margin-right:32px">Querida Sheila, conto contigo na festa dos meus 40 anos! Vem linda como sempre 💃<time>21:14</time></div>`+['Obrigado... mas sou o Hélio 😅','Posso ir lindo na mesma?'].map(m=>`<div class="b" style="margin-left:32px">${m}<time>21:16</time></div>`).join('')+`<div class="b me" style="margin-right:32px">Desculpa!! Estou a copiar e colar para 60 pessoas 🙈<time>21:17</time></div></div>`,
+ f:'Com a Vitana, envia a todos de uma vez e cada convite já leva o nome certo.'},
+10:{g:'#e8562a',t:'#fff',h:'A hora mudou. O convite já foi enviado.',
+ p:'<div class="chat"><div class="b me" style="padding:10px;width:50%"><div class="bear" style="height:var(--bh,225px);border-radius:16px">Kiara faz 1 ano!<br>Sábado, 14h</div></div><div class="b me">ATENÇÃO: afinal é às 15h30!!</div><div class="b me">Ignorem o convite de cima 🙏</div>'+chat([['Primo Nelson','Então é 14h ou 15h30?','#2f6f3a'],['Tia Graça','Qual convite? Já estou pronta','#b3325a'],['Mãe do Yuran','Só vi a imagem...','#27629c']])+'</div>',
+ f:'Na Vitana, muda a hora uma vez e o convite de todos fica certo.'},
+11:{g:'#12766f',t:'#fff',h:'«Posso levar os primos?»',
+ p:'<div class="chat">'+chat([['Mãe do Yuran','Vamos! Posso levar os primos?','#2f6f3a'],['Pai da Shelsea','Somos 5, há problema?','#27629c']])+'<div class="b me">Claro que não 😬</div>'+chat([['Tia Graça','Levo as vizinhas também','#b3325a'],['Mãe do Júnior','Ele tem 2 irmãos, vão todos 😊','#6b469c'],['Primo Nelson','Somos 4. Ou 6','#8a6209'],['Mãe da Naila','A avó também quer ir','#27629c']])+'</div>',
+ f:'Na Vitana, cada convite diz para quantas pessoas é. Sem conversas difíceis.'},
+12:{g:'#ffc9d6',t:'#5b0f2c',fg:'#ca1640',ft:'#fff',h:'«Era hoje?!»',
+ p:'<div class="chat"><div style="align-self:center;background:#fff;border-radius:14px;padding:8px 22px;font-size:27px;color:#54656f">Sábado, dia da festa</div>'+[['Primo Nelson','Era hoje?!','18:40','#2f6f3a'],['Mãe do Yuran','Pensei que era no próximo sábado 😭','18:52','#27629c'],['Colega Hélio','Ainda há bolo?','19:05','#8a6209'],['Tia Graça','Ninguém me lembrou','19:21','#b3325a'],['Sheila Faculdade','Perdi o convite, desculpa!','19:33','#6b469c'],['Pai da Shelsea','Já acabou?','19:48','#2f6f3a'],['Dona Celeste','Filho, a festa é amanhã?','20:02','#27629c'],['Edson','Vi agora 🤦','20:10','#8a6209']].map(([n,m,t,c])=>`<div class="b" style="--n:${c}"><em>${n}</em>${m}<time>${t}</time></div>`).join('')+'</div>',
+ f:'Com a Vitana, lembra a festa pelo WhatsApp a todos os que confirmaram.'}};
 const a=ads[id];
 document.body.innerHTML=`<style>
 .ph{height:190px;background:url(${P}marfim-capa.jpg) 50% 17%/cover}.story .ph{height:210px}
 .ph3{height:285px;background:linear-gradient(#0000 35%,#000a),url(${P}marfim-capa.jpg) 50% 20%/cover;display:flex;align-items:flex-end;padding:22px;color:#fff;font:700 50px/1 Playfair}
 .note{height:100%;background:repeating-linear-gradient(#fffdf6 0 88px,#a9c3dd 88px 91px);color:#1d3170;font:600 68px/91px Caveat;padding:14px 40px 0 130px;border-radius:14px 14px 0 0;position:relative;white-space:pre}
 .note:before{content:"";position:absolute;left:100px;top:0;bottom:0;width:3px;background:#e58a8a}.note s{text-decoration-thickness:5px;text-decoration-color:#c22}
-.n2 h1{font-size:93px}.n1 .row{padding-block:18px}.story .n1 .row{padding-block:23px}
-</style><main class="ad n${id}" style="--g:${a.g};--t:${a.t};--fg:${a.fg||'#fff'};--ft:${a.ft||'#201016'}"><h1>${a.h}</h1><div class="pic">${a.p}</div>
-<div class="foot"><p>${a.f}</p><div class="brand"><i ${a.fg==='#ca1640'?'style="background:#fff"':''}><svg width="32" height="30" viewBox="0 0 24 22" fill="${a.fg==='#ca1640'?'#ca1640':'#fff'}"><path d="M12 22C4 15.500 0 11.500 0 6.700 0 2.800 2.900 0 6.400 0 8.700 0 10.800 1.200 12 3c1.200-1.800 3.300-3 5.600-3C21.100 0 24 2.800 24 6.700 24 11.500 20 15.500 12 22z"/></svg></i><span>vitana.rsvp</span><span>Convites de casamento</span></div></div></main>`;
+.n12 h1{font-size:158px;white-space:nowrap}.n2 h1{font-size:93px}.n1 .row{padding-block:18px}.story .n1 .row{padding-block:23px}
+.bear{background:linear-gradient(#0000 45%,#33124fcc),url(../../public/demo-art/capa.jpg) 50% 66%/cover;display:flex;align-items:flex-end;padding:18px 20px;color:#fff;font:600 34px/1.15 Outfit}.story{--bh:290px}
+.cake{position:absolute;inset:0;background:linear-gradient(#cdb4e8,#cdb4e800 9%),url(../../public/demo-art/bolo.jpg) 0 100%/660px 825px no-repeat,url(../../public/demo-art/bolo.jpg) 100% 100%/60000px 825px no-repeat}.story .cake{background-size:auto,700px 875px,60000px 875px}
+.sticky{position:absolute;right:64px;top:50%;translate:0 -50%;rotate:4deg;width:384px;background:#fff3a6;color:#1d3170;font:600 58px/1.16 Caveat;padding:38px 36px 30px;box-shadow:0 18px 30px -14px #33124f77}.sticky b{font-size:110px;line-height:.9;color:#c22}
+</style><main class="ad n${id}" style="--g:${a.g};--t:${a.t};--fg:${a.fg||'#fff'};--ft:${a.ft||'#201016'}"><h1>${a.h}</h1><div class="pic"${a.full?' style="margin:0"':''}>${a.p}</div>
+<div class="foot"><p>${a.f}</p><div class="brand"><i ${a.fg==='#ca1640'?'style="background:#fff"':''}><svg width="32" height="30" viewBox="0 0 24 22" fill="${a.fg==='#ca1640'?'#ca1640':'#fff'}"><path d="M12 22C4 15.500 0 11.500 0 6.700 0 2.800 2.900 0 6.400 0 8.700 0 10.800 1.200 12 3c1.200-1.800 3.300-3 5.600-3C21.100 0 24 2.800 24 6.700 24 11.500 20 15.500 12 22z"/></svg></i><span>vitana.rsvp</span><span>Convites de ${id>6?'aniversário':'casamento'}</span></div></div></main>`;
 </script></body></html>
