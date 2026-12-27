@@ -2,15 +2,17 @@
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { formatPhone } from "@/lib/admin-customers";
-import type { PaymentAccounts } from "@/lib/payment-accounts";
+import { WALLETS, type PaymentAccounts } from "@/lib/payment-accounts";
 
-/** Our M-Pesa and e-Mola numbers, each with a button to copy it, and the name they're in. */
+/** Our M-Pesa and e-Mola numbers, each with a button to copy it, and whose name it's in. */
 export default function PaymentDetails({ accounts }: { accounts: PaymentAccounts }) {
   const [copied, setCopied] = useState<string | null>(null);
-  const wallets = [
-    { name: "M-Pesa", number: accounts.mpesa },
-    { name: "e-Mola", number: accounts.emola },
-  ].flatMap(({ name, number }) => (number ? [{ name, number }] : []));
+  const wallets = WALLETS.flatMap(({ key, label }) => {
+    const account = accounts[key];
+    return account ? [{ name: label, number: account.number, holder: account.name }] : [];
+  });
+  // Said once when both are the same person's.
+  const oneHolder = wallets.every((w) => w.holder === wallets[0].holder) ? wallets[0]?.holder : null;
 
   const copy = async (number: string) => {
     // Where the browser won't copy, the number is there to read.
@@ -19,9 +21,9 @@ export default function PaymentDetails({ accounts }: { accounts: PaymentAccounts
   };
 
   return (
-    <div style={{ display: "grid", gap: "0.35rem", margin: "0.6rem 0" }}>
+    <div className="plan-pay-accounts" style={{ display: "grid", gap: "0.35rem", margin: "0.6rem 0" }}>
       <dl style={{ margin: 0, display: "grid", gap: "0.35rem" }}>
-        {wallets.map(({ name, number }) => (
+        {wallets.map(({ name, number, holder }) => (
           <div key={name} style={{ display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: "0.6rem" }}>
             <dt style={{ minWidth: "3.6rem" }}>{name}</dt>
             <dd style={{ margin: 0, display: "flex", alignItems: "center", gap: "0.6rem" }}>
@@ -31,10 +33,11 @@ export default function PaymentDetails({ accounts }: { accounts: PaymentAccounts
                 {copied === number ? "Copiado" : "Copiar"}
               </button>
             </dd>
+            {!oneHolder && <dd style={{ margin: 0, flexBasis: "100%", minWidth: 0, overflowWrap: "anywhere" }}>Em nome de <strong>{holder}</strong></dd>}
           </div>
         ))}
       </dl>
-      {accounts.name && <p style={{ margin: 0 }}>Em nome de <strong>{accounts.name}</strong></p>}
+      {oneHolder && <p style={{ margin: 0, minWidth: 0, overflowWrap: "anywhere" }}>Em nome de <strong>{oneHolder}</strong></p>}
       <span role="status" className="sr-only" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>{copied ? "Número copiado" : ""}</span>
     </div>
   );

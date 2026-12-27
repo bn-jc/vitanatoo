@@ -53,9 +53,6 @@ services:
       - INSTANCE_MODE=${INSTANCE_MODE:-couple}
       - SALES_WHATSAPP=${SALES_WHATSAPP}
       - SALES_EMAIL=${SALES_EMAIL}
-      - PAY_MPESA_NUMBER=${PAY_MPESA_NUMBER}
-      - PAY_EMOLA_NUMBER=${PAY_EMOLA_NUMBER}
-      - PAY_ACCOUNT_NAME=${PAY_ACCOUNT_NAME}
       - POSTHOG_KEY=${POSTHOG_KEY}
       - POSTHOG_HOST=${POSTHOG_HOST}
       # Legacy names, still honoured at runtime (see src/lib/posthog-config.ts)

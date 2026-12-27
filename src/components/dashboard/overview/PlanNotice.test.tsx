@@ -8,7 +8,7 @@ import PlanNotice from "./PlanNotice";
 import { InstanceProvider } from "@/lib/InstanceContext";
 
 const user = { id: "u1", name: "Ana Silva", phone: "841234567", plan: null };
-const payTo = { mpesa: "840000000", emola: "860000000", name: "Vitana Lda" };
+const payTo = { mpesa: { number: "840000000", name: "Vitana Lda" }, emola: { number: "860000000", name: "Vitana Lda" } };
 const writeText = vi.fn(async () => {});
 const show = (current: object) => {
   getCurrentUser.mockResolvedValue(current);
@@ -30,6 +30,12 @@ describe("<PlanNotice />", () => {
     const href = decodeURIComponent(screen.getByRole("link", { name: "Enviar comprovativo por WhatsApp" }).getAttribute("href")!);
     expect(href).toContain("wa.me/258862964808");
     expect(href).toContain("Conta: Ana Silva, 84 123 4567");
+  });
+
+  it("names each account's holder when they differ", async () => {
+    show({ ...user, payTo: { ...payTo, emola: { number: "860000000", name: "Ana Silva" } } });
+    expect(await screen.findByText("Vitana Lda")).toBeInTheDocument();
+    expect(screen.getByText("Ana Silva")).toBeInTheDocument();
   });
 
   it("only says to talk to us with no number set", async () => {
