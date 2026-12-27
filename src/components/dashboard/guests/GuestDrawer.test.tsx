@@ -53,6 +53,20 @@ describe("<GuestDrawer />", () => {
     expect(screen.getByText("Histórico")).toBeInTheDocument();
   });
 
+  it("adds a second number behind a link, and keeps the field while it's being cleared", async () => {
+    render(<StatefulDrawer show initial={baseForm()} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.queryByLabelText(/Outro telemóvel/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Adicionar outro número" }));
+    await userEvent.type(screen.getByLabelText(/Outro telemóvel/), "86");
+    expect(screen.getByLabelText(/Outro telemóvel/)).toHaveValue("86");
+  });
+
+  it("shows a stored second number straight away, still there once cleared", async () => {
+    render(<StatefulDrawer show initial={baseForm({ secondPhone: "861234567" })} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    await userEvent.clear(screen.getByLabelText(/Outro telemóvel/));
+    expect(screen.getByLabelText(/Outro telemóvel/)).toHaveValue("");
+  });
+
   it("says when the guest last opened their link", () => {
     const lastOpenedAt = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
     render(

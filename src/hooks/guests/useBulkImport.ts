@@ -2,6 +2,7 @@ import { useState, type Dispatch, type SetStateAction } from "react";
 import * as XLSX from "xlsx";
 import {
   parseGuestRows,
+  GUEST_EXPORT_HEADERS,
   buildGuestExportRows,
   buildTableManagementRows,
   buildPainelRows,
@@ -29,9 +30,9 @@ function buildFormattingSpecs(convidadosRowCount: number, tableCount: number): S
     { sheetName: "Painel", columnWidths: [30, 16], titleRow: 1, sectionHeaderRows: [3, 10, 15] },
     {
       sheetName: CONVIDADOS_SHEET_NAME,
-      columnWidths: [10, 24, 14, 10, 16, 34, 14, 40, 8, 40, 20],
-      tableHeader: { row: 1, cols: 10 },
-      dataGrid: { startRow: 2, endRow: convidadosRowCount, cols: 10 },
+      columnWidths: [10, 24, 14, 10, 16, 34, 14, 40, 8, 40, 20, 14],
+      tableHeader: { row: 1, cols: GUEST_EXPORT_HEADERS.length },
+      dataGrid: { startRow: 2, endRow: convidadosRowCount, cols: GUEST_EXPORT_HEADERS.length },
       freezeRows: 1,
     },
     {

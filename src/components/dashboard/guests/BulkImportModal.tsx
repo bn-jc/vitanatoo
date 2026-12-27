@@ -2,6 +2,7 @@
 import React, { useRef } from "react";
 import { X, Upload, Loader2 } from "lucide-react";
 import Portal from "@/components/ui/Portal";
+import { guestPhonesLabel } from "@/lib/guest-phones";
 import { useDialogA11y } from "@/hooks/useDialogA11y";
 import { companionsLine } from "@/lib/companion-names";
 import { peopleComing, isComingWithFewer } from "@/lib/guests/attending";
@@ -12,6 +13,8 @@ export interface ImportPreview {
     id?: string;
     name: string;
     phone: string;
+    /** "Telefone 2" when the file has that column. */
+    secondPhone?: string;
     count: number;
     tableName: string;
     message: string;
@@ -304,7 +307,7 @@ export default function BulkImportModal({
                         color: "hsl(var(--fg2))",
                       }}
                     >
-                      {g.phone || "—"}
+                      {guestPhonesLabel(g) || "—"}
                     </td>
                     <td style={{ padding: "0.75rem 1rem" }}>
                       <span

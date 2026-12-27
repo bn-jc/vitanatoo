@@ -1,6 +1,6 @@
 "use client";
 import React, { useRef, useState } from "react";
-import { User, Phone, Users, UserPlus, ChevronDown, Check, Loader2, Trash2, MessageSquare } from "lucide-react";
+import { User, Phone, Users, UserPlus, Plus, ChevronDown, Check, Loader2, Trash2, MessageSquare } from "lucide-react";
 import Portal from "@/components/ui/Portal";
 import { type Table, type GuestGroup, type SentMessage, type InviteColors } from "@/lib/invitations";
 import CountInput from "@/components/ui/CountInput";
@@ -83,6 +83,8 @@ export default function GuestDrawer({
   const addAnother = useRef(false);
   // Only name, phone and party size show at first; the rest waits behind
   // "Mais opções", whose label lists whatever is already set there.
+  // The second number's field, opened by its link (always there once there's one).
+  const [showSecondPhone, setShowSecondPhone] = useState(false);
   const [showMore, setShowMore] = useState(false);
   const answered = guest?.status === "CONFIRMED" || guest?.status === "DECLINED";
   // Before anything reached them, the ordinary send already goes as the invitation.
@@ -221,7 +223,36 @@ export default function GuestDrawer({
                       onChange={(e) => setGuestForm((p) => ({ ...p, phone: e.target.value }))}
                     />
                   </div>
+                  {!showSecondPhone && !guestForm.secondPhone && (
+                    <button
+                      type="button"
+                      onClick={() => setShowSecondPhone(true)}
+                      style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", background: "none", border: "none", padding: "0.5rem 0", color: "hsl(var(--p))", fontWeight: 700, fontSize: "0.82rem", cursor: "pointer" }}
+                    >
+                      <Plus size={14} /> Adicionar outro número
+                    </button>
+                  )}
                 </div>
+
+                {(showSecondPhone || !!guestForm.secondPhone) && (
+                  <div className="field">
+                    <label htmlFor="guest-drawer-second-phone" className="label">Outro telemóvel (Opcional)</label>
+                    <div className="input-wrap">
+                      <Phone className="input-icon" size={17} />
+                      <input
+                        id="guest-drawer-second-phone"
+                        type="tel" className="input" placeholder="84 000 0000 ou +351 …"
+                        autoFocus={showSecondPhone && !guestForm.secondPhone}
+                        value={guestForm.secondPhone ?? ""}
+                        onChange={(e) => {
+                          setShowSecondPhone(true); // so clearing it doesn't take the field away
+                          setGuestForm((p) => ({ ...p, secondPhone: e.target.value }));
+                        }}
+                      />
+                    </div>
+                    <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0" }}>Ex.: o da esposa ou do marido. O convite e as outras mensagens de WhatsApp vão para os dois números, e qualquer um pode responder.</p>
+                  </div>
+                )}
 
                 <div className="field">
                   <label className="label" htmlFor="guest-drawer-count">Quantas pessoas</label>

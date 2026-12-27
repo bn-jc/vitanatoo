@@ -1,6 +1,7 @@
 import type { Invitation as PrismaInvitation, Guest as PrismaGuest } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { sendWhatsAppTemplate, type WhatsAppResult, type WhatsAppTemplate } from "@/lib/whatsapp";
+import type { WhatsAppTemplate } from "@/lib/whatsapp";
+import { anySent, failedSends, sendTemplateToGuest, sentMessageRows, type GuestSend } from "@/lib/whatsapp-guest-send";
 import { toClientInvitation } from "@/lib/db-utils";
 import { logError } from "@/lib/logger";
 import { peopleComing } from "@/lib/guests/attending";
@@ -13,11 +14,16 @@ export type RsvpAnswer = "CONFIRMED" | "DECLINED";
 /** What the reply needs of the guest (as they are now) and their invitation. */
 export type RsvpReplyGuest = Pick<PrismaGuest, "id" | "name" | "slug" | "invitationId" | "count" | "attendingCount" | "companionNames"> & {
   phone: string;
+  /** Their other number, if any: the reply goes to both. */
+  secondPhone?: string | null;
   invitation: PrismaInvitation;
 };
 
 export interface RsvpReplyAttempt {
-  result: WhatsAppResult;
+  /** Whether it reached the guest, at any of their numbers. */
+  result: { success: boolean };
+  /** How it went at each number. */
+  sends: GuestSend[];
   /** The text the guest got (the template's body, filled in). */
   message: string;
 }
@@ -45,24 +51,16 @@ export async function sendRsvpReply(guest: RsvpReplyGuest, status: RsvpAnswer): 
       headerImage = { data, fileName: `confirmacao-${guest.slug || "convidado"}.png` };
     } catch (cardError) {
       logError("RSVP Card", cardError);
-      return { result: { success: false }, message: template.preview };
+      return { result: { success: false }, sends: failedSends(guest), message: template.preview };
     }
   }
-  const result = await sendWhatsAppTemplate({ recipient: guest.phone, template, headerImage });
-  return { result, message: template.preview };
+  const sends = await sendTemplateToGuest(guest, { template, headerImage });
+  return { result: { success: anySent(sends) }, sends, message: template.preview };
 }
 
-/** Logs the reply as a SentMessage; a failed one shows in the Messages tab to resend. */
-export async function recordRsvpReply(guest: RsvpReplyGuest, { result, message }: RsvpReplyAttempt): Promise<void> {
-  await prisma.sentMessage.create({
-    data: {
-      guestId: guest.id,
-      invitationId: guest.invitationId,
-      channel: "WHATSAPP",
-      recipient: guest.phone,
-      message,
-      status: result.success ? "SENT" : "FAILED", // see src/lib/sent-message-status.ts
-      messageId: result.messageId,
-    },
-  });
+/** Logs the reply as a SentMessage per number; a failed one shows in the Messages tab to resend. */
+export async function recordRsvpReply(guest: RsvpReplyGuest, { sends, message }: RsvpReplyAttempt): Promise<void> {
+  for (const data of sentMessageRows({ guestId: guest.id, invitationId: guest.invitationId, message, sends })) {
+    await prisma.sentMessage.create({ data });
+  }
 }

@@ -149,6 +149,7 @@ export function makeGuest(overrides: Partial<Guest> = {}): Guest {
     name: "Convidado Teste",
     slug: "convidado-teste",
     phone: "849876543",
+    secondPhone: null,
     count: 1,
     status: "PENDING",
     openedCount: 0,

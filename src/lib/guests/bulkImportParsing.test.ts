@@ -178,7 +178,14 @@ describe("buildGuestExportRows", () => {
       "https://vitana.rsvp/sabado"
     );
     expect(rows[0]).toEqual(GUEST_EXPORT_HEADERS);
-    expect(rows[1]).toEqual(["g1", "Ana", "841234567", 2, "Mesa 1", "https://vitana.rsvp/sabado/ana", "Confirmado", "Oi", "", "", ""]);
+    expect(rows[1]).toEqual(["g1", "Ana", "841234567", 2, "Mesa 1", "https://vitana.rsvp/sabado/ana", "Confirmado", "Oi", "", "", "", ""]);
+  });
+
+  it("round-trips the second number, and leaves it out of a file without the column", () => {
+    const rows = buildGuestExportRows([{ id: "g1", name: "Ana", phone: "841234567", secondPhone: "861234567", count: 2, status: "PENDING" }], []);
+    expect(parseGuestRows(rows).guests[0]).toMatchObject({ phone: "841234567", secondPhone: "861234567" });
+    expect(parseGuestRows([["Nome", "Telefone"], ["Ana", "841234567"]]).guests[0]).not.toHaveProperty("secondPhone");
+    expect(parseGuestRows([["Nome", "Telefone 2"], ["Ana", "123"]]).errors).toHaveLength(1);
   });
 
   it("writes the guest's group name, or blank for no group or a group that's gone", () => {

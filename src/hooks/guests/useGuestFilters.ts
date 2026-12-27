@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Guest } from "@/lib/invitations";
 import { matchesGroupFilter } from "@/lib/guests/groups";
+import { guestPhones } from "@/lib/guest-phones";
 import { parseCompanionNames, isMissingCompanionNames } from "@/lib/companion-names";
 import { isComingWithFewer } from "@/lib/guests/attending";
 
@@ -49,7 +50,7 @@ export function matchesSearch(g: Guest, term: string): boolean {
   if (parseCompanionNames(g.companionNames).some((n) => normalizeSearch(n).includes(q))) return true;
   // Phone numbers match however they're spaced ("84 123" finds "84123…").
   const digits = q.replace(/\D/g, "");
-  return digits.length > 0 && digits.length === q.replace(/[\s+-]/g, "").length && (g.phone ?? "").replace(/\D/g, "").includes(digits);
+  return digits.length > 0 && digits.length === q.replace(/[\s+-]/g, "").length && guestPhones(g).some((p) => p.replace(/\D/g, "").includes(digits));
 }
 
 const byName = (a: Guest, b: Guest) => a.name.localeCompare(b.name, "pt", { sensitivity: "base", numeric: true });

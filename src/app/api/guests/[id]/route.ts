@@ -4,6 +4,7 @@ import { getSession } from "@/lib/session";
 import { requireOwnedEntity } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { validateGuestPhone } from "@/lib/phone";
+import { normalizeGuestPhones } from "@/lib/guest-phones";
 import { toPublicGuest } from "@/lib/db-utils";
 import { replyToRsvp } from "@/lib/rsvp-reply-queue";
 import { slugifyName } from "@/lib/slug";
@@ -173,7 +174,9 @@ export async function PUT(
         });
       }
 
-      return NextResponse.json(whatsappReplyQueued ? { ...updated, whatsappReply: "SENDING" } : updated);
+      // Only what the guest may see: never the couple's numbers for them.
+      const publicGuest = toPublicGuest(updated);
+      return NextResponse.json(whatsappReplyQueued ? { ...publicGuest, whatsappReply: "SENDING" } : publicGuest);
     }
 
     // Authenticated owner flow: verify ownership, then validate & whitelist allowed fields
@@ -188,6 +191,7 @@ export async function PUT(
     const ownerData: {
       name?: string;
       phone?: string | null;
+      secondPhone?: string | null;
       count?: number;
       status?: string;
       slug?: string;
@@ -205,14 +209,22 @@ export async function PUT(
       ownerData.name = data.name.trim();
     }
 
-    if (data.phone !== undefined && data.phone !== null && data.phone !== "") {
-      const phoneValidation = validateGuestPhone(String(data.phone));
-      if (!phoneValidation.valid) {
-        return NextResponse.json({ error: phoneValidation.error }, { status: 400 });
+    for (const field of ["phone", "secondPhone"] as const) {
+      if (data[field] !== undefined && data[field] !== null && data[field] !== "") {
+        const phoneValidation = validateGuestPhone(String(data[field]));
+        if (!phoneValidation.valid) {
+          return NextResponse.json({ error: phoneValidation.error }, { status: 400 });
+        }
+        ownerData[field] = phoneValidation.cleanPhone;
+      } else if (data[field] === null || data[field] === "") {
+        ownerData[field] = null;
       }
-      ownerData.phone = phoneValidation.cleanPhone;
-    } else if (data.phone === null || data.phone === "") {
-      ownerData.phone = null;
+    }
+    if (ownerData.phone !== undefined || ownerData.secondPhone !== undefined) {
+      Object.assign(ownerData, normalizeGuestPhones(
+        ownerData.phone !== undefined ? ownerData.phone : guest.phone,
+        ownerData.secondPhone !== undefined ? ownerData.secondPhone : guest.secondPhone,
+      ));
     }
 
     if (data.count !== undefined) {

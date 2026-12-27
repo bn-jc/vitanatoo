@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
           rsvpReminderNotifiedAt: null,
           sentMessages: { none: { status: "SENT", createdAt: { gte: recentContactCutoff(now) } } },
         },
-        select: { id: true, name: true, phone: true, slug: true },
+        select: { id: true, name: true, phone: true, secondPhone: true, slug: true },
       },
     },
   });
@@ -74,6 +74,7 @@ export async function POST(req: NextRequest) {
         guestId: guest.id,
         invitationId: inv.id,
         phone: guest.phone,
+        secondPhone: guest.secondPhone,
         template: reminderTemplate(inv, guest),
         markField: "rsvpReminderNotifiedAt",
         now,

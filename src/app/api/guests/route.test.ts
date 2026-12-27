@@ -49,7 +49,7 @@ describe("GET /api/guests", () => {
     expect(prismaMock.guest.findMany).toHaveBeenCalledWith({
       where: { invitationId: "inv1" },
       orderBy: { name: "asc" },
-      include: { sentMessages: { orderBy: { createdAt: "desc" }, take: 1 } },
+      include: { sentMessages: { orderBy: { createdAt: "desc" }, take: 2 } },
     });
     const body = await res.json();
     expect(body[0]).toMatchObject({ name: "Ana", lastMessageStatus: null, lastMessageChannel: null, lastMessageAt: null });

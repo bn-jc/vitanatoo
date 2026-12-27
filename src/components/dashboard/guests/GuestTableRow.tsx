@@ -2,6 +2,7 @@
 import React from "react";
 import { Eye, Trash2 } from "lucide-react";
 import { type Guest, type Table } from "@/lib/invitations";
+import { guestPhonesLabel } from "@/lib/guest-phones";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import { formatRelativeTime } from "@/lib/date-utils";
 import GuestStatusBadge, { type GuestStatus } from "./GuestStatusBadge";
@@ -147,7 +148,7 @@ export default function GuestTableRow({
               </span>
             )}
             <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", fontSize: "0.78rem", color: "hsl(var(--fg2))" }}>
-              <span>{g.phone || "Sem contacto"}</span>
+              <span>{guestPhonesLabel(g) || "Sem contacto"}</span>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "0.2rem" }} title={`${g.openedCount ?? 0} visualizações${g.lastOpenedAt ? `, a última ${formatRelativeTime(g.lastOpenedAt)}` : ""}`}>
                 <Eye size={11} /> {g.openedCount ?? 0}
                 {g.lastOpenedAt && <span data-testid="guest-row-last-opened"> · {formatRelativeTime(g.lastOpenedAt)}</span>}

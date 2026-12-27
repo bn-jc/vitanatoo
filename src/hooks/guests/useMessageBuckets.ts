@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { Guest } from "@/lib/invitations";
 import { getGuestMessageBucket, isOpenedWithoutReply, type MessageFilter } from "@/lib/guests/messageTemplates";
+import { guestPhones } from "@/lib/guest-phones";
 import { matchesGroupFilter } from "@/lib/guests/groups";
 
 function inBucket(guests: Guest[], filter: MessageFilter): Guest[] {
@@ -51,7 +52,7 @@ export function useMessageBuckets(guests: Guest[]) {
     if (!searchTerm.trim()) return base;
     const term = searchTerm.toLowerCase();
     return base.filter(
-      (g) => g.name.toLowerCase().includes(term) || (g.phone && g.phone.includes(term))
+      (g) => g.name.toLowerCase().includes(term) || guestPhones(g).some((p) => p.includes(term))
     );
   }, [grouped, filter, searchTerm]);
 

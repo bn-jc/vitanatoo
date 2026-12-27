@@ -1,6 +1,7 @@
 "use client";
 import { ExternalLink, RotateCcw, Send } from "lucide-react";
 import type { Guest } from "@/lib/invitations";
+import { guestPhonesLabel } from "@/lib/guest-phones";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import { getStatusConfig } from "@/components/dashboard/guests/GuestStatusBadge";
 import { WhatsAppIcon } from "@/components/dashboard/guests/GuestTableRow";
@@ -72,7 +73,7 @@ export default function MessageListTable({
                     <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem" }}>
                       <span style={{ fontWeight: 600 }}>{g.name}</span>
                       <span style={{ fontSize: "0.78rem", color: g.phone ? "hsl(var(--fg2))" : "hsl(0 80% 60%)" }}>
-                        {g.phone || "⚠️ Sem contacto"}
+                        {guestPhonesLabel(g) || "⚠️ Sem contacto"}
                       </span>
                     </div>
                   </div>

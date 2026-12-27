@@ -29,6 +29,16 @@ describe("resolvedFailures", () => {
       msg({ id: "f2", guestId: "g2", status: "FAILED", createdAt: "2026-10-06T11:00:00" }),
       msg({ id: "s2", guestId: "g2", createdAt: "2026-10-06T08:00:00" }),
     ]);
-    expect([...set]).toEqual(["f1"]);
+    expect([...set]).toEqual([["f1", "later"]]);
+  });
+
+  it("knows a message that failed at one number but reached the guest's other one", () => {
+    const at = "2026-10-06T09:00:00.123";
+    const set = resolvedFailures([
+      msg({ id: "s1", createdAt: at }),
+      msg({ id: "f1", status: "FAILED", createdAt: at }),
+      msg({ id: "f2", guestId: "g2", status: "FAILED", createdAt: at }),
+    ]);
+    expect([...set]).toEqual([["f1", "other-number"]]);
   });
 });

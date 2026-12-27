@@ -98,6 +98,30 @@ describe("POST /api/guests/[id]/notify", () => {
     }));
   });
 
+  it("sends to both numbers, logging each, and succeeds when only one goes through", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ secondPhone: "861234567" }));
+    sendMock.mockImplementation(async ({ recipient }) => (recipient === "861234567" ? { success: true, messageId: "wamid.2" } : { success: false }));
+
+    expect((await send({ channel: "WHATSAPP" })).status).toBe(200);
+
+    expect(sendMock.mock.calls.map(([m]) => m.recipient)).toEqual(["841234567", "861234567"]);
+    const rows = prismaMock.sentMessage.create.mock.calls.map(([c]) => c.data);
+    expect(rows).toEqual([
+      expect.objectContaining({ recipient: "841234567", status: "FAILED" }),
+      expect.objectContaining({ recipient: "861234567", status: "SENT", messageId: "wamid.2" }),
+    ]);
+    expect(rows[0].createdAt).toBeInstanceOf(Date);
+    expect(rows[0].createdAt).toEqual(rows[1].createdAt);
+  });
+
+  it("fails when neither number goes through", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ secondPhone: "861234567" }));
+    sendMock.mockResolvedValue({ success: false });
+
+    expect((await send({ channel: "WHATSAPP" })).status).toBe(502);
+    expect(prismaMock.sentMessage.create).toHaveBeenCalledTimes(2);
+  });
+
   it("resends the invitation, with its image, to a guest already reached when asked to", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation());
     prismaMock.sentMessage.count.mockResolvedValue(3);

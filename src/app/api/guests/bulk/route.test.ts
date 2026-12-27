@@ -4,7 +4,7 @@ import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 
 import { withSession, makeRequest } from "@/test/apiTestUtils";
-import { makeInvitation } from "@/test/fixtures";
+import { makeInvitation, makeGuest } from "@/test/fixtures";
 import { POST } from "./route";
 import { logError } from "@/lib/logger";
 
@@ -102,8 +102,26 @@ describe("POST /api/guests/bulk", () => {
     expect(res.status).toBe(200);
     expect(prismaMock.table.create).toHaveBeenCalledWith({ data: { invitationId: "inv1", name: "Mesa 1", capacity: 10 } });
     expect(prismaMock.guest.create).toHaveBeenCalledWith({
-      data: { invitationId: "inv1", name: "Ana", slug: expect.stringMatching(/^ana-[a-z]{8}$/), phone: "841234567", count: 2, status: "PENDING", tableId: "t-new", message: null, attendingCount: null, companionNames: null },
+      data: { invitationId: "inv1", name: "Ana", slug: expect.stringMatching(/^ana-[a-z]{8}$/), phone: "841234567", secondPhone: null, count: 2, status: "PENDING", tableId: "t-new", message: null, attendingCount: null, companionNames: null },
     });
+  });
+
+  it("saves \"Telefone 2\", and leaves the stored one alone when the file has no such column", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    prismaMock.table.findMany.mockResolvedValue([]);
+    prismaMock.guest.findMany.mockResolvedValue([makeGuest({ id: "g1", phone: "841234567", secondPhone: "861234567" })]);
+    prismaMock.guest.update.mockResolvedValue(makeGuest());
+    const post = (row: object) => withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", {
+      method: "POST", body: { invitationId: "inv1", guests: [{ id: "g1", name: "Ana", phone: "841234567", count: 2, ...row }] },
+    })));
+
+    await post({});
+    expect(prismaMock.guest.update).toHaveBeenLastCalledWith(expect.objectContaining({ data: expect.objectContaining({ phone: "841234567", secondPhone: "861234567" }) }));
+    await post({ secondPhone: "87 765 4321" });
+    expect(prismaMock.guest.update).toHaveBeenLastCalledWith(expect.objectContaining({ data: expect.objectContaining({ secondPhone: "877654321" }) }));
+    await post({ secondPhone: "" });
+    expect(prismaMock.guest.update).toHaveBeenLastCalledWith(expect.objectContaining({ data: expect.objectContaining({ secondPhone: null }) }));
+    expect((await post({ secondPhone: "123" })).status).toBe(400);
   });
 
   it("reuses an existing table matched case-insensitively by name", async () => {
@@ -150,7 +168,7 @@ describe("POST /api/guests/bulk", () => {
     expect(prismaMock.guest.create).not.toHaveBeenCalled();
     expect(prismaMock.guest.update).toHaveBeenCalledWith({
       where: { id: "g1" },
-      data: { name: "Ana Silva", phone: null, count: 2, status: "CONFIRMED", tableId: null, message: null },
+      data: { name: "Ana Silva", phone: null, secondPhone: null, count: 2, status: "CONFIRMED", tableId: null, message: null },
     });
     const json = await res.json();
     expect(json.updatedGuests).toEqual([{ id: "g1", name: "Ana Silva" }]);

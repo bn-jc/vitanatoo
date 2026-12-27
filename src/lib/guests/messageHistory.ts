@@ -42,19 +42,25 @@ export function groupByDay(messages: SentMessage[], now = new Date()): { label: 
 }
 
 /**
- * Ids of failed messages whose guest was successfully reached afterwards,
- * so the history doesn't keep asking to retry them.
+ * Failed messages whose guest was reached all the same, so the history
+ * doesn't keep asking to retry them: "later" by a message after it, or
+ * "other-number" by the same message at the guest's other number (its rows
+ * share their createdAt, see sentMessageRows()).
  */
-export function resolvedFailures(messages: SentMessage[]): Set<string> {
+export function resolvedFailures(messages: SentMessage[]): Map<string, "later" | "other-number"> {
   const lastSuccess = new Map<string, number>();
   for (const m of messages) {
     if (m.status !== "SENT") continue;
     const t = new Date(m.createdAt).getTime();
     if (t > (lastSuccess.get(m.guestId) ?? -Infinity)) lastSuccess.set(m.guestId, t);
   }
-  const resolved = new Set<string>();
+  const resolved = new Map<string, "later" | "other-number">();
+  const at = (m: SentMessage) => `${m.guestId}|${new Date(m.createdAt).getTime()}`;
+  const reachedAt = new Set(messages.filter((m) => m.status === "SENT").map(at));
   for (const m of messages) {
-    if (m.status === "FAILED" && (lastSuccess.get(m.guestId) ?? -Infinity) > new Date(m.createdAt).getTime()) resolved.add(m.id);
+    if (m.status !== "FAILED") continue;
+    if (reachedAt.has(at(m))) resolved.set(m.id, "other-number");
+    else if ((lastSuccess.get(m.guestId) ?? -Infinity) > new Date(m.createdAt).getTime()) resolved.set(m.id, "later");
   }
   return resolved;
 }

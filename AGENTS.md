@@ -379,6 +379,19 @@ invitation, no signup funnel, no payments, no admin surface.
      `canGetThankYou()` in `src/lib/thank-you-notifications.ts`): to confirmed
      guests with a phone not yet thanked, marking `Guest.thankYouNotifiedAt`
      so neither path thanks anyone twice.
+   - A guest can have a second number (`Guest.secondPhone`, "Adicionar outro
+     número" in the guest drawer, "Telefone 2" as the last column of the guest
+     Excel file), e.g. a wife's and a husband's on one invitation. Every
+     WhatsApp message to the guest goes to both, so if one isn't on WhatsApp
+     the other still gets it: send with `sendTemplateToGuest()` and log with
+     `sentMessageRows()` (`src/lib/whatsapp-guest-send.ts`: one `SentMessage`
+     per number, sharing their `createdAt`), never `sendWhatsAppTemplate()` to
+     `guest.phone` alone. The guest counts as reached when either number was
+     (`lastSendStatus()`), so "Falhou" means neither. Buttons work from both
+     numbers. `secondPhone` is never set without `phone`
+     (`normalizeGuestPhones()`, `src/lib/guest-phones.ts`), so `guest.phone`
+     still tells whether there's a number at all. Sending by hand through
+     `wa.me` opens only the main one.
    - Header images are drawn wide, 1200×628
      (`src/lib/whatsapp-header-image.tsx`), since WhatsApp crops a template's
      image to about 1.91:1: the invitation's from the guest's image invite,
@@ -526,7 +539,7 @@ invitation, no signup funnel, no payments, no admin surface.
      The guest list's "Vêm menos do que convidados" filter lists who
      confirmed for fewer.
    - Both also travel through the guest Excel file
-     (`src/lib/guests/bulkImportParsing.ts`): its last two columns, "Vêm"
+     (`src/lib/guests/bulkImportParsing.ts`): its columns "Vêm"
      (blank = everyone) and "Acompanhantes" (comma-separated), are exported
      and read back on import (a file without them changes neither), and the
      "Gestão de Mesas"/"Painel" formulas count like `peopleComing()`/

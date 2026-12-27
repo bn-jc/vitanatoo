@@ -250,6 +250,8 @@ export interface Guest {
   name: string;
   slug?: string | null;
   phone?: string;
+  /** Another number for the same invitation: messages go to both (src/lib/guest-phones.ts). */
+  secondPhone?: string | null;
   count: number;
   status: 'PENDING' | 'CONFIRMED' | 'DECLINED';
   tableId?: string | null;

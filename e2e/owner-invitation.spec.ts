@@ -57,7 +57,7 @@ test.describe("owner's invitation", () => {
     for (const [i, name] of [LONG_NAME, "Ana", "Família Cossa Tembe Nhantumbo"].entries()) {
       const guest = await api.post("/api/guests", {
         // The last guest stays ungrouped, so "Sem grupo" shows up too.
-        data: { invitationId, name, phone: `84100000${i}`, count: 2, groupId: groupIds[i] ?? null },
+        data: { invitationId, name, phone: `84100000${i}`, secondPhone: i === 0 ? "+351912345678" : null, count: 2, groupId: groupIds[i] ?? null },
       });
       expect(guest.ok(), `add guest ${name}`).toBe(true);
       const { id, slug } = await guest.json();
@@ -277,6 +277,15 @@ test.describe("owner's invitation", () => {
           await page.context().close();
         });
       }
+      await test.step(`guest drawer with a second number at ${width}px`, async () => {
+        const page = await phonePage(browser, width, auth);
+        await visit(page, `/dashboard/${invitationId}/guests`);
+        await page.getByRole("button", { name: `Editar ${LONG_NAME}` }).first().click();
+        await expect(page.getByLabel(/Outro telemóvel/)).toHaveValue("+351912345678");
+        await page.waitForTimeout(500); // the drawer slides in
+        await expectNoOverflow(page);
+        await page.context().close();
+      });
     }
   });
 });

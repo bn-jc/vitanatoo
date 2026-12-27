@@ -113,6 +113,7 @@ export async function POST(
               name: guest.name,
               slug,
               phone: guest.phone,
+              secondPhone: guest.secondPhone,
               count: guest.count,
               status: "PENDING",
               invitationId: invitation.id,

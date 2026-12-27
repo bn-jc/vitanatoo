@@ -2,6 +2,7 @@
 import React from "react";
 import { Eye, Trash2 } from "lucide-react";
 import { type Guest, type Table } from "@/lib/invitations";
+import { guestPhonesLabel } from "@/lib/guest-phones";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import { formatRelativeTime } from "@/lib/date-utils";
 import GuestStatusBadge, { type GuestStatus } from "./GuestStatusBadge";
@@ -173,7 +174,7 @@ export default function GuestMobileCard({
                   marginTop: "0.15rem",
                 }}
               >
-                {g.phone}
+                {guestPhonesLabel(g)}
               </span>
             )}
           </div>

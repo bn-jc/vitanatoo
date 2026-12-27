@@ -27,6 +27,8 @@ export default function GuestMessageHistory({ logs, loading }: { logs: SentMessa
       </div>
     );
   }
+  // With two numbers, each message shows once per number: say which.
+  const showRecipient = new Set(logs.map((l) => l.recipient)).size > 1;
   return (
     <div>
       <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
@@ -35,8 +37,9 @@ export default function GuestMessageHistory({ logs, loading }: { logs: SentMessa
           const isWA = log.channel === "WHATSAPP";
           return (
             <div key={log.id} style={{ display: "flex", flexDirection: "column", alignItems: isWA ? "flex-end" : "flex-start", width: "100%" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.72rem", color: "hsl(var(--fg2)/0.65)", marginBottom: "0.25rem", padding: "0 0.25rem" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.4rem", fontSize: "0.72rem", color: "hsl(var(--fg2)/0.65)", marginBottom: "0.25rem", padding: "0 0.25rem" }}>
                 <span>{isWA ? "🟢 WhatsApp" : "📝 Manual"}</span>
+                {showRecipient && <span>{log.recipient}</span>}
                 <span>•</span>
                 <span>{date.toLocaleDateString()} {date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                 {log.status === "SENT" ? (

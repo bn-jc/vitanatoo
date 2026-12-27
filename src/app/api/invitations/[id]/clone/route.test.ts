@@ -78,7 +78,7 @@ describe("POST /api/invitations/[id]/clone", () => {
   });
 
   it("clones guests with a reset status when includeGuests is true", async () => {
-    const guest = makeGuest({ name: "Ana Silva", phone: "841111111", count: 3, status: "CONFIRMED", tableId: "t1" });
+    const guest = makeGuest({ name: "Ana Silva", phone: "841111111", secondPhone: "861111111", count: 3, status: "CONFIRMED", tableId: "t1" });
     mockSource({}, [guest], []);
     prismaMock.invitation.create.mockResolvedValue(makeInvitation({ id: "inv-clone" }) as never);
     prismaMock.guest.create.mockResolvedValue({ id: "guest-clone" } as never);
@@ -90,6 +90,7 @@ describe("POST /api/invitations/[id]/clone", () => {
         name: "Ana Silva",
         slug: expect.stringMatching(/^ana-silva-[a-z]{8}$/),
         phone: "841111111",
+        secondPhone: "861111111",
         count: 3,
         status: "PENDING",
         invitationId: "inv-clone",

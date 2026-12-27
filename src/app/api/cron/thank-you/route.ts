@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
         // Already thanked by hand since the wedding — see manualThankYouCutoff.
         sentMessages: { none: { status: "SENT", createdAt: { gte: manualThankYouCutoff(inv.eventDate) } } },
       },
-      select: { id: true, name: true, phone: true, slug: true },
+      select: { id: true, name: true, phone: true, secondPhone: true, slug: true },
     });
 
     for (const guest of guests) {
@@ -72,6 +72,7 @@ export async function POST(req: NextRequest) {
         guestId: guest.id,
         invitationId: inv.id,
         phone: guest.phone,
+        secondPhone: guest.secondPhone,
         template: thankYouTemplate(inv, guest),
         markField: "thankYouNotifiedAt",
         now,

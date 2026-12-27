@@ -21,11 +21,11 @@ const FILTERS: { id: HistoryFilter; label: string }[] = [
 ];
 
 /** What happened to a message, in plain words. */
-function StatusLine({ log, resolved }: { log: SentMessage; resolved: boolean }) {
+function StatusLine({ log, resolved }: { log: SentMessage; resolved?: "later" | "other-number" }) {
   if (log.status === "FAILED") {
     return (
       <span className="history-status" style={{ color: resolved ? "hsl(var(--fg2))" : "hsl(350 70% 50%)" }}>
-        <AlertTriangle size={12} /> {resolved ? "Falhou — enviada depois com sucesso" : "Falhou — não chegou ao convidado"}
+        <AlertTriangle size={12} /> {resolved === "other-number" ? `Falhou para ${log.recipient} — chegou ao outro número` : resolved ? "Falhou — enviada depois com sucesso" : "Falhou — não chegou ao convidado"}
       </span>
     );
   }
@@ -206,7 +206,7 @@ export default function LogsSection() {
                             <span className="history-name">{name}</span>
                             <span className="history-time">{time}</span>
                           </span>
-                          <StatusLine log={log} resolved={resolved.has(log.id)} />
+                          <StatusLine log={log} resolved={resolved.get(log.id)} />
                           {!isOpen && <span className="history-preview">{log.message.replace(/\s+/g, " ")}</span>}
                         </span>
                         <ChevronDown size={16} className="history-chevron" aria-hidden="true" />
