@@ -51,16 +51,28 @@ export default function PlanNotice() {
     // Says whose account it is, so we know who to give the plan to in /admin.
     const receipt = buildSalesContactUrl(sales, `Olá! Paguei um plano na Vitana e envio o comprovativo.\nConta: ${[user.name, formatPhone(user.phone)].filter(Boolean).join(", ")}\nPlano: `);
     return (
-      <div role="note" style={boxStyle}>
-        <Tag size={18} aria-hidden="true" style={iconStyle} />
+      <div role="note" className="plan-pay" style={boxStyle}>
+        {/* On a phone it sits above the couple's own invitations, so it's kept short there. */}
+        <style dangerouslySetInnerHTML={{ __html: `
+          @media (max-width: 640px) {
+            .plan-pay { padding: 0.8rem 1rem !important; }
+            .plan-pay .plan-pay-wide { display: none; }
+            .plan-pay .plan-pay-accounts { margin: 0.25rem 0 !important; }
+            .plan-pay .plan-pay-accounts, .plan-pay .plan-pay-accounts dl { gap: 0 !important; }
+            /* Plain, so the two don't touch and each number stays beside its name at 320px. */
+            .plan-pay .plan-pay-accounts .btn { background: none; border-color: transparent; box-shadow: none; padding: 0 !important; color: hsl(var(--p)); }
+            .plan-pay .plan-pay-accounts dt { min-width: 3.3rem !important; }
+          }
+        ` }} />
+        <Tag className="plan-pay-wide" size={18} aria-hidden="true" style={iconStyle} />
         <div style={{ minWidth: 0, flex: 1 }}>
           <p style={{ margin: 0, textWrap: "pretty" }}>
-            <strong>Ainda sem plano.</strong> Pode montar o convite e a lista de convidados à vontade. Para o publicar e enviar as mensagens por WhatsApp, <Link href="/#precos" style={linkStyle}>escolha um plano</Link> e envie o valor para:
+            <strong>Ainda sem plano.</strong> <span className="plan-pay-wide">Pode montar o convite e a lista de convidados à vontade. </span>Para publicar o convite e enviar as mensagens por WhatsApp, <Link href="/#precos" style={linkStyle}>escolha um plano</Link> e envie o valor para:
           </p>
           <PaymentDetails accounts={user.payTo} />
-          <p style={{ margin: 0, textWrap: "pretty" }}>Depois envie-nos o comprovativo. Ativamos o plano assim que o recebermos.</p>
+          <p style={{ margin: 0, textWrap: "pretty" }}>Envie-nos o comprovativo e ativamos o plano.</p>
           {receipt && (
-            <SalesContactLink href={receipt} placement="plan" className="btn btn-primary btn-sm" style={{ width: "auto", minHeight: 44, marginTop: "0.75rem" }}>
+            <SalesContactLink href={receipt} placement="plan" className="btn btn-primary btn-sm" style={{ width: "auto", minHeight: 44, marginTop: "0.6rem" }}>
               {sales.whatsapp ? "Enviar comprovativo por WhatsApp" : "Enviar comprovativo por email"}
             </SalesContactLink>
           )}

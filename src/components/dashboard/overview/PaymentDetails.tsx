@@ -19,7 +19,7 @@ export default function PaymentDetails({ accounts }: { accounts: PaymentAccounts
   };
 
   return (
-    <div style={{ display: "grid", gap: "0.35rem", margin: "0.6rem 0" }}>
+    <div className="plan-pay-accounts" style={{ display: "grid", gap: "0.35rem", margin: "0.6rem 0" }}>
       <dl style={{ margin: 0, display: "grid", gap: "0.35rem" }}>
         {wallets.map(({ name, number }) => (
           <div key={name} style={{ display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: "0.6rem" }}>
