@@ -63,7 +63,7 @@ describe("POST /api/guests/[id]/notify", () => {
     expect(res.status).toBe(200);
     expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({
       template: expect.objectContaining({
-        name: "vitana_convite_aniversario",
+        name: "vitana_convite_aniversario_2",
         params: expect.objectContaining({ nome: "Rui", festa: "1.º aniversário da Ayla" }),
         quickReplies: ["rsvp:g1:CONFIRMED", "rsvp:g1:DECLINED"],
       }),

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  META_TEMPLATE_NAMES, TEMPLATE_BODIES, birthdayOccasion, birthdayProgramme, hostsClause, invitationOccasion, onBehalfOf, chooseGuestTemplate, confirmedTemplate, declinedTemplate,
+  META_TEMPLATE_NAMES, TEMPLATE_BODIES, birthdayOccasion, birthdayProgramme, formatInviteDay, hostsClause, invitationOccasion, onBehalfOf, chooseGuestTemplate, confirmedTemplate, declinedTemplate,
   infoTemplate, inviteTemplate, registryTemplate, reminderTemplate, thankYouTemplate,
 } from "./whatsapp-templates";
 
@@ -24,7 +24,7 @@ describe("birthday WhatsApp templates", () => {
 
   it("go as the birthday's own templates", () => {
     expect(sent.map((t) => t.name)).toEqual([
-      "vitana_convite_aniversario", "vitana_lembrete_aniversario", "vitana_confirmacao_aniversario",
+      "vitana_convite_aniversario_2", "vitana_lembrete_aniversario", "vitana_confirmacao_aniversario",
       "vitana_recusa_aniversario", "vitana_agradecimento_aniversario",
     ]);
   });
@@ -67,7 +67,7 @@ describe("birthday WhatsApp templates", () => {
 
   it("let the honoree invite to their own birthday", () => {
     const luisa = { ...inv, honoreeName: "Luísa", honoreePronoun: "ela", honoreeAge: 40, honoreeRelation: "proprio", hostsLine: null };
-    expect(inviteTemplate(luisa, guest, link).preview).toContain("Luísa tem o prazer de o(a) convidar para o seu 40.º aniversário, no dia");
+    expect(inviteTemplate(luisa, guest, link).preview).toContain("Luísa tem o prazer de o(a) convidar para o seu 40.º aniversário, no domingo, dia 20 de dezembro de 2026.");
     expect(invitationOccasion({ ...luisa, honoreeAge: null })).toBe("seu aniversário");
     expect(onBehalfOf(luisa)).toBe("da Luísa");
     // Others can invite with them.
@@ -85,9 +85,18 @@ describe("birthday WhatsApp templates", () => {
     expect(invitationOccasion(elon)).toBe("1.º aniversário do seu filho Elon Chambule");
     expect(invitationOccasion({ ...elon, honoreePronoun: "ela", honoreeName: "Ayla", honoreeRelation: "neto" })).toBe("1.º aniversário da sua neta Ayla");
     expect(invitationOccasion({ ...elon, honoreeRelation: null })).toBe("1.º aniversário do Elon Chambule");
-    expect(inviteTemplate(elon, guest, link).preview).toContain("Luísa e Benjamim têm o prazer de o(a) convidar para o 1.º aniversário do seu filho Elon Chambule, no dia");
+    expect(inviteTemplate(elon, guest, link).preview).toContain("Luísa e Benjamim têm o prazer de o(a) convidar para o 1.º aniversário do seu filho Elon Chambule, no domingo, dia 20 de dezembro de 2026.");
     // Only the invitation: elsewhere "seu" could read as the guest's.
     expect(reminderTemplate(elon, guest).preview).toContain("ao convite de Luísa e Benjamim para o 1.º aniversário do Elon Chambule");
+  });
+
+  it("say the invitation's day with the \"no\" or \"na\" its weekday takes", () => {
+    expect(formatInviteDay("2027-02-06T00:00:00.000Z")).toBe("no sábado, dia 6 de fevereiro de 2027");
+    expect(formatInviteDay("2027-02-07")).toBe("no domingo, dia 7 de fevereiro de 2027");
+    expect(formatInviteDay("2027-02-05")).toBe("na sexta-feira, dia 5 de fevereiro de 2027");
+    expect(formatInviteDay(null)).toBe("em data a anunciar");
+    // The other birthday templates already approved still say "no dia" themselves.
+    expect(sent[1].preview).toContain("no dia domingo, 20 de dezembro de 2026");
   });
 
   it("put the programme on one line, without padding a short one", () => {
@@ -111,7 +120,7 @@ describe("birthday WhatsApp templates", () => {
   it("are picked by chooseGuestTemplate like a wedding's", () => {
     const pick = (status: string, reached: boolean) =>
       chooseGuestTemplate(inv, { ...guest, status }, { reached, tableName: null, inviteLink: link })?.name;
-    expect(pick("PENDING", false)).toBe("vitana_convite_aniversario");
+    expect(pick("PENDING", false)).toBe("vitana_convite_aniversario_2");
     expect(pick("PENDING", true)).toBe("vitana_lembrete_aniversario");
     expect(pick("CONFIRMED", true)).toBe(META_TEMPLATE_NAMES.info);
   });

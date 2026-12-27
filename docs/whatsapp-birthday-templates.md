@@ -30,9 +30,15 @@ endereço dessa instância.
 Enquanto um modelo não estiver aprovado, o envio dele falha e o convidado aparece em
 Mensagens › Falhou, para reenviar depois.
 
-## `vitana_convite_aniversario`
+## `vitana_convite_aniversario_2`
 
 O convite, a quem ainda não o recebeu.
+
+Substitui o `vitana_convite_aniversario`, que dizia «no dia sábado, 6 de…». É um modelo **novo**, não uma
+edição do antigo: submeta-o e espere que o Meta o aprove **antes** de publicar esta versão da app. Até lá, a
+versão anterior continua a enviar pelo antigo, que pode ser apagado depois.
+
+O `{{data}}` deste modelo já traz o «no» ou «na»: «no sábado, dia 6 de…», «na sexta-feira, dia 5 de…».
 
 - **Cabeçalho:** Imagem (o convite do convidado, 1200×628)
 - **Botões:**
@@ -45,7 +51,7 @@ O convite, a quem ainda não o recebeu.
 ```
 Olá {{nome}},
 
-{{quem_convida}} o prazer de o(a) convidar para o {{festa}}, no dia {{data}}. Este convite é válido para {{pessoas}}.
+{{quem_convida}} o prazer de o(a) convidar para o {{festa}}, {{data}}. Este convite é válido para {{pessoas}}.
 
 Programa (o link indica a localização): {{programa}}
 
@@ -59,7 +65,7 @@ Com carinho.
 - `{{nome}}`: Rui
 - `{{quem_convida}}`: Luísa e Benjamim têm
 - `{{festa}}`: 1.º aniversário do seu filho Elon Chambule
-- `{{data}}`: domingo, 20 de dezembro de 2026
+- `{{data}}`: no domingo, dia 20 de dezembro de 2026
 - `{{pessoas}}`: 2 pessoas
 - `{{programa}}`: 15:00 · Festa: https://www.google.com/maps/search/?api=1&query=Jardim
 - `{{prazo}}`: 19 de dezembro
