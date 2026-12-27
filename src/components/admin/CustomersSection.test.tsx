@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import CustomersSection from "./CustomersSection";
 import type { AdminCustomer } from "@/lib/admin-customers";
-import type { AdminPlan } from "@/hooks/admin/useAdminPlans";
+import type { AdminPlan, useAdminPlans } from "@/hooks/admin/useAdminPlans";
+import PlansSection from "./PlansSection";
 
 const customer = (over: Partial<AdminCustomer>): AdminCustomer => ({
   id: "u1", handle: "luisa", name: "Luísa Chambule", phone: "841002222", extraPhones: [], isAdmin: false, email: null,
@@ -64,13 +66,63 @@ describe("CustomersSection", () => {
     ]);
     fireEvent.click(row(/Luísa/));
     fireEvent.click(row(/Mover para outro cliente/));
-    fireEvent.change(screen.getByLabelText("Mover para a conta de"), { target: { value: "u2" } });
+    fireEvent.change(screen.getByLabelText("Mover para a conta de"), { target: { value: "matsinhe" } });
+    fireEvent.click(screen.getByRole("radio", { name: /Rui Matsinhe/ }));
+    expect(screen.getByText(/continua publicado/)).toBeTruthy();
     fireEvent.click(row(/Mover convite/));
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.getByRole("alertdialog").textContent).toMatch(/Rui Matsinhe ainda não tem plano/);
     fireEvent.click(row(/^Mover$/));
-    await screen.findByText('"Anos da Ayla" está agora na conta de Rui Matsinhe.');
+    await waitFor(() => expect(row(/^Rui Matsinhe/).getAttribute("aria-expanded")).toBe("true"));
     expect(fetchMock).toHaveBeenCalledWith("/api/admin/invitations/i1/move", expect.objectContaining({ method: "POST", body: '{"customerId":"u2"}' }));
+  });
+
+  describe("moving an invitation", () => {
+    const draft = { id: "i1", title: "Anos da Ayla", type: "birthday", status: "DRAFT", guests: 2, people: 80 } as AdminCustomer["invitations"][number];
+    const owner = customer({ invitations: [draft] });
+    const rui = customer({ id: "u2", handle: "rui", name: "Rui Matsinhe", phone: "841003333" });
+    const pick = (name: RegExp) => fireEvent.click(screen.getByRole("radio", { name }));
+    const start = () => { fireEvent.click(row(/^Luísa/)); fireEvent.click(row(/Mover para outro cliente/)); };
+
+    it("goes on to the new owner's row, even when a filter would hide it", async () => {
+      const Page = () => {
+        const [list, setList] = useState([owner, { ...rui, planId: "p1" }]);
+        return <CustomersSection customers={list} total={2} error={null} siteHost="x.test" siteUrl="https://x.test" plans={plans} onPlanChanged={onPlanChanged} onPhonesChanged={async () => {}}
+          onInvitationMoved={async () => setList([{ ...owner, invitations: [] }, { ...rui, planId: "p1", invitations: [draft] }])} />;
+      };
+      render(<Page />);
+      fireEvent.click(row(/^Sem plano 1/));
+      start();
+      pick(/Rui/);
+      fireEvent.click(row(/Mover convite/));
+      fireEvent.click(row(/^Mover$/));
+      const message = await screen.findByText(/"Anos da Ayla" está agora nesta conta/);
+      expect(document.activeElement).toBe(message);
+      expect(row(/^Rui Matsinhe/).getAttribute("aria-expanded")).toBe("true");
+      fireEvent.click(row(/^Sem plano 1/));
+      expect(screen.queryByRole("button", { name: /^Rui Matsinhe/ })).toBeNull();
+    });
+
+    it("says at once when the customer's plan doesn't take it", () => {
+      const small = [{ ...plans[0], eventType: null, invitationLimit: null, guestLimit: 60 }] as AdminPlan[];
+      render(<CustomersSection customers={[owner, { ...rui, planId: "p1" }]} total={2} error={null} siteHost="x.test" siteUrl="https://x.test" plans={small} onPlanChanged={onPlanChanged} onPhonesChanged={async () => {}} onInvitationMoved={async () => {}} />);
+      start();
+      pick(/Rui/);
+      expect(screen.getByText(/mais pessoas do que o plano/)).toBeTruthy();
+      expect((row(/Mover convite/) as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("keeps whoever is picked in sight, says how many more there are, and gives the focus back on Cancelar", () => {
+      show([owner, ...Array.from({ length: 8 }, (_, i) => customer({ id: `c${i}`, name: `Cliente ${i}`, phone: `85000000${i}` }))]);
+      start();
+      expect(screen.getAllByRole("radio")).toHaveLength(5);
+      expect(screen.getByText(/E mais 3/)).toBeTruthy();
+      pick(/Cliente 0/);
+      fireEvent.change(screen.getByLabelText("Mover para a conta de"), { target: { value: "850000007" } });
+      expect(screen.getAllByRole("radio")).toHaveLength(2);
+      fireEvent.click(row(/^Cancelar$/));
+      expect(document.activeElement).toBe(row(/Mover para outro cliente/));
+    });
   });
 
   it("offers no extra numbers or handover on one of our own accounts", () => {
@@ -80,4 +132,12 @@ describe("CustomersSection", () => {
     expect(screen.queryByRole("button", { name: /Copiar mensagem/ })).toBeNull();
     expect(screen.getByText(/conta de administração/)).toBeTruthy();
   });
+});
+
+it("keeps the plans closed until asked for", () => {
+  const admin = { plans: [{ ...plans[0], features: [], customers: 0, position: 0 }], error: null } as unknown as ReturnType<typeof useAdminPlans>;
+  const { rerender } = render(<PlansSection admin={admin} open={false} onToggle={() => {}} />);
+  expect(screen.queryByText("Essencial")).toBeNull();
+  rerender(<PlansSection admin={admin} open onToggle={() => {}} />);
+  expect(screen.getByText("Essencial")).toBeTruthy();
 });

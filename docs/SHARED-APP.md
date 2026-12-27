@@ -122,14 +122,15 @@ only, and admin accounts can't have added ones, as being an admin goes by the
 account's number (`src/lib/login-phones.ts`).
 
 **Moving an invitation to another customer:** **Mover para outro cliente**, on
-an invitation in a customer's row, hands it to the account picked (e.g. one you
+an invitation in a customer's row, hands it to the account you find and pick (e.g. one you
 built in your own), with its guests, tables, mural, message history and photos
 (`src/lib/move-invitation.ts`). Its links get the new owner's address, and
 those already sent redirect to it (`InvitationFormerHandle`). It stops sharing
 its mural with the old owner's other invitations. A plan that doesn't fit it
-(type of event, number of invitations or people) refuses it, so change the plan
-first; an account with no plan can receive it, but not send messages until it
-has one.
+(type of event, number of invitations or people) refuses it, said as soon as
+the customer is picked, so change the plan first; an account with no plan can receive it, but not send messages until it
+has one (a published invitation stays online). The page then goes to the new
+owner's row, for the plan and the handover message.
 
 **Setting an account up for a customer:** create it with their number, open it
 with **Entrar como cliente** and build the invitation. When it's ready, send them the
@@ -146,7 +147,7 @@ Each customer pays once per event, by M-Pesa, e-Mola or transfer, and we give
 their account the plan they paid for in `/admin`. Nothing is charged in the
 app itself.
 
-- **Planos** (at the bottom of `/admin`): the price plans, in the order the
+- **Planos** (at the bottom of `/admin`, closed until opened): the price plans, in the order the
   landing page shows them (the arrows move one up or down). Each has a name,
   who it's for, a price in meticais (one price, a range such as 1 500 – 2 500,
   or "a partir de" 12 000+), what it includes (one item per line), and its

@@ -13,6 +13,8 @@ const number = { fontWeight: 600, fontVariantNumeric: "tabular-nums", whiteSpace
 /** The numbers that log in to a customer's account: their own, and others added here (the other partner's, say). */
 export default function CustomerPhones({ customer: c, onChanged }: { customer: AdminCustomer; onChanged: () => Promise<void> }) {
   const [adding, setAdding] = useState(false);
+  // The form was open: when it closes, the keyboard goes back to the button that opened it.
+  const [returning, setReturning] = useState(false);
   const [value, setValue] = useState("");
   const [confirm, setConfirm] = useState<ConfirmModalState | null>(null);
   const phones = useCustomerPhones(c.id, onChanged);
@@ -81,7 +83,7 @@ export default function CustomerPhones({ customer: c, onChanged }: { customer: A
             Esta é uma conta de administração, por isso só entra com o seu próprio número: quem entra nela vê todos os clientes. Para outra pessoa gerir um convite, mova-o para a conta dela.
           </p>
         ) : (
-          <button type="button" className="btn btn-ghost btn-sm" style={rowButton} disabled={phones.saving} onClick={() => { phones.clear(); setAdding(true); }}>
+          <button type="button" className="btn btn-ghost btn-sm" style={rowButton} autoFocus={returning} disabled={phones.saving} onClick={() => { phones.clear(); setAdding(true); setReturning(true); }}>
             <Plus size={15} /> Adicionar número
           </button>
         )}

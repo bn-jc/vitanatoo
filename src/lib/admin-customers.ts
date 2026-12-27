@@ -1,3 +1,6 @@
+import { invitationType } from "@/lib/invitation-types";
+import { moveToPlanProblem, type PlanInfo } from "@/lib/plans";
+
 /**
  * /admin's customer list, worked out in the browser: what a row says, what the
  * search and filters find, and the message that hands an account over.
@@ -15,6 +18,8 @@ export interface AdminInvitation {
   groomName: string | null;
   honoreeName: string | null;
   guests: number;
+  /** How many people those guests add up to (each one's party size): what a plan limits. */
+  people: number;
 }
 
 export interface AdminCustomer {
@@ -38,6 +43,22 @@ export type CustomerFilter = "all" | "no-plan" | "unpublished";
 /** A stored Mozambican number as people write it: "84 123 4567". */
 export function formatPhone(phone: string): string {
   return /^\d{9}$/.test(phone) ? `${phone.slice(0, 2)} ${phone.slice(2, 5)} ${phone.slice(5)}` : phone;
+}
+
+/** What we call a customer: their name, or their number without one. */
+export const customerLabel = (c: Pick<AdminCustomer, "name" | "phone">) => c.name || formatPhone(c.phone);
+
+/** A customer's plan as their row shows it. */
+export function planLabel(c: Pick<AdminCustomer, "planId" | "isAdmin">, plans: Pick<PlanInfo, "id" | "name">[] | null): string {
+  if (c.planId) return plans?.find((p) => p.id === c.planId)?.name ?? "Com plano";
+  return c.isAdmin ? "Administração" : "Sem plano";
+}
+
+/** Why an invitation can't move to this customer, or null. The server checks again (src/lib/move-invitation.ts). */
+export function moveProblem(to: AdminCustomer, plans: PlanInfo[] | null, inv: AdminInvitation): string | null {
+  if (!to.handle) return "Este cliente não tem endereço, por isso não pode receber convites.";
+  const plan = to.planId ? plans?.find((p) => p.id === to.planId) : undefined;
+  return plan ? moveToPlanProblem(plan, { type: invitationType(inv), people: inv.people }, to.invitations.length) : null;
 }
 
 export function matchesFilter(c: AdminCustomer, filter: CustomerFilter): boolean {

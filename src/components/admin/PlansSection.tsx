@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ArrowDown, ArrowUp, EyeOff, Pencil, Plus, Tag, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, EyeOff, Pencil, Plus, Tag, Trash2 } from "lucide-react";
 import AuthAlert from "@/components/auth/AuthAlert";
 import { formatPlanPrice, planLimitsLine } from "@/lib/plans";
 import { EMPTY_PLAN_DRAFT, draftFromPlan, type useAdminPlans } from "@/hooks/admin/useAdminPlans";
@@ -10,14 +10,14 @@ import PlanEditor from "./PlanEditor";
 
 const muted = { fontSize: "0.85rem", color: "hsl(var(--fg2))" } as const;
 // width: auto beats .btn's full width on phones, so the actions stay on one row.
-const iconButton = { width: "auto", minHeight: 44, padding: "0.35rem 0.55rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" } as const;
+const iconButton = { width: "auto", minWidth: 44, minHeight: 44, justifyContent: "center", padding: "0.35rem 0.55rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" } as const;
 
 /**
  * /admin's "Planos": the price plans the landing page shows, in its order,
  * and what each allows (src/lib/plan-limits.ts). A customer gets one on
- * their row above, once they've paid.
+ * their row above, once they've paid. Closed until asked for: they rarely change.
  */
-export default function PlansSection({ admin }: { admin: ReturnType<typeof useAdminPlans> }) {
+export default function PlansSection({ admin, open, onToggle }: { admin: ReturnType<typeof useAdminPlans>; open: boolean; onToggle: () => void }) {
   const { plans, error } = admin;
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -33,17 +33,23 @@ export default function PlansSection({ admin }: { admin: ReturnType<typeof useAd
   const move = async (id: string, direction: -1 | 1) => setActionError(await admin.move(id, direction));
 
   return (
-    <section className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "1.5rem", display: "grid", gap: "1rem" }} aria-labelledby="admin-plans">
+    <section className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "clamp(1rem, 4vw, 1.5rem)", display: "grid", gap: "1rem" }} aria-labelledby="admin-plans">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "0.75rem", flexWrap: "wrap" }}>
         <div>
           <h2 id="admin-plans" style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", margin: 0, display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <Tag size={18} /> Planos
+            <button type="button" className="admin-disclosure" aria-expanded={open} aria-controls="admin-plans-list" onClick={onToggle}>
+              <Tag size={18} aria-hidden /> Planos
+              {plans && <span style={{ ...muted, fontFamily: "var(--font)", fontWeight: 500 }}>{plans.length}</span>}
+              <ChevronDown className="admin-row-chevron" size={18} aria-hidden />
+            </button>
           </h2>
-          <p style={{ ...muted, margin: "0.25rem 0 0" }}>
-            Os preços da página inicial. Sem plano, o cliente monta o convite mas não o publica nem envia mensagens.
-          </p>
+          {open && (
+            <p style={{ ...muted, margin: "0.25rem 0 0" }}>
+              Os preços da página inicial. Sem plano, o cliente monta o convite mas não o publica nem envia mensagens.
+            </p>
+          )}
         </div>
-        {editing !== "new" && (
+        {open && editing !== "new" && (
           <button type="button" className="btn btn-ghost btn-sm" style={iconButton} onClick={() => setEditing("new")}>
             <Plus size={15} /> Novo plano
           </button>
@@ -51,6 +57,7 @@ export default function PlansSection({ admin }: { admin: ReturnType<typeof useAd
       </div>
 
       {error && <AuthAlert message={error} />}
+      {open && <div id="admin-plans-list" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1rem" }}>
       {actionError && <AuthAlert message={actionError} />}
       {plans === null && !error && <p style={muted}>A carregar…</p>}
 
@@ -70,7 +77,7 @@ export default function PlansSection({ admin }: { admin: ReturnType<typeof useAd
 
       <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "0.5rem" }}>
         {plans?.map((p, i) => (
-          <li key={p.id} style={{ padding: "0.85rem 1rem", borderRadius: "0.85rem", background: "hsl(var(--border) / 0.25)", display: "grid", gap: "0.75rem" }}>
+          <li key={p.id} style={{ padding: "0.85rem clamp(0.75rem, 3vw, 1rem)", borderRadius: "0.85rem", background: "hsl(var(--border) / 0.25)", display: "grid", gap: "0.75rem" }}>
             {editing === p.id ? (
               <PlanEditor idPrefix={`plan-${p.id}`} initial={draftFromPlan(p)} saveLabel="Guardar"
                 onCancel={() => setEditing(null)}
@@ -106,6 +113,7 @@ export default function PlansSection({ admin }: { admin: ReturnType<typeof useAd
           </li>
         ))}
       </ul>
+      </div>}
       {/* Out of this card, whose blur would trap a fixed dialog inside it. */}
       <Portal><ConfirmModal confirmModal={confirm} onCancel={() => setConfirm(null)} /></Portal>
     </section>

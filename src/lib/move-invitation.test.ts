@@ -39,6 +39,8 @@ beforeEach(() => {
   customer = { id: "new", handle: "ndzalama" };
   prismaMock.invitation.findUnique.mockResolvedValue({ ...invitation, user: { handle: "simango" } } as never);
   prismaMock.invitation.findMany.mockResolvedValue([]);
+  prismaMock.invitation.count.mockResolvedValue(0);
+  prismaMock.guest.aggregate.mockResolvedValue({ _sum: { count: 10 } } as never);
   prismaMock.invitation.updateMany.mockResolvedValue({ count: 1 });
   prismaMock.user.findUnique.mockImplementation((async ({ select }: { select: { plan?: boolean } }) => (select.plan ? { plan } : customer)) as never);
   prismaMock.$transaction.mockImplementation((async (fn: (tx: typeof prismaMock) => unknown) => fn(prismaMock)) as never);

@@ -1,67 +1,113 @@
 "use client";
 import { useState } from "react";
-import { ArrowRightLeft } from "lucide-react";
+import { ArrowRightLeft, Search } from "lucide-react";
 import ConfirmModal from "@/components/ui/ConfirmModal";
 import Portal from "@/components/ui/Portal";
-import { formatPhone, type AdminCustomer } from "@/lib/admin-customers";
-import { muted, primaryButton, problemStyle, rowButton } from "./admin-styles";
+import type { AdminPlan } from "@/hooks/admin/useAdminPlans";
+import { customerLabel, formatPhone, matchesSearch, moveProblem, planLabel, type AdminCustomer, type AdminInvitation } from "@/lib/admin-customers";
+import { muted, primaryButton, problemStyle, rowButton, warnStyle } from "./admin-styles";
 
-const nameOf = (c: AdminCustomer) => c.name || formatPhone(c.phone);
+/** How many customers to pick from before typing. */
+const SHOWN = 5;
 
-/** "Mover para outro cliente" on an invitation in /admin: pick whose account it goes to, then confirm. */
-export default function MoveInvitation({ invitationId, title, owner, customers, onMoved }: {
-  invitationId: string;
+/**
+ * "Mover para outro cliente" on an invitation in /admin: find whose account it
+ * goes to, see at once whether their plan takes it, then confirm.
+ */
+export default function MoveInvitation({ invitation: inv, title, owner, customers, plans, onMoved }: {
+  invitation: AdminInvitation;
   title: string;
   owner: AdminCustomer;
   /** Every customer, to pick from. */
   customers: AdminCustomer[];
-  /** Told who got it, once it's done. */
-  onMoved: (to: string) => Promise<void>;
+  plans: AdminPlan[] | null;
+  /** Told whose it is now, once it's done. */
+  onMoved: (toId: string) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
+  // Closed with Cancelar: the keyboard goes back to the button that opened it.
+  const [cancelled, setCancelled] = useState(false);
+  const [search, setSearch] = useState("");
   const [toId, setToId] = useState("");
   const [asking, setAsking] = useState(false);
   const [moving, setMoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
   const others = customers.filter((c) => c.id !== owner.id);
   const to = others.find((c) => c.id === toId);
+  const found = others.filter((c) => matchesSearch(c, search));
+  const shown = found.slice(0, SHOWN);
+  // Whoever is picked stays in sight whatever is typed after.
+  if (to && !shown.includes(to)) shown.unshift(to);
+  const more = found.filter((c) => !shown.includes(c)).length;
+
+  const problem = to ? moveProblem(to, plans, inv) : null;
+  const published = inv.status === "PUBLISHED";
+  const noPlan = to && !to.planId
+    ? published
+      ? `${customerLabel(to)} ainda não tem plano. O convite continua publicado, mas não vai poder enviar mensagens até lhe dar um.`
+      : `${customerLabel(to)} ainda não tem plano: não vai poder publicar nem enviar mensagens até lhe dar um.`
+    : undefined;
+
+  const cancel = () => { setOpen(false); setCancelled(true); setSearch(""); setToId(""); setError(null); };
 
   const move = async () => {
-    if (!to) return;
+    if (!to || moving) return;
     setMoving(true);
     setError(null);
-    const res = await fetch(`/api/admin/invitations/${invitationId}/move`, {
+    const res = await fetch(`/api/admin/invitations/${inv.id}/move`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ customerId: to.id }),
     }).catch(() => null);
-    if (res?.ok) await onMoved(nameOf(to));
+    if (res?.ok) await onMoved(to.id);
     else setError((await res?.json().catch(() => null))?.error ?? "Ocorreu um erro de rede.");
     setMoving(false);
   };
 
-  if (!open) return <button type="button" className="admin-text-button" style={{ paddingLeft: 0 }} onClick={() => setOpen(true)}>Mover para outro cliente</button>;
+  if (!open) return <button type="button" className="admin-text-button" style={{ paddingLeft: 0 }} autoFocus={cancelled} onClick={() => setOpen(true)}>Mover para outro cliente</button>;
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "0.5rem", width: "100%", paddingTop: "0.5rem" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "0.5rem", width: "100%", maxWidth: "30rem", paddingTop: "0.5rem" }}>
       {others.length === 0 ? (
         <p style={{ ...muted, margin: 0 }}>Ainda não há outro cliente. Crie primeiro a conta dele, em Criar cliente.</p>
       ) : (
         <>
-          <label htmlFor={`move-${invitationId}`} style={muted}>Mover para a conta de</label>
-          <select id={`move-${invitationId}`} className="input" autoFocus style={{ width: "100%", maxWidth: "26rem", minHeight: 44, padding: "0.4rem 1rem", fontSize: "0.9rem", textOverflow: "ellipsis" }}
-            value={toId} disabled={moving} onChange={(e) => { setToId(e.target.value); setError(null); }}>
-            <option value="">Escolha o cliente</option>
-            {others.map((c) => <option key={c.id} value={c.id}>{nameOf(c)} · {formatPhone(c.phone)}</option>)}
-          </select>
+          <label htmlFor={`move-${inv.id}`} style={muted}>Mover para a conta de</label>
+          <div className="input-wrap">
+            <Search className="input-icon" size={17} aria-hidden />
+            <input id={`move-${inv.id}`} type="search" className="input" autoFocus style={{ minHeight: 44, paddingBlock: "0.5rem" }} placeholder="Nome, número ou endereço" autoComplete="off"
+              value={search} disabled={moving} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+          {shown.length > 0 && (
+            <div role="radiogroup" aria-label="Cliente que recebe o convite" className="admin-pick">
+              {shown.map((c) => (
+                <label key={c.id} className="admin-pick-option">
+                  <input type="radio" name={`move-to-${inv.id}`} value={c.id} checked={c.id === toId} disabled={moving} onChange={() => { setToId(c.id); setError(null); }} />
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{customerLabel(c)}</span>{" "}
+                    <span style={{ ...muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{formatPhone(c.phone)}</span>
+                  </span>
+                  <span style={{ ...muted, textAlign: "right", ...(c.planId || c.isAdmin ? {} : { color: "hsl(var(--warn))", fontWeight: 600 }) }}>{planLabel(c, plans)}</span>
+                </label>
+              ))}
+            </div>
+          )}
+          <p role="status" style={{ ...muted, margin: 0 }}>
+            {found.length === 0 ? "Nenhum cliente encontrado." : more > 0 ? `E mais ${more}. Escreva para encontrar.` : ""}
+          </p>
         </>
       )}
+      <div aria-live="polite">
+        {problem ? <p style={problemStyle}>{problem}</p> : noPlan ? <p style={warnStyle}>{noPlan}</p> : null}
+      </div>
       <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
         {others.length > 0 && (
-          <button type="button" className="btn btn-primary btn-sm" style={{ ...rowButton, ...primaryButton }} disabled={!to || moving} onClick={() => setAsking(true)}>
+          // Never disabled while it moves: that would drop the keyboard's place.
+          <button type="button" className="btn btn-primary btn-sm" style={{ ...rowButton, ...primaryButton }} disabled={!to || !!problem} aria-busy={moving} onClick={() => { if (!moving) setAsking(true); }}>
             {moving ? "A mover…" : "Mover convite"}
           </button>
         )}
-        <button type="button" className="btn btn-ghost btn-sm" style={rowButton} disabled={moving} onClick={() => { setOpen(false); setToId(""); setError(null); }}>Cancelar</button>
+        <button type="button" className="btn btn-ghost btn-sm" style={rowButton} disabled={moving} onClick={cancel}>Cancelar</button>
       </div>
       {error && <p role="alert" style={problemStyle}>{error}</p>}
       <Portal>
@@ -70,8 +116,8 @@ export default function MoveInvitation({ invitationId, title, owner, customers, 
           tone: "primary",
           icon: ArrowRightLeft,
           title: "Mover o convite?",
-          description: `"${title}" passa para a conta de ${nameOf(to)}, com os convidados, as mesas, as mensagens e as fotos. Deixa de aparecer na conta de ${nameOf(owner)}. Os links já enviados continuam a funcionar.`,
-          note: to.planId || to.isAdmin ? undefined : `${nameOf(to)} ainda não tem plano: não pode publicar nem enviar mensagens até lhe dar um.`,
+          description: `"${title}" passa para a conta de ${customerLabel(to)}, com os convidados, as mesas, as mensagens e as fotos. Deixa de aparecer na conta de ${customerLabel(owner)}. Os links já enviados continuam a funcionar.`,
+          note: noPlan,
           confirmText: "Mover",
           onConfirm: () => void move(),
         } : null} />

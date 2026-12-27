@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { LogOut, UserPlus, X } from "lucide-react";
 import { useAdminCustomers } from "@/hooks/admin/useAdminCustomers";
@@ -16,6 +17,7 @@ export default function AdminConsole({ siteHost, siteUrl }: { siteHost: string; 
   const plans = useAdminPlans();
   // Null until the button is used: then the form is only open with no customers yet.
   const [createOpen, setCreateOpen] = useState<boolean | null>(null);
+  const [plansOpen, setPlansOpen] = useState(false);
   const creating = createOpen ?? list.customers?.length === 0;
 
   // A customer's plan changed: their row and the plans' customer counts.
@@ -37,7 +39,8 @@ export default function AdminConsole({ siteHost, siteUrl }: { siteHost: string; 
           <button type="button" className={`btn btn-sm ${creating ? "btn-ghost" : "btn-primary"}`} style={creating ? rowButton : { ...rowButton, ...primaryButton }} aria-expanded={creating} aria-controls="admin-create" onClick={() => setCreateOpen(!creating)}>
             {creating ? <X size={16} /> : <UserPlus size={16} />} {creating ? "Fechar" : "Criar cliente"}
           </button>
-          <a href="#admin-plans" className="btn btn-ghost btn-sm" style={rowButton}>Planos</a>
+          {/* Open before the link scrolls there, or the page isn't long enough yet. */}
+          <a href="#admin-plans" className="btn btn-ghost btn-sm" style={rowButton} onClick={() => flushSync(() => setPlansOpen(true))}>Planos</a>
           <button type="button" className="btn btn-ghost btn-sm" style={rowButton} onClick={signOut}><LogOut size={16} /> Sair</button>
         </div>
       </header>
@@ -47,7 +50,7 @@ export default function AdminConsole({ siteHost, siteUrl }: { siteHost: string; 
       <CustomersSection customers={list.customers} total={list.total} error={list.error} siteHost={siteHost} siteUrl={siteUrl}
         plans={plans.plans} onPlanChanged={onPlanChanged} onPhonesChanged={list.reload} onInvitationMoved={list.reload} />
 
-      <PlansSection admin={plans} />
+      <PlansSection admin={plans} open={plansOpen} onToggle={() => setPlansOpen(!plansOpen)} />
     </main>
   );
 }

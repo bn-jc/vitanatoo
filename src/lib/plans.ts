@@ -220,3 +220,25 @@ export const DEFAULT_PLANS: PlanFields[] = [
     features: ["Nós importamos a lista e escolhemos o modelo", "Cartões para imprimir (PNG e PDF)", "Apoio direto até ao dia"].join("\n"),
   },
 ];
+
+/**
+ * Why a plan can't take an invitation from another account, or null: the same
+ * check on the server (src/lib/move-invitation.ts) and in /admin, which says
+ * it as soon as the customer is picked. `owned` is how many they have already.
+ */
+export function moveToPlanProblem(
+  plan: Pick<PlanInfo, "name" | "invitationLimit" | "guestLimit"> & { eventType: string | null },
+  invitation: { type: InvitationType; people: number },
+  owned: number,
+): string | null {
+  if (plan.eventType && plan.eventType !== invitation.type) {
+    return `O plano deste cliente (${plan.name}) é só para ${plan.eventType === "birthday" ? "aniversários" : "casamentos"}. Mude-lhe o plano primeiro.`;
+  }
+  if (plan.invitationLimit !== null && owned >= plan.invitationLimit) {
+    return `O plano deste cliente (${plan.name}) não permite mais convites. Mude-lhe o plano primeiro.`;
+  }
+  if (plan.guestLimit !== null && invitation.people > plan.guestLimit) {
+    return `O convite tem mais pessoas do que o plano deste cliente (${plan.name}) permite. Mude-lhe o plano primeiro.`;
+  }
+  return null;
+}

@@ -162,7 +162,8 @@ invitation, no signup funnel, no payments, no admin surface.
      can't have any. "Mover para outro cliente" (`POST /api/admin/invitations/[id]/
      move`, `src/lib/move-invitation.ts`) hands an invitation to another account:
      its files are copied to the new owner's folder, and links under the old
-     owner's handle redirect (`InvitationFormerHandle`). An admin with no invitations of their own lands on `/admin`
+     owner's handle redirect (`InvitationFormerHandle`); whether their plan takes
+     it is `moveToPlanProblem()` (`src/lib/plans.ts`), on the server and in the page. An admin with no invitations of their own lands on `/admin`
      after logging in. Every `/api/admin` route calls
      `requireAdmin()`, which also takes `ADMIN_SECRET` as a bearer, for scripts
      only: there is no admin password form, admin cookie or login codes handed
