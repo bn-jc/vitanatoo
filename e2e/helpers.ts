@@ -155,9 +155,19 @@ async function openInvitationOnce(page: Page) {
   // The cover is in the server's HTML, but only locks scroll, and only opens,
   // once React has started. An unlocked page with a cover is a slow start,
   // not an open invitation: skipping it tested the gallery under the cover.
-  const covered = () => page.locator(".invite-splash").count();
+  // Nor is a page that has neither yet: just reloaded, it shows a spinner
+  // first. So it's open, and marked so in the same step, only once the
+  // invitation itself (#hero, sent along with the cover) is there uncovered.
+  const opened = async () => {
+    await page.waitForFunction(() => !!document.getElementById("hero"), undefined, { timeout: 30_000 });
+    return page.evaluate(() => {
+      const open = !!document.getElementById("hero") && !document.querySelector(".invite-splash");
+      if (open) (window as MarkedWindow).__e2eOpened = true;
+      return open;
+    });
+  };
   // A reload between the tap and the cover going puts it back: tap again.
-  for (let taps = 1; await covered(); taps++) {
+  for (let taps = 1; !(await opened()); taps++) {
     await expect.poll(locked, { message: "the cover should be ready to open", timeout: 30_000 }).toBe(true);
     // An "Abrir Convite" / "Quebrar o Selo" button, or the unlabelled wax seal on the envelope.
     // Picked from the page's own DOM so Next's dev-tools button never matches.
@@ -168,7 +178,6 @@ async function openInvitationOnce(page: Page) {
     await expect.poll(locked, { message: "invitation should open", timeout: 15_000 }).toBe(false);
     expect(taps, "the cover should stay open").toBeLessThan(4);
   }
-  await page.evaluate(() => { (window as MarkedWindow).__e2eOpened = true; });
   await page.waitForTimeout(1000);
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   for (let y = 0; y < height; y += 600) {
