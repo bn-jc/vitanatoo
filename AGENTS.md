@@ -62,11 +62,10 @@ invitation, no signup funnel, no payments, no admin surface.
      no WhatsApp"/"Enviar-nos um email" with `SALES_WHATSAPP`/`SALES_EMAIL`,
      or "Ver os modelos" with neither, so the page never loses its main
      button; the nav says the same words, and on phones `StickyContactBar`
-     pins it (sign-up or contact) once neither action row is on screen; unset, `SALES_WHATSAPP`
-     (one number or several, comma-separated) is Vitana's own two
-     (`VITANA_WHATSAPPS`, `src/lib/instance-mode.ts`) on the brand site: the
-     buttons open the first, and the footer, terms and `PlanNotice` list them
-     all (`SalesWhatsAppNumbers`). Its hero
+     pins it (sign-up or contact) once neither action row is on screen; unset,
+     `SALES_WHATSAPP` is Vitana's own number on the brand site
+     (`VITANA_WHATSAPP`, `src/lib/instance-mode.ts`), written out in the
+     footer, the terms and `PlanNotice`. Its hero
      (`HeroWhatsAppMessage.tsx`) is the invitation as a guest receives it on
      WhatsApp: `inviteTemplate()`'s real text for `demo-marfim`, under that
      demo's `/og/demo-marfim` image, linking to the demo; never retype the

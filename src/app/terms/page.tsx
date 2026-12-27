@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import BrandNav from "@/components/marketing/BrandNav";
-import SalesWhatsAppNumbers from "@/components/marketing/SalesWhatsAppNumbers";
-import { buildSalesContactUrl, getInstanceMode, getLandingContactMessage, getSalesContact, salesWhatsAppNumbers } from "@/lib/instance-mode";
+import SalesContactLink from "@/components/marketing/SalesContactLink";
+import { buildSalesContactUrl, getInstanceMode, getLandingContactMessage, getSalesContact, salesWhatsAppNumber } from "@/lib/instance-mode";
 import { RETENTION_MONTHS, RETENTION_WARNING_DAYS } from "@/lib/retention";
 
 export const metadata: Metadata = {
@@ -32,7 +32,7 @@ export default function TermsPage() {
   const selfService = mode === "platform";
   const sales = getSalesContact();
   const { email } = sales;
-  const whatsapps = salesWhatsAppNumbers(sales, "Olá! Tenho uma questão sobre o Vitana.rsvp.");
+  const whatsapp = salesWhatsAppNumber(sales, "Olá! Tenho uma questão sobre o Vitana.rsvp.");
   const navContactUrl = selfService ? null : buildSalesContactUrl(sales, getLandingContactMessage());
 
   return (
@@ -156,10 +156,10 @@ export default function TermsPage() {
             <h2 style={h2Style}>11. Contactos</h2>
             <p style={pStyle}>
               Para pedir uma conta ou apoio técnico, apagar a sua conta ou apresentar dúvidas e reclamações, contacte-nos
-              {whatsapps.length > 0 && <> por WhatsApp, <SalesWhatsAppNumbers numbers={whatsapps} placement="terms" style={linkStyle} /></>}
-              {whatsapps.length > 0 && email && ", ou"}
+              {whatsapp && <> por WhatsApp, <SalesContactLink href={whatsapp.href} placement="terms" style={{ whiteSpace: "nowrap", ...linkStyle }}>{whatsapp.label}</SalesContactLink></>}
+              {whatsapp && email && ", ou"}
               {email && <> por e-mail para <a href={`mailto:${email}`} style={linkStyle}>{email}</a></>}
-              {whatsapps.length === 0 && !email && " através dos contactos que lhe indicámos"}.
+              {!whatsapp && !email && " através dos contactos que lhe indicámos"}.
             </p>
           </section>
 

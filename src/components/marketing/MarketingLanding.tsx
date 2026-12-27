@@ -4,7 +4,6 @@ import FAQSection from "@/components/marketing/FAQSection";
 import PricingSection from "@/components/marketing/PricingSection";
 import type { PlanInfo } from "@/lib/plans";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
-import SalesWhatsAppNumbers from "@/components/marketing/SalesWhatsAppNumbers";
 import type { SalesWhatsAppNumber } from "@/lib/instance-mode";
 import BrandNav, { contactLabel } from "@/components/marketing/BrandNav";
 import StickyContactBar from "@/components/marketing/StickyContactBar";
@@ -83,11 +82,11 @@ function PrimaryAction({ contactUrl, selfService, placement }: { contactUrl: str
   return <Link href="/demos" className="btn btn-primary" style={style}>Ver os modelos <ArrowRight size={18} /></Link>;
 }
 
-export default function MarketingLanding({ siteUrl, contactUrl, whatsapps = [], selfService = false, plans = [] }: {
+export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null, selfService = false, plans = [] }: {
   siteUrl: string;
   contactUrl: string | null;
-  /** Our WhatsApp numbers, written out in the footer. */
-  whatsapps?: SalesWhatsAppNumber[];
+  /** Our WhatsApp number, written out in the footer. */
+  whatsapp?: SalesWhatsAppNumber | null;
   selfService?: boolean;
   /** The shared app's public plans (src/lib/public-plans.ts); none on the brand-only site. */
   plans?: PlanInfo[];
@@ -229,9 +228,9 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapps = [], 
             <Link href="/terms" style={{ display: "inline-block", padding: "0.7rem 0", fontSize: "0.82rem", color: "hsl(var(--fg2))", textDecoration: "underline", textUnderlineOffset: "3px" }}>
               Termos e Condições
             </Link>
-            {whatsapps.length > 0 && (
+            {whatsapp && (
               <p className="footer-copy" style={{ margin: 0 }}>
-                WhatsApp: <SalesWhatsAppNumbers numbers={whatsapps} placement="footer" style={{ display: "inline-block", padding: "0.7rem 0", color: "inherit", textDecoration: "underline", textUnderlineOffset: "3px" }} />
+                WhatsApp: <SalesContactLink href={whatsapp.href} placement="footer" style={{ display: "inline-block", whiteSpace: "nowrap", padding: "0.7rem 0", color: "inherit", textDecoration: "underline", textUnderlineOffset: "3px" }}>{whatsapp.label}</SalesContactLink>
               </p>
             )}
             <p className="footer-copy" style={{ margin: 0 }}>© {new Date().getFullYear()} Vitana.rsvp · Feito com <Heart size={12} fill="currentColor" role="img" aria-label="amor" style={{ display: "inline", verticalAlign: "-1px" }} /> em Moçambique</p>

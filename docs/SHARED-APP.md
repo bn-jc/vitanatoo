@@ -29,7 +29,7 @@ these variables.
 | `CRON_SECRET` | for the scheduled reminders, table reveal, thank-you, reply queue and retention |
 | `S3_*` | storage for photos; every customer's go under `users/{id}/` |
 | `META_WHATSAPP_PHONE_NUMBER_ID`, `META_WHATSAPP_ACCESS_TOKEN`, `META_WHATSAPP_APP_SECRET`, `META_WHATSAPP_VERIFY_TOKEN` | the Vitana WhatsApp number, shared by every customer |
-| `SALES_WHATSAPP` / `SALES_EMAIL` | our contact: WhatsApp numbers separated by commas (the first is where "Quero este modelo" goes); blank uses `VITANA_WHATSAPPS` (`src/lib/instance-mode.ts`) |
+| `SALES_WHATSAPP` / `SALES_EMAIL` | our contact, where "Quero este modelo" goes; a blank number uses `VITANA_WHATSAPP` (`src/lib/instance-mode.ts`) |
 | `POSTHOG_KEY` | as before (optional) |
 
 Leave `OWNER_PHONE`/`OWNER_PASSWORD` unset: on the shared app, customers sign

@@ -42,26 +42,22 @@ export function isBrandSite(mode: InstanceMode): boolean {
 export interface SalesContact {
   /** Digits only, international format without "+" (wa.me format), or null. */
   whatsapp: string | null;
-  /** Our other WhatsApp numbers, same format, listed wherever the numbers are written out. */
-  otherWhatsapps?: string[];
   email: string | null;
 }
 
-/** Vitana's own WhatsApp numbers: the contact on vitana.rsvp unless SALES_WHATSAPP says otherwise. */
-export const VITANA_WHATSAPPS = "258862964808,258846160371";
+/** Vitana's own WhatsApp number: the contact on vitana.rsvp unless SALES_WHATSAPP says otherwise. */
+export const VITANA_WHATSAPP = "258862964808";
 
 /**
- * Where the brand site's contact links point. SALES_WHATSAPP takes one number
- * or several separated by commas (the first is where the buttons go); a
- * Mozambican one may leave out the 258. Unset, the brand site uses Vitana's
- * own numbers; a couple's instance has none.
+ * Where the brand site's contact links point. A Mozambican SALES_WHATSAPP may
+ * leave out the 258. Unset, the brand site uses Vitana's own number; a
+ * couple's instance has none.
  */
 export function getSalesContact(): SalesContact {
-  const parse = (list: string) => list.split(",").map(formatPhoneNumber).filter(Boolean);
-  let numbers = parse(process.env.SALES_WHATSAPP || "");
-  if (!numbers.length && isBrandSite(getInstanceMode())) numbers = parse(VITANA_WHATSAPPS);
+  const fallback = isBrandSite(getInstanceMode()) ? VITANA_WHATSAPP : null;
+  const whatsapp = formatPhoneNumber(process.env.SALES_WHATSAPP || "") || fallback;
   const email = (process.env.SALES_EMAIL || "").trim();
-  return { whatsapp: numbers[0] ?? null, otherWhatsapps: numbers.slice(1), email: email || null };
+  return { whatsapp, email: email || null };
 }
 
 export interface SalesWhatsAppNumber {
@@ -70,13 +66,13 @@ export interface SalesWhatsAppNumber {
   href: string;
 }
 
-/** Every WhatsApp number of ours, to write out, each opening a chat with the message pre-filled. */
-export function salesWhatsAppNumbers(contact: SalesContact, message: string): SalesWhatsAppNumber[] {
-  if (!contact.whatsapp) return [];
-  return [contact.whatsapp, ...(contact.otherWhatsapps ?? [])].map((n) => ({
-    label: `+${n.replace(/^258(\d{2})(\d{3})(\d{4})$/, "258 $1 $2 $3")}`,
-    href: `https://wa.me/${n}?text=${encodeURIComponent(message)}`,
-  }));
+/** Our WhatsApp number, to write out, opening a chat with the message pre-filled; null without one. */
+export function salesWhatsAppNumber(contact: SalesContact, message: string): SalesWhatsAppNumber | null {
+  if (!contact.whatsapp) return null;
+  return {
+    label: `+${contact.whatsapp.replace(/^258(\d{2})(\d{3})(\d{4})$/, "258 $1 $2 $3")}`,
+    href: `https://wa.me/${contact.whatsapp}?text=${encodeURIComponent(message)}`,
+  };
 }
 
 /**

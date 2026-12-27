@@ -59,12 +59,10 @@ describe("<MarketingLanding /> calls to action", () => {
 });
 
 describe("<MarketingLanding /> footer", () => {
-  it("lists our WhatsApp numbers on the shared app too", () => {
-    const whatsapps = [{ label: "+258 84 123 4567", href: WHATSAPP }, { label: "+258 86 123 4567", href: "https://wa.me/258861234567" }];
-    render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} whatsapps={whatsapps} selfService />);
+  it("shows our WhatsApp number on the shared app too", () => {
+    render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} whatsapp={{ label: "+258 84 123 4567", href: WHATSAPP }} selfService />);
     const footer = document.querySelector("footer")!;
-    expect(footer).toHaveTextContent("WhatsApp: +258 84 123 4567 ou +258 86 123 4567");
-    expect(within(footer).getByRole("link", { name: "+258 86 123 4567" })).toHaveAttribute("href", "https://wa.me/258861234567");
+    expect(within(footer).getByRole("link", { name: "+258 84 123 4567" })).toHaveAttribute("href", WHATSAPP);
   });
 });
 

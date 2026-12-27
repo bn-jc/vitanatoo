@@ -4,8 +4,8 @@ import Link from "next/link";
 import { Tag } from "lucide-react";
 import { getCurrentUser } from "@/lib/users";
 import { useInstance } from "@/lib/InstanceContext";
-import SalesWhatsAppNumbers from "@/components/marketing/SalesWhatsAppNumbers";
-import { buildSalesContactUrl, salesWhatsAppNumbers } from "@/lib/instance-mode";
+import SalesContactLink from "@/components/marketing/SalesContactLink";
+import { buildSalesContactUrl, salesWhatsAppNumber } from "@/lib/instance-mode";
 
 const linkStyle = { color: "hsl(var(--p))", fontWeight: 600, textDecoration: "underline", textUnderlineOffset: "3px" } as const;
 
@@ -31,7 +31,7 @@ export default function PlanNotice() {
 
   if (!noPlan) return null;
   const message = "Olá! Quero ativar um plano para o meu convite na Vitana.";
-  const whatsapps = salesWhatsAppNumbers(sales, message);
+  const whatsapp = salesWhatsAppNumber(sales, message);
   const contact = buildSalesContactUrl(sales, message);
 
   return (
@@ -54,9 +54,9 @@ export default function PlanNotice() {
       <p style={{ margin: 0, minWidth: 0, textWrap: "pretty" }}>
         <strong>Ainda sem plano.</strong> Pode montar o convite e a lista de convidados à vontade. Para o publicar e enviar as mensagens por WhatsApp, precisa de um plano:{" "}
         <Link href="/#precos" style={linkStyle}>veja os preços</Link>
-        {whatsapps.length > 0 ? (
+        {whatsapp ? (
           <>
-            {" "}e fale connosco pelo WhatsApp, <SalesWhatsAppNumbers numbers={whatsapps} placement="plan" style={linkStyle} />
+            {" "}e fale connosco pelo WhatsApp, <SalesContactLink href={whatsapp.href} placement="plan" style={{ whiteSpace: "nowrap", ...linkStyle }}>{whatsapp.label}</SalesContactLink>
           </>
         ) : contact && (
           <>
