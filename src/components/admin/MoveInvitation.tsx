@@ -4,7 +4,8 @@ import { ArrowRightLeft, Search } from "lucide-react";
 import ConfirmModal from "@/components/ui/ConfirmModal";
 import Portal from "@/components/ui/Portal";
 import type { AdminPlan } from "@/hooks/admin/useAdminPlans";
-import { customerLabel, formatPhone, matchesSearch, moveProblem, planLabel, type AdminCustomer, type AdminInvitation } from "@/lib/admin-customers";
+import { useCustomerPicker } from "@/hooks/admin/useCustomerPicker";
+import { customerLabel, formatPhone, moveProblem, planLabel, type AdminCustomer, type AdminInvitation } from "@/lib/admin-customers";
 import { muted, primaryButton, problemStyle, rowButton, warnStyle } from "./admin-styles";
 
 /** How many customers to pick from before typing. */
@@ -14,12 +15,10 @@ const SHOWN = 5;
  * "Mover para outro cliente" on an invitation in /admin: find whose account it
  * goes to, see at once whether their plan takes it, then confirm.
  */
-export default function MoveInvitation({ invitation: inv, title, owner, customers, plans, onMoved }: {
+export default function MoveInvitation({ invitation: inv, title, owner, plans, onMoved }: {
   invitation: AdminInvitation;
   title: string;
   owner: AdminCustomer;
-  /** Every customer, to pick from. */
-  customers: AdminCustomer[];
   plans: AdminPlan[] | null;
   /** Told whose it is now, once it's done. */
   onMoved: (toId: string) => Promise<void>;
@@ -28,18 +27,16 @@ export default function MoveInvitation({ invitation: inv, title, owner, customer
   // Closed with Cancelar: the keyboard goes back to the button that opened it.
   const [cancelled, setCancelled] = useState(false);
   const [search, setSearch] = useState("");
-  const [toId, setToId] = useState("");
+  const [to, setTo] = useState<AdminCustomer | null>(null);
   const [asking, setAsking] = useState(false);
   const [moving, setMoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const others = customers.filter((c) => c.id !== owner.id);
-  const to = others.find((c) => c.id === toId);
-  const found = others.filter((c) => matchesSearch(c, search));
-  const shown = found.slice(0, SHOWN);
+  const { page, error: listError } = useCustomerPicker({ search, not: owner.id, take: SHOWN, active: open });
+  const found = page?.customers ?? [];
   // Whoever is picked stays in sight whatever is typed after.
-  if (to && !shown.includes(to)) shown.unshift(to);
-  const more = found.filter((c) => !shown.includes(c)).length;
+  const shown = to && !found.some((c) => c.id === to.id) ? [to, ...found] : found;
+  const more = page ? page.matching - found.length : 0;
 
   const problem = to ? moveProblem(to, plans, inv) : null;
   const published = inv.status === "PUBLISHED";
@@ -49,7 +46,7 @@ export default function MoveInvitation({ invitation: inv, title, owner, customer
       : `${customerLabel(to)} ainda não tem plano: não vai poder publicar nem enviar mensagens até lhe dar um.`
     : undefined;
 
-  const cancel = () => { setOpen(false); setCancelled(true); setSearch(""); setToId(""); setError(null); };
+  const cancel = () => { setOpen(false); setCancelled(true); setSearch(""); setTo(null); setError(null); };
 
   const move = async () => {
     if (!to || moving) return;
@@ -68,7 +65,7 @@ export default function MoveInvitation({ invitation: inv, title, owner, customer
   if (!open) return <button type="button" className="admin-text-button" style={{ paddingLeft: 0 }} autoFocus={cancelled} onClick={() => setOpen(true)}>Mover para outro cliente</button>;
   return (
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "0.5rem", width: "100%", maxWidth: "30rem", paddingTop: "0.5rem" }}>
-      {others.length === 0 ? (
+      {page?.total === 0 ? (
         <p style={{ ...muted, margin: 0 }}>Ainda não há outro cliente. Crie primeiro a conta dele, em Criar cliente.</p>
       ) : (
         <>
@@ -82,7 +79,7 @@ export default function MoveInvitation({ invitation: inv, title, owner, customer
             <div role="radiogroup" aria-label="Cliente que recebe o convite" className="admin-pick">
               {shown.map((c) => (
                 <label key={c.id} className="admin-pick-option">
-                  <input type="radio" name={`move-to-${inv.id}`} value={c.id} checked={c.id === toId} disabled={moving} onChange={() => { setToId(c.id); setError(null); }} />
+                  <input type="radio" name={`move-to-${inv.id}`} value={c.id} checked={c.id === to?.id} disabled={moving} onChange={() => { setTo(c); setError(null); }} />
                   <span style={{ minWidth: 0 }}>
                     <span style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{customerLabel(c)}</span>{" "}
                     <span style={{ ...muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{formatPhone(c.phone)}</span>
@@ -93,7 +90,7 @@ export default function MoveInvitation({ invitation: inv, title, owner, customer
             </div>
           )}
           <p role="status" style={{ ...muted, margin: 0 }}>
-            {found.length === 0 ? "Nenhum cliente encontrado." : more > 0 ? `E mais ${more}. Escreva para encontrar.` : ""}
+            {!page ? (listError ? "" : "A carregar…") : page.matching === 0 ? "Nenhum cliente encontrado." : more > 0 ? `E mais ${more}. Escreva para encontrar.` : ""}
           </p>
         </>
       )}
@@ -101,7 +98,7 @@ export default function MoveInvitation({ invitation: inv, title, owner, customer
         {problem ? <p style={problemStyle}>{problem}</p> : noPlan ? <p style={warnStyle}>{noPlan}</p> : null}
       </div>
       <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-        {others.length > 0 && (
+        {page?.total !== 0 && (
           // Never disabled while it moves: that would drop the keyboard's place.
           <button type="button" className="btn btn-primary btn-sm" style={{ ...rowButton, ...primaryButton }} disabled={!to || !!problem} aria-busy={moving} onClick={() => { if (!moving) setAsking(true); }}>
             {moving ? "A mover…" : "Mover convite"}
@@ -109,7 +106,7 @@ export default function MoveInvitation({ invitation: inv, title, owner, customer
         )}
         <button type="button" className="btn btn-ghost btn-sm" style={rowButton} disabled={moving} onClick={cancel}>Cancelar</button>
       </div>
-      {error && <p role="alert" style={problemStyle}>{error}</p>}
+      {(error ?? listError) && <p role="alert" style={problemStyle}>{error ?? listError}</p>}
       <Portal>
         <ConfirmModal onCancel={() => setAsking(false)} confirmModal={to ? {
           show: asking,

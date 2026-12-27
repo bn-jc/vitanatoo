@@ -67,15 +67,16 @@ describe("POST /api/admin/customers", () => {
     expect(prismaMock.user.create).not.toHaveBeenCalled();
   });
 
-  it("lists the customers, newest first, with their invitations and guest counts", async () => {
+  it("lists the customers found, in full, with their invitations and guest counts", async () => {
     const inv = { id: "i1", title: "Ayla faz 1 ano", type: "birthday", status: "PUBLISHED", slug: "ayla-1", ownerHandle: "ayla", previewCode: "abc", _count: { guests: 40 } };
-    prismaMock.user.findMany.mockResolvedValue([{ id: "u1", handle: "ayla", name: "Maria", phone: "841234567", email: null, createdAt: new Date("2026-12-18"), loginPhones: [{ phone: "851112222" }], invitations: [inv] }] as never);
-    prismaMock.user.count.mockResolvedValue(501);
+    const other = { id: "u2", handle: "rui", name: "Rui", phone: "841112222", email: null, loginPhones: [], invitations: [] };
+    const ayla = { id: "u1", handle: "ayla", name: "Maria", phone: "841234567", email: null, createdAt: new Date("2026-12-18"), loginPhones: [{ phone: "851112222" }], invitations: [inv] };
+    prismaMock.user.findMany.mockResolvedValueOnce([other, ayla] as never).mockResolvedValueOnce([ayla] as never);
     vi.mocked(prismaMock.guest.groupBy as () => Promise<unknown>).mockResolvedValue([{ invitationId: "i1", _sum: { count: 75 } }]);
     const { GET } = await import("./route");
-    const res = await GET(new Request("http://localhost/api/admin/customers", { headers: { authorization: "Bearer s3cret" } }));
-    expect(await res.json()).toMatchObject({ total: 501, customers: [{ handle: "ayla", isAdmin: false, extraPhones: ["851112222"], invitations: [{ id: "i1", title: "Ayla faz 1 ano", guests: 40, people: 75 }] }] });
-    expect(prismaMock.user.findMany.mock.calls[0][0]).toMatchObject({ orderBy: { createdAt: "desc" } });
+    const res = await GET(new Request("http://localhost/api/admin/customers?q=maria&take=25", { headers: { authorization: "Bearer s3cret" } }));
+    expect(await res.json()).toMatchObject({ total: 2, matching: 1, counts: { all: 1, "no-plan": 1, unpublished: 0 }, customers: [{ handle: "ayla", isAdmin: false, extraPhones: ["851112222"], invitations: [{ id: "i1", title: "Ayla faz 1 ano", guests: 40, people: 75 }] }] });
+    expect(prismaMock.user.findMany.mock.calls[1][0]).toMatchObject({ where: { id: { in: ["u1"] } } });
     expect((await GET(new Request("http://localhost/api/admin/customers"))).status).toBe(401);
   });
 });

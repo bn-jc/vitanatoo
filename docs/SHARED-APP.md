@@ -84,8 +84,10 @@ its only variable and again for the copy button (`buildLoginCodePayload()`).
 Lists the customers, one row each (name, number, plan, invitations), and opens
 a row in place for the rest. Search by name, any of their numbers, address,
 email or invitation, or show only those **Sem plano** or **Por publicar** (with
-invitations, none published). The list has the newest 500, and says so when
-there are more. **Criar cliente** (at the top) opens the form: name, phone,
+invitations, none published), or one plan's customers. **Ordenar por** puts the
+newest first, the next event first (its date shows in the row), or goes by
+name. It shows 25 at a time (**Mostrar mais** adds more); the search looks at
+every customer. **Criar cliente** (at the top) opens the form: name, phone,
 optional email and their address, checked as you type with suggestions. Each
 customer's row has **Copiar mensagem de entrega**, to send them when their
 account is ready: where to log in, with which number, and where their
@@ -121,6 +123,12 @@ main one logs everyone out of that account. A number belongs to one account
 only, and admin accounts can't have added ones, as being an admin goes by the
 account's number (`src/lib/login-phones.ts`).
 
+**Changing a customer's address:** **Mudar endereço**, in their row, changes the
+name their links start with (`vitana.rsvp/{endereço}/…`), under the same rules as
+when signing up. All their invitations get it, and links already sent redirect
+to the new one (`src/lib/change-handle.ts`, `InvitationFormerHandle`), even if
+another customer takes the old address later.
+
 **Moving an invitation to another customer:** **Mover para outro cliente**, on
 an invitation in a customer's row, hands it to the account you find and pick (e.g. one you
 built in your own), with its guests, tables, mural, message history and photos
@@ -147,7 +155,7 @@ Each customer pays once per event, by M-Pesa, e-Mola or transfer, and we give
 their account the plan they paid for in `/admin`. Nothing is charged in the
 app itself.
 
-- **Planos** (at the bottom of `/admin`, closed until opened): the price plans, in the order the
+- **Planos** (`/admin/planos`, from the button at the top of `/admin`): the price plans, in the order the
   landing page shows them (the arrows move one up or down). Each has a name,
   who it's for, a price in meticais (one price, a range such as 1 500 – 2 500,
   or "a partir de" 12 000+), what it includes (one item per line), and its
