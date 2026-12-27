@@ -52,7 +52,7 @@ export function useMessageBuckets(guests: Guest[]) {
     if (!searchTerm.trim()) return base;
     const term = searchTerm.toLowerCase();
     return base.filter(
-      (g) => g.name.toLowerCase().includes(term) || guestPhones(g).some((p) => p.includes(term))
+      (g) => g.name.toLowerCase().includes(term) || guestPhones(g).some((p) => p.includes(term.replace(/\s/g, "")))
     );
   }, [grouped, filter, searchTerm]);
 

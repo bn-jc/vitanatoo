@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Loader2, Pencil, X } from "lucide-react";
 import type { Guest } from "@/lib/invitations";
-import { guestPhones } from "@/lib/guest-phones";
+import { displayPhone, guestPhones } from "@/lib/guest-phones";
 import { WhatsAppIcon } from "@/components/dashboard/guests/GuestTableRow";
 import MessagePhonePreview from "./MessagePhonePreview";
 import Portal from "@/components/ui/Portal";
@@ -134,7 +134,7 @@ export default function SendMessageModal({ guest, onClose, onSend, onEditGuest }
           {lastFailed && hasPhone && (
             <div style={{ display: "flex", gap: "0.6rem", alignItems: "flex-start", padding: "0.75rem 0.9rem", borderRadius: "1rem", border: "1px solid hsl(350 75% 55% / 0.3)", background: "hsl(350 75% 55% / 0.06)", fontSize: "0.84rem", lineHeight: 1.45 }}>
               <AlertTriangle size={16} style={{ color: "hsl(350 75% 55%)", flexShrink: 0, marginTop: "0.1rem" }} />
-              <span>O último envio para <strong>{phones.join(" e ")}</strong> não chegou. {phones.length > 1 ? "Se os números estiverem errados ou sem WhatsApp, corrija-os" : "Se o número estiver errado ou sem WhatsApp, corrija-o"} no convidado antes de reenviar.
+              <span>O último envio para <strong>{phones.map(displayPhone).join(" e ")}</strong> não chegou. {phones.length > 1 ? "Se os números estiverem errados ou sem WhatsApp, corrija-os" : "Se o número estiver errado ou sem WhatsApp, corrija-o"} no convidado antes de reenviar.
                 {editGuestButton && <span style={{ display: "block" }}>{editGuestButton}</span>}
               </span>
             </div>
@@ -172,7 +172,7 @@ export default function SendMessageModal({ guest, onClose, onSend, onEditGuest }
               )}
               <MessagePhonePreview guestName={guest.name} message={template.preview} />
               <p style={{ margin: 0, fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>
-                Vai com o modelo aprovado pela Meta «{template.name}»{phones.length > 1 && <>, para os dois números: {phones.join(" e ")}</>}.
+                Vai com o modelo aprovado pela Meta «{template.name}»{phones.length > 1 && <>, para os dois números: {phones.map(displayPhone).join(" e ")}</>}.
               </p>
             </>
           )}

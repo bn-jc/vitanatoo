@@ -61,6 +61,14 @@ describe("<GuestDrawer />", () => {
     expect(screen.getByLabelText(/Outro telemóvel/)).toHaveValue("86");
   });
 
+  it("suggests a party of two once there's a second number, without changing it itself", async () => {
+    render(<StatefulDrawer show initial={baseForm({ secondPhone: "861234567" })} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByLabelText("Quantas pessoas")).toHaveValue(1);
+    await userEvent.click(screen.getByRole("button", { name: /Mudar para 2/ }));
+    expect(screen.getByLabelText("Quantas pessoas")).toHaveValue(2);
+    expect(screen.queryByRole("button", { name: /Mudar para 2/ })).not.toBeInTheDocument();
+  });
+
   it("shows a stored second number straight away, still there once cleared", async () => {
     render(<StatefulDrawer show initial={baseForm({ secondPhone: "861234567" })} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
     await userEvent.clear(screen.getByLabelText(/Outro telemóvel/));

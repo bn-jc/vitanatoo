@@ -28,7 +28,7 @@ interface GuestMoreOptionsProps {
   fewerComing: number | null;
 }
 
-const HINT: React.CSSProperties = { fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0" };
+const HINT: React.CSSProperties = { fontSize: "0.75rem", color: "hsl(var(--fg2))", margin: "0.4rem 0 0" };
 
 /** The drawer's "Mais opções": companions, how many come, group, table, personal message and link. */
 export default function GuestMoreOptions({ textColours, guestForm, setGuestForm, savedSlug, isEdit, eventSlug, tables, groups, onManageGroups, companionSlots, companions, fewerComing }: GuestMoreOptionsProps) {
@@ -140,7 +140,7 @@ export default function GuestMoreOptions({ textColours, guestForm, setGuestForm,
                       onChange={(e) => setGuestForm((p) => ({ ...p, slug: e.target.value }))}
                     />
                   </div>
-                  <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0", wordBreak: "break-all" }}>
+                  <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", margin: "0.4rem 0 0", wordBreak: "break-all" }}>
                     {eventSlug ? `${typeof window !== "undefined" ? window.location.host : ""}/${eventSlug}/` : "/"}
                     <strong>{slugifyName(guestForm.slug.trim() || guestForm.name, "...")}</strong>
                     {/* Every new or changed link gets a random code on the end

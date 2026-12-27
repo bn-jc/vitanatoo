@@ -26,7 +26,7 @@ export default function GuestImageField({ testId, label, description, note, src,
   return (
     <div className="field" data-testid={testId}>
       <label className="label">{label}</label>
-      <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0 0 0.6rem", lineHeight: 1.4 }}>
+      <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", margin: "0 0 0.6rem", lineHeight: 1.4 }}>
         {description}
       </p>
       {note}

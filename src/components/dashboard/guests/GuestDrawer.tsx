@@ -227,7 +227,7 @@ export default function GuestDrawer({
                     <button
                       type="button"
                       onClick={() => setShowSecondPhone(true)}
-                      style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", background: "none", border: "none", padding: "0.5rem 0", color: "hsl(var(--p))", fontWeight: 700, fontSize: "0.82rem", cursor: "pointer" }}
+                      style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: "0.35rem", minHeight: 44, background: "none", border: "none", padding: 0, color: "hsl(var(--p))", fontWeight: 700, fontSize: "0.82rem", cursor: "pointer" }}
                     >
                       <Plus size={14} /> Adicionar outro número
                     </button>
@@ -250,7 +250,7 @@ export default function GuestDrawer({
                         }}
                       />
                     </div>
-                    <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0" }}>Ex.: o da esposa ou do marido. O convite e as outras mensagens de WhatsApp vão para os dois números, e qualquer um pode responder.</p>
+                    <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", margin: "0.4rem 0 0" }}>Ex.: o da esposa ou do marido. O convite e as outras mensagens de WhatsApp vão para os dois números, e qualquer um pode responder.</p>
                   </div>
                 )}
 
@@ -264,7 +264,17 @@ export default function GuestDrawer({
                       onChange={(count) => setGuestForm((p) => ({ ...p, count }))}
                     />
                   </div>
-                  <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2)/0.75)", margin: "0.4rem 0 0" }}>Incluindo o convidado (ex.: 2 para um casal).</p>
+                  <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", margin: "0.4rem 0 0" }}>Incluindo o convidado (ex.: 2 para um casal).</p>
+                  {/* Two numbers usually means two people; suggested, never changed for them. */}
+                  {!!guestForm.secondPhone?.trim() && guestForm.count === 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setGuestForm((p) => ({ ...p, count: 2 }))}
+                      style={{ alignSelf: "flex-start", minHeight: 44, background: "none", border: "none", padding: 0, color: "hsl(var(--p))", fontWeight: 700, fontSize: "0.82rem", cursor: "pointer" }}
+                    >
+                      São duas pessoas? Mudar para 2
+                    </button>
+                  )}
                 </div>
                 <button
                   type="button"

@@ -8,8 +8,9 @@ import SendMessageModal from "@/components/dashboard/guests/messages/SendMessage
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import { renderFormattedText } from "@/lib/richText";
 import { normalizeSearch } from "@/hooks/guests/useGuestFilters";
-import { groupByDay, matchesHistoryFilter, resolvedFailures, type HistoryFilter } from "@/lib/guests/messageHistory";
-import type { Guest, SentMessage } from "@/lib/invitations";
+import { groupByDay, matchesHistoryFilter, mergeSends, reachedCount, resolvedFailures, type HistoryFilter, type HistoryMessage } from "@/lib/guests/messageHistory";
+import { displayPhone } from "@/lib/guest-phones";
+import type { Guest } from "@/lib/invitations";
 
 const PAGE_SIZE = 30;
 
@@ -21,18 +22,22 @@ const FILTERS: { id: HistoryFilter; label: string }[] = [
 ];
 
 /** What happened to a message, in plain words. */
-function StatusLine({ log, resolved }: { log: SentMessage; resolved?: "later" | "other-number" }) {
+function StatusLine({ log, resolved }: { log: HistoryMessage; resolved: boolean }) {
   if (log.status === "FAILED") {
     return (
       <span className="history-status" style={{ color: resolved ? "hsl(var(--fg2))" : "hsl(350 70% 50%)" }}>
-        <AlertTriangle size={12} /> {resolved === "other-number" ? `Falhou para ${log.recipient} — chegou ao outro número` : resolved ? "Falhou — enviada depois com sucesso" : "Falhou — não chegou ao convidado"}
+        <AlertTriangle size={12} /> {resolved ? "Falhou — enviada depois com sucesso" : "Falhou — não chegou ao convidado"}
       </span>
     );
   }
   if (log.channel === "MANUAL") {
     return <span className="history-status" style={{ color: "hsl(var(--fg2))" }}><Hand size={12} /> Marcado como contactado</span>;
   }
-  return <span className="history-status" style={{ color: "hsl(var(--ok))" }}><Check size={12} /> Enviada por WhatsApp</span>;
+  const reached = reachedCount(log);
+  if (reached < log.numbers.length) {
+    return <span className="history-status" style={{ color: "hsl(var(--warn))" }}><AlertTriangle size={12} /> Chegou a {reached} de {log.numbers.length} números</span>;
+  }
+  return <span className="history-status" style={{ color: "hsl(var(--ok))" }}><Check size={12} /> Enviada por WhatsApp{log.numbers.length > 1 ? ` para os ${log.numbers.length} números` : ""}</span>;
 }
 
 /**
@@ -44,7 +49,7 @@ export default function LogsSection() {
   const {
     inv,
     guests,
-    sentMessages,
+    sentMessages: sentRows,
     loadingLogs,
     setActiveSection,
     refreshData,
@@ -72,6 +77,7 @@ export default function LogsSection() {
 
   if (!inv) return null;
 
+  const sentMessages = mergeSends(sentRows);
   const resolved = resolvedFailures(sentMessages);
   const counts: Record<HistoryFilter, number> = {
     ALL: sentMessages.length,
@@ -84,7 +90,7 @@ export default function LogsSection() {
   const q = normalizeSearch(search);
   const filtered = sentMessages.filter((m) =>
     matchesHistoryFilter(m, filter) &&
-    (!q || normalizeSearch(m.guest?.name ?? "").includes(q) || normalizeSearch(m.message).includes(q) || m.recipient.includes(q))
+    (!q || normalizeSearch(m.guest?.name ?? "").includes(q) || normalizeSearch(m.message).includes(q) || m.numbers.some((n) => n.recipient.includes(q.replace(/\s/g, ""))))
   );
   const shown = filtered
     .slice()
@@ -206,7 +212,7 @@ export default function LogsSection() {
                             <span className="history-name">{name}</span>
                             <span className="history-time">{time}</span>
                           </span>
-                          <StatusLine log={log} resolved={resolved.get(log.id)} />
+                          <StatusLine log={log} resolved={resolved.has(log.id)} />
                           {!isOpen && <span className="history-preview">{log.message.replace(/\s+/g, " ")}</span>}
                         </span>
                         <ChevronDown size={16} className="history-chevron" aria-hidden="true" />
@@ -215,7 +221,15 @@ export default function LogsSection() {
                         <div className="history-detail">
                           <div className="history-bubble">{renderFormattedText(log.message, "whatsapp")}</div>
                           <div className="history-detail-meta">
-                            <span>Para {log.recipient}</span>
+                            {log.numbers.length === 1 ? <span>Para {displayPhone(log.recipient)}</span> : (
+                              <span style={{ display: "flex", flexWrap: "wrap", gap: "0.2rem 1rem" }}>
+                                {log.numbers.map((n) => (
+                                  <span key={n.recipient} className="history-status" style={{ color: n.status === "SENT" ? "hsl(var(--ok))" : "hsl(var(--warn))" }}>
+                                    {n.status === "SENT" ? <Check size={12} /> : <AlertTriangle size={12} />} {displayPhone(n.recipient)}: {n.status === "SENT" ? "enviada" : "não chegou"}
+                                  </span>
+                                ))}
+                              </span>
+                            )}
                             {canRetry && (
                               <button type="button" className="btn btn-primary btn-sm" style={{ color: "white" }} onClick={() => retry(guest!)}>
                                 <RotateCcw size={14} /> Tentar de novo

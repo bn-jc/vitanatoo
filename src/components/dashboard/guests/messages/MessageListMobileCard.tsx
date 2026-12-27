@@ -1,7 +1,7 @@
 "use client";
 import { ExternalLink, RotateCcw, Send } from "lucide-react";
 import type { Guest } from "@/lib/invitations";
-import { guestPhonesLabel } from "@/lib/guest-phones";
+import GuestPhoneNumbers from "@/components/dashboard/guests/GuestPhoneNumbers";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import { getStatusConfig } from "@/components/dashboard/guests/GuestStatusBadge";
 import { WhatsAppIcon } from "@/components/dashboard/guests/GuestTableRow";
@@ -51,7 +51,7 @@ export default function MessageListMobileCard({ eventSlug, guest: g, isSelected,
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <span style={{ fontWeight: 700, fontSize: "0.95rem" }}>{g.name}</span>
-            <span style={{ fontSize: "0.78rem", color: g.phone ? "hsl(var(--fg2))" : "hsl(0 80% 60%)" }}>{guestPhonesLabel(g) || "Sem contacto"}</span>
+            <span style={{ fontSize: "0.78rem", color: g.phone ? "hsl(var(--fg2))" : "hsl(0 80% 60%)" }}><GuestPhoneNumbers guest={g} none="Sem contacto" /></span>
           </div>
         </div>
         <span style={{ padding: "0.25rem 0.65rem", borderRadius: "999px", fontSize: "0.7rem", fontWeight: 700, background: status.bg, color: status.color, border: status.border, whiteSpace: "nowrap" }}>
@@ -61,7 +61,7 @@ export default function MessageListMobileCard({ eventSlug, guest: g, isSelected,
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", borderTop: "1px solid hsl(var(--border)/0.5)", paddingTop: "0.65rem" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem", minWidth: 0 }}>
-          <span style={{ fontSize: "0.78rem", fontWeight: 600, color: contact.tone === "failed" ? "hsl(350 75% 55%)" : contact.tone === "ok" ? "hsl(var(--ok))" : "hsl(var(--fg2)/0.7)" }}>
+          <span style={{ fontSize: "0.78rem", fontWeight: 600, color: contact.tone === "failed" ? "hsl(350 75% 55%)" : contact.tone === "warn" ? "hsl(var(--warn))" : contact.tone === "ok" ? "hsl(var(--ok))" : "hsl(var(--fg2)/0.7)" }}>
             {contact.text}
           </span>
           {autoReminder && (

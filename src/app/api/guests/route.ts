@@ -4,7 +4,7 @@ import { requireSession, checkOwnership } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { validateGuestPhone } from "@/lib/phone";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
-import { lastSendStatus } from "@/lib/whatsapp-guest-send";
+import { lastSend } from "@/lib/whatsapp-guest-send";
 import { normalizeGuestPhones } from "@/lib/guest-phones";
 import { serializeCompanionNames } from "@/lib/companion-names";
 import { normalizeAttendingCount } from "@/lib/guests/attending";
@@ -36,9 +36,11 @@ export async function GET(req: Request) {
     // as separate client-only state.
     const withContactStatus = guests.map(({ sentMessages, ...guest }) => {
       const last = sentMessages[0];
+      const { status, failedPhones } = lastSend(sentMessages);
       return {
         ...guest,
-        lastMessageStatus: lastSendStatus(sentMessages),
+        lastMessageStatus: status,
+        lastMessageFailedPhones: failedPhones,
         lastMessageChannel: last?.channel ?? null,
         lastMessageAt: last?.createdAt ?? null,
       };

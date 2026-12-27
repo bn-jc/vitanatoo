@@ -111,7 +111,7 @@ export function useGuestCrud({
         attendingCount: attendingCountForSave(guestForm),
       });
       if (saved) {
-        setGuests((prev) => prev.map((g) => (g.id === guestId ? saved : g)));
+        setGuests((prev) => prev.map((g) => (g.id === guestId ? { ...g, ...saved } : g)));
         onSaved();
         onSuccess("Convidado atualizado!");
       }
@@ -127,7 +127,7 @@ export function useGuestCrud({
     try {
       const updated = await saveGuest({ ...g, status: newStatus });
       if (updated) {
-        setGuests((prev) => prev.map((x) => (x.id === gId ? updated : x)));
+        setGuests((prev) => prev.map((x) => (x.id === gId ? { ...x, ...updated } : x)));
         onSuccess(`${g.name}: ${getStatusConfig(newStatus).label}.`);
       }
     } catch (err) {

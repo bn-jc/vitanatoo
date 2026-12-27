@@ -387,7 +387,9 @@ invitation, no signup funnel, no payments, no admin surface.
      `sentMessageRows()` (`src/lib/whatsapp-guest-send.ts`: one `SentMessage`
      per number, sharing their `createdAt`), never `sendWhatsAppTemplate()` to
      `guest.phone` alone. The guest counts as reached when either number was
-     (`lastSendStatus()`), so "Falhou" means neither. Buttons work from both
+     (`lastSend()`), so "Falhou" means neither; the lists mark a number the
+     last message didn't reach (`unreachedPhones()`), and the history shows one
+     entry per message with each number's result (`mergeSends()`). Buttons work from both
      numbers. `secondPhone` is never set without `phone`
      (`normalizeGuestPhones()`, `src/lib/guest-phones.ts`), so `guest.phone`
      still tells whether there's a number at all. Sending by hand through

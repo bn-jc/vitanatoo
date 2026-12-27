@@ -270,6 +270,8 @@ export interface Guest {
   /** Outcome of the most recent message attempt to this guest (server-derived
    * from SentMessage — never client-only state). Null/undefined = never contacted. */
   lastMessageStatus?: 'SENT' | 'FAILED' | null;
+  /** Which numbers that message didn't reach (with two, it may have reached the other). */
+  lastMessageFailedPhones?: string[];
   lastMessageChannel?: 'WHATSAPP' | 'MANUAL' | null;
   lastMessageAt?: string | null;
   /** When the guest last confirmed/declined on their own invite (never set by owner edits). */

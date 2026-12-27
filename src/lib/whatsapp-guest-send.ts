@@ -32,7 +32,7 @@ export function anySent(sends: GuestSend[]): boolean {
 /**
  * The SentMessage rows for one message: one per number, since Meta reports
  * delivery per number. Rows of the same message share their createdAt, which
- * is how lastSendStatus() tells them from an earlier message.
+ * is how lastSend() tells them from an earlier message.
  */
 export function sentMessageRows({ guestId, invitationId, message, sends }: { guestId: string; invitationId: string; message: string; sends: GuestSend[] }) {
   const createdAt = new Date();
@@ -48,9 +48,13 @@ export function sentMessageRows({ guestId, invitationId, message, sends }: { gue
   }));
 }
 
-/** How the guest's last message went, from their latest rows (newest first): failed only if it reached none of their numbers. */
-export function lastSendStatus(rows: { status: string; createdAt: Date }[]): "SENT" | "FAILED" | null {
-  if (rows.length === 0) return null;
+/**
+ * How the guest's last message went, from their latest rows (newest first):
+ * failed only if it reached none of their numbers, and which it didn't reach.
+ */
+export function lastSend(rows: { status: string; createdAt: Date; recipient: string }[]): { status: "SENT" | "FAILED" | null; failedPhones: string[] } {
+  if (rows.length === 0) return { status: null, failedPhones: [] };
   const last = rows.filter((r) => r.createdAt.getTime() === rows[0].createdAt.getTime());
-  return last.some((r) => normalizeSendStatus(r.status) === "SENT") ? "SENT" : "FAILED";
+  const failed = last.filter((r) => normalizeSendStatus(r.status) === "FAILED");
+  return { status: failed.length < last.length ? "SENT" : "FAILED", failedPhones: failed.map((r) => r.recipient) };
 }
