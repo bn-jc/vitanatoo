@@ -94,3 +94,21 @@ Com a Vitana, uns dias antes envia uma mensagem pelo WhatsApp a quem confirmou, 
 Quem é o «Ainda há bolo?» da vossa família?
 **Título:** Para ninguém se esquecer da festa
 **Botão:** Saber mais
+
+## Vídeos dos outros anúncios
+Cada um usa a legenda do anúncio com o mesmo tema (o **Texto**, acima). A capa tem o mesmo nome, com `-capa.jpg`.
+
+| Anúncio | Vídeo |
+|---|---|
+| 1. Um a um | `reel-um-a-um.mp4` |
+| 2. PDF | `reel-pdf.mp4` |
+| 3. Parabéns | `reel-parabens.mp4` |
+| 4. Chamadas | `reel-chamadas.mp4` |
+| 5. Quantos | `reel-quantos.mp4` |
+| 6. Localização | `reel-localizacao.mp4` |
+| 7. Grupo da turma | `reel-turma.mp4` |
+| 8. Bolo | `reel-bolo.mp4` |
+| 9. Nome errado | `reel-helio.mp4` |
+| 10. A hora mudou | `reel-hora-mudou.mp4` |
+| 11. Os primos | `reel-primos.mp4` |
+| 12. Era hoje?! | `reel-era-hoje.mp4` |

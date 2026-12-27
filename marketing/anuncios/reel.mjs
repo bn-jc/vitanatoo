@@ -1,9 +1,9 @@
 // Makes a reel's video (1080x1920, 30 fps, with its message sounds) and its cover
-// from its page, e.g. reel-helio.html. Needs ffmpeg.
+// from its own page (reel-helio.html) or its entry in reels.js (reel-pdf). Needs ffmpeg.
 //   node marketing/anuncios/reel.mjs reel-helio
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { rmSync, writeFileSync } from "node:fs";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
@@ -14,7 +14,9 @@ const FPS = 30, RATE = 48000;
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
-await page.goto(`file://${here}${name}.html#still`);
+const own = existsSync(`${here}${name}.html`);
+await page.goto(own ? `file://${here}${name}.html#still` : `file://${here}reels.html?r=${name.replace("reel-", "")}#still`);
+await page.waitForFunction(() => window.REEL);
 await page.evaluate(() => document.fonts.ready);
 const { total, cover, sounds } = await page.evaluate(() => window.REEL);
 
