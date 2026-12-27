@@ -56,7 +56,7 @@ export default function ClosingPhotoSettings() {
       </div>
       <div className="field">
         <label htmlFor="closing-photo-signature" className="label">Assinatura (opcional)</label>
-        <input id="closing-photo-signature" className="input" maxLength={CLOSING_SIGNATURE_MAX_LENGTH} placeholder="Com amor, Família Silva" value={inv.closingSignature || ""} onChange={(e) => updateInv({ closingSignature: e.target.value })} />
+        <textarea id="closing-photo-signature" className="input" rows={2} style={{ borderRadius: "1rem", resize: "vertical" }} maxLength={CLOSING_SIGNATURE_MAX_LENGTH} placeholder="Com amor, Família Silva" value={inv.closingSignature || ""} onChange={(e) => updateInv({ closingSignature: e.target.value })} />
         <p className="settings-hint">Fica por baixo do texto, com letra de mão.</p>
       </div>
       <div className="field">

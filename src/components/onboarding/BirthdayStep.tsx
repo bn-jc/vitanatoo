@@ -107,8 +107,8 @@ export default function BirthdayStep() {
 
         <div className="field">
           <label htmlFor="birthday-hosts" className="label">Quem convida (opcional)</label>
-          <div className="input-wrap"><Users className="input-icon" size={17} /><input id="birthday-hosts" type="text" placeholder={firstName ? `Ex: Os pais ${ofHonoree({ honoreeName: firstName, honoreePronoun: pronoun })}` : "Ex: Os pais da Ayla"} className="input" maxLength={HOSTS_LINE_MAX_LENGTH} value={hosts} onChange={e => setHosts(e.target.value)} /></div>
-          <div style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", marginTop: "0.3rem" }}>Aparece no convite como «Com carinho, …». Nas mensagens: «Luísa e Benjamim têm o prazer de o(a) convidar…». Se quem faz anos convida sozinho, escolha «O próprio» abaixo e deixe em branco.</div>
+          <div className="input-wrap"><Users className="input-icon" size={17} style={{ top: "1.1rem", transform: "none" }} /><textarea id="birthday-hosts" rows={2} style={{ borderRadius: "1rem", resize: "vertical" }} placeholder={firstName ? `Ex: Os pais ${ofHonoree({ honoreeName: firstName, honoreePronoun: pronoun })}` : "Ex: Os pais da Ayla"} className="input" maxLength={HOSTS_LINE_MAX_LENGTH} value={hosts} onChange={e => setHosts(e.target.value)} /></div>
+          <div style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", marginTop: "0.3rem" }}>Aparece no convite como «Com carinho, …». Pode mudar de linha: os nomes ficam então por baixo de «Com carinho,». Nas mensagens: «Luísa e Benjamim têm o prazer de o(a) convidar…». Se quem faz anos convida sozinho, escolha «O próprio» abaixo e deixe em branco.</div>
         </div>
 
         <RelationPicker value={relation} pronoun={pronoun} onChange={setRelation} />

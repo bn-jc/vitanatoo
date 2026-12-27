@@ -27,7 +27,7 @@ export default function VerseLine({ text, reference, c, f }: { text?: string | n
       }}
     >
       <BookOpen size={16} color={c.primary} aria-hidden="true" style={{ flexShrink: 0 }} />
-      <blockquote style={{ margin: 0, fontFamily: `'${f.heading}', serif`, fontStyle: "italic", fontSize: "0.98rem", lineHeight: 1.45, color: c.text, overflowWrap: "anywhere" }}>
+      <blockquote style={{ margin: 0, fontFamily: `'${f.heading}', serif`, fontStyle: "italic", fontSize: "0.98rem", lineHeight: 1.45, color: c.text, overflowWrap: "anywhere", whiteSpace: "pre-line" }}>
         &ldquo;{verse}&rdquo;
       </blockquote>
       {ref && <figcaption style={{ fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.04em", color: c.primary, whiteSpace: "nowrap" }}>{ref}</figcaption>}
