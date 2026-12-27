@@ -26,6 +26,7 @@ const NOT_OWNER_SCOPED: Record<string, string> = {
   "admin/customers/[id]/handle": "ours: admin accounts (ADMIN_PHONES) or ADMIN_SECRET as a bearer",
   "admin/customers/[id]/phones": "ours: admin accounts (ADMIN_PHONES) or ADMIN_SECRET as a bearer",
   "admin/invitations/[id]/move": "ours: admin accounts (ADMIN_PHONES) or ADMIN_SECRET as a bearer",
+  "admin/payment-accounts": "ours: admin accounts (ADMIN_PHONES) or ADMIN_SECRET as a bearer",
   "admin/plans": "ours: admin accounts (ADMIN_PHONES) or ADMIN_SECRET as a bearer",
   "admin/plans/[id]": "ours: admin accounts (ADMIN_PHONES) or ADMIN_SECRET as a bearer",
   "admin/return": "only an admin acting as a customer, back to their own account",

@@ -1,27 +1,25 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { getPaymentAccounts } from "./payment-accounts";
+import { describe, expect, it } from "vitest";
+import { parsePaymentAccounts, paymentAccountLines } from "./payment-accounts";
 
-const set = (mpesa: string, emola: string, name = "") => {
-  vi.stubEnv("PAY_MPESA_NUMBER", mpesa);
-  vi.stubEnv("PAY_EMOLA_NUMBER", emola);
-  vi.stubEnv("PAY_ACCOUNT_NAME", name);
-};
-afterEach(() => vi.unstubAllEnvs());
+const mpesa = { number: "840000000", name: "Ana Silva" };
 
-describe("getPaymentAccounts", () => {
+describe("parsePaymentAccounts", () => {
   it("reads the numbers however they're written, and one alone is enough", () => {
-    set("+258 84 000 0000", "860 000 000", " Vitana ");
-    expect(getPaymentAccounts()).toEqual({ mpesa: "840000000", emola: "860000000", name: "Vitana" });
-    set("", "870000000");
-    expect(getPaymentAccounts()).toEqual({ mpesa: null, emola: "870000000", name: null });
+    expect(parsePaymentAccounts({ mpesa: { number: "+258 84 000 0000", name: "  Ana   Silva " }, emola: { number: "", name: "" } }))
+      .toEqual({ accounts: { mpesa, emola: null } });
+    expect(parsePaymentAccounts(null)).toEqual({ accounts: { mpesa: null, emola: null } });
   });
 
-  it("shows no number that's mistyped or of the other network", () => {
-    set("", "");
-    expect(getPaymentAccounts()).toBeNull();
-    set("860000000", "840000000");
-    expect(getPaymentAccounts()).toBeNull();
-    set("84000000", "860000000");
-    expect(getPaymentAccounts()).toMatchObject({ mpesa: null, emola: "860000000" });
+  it.each([
+    ["the two networks swapped", { mpesa: { number: "860000000", name: "Ana" } }, "84 ou 85"],
+    ["a digit missing", { emola: { number: "86000000", name: "Ana" } }, "Número e-Mola"],
+    ["no name", { mpesa: { number: "840000000", name: " " } }, "Falta o nome da conta M-Pesa"],
+    ["a name alone", { emola: { number: "", name: "Ana" } }, "Falta o número e-Mola"],
+  ])("refuses %s, saying why", (_what, input, reason) => {
+    expect(parsePaymentAccounts(input).error).toContain(reason);
+  });
+
+  it("writes them out", () => {
+    expect(paymentAccountLines({ mpesa, emola: null })).toEqual(["M-Pesa: 84 000 0000, em nome de Ana Silva"]);
   });
 });

@@ -206,8 +206,10 @@ invitation, no signup funnel, no payments, no admin surface.
      invitation and add guests but not publish (`POST /api/invitations` turns
      the wizard's PUBLISHED into a draft) or send WhatsApp messages (notify,
      the reply resends, and the crons via `withPlanWhere()`); `PlanNotice`
-     says so on the dashboard, with our M-Pesa/e-Mola numbers (`PAY_*`,
-     `src/lib/payment-accounts.ts`, sent by `/api/auth/me` only to an account
+     says so on the dashboard, with our M-Pesa/e-Mola numbers (set in
+     `/admin/planos`, kept in `PlatformConfig`, never in the code: the repo is public;
+     `src/lib/payment-accounts.ts` and `payment-accounts-server.ts`, which emails the admins
+     each change; sent by `/api/auth/me` only to an account
      without a plan) and a WhatsApp button for the receipt. Every check is in `src/lib/plan-limits.ts` and
      answers null off `platform`, so a couple's instance is never limited; a
      new route that publishes, sends or adds guests must call it. The landing
@@ -683,9 +685,9 @@ invitation, no signup funnel, no payments, no admin surface.
      link, pricing or signup funnel) in marketing mode, or the minimal
      personal-link page in couple mode. `PlatformConfig` is a generic KV
      table; its old SaaS-era uses (`/api/config`, `config-defaults.ts`,
-     `notifyAdmins()`) were removed, and its only use now is marking
+     `notifyAdmins()`) were removed, and its uses now are marking
      one-time boot migrations as done (`migration.guestLinkCodes`, see
-     `src/lib/db.ts`).
+     `src/lib/db.ts`) and the payment numbers (`payment.accounts`, §1a, Plans).
 
 5. **Testing & Linting**:
    - `npx tsc --noEmit` — type-check. `next.config.ts`'s

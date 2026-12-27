@@ -122,9 +122,10 @@ Eight models:
   globally, since two different invitations can have same-named guests).
 - **`Message`** — a guestbook entry (`author`, `content`, `approved`).
 - **`Table`** — `name`, `capacity`, has many `Guest`.
-- **`PlatformConfig`** — a generic key/value store, now only marking
-  one-time boot migrations as done (e.g. `migration.guestLinkCodes`, see
-  `src/lib/db.ts`).
+- **`PlatformConfig`** — a generic key/value store: one-time boot
+  migrations marked as done (e.g. `migration.guestLinkCodes`, see
+  `src/lib/db.ts`) and, on the shared app, the numbers customers pay to
+  (`payment.accounts`).
 - **`OtpVerification`** — phone-keyed OTP codes (bcrypt-hashed), with
   attempt counting and lockout (`lockedUntil`). Used only by password
   reset now (see §4).

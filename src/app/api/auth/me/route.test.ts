@@ -40,14 +40,15 @@ describe("GET /api/auth/me", () => {
   });
 
   it("says where to pay only on the shared app, to an account without a plan", async () => {
-    vi.stubEnv("PAY_MPESA_NUMBER", "840000000");
+    const accounts = { mpesa: { number: "840000000", name: "Ana Silva" }, emola: null };
+    prismaMock.platformConfig.findUnique.mockResolvedValue({ value: JSON.stringify(accounts) } as never);
     const me = async (plan: object | null) => {
       prismaMock.user.findUnique.mockResolvedValue({ ...sessionUser, plan } as never);
       return (await withSession({ user: sessionUser }, () => GET())).json();
     };
     expect(await me(null)).not.toHaveProperty("payTo");
     vi.stubEnv("INSTANCE_MODE", "platform");
-    expect((await me(null)).payTo).toEqual({ mpesa: "840000000", emola: null, name: null });
+    expect((await me(null)).payTo).toEqual(accounts);
     expect(await me({ id: "p1", features: "" })).not.toHaveProperty("payTo");
     vi.unstubAllEnvs();
   });

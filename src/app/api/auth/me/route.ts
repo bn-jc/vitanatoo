@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { logError } from "@/lib/logger";
 import { isAdminAccount } from "@/lib/admin-auth";
-import { getPaymentAccounts } from "@/lib/payment-accounts";
+import { getPaymentAccounts } from "@/lib/payment-accounts-server";
 import { plansApply } from "@/lib/plan-limits";
 import { toPlanInfo } from "@/lib/plans";
 
@@ -34,7 +34,7 @@ export async function GET() {
     // actingAdmin: an admin who opened this customer's account to help.
     const isAdmin = !session.admin && (await isAdminAccount());
     const { plan, ...user } = dbUser;
-    const payTo = plansApply() && !plan ? getPaymentAccounts() : null;
+    const payTo = plansApply() && !plan ? await getPaymentAccounts() : null;
     return NextResponse.json({
       user,
       // Only on the shared app, which has plans (src/lib/plan-limits.ts): null with none yet.
