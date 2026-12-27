@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { DEMO_INVITATIONS, canonicalDemoSlug } from "@/lib/demo-invitations";
 import { formatCoupleFirstNames } from "@/lib/couple-names";
+import { isBirthday } from "@/lib/invitation-types";
 import { getTemplate } from "@/lib/templates";
 import { formatDate } from "@/lib/date-utils";
 
@@ -43,7 +44,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   const content = (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
       <div style={{ display: "flex", fontSize: 26, letterSpacing: 10, textTransform: "uppercase", color: accent, marginBottom: 28 }}>
-        {inv.eventTitle || (inv.type === "birthday" ? "Aniversário" : "Casamento")}
+        {/* A birthday's eventTitle is the honoree's first name, already shown below. */}
+        {isBirthday(inv) ? "Aniversário" : inv.eventTitle || "Casamento"}
       </div>
       <div style={{ display: "flex", fontFamily: "Playfair Display", fontSize: names.length > 18 ? 88 : 108, fontWeight: 700, color: fg, lineHeight: 1.1, letterSpacing: -1 }}>
         {names}
