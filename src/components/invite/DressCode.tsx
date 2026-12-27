@@ -20,7 +20,7 @@ export default function DressCode({ value, c, f }: { value?: string | null; c: I
         <span>Dress Code</span>
         {rule("left")}
       </div>
-      <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "1.4rem", fontWeight: 600, lineHeight: 1.25, color: c.text, overflowWrap: "anywhere" }}>{text}</div>
+      <div style={{ fontFamily: `'${f.heading}', serif`, fontSize: "1.4rem", fontWeight: 600, lineHeight: 1.25, color: c.text, overflowWrap: "anywhere", whiteSpace: "pre-line" }}>{text}</div>
     </div>
   );
 }

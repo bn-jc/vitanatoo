@@ -90,6 +90,11 @@ describe("birthday WhatsApp templates", () => {
     expect(reminderTemplate(elon, guest).preview).toContain("ao convite de Luísa e Benjamim para o 1.º aniversário do Elon Chambule");
   });
 
+  it("say the day so it reads after the approved \"no dia\"", () => {
+    const party = { ...inv, eventDate: "2027-02-06T00:00:00.000Z" };
+    expect(inviteTemplate(party, guest, link).preview).toContain("aniversário da Ayla, no dia 6 de fevereiro de 2027 (sábado). Este convite");
+  });
+
   it("put the programme on one line, without padding a short one", () => {
     expect(sent[0].params.programa).toBe("15:00 · Festa: https://www.google.com/maps/search/?api=1&query=Jardim%20da%20Casa%2C%20Maputo");
     expect(sent[0].preview).not.toContain("Mais detalhes");

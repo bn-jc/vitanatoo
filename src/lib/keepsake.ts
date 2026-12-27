@@ -88,7 +88,7 @@ export function buildKeepsakeData(inv: Invitation, messages: KeepsakeMessageRow[
 
   const programmeItems = inv.showProgram ? (inv.programItems ?? []).filter((i) => i.time?.trim() || i.title?.trim()) : [];
   const programNote = plain(stripFormatting(inv.programNote ?? ""));
-  const dressCode = plain(inv.dressCode);
+  const dressCode = plain(inv.dressCode, { keepLines: true });
   if (programmeItems.length > 0 || dressCode) {
     const chunks = chunk(programmeItems, PROGRAMME_PER_PAGE);
     if (chunks.length === 0) chunks.push([]);
@@ -136,7 +136,7 @@ export function buildKeepsakeData(inv: Invitation, messages: KeepsakeMessageRow[
       kind: "closing",
       photo: closingPhoto,
       text: closingText,
-      signature: plain(inv.closingSignature),
+      signature: plain(inv.closingSignature, { keepLines: true }),
       note,
       noteSignature: note ? invitationNames(inv) : "",
     });

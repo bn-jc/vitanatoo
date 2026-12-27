@@ -28,7 +28,7 @@ export default function MagazineHero({ inv, c, f, photos, message, calendar, ver
     <div id="hero" className="mag-section mag-hero">
       {photos}
       <div className="mag-hero-text">
-        <p style={{ margin: 0, fontFamily: `'${f.heading}', serif`, fontSize: "clamp(1.45rem, 6.2vw, 2.1rem)", lineHeight: 1.32, color: c.text, textWrap: "pretty", overflowWrap: "anywhere" }}>{message}</p>
+        <p style={{ margin: 0, fontFamily: `'${f.heading}', serif`, fontSize: "clamp(1.45rem, 6.2vw, 2.1rem)", lineHeight: 1.32, color: c.text, textWrap: "pretty", overflowWrap: "anywhere", whiteSpace: "pre-line" }}>{message}</p>
         {calendar}
         <dl style={{ margin: 0 }}>
           {!calendar && inv.eventDate && (

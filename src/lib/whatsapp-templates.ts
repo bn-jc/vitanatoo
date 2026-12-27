@@ -112,15 +112,18 @@ function plural(count: number): string {
   return `${count} ${count === 1 ? "pessoa" : "pessoas"}`;
 }
 
-/** "sábado, 28 de novembro de 2026" (the stored date is a calendar day). */
+/**
+ * "28 de novembro de 2026 (sábado)", the stored date being a calendar day. The
+ * weekday goes last because the approved bodies already say "no dia {{data}}".
+ */
 export function formatTemplateDate(eventDate: Date | string | null | undefined): string {
   if (!eventDate) return "a anunciar";
   const iso = typeof eventDate === "string" ? eventDate : eventDate.toISOString();
   const [y, m, d] = iso.split("T")[0].split("-").map(Number);
   if (!y || !m || !d) return "a anunciar";
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("pt-PT", {
-    weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
-  });
+  const date = new Date(Date.UTC(y, m - 1, d));
+  const day = date.toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  return `${day} (${date.toLocaleDateString("pt-PT", { weekday: "long", timeZone: "UTC" })})`;
 }
 
 /** "14 de novembro", the last day to answer; "à véspera do casamento" when there's no date at all. */
