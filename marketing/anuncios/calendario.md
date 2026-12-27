@@ -4,7 +4,7 @@ Horas de Maputo. As legendas estão em `legendas.md`; na publicação normal use
 
 | Dia | Hora | Tema | Publicação | Ficheiro | Story (dia seguinte, 12:30) |
 |---|---|---|---|---|---|
-| Ter 29/12 | 19:30 | Aniversário | Reel: Querida Sheila | `reel-helio.mp4` | Partilhar o Reel na Story |
+| Seg 28/12 | 19:30 | Aniversário | Reel: Querida Sheila | `reel-helio.mp4` | Partilhar o Reel na Story |
 | Qua 30/12 | 19:30 | Casamento | Ainda enviam os convites um a um? | `1-um-a-um-feed.jpg` | `1-um-a-um-story.jpg` |
 | Sáb 02/01 | 10:00 | Casamento | 87 «parabéns». E quantos vêm? | `3-parabens-feed.jpg` | `3-parabens-story.jpg` |
 | Dom 03/01 | 18:00 | Aniversário | O bolo é para 40. Quantos vêm? | `8-aniversario-bolo-feed.jpg` | `8-aniversario-bolo-story.jpg` |
