@@ -58,6 +58,16 @@ describe("<MarketingLanding /> calls to action", () => {
   });
 });
 
+describe("<MarketingLanding /> footer", () => {
+  it("lists our WhatsApp numbers on the shared app too", () => {
+    const whatsapps = [{ label: "+258 84 123 4567", href: WHATSAPP }, { label: "+258 86 123 4567", href: "https://wa.me/258861234567" }];
+    render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} whatsapps={whatsapps} selfService />);
+    const footer = document.querySelector("footer")!;
+    expect(footer).toHaveTextContent("WhatsApp: +258 84 123 4567 ou +258 86 123 4567");
+    expect(within(footer).getByRole("link", { name: "+258 86 123 4567" })).toHaveAttribute("href", "https://wa.me/258861234567");
+  });
+});
+
 describe("<MarketingLanding /> copy", () => {
   const text = () => document.body.textContent ?? "";
 

@@ -29,6 +29,6 @@ describe("/terms", () => {
     vi.stubEnv("SALES_WHATSAPP", "258840000000");
     render(<TermsPage />);
     expect(document.querySelector(".mkt-root")).not.toBeNull();
-    expect(screen.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", expect.stringContaining("wa.me/258840000000"));
+    expect(screen.getByRole("link", { name: "+258 84 000 0000" })).toHaveAttribute("href", expect.stringContaining("wa.me/258840000000"));
   });
 });
