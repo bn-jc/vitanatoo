@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import { authPath } from "@/lib/safe-next-path";
 import { useCodeSignIn } from "@/hooks/auth/useCodeSignIn";
 import AuthAlert from "./AuthAlert";
 import AuthHeading from "./AuthHeading";
@@ -14,10 +15,13 @@ export default function CodeSignInForm({
   phone,
   setPhone,
   onSignedIn,
+  next,
 }: {
   phone: string;
   setPhone: (phone: string) => void;
   onSignedIn: () => void;
+  /** Kept when they go and create an account instead. */
+  next?: string | null;
 }) {
   const flow = useCodeSignIn({ phone, onSignedIn });
   const { step, loading } = flow;
@@ -42,7 +46,7 @@ export default function CodeSignInForm({
             <span>Receber código</span><ArrowRight size={17} />
           </AuthSubmitButton>
           <p style={{ margin: 0, textAlign: "center", fontSize: "0.9rem", color: "hsl(var(--fg2))" }}>
-            Ainda não tem conta? <Link href="/criar-conta" style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Criar conta</Link>
+            Ainda não tem conta? <Link href={authPath("/criar-conta", next)} style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Criar conta</Link>
           </p>
         </form>
       ) : (

@@ -29,7 +29,7 @@ these variables.
 | `CRON_SECRET` | for the scheduled reminders, table reveal, thank-you, reply queue and retention |
 | `S3_*` | storage for photos; every customer's go under `users/{id}/` |
 | `META_WHATSAPP_PHONE_NUMBER_ID`, `META_WHATSAPP_ACCESS_TOKEN`, `META_WHATSAPP_APP_SECRET`, `META_WHATSAPP_VERIFY_TOKEN` | the Vitana WhatsApp number, shared by every customer |
-| `SALES_WHATSAPP` / `SALES_EMAIL` | our contact, where "Quero este modelo" goes; a blank number uses `VITANA_WHATSAPP` (`src/lib/instance-mode.ts`) |
+| `SALES_WHATSAPP` / `SALES_EMAIL` | where the brand pages' contact links go (a demo's "Usar Este Modelo" goes to `/criar-conta` instead); a blank number uses `VITANA_WHATSAPP` (`src/lib/instance-mode.ts`) |
 | `POSTHOG_KEY` | as before (optional) |
 
 Leave `OWNER_PHONE`/`OWNER_PASSWORD` unset: on the shared app, customers sign
@@ -51,6 +51,10 @@ a 6-digit code by WhatsApp proves it's theirs.
      get free suggestions. A phone that already has an account says "Entrar".
   2. **Confirm the number:** the code arrives by WhatsApp. Typing it creates the
      account, logs them in and opens "create your invitation".
+
+  Coming from a demo's "Usar Este Modelo", or from a template chosen on
+  `/templates`, it goes on to that instead (`?next=`): a draft copied from the
+  demo, or "create your invitation" with the template already chosen.
 - **`vitana.rsvp/login`** (the landing page's "Entrar"): phone, then the code by
   WhatsApp. The page answers the same whether or not the number has an
   account, so it can't be used to find out who's a customer.
