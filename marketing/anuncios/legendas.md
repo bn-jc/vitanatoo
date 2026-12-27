@@ -78,3 +78,11 @@ Na Vitana, cada convite diz para quantas pessoas é válido, e o convidado vê i
 Com a Vitana, uns dias antes envia uma mensagem pelo WhatsApp a quem confirmou, com o link do convite, onde estão a data, a hora e o local.
 **Título:** Para ninguém se esquecer da festa
 **Botão:** Saber mais
+
+## Reel: Querida Sheila (18 segundos)
+Vídeo: `reel-helio.mp4`. Capa: `reel-helio-capa.jpg`.
+**Texto:** Ao 34.º convite, o Hélio passou a Sheila. 🙈
+Com a Vitana, põe a lista uma vez e envia a todos pelo WhatsApp. Cada um recebe o convite com o seu nome.
+Marque aqui quem já fez isto.
+**Título:** 60 convites, 60 nomes certos
+**Botão:** Saber mais
