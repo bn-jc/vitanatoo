@@ -118,6 +118,16 @@ export async function phonePage(browser: Browser, width: number, storageState?: 
   return context.newPage();
 }
 
+// How many times a check starts over because the dev server reloaded the page.
+// Each other worker's first visit to a route can cause one.
+const MAX_RELOADS = 5;
+
+// openInvitation() marks the page it opened; a reload loses the mark. So a
+// cover that's back without a reload is the app's own bug, never excused.
+type MarkedWindow = Window & { __e2eOpened?: boolean };
+const reloadedSinceOpened = (page: Page) =>
+  page.evaluate(() => !(window as MarkedWindow).__e2eOpened).catch(() => true);
+
 // Opens the invitation past its splash, then scrolls to the end so sections
 // that animate in on scroll are actually rendered. The dev server can reload
 // the page meanwhile (see visit()), putting it back on its splash: then it
@@ -125,9 +135,13 @@ export async function phonePage(browser: Browser, width: number, storageState?: 
 export async function openInvitation(page: Page) {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await openInvitationOnce(page);
+      await openInvitationOnce(page);
+      // A reload during the scroll above passes unnoticed, cover back and all.
+      if (!(await reloadedSinceOpened(page))) return;
+      expect(attempt, "the page should stop reloading").toBeLessThan(MAX_RELOADS);
+      await page.waitForLoadState("networkidle");
     } catch (error) {
-      if (attempt >= 3 || !/Execution context was destroyed|navigation/i.test((error as Error).message)) throw error;
+      if (attempt >= MAX_RELOADS || !/Execution context was destroyed|navigation/i.test((error as Error).message)) throw error;
       await page.waitForLoadState("networkidle");
     }
   }
@@ -154,6 +168,7 @@ async function openInvitationOnce(page: Page) {
     await expect.poll(locked, { message: "invitation should open", timeout: 15_000 }).toBe(false);
     expect(taps, "the cover should stay open").toBeLessThan(4);
   }
+  await page.evaluate(() => { (window as MarkedWindow).__e2eOpened = true; });
   await page.waitForTimeout(1000);
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   for (let y = 0; y < height; y += 600) {
@@ -210,27 +225,18 @@ export async function checkInvitation(page: Page, path: string) {
 // The dev server can reload the page while this runs, which puts the opened
 // invitation back on its cover, on top of everything (CI failed that way on
 // unrelated changes). Then, and only then, it opens the invitation again and
-// checks again, up to three times in all: a reload says nothing about the
-// lightbox, and while another worker compiles a route it can come twice. Any
+// checks again, up to MAX_RELOADS times in all: a reload says nothing about the
+// lightbox, and while another worker compiles a route it can come more than once. Any
 // other failure fails the test.
 export async function checkLightbox(page: Page) {
-  let navigations = 0;
-  const count = (frame: Frame) => { if (frame === page.mainFrame()) navigations++; };
-  page.on("framenavigated", count);
-  try {
-    for (let attempt = 1; ; attempt++) {
-      const seen = navigations;
-      try {
-        return await checkLightboxOnce(page);
-      } catch (error) {
-        const coverBack = await page.locator(".invite-splash").count().catch(() => 0);
-        if (attempt >= 3 || (navigations === seen && coverBack === 0)) throw error;
-        await page.waitForLoadState("networkidle");
-        await openInvitation(page);
-      }
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await checkLightboxOnce(page);
+    } catch (error) {
+      if (attempt >= MAX_RELOADS || !(await reloadedSinceOpened(page))) throw error;
+      await page.waitForLoadState("networkidle");
+      await openInvitation(page);
     }
-  } finally {
-    page.off("framenavigated", count);
   }
 }
 
