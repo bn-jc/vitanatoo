@@ -22,7 +22,7 @@ export default function PricingSection({ plans, sales }: { plans: PlanInfo[]; sa
           <h2 id="precos-title" className="section-title">Preços</h2>
           <p className="section-sub">Um pagamento por evento, conforme o número de convidados. Sem mensalidade.</p>
         </div>
-        <ul className="pricing-grid" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))" }}>
+        <ul className="pricing-grid" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 225px), 1fr))" }}>
           {plans.map((p) => {
             const quote = p.priceFrom ? contact(`Olá! Gostaria de um orçamento para o plano ${p.name}.`) : null;
             return (
