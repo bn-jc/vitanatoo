@@ -17,7 +17,7 @@ export default function DressCodeSettings() {
     >
       <div className="field">
         <label htmlFor="dress-code-settings-value" className="label">Dress code (opcional)</label>
-        <input id="dress-code-settings-value" className="input" type="text" maxLength={DRESS_CODE_MAX_LENGTH} placeholder="Smart Casual" value={inv.dressCode || ""} onChange={(e) => updateInv({ dressCode: e.target.value })} />
+        <textarea id="dress-code-settings-value" className="input" rows={2} style={{ borderRadius: "1rem", resize: "vertical" }} maxLength={DRESS_CODE_MAX_LENGTH} placeholder="Smart Casual" value={inv.dressCode || ""} onChange={(e) => updateInv({ dressCode: e.target.value })} />
         <p className="settings-hint">Aparece depois do programa, como «Dress Code: {value || "Smart Casual"}». Deixe vazio para não mostrar.</p>
       </div>
     </SettingsSection>

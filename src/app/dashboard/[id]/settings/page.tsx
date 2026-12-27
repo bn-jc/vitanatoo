@@ -71,11 +71,11 @@ export default function SettingsGeralPage() {
           </div>
           <div className="field" style={{ gridColumn: "1/-1" }}>
             <label htmlFor="settings-hosts-line" className="label">Quem convida (opcional)</label>
-            <input id="settings-hosts-line" type="text" className="input" maxLength={HOSTS_LINE_MAX_LENGTH}
+            <textarea id="settings-hosts-line" className="input" rows={2} style={{ borderRadius: "1rem", resize: "vertical" }} maxLength={HOSTS_LINE_MAX_LENGTH}
               placeholder={firstName ? `Ex: Os pais ${ofHonoree(inv)}` : "Ex: Os pais da Ayla"}
               value={inv.hostsLine || ""} onChange={e => updateInv({ hostsLine: e.target.value })} />
             <p style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", marginTop: "0.35rem" }}>
-              Aparece no convite como «Com carinho, …» e nas mensagens aos convidados («Luísa e Benjamim têm o prazer de o(a) convidar…»). A fotografia de quem faz anos é a da capa, em Capa &amp; Aspeto.
+              Aparece no convite como «Com carinho, …» e nas mensagens aos convidados («Luísa e Benjamim têm o prazer de o(a) convidar…»). Pode mudar de linha: os nomes ficam então por baixo de «Com carinho,». A fotografia de quem faz anos é a da capa, em Capa &amp; Aspeto.
             </p>
           </div>
           <div style={{ gridColumn: "1/-1" }}>

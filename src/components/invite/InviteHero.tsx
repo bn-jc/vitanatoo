@@ -210,7 +210,8 @@ export default function InviteHero({
   const calendar = inv.dateStyle === "calendar" && inv.eventDate
     ? <CalendarDate date={inv.eventDate} c={c} f={f} birthday={birthday} look={calendarLook} honoree={honoreeName(inv)} />
     : null;
-  const message = renderFormattedText((guest?.message && guest.message.trim() !== "") ? guest.message : (inv.message || defaultHeroMessage(invitationType(inv))), "story", c);
+  const message = renderFormattedText((guest?.message && guest.message.trim() !== "") ? guest.message.trim() : (inv.message?.trim() || defaultHeroMessage(invitationType(inv))), "story", c);
+  const hosts = birthday ? inv.hostsLine?.trim() : "";
 
   if (magazine) {
     return (
@@ -275,14 +276,15 @@ export default function InviteHero({
             </a>
           )}
           <VerseLine text={inv.verseText} reference={inv.verseRef} c={c} f={f} />
-          <p style={{ lineHeight: 1.8, fontStyle: "italic" }}>
+          <p style={{ lineHeight: 1.8, fontStyle: "italic", whiteSpace: "pre-line" }}>
             &ldquo;
             {message}
             &rdquo;
           </p>
-          {birthday && inv.hostsLine?.trim() && (
-            <p style={{ fontFamily: `'${f.heading}', serif`, color: c.primary, fontSize: "1.15rem", margin: 0 }}>
-              Com carinho, {inv.hostsLine.trim()}
+          {hosts && (
+            <p style={{ fontFamily: `'${f.heading}', serif`, color: c.primary, fontSize: "1.15rem", margin: 0, whiteSpace: "pre-line" }}>
+              {/* Written on several lines, the names start on their own, under "Com carinho,". */}
+              Com carinho,{hosts.includes("\n") ? "\n" : " "}{hosts}
             </p>
           )}
         </div>

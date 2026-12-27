@@ -201,7 +201,7 @@ function ProgrammePage({ data, page }: { data: KeepsakeData; page: Extract<Keeps
           {page.dressCode && (
             <div style={{ ...column, marginTop: page.note ? 34 : 0, padding: "18px 44px", border: `2px solid ${c.primary}`, borderRadius: 999 }}>
               <div style={{ ...flex, fontFamily: SANS, fontWeight: 600, fontSize: 18, letterSpacing: 6, color: c.muted }}>DRESS CODE</div>
-              <div style={{ ...flex, marginTop: 4, fontFamily: headingFamily(data.card.headingFont), fontWeight: 700, fontSize: 32, color: c.primary }}>{page.dressCode}</div>
+              <div style={{ ...flex, marginTop: 4, fontFamily: headingFamily(data.card.headingFont), fontWeight: 700, fontSize: 32, color: c.primary, textAlign: "center", whiteSpace: "pre-wrap" }}>{page.dressCode}</div>
             </div>
           )}
         </div>
@@ -303,7 +303,7 @@ function ClosingPage({ data, page, photos }: { data: KeepsakeData; page: Extract
       {(page.text || page.signature) && (
         <div style={{ ...column, maxWidth: 900 }}>
           {page.text && <div style={{ ...flex, fontFamily: SERIF, fontStyle: "italic", fontSize: 30, lineHeight: 1.55, color: c.text, textAlign: "center", whiteSpace: "pre-wrap" }}>{page.text}</div>}
-          {page.signature && <div style={{ ...flex, marginTop: 14, fontFamily: SCRIPT, fontSize: 58, color: c.primary }}>{page.signature}</div>}
+          {page.signature && <div style={{ ...flex, marginTop: 14, fontFamily: SCRIPT, fontSize: 58, color: c.primary, textAlign: "center", whiteSpace: "pre-wrap" }}>{page.signature}</div>}
         </div>
       )}
       {page.note && (

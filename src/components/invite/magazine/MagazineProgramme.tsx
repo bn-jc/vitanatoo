@@ -28,7 +28,7 @@ export default function MagazineProgramme({ items, dressCode, c, f }: { items: P
       {dressCode && (
         <div id="dress-code" className="mag-row mag-programme-row" style={{ borderTop: rule }}>
           <span style={{ color: c.muted, lineHeight: 1.6 }}>Dress code</span>
-          <span style={{ ...heading, fontSize: "clamp(1.45rem, 6vw, 2rem)" }}>{dressCode}</span>
+          <span style={{ ...heading, fontSize: "clamp(1.45rem, 6vw, 2rem)", whiteSpace: "pre-line" }}>{dressCode}</span>
         </div>
       )}
     </div>

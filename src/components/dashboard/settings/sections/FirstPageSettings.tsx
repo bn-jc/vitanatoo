@@ -44,7 +44,7 @@ export default function FirstPageSettings() {
       <div className="settings-two-col">
         <div className="field">
           <label htmlFor="first-page-settings-versiculo-ou-citacao-opcional" className="label">Versículo ou citação (opcional)</label>
-          <input id="first-page-settings-versiculo-ou-citacao-opcional" type="text" className="input" maxLength={200} placeholder="Tudo crê, tudo espera, tudo suporta." value={inv.verseText || ""} onChange={(e) => updateInv({ verseText: e.target.value })} />
+          <textarea id="first-page-settings-versiculo-ou-citacao-opcional" className="input" rows={2} style={{ borderRadius: "1rem", resize: "vertical" }} maxLength={200} placeholder="Tudo crê, tudo espera, tudo suporta." value={inv.verseText || ""} onChange={(e) => updateInv({ verseText: e.target.value })} />
         </div>
         <div className="field">
           <label htmlFor="first-page-settings-referencia" className="label">Referência</label>

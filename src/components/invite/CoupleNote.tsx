@@ -22,7 +22,7 @@ export default function CoupleNote({ note, signature, label = "Uma nota dos noiv
           <path d="M50 13C58 18 64 15 64 11C58 8 54 10 50 13Z" fill="#8FA27F" />
         </svg>
         <p style={{ margin: 0, fontFamily: "'Caveat', cursive", fontSize: "1.55rem", lineHeight: 1.25, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{renderFormattedText(text, "story", c)}</p>
-        {signature && <p style={{ margin: 0, alignSelf: "flex-end", fontFamily: "'Great Vibes', cursive", fontSize: "1.9rem", lineHeight: 1.1, color: c.primary }}>{signature}</p>}
+        {signature && <p style={{ margin: 0, alignSelf: "flex-end", fontFamily: "'Great Vibes', cursive", fontSize: "1.9rem", lineHeight: 1.1, color: c.primary, textAlign: "right", whiteSpace: "pre-line" }}>{signature}</p>}
       </div>
     </section>
   );
