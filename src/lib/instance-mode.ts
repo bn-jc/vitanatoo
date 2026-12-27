@@ -1,3 +1,5 @@
+import { formatPhoneNumber } from "./phone";
+
 /**
  * Which role this deployment plays — see docs/PLAN-per-customer-deployments.md.
  *
@@ -43,11 +45,34 @@ export interface SalesContact {
   email: string | null;
 }
 
-/** Where the marketing site's "Quero este modelo"/contact CTAs point. */
+/** Vitana's own WhatsApp number: the contact on vitana.rsvp unless SALES_WHATSAPP says otherwise. */
+export const VITANA_WHATSAPP = "258862964808";
+
+/**
+ * Where the brand site's contact links point. A Mozambican SALES_WHATSAPP may
+ * leave out the 258. Unset, the brand site uses Vitana's own number; a
+ * couple's instance has none.
+ */
 export function getSalesContact(): SalesContact {
-  const whatsapp = (process.env.SALES_WHATSAPP || "").replace(/\D/g, "");
+  const fallback = isBrandSite(getInstanceMode()) ? VITANA_WHATSAPP : null;
+  const whatsapp = formatPhoneNumber(process.env.SALES_WHATSAPP || "") || fallback;
   const email = (process.env.SALES_EMAIL || "").trim();
-  return { whatsapp: whatsapp || null, email: email || null };
+  return { whatsapp, email: email || null };
+}
+
+export interface SalesWhatsAppNumber {
+  /** As people read it: "+258 86 296 4808". */
+  label: string;
+  href: string;
+}
+
+/** Our WhatsApp number, to write out, opening a chat with the message pre-filled; null without one. */
+export function salesWhatsAppNumber(contact: SalesContact, message: string): SalesWhatsAppNumber | null {
+  if (!contact.whatsapp) return null;
+  return {
+    label: `+${contact.whatsapp.replace(/^258(\d{2})(\d{3})(\d{4})$/, "258 $1 $2 $3")}`,
+    href: `https://wa.me/${contact.whatsapp}?text=${encodeURIComponent(message)}`,
+  };
 }
 
 /**

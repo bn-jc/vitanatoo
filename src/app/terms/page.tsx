@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import BrandNav from "@/components/marketing/BrandNav";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
-import { buildSalesContactUrl, getInstanceMode, getLandingContactMessage, getSalesContact } from "@/lib/instance-mode";
+import { buildSalesContactUrl, getInstanceMode, getLandingContactMessage, getSalesContact, salesWhatsAppNumber } from "@/lib/instance-mode";
 import { RETENTION_MONTHS, RETENTION_WARNING_DAYS } from "@/lib/retention";
 
 export const metadata: Metadata = {
@@ -30,9 +30,10 @@ const linkStyle = { color: "hsl(var(--p))", textDecoration: "underline", textUnd
 export default function TermsPage() {
   const mode = getInstanceMode();
   const selfService = mode === "platform";
-  const { whatsapp, email } = getSalesContact();
-  const whatsappUrl = whatsapp ? buildSalesContactUrl({ whatsapp, email: null }, "Olá! Tenho uma questão sobre o Vitana.rsvp.") : null;
-  const navContactUrl = selfService ? null : buildSalesContactUrl(getSalesContact(), getLandingContactMessage());
+  const sales = getSalesContact();
+  const { email } = sales;
+  const whatsapp = salesWhatsAppNumber(sales, "Olá! Tenho uma questão sobre o Vitana.rsvp.");
+  const navContactUrl = selfService ? null : buildSalesContactUrl(sales, getLandingContactMessage());
 
   return (
     <>
@@ -155,10 +156,10 @@ export default function TermsPage() {
             <h2 style={h2Style}>11. Contactos</h2>
             <p style={pStyle}>
               Para pedir uma conta ou apoio técnico, apagar a sua conta ou apresentar dúvidas e reclamações, contacte-nos
-              {whatsappUrl && <> por <SalesContactLink href={whatsappUrl} placement="terms" style={linkStyle}>WhatsApp</SalesContactLink></>}
-              {whatsappUrl && email && " ou"}
+              {whatsapp && <> por WhatsApp, <SalesContactLink href={whatsapp.href} placement="terms" style={{ whiteSpace: "nowrap", ...linkStyle }}>{whatsapp.label}</SalesContactLink></>}
+              {whatsapp && email && ", ou"}
               {email && <> por e-mail para <a href={`mailto:${email}`} style={linkStyle}>{email}</a></>}
-              {!whatsappUrl && !email && " através dos contactos que lhe indicámos"}.
+              {!whatsapp && !email && " através dos contactos que lhe indicámos"}.
             </p>
           </section>
 

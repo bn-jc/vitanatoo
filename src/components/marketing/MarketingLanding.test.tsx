@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 vi.mock("@/lib/posthog-client", () => ({ trackSalesContact: vi.fn() }));
 
@@ -58,6 +58,14 @@ describe("<MarketingLanding /> calls to action", () => {
   });
 });
 
+describe("<MarketingLanding /> footer", () => {
+  it("shows our WhatsApp number on the shared app too", () => {
+    render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} whatsapp={{ label: "+258 84 123 4567", href: WHATSAPP }} selfService />);
+    const footer = document.querySelector("footer")!;
+    expect(within(footer).getByRole("link", { name: "+258 84 123 4567" })).toHaveAttribute("href", WHATSAPP);
+  });
+});
+
 describe("<MarketingLanding /> copy", () => {
   const text = () => document.body.textContent ?? "";
 
@@ -72,6 +80,21 @@ describe("<MarketingLanding /> copy", () => {
       expect(document.querySelector(".wa-name")).toHaveTextContent("Vitana.rsvp");
     });
   }
+
+  it("says who guests' data is shared with, as the terms do", () => {
+    render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} />);
+    fireEvent.click(screen.getByRole("button", { name: /dados dos convidados/ }));
+    expect(text()).toContain("o WhatsApp (Meta), que entrega as mensagens");
+    expect(text()).not.toMatch(/partilhados com terceiros/);
+  });
+
+  it("shows models of both kinds, each opening its demo", () => {
+    render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} />);
+    const models = within(screen.getByRole("region", { name: "Um modelo para cada festa" }));
+    expect(models.getByRole("link", { name: /Revista/ })).toHaveAttribute("href", "/demo-revista");
+    expect(models.getByRole("link", { name: /Aniversário/ })).toHaveAttribute("href", "/demo-princesa");
+    expect(models.getByRole("link", { name: /Ver todos os modelos/ })).toHaveAttribute("href", "/demos");
+  });
 
   it("has us create the account when visitors can't sign up here", () => {
     render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} />);

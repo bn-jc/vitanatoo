@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { buildSalesContactUrl, getInstanceMode, getLandingContactMessage, getSalesContact, isMarketingInstance } from "./instance-mode";
+import { buildSalesContactUrl, getInstanceMode, getLandingContactMessage, getSalesContact, isMarketingInstance, salesWhatsAppNumber } from "./instance-mode";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -31,7 +31,19 @@ describe("getSalesContact", () => {
     expect(getSalesContact()).toEqual({ whatsapp: "258841234567", email: "ola@vitana.rsvp" });
   });
 
-  it("returns nulls when unset", () => {
+  it("adds 258 to a number without it", () => {
+    vi.stubEnv("SALES_WHATSAPP", "84 123 4567");
+    expect(getSalesContact()).toMatchObject({ whatsapp: "258841234567" });
+  });
+
+  it.each(["marketing", "platform"])("uses Vitana's own number on %s when unset", (mode) => {
+    vi.stubEnv("INSTANCE_MODE", mode);
+    vi.stubEnv("SALES_WHATSAPP", "");
+    expect(salesWhatsAppNumber(getSalesContact(), "Olá")).toEqual({ label: "+258 86 296 4808", href: "https://wa.me/258862964808?text=Ol%C3%A1" });
+  });
+
+  it("returns nulls when unset on a couple's instance", () => {
+    vi.stubEnv("INSTANCE_MODE", "couple");
     vi.stubEnv("SALES_WHATSAPP", "");
     vi.stubEnv("SALES_EMAIL", "");
     expect(getSalesContact()).toEqual({ whatsapp: null, email: null });
