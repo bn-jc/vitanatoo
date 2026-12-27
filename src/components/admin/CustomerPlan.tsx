@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Tag } from "lucide-react";
 import ConfirmModal from "@/components/ui/ConfirmModal";
 import Portal from "@/components/ui/Portal";
@@ -25,6 +25,7 @@ export default function CustomerPlan({ customer: c, plans, onChanged }: {
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const selectRef = useRef<HTMLSelectElement>(null);
   const value = picked ?? current;
   const changed = value !== current;
 
@@ -47,7 +48,7 @@ export default function CustomerPlan({ customer: c, plans, onChanged }: {
     <div className="admin-part">
       <h4 style={partHeading}><label htmlFor={`plan-${c.id}`}>Plano</label></h4>
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "0.5rem", justifyItems: "start" }}>
-        <select id={`plan-${c.id}`} className="input" style={{ width: "100%", maxWidth: "26rem", minHeight: 44, padding: "0.4rem 1rem", fontSize: "0.9rem", textOverflow: "ellipsis" }}
+        <select ref={selectRef} id={`plan-${c.id}`} className="input" style={{ width: "100%", maxWidth: "26rem", minHeight: 44, padding: "0.4rem 1rem", fontSize: "0.9rem", textOverflow: "ellipsis" }}
           value={value} disabled={plans === null || saving} onChange={(e) => pick(e.target.value)}>
           <option value="">Sem plano</option>
           {plans?.map((p) => <option key={p.id} value={p.id}>{p.name} · {formatPlanPrice(p)} MZN</option>)}
@@ -57,7 +58,7 @@ export default function CustomerPlan({ customer: c, plans, onChanged }: {
             <button type="button" className="btn btn-primary btn-sm" style={{ ...rowButton, ...primaryButton }} disabled={saving} onClick={() => (value ? void save() : setAsking(true))}>
               {saving ? "A guardar…" : value ? "Guardar plano" : "Retirar plano"}
             </button>
-            <button type="button" className="btn btn-ghost btn-sm" style={rowButton} disabled={saving} onClick={() => pick(null)}>Cancelar</button>
+            <button type="button" className="btn btn-ghost btn-sm" style={rowButton} disabled={saving} onClick={() => { pick(null); selectRef.current?.focus(); }}>Cancelar</button>
           </div>
         ) : saved ? (
           <p role="status" style={doneStyle}>{current ? "Plano guardado." : "Plano retirado."}</p>

@@ -118,6 +118,16 @@ export async function phonePage(browser: Browser, width: number, storageState?: 
   return context.newPage();
 }
 
+// How many times a check starts over because the dev server reloaded the page.
+// Each other worker's first visit to a route can cause one.
+const MAX_RELOADS = 5;
+
+// openInvitation() marks the page it opened; a reload loses the mark. So a
+// cover that's back without a reload is the app's own bug, never excused.
+type MarkedWindow = Window & { __e2eOpened?: boolean };
+const reloadedSinceOpened = (page: Page) =>
+  page.evaluate(() => !(window as MarkedWindow).__e2eOpened).catch(() => true);
+
 // Opens the invitation past its splash, then scrolls to the end so sections
 // that animate in on scroll are actually rendered. The dev server can reload
 // the page meanwhile (see visit()), putting it back on its splash: then it
@@ -125,9 +135,13 @@ export async function phonePage(browser: Browser, width: number, storageState?: 
 export async function openInvitation(page: Page) {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await openInvitationOnce(page);
+      await openInvitationOnce(page);
+      // A reload during the scroll above passes unnoticed, cover back and all.
+      if (!(await reloadedSinceOpened(page))) return;
+      expect(attempt, "the page should stop reloading").toBeLessThan(MAX_RELOADS);
+      await page.waitForLoadState("networkidle");
     } catch (error) {
-      if (attempt >= 3 || !/Execution context was destroyed|navigation/i.test((error as Error).message)) throw error;
+      if (attempt >= MAX_RELOADS || !/Execution context was destroyed|navigation/i.test((error as Error).message)) throw error;
       await page.waitForLoadState("networkidle");
     }
   }
@@ -141,9 +155,19 @@ async function openInvitationOnce(page: Page) {
   // The cover is in the server's HTML, but only locks scroll, and only opens,
   // once React has started. An unlocked page with a cover is a slow start,
   // not an open invitation: skipping it tested the gallery under the cover.
-  const covered = () => page.locator(".invite-splash").count();
+  // Nor is a page that has neither yet: just reloaded, it shows a spinner
+  // first. So it's open, and marked so in the same step, only once the
+  // invitation itself (#hero, sent along with the cover) is there uncovered.
+  const opened = async () => {
+    await page.waitForFunction(() => !!document.getElementById("hero"), undefined, { timeout: 30_000 });
+    return page.evaluate(() => {
+      const open = !!document.getElementById("hero") && !document.querySelector(".invite-splash");
+      if (open) (window as MarkedWindow).__e2eOpened = true;
+      return open;
+    });
+  };
   // A reload between the tap and the cover going puts it back: tap again.
-  for (let taps = 1; await covered(); taps++) {
+  for (let taps = 1; !(await opened()); taps++) {
     await expect.poll(locked, { message: "the cover should be ready to open", timeout: 30_000 }).toBe(true);
     // An "Abrir Convite" / "Quebrar o Selo" button, or the unlabelled wax seal on the envelope.
     // Picked from the page's own DOM so Next's dev-tools button never matches.
@@ -210,27 +234,18 @@ export async function checkInvitation(page: Page, path: string) {
 // The dev server can reload the page while this runs, which puts the opened
 // invitation back on its cover, on top of everything (CI failed that way on
 // unrelated changes). Then, and only then, it opens the invitation again and
-// checks again, up to three times in all: a reload says nothing about the
-// lightbox, and while another worker compiles a route it can come twice. Any
+// checks again, up to MAX_RELOADS times in all: a reload says nothing about the
+// lightbox, and while another worker compiles a route it can come more than once. Any
 // other failure fails the test.
 export async function checkLightbox(page: Page) {
-  let navigations = 0;
-  const count = (frame: Frame) => { if (frame === page.mainFrame()) navigations++; };
-  page.on("framenavigated", count);
-  try {
-    for (let attempt = 1; ; attempt++) {
-      const seen = navigations;
-      try {
-        return await checkLightboxOnce(page);
-      } catch (error) {
-        const coverBack = await page.locator(".invite-splash").count().catch(() => 0);
-        if (attempt >= 3 || (navigations === seen && coverBack === 0)) throw error;
-        await page.waitForLoadState("networkidle");
-        await openInvitation(page);
-      }
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await checkLightboxOnce(page);
+    } catch (error) {
+      if (attempt >= MAX_RELOADS || !(await reloadedSinceOpened(page))) throw error;
+      await page.waitForLoadState("networkidle");
+      await openInvitation(page);
     }
-  } finally {
-    page.off("framenavigated", count);
   }
 }
 

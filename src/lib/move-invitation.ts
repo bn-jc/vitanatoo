@@ -13,6 +13,7 @@ import { invitationType } from "@/lib/invitation-types";
 import { logError } from "@/lib/logger";
 import { smallPhotoPath } from "@/lib/photo-variants";
 import { accountPlan, invitedPeople } from "@/lib/plan-limits";
+import { moveToPlanProblem } from "@/lib/plans";
 import { getStoragePublicUrl, s3, STORAGE_BUCKET, userFolder } from "@/lib/storage";
 
 export type MoveResult = { ok: true; from: string } | { ok: false; status: number; error: string };
@@ -22,16 +23,8 @@ const refuse = (status: number, error: string): MoveResult => ({ ok: false, stat
 async function planProblem(customerId: string, inv: Invitation): Promise<string | null> {
   const plan = await accountPlan(customerId);
   if (!plan) return null;
-  if (plan.eventType && plan.eventType !== invitationType(inv)) {
-    return `O plano deste cliente (${plan.name}) é só para ${plan.eventType === "birthday" ? "aniversários" : "casamentos"}. Mude-lhe o plano primeiro.`;
-  }
-  if (plan.invitationLimit !== null && (await prisma.invitation.count({ where: { userId: customerId } })) >= plan.invitationLimit) {
-    return `O plano deste cliente (${plan.name}) não permite mais convites. Mude-lhe o plano primeiro.`;
-  }
-  if (plan.guestLimit !== null && (await invitedPeople(inv.id)) > plan.guestLimit) {
-    return `O convite tem mais pessoas do que o plano deste cliente (${plan.name}) permite. Mude-lhe o plano primeiro.`;
-  }
-  return null;
+  const [owned, people] = await Promise.all([prisma.invitation.count({ where: { userId: customerId } }), invitedPeople(inv.id)]);
+  return moveToPlanProblem(plan, { type: invitationType(inv), people }, owned);
 }
 
 /** The names of the files in `folder` that any of the record's fields link to (images, music, the gallery's JSON). */

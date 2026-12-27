@@ -1,10 +1,10 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ExternalLink, LogIn } from "lucide-react";
 import { invitationNames } from "@/lib/couple-names";
 import { formatDateBeautifully } from "@/lib/date-utils";
 import { invitePreviewPath } from "@/lib/preview-link";
-import { formatPhone, invitationsLine, type AdminCustomer, type AdminInvitation } from "@/lib/admin-customers";
+import { formatPhone, invitationsLine, planLabel, type AdminCustomer, type AdminInvitation } from "@/lib/admin-customers";
 import type { AdminPlan } from "@/hooks/admin/useAdminPlans";
 import CopyWelcomeButton from "./CopyWelcomeButton";
 import CustomerPhones from "./CustomerPhones";
@@ -19,7 +19,7 @@ const titleOf = (inv: AdminInvitation) => inv.title?.trim() || invitationNames(i
  * log in and their invitations. "Abrir painel" opens that invitation's
  * dashboard as the customer, to help them (src/lib/admin-acting.ts).
  */
-export default function CustomerRow({ customer: c, customers, siteHost, siteUrl, plans, onPlanChanged, onPhonesChanged, onInvitationMoved }: {
+export default function CustomerRow({ customer: c, customers, siteHost, siteUrl, plans, open, onToggle, received, onPlanChanged, onPhonesChanged, onInvitationMoved }: {
   customer: AdminCustomer;
   /** Every customer, to move an invitation to. */
   customers: AdminCustomer[];
@@ -27,14 +27,27 @@ export default function CustomerRow({ customer: c, customers, siteHost, siteUrl,
   siteUrl: string;
   /** Every plan, to pick from; null while they load. */
   plans: AdminPlan[] | null;
+  open: boolean;
+  onToggle: () => void;
+  /** The invitation just moved into this account: the row says so and takes the page there. */
+  received: string | null;
   onPlanChanged: () => Promise<void>;
   onPhonesChanged: () => Promise<void>;
-  onInvitationMoved: () => Promise<void>;
+  onInvitationMoved: (invitationId: string, toId: string) => Promise<void>;
 }) {
-  const [open, setOpen] = useState(false);
   const [opening, setOpening] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [moved, setMoved] = useState<string | null>(null);
+  const rowRef = useRef<HTMLLIElement>(null);
+  const receivedRef = useRef<HTMLParagraphElement>(null);
+  const receivedInvitation = c.invitations.find((inv) => inv.id === received);
+  const arrived = receivedInvitation?.id;
+
+  useEffect(() => {
+    if (!arrived) return;
+    receivedRef.current?.focus({ preventScroll: true });
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    rowRef.current?.scrollIntoView?.({ block: "start", behavior: still ? "auto" : "smooth" });
+  }, [arrived]);
 
   const openAs = async (target: string, key: string) => {
     setOpening(key);
@@ -49,12 +62,12 @@ export default function CustomerRow({ customer: c, customers, siteHost, siteUrl,
     setOpening(null);
   };
 
-  const plan = c.planId ? plans?.find((p) => p.id === c.planId)?.name ?? "Com plano" : c.isAdmin ? "Administração" : "Sem plano";
+  const plan = planLabel(c, plans);
 
   return (
-    <li className="admin-row">
+    <li ref={rowRef} className="admin-row">
       <h3 style={{ margin: 0 }}>
-        <button type="button" className="admin-row-toggle" aria-expanded={open} aria-controls={`customer-${c.id}`} onClick={() => setOpen(!open)}>
+        <button type="button" className="admin-row-toggle" aria-expanded={open} aria-controls={`customer-${c.id}`} onClick={onToggle}>
           <span className="admin-row-who">
             <span style={{ fontWeight: 700, overflowWrap: "anywhere" }}>{c.name || "Sem nome"}</span>
             <span style={{ ...muted, fontVariantNumeric: "tabular-nums" }}>{formatPhone(c.phone)}</span>
@@ -68,6 +81,12 @@ export default function CustomerRow({ customer: c, customers, siteHost, siteUrl,
       {open && (
         <div id={`customer-${c.id}`} className="admin-row-open">
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "0.75rem" }}>
+            {receivedInvitation && (
+              <p ref={receivedRef} tabIndex={-1} style={{ ...doneStyle, outline: "none" }}>
+                {`"${titleOf(receivedInvitation)}" está agora nesta conta. `}
+                {c.isAdmin ? "" : c.planId ? "Veja o convite e envie a mensagem de entrega." : "Escolha um plano e envie a mensagem de entrega."}
+              </p>
+            )}
             <div style={{ ...muted, display: "flex", flexWrap: "wrap", columnGap: "1.25rem", rowGap: "0.15rem" }}>
               <span style={{ overflowWrap: "anywhere" }}>{c.handle ? `${siteHost}/${c.handle}` : "Sem endereço"}</span>
               {c.email && <span style={{ overflowWrap: "anywhere" }}>{c.email}</span>}
@@ -88,9 +107,8 @@ export default function CustomerRow({ customer: c, customers, siteHost, siteUrl,
           <div className="admin-part">
             <h4 style={partHeading}>Convites</h4>
             <div className="admin-invites" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "0.75rem" }}>
-              {moved && <p role="status" style={doneStyle}>{moved}</p>}
               {c.invitations.length === 0 ? (
-                <p style={{ ...muted, margin: 0 }}>Ainda sem convites. Entre como cliente para criar o primeiro.</p>
+                <p style={{ ...muted, margin: 0 }}>Ainda sem convites.{c.isAdmin ? "" : " Entre como cliente para criar o primeiro."}</p>
               ) : (
                 <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1rem" }}>
                   {c.invitations.map((inv) => (
@@ -119,8 +137,8 @@ export default function CustomerRow({ customer: c, customers, siteHost, siteUrl,
                         )}
                       </div>
                       <div className="admin-invitation-move">
-                        <MoveInvitation invitationId={inv.id} title={titleOf(inv)} owner={c} customers={customers}
-                          onMoved={async (to) => { setMoved(`"${titleOf(inv)}" está agora na conta de ${to}.`); await onInvitationMoved(); }} />
+                        <MoveInvitation invitation={inv} title={titleOf(inv)} owner={c} customers={customers} plans={plans}
+                          onMoved={(toId) => onInvitationMoved(inv.id, toId)} />
                       </div>
                     </li>
                   ))}

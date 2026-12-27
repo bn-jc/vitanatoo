@@ -87,6 +87,12 @@ export async function GET(req: Request) {
         },
       },
     });
+    const parties = await prisma.guest.groupBy({
+      by: ["invitationId"],
+      where: { invitation: { userId: { in: users.map((u) => u.id) } } },
+      _sum: { count: true },
+    });
+    const people = new Map(parties.map((p) => [p.invitationId, p._sum.count ?? 0]));
     const admins = adminPhones();
     return NextResponse.json({
       total,
@@ -94,7 +100,7 @@ export async function GET(req: Request) {
         ...u,
         isAdmin: admins.includes(u.phone),
         extraPhones: loginPhones.map((p) => p.phone),
-        invitations: u.invitations.map(({ _count, ...inv }) => ({ ...inv, guests: _count.guests })),
+        invitations: u.invitations.map(({ _count, ...inv }) => ({ ...inv, guests: _count.guests, people: people.get(inv.id) ?? 0 })),
       })),
     });
   } catch (error) {
