@@ -250,6 +250,8 @@ export interface Guest {
   name: string;
   slug?: string | null;
   phone?: string;
+  /** Another number for the same invitation: messages go to both (src/lib/guest-phones.ts). */
+  secondPhone?: string | null;
   count: number;
   status: 'PENDING' | 'CONFIRMED' | 'DECLINED';
   tableId?: string | null;
@@ -268,6 +270,8 @@ export interface Guest {
   /** Outcome of the most recent message attempt to this guest (server-derived
    * from SentMessage — never client-only state). Null/undefined = never contacted. */
   lastMessageStatus?: 'SENT' | 'FAILED' | null;
+  /** Which numbers that message didn't reach (with two, it may have reached the other). */
+  lastMessageFailedPhones?: string[];
   lastMessageChannel?: 'WHATSAPP' | 'MANUAL' | null;
   lastMessageAt?: string | null;
   /** When the guest last confirmed/declined on their own invite (never set by owner edits). */

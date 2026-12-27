@@ -2,6 +2,8 @@
 import React from "react";
 import { Eye, Trash2 } from "lucide-react";
 import { type Guest, type Table } from "@/lib/invitations";
+import { unreachedPhones } from "@/lib/guest-phones";
+import GuestPhoneNumbers from "@/components/dashboard/guests/GuestPhoneNumbers";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import { formatRelativeTime } from "@/lib/date-utils";
 import GuestStatusBadge, { type GuestStatus } from "./GuestStatusBadge";
@@ -52,6 +54,7 @@ export default function GuestTableRow({
   onWhatsAppShare,
 }: GuestTableRowProps) {
   // The first few, so a long party doesn't take over the row.
+  const partlySent = unreachedPhones(g).length > 0;
   const companions = companionsLine(g.companionNames, 3);
   return (
     <tr
@@ -147,7 +150,7 @@ export default function GuestTableRow({
               </span>
             )}
             <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", fontSize: "0.78rem", color: "hsl(var(--fg2))" }}>
-              <span>{g.phone || "Sem contacto"}</span>
+              <GuestPhoneNumbers guest={g} none="Sem contacto" />
               <span style={{ display: "inline-flex", alignItems: "center", gap: "0.2rem" }} title={`${g.openedCount ?? 0} visualizações${g.lastOpenedAt ? `, a última ${formatRelativeTime(g.lastOpenedAt)}` : ""}`}>
                 <Eye size={11} /> {g.openedCount ?? 0}
                 {g.lastOpenedAt && <span data-testid="guest-row-last-opened"> · {formatRelativeTime(g.lastOpenedAt)}</span>}
@@ -197,9 +200,9 @@ export default function GuestTableRow({
               style={{
                 fontSize: "0.7rem",
                 fontWeight: 700,
-                color: "hsl(var(--ok))",
-                background: "hsl(145 60% 50%/0.1)",
-                border: "1px solid hsl(145 60% 50%/0.2)",
+                color: partlySent ? "hsl(var(--warn))" : "hsl(var(--ok))",
+                background: partlySent ? "hsl(var(--warn) / 0.1)" : "hsl(145 60% 50%/0.1)",
+                border: partlySent ? "1px solid hsl(var(--warn) / 0.25)" : "1px solid hsl(145 60% 50%/0.2)",
                 borderRadius: "999px",
                 padding: "0.2rem 0.5rem",
                 display: "inline-flex",
@@ -209,7 +212,7 @@ export default function GuestTableRow({
                 whiteSpace: "nowrap",
               }}
             >
-              ✓ Enviado
+              {partlySent ? "1 de 2" : "✓ Enviado"}
             </span>
           )}
           <GuestActionButtons

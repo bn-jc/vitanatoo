@@ -1,6 +1,7 @@
 "use client";
 import { ExternalLink, RotateCcw, Send } from "lucide-react";
 import type { Guest } from "@/lib/invitations";
+import GuestPhoneNumbers from "@/components/dashboard/guests/GuestPhoneNumbers";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
 import { getStatusConfig } from "@/components/dashboard/guests/GuestStatusBadge";
 import { WhatsAppIcon } from "@/components/dashboard/guests/GuestTableRow";
@@ -72,7 +73,7 @@ export default function MessageListTable({
                     <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem" }}>
                       <span style={{ fontWeight: 600 }}>{g.name}</span>
                       <span style={{ fontSize: "0.78rem", color: g.phone ? "hsl(var(--fg2))" : "hsl(0 80% 60%)" }}>
-                        {g.phone || "⚠️ Sem contacto"}
+                        <GuestPhoneNumbers guest={g} none="⚠️ Sem contacto" />
                       </span>
                     </div>
                   </div>
@@ -84,7 +85,7 @@ export default function MessageListTable({
                 </td>
                 <td style={{ padding: "1.25rem 1.5rem" }}>
                   <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
-                    <span style={{ fontSize: "0.82rem", fontWeight: 600, color: contact.tone === "failed" ? "hsl(350 75% 55%)" : contact.tone === "ok" ? "hsl(var(--ok))" : "hsl(var(--fg2)/0.7)" }}>
+                    <span style={{ fontSize: "0.82rem", fontWeight: 600, color: contact.tone === "failed" ? "hsl(350 75% 55%)" : contact.tone === "warn" ? "hsl(var(--warn))" : contact.tone === "ok" ? "hsl(var(--ok))" : "hsl(var(--fg2)/0.7)" }}>
                       {contact.text}
                     </span>
                     {autoReminder && (

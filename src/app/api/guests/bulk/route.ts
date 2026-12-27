@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { requireSession, checkOwnership } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { validateGuestPhone } from "@/lib/phone";
+import { normalizeGuestPhones } from "@/lib/guest-phones";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 import { validateGroupName, sameGroupName } from "@/lib/guests/groups";
 import { logError } from "@/lib/logger";
@@ -16,6 +17,7 @@ interface ValidatedGuestRow {
   name: string;
   slug?: string;
   phone: string | null;
+  secondPhone: string | null;
   count: number;
   status: string;
   tableName: string | null;
@@ -96,14 +98,18 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: `Linha ${i + 1}: Quantidade de convidados inválida (1-30).` }, { status: 400 });
       }
 
-      let phone = null;
-      if (g.phone !== undefined && g.phone !== null && String(g.phone).trim() !== "") {
-        const phoneValidation = validateGuestPhone(String(g.phone));
+      const typedPhones: { phone: string | null; secondPhone: string | null } = { phone: null, secondPhone: null };
+      for (const field of ["phone", "secondPhone"] as const) {
+        const typed = g[field];
+        if (typed === undefined || typed === null || String(typed).trim() === "") continue;
+        const phoneValidation = validateGuestPhone(String(typed));
         if (!phoneValidation.valid) {
           return NextResponse.json({ error: `Linha ${i + 1} (${name}): ${phoneValidation.error}` }, { status: 400 });
         }
-        phone = phoneValidation.cleanPhone;
+        typedPhones[field] = phoneValidation.cleanPhone;
       }
+      // A file without the "Telefone 2" column leaves the guest's second number as it is.
+      const { phone, secondPhone } = normalizeGuestPhones(typedPhones.phone, g.secondPhone === undefined ? existing?.secondPhone : typedPhones.secondPhone);
 
       let status: string | null = null;
       if (g.status !== undefined && g.status !== null && String(g.status).trim() !== "") {
@@ -154,11 +160,11 @@ export async function POST(req: NextRequest) {
         // A blank Status cell leaves the guest's current confirmation status alone,
         // so accidentally clearing that column can't silently revert an RSVP.
         const resetAttending = attendingCount === undefined && existing.attendingCount != null && existing.attendingCount >= count;
-        validatedUpdates.push({ id, name, phone, count, status: status ?? existing.status, tableName, message, resetAttending, attendingCount, companionNames, groupName });
+        validatedUpdates.push({ id, name, phone, secondPhone, count, status: status ?? existing.status, tableName, message, resetAttending, attendingCount, companionNames, groupName });
       } else {
         const slug = await generateUniqueGuestSlug(invitationId, name, reservedSlugsThisBatch);
         reservedSlugsThisBatch.add(slug);
-        validatedCreates.push({ name, slug, phone, count, status: status ?? "PENDING", tableName, message, attendingCount, companionNames, groupName });
+        validatedCreates.push({ name, slug, phone, secondPhone, count, status: status ?? "PENDING", tableName, message, attendingCount, companionNames, groupName });
       }
     }
 
@@ -229,6 +235,7 @@ export async function POST(req: NextRequest) {
             name: vg.name,
             slug: vg.slug,
             phone: vg.phone,
+            secondPhone: vg.secondPhone,
             count: vg.count,
             status: vg.status,
             tableId: resolveTableId(vg.tableName),
@@ -251,6 +258,7 @@ export async function POST(req: NextRequest) {
           data: {
             name: vg.name,
             phone: vg.phone,
+            secondPhone: vg.secondPhone,
             count: vg.count,
             status: vg.status,
             tableId: resolveTableId(vg.tableName),

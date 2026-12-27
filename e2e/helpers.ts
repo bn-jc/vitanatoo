@@ -151,7 +151,9 @@ async function openInvitationOnce(page: Page) {
   // A page caught mid-reload has no body yet.
   await page.waitForFunction(() => !!document.body);
   // The splash locks page scroll until the guest opens it (InviteClient).
-  const locked = () => page.evaluate(() => document.body.style.overflow === "hidden");
+  // A reload can come between any two steps, so there may be no body again:
+  // null then, neither locked nor not, and the polls below keep waiting.
+  const locked = () => page.evaluate(() => document.body ? document.body.style.overflow === "hidden" : null);
   // The cover is in the server's HTML, but only locks scroll, and only opens,
   // once React has started. An unlocked page with a cover is a slow start,
   // not an open invitation: skipping it tested the gallery under the cover.

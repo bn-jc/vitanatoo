@@ -90,7 +90,7 @@ describe("<LogsSection />", () => {
     mockContext({ sentMessages: [makeLog({ message: "Olá Ana!\nConfirme aqui." })] });
     render(<LogsSection />);
     await user.click(screen.getByRole("button", { name: /Ana Costa/ }));
-    expect(screen.getByText("Para 841234567")).toBeInTheDocument();
+    expect(screen.getByText("Para 84 123 4567")).toBeInTheDocument();
   });
 
   it("filters to failures and offers to retry them", async () => {
@@ -112,6 +112,26 @@ describe("<LogsSection />", () => {
     expect(screen.getByText("Falhou — enviada depois com sucesso")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Tentar de novo/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/por reenviar/)).not.toBeInTheDocument();
+  });
+
+  it("shows a message to two numbers once, with what happened at each", async () => {
+    const user = userEvent.setup();
+    const createdAt = new Date().toISOString();
+    mockContext({ sentMessages: [makeLog({ id: "1", status: "FAILED", createdAt }), makeLog({ id: "2", recipient: "861234567", createdAt })] });
+    render(<LogsSection />);
+    expect(screen.getAllByText("Ana Costa")).toHaveLength(1);
+    expect(screen.queryByText(/por reenviar/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Chegou a 1 de 2 números/ }));
+    expect(screen.getByText("84 123 4567: não chegou")).toBeInTheDocument();
+    expect(screen.getByText("86 123 4567: enviada")).toBeInTheDocument();
+  });
+
+  it("asks once to retry a message that reached neither number", () => {
+    const createdAt = new Date().toISOString();
+    mockContext({ sentMessages: [makeLog({ id: "1", status: "FAILED", createdAt }), makeLog({ id: "2", recipient: "861234567", status: "FAILED", createdAt })] });
+    render(<LogsSection />);
+    expect(screen.getByText("1 por reenviar")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Tentar de novo/ })).toHaveLength(1);
   });
 
   it("searches by guest or text, ignoring accents", async () => {

@@ -1609,6 +1609,7 @@ input[type="date"].input::-webkit-date-and-time-value {
 .history-name { font-weight: 700; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .history-time { font-size: 0.75rem; color: hsl(var(--fg2)); flex-shrink: 0; }
 .history-status { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.78rem; font-weight: 600; }
+.history-status svg { flex-shrink: 0; }
 .history-preview { font-size: 0.82rem; color: hsl(var(--fg2)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .history-chevron { color: hsl(var(--fg2) / 0.6); flex-shrink: 0; margin-top: 0.3rem; transition: transform 0.15s ease; }
 .history-row.open .history-chevron { transform: rotate(180deg); }

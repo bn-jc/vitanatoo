@@ -4,7 +4,8 @@ import { requireSession, checkOwnership } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
 import { validateGuestPhone } from "@/lib/phone";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
-import { normalizeSendStatus } from "@/lib/sent-message-status";
+import { lastSend } from "@/lib/whatsapp-guest-send";
+import { normalizeGuestPhones } from "@/lib/guest-phones";
 import { serializeCompanionNames } from "@/lib/companion-names";
 import { normalizeAttendingCount } from "@/lib/guests/attending";
 import { guestLimitRefusal } from "@/lib/plan-limits";
@@ -26,7 +27,8 @@ export async function GET(req: Request) {
     const guests = await prisma.guest.findMany({
       where: { invitationId },
       orderBy: { name: 'asc' },
-      include: { sentMessages: { orderBy: { createdAt: 'desc' }, take: 1 } },
+      // Two: a message to a guest with two numbers is a row for each.
+      include: { sentMessages: { orderBy: { createdAt: 'desc' }, take: 2 } },
     });
 
     // Contact status is derived from the SentMessage log (the source of
@@ -34,9 +36,11 @@ export async function GET(req: Request) {
     // as separate client-only state.
     const withContactStatus = guests.map(({ sentMessages, ...guest }) => {
       const last = sentMessages[0];
+      const { status, failedPhones } = lastSend(sentMessages);
       return {
         ...guest,
-        lastMessageStatus: last ? normalizeSendStatus(last.status) : null,
+        lastMessageStatus: status,
+        lastMessageFailedPhones: failedPhones,
         lastMessageChannel: last?.channel ?? null,
         lastMessageAt: last?.createdAt ?? null,
       };
@@ -67,15 +71,18 @@ export async function POST(req: Request) {
     if (ownershipError) return ownershipError;
 
     // Phone validation and normalization
-    if (data.phone !== undefined && data.phone !== null && data.phone !== "") {
-      const phoneValidation = validateGuestPhone(String(data.phone));
-      if (!phoneValidation.valid) {
-        return NextResponse.json({ error: phoneValidation.error }, { status: 400 });
+    for (const field of ["phone", "secondPhone"] as const) {
+      if (data[field] !== undefined && data[field] !== null && data[field] !== "") {
+        const phoneValidation = validateGuestPhone(String(data[field]));
+        if (!phoneValidation.valid) {
+          return NextResponse.json({ error: phoneValidation.error }, { status: 400 });
+        }
+        data[field] = phoneValidation.cleanPhone;
+      } else {
+        data[field] = null;
       }
-      data.phone = phoneValidation.cleanPhone;
-    } else {
-      data.phone = null;
     }
+    Object.assign(data, normalizeGuestPhones(data.phone, data.secondPhone));
 
     // A custom link the owner typed gets the same random code as one made
     // from the name ("mauro-cumbe-yeuejhjs"), so it can't be guessed either.

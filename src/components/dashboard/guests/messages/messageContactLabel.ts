@@ -1,4 +1,5 @@
 import type { Guest } from "@/lib/invitations";
+import { guestPhones, unreachedPhones } from "@/lib/guest-phones";
 
 const CHANNEL_LABEL: Record<string, string> = {
   WHATSAPP: "WhatsApp",
@@ -6,7 +7,7 @@ const CHANNEL_LABEL: Record<string, string> = {
 };
 
 /** Human-readable "last contact" line for a guest row, e.g. "WhatsApp · há 2 dias". */
-export function getLastContactLabel(guest: Guest): { text: string; tone: "none" | "ok" | "failed" } {
+export function getLastContactLabel(guest: Guest): { text: string; tone: "none" | "ok" | "warn" | "failed" } {
   if (!guest.lastMessageAt || !guest.lastMessageChannel) {
     return { text: "Nunca contactado", tone: "none" };
   }
@@ -15,6 +16,11 @@ export function getLastContactLabel(guest: Guest): { text: string; tone: "none" 
   const dateLabel = date.toLocaleDateString("pt-MZ", { day: "2-digit", month: "2-digit" });
   if (guest.lastMessageStatus === "FAILED") {
     return { text: `${channel} · falhou em ${dateLabel}`, tone: "failed" };
+  }
+  const unreached = unreachedPhones(guest).length;
+  if (unreached > 0) {
+    const total = guestPhones(guest).length;
+    return { text: `${channel} · ${dateLabel} · chegou a ${total - unreached} de ${total} números`, tone: "warn" };
   }
   return { text: `${channel} · ${dateLabel}`, tone: "ok" };
 }

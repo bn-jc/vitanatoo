@@ -114,7 +114,8 @@ Eight models:
   `eventTitle`, `rsvpTitle`, ...). Has many `Guest`/`Message`/`Table`/
   `SentMessage`. `User.invitations` is a plain one-to-many — the owner can
   have any number of invitations; `POST /api/invitations` has no cap.
-- **`Guest`** — `name`, `phone`, `count` (party size), `status`
+- **`Guest`** — `name`, `phone`, optional `secondPhone` (messages go to
+  both), `count` (party size), `status`
   (`PENDING`/`CONFIRMED`/`DECLINED`), `openedCount` (view analytics),
   `message`, optional `tableId`, and `slug` (the `guestSlug` in invite
   URLs — unique per invitation via `@@unique([invitationId, slug])`, not

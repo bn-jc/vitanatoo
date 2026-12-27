@@ -66,6 +66,22 @@ describe("handleRsvpButtonTap", () => {
     expect(replyMock).toHaveBeenCalledWith(expect.objectContaining({ id: "g1", phone: "849876543" }), "CONFIRMED");
   });
 
+  it("takes an answer from the guest's second number, and tells both", async () => {
+    const guest = guestWithInvitation({ secondPhone: "861234567" });
+    prismaMock.guest.findUnique.mockResolvedValue(guest);
+    prismaMock.guest.update.mockResolvedValue({ ...guest, status: "CONFIRMED" });
+
+    expect(await handleRsvpButtonTap(tap("rsvp:g1:CONFIRMED", "258861234567"))).toBe("recorded");
+    expect(replyMock).toHaveBeenCalledWith(expect.objectContaining({ phone: "849876543", secondPhone: "861234567" }), "CONFIRMED");
+  });
+
+  it("answers only whoever tapped when the other had already given that answer", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ secondPhone: "861234567", status: "CONFIRMED" }));
+
+    expect(await handleRsvpButtonTap(tap("rsvp:g1:CONFIRMED", "258861234567"))).toBe("unchanged");
+    expect(replyMock).toHaveBeenCalledWith(expect.objectContaining({ phone: "861234567", secondPhone: null }), "CONFIRMED");
+  });
+
   it("only answers for the guest the invitation went to", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation());
 

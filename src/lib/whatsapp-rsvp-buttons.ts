@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { formatPhoneNumber } from "@/lib/phone";
+import { guestPhones } from "@/lib/guest-phones";
 import { isRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { replyToRsvp } from "@/lib/rsvp-reply-queue";
@@ -65,8 +66,9 @@ export async function handleRsvpButtonTap(tap: ButtonTap): Promise<ButtonTapOutc
     if (!parsed) return "ignored";
 
     const guest = await prisma.guest.findUnique({ where: { id: parsed.guestId }, include: { invitation: true } });
-    // Only the guest the invitation was sent to can answer with its buttons.
-    if (!guest?.phone || formatPhoneNumber(guest.phone) !== tap.from.replace(/\D/g, "")) {
+    // Only the guest the invitation was sent to can answer with its buttons, from either of their numbers.
+    const tappedFrom = guest ? guestPhones(guest).find((p) => formatPhoneNumber(p) === tap.from.replace(/\D/g, "")) : undefined;
+    if (!guest || !tappedFrom) {
       logInfo("WhatsApp RSVP Button", `Ignored a tap for guest ${parsed.guestId} from ${tap.from}: not that guest's number.`);
       return "ignored";
     }
@@ -74,7 +76,7 @@ export async function handleRsvpButtonTap(tap: ButtonTap): Promise<ButtonTapOutc
     if (isRsvpDeadlinePassed(guest.invitation)) {
       // The tap opened Meta's 24-hour window, so free text reaches them.
       await sendWhatsAppText({
-        recipient: guest.phone,
+        recipient: tappedFrom,
         message: "O prazo para confirmar presença já terminou. Para qualquer alteração, por favor contacte os noivos.",
       });
       return "deadline_passed";
@@ -89,7 +91,10 @@ export async function handleRsvpButtonTap(tap: ButtonTap): Promise<ButtonTapOutc
       guest.invitation.notifyGuestOnRsvp !== false &&
       checkRateLimit(guest.id, "rsvp-notify", RSVP_NOTIFICATIONS_PER_GUEST_PER_HOUR, 60 * 60 * 1000)
     ) {
-      await replyToRsvp({ ...guest, phone: guest.phone, companionNames: updated.companionNames, attendingCount: updated.attendingCount, count: updated.count }, parsed.answer);
+      // Both numbers hear a new answer; the same one again (the other half of
+      // a couple tapping too) is only answered to whoever tapped.
+      const phones = changed ? { phone: guest.phone ?? tappedFrom, secondPhone: guest.secondPhone } : { phone: tappedFrom, secondPhone: null };
+      await replyToRsvp({ ...guest, ...phones, companionNames: updated.companionNames, attendingCount: updated.attendingCount, count: updated.count }, parsed.answer);
     }
     return changed ? "recorded" : "unchanged";
   } catch (error) {

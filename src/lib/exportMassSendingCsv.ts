@@ -1,5 +1,6 @@
 import type { Guest, Invitation, Table } from "@/lib/invitations";
 import { guestMessageText } from "@/lib/guests/messageTemplates";
+import { guestPhones } from "@/lib/guest-phones";
 import { guestPath } from "@/lib/customer-handle";
 
 interface ExportMassSendingCsvParams {
@@ -14,6 +15,7 @@ interface ExportMassSendingCsvParams {
 
 /** A CSV of each guest's link and message, to send by hand: the same text
  * as the approved WhatsApp template they'd get (guestMessageText()).
+ * A guest with two numbers gets a line for each.
  * Returns false (no-op) when there is nothing to export. */
 export function exportMassSendingCsv({
   inv,
@@ -36,11 +38,14 @@ export function exportMassSendingCsv({
     const finalMsg = guestMessageText(inv, g, { tables, origin });
 
     const escapedName = `"${g.name.replace(/"/g, '""')}"`;
-    const escapedPhone = `"${(g.phone || "").replace(/"/g, '""')}"`;
     const escapedUrl = `"${url.replace(/"/g, '""')}"`;
     const escapedMsg = `"${finalMsg.replace(/"/g, '""')}"`;
 
-    csvContent += `${escapedName},${escapedPhone},${escapedUrl},${escapedMsg}\n`;
+    const phones = guestPhones(g);
+    for (const phone of phones.length > 0 ? phones : [""]) {
+      const escapedPhone = `"${phone.replace(/"/g, '""')}"`;
+      csvContent += `${escapedName},${escapedPhone},${escapedUrl},${escapedMsg}\n`;
+    }
   });
 
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });

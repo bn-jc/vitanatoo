@@ -104,7 +104,7 @@ describe("<SendMessageModal />", () => {
     const user = userEvent.setup();
     render(<SendMessageModal guest={makeGuest({ lastMessageStatus: "FAILED", lastMessageChannel: "WHATSAPP" })} onClose={vi.fn()} onSend={onSend} />);
     expect(screen.getByText("Reenviar para Ana Costa")).toBeInTheDocument();
-    expect(screen.getByText(/O último envio para/)).toHaveTextContent("841234567");
+    expect(screen.getByText(/O último envio para/)).toHaveTextContent("84 123 4567");
     await screen.findByText(/têm a honra/);
     await user.click(screen.getByText("WhatsApp"));
     await waitFor(() => expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ id: "g1" })));

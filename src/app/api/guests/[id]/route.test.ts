@@ -363,6 +363,15 @@ describe("PUT /api/guests/[id] — auto WhatsApp notification on RSVP decision",
     expect(renderCardMock).not.toHaveBeenCalled();
   });
 
+  it("never sends the guest's numbers back to whoever answered", async () => {
+    prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "849876543", status: "PENDING" }));
+    prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED", phone: "849876543", secondPhone: "861234567" }));
+    const body = await (await answer("CONFIRMED")).json();
+    expect(body.status).toBe("CONFIRMED");
+    expect(body).not.toHaveProperty("phone");
+    expect(body).not.toHaveProperty("secondPhone");
+  });
+
   it("does not send when the status is resubmitted unchanged", async () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation({ phone: "849876543", status: "CONFIRMED" }));
     prismaMock.guest.update.mockResolvedValue(makeGuest({ status: "CONFIRMED" }));
@@ -484,7 +493,7 @@ describe("PUT /api/guests/[id] — authenticated owner flow", () => {
     prismaMock.guest.findUnique.mockResolvedValue(guestWithInvitation());
     prismaMock.guest.update.mockResolvedValue(makeGuest({ phone: null }));
     await withSession({ user: sessionUser }, () => PUT(makeRequest("http://localhost/x", { method: "PUT", body: { phone: "" } }), makeParams({ id: "g1" })));
-    expect(prismaMock.guest.update).toHaveBeenCalledWith({ where: { id: "g1" }, data: { phone: null } });
+    expect(prismaMock.guest.update).toHaveBeenCalledWith({ where: { id: "g1" }, data: { phone: null, secondPhone: null } });
   });
 
   it.each([-1, 31])("rejects an out-of-range count (%s)", async (count) => {
@@ -547,7 +556,7 @@ describe("PUT /api/guests/[id] — authenticated owner flow", () => {
     }), makeParams({ id: "g1" })));
     expect(prismaMock.guest.update).toHaveBeenCalledWith({
       where: { id: "g1" },
-      data: { name: "Ana", phone: "841234567", count: 2, status: "CONFIRMED", tableId: "t1", message: "hi" },
+      data: { name: "Ana", phone: "841234567", secondPhone: null, count: 2, status: "CONFIRMED", tableId: "t1", message: "hi" },
     });
   });
 

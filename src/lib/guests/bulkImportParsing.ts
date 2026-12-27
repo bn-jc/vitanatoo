@@ -6,6 +6,8 @@ export interface ParsedGuestRow {
   id?: string;
   name: string;
   phone: string;
+  /** "Telefone 2": left out when the file has no such column (no change). */
+  secondPhone?: string;
   count: number;
   tableName: string;
   status?: string;
@@ -28,7 +30,7 @@ export interface ParseGuestRowsResult {
 }
 
 /** Column order used by both the blank template and the "export current guests" file. */
-export const GUEST_EXPORT_HEADERS = ["ID", "Nome", "Telefone", "Pessoas", "Mesa", "Link", "Status", "Mensagem", "Vêm", "Acompanhantes", "Grupo"];
+export const GUEST_EXPORT_HEADERS = ["ID", "Nome", "Telefone", "Pessoas", "Mesa", "Link", "Status", "Mensagem", "Vêm", "Acompanhantes", "Grupo", "Telefone 2"];
 
 /** A worksheet cell: a plain value, or `{ f }` for a live Excel formula
  * (written without a cached value — `forceFullRecalcOnLoad` makes Excel
@@ -118,6 +120,8 @@ const HEADER_FIELD_MAP: Record<string, keyof ParsedGuestRow> = {
   nome: "name",
   telefone: "phone",
   telemovel: "phone",
+  "telefone 2": "secondPhone",
+  "telemovel 2": "secondPhone",
   pessoas: "count",
   mesa: "tableName",
   status: "status",
@@ -167,6 +171,7 @@ export function parseGuestRows(rows: unknown[][]): ParseGuestRowsResult {
     const id = cell("id", -1);
     const name = cell("name", 0);
     const phone = cell("phone", 1);
+    const secondPhone = cell("secondPhone", -1);
     const countStr = cell("count", 2);
     const tableName = cell("tableName", 3);
     const statusRaw = cell("status", -1);
@@ -201,8 +206,9 @@ export function parseGuestRows(rows: unknown[][]): ParseGuestRowsResult {
       );
     }
 
-    if (phone) {
-      const phoneResult = validateGuestPhone(phone);
+    for (const typed of [phone, secondPhone]) {
+      if (!typed) continue;
+      const phoneResult = validateGuestPhone(typed);
       if (!phoneResult.valid) {
         errors.push(`Linha ${lineNum} (${name}): ${phoneResult.error}`);
       }
@@ -249,6 +255,7 @@ export function parseGuestRows(rows: unknown[][]): ParseGuestRowsResult {
       ...(id ? { id } : {}),
       name,
       phone,
+      ...(hasColumn("secondPhone") ? { secondPhone } : {}),
       count,
       tableName,
       ...(status ? { status } : {}),
@@ -267,6 +274,7 @@ export interface ExportableGuest {
   name: string;
   slug?: string | null;
   phone?: string | null;
+  secondPhone?: string | null;
   count: number;
   tableId?: string | null;
   status: string;
@@ -314,6 +322,7 @@ export function buildGuestExportRows(
     isComingWithFewer(g) ? peopleComing(g) : "",
     parseCompanionNames(g.companionNames).join(", "),
     (g.groupId && groupNameById.get(g.groupId)) || "",
+    g.secondPhone ?? "",
   ]);
   return [GUEST_EXPORT_HEADERS, ...dataRows];
 }
@@ -428,6 +437,7 @@ export function buildInstrucoesRows(): SheetCell[][] {
     ['A coluna "ID" identifica um convidado existente — deixe em branco para criar um novo.'],
     ['"Vêm": quantas das "Pessoas" vêm, se forem menos (em branco: vêm todas). "Acompanhantes": os nomes de quem vem com o convidado, separados por vírgulas.'],
     ['A coluna "Grupo" põe o convidado num grupo (ex.: Amigos); um grupo que ainda não existe é criado. Em branco: sem grupo.'],
+    ['"Telefone 2": outro número para o mesmo convite (ex.: o da esposa). As mensagens de WhatsApp vão para os dois.'],
   ];
 }
 
@@ -436,6 +446,6 @@ export function buildInstrucoesRows(): SheetCell[][] {
  * showing the expected format for new entries. Blank ID means "create a
  * new guest" on reimport. */
 export const GUEST_TEMPLATE_EXAMPLE_ROWS: SheetCell[][] = [
-  ["", "João Silva", "841234567", 2, "Mesa 1", "", "Pendente", "Estamos muito felizes por partilhar este momento convosco!", "", "Ana Silva", "Amigos"],
-  ["", "Maria Oliveira", "", 1, "Mesa 2", "", "Pendente", "", "", "", ""],
+  ["", "João Silva", "841234567", 2, "Mesa 1", "", "Pendente", "Estamos muito felizes por partilhar este momento convosco!", "", "Ana Silva", "Amigos", "861234567"],
+  ["", "Maria Oliveira", "", 1, "Mesa 2", "", "Pendente", "", "", "", "", ""],
 ];

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireOwnedEntity } from "@/lib/apiAuth";
-import { sendWhatsAppTemplate } from "@/lib/whatsapp";
+import { anySent, failedSends, sendTemplateToGuest, sentMessageRows } from "@/lib/whatsapp-guest-send";
 import { toClientInvitation } from "@/lib/db-utils";
 import { GUEST_FOR_INVITE_IMAGE, seatedAtTableWhere } from "@/lib/invite-image";
 import { seatsTaken } from "@/lib/guests/attending";
@@ -25,8 +25,8 @@ import { guestPath } from "@/lib/customer-handle";
  * "registry"`, the gift-list message (the Messages tab's "Lista de
  * presentes"), or, with `kind: "thank-you"`, the post-wedding thank-you
  * (the Messages tab's "Enviar agora", for guests the automatic one hasn't
- * thanked); "MANUAL" only records that the owner sent `message` by hand. Either way
- * it's logged as a SentMessage.
+ * thanked), to both the guest's numbers if they have two; "MANUAL" only records that the owner sent `message` by hand. Either way
+ * it's logged as a SentMessage (one per number).
  */
 export async function POST(
   req: NextRequest,
@@ -43,8 +43,7 @@ export async function POST(
 
     const body = await req.json().catch(() => ({}));
     const channel = body.channel === "MANUAL" ? "MANUAL" : "WHATSAPP";
-    let message: string = body.message || "";
-    let messageId: string | undefined;
+    const message: string = body.message || "";
 
     if (channel === "WHATSAPP") {
       if (!canSendWhatsAppTemplates(guest.invitation)) {
@@ -92,7 +91,6 @@ export async function POST(
       if (!template) {
         return NextResponse.json({ error: "Não há um modelo aprovado do WhatsApp para convidados que recusaram o convite." }, { status: 400 });
       }
-      message = template.preview;
 
       // The invitation can't go without its image: a failure drawing it fails the send.
       let headerImage: { data: Buffer; fileName: string } | null = null;
@@ -113,22 +111,15 @@ export async function POST(
           drawn = false;
         }
       }
-      const result = drawn ? await sendWhatsAppTemplate({ recipient: guest.phone || "", template, headerImage }) : { success: false };
+      const sends = drawn ? await sendTemplateToGuest(guest, { template, headerImage }) : failedSends(guest);
+      if (sends.length === 0) sends.push({ recipient: "n/a", success: false }); // no number at all
+      for (const data of sentMessageRows({ guestId: guest.id, invitationId: guest.invitationId, message: template.preview, sends })) {
+        await prisma.sentMessage.create({ data });
+      }
 
-      if (!result.success) {
-        await prisma.sentMessage.create({
-          data: {
-            guestId: guest.id,
-            invitationId: guest.invitationId,
-            channel,
-            recipient: guest.phone || "n/a",
-            message,
-            status: "FAILED",
-          }
-        });
+      if (!anySent(sends)) {
         return NextResponse.json({ error: "Falha ao enviar mensagem via WhatsApp." }, { status: 502 });
       }
-      messageId = result.messageId;
       if (body.kind === "registry") {
         // So the gift-list card in the Messages tab doesn't send it to them again.
         await prisma.guest.update({ where: { id: guest.id }, data: { registryNotifiedAt: new Date() } });
@@ -136,6 +127,7 @@ export async function POST(
         // So neither the automatic thank-you nor this button thanks them again.
         await prisma.guest.update({ where: { id: guest.id }, data: { thankYouNotifiedAt: new Date() } });
       }
+      return NextResponse.json({ success: true });
     }
 
     await prisma.sentMessage.create({
@@ -145,8 +137,7 @@ export async function POST(
         channel,
         recipient: guest.phone || "n/a",
         message,
-        status: "SENT", // a failed send returned above with its own FAILED row
-        messageId,
+        status: "SENT",
       }
     });
 

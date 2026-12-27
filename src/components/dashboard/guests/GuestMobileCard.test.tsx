@@ -33,7 +33,7 @@ describe("<GuestMobileCard />", () => {
   it("renders the guest's name and phone", () => {
     render(<GuestMobileCard {...baseProps} g={makeGuest({ name: "Ana Costa", phone: "841234567" })} />);
     expect(screen.getByText("Ana Costa")).toBeInTheDocument();
-    expect(screen.getByText("841234567")).toBeInTheDocument();
+    expect(screen.getByText("84 123 4567")).toBeInTheDocument();
   });
 
   it("shows the guest's group name when they have one", () => {

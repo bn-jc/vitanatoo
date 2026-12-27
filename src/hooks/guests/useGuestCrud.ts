@@ -10,6 +10,8 @@ export type { ConfirmModalState } from "@/components/ui/ConfirmModal";
 export interface GuestFormValues {
   name: string;
   phone: string;
+  /** Another number for the same invitation; blank = none. */
+  secondPhone?: string;
   count: number;
   tableId: string;
   /** Guest group id; blank = no group. */
@@ -65,6 +67,7 @@ export function useGuestCrud({
       invitationId,
       name: guestForm.name,
       phone: guestForm.phone,
+      secondPhone: guestForm.secondPhone || null,
       count: guestForm.count,
       status: "PENDING",
       tableId: guestForm.tableId || undefined,
@@ -96,6 +99,7 @@ export function useGuestCrud({
         ...existing,
         name: guestForm.name,
         phone: guestForm.phone,
+        secondPhone: guestForm.secondPhone || null,
         count: guestForm.count,
         // null (not undefined, which JSON drops) so choosing "Sem mesa" /
         // "Sem grupo" actually clears it.
@@ -107,7 +111,7 @@ export function useGuestCrud({
         attendingCount: attendingCountForSave(guestForm),
       });
       if (saved) {
-        setGuests((prev) => prev.map((g) => (g.id === guestId ? saved : g)));
+        setGuests((prev) => prev.map((g) => (g.id === guestId ? { ...g, ...saved } : g)));
         onSaved();
         onSuccess("Convidado atualizado!");
       }
@@ -123,7 +127,7 @@ export function useGuestCrud({
     try {
       const updated = await saveGuest({ ...g, status: newStatus });
       if (updated) {
-        setGuests((prev) => prev.map((x) => (x.id === gId ? updated : x)));
+        setGuests((prev) => prev.map((x) => (x.id === gId ? { ...x, ...updated } : x)));
         onSuccess(`${g.name}: ${getStatusConfig(newStatus).label}.`);
       }
     } catch (err) {

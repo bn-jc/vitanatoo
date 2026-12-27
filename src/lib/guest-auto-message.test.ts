@@ -37,6 +37,13 @@ describe("sendAutoGuestMessage", () => {
     expect(prismaMock.guest.update).toHaveBeenCalledWith({ where: { id: "g1" }, data: { thankYouNotifiedAt: now } });
   });
 
+  it("sends to both numbers and counts as sent when either goes through", async () => {
+    sendWhatsAppMock.mockResolvedValueOnce({ success: false });
+    expect(await sendAutoGuestMessage({ ...input, secondPhone: "861234567" })).toBe(true);
+    expect(sendWhatsAppMock.mock.calls.map(([m]) => m.recipient)).toEqual(["849876543", "861234567"]);
+    expect(prismaMock.sentMessage.create).toHaveBeenCalledTimes(2);
+  });
+
   it("logs a failed send as FAILED, still marks the guest, and returns false", async () => {
     sendWhatsAppMock.mockResolvedValue({ success: false });
     expect(await sendAutoGuestMessage({ ...input, markField: "rsvpReminderNotifiedAt" })).toBe(false);
