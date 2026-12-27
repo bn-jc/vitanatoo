@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt"><head><meta charset="utf-8"><title>Reel: Era hoje?!</title>
+<!-- Every frame is drawn by draw(t), t in seconds: open it in a browser to watch it loop, or run reel.mjs to make the video. -->
+<style>
+@font-face{font-family:Outfit;src:url(../../public/fonts/Outfit-Regular-latin.woff);font-weight:400}
+@font-face{font-family:Outfit;src:url(../../public/fonts/Outfit-SemiBold-latin.woff);font-weight:600}
+@font-face{font-family:Playfair;src:url(../../public/fonts/PlayfairDisplay-Bold-latin.woff);font-weight:700}
+@font-face{font-family:Roboto;src:url(fonts/roboto-latin-400-normal.woff2);font-weight:400}
+@font-face{font-family:Roboto;src:url(fonts/roboto-latin-500-normal.woff2);font-weight:500}
+*{box-sizing:border-box;margin:0}
+body{width:1080px;height:1920px;overflow:hidden;position:relative;background:#ffc9d6}
+section{position:absolute;inset:0;overflow:hidden}
+h1{position:absolute;left:72px;right:72px;top:262px;font:700 100px/1.05 Playfair;letter-spacing:-.015em}
+/* Kept clear of what Reels covers: the top 250px and the bottom 380px. */
+#s1{color:#5b0f2c}
+#day{position:absolute;left:72px;top:405px;font:400 46px Outfit}
+#clock{position:absolute;left:64px;top:440px;font:600 220px/1.1 Outfit;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#stack{position:absolute;left:72px;right:72px;top:715px;height:825px;overflow:hidden;font-family:Roboto,"Noto Color Emoji"}
+.n{position:absolute;left:0;right:0;height:150px;background:#fff;color:#111b21;border-radius:34px;display:flex;align-items:center;gap:26px;padding:0 32px}
+.av{width:90px;height:90px;border-radius:50%;display:grid;place-items:center;font:500 36px Roboto;flex:none}
+.n b{font:500 34px Roboto;display:block;color:#5b6a72}.n p{font-size:43px;line-height:1.25;white-space:nowrap}
+.n time{position:absolute;right:32px;top:29px;font-size:29px;color:#5b6a72}
+#s2{background:#cdb4e8;color:#33124f}#s2 h1{font-size:94px;white-space:nowrap}
+.go{position:absolute;left:72px;right:72px;top:560px;height:122px;border-radius:61px;color:#fff;font:600 46px Outfit;display:grid;place-items:center}
+.card{position:absolute;left:72px;right:72px;top:720px;height:810px;border-radius:36px;overflow:hidden;color:#111b21;font-family:Roboto,"Noto Color Emoji";background:#efeae2}
+.head{display:flex;align-items:center;gap:24px;background:#fff;padding:20px 32px;height:126px}.head b{font:500 40px Roboto}
+.pill{position:absolute;left:50%;translate:-50% 0;top:150px;background:#fff;border-radius:14px;padding:9px 24px;font-size:30px;color:#54656f;white-space:nowrap}
+.msg{position:absolute;left:32px;right:72px;top:228px;background:#fff;border-radius:6px 24px 24px 24px;font-size:42px;line-height:1.35;transform-origin:0 0;box-shadow:0 2px 2px #0b141a20}
+.msg div{padding:24px 28px 22px}.msg span{display:block;border-top:2px solid #e9edef;text-align:center;color:#027eb5;font:500 42px Roboto;padding:26px}
+#s3{background:#ca1640;color:#fff}
+#s3 h1{top:640px;font-size:112px}
+.brand{position:absolute;left:72px;top:1010px;display:flex;align-items:center;gap:30px;font:600 84px Outfit}
+.brand i{width:116px;height:116px;border-radius:32px;background:#fff;display:grid;place-items:center}
+.sub{position:absolute;left:72px;top:1165px;font:400 48px Outfit}
+</style></head><body>
+<section id="s1"><h1>A festa foi às 15h.</h1><p id="day">Sábado</p><div id="clock"></div><div id="stack"></div></section>
+<section id="s2"><h1>Com a Vitana, lembra<br>quem confirmou.</h1><div class="go" id="go"></div>
+ <div class="card"><div class="head"><span class="av" style="background:#ca1640;color:#fff">V</span><b>Vitana.rsvp</b></div>
+  <div class="pill">Quinta-feira, 2 dias antes da festa</div>
+  <div class="msg" id="m"><div>Estimado(a) Nelson,<br><br>Aproxima-se o 1.º aniversário da Kiara e será uma alegria contar com a sua presença.</div><span>Ver convite</span></div></div></section>
+<section id="s3"><h1>Para ninguém se<br>esquecer da festa.</h1><div class="brand" id="br"><i><svg width="64" height="60" viewBox="0 0 24 22" fill="#ca1640"><path d="M12 22C4 15.500 0 11.500 0 6.700 0 2.800 2.900 0 6.400 0 8.700 0 10.800 1.200 12 3c1.200-1.800 3.300-3 5.600-3C21.100 0 24 2.800 24 6.700 24 11.500 20 15.500 12 22z"/></svg></i>vitana.rsvp</div><p class="sub" id="sb">Convites digitais de aniversário</p></section>
+<script>
+const $=i=>document.getElementById(i);
+// When each message lands, who from, what, and the clock then: faster and faster, the last one left to read.
+const N=[[-.3,'Primo Nelson','Era hoje?!','18:40','#dbe7d3 #35552a'],[2,'Mãe do Yuran','Pensei que era no próximo sábado 😭','18:52','#d5e3f2 #234f7d'],[3.9,'Colega Hélio','Ainda há bolo?','19:05','#f5e3bd #75520c'],[5.2,'Tia Graça','Ninguém me lembrou','19:21','#f6d5dc #8a1031'],[6.3,'Sheila','Perdi o convite, desculpa!','19:33','#e4dbf0 #553a7d'],[7.3,'Pai da Shelsea','Já acabou?','19:48','#dbe7d3 #35552a'],[8.1,'Edson','Vi agora 🤦','20:10','#f5e3bd #75520c'],[9.1,'Dona Celeste','A festa é amanhã, não é?','20:32','#d5e3f2 #234f7d']];
+const T={cut:11.4,tap:12.7,msg:13.3,end:17,total:20};
+// kind and time of every sound; reel.mjs plays them. `cover`: the frame for the cover image.
+window.REEL={total:T.total,cover:10.5,sounds:[...N.map(n=>['received',Math.max(.05,n[0])]),['slide',T.cut],['tap',T.tap],['received',T.msg],['end',T.end+.35]]};
+$('stack').innerHTML=N.map(([,n,m,h,c],i)=>{const[a,b]=c.split(' ');return`<div class="n" id="n${i}"><span class="av" style="background:${a};color:${b}">${n[0]}</span><div><b>${n}</b><p>${m}</p></div><time>${h}</time></div>`}).join('');
+const cl=x=>Math.max(0,Math.min(1,x)),out=x=>1-(1-cl(x))**4;
+const rise=(id,t,from)=>{const k=out((t-from)/.5),e=$(id);e.style.opacity=k;e.style.transform=`translateY(${(1-k)*50}px)`};
+const mins=h=>h.split(':').reduce((a,b)=>a*60+ +b,0);
+window.draw=t=>{
+ $('s1').style.display=t<T.cut+.5?'':'none';
+ let now=mins(N[0][3]);
+ N.forEach(([at,,,h],i)=>{
+  if(i)now+=(mins(h)-mins(N[i-1][3]))*out((t-at+.25)/.35);
+  // Newest on top: each later message pushes this one down a place.
+  const down=N.slice(i+1).reduce((s,n)=>s+out((t-n[0])/.35),0),k=out((t-at)/.35),e=$('n'+i);
+  e.style.opacity=t>=at?cl((t-at)/.1):0;
+  e.style.transform=`translateY(${down*168-(1-k)*120}px) scale(${.92+.08*k})`;
+ });
+ now=Math.round(now);$('clock').textContent=`${Math.floor(now/60)}:${String(now%60).padStart(2,'0')}`;
+ $('s2').style.transform=`translateY(${(1-out((t-T.cut)/.5))*1920}px)`;$('s2').style.display=t<T.end+.5?'':'none';
+ const sent=t>=T.msg-.1;
+ $('go').textContent=sent?'Lembrete enviado a 32 convidados':'Enviar a 32 confirmados';$('go').style.background=sent?'#17653a':'#ca1640';
+ $('go').style.transform=`scale(${Math.abs(t-T.tap)<.1?.955:1})`;
+ $('m').style.opacity=cl((t-T.msg)/.1);$('m').style.transform=`scale(${.82+.18*out((t-T.msg)/.3)})`;
+ $('s3').style.transform=`translateY(${(1-out((t-T.end)/.5))*1920}px)`;
+ rise('br',t,T.end+.45);rise('sb',t,T.end+.65);
+};
+draw(0);
+if(!location.hash){const s=performance.now();(function f(){draw(((performance.now()-s)/1000)%T.total);requestAnimationFrame(f)})()}
+</script></body></html>

@@ -60,7 +60,8 @@ const TEXT='Querida Sheila, conto contigo na festa dos meus 40 anos! Vem linda c
 // When things happen (reel.mjs reads the sounds from here).
 const T={paste:.7,send:2.9,type1:3.7,r1:4.7,type2:6.0,r2:6.7,sorry:8.5,cut:10.9,tap:11.9,rows:12.2,end:15.2,total:18.2};
 const OK={0:13.5,1:13.75,3:14.0,5:14.25};
-window.REEL={T,OK};
+// kind and time of every sound; reel.mjs plays them. `cover`: the frame for the cover image.
+window.REEL={total:T.total,cover:T.sorry-.3,sounds:[['tap',T.paste],['sent',T.send],['received',T.r1],['received',T.r2],['sent',T.sorry],['slide',T.cut],['tap',T.tap],...[0,2,4,7,9,12].map((n,i)=>['note',T.rows+i*.17,n]),...Object.values(OK).map(t=>['yes',t]),['end',T.end+.35]]};
 const cl=x=>Math.max(0,Math.min(1,x)),out=x=>1-(1-cl(x))**4;
 const pop=(id,t,from,to=1e9)=>{const e=$(id),k=out((t-from)/.28);e.style.opacity=t>=from&&t<to?cl((t-from)/.1):0;e.style.transform=`scale(${.82+.18*k})`};
 const rise=(id,t,from)=>{const k=out((t-from)/.5),e=$(id);e.style.opacity=k;e.style.transform=`translateY(${(1-k)*(id[0]==="g"?14:50)}px)`};

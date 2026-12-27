@@ -86,3 +86,11 @@ Com a Vitana, põe a lista uma vez e envia a todos pelo WhatsApp. Cada um recebe
 Marque aqui quem já fez isto.
 **Título:** 60 convites, 60 nomes certos
 **Botão:** Saber mais
+
+## Reel: Era hoje?! (20 segundos)
+Vídeo: `reel-era-hoje.mp4`. Capa: `reel-era-hoje-capa.jpg`.
+**Texto:** A festa foi às 15h. As desculpas começaram às 18h40. 😭
+Com a Vitana, uns dias antes envia uma mensagem pelo WhatsApp a quem confirmou, com o link do convite, onde estão a data, a hora e o local.
+Quem é o «Ainda há bolo?» da vossa família?
+**Título:** Para ninguém se esquecer da festa
+**Botão:** Saber mais
