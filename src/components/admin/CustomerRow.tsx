@@ -4,9 +4,10 @@ import { ChevronDown, ExternalLink, LogIn } from "lucide-react";
 import { invitationNames } from "@/lib/couple-names";
 import { formatDateBeautifully } from "@/lib/date-utils";
 import { invitePreviewPath } from "@/lib/preview-link";
-import { formatPhone, invitationsLine, planLabel, type AdminCustomer, type AdminInvitation } from "@/lib/admin-customers";
+import { formatPhone, invitationsLine, nextEventDate, planLabel, type AdminCustomer, type AdminInvitation } from "@/lib/admin-customers";
 import type { AdminPlan } from "@/hooks/admin/useAdminPlans";
 import CopyWelcomeButton from "./CopyWelcomeButton";
+import CustomerAddress from "./CustomerAddress";
 import CustomerPhones from "./CustomerPhones";
 import MoveInvitation from "./MoveInvitation";
 import CustomerPlan from "./CustomerPlan";
@@ -19,20 +20,20 @@ const titleOf = (inv: AdminInvitation) => inv.title?.trim() || invitationNames(i
  * log in and their invitations. "Abrir painel" opens that invitation's
  * dashboard as the customer, to help them (src/lib/admin-acting.ts).
  */
-export default function CustomerRow({ customer: c, customers, siteHost, siteUrl, plans, open, onToggle, received, onPlanChanged, onPhonesChanged, onInvitationMoved }: {
+export default function CustomerRow({ customer: c, siteHost, siteUrl, plans, showEvent, open, onToggle, received, onChanged, onInvitationMoved }: {
   customer: AdminCustomer;
-  /** Every customer, to move an invitation to. */
-  customers: AdminCustomer[];
   siteHost: string;
   siteUrl: string;
   /** Every plan, to pick from; null while they load. */
   plans: AdminPlan[] | null;
+  /** Say when their next event is: the list goes by it. */
+  showEvent: boolean;
   open: boolean;
   onToggle: () => void;
   /** The invitation just moved into this account: the row says so and takes the page there. */
   received: string | null;
-  onPlanChanged: () => Promise<void>;
-  onPhonesChanged: () => Promise<void>;
+  /** Something of theirs changed: load it again. */
+  onChanged: () => Promise<void>;
   onInvitationMoved: (invitationId: string, toId: string) => Promise<void>;
 }) {
   const [opening, setOpening] = useState<string | null>(null);
@@ -63,6 +64,7 @@ export default function CustomerRow({ customer: c, customers, siteHost, siteUrl,
   };
 
   const plan = planLabel(c, plans);
+  const nextEvent = showEvent ? nextEventDate(c, new Date().toLocaleDateString("en-CA")) : null;
 
   return (
     <li ref={rowRef} className="admin-row">
@@ -73,7 +75,7 @@ export default function CustomerRow({ customer: c, customers, siteHost, siteUrl,
             <span style={{ ...muted, fontVariantNumeric: "tabular-nums" }}>{formatPhone(c.phone)}</span>
           </span>
           <span className="admin-row-plan" style={{ ...muted, ...(plan === "Sem plano" ? { color: "hsl(var(--warn))", fontWeight: 600 } : {}) }}>{plan}</span>
-          <span className="admin-row-invitations" style={muted}>{invitationsLine(c.invitations)}</span>
+          <span className="admin-row-invitations" style={muted}>{nextEvent ? new Date(`${nextEvent}T12:00:00`).toLocaleDateString("pt-PT", { day: "numeric", month: "short", year: "numeric" }) : showEvent && c.invitations.length > 0 ? "Sem evento marcado" : invitationsLine(c.invitations)}</span>
           <ChevronDown className="admin-row-chevron" size={18} aria-hidden />
         </button>
       </h3>
@@ -88,7 +90,6 @@ export default function CustomerRow({ customer: c, customers, siteHost, siteUrl,
               </p>
             )}
             <div style={{ ...muted, display: "flex", flexWrap: "wrap", columnGap: "1.25rem", rowGap: "0.15rem" }}>
-              <span style={{ overflowWrap: "anywhere" }}>{c.handle ? `${siteHost}/${c.handle}` : "Sem endereço"}</span>
               {c.email && <span style={{ overflowWrap: "anywhere" }}>{c.email}</span>}
               <span>Cliente desde {new Date(c.createdAt).toLocaleDateString("pt-PT", { day: "numeric", month: "short", year: "numeric" })}</span>
             </div>
@@ -101,8 +102,9 @@ export default function CustomerRow({ customer: c, customers, siteHost, siteUrl,
             {error && <p role="alert" style={problemStyle}>{error}</p>}
           </div>
 
-          <CustomerPlan customer={c} plans={plans} onChanged={onPlanChanged} />
-          <CustomerPhones customer={c} onChanged={onPhonesChanged} />
+          <CustomerPlan customer={c} plans={plans} onChanged={onChanged} />
+          <CustomerPhones customer={c} onChanged={onChanged} />
+          <CustomerAddress customer={c} siteHost={siteHost} onChanged={onChanged} />
 
           <div className="admin-part">
             <h4 style={partHeading}>Convites</h4>
@@ -137,7 +139,7 @@ export default function CustomerRow({ customer: c, customers, siteHost, siteUrl,
                         )}
                       </div>
                       <div className="admin-invitation-move">
-                        <MoveInvitation invitation={inv} title={titleOf(inv)} owner={c} customers={customers} plans={plans}
+                        <MoveInvitation invitation={inv} title={titleOf(inv)} owner={c} plans={plans}
                           onMoved={(toId) => onInvitationMoved(inv.id, toId)} />
                       </div>
                     </li>

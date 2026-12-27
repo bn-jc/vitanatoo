@@ -3,9 +3,11 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
 import { adminPhones } from "@/lib/admin-phones";
+import { CUSTOMERS_STEP, findCustomers, type CustomerFilter, type CustomerSort } from "@/lib/admin-customers";
 import { handleProblem } from "@/lib/customer-handle";
 import { phoneHasAccount } from "@/lib/login-phones";
 import { validateMozambicanPhone } from "@/lib/phone";
+import { EVENT_TIME_ZONE } from "@/lib/rsvp-deadline";
 import { logError } from "@/lib/logger";
 
 const MIN_PASSWORD_LENGTH = 6;
@@ -65,37 +67,76 @@ export async function POST(req: Request) {
   }
 }
 
-/** The newest 500 customers (and how many there are), with their invitations: /admin's list. */
+const FILTERS: CustomerFilter[] = ["all", "no-plan", "unpublished"];
+const SORTS: CustomerSort[] = ["newest", "event", "name"];
+const oneOf = <T extends string>(options: T[], value: string | null): T => options.find((o) => o === value) ?? options[0];
+
+/**
+ * /admin's customers, with their invitations: the first `take` that `q`,
+ * `filter` and `plan` find, in `sort` order, plus `keep` (one just changed).
+ * `not` leaves one out: whose invitation is being moved. The search looks at
+ * every customer, in code rather than SQL, so it ignores accents whatever the
+ * database; only the ones shown are then read in full.
+ */
 export async function GET(req: Request) {
   const refused = await requireAdmin(req);
   if (refused) return refused;
+  const params = new URL(req.url).searchParams;
+  const query = {
+    search: params.get("q") ?? "",
+    filter: oneOf(FILTERS, params.get("filter")),
+    plan: params.get("plan") ?? "",
+    sort: oneOf(SORTS, params.get("sort")),
+  };
+  const take = Math.max(1, Math.floor(Number(params.get("take"))) || CUSTOMERS_STEP);
+  const admins = adminPhones();
   try {
-    const total = await prisma.user.count();
-    const users = await prisma.user.findMany({
+    const everyone = await prisma.user.findMany({
       orderBy: { createdAt: "desc" },
-      take: 500,
       select: {
-        id: true, handle: true, name: true, phone: true, email: true, createdAt: true, planId: true, planGrantedAt: true,
-        loginPhones: { orderBy: { createdAt: "asc" }, select: { phone: true } },
-        invitations: {
-          orderBy: { createdAt: "asc" },
-          select: {
-            id: true, title: true, type: true, status: true, eventDate: true, slug: true, ownerHandle: true, previewCode: true,
-            brideName: true, groomName: true, honoreeName: true,
-            _count: { select: { guests: true } },
-          },
-        },
+        id: true, handle: true, name: true, phone: true, email: true, planId: true,
+        loginPhones: { select: { phone: true } },
+        invitations: { select: { title: true, brideName: true, groomName: true, honoreeName: true, status: true, eventDate: true } },
       },
     });
-    const parties = await prisma.guest.groupBy({
-      by: ["invitationId"],
-      where: { invitation: { userId: { in: users.map((u) => u.id) } } },
-      _sum: { count: true },
-    });
+    const listed = everyone.filter((u) => u.id !== params.get("not")).map(({ loginPhones, ...u }) => ({
+      ...u,
+      isAdmin: admins.includes(u.phone),
+      extraPhones: loginPhones.map((p) => p.phone),
+      invitations: u.invitations.map((inv) => ({ ...inv, eventDate: inv.eventDate?.toISOString() ?? null })),
+    }));
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: EVENT_TIME_ZONE });
+    const { ids, matching, counts } = findCustomers(listed, query, { take, keep: params.get("keep") ?? undefined, today });
+
+    const [users, parties] = await Promise.all([
+      prisma.user.findMany({
+        where: { id: { in: ids } },
+        select: {
+          id: true, handle: true, name: true, phone: true, email: true, createdAt: true, planId: true, planGrantedAt: true,
+          loginPhones: { orderBy: { createdAt: "asc" }, select: { phone: true } },
+          invitations: {
+            orderBy: { createdAt: "asc" },
+            select: {
+              id: true, title: true, type: true, status: true, eventDate: true, slug: true, ownerHandle: true, previewCode: true,
+              brideName: true, groomName: true, honoreeName: true,
+              _count: { select: { guests: true } },
+            },
+          },
+        },
+      }),
+      prisma.guest.groupBy({
+        by: ["invitationId"],
+        where: { invitation: { userId: { in: ids } } },
+        _sum: { count: true },
+      }),
+    ]);
     const people = new Map(parties.map((p) => [p.invitationId, p._sum.count ?? 0]));
-    const admins = adminPhones();
+    const place = new Map(ids.map((id, i) => [id, i]));
+    users.sort((a, b) => place.get(a.id)! - place.get(b.id)!);
     return NextResponse.json({
-      total,
+      total: listed.length,
+      matching,
+      counts,
       customers: users.map(({ loginPhones, ...u }) => ({
         ...u,
         isAdmin: admins.includes(u.phone),

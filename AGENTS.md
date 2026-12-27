@@ -153,7 +153,13 @@ invitation, no signup funnel, no payments, no admin surface.
      back in as themselves. `getSession()` ends it after 8 hours, once the
      admin's number leaves `ADMIN_PHONES`, or when either account's sessions
      are ended. The list is compact rows that open in place
-     (`CustomerRow`; search and filters in `src/lib/admin-customers.ts`), and a
+     (`CustomerRow`), 25 at a time; `GET /api/admin/customers` searches, filters and
+     orders every customer in code (`findCustomers()`, `src/lib/admin-customers.ts`,
+     so accents don't matter on any database), so never look for a customer in
+     only the ones the page holds (`useCustomerPicker()` finds one). The plans are
+     on their own page, `/admin/planos`. "Mudar endereço" (`PUT /api/admin/
+     customers/[id]/handle`, `src/lib/change-handle.ts`) changes `User.handle`
+     with every copy of it; links under the old one redirect. A
      plan is saved with a button, never on select. A customer's row also adds other numbers that log in to the
      same account (`LoginPhone`, `POST`/`PUT`/`DELETE /api/admin/customers/[id]/
      phones`: add, make it the account's own to hand it over, take off), so
