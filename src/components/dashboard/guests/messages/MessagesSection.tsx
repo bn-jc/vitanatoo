@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import { useToast } from "@/components/ui/Toast";
 import { resendRsvpReplies, saveInvitation, type Guest } from "@/lib/invitations";
-import { guestMessageText, getAutoMessageOverlap } from "@/lib/guests/messageTemplates";
+import { guestMessageText, guestTemplate, getAutoMessageOverlap } from "@/lib/guests/messageTemplates";
 import { exportMassSendingCsv } from "@/lib/exportMassSendingCsv";
 import { whatsAppShareUrl } from "@/lib/whatsapp-share";
 import { useMessageBuckets } from "@/hooks/guests/useMessageBuckets";
@@ -317,12 +317,33 @@ export default function MessagesSection() {
   // "Enviar a todos": everyone in the current list who has a phone, without
   // having to select them first (or page through them).
   const bucketWithPhone = bucketGuests.filter((g) => g.phone);
-  const canSendAll = filter !== "ALL" && filter !== "CONFIRMED" && bucketWithPhone.length > 0;
+  // To confirmed guests it's the day's details ("Aproxima-se o casamento…"), so
+  // not from the day itself on: the thank-you notice takes over then.
+  const isDayDetails = filter === "CONFIRMED";
+  const canSendAll = filter !== "ALL" && !(isDayDetails && thankYouOpen) && bucketWithPhone.length > 0;
   const sendAllNoun = filter === "NUDGE" ? "lembrete" : filter === "OPENED" ? "mensagem" : "convite";
   const sendAllTemplate = filter === "NUDGE" ? "lembrete" : filter === "OPENED" ? "lembrete, ou convite a quem ainda não o recebeu" : "convite, com a imagem e os botões para responder";
   const handleSendAll = () => {
     if (!canSendNow()) return;
     const n = bucketWithPhone.length;
+    if (isDayDetails) {
+      const without = bucketGuests.length - n;
+      setConfirmModal({
+        show: true,
+        tone: "primary",
+        icon: Send,
+        title: n === 1 ? "Enviar a informação do dia a 1 convidado?" : `Enviar a informação do dia a ${n} convidados?`,
+        description: n === 1 ? "Recebe esta mensagem por WhatsApp, com o botão para o seu convite:" : "Cada um recebe esta mensagem por WhatsApp, com o seu nome e o botão para o seu convite:",
+        preview: inv ? guestTemplate(inv, bucketWithPhone[0], { tables })?.preview : undefined,
+        note: [
+          without > 0 && (without === 1 ? "1 convidado sem número de telemóvel fica de fora." : `${without} convidados sem número de telemóvel ficam de fora.`),
+          "Quem já a recebeu volta a recebê-la.",
+        ].filter(Boolean).join(" "),
+        confirmText: "Enviar",
+        onConfirm: () => startBulkWhatsApp(bucketWithPhone),
+      });
+      return;
+    }
     setConfirmModal({
       show: true,
       tone: "primary",
@@ -376,7 +397,7 @@ export default function MessagesSection() {
       {whatsAppMissing && <OwnWhatsAppNotice />}
 
       {canSendAll && !whatsAppMissing && selectedIds.length === 0 && (
-        <SendAllBanner count={bucketWithPhone.length} noun={sendAllNoun} onSend={handleSendAll} />
+        <SendAllBanner count={bucketWithPhone.length} what={isDayDetails ? "a informação do dia" : filter === "OPENED" ? "a mensagem" : `o ${sendAllNoun}`} onSend={handleSendAll} />
       )}
 
       {!whatsAppMissing && <TemplatesInfo />}

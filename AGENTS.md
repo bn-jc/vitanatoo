@@ -372,7 +372,9 @@ invitation, no signup funnel, no payments, no admin surface.
      so does the Messages tab's "Reenviar convite (N)" for the guests
      selected in its Sem resposta/Abriram lists (a bulk run,
      `useBulkWhatsAppSend().start(guests, { resendInvite: true })`), while
-     its ordinary send still goes as the reminder. The
+     its ordinary send still goes as the reminder. "Enviar a todos"
+     covers every list but Todos; on Confirmados it sends the day's details,
+     only before the event day (from then on the thank-you takes over). The
      single-send modal shows exactly what will go
      (`GET /api/guests/[id]/whatsapp-preview`). The couple can't edit the
      messages in the app: the texts are the templates Meta approved. Sending

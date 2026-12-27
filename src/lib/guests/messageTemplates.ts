@@ -1,4 +1,5 @@
 import type { Guest, Invitation, Table } from "@/lib/invitations";
+import type { WhatsAppTemplate } from "@/lib/whatsapp";
 import { chooseGuestTemplate } from "@/lib/whatsapp-templates";
 import { isTableRevealed } from "@/lib/invite-image-seal";
 import { wasRecentlyAutoReminded } from "@/lib/rsvp-reminder-notifications";
@@ -31,24 +32,33 @@ export function getGuestMessageBucket(guest: Guest): MessageFilter {
   return "ALL"; // DECLINED guests only ever appear under "Todos"
 }
 
-/**
- * The text of the approved template a guest would get from the Messages tab
- * right now (chooseGuestTemplate()), for sending by hand: the export and
- * "marcar como contactado". The same text WhatsApp sends, so a message is
- * the same however it goes. Empty for a guest who declined (no template).
- */
-export function guestMessageText(
+/** The approved template a guest would get from the Messages tab right now
+ * (chooseGuestTemplate()), or null for a guest who declined. */
+export function guestTemplate(
   inv: Invitation,
   guest: Guest,
-  { tables, origin, now = new Date() }: { tables: Pick<Table, "id" | "name">[]; origin: string; now?: Date },
-): string {
+  { tables, inviteLink = "", now = new Date() }: { tables: Pick<Table, "id" | "name">[]; inviteLink?: string; now?: Date },
+): WhatsAppTemplate | null {
   const table = guest.tableId ? tables.find((t) => t.id === guest.tableId) : undefined;
-  const inviteLink = `${origin}${guestPath(inv, guest.slug)}`;
-  const template = chooseGuestTemplate(inv, guest, {
+  return chooseGuestTemplate(inv, guest, {
     reached: guest.lastMessageStatus === "SENT",
     tableName: table && isTableRevealed(inv, now) ? table.name : null,
     inviteLink,
   });
+}
+
+/**
+ * That template's text for sending by hand: the export and "marcar como
+ * contactado". The same text WhatsApp sends, so a message is the same
+ * however it goes. Empty for a guest who declined (no template).
+ */
+export function guestMessageText(
+  inv: Invitation,
+  guest: Guest,
+  { tables, origin, now }: { tables: Pick<Table, "id" | "name">[]; origin: string; now?: Date },
+): string {
+  const inviteLink = `${origin}${guestPath(inv, guest.slug)}`;
+  const template = guestTemplate(inv, guest, { tables, inviteLink, now });
   return template ? forSendingByHand(template.preview, inviteLink) : "";
 }
 
