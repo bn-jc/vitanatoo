@@ -1,4 +1,5 @@
 import { invitationType } from "@/lib/invitation-types";
+import type { PlanPaymentInfo } from "@/lib/plan-payment-info";
 import { moveToPlanProblem, type PlanInfo } from "@/lib/plans";
 
 /**
@@ -36,6 +37,8 @@ export interface AdminCustomer {
   createdAt: string;
   planId: string | null;
   planGrantedAt: string | null;
+  /** What they've paid online for a plan (src/lib/plan-payments.ts), newest first. */
+  payments: PlanPaymentInfo[];
   invitations: AdminInvitation[];
 }
 

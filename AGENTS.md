@@ -201,8 +201,14 @@ invitation, no signup funnel, no payments, no admin surface.
      **Plans** (`docs/SHARED-APP.md`, Plans and prices): on `platform` each
      account has a `User.plan` (`Plan` rows, set up in `/admin` › Planos, with
      a price in meticais, type of event, people per invitation and invitations
-     per account), given by us from the customer's row in `/admin` once they've paid;
-     nothing is charged in the app. Without one, an account can build an
+     per account), given by us from the customer's row in `/admin` once they've paid,
+     or by paying online at `/dashboard/plano` when Zenofy is set up (`ZENOFY_API_KEY`,
+     `ZENOFY_PRODUCT_ID`, `ZENOFY_WEBHOOK_SECRET`; `onlinePaymentsOn()`; off without
+     them). Everything that knows Zenofy's API is in `src/lib/zenofy.ts`; what a payment
+     (`PlanPayment`) does to an account is in `src/lib/plan-payments.ts`: it gives the
+     plan once, when Zenofy says the exact amount is paid (its signed webhook, or us
+     asking), only to an account without one, and a refund takes that plan back. Only
+     a public plan with one price can be paid online (`isPayableOnline()`). Without one, an account can build an
      invitation and add guests but not publish (`POST /api/invitations` turns
      the wizard's PUBLISHED into a draft) or send WhatsApp messages (notify,
      the reply resends, and the crons via `withPlanWhere()`); `PlanNotice`

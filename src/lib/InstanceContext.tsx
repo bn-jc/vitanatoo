@@ -9,6 +9,8 @@ export interface InstanceInfo {
   /** This instance's storage address, to know which photos have a small copy
    * (src/lib/photo-variants.ts); null without storage. */
   photoBase: string | null;
+  /** Whether customers can pay for their plan online (src/lib/zenofy.ts). */
+  onlinePayments?: boolean;
 }
 
 const InstanceContext = createContext<InstanceInfo>({

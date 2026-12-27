@@ -30,6 +30,7 @@ these variables.
 | `S3_*` | storage for photos; every customer's go under `users/{id}/` |
 | `META_WHATSAPP_PHONE_NUMBER_ID`, `META_WHATSAPP_ACCESS_TOKEN`, `META_WHATSAPP_APP_SECRET`, `META_WHATSAPP_VERIFY_TOKEN` | the Vitana WhatsApp number, shared by every customer |
 | `SALES_WHATSAPP` / `SALES_EMAIL` | where the brand pages' contact links go (a demo's "Usar Este Modelo" goes to `/criar-conta` instead); a blank number uses `VITANA_WHATSAPP` (`src/lib/instance-mode.ts`) |
+| `ZENOFY_API_KEY`, `ZENOFY_PRODUCT_ID`, `ZENOFY_WEBHOOK_SECRET` | optional: customers pay for their plan online (Paying online, below); `ZENOFY_API_URL` only if Zenofy gives another address than `https://api.zenofy.io` |
 | `POSTHOG_KEY` | as before (optional) |
 
 Leave `OWNER_PHONE`/`OWNER_PASSWORD` unset: on the shared app, customers sign
@@ -155,9 +156,9 @@ customers get their codes by WhatsApp.)
 
 ## Plans and prices
 
-Each customer pays once per event, by M-Pesa, e-Mola or transfer, and we give
-their account the plan they paid for in `/admin`. Nothing is charged in the
-app itself.
+Each customer pays once per event: online, through Zenofy, which gives them the
+plan by itself (below), or straight to us (M-Pesa, e-Mola or transfer), and we
+give their account the plan in `/admin`.
 
 - **Planos** (`/admin/planos`, from the button at the top of `/admin`): the price plans, in the order the
   landing page shows them (the arrows move one up or down). Each has a name,
@@ -191,6 +192,41 @@ app itself.
 
 The checks are in `src/lib/plan-limits.ts`; plans exist only on the shared
 app, so a couple's own instance is never limited.
+
+## Paying online (Zenofy)
+
+With Zenofy set up, a customer without a plan chooses one at
+`/dashboard/plano` (linked from the "Ainda sem plano" notice), pays on
+Zenofy's page (M-Pesa, e-Mola, card: whichever the product has on), and the plan
+is active as soon as Zenofy confirms.
+
+**Setting it up**, in Zenofy's dashboard (`app.zenofy.io`):
+1. Create a product of type **API payment gateway**, main currency **MZN**, with
+   the payment methods to accept. Webhook URL:
+   `https://vitana.rsvp/api/payments/zenofy/webhook`. Webhook secret: a random one
+   (`openssl rand -hex 32`); it's optional there but required here.
+2. Settings → **Checkout API key**: generate it (it's shown once).
+3. In Coolify, set `ZENOFY_API_KEY`, `ZENOFY_PRODUCT_ID` and
+   `ZENOFY_WEBHOOK_SECRET` and redeploy. Missing any of them, online payment is
+   off and everything works as before.
+4. Pay for a cheap plan once yourself before telling customers: Zenofy
+   documents no test mode.
+
+**How it behaves**
+- Only plans on show with **one price** can be paid online. A range (1 500 – 2 500)
+  or "a partir de" (12 000+) shows a button to talk to us instead.
+- A plan that doesn't serve what they've built (another type of event, more
+  invitations or people than it allows) says why instead of taking the money.
+- Only an account **without a plan** pays online; changing plans is with us.
+- The customer's full name, email and phone go to Zenofy, which requires them. An
+  account missing its full name or email is asked to complete it first.
+- Each payment shows under **Plano** in the customer's row in `/admin`. Two need
+  you: "Pago com outro valor ou moeda", and "Pago, mas não mudou o plano que já
+  tinha" (they had one by the time they paid).
+- A refund or chargeback in Zenofy takes back the plan that payment gave, unless
+  you've set another since. It unpublishes nothing.
+
+Zenofy keeps 15% of each sale (its site, December 2026).
 
 ## Creating a customer from a script (optional)
 

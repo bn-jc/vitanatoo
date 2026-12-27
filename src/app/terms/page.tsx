@@ -47,7 +47,7 @@ export default function TermsPage() {
             Termos e condições de serviço
           </h1>
           <p style={{ color: "hsl(var(--fg2))", fontSize: "0.88rem", marginTop: "0.5rem" }}>
-            Última actualização: 20 de Dezembro de 2026
+            Última actualização: 27 de Dezembro de 2026
           </p>
         </header>
 
@@ -71,6 +71,7 @@ export default function TermsPage() {
             <ul style={listStyle}>
               <li><strong>Um número por conta:</strong> o número de telemóvel identifica a conta e não pode ser usado noutra.</li>
               <li><strong>Vários convites:</strong> na mesma conta o cliente pode criar mais do que um convite (por exemplo, um para cada dia do casamento), cada um com o seu próprio endereço, programa e lista de convidados.</li>
+              {selfService && <li><strong>Plano:</strong> para publicar um convite e enviar mensagens é preciso um plano, pago uma vez. Quando o pagamento é feito online, decorre na página da Zenofy, que trata do pagamento por nós, e o plano fica activo assim que ela o confirmar. Não recebemos nem guardamos os dados do cartão ou o PIN da carteira móvel. Se um pagamento for devolvido, o plano que activou deixa de estar activo.</li>}
             </ul>
           </section>
 
@@ -138,7 +139,7 @@ export default function TermsPage() {
               Os dados dos convidados (nomes, números de telefone, confirmações, acompanhantes, mesas e mensagens) servem unicamente para a organização do evento pelo cliente, e só o cliente os vê no seu painel. A equipa da Vitana pode abrir o painel de uma conta para prestar apoio técnico, por exemplo quando o cliente nos pede ajuda, ou para manter o serviço a funcionar; o que alterar nessa altura fica guardado no convite do cliente, e cada um desses acessos fica registado.
             </p>
             <p style={pNextStyle}>
-              Não vendemos nem utilizamos estes dados para fins comerciais ou de publicidade, e só os partilhamos com os fornecedores de que o serviço precisa para funcionar: o WhatsApp (Meta), que entrega as mensagens, e os serviços de alojamento e armazenamento. O nome, telemóvel e e-mail do titular servem para gerir a conta e o contactar sobre ela.
+              Não vendemos nem utilizamos estes dados para fins comerciais ou de publicidade, e só os partilhamos com os fornecedores de que o serviço precisa para funcionar: o WhatsApp (Meta), que entrega as mensagens, e os serviços de alojamento e armazenamento.{selfService && " Quem paga o plano online tem também o seu nome, telemóvel e e-mail enviados à Zenofy, para o pagamento."} O nome, telemóvel e e-mail do titular servem para gerir a conta e o contactar sobre ela.
             </p>
             <p style={pNextStyle}>
               Este site e os convites podem usar ferramentas de estatísticas de utilização para percebermos como são utilizados e os melhorarmos.

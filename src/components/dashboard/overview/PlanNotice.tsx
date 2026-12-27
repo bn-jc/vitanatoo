@@ -12,12 +12,13 @@ const linkStyle = { color: "hsl(var(--p))", fontWeight: 600, textDecoration: "un
 /**
  * On the shared app, for an account with no plan yet (src/lib/plan-limits.ts):
  * it can build the invitation and the guest list, but publishing and WhatsApp
- * messages wait for a plan, which we give in /admin once they've paid. Says
- * so, with the prices and how to reach us. Nothing with a plan, or where
+ * messages wait for a plan, which they pay for at /dashboard/plano, or, without
+ * online payment, we give in /admin once they've paid. Says so, with where to
+ * pay, or the prices and how to reach us. Nothing with a plan, or where
  * there are no plans.
  */
 export default function PlanNotice() {
-  const { sales } = useInstance();
+  const { sales, onlinePayments } = useInstance();
   const [noPlan, setNoPlan] = useState(false);
 
   useEffect(() => {
@@ -53,18 +54,27 @@ export default function PlanNotice() {
       <Tag size={18} aria-hidden="true" style={{ flexShrink: 0, marginTop: "0.1rem", color: "hsl(var(--p))" }} />
       <p style={{ margin: 0, minWidth: 0, textWrap: "pretty" }}>
         <strong>Ainda sem plano.</strong> Pode montar o convite e a lista de convidados à vontade. Para o publicar e enviar as mensagens por WhatsApp, precisa de um plano:{" "}
-        <Link href="/#precos" style={linkStyle}>veja os preços</Link>
-        {whatsapp ? (
+        {onlinePayments ? (
           <>
-            {" "}e fale connosco pelo WhatsApp, <SalesContactLink href={whatsapp.href} placement="plan" style={{ whiteSpace: "nowrap", ...linkStyle }}>{whatsapp.label}</SalesContactLink>
+            <Link href="/dashboard/plano" style={linkStyle}>escolha e pague o seu plano</Link>
+            . Fica ativo assim que o pagamento for confirmado.
           </>
-        ) : contact && (
+        ) : (
           <>
-            {" "}e{" "}
-            <a href={contact} target="_blank" rel="noreferrer" style={linkStyle}>fale connosco</a>
+            <Link href="/#precos" style={linkStyle}>veja os preços</Link>
+            {whatsapp ? (
+              <>
+                {" "}e fale connosco pelo WhatsApp, <SalesContactLink href={whatsapp.href} placement="plan" style={{ whiteSpace: "nowrap", ...linkStyle }}>{whatsapp.label}</SalesContactLink>
+              </>
+            ) : contact && (
+              <>
+                {" "}e{" "}
+                <a href={contact} target="_blank" rel="noreferrer" style={linkStyle}>fale connosco</a>
+              </>
+            )}
+            . Ativamos o plano assim que recebermos o pagamento.
           </>
         )}
-        . Ativamos o plano assim que recebermos o pagamento.
       </p>
     </div>
   );

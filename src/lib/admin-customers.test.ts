@@ -4,7 +4,7 @@ import { invitationsLine, matchesFilter, matchesSearch, welcomeMessage, type Adm
 const invitation = (status: string, title = "Casamento Sábado") => ({ status, title, brideName: "Ana", groomName: "Rui" }) as AdminInvitation;
 const luisa: AdminCustomer = {
   id: "u1", handle: "luisa-c", name: "Luísa Chambule", phone: "841002222", extraPhones: ["862223333"], isAdmin: false,
-  email: "luisa@example.com", createdAt: "", planId: null, planGrantedAt: null, invitations: [invitation("DRAFT")],
+  email: "luisa@example.com", createdAt: "", planId: null, planGrantedAt: null, payments: [], invitations: [invitation("DRAFT")],
 };
 
 describe("matchesSearch", () => {

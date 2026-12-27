@@ -3,10 +3,21 @@ import { useRef, useState } from "react";
 import { Tag } from "lucide-react";
 import ConfirmModal from "@/components/ui/ConfirmModal";
 import Portal from "@/components/ui/Portal";
-import { formatPlanPrice } from "@/lib/plans";
+import { paymentMethodName, type PlanPaymentInfo } from "@/lib/plan-payment-info";
+import { formatMeticais, formatPlanPrice } from "@/lib/plans";
 import type { AdminCustomer } from "@/lib/admin-customers";
 import { setCustomerPlan, type AdminPlan } from "@/hooks/admin/useAdminPlans";
-import { doneStyle, muted, partHeading, primaryButton, problemStyle, rowButton } from "./admin-styles";
+import { doneStyle, muted, partHeading, primaryButton, problemStyle, rowButton, warnStyle } from "./admin-styles";
+
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString("pt-PT", { day: "numeric", month: "short", year: "numeric" });
+
+/** What an online payment needs us to look at, or null when it simply gave the plan. */
+function paymentProblem(p: PlanPaymentInfo): string | null {
+  if (p.status === "REFUNDED") return "Devolvido.";
+  if (p.status === "CHARGEBACK") return "Contestado e devolvido.";
+  if (p.status === "REVIEW") return "Pago com outro valor ou moeda: veja no Zenofy e escolha o plano à mão.";
+  return p.grantedAt ? null : "Pago, mas não mudou o plano que já tinha: escolha-o à mão ou devolva o valor no Zenofy.";
+}
 
 /**
  * The plan a customer paid for. Picking one changes nothing until it's saved,
@@ -63,9 +74,22 @@ export default function CustomerPlan({ customer: c, plans, onChanged }: {
         ) : saved ? (
           <p role="status" style={doneStyle}>{current ? "Plano guardado." : "Plano retirado."}</p>
         ) : c.planId && c.planGrantedAt ? (
-          <p style={{ ...muted, margin: 0 }}>Desde {new Date(c.planGrantedAt).toLocaleDateString("pt-PT", { day: "numeric", month: "short", year: "numeric" })}</p>
+          <p style={{ ...muted, margin: 0 }}>Desde {shortDate(c.planGrantedAt)}</p>
         ) : null}
         {error && <p role="alert" style={problemStyle}>{error}</p>}
+        {c.payments.length > 0 && (
+          <ul aria-label="Pagamentos online" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "0.35rem" }}>
+            {c.payments.map((p) => {
+              const problem = paymentProblem(p);
+              return (
+                <li key={p.id} style={muted}>
+                  {["Zenofy", p.paidAt && shortDate(p.paidAt), `${p.planName}, ${formatMeticais(p.amount)} MZN`, paymentMethodName(p.method)].filter(Boolean).join(" · ")}
+                  {problem && <span style={{ ...warnStyle, display: "block" }}>{problem}</span>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
       <Portal>
         <ConfirmModal onCancel={() => setAsking(false)} confirmModal={{

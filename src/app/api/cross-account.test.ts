@@ -16,6 +16,8 @@ import { NextRequest } from "next/server";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/whatsapp", () => ({ sendWhatsAppTemplate: vi.fn(), sendWhatsAppText: vi.fn(), isWhatsAppConfigured: vi.fn(() => true) }));
+// On, so the payment routes don't just answer that there's no such thing.
+vi.mock("@/lib/zenofy", async (orig) => ({ ...(await orig<object>()), onlinePaymentsOn: () => true, createZenofyCheckout: vi.fn(), getZenofyOrder: vi.fn() }));
 vi.mock("@/lib/storage", async (orig) => ({ ...(await orig<object>()), uploadToStorage: vi.fn(), deleteFromStorage: vi.fn() }));
 
 /** Routes with no customer's ids to protect, and why. */
@@ -48,6 +50,7 @@ const NOT_OWNER_SCOPED: Record<string, string> = {
   "cron/retention": "behind CRON_SECRET",
   "health": "public status, no data",
   "health/whatsapp": "behind CRON_SECRET",
+  "payments/zenofy/webhook": "signed by Zenofy (tested in its own route test)",
   "whatsapp/webhook": "signed by Meta; answers only from the guest's own number",
   "guests/[id]/opened": "public: a guest's own visit counter",
   "integrations/status": "the server's settings, no customer data",
@@ -81,7 +84,7 @@ function scopedToB(args: unknown): boolean {
   return JSON.stringify(args ?? {}).includes(B.user.id);
 }
 const WRITES = ["create", "createMany", "update", "updateMany", "delete", "deleteMany", "upsert"] as const;
-const MODELS = ["invitation", "guest", "table", "guestGroup", "message", "sentMessage", "queuedRsvpReply", "user"] as const;
+const MODELS = ["invitation", "guest", "table", "guestGroup", "message", "sentMessage", "queuedRsvpReply", "planPayment", "user"] as const;
 
 let calls = 0;
 /** Fails a route that loops on the database (e.g. a slug "taken" forever) instead of running out of memory. */

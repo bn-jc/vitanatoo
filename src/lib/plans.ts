@@ -101,6 +101,34 @@ export function planLimitsLine(plan: Pick<PlanInfo, "guestLimit" | "invitationLi
   return parts.join(" · ");
 }
 
+/** Whether a plan can be paid online: on show, with one price (a range or "a partir de" is agreed with us first). */
+export function isPayableOnline(plan: Pick<PlanInfo, "price" | "priceMax" | "priceFrom" | "isPublic">): boolean {
+  return plan.isPublic && plan.price > 0 && plan.priceMax === null && !plan.priceFrom;
+}
+
+/**
+ * Why a plan wouldn't serve the invitations an account has already built, or
+ * null: said before they pay for it. Invitations of a type the plan doesn't
+ * cover are left out while there's one it does.
+ */
+export function planMisfit(
+  plan: Pick<PlanInfo, "eventType" | "invitationLimit" | "guestLimit">,
+  invitations: { type: InvitationType; people: number }[],
+): string | null {
+  const covered = invitations.filter((i) => !plan.eventType || i.type === plan.eventType);
+  if (invitations.length > 0 && covered.length === 0) {
+    return plan.eventType === "birthday" ? "Só para aniversários, e o seu convite é de casamento." : "Só para casamentos, e o seu convite é de aniversário.";
+  }
+  if (plan.invitationLimit !== null && covered.length > plan.invitationLimit) {
+    return `Permite ${plan.invitationLimit === 1 ? "1 convite" : `${plan.invitationLimit} convites`}, e já tem ${covered.length}. Apague os que não vai usar ou escolha outro plano.`;
+  }
+  const people = Math.max(0, ...covered.map((i) => i.people));
+  if (plan.guestLimit !== null && people > plan.guestLimit) {
+    return `Até ${formatMeticais(plan.guestLimit)} pessoas por convite, e a sua lista já tem ${formatMeticais(people)}.`;
+  }
+  return null;
+}
+
 type Parsed = { data: PlanFields; error?: undefined } | { data?: undefined; error: string };
 
 function optionalWhole(value: unknown, max: number): number | null | undefined {

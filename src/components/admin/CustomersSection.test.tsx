@@ -7,7 +7,7 @@ import type { AdminPlan } from "@/hooks/admin/useAdminPlans";
 
 const customer = (over: Partial<AdminCustomer>): AdminCustomer => ({
   id: "u1", handle: "luisa", name: "Luísa Chambule", phone: "841002222", extraPhones: [], isAdmin: false, email: null,
-  createdAt: "2026-12-01T00:00:00Z", planId: null, planGrantedAt: null, invitations: [], ...over,
+  createdAt: "2026-12-01T00:00:00Z", planId: null, planGrantedAt: null, payments: [], invitations: [], ...over,
 });
 const plans = [{ id: "p1", name: "Essencial", price: 4000, priceMax: null, priceFrom: false }] as AdminPlan[];
 

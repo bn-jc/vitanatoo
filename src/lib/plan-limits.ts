@@ -14,6 +14,7 @@ import { prisma } from "@/lib/db";
 import { isPlatformInstance } from "@/lib/instance-mode";
 import { invitationType } from "@/lib/invitation-types";
 import { formatMeticais } from "@/lib/plans";
+import { onlinePaymentsOn } from "@/lib/zenofy";
 
 /** The error code the routes send with a plan refusal, so the dashboard can show the "choose a plan" contact. */
 export const PLAN_REQUIRED = "PLAN_REQUIRED";
@@ -21,6 +22,12 @@ export const PLAN_LIMIT = "PLAN_LIMIT";
 
 export const NO_PLAN_PUBLISH = "Para publicar o convite, precisa de um plano. Fale connosco para o ativar.";
 export const NO_PLAN_SEND = "Para enviar mensagens aos convidados, precisa de um plano. Fale connosco para o ativar.";
+
+const PAY_ONLINE = "Escolha o seu no início do painel.";
+/** The refusal of an account with no plan: where to pay for one online, when that's on, or to talk to us. */
+function noPlanError(message: string): string {
+  return onlinePaymentsOn() ? message.replace("Fale connosco para o ativar.", PAY_ONLINE) : message;
+}
 
 export interface PlanRefusal {
   error: string;
@@ -61,7 +68,7 @@ export async function invitationCreationRefusal(userId: string, type: string | n
 export async function publishRefusal(userId: string, invitation: { type?: string | null }): Promise<PlanRefusal | null> {
   const plan = await accountPlan(userId);
   if (plan === undefined) return null;
-  if (plan === null) return { error: NO_PLAN_PUBLISH, code: PLAN_REQUIRED };
+  if (plan === null) return { error: noPlanError(NO_PLAN_PUBLISH), code: PLAN_REQUIRED };
   if (plan.eventType && plan.eventType !== invitationType(invitation)) {
     return { error: `O seu plano (${plan.name}) é ${typeOnly(plan.eventType)}.`, code: PLAN_LIMIT };
   }
@@ -71,7 +78,7 @@ export async function publishRefusal(userId: string, invitation: { type?: string
 /** Before the owner sends a guest a WhatsApp message (or an automatic one goes out). */
 export async function whatsAppSendRefusal(userId: string): Promise<PlanRefusal | null> {
   const plan = await accountPlan(userId);
-  if (plan === null) return { error: NO_PLAN_SEND, code: PLAN_REQUIRED };
+  if (plan === null) return { error: noPlanError(NO_PLAN_SEND), code: PLAN_REQUIRED };
   return null;
 }
 

@@ -69,8 +69,8 @@ describe("POST /api/admin/customers", () => {
 
   it("lists the customers found, in full, with their invitations and guest counts", async () => {
     const inv = { id: "i1", title: "Ayla faz 1 ano", type: "birthday", status: "PUBLISHED", slug: "ayla-1", ownerHandle: "ayla", previewCode: "abc", _count: { guests: 40 } };
-    const other = { id: "u2", handle: "rui", name: "Rui", phone: "841112222", email: null, loginPhones: [], invitations: [] };
-    const ayla = { id: "u1", handle: "ayla", name: "Maria", phone: "841234567", email: null, createdAt: new Date("2026-12-18"), loginPhones: [{ phone: "851112222" }], invitations: [inv] };
+    const other = { id: "u2", handle: "rui", name: "Rui", phone: "841112222", email: null, loginPhones: [], planPayments: [], invitations: [] };
+    const ayla = { id: "u1", handle: "ayla", name: "Maria", phone: "841234567", email: null, createdAt: new Date("2026-12-18"), loginPhones: [{ phone: "851112222" }], planPayments: [], invitations: [inv] };
     prismaMock.user.findMany.mockResolvedValueOnce([other, ayla] as never).mockResolvedValueOnce([ayla] as never);
     vi.mocked(prismaMock.guest.groupBy as () => Promise<unknown>).mockResolvedValue([{ invitationId: "i1", _sum: { count: 75 } }]);
     const { GET } = await import("./route");

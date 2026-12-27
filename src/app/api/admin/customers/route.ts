@@ -8,6 +8,7 @@ import { handleProblem } from "@/lib/customer-handle";
 import { phoneHasAccount } from "@/lib/login-phones";
 import { validateMozambicanPhone } from "@/lib/phone";
 import { EVENT_TIME_ZONE } from "@/lib/rsvp-deadline";
+import { toPlanPaymentInfo } from "@/lib/plan-payments";
 import { logError } from "@/lib/logger";
 
 const MIN_PASSWORD_LENGTH = 6;
@@ -114,6 +115,11 @@ export async function GET(req: Request) {
         select: {
           id: true, handle: true, name: true, phone: true, email: true, createdAt: true, planId: true, planGrantedAt: true,
           loginPhones: { orderBy: { createdAt: "asc" }, select: { phone: true } },
+          planPayments: {
+            where: { status: { not: "PENDING" } },
+            orderBy: { createdAt: "desc" },
+            select: { id: true, planName: true, amount: true, status: true, method: true, paidAt: true, grantedAt: true },
+          },
           invitations: {
             orderBy: { createdAt: "asc" },
             select: {
@@ -137,8 +143,9 @@ export async function GET(req: Request) {
       total: listed.length,
       matching,
       counts,
-      customers: users.map(({ loginPhones, ...u }) => ({
+      customers: users.map(({ loginPhones, planPayments, ...u }) => ({
         ...u,
+        payments: planPayments.map(toPlanPaymentInfo),
         isAdmin: admins.includes(u.phone),
         extraPhones: loginPhones.map((p) => p.phone),
         invitations: u.invitations.map(({ _count, ...inv }) => ({ ...inv, guests: _count.guests, people: people.get(inv.id) ?? 0 })),
