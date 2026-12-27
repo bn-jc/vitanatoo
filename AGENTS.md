@@ -65,7 +65,10 @@ invitation, no signup funnel, no payments, no admin surface.
      pins it (sign-up or contact) once neither action row is on screen; unset,
      `SALES_WHATSAPP` is Vitana's own number on the brand site
      (`VITANA_WHATSAPP`, `src/lib/instance-mode.ts`), written out in the
-     footer, the terms and `PlanNotice`. Its hero
+     footer, under the prices (a plan priced "from" also gets its own "Pedir
+     orçamento"), the terms and `PlanNotice`. After the hero, `ModelShowcase`
+     shows real screens of four demos. Sample account numbers in the demos are
+     visibly fake (`840000000`): never one someone could send money to. Its hero
      (`HeroWhatsAppMessage.tsx`) is the invitation as a guest receives it on
      WhatsApp: `inviteTemplate()`'s real text for `demo-marfim`, under that
      demo's `/og/demo-marfim` image, linking to the demo; never retype the

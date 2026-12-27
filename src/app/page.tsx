@@ -30,5 +30,5 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   // The prices come from the database, which only the shared app has: a
   // dynamic import, so the brand-only site never loads @/lib/db.
   const plans = platform ? await (await import("@/lib/public-plans")).getPublicPlans() : [];
-  return <MarketingLanding siteUrl={getSiteUrl()} contactUrl={contactUrl} whatsapp={salesWhatsAppNumber(sales, message)} selfService={platform} plans={plans} />;
+  return <MarketingLanding siteUrl={getSiteUrl()} contactUrl={contactUrl} whatsapp={salesWhatsAppNumber(sales, message)} sales={sales} selfService={platform} plans={plans} />;
 }

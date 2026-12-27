@@ -4,11 +4,12 @@ import FAQSection from "@/components/marketing/FAQSection";
 import PricingSection from "@/components/marketing/PricingSection";
 import type { PlanInfo } from "@/lib/plans";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
-import type { SalesWhatsAppNumber } from "@/lib/instance-mode";
+import type { SalesContact, SalesWhatsAppNumber } from "@/lib/instance-mode";
 import BrandNav, { contactLabel } from "@/components/marketing/BrandNav";
 import StickyContactBar from "@/components/marketing/StickyContactBar";
 import HeroWhatsAppMessage from "@/components/marketing/HeroWhatsAppMessage";
 import FeatureJourney from "@/components/marketing/FeatureJourney";
+import ModelShowcase from "@/components/marketing/ModelShowcase";
 import type { SalesContactPlacement } from "@/lib/posthog-client";
 
 /**
@@ -22,6 +23,7 @@ import type { SalesContactPlacement } from "@/lib/posthog-client";
 function landingCopy(selfService: boolean, host: string) {
   const address = `${host}/ana-e-joao`;
 
+  // The answer on guests' data must say what the terms do (src/app/terms/page.tsx, section 9).
   const faqs = [
     {
       q: "Os convidados precisam de criar conta?",
@@ -37,7 +39,7 @@ function landingCopy(selfService: boolean, host: string) {
     },
     {
       q: "Quem tem acesso aos dados dos convidados?",
-      a: "Os dados dos vossos convidados ficam na vossa conta e só aparecem no vosso painel. Não são partilhados com terceiros nem usados para publicidade.",
+      a: "Os dados dos vossos convidados ficam na vossa conta e só vocês os veem no vosso painel. A equipa da Vitana só o abre para vos ajudar ou para manter o serviço a funcionar. Não vendemos os dados nem os usamos para publicidade, e só os partilhamos com os serviços de que o convite precisa: o WhatsApp (Meta), que entrega as mensagens, e o alojamento e armazenamento.",
     },
     {
       q: "Funciona em qualquer parte de Moçambique?",
@@ -82,11 +84,13 @@ function PrimaryAction({ contactUrl, selfService, placement }: { contactUrl: str
   return <Link href="/demos" className="btn btn-primary" style={style}>Ver os modelos <ArrowRight size={18} /></Link>;
 }
 
-export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null, selfService = false, plans = [] }: {
+export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null, sales, selfService = false, plans = [] }: {
   siteUrl: string;
   contactUrl: string | null;
   /** Our WhatsApp number, written out in the footer. */
   whatsapp?: SalesWhatsAppNumber | null;
+  /** Our contact, for questions about the prices. */
+  sales?: SalesContact;
   selfService?: boolean;
   /** The shared app's public plans (src/lib/public-plans.ts); none on the brand-only site. */
   plans?: PlanInfo[];
@@ -131,6 +135,8 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
         </div>
       </section>
 
+      <ModelShowcase />
+
       {/* FEATURES */}
       <section className="section" style={{ background: "hsl(var(--bg2))" }}>
         <div className="section-inner">
@@ -143,7 +149,7 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
       </section>
 
       {/* PRICES (shared app only) */}
-      <PricingSection plans={plans} />
+      <PricingSection plans={plans} sales={sales} />
 
       {/* FAQ */}
       <section className="section" style={{ background: "hsl(var(--bg2))" }}>

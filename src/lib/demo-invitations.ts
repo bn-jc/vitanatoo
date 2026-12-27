@@ -104,8 +104,8 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
       { id: 'r3', name: 'Contribuição para a Lua de Mel' },
     ],
     registryAccounts: [
-      { id: 'a1', type: 'MPESA', accountHolder: 'Yolanda Sitoe', accountNumber: '842217064' },
-      { id: 'a2', type: 'EMOLA', accountHolder: 'Yolanda Sitoe', accountNumber: '866160371' },
+      { id: 'a1', type: 'MPESA', accountHolder: 'Yolanda Sitoe', accountNumber: '840000000' },
+      { id: 'a2', type: 'EMOLA', accountHolder: 'Yolanda Sitoe', accountNumber: '860000000' },
     ],
   } as Invitation,
 
@@ -129,7 +129,7 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     ],
     // Not on the invitation: the landing page draws its gift list row from it (FeatureJourney).
     registryAccounts: [
-      { id: 'a1', type: 'MPESA', accountHolder: 'Helena Sitoe', accountNumber: '842217064' },
+      { id: 'a1', type: 'MPESA', accountHolder: 'Helena Sitoe', accountNumber: '840000000' },
     ],
   } as Invitation,
 
