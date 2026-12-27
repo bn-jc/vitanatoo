@@ -563,7 +563,7 @@ invitation, no signup funnel, no payments, no admin surface.
      the texts in `invitation-types.ts`), never `brideName`/`groomName`
      directly, so a birthday never says "noivos" or "casamento".
    - A birthday sends its own approved WhatsApp templates
-     (`vitana_convite_aniversario_2`, `vitana_lembrete_aniversario`,
+     (`vitana_convite_aniversario`, `vitana_lembrete_aniversario`,
      `vitana_confirmacao_aniversario`, `vitana_recusa_aniversario`,
      `vitana_agradecimento_aniversario`), which every template function in
      `whatsapp-templates.ts` picks by type: `{{festa}}` ("1.º aniversário da
@@ -576,9 +576,7 @@ invitation, no signup funnel, no payments, no admin surface.
      (`Invitation.honoreeRelation`, "Parentesco" in the birthday form and
      Settings: "1.º aniversário do seu filho Elon Chambule", "do seu marido
      Benjamim", or "seu 40.º aniversário" with "proprio", the honoree inviting
-     to their own birthday; `invitationOccasion()`), and its `{{data}}` brings
-     its own "no"/"na" (`formatInviteDay()`: "no sábado, dia 6 de fevereiro de
-     2027"). The reminder and thank-you say
+     to their own birthday; `invitationOccasion()`). The reminder and thank-you say
      `{{anfitrioes}}` (`onBehalfOf()`: "Quem convida" with its "de" already
      contracted, "dos pais da Ayla", else "da família da Ayla"), never "seu
      filho", which there could read as the guest's. The table/details message stays

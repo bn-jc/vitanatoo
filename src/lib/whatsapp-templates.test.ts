@@ -46,7 +46,7 @@ describe("inviteTemplate", () => {
     expect(t.params).toEqual({
       nome: "Felix Machango",
       casal: "Luísa Simbine & Benjamim Chambule",
-      data: "sábado, 28 de novembro de 2026",
+      data: "28 de novembro de 2026 (sábado)",
       pessoas: "1 pessoa",
       momento_1: "9:00 · Cerimónia Religiosa: https://maps.app.goo.gl/eep7w3nddt1JrpPA8",
       momento_2: "13:30 · Cerimónia Civil: https://maps.app.goo.gl/nENwinwoVjpFQZUw6",
@@ -105,7 +105,7 @@ describe("cleanParam", () => {
 
 describe("dates", () => {
   it("writes the wedding date in lowercase European Portuguese", () => {
-    expect(formatTemplateDate("2026-11-28T00:00:00.000Z")).toBe("sábado, 28 de novembro de 2026");
+    expect(formatTemplateDate("2026-11-28T00:00:00.000Z")).toBe("28 de novembro de 2026 (sábado)");
     expect(formatTemplateDate(null)).toBe("a anunciar");
   });
 
@@ -131,7 +131,7 @@ describe("the other templates", () => {
   it("reminder: buttons, no image", () => {
     const t = reminderTemplate(INV, GUEST);
     expect(t).toMatchObject({ name: "vitana_lembrete_convite", imageHeader: false, quickReplies: ["rsvp:g1:CONFIRMED", "rsvp:g1:DECLINED"] });
-    expect(t.params).toEqual({ nome: "Felix Machango", casal: "Luísa Simbine & Benjamim Chambule", data: "sábado, 28 de novembro de 2026", prazo: "14 de novembro" });
+    expect(t.params).toEqual({ nome: "Felix Machango", casal: "Luísa Simbine & Benjamim Chambule", data: "28 de novembro de 2026 (sábado)", prazo: "14 de novembro" });
   });
 
   it("info: the table once revealed, else 'será revelada em breve'", () => {
@@ -154,7 +154,7 @@ describe("the other templates", () => {
 
   it("refusal and thank-you", () => {
     expect(declinedTemplate(INV, GUEST).params.prazo).toBe("14 de novembro");
-    expect(thankYouTemplate(INV, GUEST)).toMatchObject({ name: "vitana_agradecimento", params: { nome: "Felix Machango", casal: "Luísa Simbine & Benjamim Chambule", data: "sábado, 28 de novembro de 2026" } });
+    expect(thankYouTemplate(INV, GUEST)).toMatchObject({ name: "vitana_agradecimento", params: { nome: "Felix Machango", casal: "Luísa Simbine & Benjamim Chambule", data: "28 de novembro de 2026 (sábado)" } });
   });
 });
 
@@ -165,11 +165,11 @@ describe("registryTemplate", () => {
       name: "vitana_lista_presentes",
       imageHeader: false,
       urlSuffix: "sabado/felix-machango-ltshpjfj",
-      params: { nome: "Felix Machango", casal: "Luísa Simbine & Benjamim Chambule", data: "sábado, 28 de novembro de 2026", loja: "CASA DAS LOIÇAS" },
+      params: { nome: "Felix Machango", casal: "Luísa Simbine & Benjamim Chambule", data: "28 de novembro de 2026 (sábado)", loja: "CASA DAS LOIÇAS" },
     });
     expect(t?.quickReplies).toBeUndefined();
     expect(t?.preview).toMatch(/^Estimado\(a\) Felix Machango,/);
-    expect(t?.preview).toContain("Informamos que a lista de presentes do casamento de Luísa Simbine & Benjamim Chambule, que terá lugar no dia sábado, 28 de novembro de 2026, já se encontra disponível na CASA DAS LOIÇAS, em nome dos noivos.");
+    expect(t?.preview).toContain("Informamos que a lista de presentes do casamento de Luísa Simbine & Benjamim Chambule, que terá lugar no dia 28 de novembro de 2026 (sábado), já se encontra disponível na CASA DAS LOIÇAS, em nome dos noivos.");
     expect(t?.preview).toMatch(/Com os melhores cumprimentos\.$/);
     expect(t?.preview).not.toMatch(/\{\{/);
   });

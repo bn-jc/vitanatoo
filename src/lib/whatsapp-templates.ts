@@ -26,9 +26,7 @@ export const META_TEMPLATE_NAMES = {
   // A birthday's own (src/lib/invitation-types.ts). The table/details
   // message is the wedding's vitana_informacao_convidado: its wording is a
   // variable. A birthday has no gift-list message.
-  // "_2": the date reads "no sábado, dia 6 de…". A new name, not an edit of
-  // vitana_convite_aniversario, so the old wording never gets the new {{data}}.
-  birthdayInvite: "vitana_convite_aniversario_2",
+  birthdayInvite: "vitana_convite_aniversario",
   birthdayReminder: "vitana_lembrete_aniversario",
   birthdayConfirmed: "vitana_confirmacao_aniversario",
   birthdayDeclined: "vitana_recusa_aniversario",
@@ -53,10 +51,9 @@ export const TEMPLATE_BODIES = {
   // {{anfitrioes}} who invites, with its "de": "dos pais da Ayla" (onBehalfOf());
   // {{quem_convida}} who invites with its verb, "Luísa e Benjamim têm" or "Luísa tem" (hostsClause()).
   // The invitation's {{festa}} says who the honoree is to them when the owner
-  // chose it ("1.º aniversário do seu filho Elon", invitationOccasion()), and its
-  // {{data}} brings its own "no"/"na": "no sábado, dia 6 de…" (formatInviteDay()).
+  // chose it ("1.º aniversário do seu filho Elon", invitationOccasion()).
   birthdayInvite:
-    "Olá {{nome}},\n\n{{quem_convida}} o prazer de o(a) convidar para o {{festa}}, {{data}}. Este convite é válido para {{pessoas}}.\n\nPrograma (o link indica a localização): {{programa}}\n\nAgradecemos que confirme a sua presença até {{prazo}}, através dos botões abaixo.\n\nCom carinho.",
+    "Olá {{nome}},\n\n{{quem_convida}} o prazer de o(a) convidar para o {{festa}}, no dia {{data}}. Este convite é válido para {{pessoas}}.\n\nPrograma (o link indica a localização): {{programa}}\n\nAgradecemos que confirme a sua presença até {{prazo}}, através dos botões abaixo.\n\nCom carinho.",
   birthdayReminder:
     "Olá {{nome}},\n\nAinda não recebemos a sua resposta ao convite {{anfitrioes}} para o {{festa}}, no dia {{data}}.\n\nAgradecemos que confirme a sua presença até {{prazo}}, através dos botões abaixo.\n\nNo seu convite pessoal encontra o programa e a localização da festa.\n\nCom carinho.",
   birthdayConfirmed:
@@ -115,26 +112,18 @@ function plural(count: number): string {
   return `${count} ${count === 1 ? "pessoa" : "pessoas"}`;
 }
 
-/** "sábado, 28 de novembro de 2026" (the stored date is a calendar day). */
+/**
+ * "28 de novembro de 2026 (sábado)", the stored date being a calendar day. The
+ * weekday goes last because the approved bodies already say "no dia {{data}}".
+ */
 export function formatTemplateDate(eventDate: Date | string | null | undefined): string {
   if (!eventDate) return "a anunciar";
   const iso = typeof eventDate === "string" ? eventDate : eventDate.toISOString();
   const [y, m, d] = iso.split("T")[0].split("-").map(Number);
   if (!y || !m || !d) return "a anunciar";
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("pt-PT", {
-    weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
-  });
-}
-
-/**
- * The birthday invitation's {{data}}, with the "no"/"na" its weekday takes:
- * "no sábado, dia 6 de fevereiro de 2027", "na sexta-feira, dia 5 de…".
- */
-export function formatInviteDay(eventDate: Date | string | null | undefined): string {
-  const date = formatTemplateDate(eventDate);
-  const [weekday, day] = date.split(", ");
-  if (!day) return "em data a anunciar";
-  return `${weekday.endsWith("-feira") ? "na" : "no"} ${weekday}, dia ${day}`;
+  const date = new Date(Date.UTC(y, m - 1, d));
+  const day = date.toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  return `${day} (${date.toLocaleDateString("pt-PT", { weekday: "long", timeZone: "UTC" })})`;
 }
 
 /** "14 de novembro", the last day to answer; "à véspera do casamento" when there's no date at all. */
@@ -296,7 +285,7 @@ export function inviteTemplate(inv: TemplateInvitation, guest: TemplateGuest & {
   return template(birthday ? "birthdayInvite" : "invite", {
     nome: guest.name,
     ...(birthday ? { quem_convida: hostsClause(inv), festa: invitationOccasion(inv) } : { casal: coupleNames(inv) }),
-    data: birthday ? formatInviteDay(inv.eventDate) : formatTemplateDate(inv.eventDate),
+    data: formatTemplateDate(inv.eventDate),
     pessoas: plural(Math.max(1, guest.count || 1)),
     ...(birthday
       ? { programa: birthdayProgramme(inv, inviteLink) }
