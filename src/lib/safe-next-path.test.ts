@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { safeNextPath } from "./safe-next-path";
+import { authPath, safeNextPath } from "./safe-next-path";
 
 describe("safeNextPath", () => {
   it("follows a path on this site", () => {
@@ -24,5 +24,13 @@ describe("safeNextPath", () => {
     ]) {
       expect(safeNextPath(raw), raw).toBe("/dashboard");
     }
+  });
+});
+
+describe("authPath", () => {
+  it("carries next, whole, only when there is one", () => {
+    expect(authPath("/login", null)).toBe("/login");
+    const url = new URL(authPath("/criar-conta", "/dashboard/new?template=onyx&a=1"), "http://x");
+    expect(url.searchParams.get("next")).toBe("/dashboard/new?template=onyx&a=1");
   });
 });

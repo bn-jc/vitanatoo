@@ -26,7 +26,7 @@ function LoginCard() {
   return (
     <div className="auth-card anim-up glow" style={{ maxWidth: 480 }}>
       {instanceMode === "platform" ? (
-        <CodeSignInForm phone={phone} setPhone={setPhone} onSignedIn={onSignedIn} />
+        <CodeSignInForm next={searchParams.get("next") && next} phone={phone} setPhone={setPhone} onSignedIn={onSignedIn} />
       ) : mode === "login" ? (
         <SignInForm phone={phone} setPhone={setPhone} onSignedIn={onSignedIn} onForgotPassword={() => setMode("reset")} />
       ) : (

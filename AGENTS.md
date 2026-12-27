@@ -117,7 +117,10 @@ invitation, no signup funnel, no payments, no admin surface.
      customer's names, photos, venue or words; `demo-princesa` uses drawings
      bundled in `public/demo-art` instead of photos.
    - Demo "Usar Este Modelo" copies the demo into the owner's instance in
-     couple mode, but becomes "Quero este modelo" (a WhatsApp/email to us,
+     couple mode, and into the visitor's account on `platform`, by way of
+     `/criar-conta?next=` (`authPath()`/`fromDemoPath()`,
+     `src/lib/safe-next-path.ts`; login and sign-up pass `next` to each other,
+     and `/templates` carries the chosen template the same way), but becomes "Quero este modelo" (a WhatsApp/email to us,
      `SALES_WHATSAPP`/`SALES_EMAIL`) in marketing mode. Client components
      read the mode via `useInstance()` (`src/lib/InstanceContext.tsx`),
      which the root layout fills in.
