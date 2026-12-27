@@ -71,7 +71,7 @@ describe("POST /api/admin/customers", () => {
     const inv = { id: "i1", title: "Ayla faz 1 ano", type: "birthday", status: "PUBLISHED", slug: "ayla-1", ownerHandle: "ayla", previewCode: "abc", _count: { guests: 40 } };
     prismaMock.user.findMany.mockResolvedValue([{ id: "u1", handle: "ayla", name: "Maria", phone: "841234567", email: null, createdAt: new Date("2026-12-18"), loginPhones: [{ phone: "851112222" }], invitations: [inv] }] as never);
     prismaMock.user.count.mockResolvedValue(501);
-    prismaMock.guest.groupBy.mockResolvedValue([{ invitationId: "i1", _sum: { count: 75 } }] as never);
+    vi.mocked(prismaMock.guest.groupBy as () => Promise<unknown>).mockResolvedValue([{ invitationId: "i1", _sum: { count: 75 } }]);
     const { GET } = await import("./route");
     const res = await GET(new Request("http://localhost/api/admin/customers", { headers: { authorization: "Bearer s3cret" } }));
     expect(await res.json()).toMatchObject({ total: 501, customers: [{ handle: "ayla", isAdmin: false, extraPhones: ["851112222"], invitations: [{ id: "i1", title: "Ayla faz 1 ano", guests: 40, people: 75 }] }] });
