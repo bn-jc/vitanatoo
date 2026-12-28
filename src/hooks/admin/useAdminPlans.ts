@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import type { PlanInfo } from "@/lib/plans";
+import type { ConfirmChange } from "@/components/ui/ConfirmModal";
+import { formatMeticais, type PlanInfo } from "@/lib/plans";
 
 /** A plan as /admin lists it: how many invitations, and accounts of their own, have it too. */
 export type AdminPlan = PlanInfo & { customers: number; invitations: number };
@@ -39,6 +40,24 @@ export function draftFromPlan(p: PlanInfo): PlanDraft {
     highlighted: p.highlighted,
     isPublic: p.isPublic,
   };
+}
+
+const EVENT_TYPES = { "": "Qualquer evento", wedding: "Só casamentos", birthday: "Só aniversários" } as const;
+const DRAFT_FIELDS: { label: string; text: (d: PlanDraft) => string }[] = [
+  { label: "Nome", text: (d) => d.name.trim() || "Vazio" },
+  { label: "Para quem", text: (d) => d.audience.trim() || "Vazio" },
+  { label: "Tipo de evento", text: (d) => EVENT_TYPES[d.eventType] },
+  { label: "Preço", text: (d) => `${d.priceFrom && !d.priceMax ? "A partir de " : ""}${formatMeticais(Number(d.price))}${d.priceMax ? ` a ${formatMeticais(Number(d.priceMax))}` : ""} MZN` },
+  { label: "Pessoas por convite", text: (d) => d.guestLimit ? formatMeticais(Number(d.guestLimit)) : "Sem limite" },
+  { label: "Convites por conta", text: (d) => d.invitationLimit ? formatMeticais(Number(d.invitationLimit)) : "Sem limite" },
+  { label: "O que inclui", text: (d) => d.features.split("\n").map((f) => f.trim()).filter(Boolean).join("\n") || "Nada" },
+  { label: "Em destaque", text: (d) => d.highlighted ? "Sim" : "Não" },
+  { label: "Na página inicial", text: (d) => d.isPublic ? "Aparece" : "Escondido" },
+];
+
+/** What saving a plan's form would change, to confirm first. */
+export function planChanges(before: PlanDraft, after: PlanDraft): ConfirmChange[] {
+  return DRAFT_FIELDS.map(({ label, text }) => ({ label, from: text(before), to: text(after) })).filter((c) => c.from !== c.to);
 }
 
 /** The body POST/PUT /api/admin/plans takes; the server checks it (parsePlanInput). */
@@ -102,21 +121,17 @@ export function useAdminPlans() {
     return null;
   };
 
-  /** Moves a plan one place up or down in the landing page's order. */
-  const move = async (id: string, direction: -1 | 1): Promise<string | null> => {
+  /** Saves the landing page's order of the plans, given every plan's id in it. */
+  const reorder = async (ids: string[]): Promise<string | null> => {
     if (!plans) return null;
-    const order = [...plans];
-    const from = order.findIndex((p) => p.id === id);
-    const to = from + direction;
-    if (from < 0 || to < 0 || to >= order.length) return null;
-    [order[from], order[to]] = [order[to], order[from]];
+    const order = ids.flatMap((id) => plans.find((p) => p.id === id) ?? []);
     setPlans(order);
     const results = await Promise.all(order.map((p, position) => (p.position === position ? null : call(`/api/admin/plans/${p.id}`, "PUT", { position }))));
     reload();
     return results.some((r) => r && !r.ok) ? "Erro ao mudar a ordem dos planos." : null;
   };
 
-  return { plans, error, reload, save, remove, move };
+  return { plans, error, reload, save, remove, reorder };
 }
 
 /** Takes away an account's own plan; returns the error to show, or null. */

@@ -23,6 +23,12 @@ describe("<ConfirmModal />", () => {
     expect(screen.getByRole("button", { name: "Confirmar" })).toHaveFocus();
   });
 
+  it("a careful one starts on Cancelar, and says what changes", () => {
+    render(<ConfirmModal confirmModal={modal({ tone: "primary", careful: true, changes: [{ label: "Plano", from: "Grátis", to: "Essencial" }] })} onCancel={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Cancelar" })).toHaveFocus();
+    expect(screen.getByRole("alertdialog")).toHaveAccessibleDescription(/Plano\s*Grátis.*passa a.*Essencial/);
+  });
+
   it("shows the exact message and a note, as part of the dialog's description", () => {
     render(<ConfirmModal confirmModal={modal({ tone: "primary", description: "Recebe esta mensagem:", preview: "Estimado(a) Ana,\n\nInformamos…", note: "1 fica de fora." })} onCancel={vi.fn()} />);
     const dialog = screen.getByRole("alertdialog");

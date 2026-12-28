@@ -123,6 +123,14 @@ to go back. It ends by itself after 8 hours, and at once if your number is
 taken off `ADMIN_PHONES`. Each time, the server log notes which admin opened
 which customer.
 
+**Nothing changes by a stray tap:** an open customer only shows the account.
+What changes it (numbers, address, a plan already given, moving an invitation)
+appears after **Alterar conta**, and goes again with **Concluir** or when the
+row closes. Only **Dar plano**, for an event without one, is always there. Every
+change then asks first, showing what it is now and what it will be, and the
+confirmation starts on **Cancelar**. The plans, their order and the payment numbers
+work the same way in `/admin/planos`.
+
 **Numbers that log in:** a customer's row lists them. **Adicionar número**
 lets another phone log in to the same account with its own WhatsApp code (the
 other partner's, say), able to do everything in it. **Tornar principal** makes
@@ -166,7 +174,7 @@ that event the plan it was paid for in `/admin`. Nothing is charged in the
 app itself.
 
 - **Planos** (`/admin/planos`, from the button at the top of `/admin`): the price plans, in the order the
-  landing page shows them (the arrows move one up or down). Each has a name,
+  landing page shows them (**Mudar ordem** shows arrows to move them; it's live once you press **Guardar ordem**). Each has a name,
   who it's for, a price in meticais (one price, a range such as 1 500 – 2 500,
   or "a partir de" 12 000+), what it includes (one item per line), and its
   limits: the type of event (weddings only, birthdays only, or any), people per
@@ -174,9 +182,11 @@ app itself.
   invitations per account (only for a plan an account has itself, below; blank
   = no limit). "Em destaque" marks it
   "Recomendado"; "Mostrar na página inicial" off hides it from the landing page
-  but keeps it for the events that have it. A plan in use can't be deleted.
+  but keeps it for the events that have it. A saved
+  change shows on the landing page, and to the events that have the plan, at once,
+  so it's confirmed first. **Apagar este plano** is inside **Editar**; a plan in use can't be deleted.
 - **An event's plan**: under each invitation in the customer's row, **Dar plano**
-  or **Mudar plano**: the plan, and how many people more than the plan's were
+  or, with **Alterar conta** on, **Mudar plano**: the plan, and how many people more than the plan's were
   paid for. The line shows how many of its people are used. A plan too small for
   the guests already on the list is refused. "Grátis (sem plano pago)" takes it away.
 - **Extra dates**: a lobolo or a Sunday of the same wedding is an invitation of
@@ -193,7 +203,7 @@ app itself.
   number is used up. **Retirar da conta** ends that; their invitations keep theirs.
 - **Where they pay**: **Dados de pagamento**, under the plans in `/admin/planos`: an
   M-Pesa number (84/85), an e-Mola one (86/87), and the name each account is in, as
-  shown to whoever sends. Leave blank one you don't take. Customers see a change
+  shown to whoever sends. They only show until **Alterar dados**. Leave blank one you don't take. Customers see a change
   as soon as it's saved. Each change is emailed to the admin accounts' emails
   and `SALES_EMAIL`, when email (`SMTP_*`) is set up, since it decides where the
   money goes.

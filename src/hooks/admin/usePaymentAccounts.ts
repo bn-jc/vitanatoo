@@ -18,8 +18,11 @@ async function call(init?: RequestInit): Promise<{ accounts?: PaymentAccounts; e
   return res.ok ? data : { error: data.error ?? "Ocorreu um erro." };
 }
 
-/** "Dados de pagamento" in /admin/planos. The draft is null until what's saved has loaded, so it can't be saved over unseen. */
+/** "Dados de pagamento" in /admin/planos. They only show until "Alterar" (edit), which needs what's saved to have loaded, so it can't be saved over unseen. */
 export function usePaymentAccounts() {
+  /** What customers see now. */
+  const [stored, setStored] = useState<PaymentAccounts | null>(null);
+  /** What's typed; null while the numbers only show. */
   const [draft, setDraft] = useState<PaymentAccountsDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -29,7 +32,7 @@ export function usePaymentAccounts() {
     let current = true;
     void call().then((result) => {
       if (!current) return;
-      if (result.accounts) setDraft(toDraft(result.accounts));
+      if (result.accounts) setStored(result.accounts);
       else setError(result.error ?? null);
     });
     return () => { current = false; };
@@ -40,14 +43,17 @@ export function usePaymentAccounts() {
     setDraft((d) => d && { ...d, [wallet]: { ...d[wallet], [field]: value } });
   };
 
+  const edit = () => { setSaved(false); setError(null); if (stored) setDraft(toDraft(stored)); };
+  const cancel = () => { setError(null); setDraft(null); };
+
   const save = async () => {
     setSaving(true);
     const result = await call({ method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(draft) });
-    if (result.accounts) setDraft(toDraft(result.accounts));
+    if (result.accounts) { setStored(result.accounts); setDraft(null); }
     setError(result.error ?? null);
     setSaved(!!result.accounts);
     setSaving(false);
   };
 
-  return { draft, error, saving, saved, change, save };
+  return { stored, draft, error, setError, saving, saved, edit, cancel, change, save };
 }

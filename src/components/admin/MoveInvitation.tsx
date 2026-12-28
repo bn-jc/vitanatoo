@@ -111,9 +111,11 @@ export default function MoveInvitation({ invitation: inv, title, owner, plans, o
         <ConfirmModal onCancel={() => setAsking(false)} confirmModal={to ? {
           show: asking,
           tone: "primary",
+          careful: true,
           icon: ArrowRightLeft,
           title: "Mover o convite?",
           description: `"${title}" passa para a conta de ${customerLabel(to)}, com os convidados, as mesas, as mensagens e as fotos. Deixa de aparecer na conta de ${customerLabel(owner)}. Os links já enviados continuam a funcionar.`,
+          changes: [{ label: "Conta", from: `${customerLabel(owner)}, ${formatPhone(owner.phone)}`, to: `${customerLabel(to)}, ${formatPhone(to.phone)}` }],
           note: noPlan,
           confirmText: "Mover",
           onConfirm: () => void move(),

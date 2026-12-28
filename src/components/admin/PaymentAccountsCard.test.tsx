@@ -10,18 +10,30 @@ describe("<PaymentAccountsCard />", () => {
   it("shows what's saved, says why a change is refused, then saves it", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(answer({ accounts: stored }))
-      .mockResolvedValueOnce(answer({ error: "Falta o nome da conta e-Mola" }, 400))
+      .mockResolvedValueOnce(answer({ error: "Não deu." }, 500))
       .mockResolvedValueOnce(answer({ accounts: { ...stored, emola: { number: "860000000", name: "Rui" } } }));
     vi.stubGlobal("fetch", fetchMock);
     render(<PaymentAccountsCard />);
-    expect(await screen.findByLabelText("Número M-Pesa")).toHaveValue("84 000 0000");
+    expect(await screen.findByText("84 000 0000, em nome de Ana Silva")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    press("Alterar dados");
+    expect(screen.getByLabelText("Número M-Pesa")).toHaveValue("84 000 0000");
     fireEvent.change(screen.getByLabelText("Número e-Mola"), { target: { value: "860000000" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar dados" }));
-    expect(await screen.findByText("Falta o nome da conta e-Mola")).toBeInTheDocument();
-    expect(screen.getByLabelText("Número e-Mola")).toHaveValue("860000000");
+    press("Guardar dados");
+    expect(screen.getByText(/Falta o nome da conta e-Mola/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Nome da conta e-Mola"), { target: { value: "Rui" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar dados" }));
+    press("Guardar dados");
+    expect(screen.getByRole("alertdialog")).toHaveTextContent(/e-MolaNão aceitamos.*86 000 0000, em nome de Rui/);
+    expect(screen.getByRole("alertdialog")).not.toHaveTextContent("M-Pesa");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    press("Mudar dados");
+    expect(await screen.findByText("Não deu.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Número e-Mola")).toHaveValue("860000000");
+    press("Guardar dados");
+    press("Mudar dados");
     expect(await screen.findByText("Guardado.")).toBeInTheDocument();
+    expect(screen.getByText("86 000 0000, em nome de Rui")).toBeInTheDocument();
     expect(JSON.parse(fetchMock.mock.calls[2][1].body).emola).toEqual({ number: "860000000", name: "Rui" });
   });
 

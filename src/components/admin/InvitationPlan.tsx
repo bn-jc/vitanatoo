@@ -3,9 +3,9 @@ import { useRef, useState } from "react";
 import { Tag } from "lucide-react";
 import ConfirmModal from "@/components/ui/ConfirmModal";
 import Portal from "@/components/ui/Portal";
-import { eventGuestLimit, extraDateProblem, formatMeticais, formatPlanPrice, planEventProblem } from "@/lib/plans";
+import { FREE_GUEST_LIMIT, eventGuestLimit, extraDateProblem, formatMeticais, formatPlanPrice, planEventProblem } from "@/lib/plans";
 import { invitationType } from "@/lib/invitation-types";
-import type { AdminCustomer, AdminInvitation } from "@/lib/admin-customers";
+import { customerLabel, type AdminCustomer, type AdminInvitation } from "@/lib/admin-customers";
 import { setEventPlan, type AdminPlan } from "@/hooks/admin/useAdminPlans";
 import { doneStyle, muted, primaryButton, problemStyle, rowButton } from "./admin-styles";
 
@@ -16,14 +16,17 @@ const DATE_OF = "date:";
  * One event's plan in /admin: what it has and how many of its people are used,
  * and a form to give it the plan that was paid for, more people, or to make it
  * a paid extra date of another invitation of the same event. Nothing changes
- * until it's saved, and taking a plan away asks first.
+ * until it's saved and confirmed against what it has now. One that already has
+ * a plan can only be changed with "Alterar conta" on.
  */
-export default function InvitationPlan({ invitation: inv, titleOf, owner, plans, onChanged }: {
+export default function InvitationPlan({ invitation: inv, titleOf, owner, plans, changing, onChanged }: {
   invitation: AdminInvitation;
   titleOf: (inv: AdminInvitation) => string;
   owner: AdminCustomer;
   /** Every plan, to pick from; null while they load. */
   plans: AdminPlan[] | null;
+  /** "Alterar conta" is on. */
+  changing: boolean;
   onChanged: () => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
@@ -34,6 +37,10 @@ export default function InvitationPlan({ invitation: inv, titleOf, owner, plans,
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const openerRef = useRef<HTMLButtonElement>(null);
+  const lineRef = useRef<HTMLSpanElement>(null);
+  const allowed = changing || !inv.planId;
+  // "Concluir" with the form open: it closes too, unless it's being saved.
+  if (open && !allowed && !saving) setOpen(false);
 
   const plan = plans?.find((p) => p.id === inv.planId);
   const limit = plan ? eventGuestLimit(plan, inv.extraGuests) : null;
@@ -46,16 +53,27 @@ export default function InvitationPlan({ invitation: inv, titleOf, owner, plans,
   const current = main?.planId ? DATE_OF + main.id : inv.planId ?? "";
 
   const start = () => { setValue(current); setExtra(inv.extraGuests ? String(inv.extraGuests) : ""); setError(null); setSaved(false); setOpen(true); };
-  const close = () => { setOpen(false); requestAnimationFrame(() => openerRef.current?.focus()); };
+  const close = () => { setOpen(false); requestAnimationFrame(() => (openerRef.current ?? lineRef.current)?.focus()); };
+
+  const extraGuests = picked && picked.guestLimit !== null ? Number(extra.replace(/\s/g, "") || 0) : 0;
+  const changed = value !== current || (!!picked && extraGuests !== inv.extraGuests);
+  const newMain = value.startsWith(DATE_OF) ? owner.invitations.find((i) => i.id === value.slice(DATE_OF.length)) : undefined;
+  const newPlan = newMain ? plans?.find((p) => p.id === newMain.planId) : picked;
+  const planText = (name: string | undefined, of?: AdminInvitation) => `${name ?? "Com plano"}${of ? `, outra data de "${titleOf(of)}"` : ""}`;
+  const limitText = (n: number | null) => n === null ? "Sem limite" : `Até ${formatMeticais(n)}`;
+
+  const ask = () => {
+    if (!Number.isInteger(extraGuests) || extraGuests < 0) { setError("Escreva as pessoas a mais em número, ou deixe vazio."); return; }
+    setError(null);
+    setAsking(true);
+  };
 
   const save = async () => {
-    const extraGuests = Number(extra.replace(/\s/g, "") || 0);
-    if (!Number.isInteger(extraGuests) || extraGuests < 0) { setError("Escreva as pessoas a mais em número, ou deixe vazio."); return; }
     setSaving(true);
     setError(null);
     const problem = await setEventPlan(inv.id, value.startsWith(DATE_OF)
       ? { extraDateOfId: value.slice(DATE_OF.length) }
-      : { planId: value || null, extraGuests: picked && picked.guestLimit !== null ? extraGuests : 0 });
+      : { planId: value || null, extraGuests });
     if (problem) setError(problem);
     else {
       await onChanged();
@@ -77,15 +95,15 @@ export default function InvitationPlan({ invitation: inv, titleOf, owner, plans,
   return (
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "0.35rem" }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: "0.75rem" }}>
-        <span style={{ ...muted, fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" }}>
+        <span ref={lineRef} tabIndex={-1} style={{ ...muted, fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere", outline: "none" }}>
           <span style={{ fontWeight: 600, color: "hsl(var(--fg))" }}>{line}</span>{` · ${people}`}
         </span>
-        {!open && <button ref={openerRef} type="button" className="admin-text-button" style={{ paddingLeft: 0 }} disabled={plans === null} aria-label={`${inv.planId ? "Mudar plano" : "Dar plano"} de "${titleOf(inv)}"`} onClick={start}>{inv.planId ? "Mudar plano" : "Dar plano"}</button>}
+        {!open && allowed && <button ref={openerRef} type="button" className="admin-text-button" style={{ paddingLeft: 0 }} disabled={plans === null} aria-label={`${inv.planId ? "Mudar plano" : "Dar plano"} de "${titleOf(inv)}"`} onClick={start}>{inv.planId ? "Mudar plano" : "Dar plano"}</button>}
         {!open && saved && <span role="status" style={doneStyle}>Guardado.</span>}
       </div>
       {open && (
         <form style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "0.75rem", maxWidth: "30rem", paddingBottom: "0.5rem" }}
-          onSubmit={(e) => { e.preventDefault(); if (value) void save(); else setAsking(true); }}>
+          onSubmit={(e) => { e.preventDefault(); ask(); }}>
           <label style={{ display: "grid", gap: "0.3rem" }}>
             <span style={muted}>Plano deste evento</span>
             <select className="input" autoFocus style={{ minHeight: 44, padding: "0.4rem 1rem", fontSize: "0.9rem", textOverflow: "ellipsis" }} value={value} disabled={saving} onChange={(e) => { setValue(e.target.value); setError(null); }}>
@@ -103,7 +121,7 @@ export default function InvitationPlan({ invitation: inv, titleOf, owner, plans,
           {value.startsWith(DATE_OF) && <p style={{ ...muted, margin: 0 }}>Fica com o mesmo plano e o mesmo número de pessoas do convite principal, contadas à parte.</p>}
           {otherDates > 0 && <p style={{ ...muted, margin: 0 }}>{otherDates === 1 ? "A outra data deste evento muda também." : "As outras datas deste evento mudam também."}</p>}
           <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-            <button type="submit" className="btn btn-primary btn-sm" style={{ ...rowButton, ...primaryButton }} disabled={saving || (!value && !inv.planId)}>
+            <button type="submit" className="btn btn-primary btn-sm" style={{ ...rowButton, ...primaryButton }} disabled={saving || !changed}>
               {saving ? "A guardar…" : value || !inv.planId ? "Guardar plano" : "Retirar plano"}
             </button>
             <button type="button" className="btn btn-ghost btn-sm" style={rowButton} disabled={saving} onClick={close}>Cancelar</button>
@@ -112,7 +130,21 @@ export default function InvitationPlan({ invitation: inv, titleOf, owner, plans,
         </form>
       )}
       <Portal>
-        <ConfirmModal onCancel={() => setAsking(false)} confirmModal={{
+        <ConfirmModal onCancel={() => setAsking(false)} confirmModal={value ? {
+          show: asking,
+          tone: "primary",
+          careful: true,
+          icon: Tag,
+          title: inv.planId ? "Mudar o plano?" : "Dar este plano?",
+          description: `"${titleOf(inv)}", de ${customerLabel(owner)}.${inv.planId ? "" : " Dê o plano só depois de receber o pagamento."}`,
+          changes: [
+            { label: "Plano", from: inv.planId ? planText(plan?.name, main) : "Grátis", to: planText(newPlan?.name, newMain) },
+            { label: "Pessoas", from: limitText(inv.planId ? limit : FREE_GUEST_LIMIT), to: limitText(newPlan ? eventGuestLimit(newPlan, newMain ? newMain.extraGuests : extraGuests) : null) },
+          ].filter((change) => change.from !== change.to),
+          note: otherDates > 0 ? (otherDates === 1 ? "A outra data deste evento muda também." : "As outras datas deste evento mudam também.") : undefined,
+          confirmText: inv.planId ? "Mudar plano" : "Dar plano",
+          onConfirm: () => void save(),
+        } : {
           show: asking,
           icon: Tag,
           title: "Retirar o plano?",
