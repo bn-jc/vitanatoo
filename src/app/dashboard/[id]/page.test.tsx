@@ -92,7 +92,7 @@ describe("<InvitationDetail /> just created", () => {
   const created = async () => {
     window.history.replaceState(null, "", "/dashboard/inv1?created=true");
     render(<InvitationDetail />);
-    await screen.findByRole("heading", { name: "O vosso convite está pronto" });
+    await screen.findByRole("heading", { name: "O seu convite está criado" });
   };
   const addPhoto = () => fireEvent.change(screen.getByLabelText("Foto de capa"), { target: { files: [new File(["x"], "foto.jpg", { type: "image/jpeg" })] } });
 
@@ -100,7 +100,7 @@ describe("<InvitationDetail /> just created", () => {
     await created();
     expect(screen.getByTitle("O convite, como os convidados o veem")).toHaveAttribute("src", expect.stringContaining("/sabado/preview"));
     fireEvent.click(screen.getByRole("button", { name: "Agora não" }));
-    expect(screen.queryByText("O vosso convite está pronto")).not.toBeInTheDocument();
+    expect(screen.queryByText("O seu convite está criado")).not.toBeInTheDocument();
     expect(window.location.search).toBe("");
   });
 
@@ -109,8 +109,8 @@ describe("<InvitationDetail /> just created", () => {
     saveInvitationMock.mockResolvedValue({ invitation: { ...draft, splashImage: "capa.jpg", splashFocus: "40% 10%" } } as never);
     await created();
     addPhoto();
-    expect(await screen.findByText("Ficou assim com a foto.")).toBeInTheDocument();
-    expect(saveInvitationMock).toHaveBeenCalledWith(expect.objectContaining({ splashImage: "capa.jpg", splashFocus: "40% 10%" }));
+    expect(await screen.findByRole("button", { name: "Seguinte: local e horas" })).toBeInTheDocument();
+    expect(saveInvitationMock).toHaveBeenCalledWith(expect.objectContaining({ splashImage: "capa.jpg", splashFocus: "40% 10%", splashReveal: true }));
   });
 
   it("says why a photo failed, and can take another", async () => {
@@ -118,12 +118,12 @@ describe("<InvitationDetail /> just created", () => {
     await created();
     addPhoto();
     await waitFor(() => expect(errorMock).toHaveBeenCalledWith("Não conseguimos abrir esta foto."));
-    expect(screen.getByRole("button", { name: /Adicionar foto de capa/, description: "" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Adicionar foto de capa/ })).toBeEnabled();
   });
 
   it("isn't there otherwise", async () => {
     render(<InvitationDetail />);
     await screen.findByRole("button", { name: "Publicar" });
-    expect(screen.queryByText("O vosso convite está pronto")).not.toBeInTheDocument();
+    expect(screen.queryByText("O seu convite está criado")).not.toBeInTheDocument();
   });
 });

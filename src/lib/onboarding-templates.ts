@@ -17,7 +17,8 @@ export type Celebration =
 function suggested(event: Celebration): string[] {
   if (event.type === "wedding") return ["marfim", "onyx", "portas-do-jardim"];
   const him = event.pronoun === "ele";
-  if (event.age !== null && event.age < GROWN_UP) return ["festa", "livro-de-historias", him ? "principe-de-deus" : "princesa-de-deus"];
+  // The playful ones: a storybook, balloons and confetti, stars and a teddy bear.
+  if (event.age !== null && event.age < GROWN_UP) return ["livro-de-historias", "festa", him ? "noite-de-festa" : "lilas-ouro-rosa"];
   return ["noite-de-festa", him ? "principe-de-deus" : "lilas-ouro-rosa", "festa"];
 }
 

@@ -4,6 +4,9 @@ import Link from "next/link";
 import { ImagePlus, Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { saveInvitationResult, type Invitation } from "@/lib/invitations";
+import { REVEAL_COVER_STYLES, coverPhotoPosition } from "@/lib/cover-focus";
+import { DEMO_ART } from "@/lib/demo-invitations";
+import { isMissingPlace } from "@/lib/event-place";
 import { isBirthday, ofHonoree } from "@/lib/invitation-types";
 import { warmFaceDetector } from "@/lib/face-detect";
 import { trackOnboarding } from "@/lib/posthog-client";
@@ -13,12 +16,17 @@ import { invitePreviewPath } from "@/lib/preview-link";
 /**
  * What a just-created invitation opens on (`?created=true`): the real thing,
  * live in a phone, to open and scroll. The one thing offered is its cover
- * photo, framed on the faces by itself (src/lib/photo-upload.ts).
+ * photo, framed on the faces by itself (src/lib/photo-upload.ts). Added here
+ * it shows sharp for a moment, over the invitation as it loads, and does the
+ * same for guests when they open a cover that otherwise only shows it blurred.
  */
 export default function InvitationReady({ inv, onSaved, onDone }: { inv: Invitation; onSaved: (inv: Invitation) => void; onDone: () => void }) {
   const { error } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<number | null>(null);
+  const [added, setAdded] = useState(false);
+  // A template's own drawing (Livro de Histórias' moon) isn't their photo yet.
+  const hasPhoto = added || (!!inv.splashImage && !inv.splashImage.startsWith(`${DEMO_ART}/`));
   const busy = progress !== null;
 
   const addPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -28,9 +36,13 @@ export default function InvitationReady({ inv, onSaved, onDone }: { inv: Invitat
     setProgress(0);
     try {
       const { url, focus } = await uploadFramedPhoto(file, "splashImage", setProgress);
-      const saved = await saveInvitationResult({ ...inv, splashImage: url, splashFocus: focus });
+      const saved = await saveInvitationResult({
+        ...inv, splashImage: url, splashFocus: focus,
+        splashReveal: inv.splashReveal || (REVEAL_COVER_STYLES as readonly string[]).includes(inv.splashStyle || "envelope"),
+      });
       if ("error" in saved) throw new Error(saved.error);
       trackOnboarding("cover_photo_added", { type: isBirthday(inv) ? "birthday" : "wedding", templateId: inv.templateId });
+      setAdded(true);
       onSaved(saved.invitation);
     } catch (err) {
       error(err instanceof Error ? err.message : "Não foi possível adicionar a foto. Tente de novo.");
@@ -42,14 +54,14 @@ export default function InvitationReady({ inv, onSaved, onDone }: { inv: Invitat
   return (
     <section className="inv-ready" aria-labelledby="inv-ready-title">
       <div className="inv-ready-text">
-        <h1 id="inv-ready-title" className="onb-title">{isBirthday(inv) ? `O convite ${ofHonoree(inv)} está pronto` : "O vosso convite está pronto"}</h1>
-        <p className="onb-sub">{inv.splashImage ? "Ficou assim com a foto." : "Toque no convite para o abrir, tal como os convidados."}</p>
+        <h1 id="inv-ready-title" className="onb-title">{isBirthday(inv) ? `O convite ${ofHonoree(inv)} está criado` : "O seu convite está criado"}</h1>
+        <p className="onb-sub">{hasPhoto ? "Toque nele para o abrir e ver a foto, tal como os convidados." : "Toque nele para o abrir, tal como os convidados."}</p>
       </div>
       <div className="inv-ready-actions">
         <input ref={fileRef} type="file" accept="image/*" aria-label="Foto de capa" hidden onChange={addPhoto} />
-        {inv.splashImage ? (
+        {hasPhoto ? (
           <>
-            <button type="button" className="btn btn-primary" onClick={onDone}>Continuar</button>
+            <button type="button" className="btn btn-primary" onClick={onDone}>{isMissingPlace(inv) ? "Seguinte: local e horas" : "Ir para o painel"}</button>
             <Link href={`/dashboard/${inv.id}/settings/media#cover`} className="btn btn-ghost">Ajustar a foto</Link>
           </>
         ) : (
@@ -64,6 +76,7 @@ export default function InvitationReady({ inv, onSaved, onDone }: { inv: Invitat
       <div className="inv-ready-phone">
         {/* A new photo reloads it. */}
         <iframe key={inv.splashImage || "none"} src={invitePreviewPath(inv)} title="O convite, como os convidados o veem" />
+        {added && <img src={inv.splashImage} alt="" style={{ objectPosition: coverPhotoPosition(inv) }} />}
       </div>
     </section>
   );

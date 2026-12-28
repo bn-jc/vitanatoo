@@ -1192,6 +1192,9 @@ input[type="date"].input::-webkit-date-and-time-value {
   .data-table .btn {
     width: auto !important;
   }
+  /* Icon-only buttons stay square. */
+  :is(.dash-header, .dash-main) .btn.btn-icon { width: 44px !important; }
+  :is(.dash-header, .dash-main) .btn.btn-sm.btn-icon { width: 36px !important; }
 
   .section-title { font-size: 1.75rem; }
   .auth-card { border-radius: 1.5rem; }
@@ -2313,13 +2316,14 @@ html:has(.mkt-root) .pay-steps .step-num { flex-shrink: 0; width: 1.5rem; font-s
 .onb-choice:hover { border-color: hsl(var(--p) / 0.6); }
 .onb-choice[aria-checked="true"] { border-color: hsl(var(--p)); background: hsl(var(--p) / 0.08); color: hsl(var(--p)); }
 .onb-age-date { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0.75rem; align-items: start; }
-.onb-look { display: flex; flex-direction: column; gap: 0.9rem; }
-/* The chosen template's two screens, cut at the foot of the panel. */
-.onb-look-shown { display: flex; justify-content: center; gap: 0.9rem; height: 272px; overflow: hidden; padding: 1.1rem 1rem 0; border-radius: 1.1rem; border: 1px solid hsl(var(--border)); }
-.onb-look-shown img { width: 44%; max-width: 168px; height: auto; align-self: flex-start; border-radius: 1rem; border: 3px solid #17171c; box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.45); }
-.onb-look-shown img + img { margin-top: 1.5rem; }
-.onb-look-about { min-height: 3em; font-size: 0.95rem; line-height: 1.5; color: hsl(var(--fg2)); }
-.onb-look-about strong { color: hsl(var(--fg)); }
+.onb-look-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.onb-look-head .onb-sub { margin: 0; }
+/* The invitation itself, a 375px phone drawn smaller, cut at the foot of the panel. */
+.onb-look-shown { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.5rem; min-height: 300px; overflow: hidden; padding: 0 1.25rem; border-radius: 1.1rem; border: 1px solid hsl(var(--border)); background: hsl(var(--bg2)); }
+.onb-look-phone { width: 196px; height: 0; min-height: calc(100% - 1.1rem); margin-top: 1.1rem; overflow: hidden; border-radius: 1.4rem 1.4rem 0 0; border: 4px solid #17171c; border-bottom: none; box-shadow: 0 14px 28px -16px rgba(0, 0, 0, 0.5); }
+.onb-look-phone iframe { width: 375px; height: 745px; border: none; transform: scale(0.5014); transform-origin: 0 0; pointer-events: none; }
+.onb-look-about { align-self: center; padding: 0.9rem 0; font-size: 0.95rem; line-height: 1.5; color: hsl(var(--fg2)); }
+.onb-look-about strong { display: block; margin-bottom: 0.25rem; font-family: var(--serif); font-size: 1.2rem; line-height: 1.2; color: hsl(var(--fg)); }
 .onb-looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
 .onb-look-option { display: flex; flex-direction: column; gap: 0.4rem; padding: 0; border: none; background: none; font-size: 0.875rem; font-weight: 600; line-height: 1.25; text-align: center; color: hsl(var(--fg)); cursor: pointer; touch-action: manipulation; }
 .onb-look-thumb { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-radius: 0.9rem; box-shadow: 0 0 0 1px hsl(var(--border)); transition: box-shadow 0.15s ease; }
@@ -2327,25 +2331,46 @@ html:has(.mkt-root) .pay-steps .step-num { flex-shrink: 0; width: 1.5rem; font-s
 .onb-look-option:hover .onb-look-thumb { box-shadow: 0 0 0 2px hsl(var(--p) / 0.5); }
 .onb-look-option[aria-checked="true"] .onb-look-thumb { box-shadow: 0 0 0 3px hsl(var(--p)); }
 .onb-look-check { position: absolute; top: 0.4rem; right: 0.4rem; width: 1.5rem; height: 1.5rem; display: grid; place-items: center; border-radius: 50%; background: hsl(var(--p-fill)); color: white; }
-.onb-more { align-self: center; min-height: 44px; padding: 0 0.75rem; border: none; background: none; font-weight: 600; color: hsl(var(--p)); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.onb-more { min-height: 44px; padding: 0 0.25rem; white-space: nowrap; border: none; background: none; font-weight: 600; color: hsl(var(--p)); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 /* Always on the screen, however long the step is. */
 .onb-actions { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 0.75rem; margin: 0 -0.25rem; padding: 0.75rem 0.25rem max(0.75rem, env(safe-area-inset-bottom)); background: hsl(var(--card)); }
 .onb-actions .btn { width: auto; }
 .onb-actions .btn-primary { flex: 1; min-width: 0; padding-inline: 1rem; color: white; }
+html:has(.dash-root) .onb-actions .btn-primary:not(#_) { background: hsl(var(--p-fill)); }
 .onb-actions .onb-back { flex: none; width: 52px; padding: 0; }
 .onb-actions .btn svg { flex: none; transform: none; }
 
 .inv-ready { display: grid; gap: 1.25rem; justify-items: center; text-align: center; margin-bottom: 1.5rem; padding: 1.75rem 1.25rem; border-radius: 1.5rem; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); }
 /* A 375px phone drawn smaller, so the invitation lays itself out as on a real one. */
-.inv-ready-phone { width: 232px; height: 440px; overflow: hidden; border-radius: 1.75rem; border: 5px solid #17171c; background: hsl(var(--bg2)); box-shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.55); }
+.inv-ready-phone { position: relative; width: 232px; height: 440px; overflow: hidden; border-radius: 1.75rem; border: 5px solid #17171c; background: hsl(var(--bg2)); box-shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.55); }
 .inv-ready-phone iframe { width: 375px; height: 727px; border: none; transform: scale(0.592); transform-origin: 0 0; }
+/* The new photo, sharp, then the invitation under it. */
+.inv-ready-phone img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; animation: inv-ready-photo 4s ease forwards; }
+@keyframes inv-ready-photo { 0%, 80% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+/* A black phone's edge would vanish on a dark page. */
+html[data-theme='dark'] :is(.onb-look-phone, .inv-ready-phone) { border-color: #4a4a55; }
+/* The browser's own calendar and clock icons, light on dark. */
+html[data-theme='dark']:has(.dash-root) .input:is([type='date'], [type='time']) { color-scheme: dark; }
+.place-step { align-items: flex-start; }
+.place-step-hours { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1rem 1.5rem; margin-top: 0.9rem; }
+.place-step-hours > div { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; align-content: start; gap: 0.5rem; font-size: 0.9rem; font-weight: 600; }
+.place-step-hours input[type='time'] { width: 7.5rem; }
+.place-step-hours input[type='text'] { grid-column: 1 / -1; }
+.place-step-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.1rem; }
+.place-step-actions .btn-primary { color: white; }
 .inv-ready-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
 html:has(.dash-root) .dash-main .inv-ready-actions .btn-primary:not(#_) { background: hsl(var(--p-fill)); box-shadow: none; color: white; }
 @media (max-width: 480px) {
   .onb-page { padding: 1rem 0.75rem 1.5rem; gap: 0.9rem; }
   .onb-card { padding: 1.25rem 1.1rem 0.5rem; }
   .onb-form { gap: 1rem; }
-  .onb-look-shown { height: 190px; }
+  .onb-title { font-size: 1.6rem; }
+  .onb-look-head .onb-sub { font-size: 0.9rem; }
+  .onb-look-shown { min-height: 232px; gap: 0.9rem; padding: 0 0.9rem; }
+  .onb-look-phone { width: 140px; margin-top: 0.8rem; min-height: calc(100% - 0.8rem); border-radius: 1.1rem 1.1rem 0 0; }
+  .onb-look-phone iframe { transform: scale(0.352); }
+  .onb-look-about { font-size: 0.875rem; line-height: 1.45; }
+  .onb-look-about strong { font-size: 1.05rem; }
   .inv-ready-actions { width: 100%; flex-direction: column; }
   .dash-main .inv-ready-actions .btn { width: 100% !important; }
 }

@@ -148,8 +148,9 @@ export default function InvitationDetail() {
         {justCreated && <InvitationReady inv={inv} onSaved={setInv} onDone={leaveJustCreated} />}
         <RetentionNotice inv={inv} />
         <PlanNotice inv={inv} />
-        {!justCreated && <NextStepCard inv={inv} guests={guests} id={id as string} onPublish={togglePublish} />}
-        <DashboardHero inv={inv} tmpl={tmpl} id={id as string} stats={heroStats} onShare={handleShare} copiedLink={copiedLink} />
+        {!justCreated && <NextStepCard inv={inv} guests={guests} id={id as string} onPublish={togglePublish} onSaved={setInv} />}
+        {/* Its picture and "add a cover" would repeat what InvitationReady shows. */}
+        {!justCreated && <DashboardHero inv={inv} tmpl={tmpl} id={id as string} stats={heroStats} onShare={handleShare} copiedLink={copiedLink} />}
 
         <div className="dash-overview-grid">
           <div className="dash-overview-main">

@@ -327,11 +327,22 @@ invitation, no signup funnel, no payments, no admin surface.
      what the invitation can't do without (names and date; a birthday also
      ela/ele and an optional age), `LookStep` shows three templates that suit it
      (`startingTemplates()`, `src/lib/onboarding-templates.ts`), the first
-     already chosen, with the rest behind "Ver todos os modelos". Don't add
+     already chosen (a birthday under 13 gets the playful ones, led by
+     `livro-de-historias`), with the rest behind "Ver todos". The chosen one is
+     the real invitation with their names, in an iframe of `/onboarding/preview`,
+     which reads the unsaved invitation from the tab's storage
+     (`src/lib/new-invitation.ts`), never from the address. Don't add
      fields there: photos, music, the place, the programme, parents, who
      invites and "Parentesco" are for Settings. Creating it lands on its
      dashboard with `?created=true`, where `InvitationReady` shows the real
-     invitation and offers one thing, its cover photo. `trackOnboarding()`
+     invitation and offers one thing, its cover photo (and turns `splashReveal`
+     on with it, so a cover that blurs the photo shows it sharp). Then the first
+     next step (`PlaceStep`) asks where and at what hours, before the guests: the
+     programme's hours are only our guess. Every new wedding starts on the same
+     three moments (`newInvitationDefaults()`: Cerimónia Religiosa, Cerimónia
+     Civil, Copo de Água), whatever its template; they're saved in the order of
+     their hours, each may have its own place, and any can be taken off.
+     `trackOnboarding()`
      (`posthog-client.ts`) counts each step, never with names, phones or dates.
      Every offered template needs two screens in `public/demo-art/ecras`: its
      demo's, or, without a demo, from `scripts/template-screens.mjs`.
@@ -624,11 +635,11 @@ invitation, no signup funnel, no payments, no admin surface.
 
 3a. **Invitation types** (`src/lib/invitation-types.ts`):
    - `Invitation.type` is `"wedding"` (the default; anything unknown reads as
-     one) or `"birthday"`, chosen at creation ("O que vão celebrar?" in
+     one) or `"birthday"`, chosen at creation ("O que vai celebrar?" in
      `InvitationWizard`, or `?tipo=aniversario`) and never changed after.
      A birthday has `honoreeName`, `honoreePronoun` (`ela`/`ele`, for "da/do"),
      `honoreeAge` and an optional `hostsLine` ("Com carinho, …"), leaves the
-     bride/groom names empty, starts on `festa` for a child or `noite-de-festa`
+     bride/groom names empty, starts on `livro-de-historias` for a child or `noite-de-festa`
      from 13 or with no age (`forType: "birthday"`; `templatesFor()` keeps each type's templates apart) with the
      couple-only sections off, and an RSVP deadline the day before the party
      (`birthdayRsvpDeadline()`). Its photo is the cover image. The owner picks
@@ -850,7 +861,7 @@ invitation, no signup funnel, no payments, no admin surface.
    what the old one set, never what the owner changed since, nor photos or
    colours. Every template also copies its photo shape, border and effect that
    way, and its `starter`: options its demo shows off, words that suit it and
-   (new invitations only) a programme and which sections show. A `starter` is
+   (new invitations only) which sections show and, on a birthday, a programme. A `starter` is
    only ever copied, never read when drawing, so unlike `setup` an existing
    template may get one. **An invitation must be good untouched**: clients
    don't change things, so what a template gives is final-quality words true

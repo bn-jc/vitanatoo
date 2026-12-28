@@ -42,7 +42,7 @@ describe("<NewInvitationPage />", () => {
 
   it("renders the creation wizard for a logged-in owner, with no invitation-count gate", async () => {
     render(<NewInvitationPage />);
-    await waitFor(() => expect(screen.getByRole("heading", { name: "O que vão celebrar?" })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("heading", { name: "O que vai celebrar?" })).toBeInTheDocument());
     expect(pushMock).not.toHaveBeenCalled();
   });
 });

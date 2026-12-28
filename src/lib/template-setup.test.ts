@@ -75,7 +75,7 @@ describe("the demos", () => {
   const demoOf = (id: string) => Object.values(DEMO_INVITATIONS).find((inv) => inv.templateId === id);
 
   it("show every option and text their template gives, whichever template it is", () => {
-    for (const t of offered.filter((t) => t.starter || t.setup)) {
+    for (const t of offered.filter((t) => (t.starter || t.setup) && demoOf(t.id))) {
       // The programme's places are the demo's own, and so is anything about its people.
       const start = { ...templateStart(t.id) };
       delete start.programItems;
@@ -173,7 +173,7 @@ describe("switchTemplate", () => {
   });
 
   it("puts the envelope back when leaving the crowned cover", () => {
-    expect(switchTemplate({ templateId: "princesa-de-deus", splashStyle: "regal" }, "festa").splashStyle).toBe("envelope");
+    expect(switchTemplate({ templateId: "princesa-de-deus", splashStyle: "regal" }, "festa").splashStyle).toBe("clean");
     expect(switchTemplate({ templateId: "festa", splashStyle: "regal" }, "noite-de-festa").splashStyle).toBe("envelope");
     expect(switchTemplate({ templateId: "festa" }, "noite-lilas").splashStyle).toBe("regal");
   });

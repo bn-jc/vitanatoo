@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import type { ProgramItem } from "@/lib/invitations";
 
 interface ProgramItemRowProps {
@@ -8,11 +8,14 @@ interface ProgramItemRowProps {
   isExpanded: boolean;
   onToggleExpand: () => void;
   onRemove: () => void;
+  /** Unset when it's already the first (or last). */
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
   onFieldChange: (field: "time" | "title" | "location" | "map" | "directions", value: string) => void;
 }
 
 export default function ProgramItemRow({
-  item, isExpanded, onToggleExpand, onRemove, onFieldChange,
+  item, isExpanded, onToggleExpand, onRemove, onMoveUp, onMoveDown, onFieldChange,
 }: ProgramItemRowProps) {
   return (
     <div
@@ -27,7 +30,7 @@ export default function ProgramItemRow({
         transition: "all 0.2s"
       }}
     >
-      <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "0.5rem", alignItems: "center" }}>
         <input
           type="text"
           className="input input-plain"
@@ -39,7 +42,7 @@ export default function ProgramItemRow({
         <input
           type="text"
           className="input input-plain"
-          style={{ flex: 1, fontWeight: 600 }}
+          style={{ flex: "1 1 130px", minWidth: 0, fontWeight: 600 }}
           placeholder="Ex: Cerimónia Religiosa"
           value={item.title || ""}
           onChange={e => onFieldChange("title", e.target.value)}
@@ -105,6 +108,12 @@ export default function ProgramItemRow({
               onChange={e => onFieldChange("directions", e.target.value)}
             />
           </div>
+          {(onMoveUp || onMoveDown) && (
+            <div style={{ gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+              <button type="button" className="btn btn-ghost btn-sm" disabled={!onMoveUp} onClick={onMoveUp}><ArrowUp size={14} /> Mover para cima</button>
+              <button type="button" className="btn btn-ghost btn-sm" disabled={!onMoveDown} onClick={onMoveDown}><ArrowDown size={14} /> Mover para baixo</button>
+            </div>
+          )}
         </div>
       )}
     </div>

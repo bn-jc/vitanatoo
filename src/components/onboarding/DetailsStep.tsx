@@ -1,33 +1,17 @@
 "use client";
 import { useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
-import { HONOREE_AGE_MAX, HONOREE_NAME_MAX_LENGTH, type HonoreePronoun, type InvitationType } from "@/lib/invitation-types";
+import { HONOREE_AGE_MAX, HONOREE_NAME_MAX_LENGTH } from "@/lib/invitation-types";
+import { parsedAge, type InvitationDetails } from "@/lib/new-invitation";
 import { validateName } from "@/lib/validation";
 import ChoicePair from "./ChoicePair";
 
-export interface InvitationDetails {
-  type: InvitationType;
-  brideName: string;
-  groomName: string;
-  honoreeName: string;
-  honoreePronoun: HonoreePronoun | null;
-  /** As typed; blank is allowed. */
-  honoreeAge: string;
-  eventDate: string;
-}
-
 type Field = "brideName" | "groomName" | "honoreeName" | "honoreePronoun" | "honoreeAge" | "eventDate";
-
-/** The age as a number, or null when it's blank or not one. */
-export function parsedAge(age: string): number | null {
-  const n = Number(age);
-  return age.trim() && Number.isInteger(n) && n >= 1 && n <= HONOREE_AGE_MAX ? n : null;
-}
 
 /** What's missing or wrong, in the order the fields are asked. */
 export function detailProblems(d: InvitationDetails): [Field, string][] {
   const name = (value: string, missing: string) => (value.trim() ? validateName(value) : missing);
-  const date = d.eventDate ? null : d.type === "birthday" ? "Escolha a data da festa." : "Escolham a data do casamento.";
+  const date = d.eventDate ? null : d.type === "birthday" ? "Escolha a data da festa." : "Escolha a data do casamento.";
   const problems: [Field, string | null][] = d.type === "birthday"
     ? [
         ["honoreeName", name(d.honoreeName, "Escreva o nome de quem faz anos.")],
@@ -36,8 +20,8 @@ export function detailProblems(d: InvitationDetails): [Field, string][] {
         ["eventDate", date],
       ]
     : [
-        ["brideName", name(d.brideName, "Escrevam o nome da noiva.")],
-        ["groomName", name(d.groomName, "Escrevam o nome do noivo.")],
+        ["brideName", name(d.brideName, "Escreva o nome da noiva.")],
+        ["groomName", name(d.groomName, "Escreva o nome do noivo.")],
         ["eventDate", date],
       ];
   return problems.filter((p): p is [Field, string] => !!p[1]);
@@ -73,12 +57,11 @@ export default function DetailsStep({ details: d, onChange, onNext }: {
       {problem(field)}
     </div>
   );
-  const firstName = d.honoreeName.trim().split(/\s+/)[0];
 
   return (
     <form ref={formRef} noValidate onSubmit={submit} className="onb-form">
-      <h1 className="onb-title">O que vão celebrar?</h1>
-      <ChoicePair label="O que vão celebrar?" value={d.type} options={[["wedding", "Casamento"], ["birthday", "Aniversário"]]} onChange={(type) => { setTried(false); onChange({ type }); }} />
+      <h1 className="onb-title">O que vai celebrar?</h1>
+      <ChoicePair label="O que vai celebrar?" value={d.type} options={[["wedding", "Casamento"], ["birthday", "Aniversário"]]} onChange={(type) => { setTried(false); onChange({ type }); }} />
 
       {d.type === "birthday" ? (
         <>
@@ -86,7 +69,7 @@ export default function DetailsStep({ details: d, onChange, onNext }: {
           <div className="field">
             <span id="onb-pronoun" className="onb-label">Ela ou ele?</span>
             <ChoicePair labelledBy="onb-pronoun" value={d.honoreePronoun} firstRef={pronounRef}
-              options={[["ela", firstName ? `Ela, a ${firstName}` : "Ela"], ["ele", firstName ? `Ele, o ${firstName}` : "Ele"]]}
+              options={[["ela", "Ela"], ["ele", "Ele"]]}
               onChange={(honoreePronoun) => onChange({ honoreePronoun })} />
             {problem("honoreePronoun")}
           </div>

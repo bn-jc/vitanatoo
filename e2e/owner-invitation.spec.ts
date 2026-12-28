@@ -333,13 +333,20 @@ test.describe("owner's invitation", () => {
         await page.getByRole("button", { name: "Escolher o modelo" }).tap();
         const create = page.getByRole("button", { name: "Criar convite" });
         await expect(create).toBeInViewport({ ratio: 1 });
-        await page.getByRole("button", { name: /Ver todos os modelos/ }).click();
+        // Not hidden behind the pinned buttons, and the invitation already carries their names.
+        await expect(page.getByRole("button", { name: /Ver todos/ })).toBeInViewport({ ratio: 1 });
+        await expect(page.frameLocator(".onb-look-phone iframe").getByText(type === "Casamento" ? "Lurdes" : "Maximiliana").first()).toBeVisible();
+        await page.getByRole("button", { name: /Ver todos/ }).click();
         await expect(create).toBeInViewport({ ratio: 1 });
         await expectNoOverflow(page);
         await page.goBack();
       }
       await visit(page, `/dashboard/${invitationId}?created=true`);
       await expect(page.locator(".inv-ready")).toBeVisible();
+      await expectNoOverflow(page);
+      // Then where it is and its hours, asked on the dashboard itself.
+      await page.locator(".inv-ready").getByRole("button", { name: /Agora não|Seguinte|Ir para o painel/ }).click();
+      await expect(page.locator(".next-step-card")).toBeVisible();
       await expectNoOverflow(page);
       await page.context().close();
     }

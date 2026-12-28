@@ -175,7 +175,7 @@ describe("birthday templates", () => {
     expect(birthdayInvitationDefaults({ honoreeName: "Anniyah", honoreePronoun: "ela", templateId: "princesa-de-deus" }).splashStyle).toBe("regal");
     expect(birthdayInvitationDefaults({ honoreeName: "Anniyah", honoreePronoun: "ela", templateId: "noite-lilas" }).splashStyle).toBe("regal");
     expect(birthdayInvitationDefaults({ honoreeName: "Anniyah", honoreePronoun: "ela", templateId: "lilas-ouro-rosa" }).splashStyle).toBe("regal");
-    expect(birthdayInvitationDefaults({ honoreeName: "Anniyah", honoreePronoun: "ela", templateId: "festa" })).not.toHaveProperty("splashStyle");
+    expect(birthdayInvitationDefaults({ honoreeName: "Anniyah", honoreePronoun: "ela", templateId: "festa" })).toMatchObject({ splashStyle: "clean", decoration: "balloons" });
   });
 
   it("starts a birthday on the template chosen in the form, Festa otherwise", async () => {

@@ -4,39 +4,23 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Heart } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
-import { createInvitation, type Invitation } from "@/lib/invitations";
-import { birthdayInvitationDefaults, birthdayRsvpDeadline } from "@/lib/invitation-types";
+import SavedTheme from "@/components/ui/SavedTheme";
+import { createInvitation } from "@/lib/invitations";
+import { newInvitation, parsedAge, type InvitationDetails } from "@/lib/new-invitation";
 import { startingTemplates } from "@/lib/onboarding-templates";
 import { trackOnboarding } from "@/lib/posthog-client";
-import { templateStart } from "@/lib/template-setup";
 import { getTemplate } from "@/lib/templates";
-import DetailsStep, { detailProblems, parsedAge, type InvitationDetails } from "./DetailsStep";
+import DetailsStep, { detailProblems } from "./DetailsStep";
 import LookStep from "./LookStep";
 
 /** Step 2's address: the browser's back goes from it to step 1, not out of the page. */
 const LOOK = "modelo";
 const lookInAddress = () => new URLSearchParams(window.location.search).get("passo") === LOOK;
 
-/** What the new invitation is saved with: the answers, and the template's own defaults for all the rest. */
-function newInvitation(d: InvitationDetails, templateId: string): Partial<Invitation> {
-  const event = { eventDate: d.eventDate, status: "PUBLISHED" as const };
-  if (d.type === "birthday") {
-    return {
-      ...birthdayInvitationDefaults({ honoreeName: d.honoreeName, honoreePronoun: d.honoreePronoun ?? "ela", honoreeAge: parsedAge(d.honoreeAge), hostsLine: "", honoreeRelation: null, templateId }),
-      ...event,
-      rsvpDeadlineDate: birthdayRsvpDeadline(d.eventDate),
-    };
-  }
-  const brideName = d.brideName.trim(), groomName = d.groomName.trim();
-  return {
-    title: `${groomName} & ${brideName}`,
-    brideName, groomName,
-    ...templateStart(templateId),
-    ...event,
-    // No photos yet: the template's own look, never a stranger's wedding.
-    brideImage: "", groomImage: "", splashImage: "", storyImage: "", galleryImages: [], showGallery: false, showVideo: false,
-  };
-}
+const suggestedFor = (d: InvitationDetails, requested: string | null) => startingTemplates(
+  d.type === "wedding" ? { type: "wedding" } : { type: "birthday", age: parsedAge(d.honoreeAge), pronoun: d.honoreePronoun },
+  requested,
+);
 
 /**
  * Creating an invitation, in two short steps: who and when, then the look.
@@ -74,11 +58,15 @@ export default function InvitationWizard() {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  const { first, rest } = startingTemplates(
-    details.type === "wedding" ? { type: "wedding" } : { type: "birthday", age: parsedAge(details.honoreeAge), pronoun: details.honoreePronoun },
-    requested,
-  );
+  const { first, rest } = suggestedFor(details, requested);
   const chosen = [...first, ...rest].find((t) => t.id === picked)?.id ?? first[0].id;
+
+  const change = (changes: Partial<InvitationDetails>) => {
+    const next = { ...details, ...changes };
+    // Now a child's birthday, or no longer one: start on what suits it, not on the one tapped before.
+    if (suggestedFor(next, requested).first[0].id !== first[0].id) setPicked(null);
+    setDetails(next);
+  };
 
   const goToLook = () => {
     trackOnboarding("details_done", { type: details.type });
@@ -112,6 +100,7 @@ export default function InvitationWizard() {
     <main className="onb-page">
       {/* The landing page's look: whoever just signed up comes from it. */}
       <span className="mkt-root" hidden />
+      <SavedTheme />
       <header className="onb-head">
         <Link href="/dashboard" className="brand" aria-label="Vitana.rsvp, os meus convites">
           <span className="brand-icon"><Heart fill="white" color="white" size={18} /></span>
@@ -121,9 +110,9 @@ export default function InvitationWizard() {
       </header>
       <div className="onb-card">
         {look ? (
-          <LookStep first={first} rest={rest} chosen={chosen} creating={creating} onChoose={setPicked} onShowAll={() => setAllSeen(true)} onBack={goBack} onCreate={create} />
+          <LookStep details={details} first={first} rest={rest} chosen={chosen} creating={creating} onChoose={setPicked} onShowAll={() => setAllSeen(true)} onBack={goBack} onCreate={create} />
         ) : (
-          <DetailsStep details={details} onChange={(change) => setDetails((d) => ({ ...d, ...change }))} onNext={goToLook} />
+          <DetailsStep details={details} onChange={change} onNext={goToLook} />
         )}
       </div>
     </main>

@@ -8,7 +8,8 @@ const ids = (...args: Parameters<typeof startingTemplates>) => startingTemplates
 describe("startingTemplates", () => {
   it("suggests by event, age and ela/ele", () => {
     expect(ids({ type: "wedding" })[0]).toBe("marfim");
-    expect(ids({ type: "birthday", age: 5, pronoun: "ele" })).toEqual(["festa", "livro-de-historias", "principe-de-deus"]);
+    expect(ids({ type: "birthday", age: 5, pronoun: "ele" })).toEqual(["livro-de-historias", "festa", "noite-de-festa"]);
+    expect(ids({ type: "birthday", age: 5, pronoun: "ela" })).toEqual(["livro-de-historias", "festa", "lilas-ouro-rosa"]);
     expect(ids({ type: "birthday", age: 13, pronoun: "ela" })).toEqual(["noite-de-festa", "lilas-ouro-rosa", "festa"]);
   });
 

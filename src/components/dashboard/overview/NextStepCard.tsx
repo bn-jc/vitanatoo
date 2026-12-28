@@ -1,22 +1,29 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Send, UserPlus, MessageSquare } from "lucide-react";
 import type { Invitation, Guest } from "@/lib/invitations";
 import { useInstance } from "@/lib/InstanceContext";
 import { isFreeEvent } from "@/lib/plans";
+import { isMissingPlace } from "@/lib/event-place";
+import PlaceStep from "./PlaceStep";
 import { getGuestMessageBucket } from "@/lib/guests/messageTemplates";
 
 export type NextStep =
+  | { kind: "add-place" }
   | { kind: "add-guests" }
   | { kind: "publish" }
   | { kind: "send-invites"; count: number };
 
 /**
  * The one thing the couple should do next to get the invitation out, in the
- * order it has to happen: guests first, then publish (guest links don't open
+ * order it has to happen: the place first, unless invitations are already going
+ * out or they put it off (`placeLater`), then guests, then publish (guest links don't open
  * while it's a draft), then send. Null once everyone has been sent theirs.
  */
-export function getNextStep(inv: Pick<Invitation, "status">, guests: Guest[]): NextStep | null {
+export function getNextStep(inv: Pick<Invitation, "status" | "location" | "programItems">, guests: Guest[], placeLater = false): NextStep | null {
+  const sent = guests.some((g) => getGuestMessageBucket(g) !== "NOT_SENT");
+  if (!placeLater && !sent && isMissingPlace(inv)) return { kind: "add-place" };
   if (guests.length === 0) return { kind: "add-guests" };
   if (inv.status !== "PUBLISHED") return { kind: "publish" };
   const notSent = guests.filter((g) => getGuestMessageBucket(g) === "NOT_SENT").length;
@@ -29,12 +36,15 @@ interface NextStepCardProps {
   guests: Guest[];
   id: string;
   onPublish: () => void;
+  onSaved: (inv: Invitation) => void;
 }
 
-export default function NextStepCard({ inv, guests, id, onPublish }: NextStepCardProps) {
+export default function NextStepCard({ inv, guests, id, onPublish, onSaved }: NextStepCardProps) {
   const byHand = isFreeEvent(useInstance().mode, inv);
-  const step = getNextStep(inv, guests);
+  const [placeLater, setPlaceLater] = useState(false);
+  const step = getNextStep(inv, guests, placeLater);
   if (!step) return null;
+  if (step.kind === "add-place") return <PlaceStep inv={inv} onSaved={onSaved} onLater={() => setPlaceLater(true)} />;
 
   const content = {
     "add-guests": {

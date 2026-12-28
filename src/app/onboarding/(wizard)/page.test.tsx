@@ -50,7 +50,7 @@ const create = () => screen.getByRole("button", { name: "Criar convite" });
 
 async function open() {
   render(<OnboardingPage />);
-  await screen.findByRole("heading", { name: "O que vão celebrar?" });
+  await screen.findByRole("heading", { name: "O que vai celebrar?" });
   return userEvent.setup();
 }
 
@@ -76,8 +76,8 @@ describe("<OnboardingPage />", () => {
   it("says what's missing when they try to go on, and goes to the first", async () => {
     const user = await open();
     await user.click(next());
-    expect(screen.getByText("Escrevam o nome da noiva.")).toBeInTheDocument();
-    expect(screen.getByText("Escolham a data do casamento.")).toBeInTheDocument();
+    expect(screen.getByText("Escreva o nome da noiva.")).toBeInTheDocument();
+    expect(screen.getByText("Escolha a data do casamento.")).toBeInTheDocument();
     expect(screen.getByLabelText("Nome da noiva")).toHaveFocus();
     expect(screen.queryByRole("heading", { name: "Escolha o modelo" })).not.toBeInTheDocument();
   });
@@ -101,7 +101,7 @@ describe("<OnboardingPage />", () => {
     fireEvent.change(screen.getByLabelText("Data da festa"), { target: { value: NEAR_FUTURE_DATE } });
     await user.click(next());
     expect(screen.getByText("Escolha uma das duas.")).toBeInTheDocument();
-    await user.click(screen.getByRole("radio", { name: "Ela, a Ayla" }));
+    await user.click(screen.getByRole("radio", { name: "Ela" }));
     await user.click(next());
     await user.click(create());
     await waitFor(() => expect(createInvitationMock).toHaveBeenCalled());
@@ -116,12 +116,12 @@ describe("<OnboardingPage />", () => {
     expect(screen.getByLabelText("Nome da noiva")).toHaveValue("Sofia");
   });
 
-  it("offers every template behind 'Ver todos os modelos'", async () => {
+  it("offers every template behind 'Ver todos'", async () => {
     createInvitationMock.mockResolvedValue({ id: "inv-new" } as never);
     const user = await open();
     await fillWedding(user);
     await user.click(next());
-    await user.click(screen.getByRole("button", { name: /Ver todos os modelos/ }));
+    await user.click(screen.getByRole("button", { name: /Ver todos/ }));
     await user.click(screen.getByRole("radio", { name: "Revista" }));
     await user.click(create());
     await waitFor(() => expect(createInvitationMock.mock.calls[0]?.[0].templateId).toBe("revista"));

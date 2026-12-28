@@ -34,7 +34,7 @@ export interface TemplateSetup {
  * drawn, so any template may have one without touching live invitations.
  */
 export interface TemplateStarter {
-  options?: Partial<Pick<Invitation, 'splashStyle' | 'galleryLayout' | 'askAttendingCount' | 'askCompanionNames' | 'showSeatMap' | 'openTheme' | 'openingNames' | 'inviteImageStyle' | 'rsvpCardStyle' | 'rsvpCardTheme'>>;
+  options?: Partial<Pick<Invitation, 'splashStyle' | 'galleryLayout' | 'askAttendingCount' | 'askCompanionNames' | 'showSeatMap' | 'openTheme' | 'openingNames' | 'inviteImageStyle' | 'rsvpCardStyle' | 'rsvpCardTheme' | 'decoration'>>;
   words?: Partial<Pick<Invitation, StarterWord>>;
   /** Only on a new invitation: a later change of template never hides or replaces what the owner has. */
   fresh?: Partial<Pick<Invitation, 'showStory' | 'programItems' | 'splashImage'>>;
@@ -192,15 +192,8 @@ export const TEMPLATES: Template[] = [
     },
     starter: {
       options: { splashStyle: 'hero', galleryLayout: 'masonry', rsvpCardTheme: 'dark', openTheme: 'dark', openingNames: true },
-      words: { message: 'Uma noite, uma promessa e as pessoas de quem mais gostamos. Vistam-se a rigor e venham brindar connosco.', coupleTitle: 'Dois Destinos, Uma Coroa', coupleSubtitle: 'Onde a elegância encontra a eternidade', programTitle: 'A Noite' },
-      fresh: {
-        showStory: false,
-        programItems: [
-          { id: '1', time: '18:00', title: 'Cerimónia', location: '' },
-          { id: '2', time: '19:30', title: 'Jantar de Gala', location: '' },
-          { id: '3', time: '23:00', title: 'Baile', location: '' }
-        ]
-      }
+      words: { message: 'Uma promessa, um brinde e as pessoas de quem mais gostamos. Vistam-se a rigor e venham celebrar connosco.', coupleTitle: 'Dois Destinos, Uma Coroa', coupleSubtitle: 'Onde a elegância encontra a eternidade' },
+      fresh: { showStory: false }
     }
   },
   {
@@ -450,13 +443,6 @@ export const TEMPLATES: Template[] = [
         programTitle: 'O Programa',
         rsvpTitle: 'Contamos convosco?',
         dressCode: 'Formal'
-      },
-      fresh: {
-        programItems: [
-          { id: '1', time: '15:00', title: 'Cerimónia', location: '' },
-          { id: '2', time: '17:00', title: 'Cocktail', location: '' },
-          { id: '3', time: '19:30', title: 'Jantar e Festa', location: '' }
-        ]
       }
     }
   },
@@ -512,15 +498,7 @@ export const TEMPLATES: Template[] = [
         galleryTitle: 'No Jardim',
         rsvpTitle: 'Confirme a sua presença'
       },
-      fresh: {
-        showStory: false,
-        programItems: [
-          { id: '1', time: '10:00', title: 'Cerimónia Religiosa', location: '' },
-          { id: '2', time: '12:00', title: 'Sessão de Fotos', location: '' },
-          { id: '3', time: '13:00', title: 'Almoço', location: '' },
-          { id: '4', time: '16:00', title: 'Música e Dança', location: '' }
-        ]
-      }
+      fresh: { showStory: false }
     }
   },
   {
@@ -583,7 +561,7 @@ export const TEMPLATES: Template[] = [
     // confetti.
     id: 'festa',
     name: 'Festa',
-    about: 'Azul e amarelo, com a foto redonda e confetes.',
+    about: 'Azul e amarelo, com balões, a foto redonda e confetes.',
     forType: 'birthday',
     category: 'Moderno',
     tag: 'Aniversário',
@@ -605,7 +583,9 @@ export const TEMPLATES: Template[] = [
       layout: 'classic',
       borderStyle: 'thin',
       specialEffect: 'confetti'
-    }
+    },
+    // New ones only: the name in plain sight on the cover, and balloons.
+    starter: { options: { splashStyle: 'clean', decoration: 'balloons' } }
   },
   {
     // After the hand-made ayla.vitana.rsvp: a party at night, gold, coral and
