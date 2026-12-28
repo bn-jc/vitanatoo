@@ -42,8 +42,8 @@ export default function MoveInvitation({ invitation: inv, title, owner, plans, o
   const published = inv.status === "PUBLISHED";
   const noPlan = to && !problem && !hasPlanAfterMove(to, plans, inv)
     ? published
-      ? `O convite fica sem plano na conta de ${customerLabel(to)}. Continua publicado, mas não envia mensagens até lhe dar um.`
-      : `O convite fica sem plano na conta de ${customerLabel(to)}: não pode ser publicado nem enviar mensagens até lhe dar um.`
+      ? `O convite fica no plano Grátis na conta de ${customerLabel(to)}. Continua publicado, mas a Vitana não envia mensagens por ele até lhe dar um plano.`
+      : `O convite fica no plano Grátis na conta de ${customerLabel(to)}: a Vitana não envia mensagens por ele até lhe dar um plano.`
     : undefined;
 
   const cancel = () => { setOpen(false); setCancelled(true); setSearch(""); setTo(null); setError(null); };

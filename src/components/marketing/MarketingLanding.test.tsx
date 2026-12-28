@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 
 vi.mock("@/lib/posthog-client", () => ({ trackSalesContact: vi.fn() }));
 
+import { EVENT_PLANS, toPlanInfo } from "@/lib/plans";
 import MarketingLanding from "./MarketingLanding";
 
 const WHATSAPP = "https://wa.me/258841234567?text=Ol%C3%A1";
@@ -55,6 +56,23 @@ describe("<MarketingLanding /> calls to action", () => {
     expect(within(closing).getByText("Criem a conta com o vosso telemóvel")).toBeInTheDocument();
     expect(document.querySelector(".sticky-contact-bar a")).toHaveAttribute("href", "/criar-conta");
     expect(screen.getAllByRole("link", { name: "Criar o meu convite" }).length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("<MarketingLanding /> with the plans", () => {
+  const plans = EVENT_PLANS.map((p, i) => toPlanInfo({ id: `e${i}`, ...p }));
+
+  it("says what's free, and what comes with a paid plan", () => {
+    render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} selfService plans={plans} />);
+    expect(screen.getByText("Grátis até 50 pessoas.", { selector: "strong" })).toBeInTheDocument();
+    expect(document.body.textContent).toContain("as mesas e o PDF de recordação fazem parte dos planos pagos");
+    fireEvent.click(screen.getByRole("button", { name: "É mesmo grátis?" }));
+    expect(document.body.textContent).toContain("são vocês a enviar cada convite, do vosso próprio WhatsApp");
+  });
+
+  it("promises nothing free where there are no plans", () => {
+    render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} />);
+    expect(document.body.textContent).not.toMatch(/grátis|planos pagos/i);
   });
 });
 

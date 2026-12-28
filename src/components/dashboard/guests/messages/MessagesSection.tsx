@@ -3,12 +3,12 @@ import { useEffect, useState } from "react";
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import { useToast } from "@/components/ui/Toast";
 import { resendRsvpReplies, saveInvitation, type Guest } from "@/lib/invitations";
-import { guestMessageText, guestTemplate, getAutoMessageOverlap } from "@/lib/guests/messageTemplates";
+import { guestTemplate, getAutoMessageOverlap } from "@/lib/guests/messageTemplates";
 import { exportMassSendingCsv } from "@/lib/exportMassSendingCsv";
-import { whatsAppShareUrl } from "@/lib/whatsapp-share";
 import { useMessageBuckets } from "@/hooks/guests/useMessageBuckets";
 import { useMessageSelection } from "@/hooks/guests/useMessageSelection";
 import { useSendMessage } from "@/hooks/guests/useSendMessage";
+import { useOwnWhatsAppSend } from "@/hooks/guests/useOwnWhatsAppSend";
 import { useBulkRun } from "@/hooks/guests/useBulkRun";
 import { usePagination } from "@/hooks/usePagination";
 import { canReceiveRegistryMessage, registryTemplate, thankYouTemplate } from "@/lib/whatsapp-templates";
@@ -35,6 +35,8 @@ import { showsRegistryCard } from "@/lib/guests/registryMessage";
 import { canGetThankYou, canSendThankYouNow } from "@/lib/thank-you-notifications";
 import { useWhatsAppStatus } from "@/hooks/guests/useWhatsAppStatus";
 import { Gift, Heart, Send } from "lucide-react";
+import { useInstance } from "@/lib/InstanceContext";
+import { isFreeEvent } from "@/lib/plans";
 import { eventPathSegment } from "@/lib/customer-handle";
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -48,6 +50,7 @@ const CATEGORY_LABEL: Record<string, string> = {
 
 const PAGE_SIZE = 10;
 
+const FREE_SENDS_BY_HAND = "No plano Grátis, envie a cada convidado com o botão \"Enviar\", que abre o seu próprio WhatsApp.";
 const WHATSAPP_MISSING = "O WhatsApp ainda não está ligado, por isso as mensagens não seriam enviadas. Use \"Exportar\" ou copie o link de cada convidado.";
 
 export default function MessagesSection() {
@@ -64,10 +67,15 @@ export default function MessagesSection() {
     editGuest,
     setConfirmModal,
   } = useGuestContext();
+  const { mode } = useInstance();
   const whatsAppState = useWhatsAppStatus();
   // Only a definite "not set up" blocks sending: with no WhatsApp the
   // server only pretends to send, and the guest would be marked contacted.
-  const whatsAppMissing = whatsAppState === "not_configured";
+  // On the free plan (src/lib/plans.ts) the owner sends from their own
+  // WhatsApp in the same way.
+  const free = !!inv && isFreeEvent(mode, inv);
+  const whatsAppMissing = free || whatsAppState === "not_configured";
+  const cannotSend = free ? FREE_SENDS_BY_HAND : WHATSAPP_MISSING;
   const isDraft = inv?.status !== "PUBLISHED";
 
   const { filter, setFilter, searchTerm, setSearchTerm, counts, bucketGuests, bucketAllGroups, groupGuests, groupFilter, setGroupFilter } = useMessageBuckets(guests);
@@ -91,14 +99,13 @@ export default function MessagesSection() {
   // The invitation's part of every guest link ("ayla/aniversario" on the shared app).
   const eventSlug = inv ? eventPathSegment(inv) : "";
 
-  // What a guest marked as contacted was sent by hand: the same text as their WhatsApp template.
-  const resolveMessage = (g: Guest) =>
-    inv ? guestMessageText(inv, g, { tables, origin: typeof window !== "undefined" ? window.location.origin : "" }) : "";
-
   const afterSend = async () => {
     await refreshData();
     await loadLogs();
   };
+
+  // What a guest marked as contacted was sent by hand is the same text as their WhatsApp template.
+  const { messageFor: resolveMessage, sendFromOwnWhatsApp } = useOwnWhatsAppSend({ inv, tables, afterSend });
 
   // Refresh guest contact status once a bulk run finishes.
   useEffect(() => {
@@ -113,7 +120,7 @@ export default function MessagesSection() {
   // WhatsApp set up nothing would really go.
   const canSendNow = () => {
     if (isDraft) { togglePublish(); return false; }
-    if (whatsAppMissing) { error(WHATSAPP_MISSING); return false; }
+    if (whatsAppMissing) { error(cannotSend); return false; }
     return true;
   };
 
@@ -121,20 +128,6 @@ export default function MessagesSection() {
     if (isDraft) { togglePublish(); return; }
     if (whatsAppMissing) { sendFromOwnWhatsApp(guest); return; }
     setSendModalGuest(guest);
-  };
-
-  // Without the app's WhatsApp, "Enviar" opens the owner's own WhatsApp with
-  // the guest's message and link ready, and marks the guest as contacted.
-  // Opened straight from the tap, so the browser doesn't block it.
-  const sendFromOwnWhatsApp = (guest: Guest) => {
-    const text = resolveMessage(guest);
-    if (!text) { error(`${guest.name} recusou o convite: não há mensagem para lhe enviar.`); return; }
-    window.open(whatsAppShareUrl(guest.phone, text), "_blank", "noopener");
-    void sendOne(guest, "MANUAL", text).then(async (ok) => {
-      if (!ok) return;
-      success(`${guest.name} marcado como contactado.`);
-      await afterSend();
-    });
   };
 
   const handleSingleSend = async (guest: Guest) => {
@@ -167,7 +160,7 @@ export default function MessagesSection() {
   // and carries on if this page is closed.
   const handleResendConfirmation = async () => {
     if (!inv || eligibleForWhatsApp.length === 0) return;
-    if (whatsAppMissing) { error(WHATSAPP_MISSING); return; }
+    if (whatsAppMissing) { error(cannotSend); return; }
     setResendingConfirmation(true);
     try {
       const result = await resendRsvpReplies(inv.id, eligibleForWhatsApp.map((g) => g.id));
@@ -394,14 +387,14 @@ export default function MessagesSection() {
       <MessageBucketHint filter={filter} byHand={whatsAppMissing} />
 
       {isDraft && <DraftNotice onPublish={togglePublish} />}
-      {whatsAppMissing && <OwnWhatsAppNotice />}
+      {whatsAppMissing && <OwnWhatsAppNotice planOf={free ? inv.id : undefined} />}
 
       {canSendAll && !whatsAppMissing && selectedIds.length === 0 && (
         <SendAllBanner count={bucketWithPhone.length} what={isDayDetails ? "a informação do dia" : filter === "OPENED" ? "a mensagem" : `o ${sendAllNoun}`} onSend={handleSendAll} />
       )}
 
       {!whatsAppMissing && <TemplatesInfo />}
-      {showsRegistryCard(inv) && (
+      {!free && showsRegistryCard(inv) && (
         <RegistryMessageCard
           inv={inv}
           guests={groupGuests}
@@ -410,9 +403,9 @@ export default function MessagesSection() {
           onSend={handleSendRegistryToPending}
         />
       )}
-      <RsvpReplyQueueNotice key={replyQueue.version} invitationId={inv.id} whatsAppState={whatsAppState} sendingStarted={replyQueue.sending} />
-      {filter === "NUDGE" && <AutoReminderNotice inv={inv} />}
-      {filter === "CONFIRMED" && <AutoThankYouNotice inv={inv} guests={guests} onSend={(pending) => handleSendThankYou(pending)} />}
+      {!free && <RsvpReplyQueueNotice key={replyQueue.version} invitationId={inv.id} whatsAppState={whatsAppState} sendingStarted={replyQueue.sending} />}
+      {!free && filter === "NUDGE" && <AutoReminderNotice inv={inv} />}
+      {!free && filter === "CONFIRMED" && <AutoThankYouNotice inv={inv} guests={guests} onSend={(pending) => handleSendThankYou(pending)} />}
 
       <MessageSearchBar
         searchTerm={searchTerm}
@@ -463,6 +456,7 @@ export default function MessagesSection() {
 
       <MessageSelectionToolbar
         count={selectedIds.length}
+        byHandOnly={free}
         whatsappEligibleCount={eligibleForWhatsApp.length}
         onSendWhatsApp={handleBulkWhatsApp}
         onMarkManual={handleBulkMarkManual}

@@ -5,6 +5,7 @@ import { toClientInvitation } from "@/lib/db-utils";
 import { guestbookInvitationIds } from "@/lib/guestbook-sharing";
 import { buildKeepsakeData } from "@/lib/keepsake";
 import { renderKeepsakePdf } from "@/lib/keepsake-render";
+import { keepsakeRefusal } from "@/lib/plan-limits";
 import { slugifyName } from "@/lib/slug";
 import { logError } from "@/lib/logger";
 
@@ -27,6 +28,9 @@ export async function GET(
       (inv) => inv.userId
     );
     if (response) return response;
+
+    const refused = keepsakeRefusal(invitation);
+    if (refused) return NextResponse.json(refused, { status: 403 });
 
     const ids = await guestbookInvitationIds(invitation, { publishedOnly: false });
     const messages = await prisma.message.findMany({

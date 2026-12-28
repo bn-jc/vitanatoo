@@ -15,11 +15,11 @@ export async function GET(
   const { id } = await params;
   try {
     const { entity, response } = await requireOwnedEntity(
-      () => prisma.invitation.findUnique({ where: { id }, select: { userId: true, eventDate: true } }),
+      () => prisma.invitation.findUnique({ where: { id }, select: { userId: true, eventDate: true, planId: true, oldTerms: true } }),
       (inv) => inv.userId
     );
     if (response) return response;
-    const deletesOn = await invitationDeletesOn(entity.eventDate);
+    const deletesOn = await invitationDeletesOn(entity);
     return NextResponse.json({ deletesOn: deletesOn ? deletesOn.toISOString() : null });
   } catch {
     return NextResponse.json({ error: "Erro ao ler a data de conservação." }, { status: 500 });

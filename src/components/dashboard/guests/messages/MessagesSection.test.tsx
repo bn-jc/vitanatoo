@@ -16,6 +16,7 @@ import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext
 import { useToast } from "@/components/ui/Toast";
 import { exportMassSendingCsv } from "@/lib/exportMassSendingCsv";
 import { logSentMessage, resendInvitation, sendThankYouMessage } from "@/lib/invitations";
+import { InstanceProvider } from "@/lib/InstanceContext";
 import MessagesSection from "./MessagesSection";
 import { useWhatsAppStatus } from "@/hooks/guests/useWhatsAppStatus";
 
@@ -436,6 +437,21 @@ describe("<MessagesSection />", () => {
       expect(open).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/wa\.me\/258841234567\?text=.+ana/), "_blank", "noopener");
       expect(logSentMessageMock).toHaveBeenCalledWith("g1", "MANUAL", expect.stringContaining("/ana"));
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      open.mockRestore();
+    });
+
+    it("on the free plan sends from the owner's own WhatsApp too, with nothing in bulk", async () => {
+      const open = vi.spyOn(window, "open").mockReturnValue(null);
+      mockContext({ guests: [makeGuest()] });
+      const user = userEvent.setup();
+      render(<InstanceProvider value={{ mode: "platform", sales: { whatsapp: null, email: null }, photoBase: null }}><MessagesSection /></InstanceProvider>);
+      expect(screen.getByRole("link", { name: "Ver os planos" })).toHaveAttribute("href", "/dashboard/inv1#plano");
+      await user.click(within(screen.getByRole("table")).getAllByRole("checkbox")[0]);
+      expect(screen.getByRole("button", { name: "Marcar como Contactado" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Enviar por WhatsApp \(/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Lista de presentes/ })).not.toBeInTheDocument();
+      await user.click(within(screen.getByRole("table")).getByRole("button", { name: /Enviar/ }));
+      expect(open).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/wa\.me\/258841234567/), "_blank", "noopener");
       open.mockRestore();
     });
   });

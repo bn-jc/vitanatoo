@@ -32,6 +32,29 @@ function mockSource(overrides: Parameters<typeof makeInvitation>[0] = {}, guests
 }
 
 describe("POST /api/invitations/[id]/clone", () => {
+  it("adds another day of the same event: its date, linked to the main one, with no plan or publishing of its own", async () => {
+    vi.stubEnv("INSTANCE_MODE", "platform");
+    mockSource({
+      id: "sab", planId: "p1", publishedAt: new Date(), oldTerms: true, eventDate: new Date("2099-10-10"),
+      rsvpDeadlineDate: new Date("2099-10-01"), registryRevealDate: new Date("2099-10-09"),
+    });
+    prismaMock.user.findUnique.mockResolvedValue({ plan: null } as never);
+    prismaMock.invitation.create.mockResolvedValue(makeInvitation() as never);
+    const add = (body: object) => withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body }), makeParams({ id: "sab" })));
+    expect((await add({ title: "Lobolo", extraDate: true, eventDate: "2099-09-20" })).status).toBe(200);
+    const { data } = prismaMock.invitation.create.mock.calls[0][0];
+    expect(data).toMatchObject({ title: "Lobolo", status: "DRAFT", extraDateOfId: "sab", eventDate: new Date("2099-09-20"), rsvpDeadlineDate: null, registryRevealDate: new Date("2099-09-20") });
+    for (const key of ["planId", "publishedAt", "oldTerms"]) expect(data).not.toHaveProperty(key);
+    expect((await add({ title: "Ontem", extraDate: true, eventDate: "2020-01-01" })).status).toBe(400);
+    // A plain copy is another event.
+    await add({ title: "Outro" });
+    expect(prismaMock.invitation.create.mock.calls[1][0].data).not.toHaveProperty("extraDateOfId");
+    // It starts on the free plan, which has no tables.
+    expect((await add({ title: "Outro", includeTables: true })).status).toBe(403);
+    expect((await add({ title: "Domingo", includeTables: true, extraDate: true, eventDate: "2099-10-11" })).status).toBe(200);
+    vi.unstubAllEnvs();
+  });
+
   it("returns 401 with no session", async () => {
     const res = await withSession(null, () => POST(makeRequest("http://localhost/x", { method: "POST", body: {} }), makeParams({ id: "inv1" })));
     expect(res.status).toBe(401);

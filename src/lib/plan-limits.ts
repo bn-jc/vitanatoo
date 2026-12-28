@@ -1,25 +1,30 @@
 /**
  * What an event may do under its plan (Invitation.planId), on the shared app
  * only (INSTANCE_MODE=platform; a couple's own instance has no plans, so every
- * check here answers null there). An invitation with no plan yet can be built
- * and have guests added, but not be published or send WhatsApp messages, until
- * we give it the plan paid for in /admin. With one, its limits apply: the type
- * of event and how many people (each guest counts as their party size,
- * `Guest.count`), plus the extra ones paid for (`Invitation.extraGuests`).
+ * check here answers null there). An invitation without one is on the free
+ * plan: up to FREE_GUEST_LIMIT people, one published at a time per account,
+ * sent by the couple from their own WhatsApp (Vitana sends nothing), without
+ * tables or the keepsake PDF. With the plan paid for, given in /admin, its
+ * limits apply: the type of event and how many people (each guest counts as
+ * their party size, `Guest.count`), plus the extra ones paid for
+ * (`Invitation.extraGuests`).
  *
  * Each check returns the refusal to show the owner, or null when allowed.
  */
 import { prisma } from "@/lib/db";
-import { isPlatformInstance } from "@/lib/instance-mode";
+import { getInstanceMode, isPlatformInstance } from "@/lib/instance-mode";
 import { invitationType } from "@/lib/invitation-types";
-import { accountPlanCovers, eventGuestLimit, formatMeticais, planEventProblem } from "@/lib/plans";
+import { FREE_GUEST_LIMIT, accountPlanCovers, eventGuestLimit, formatMeticais, hasPaidTools, isFreeEvent, planEventProblem } from "@/lib/plans";
 
 /** The error code the routes send with a plan refusal, so the dashboard can show the "choose a plan" contact. */
 export const PLAN_REQUIRED = "PLAN_REQUIRED";
 export const PLAN_LIMIT = "PLAN_LIMIT";
 
-export const NO_PLAN_PUBLISH = "Para publicar o convite, precisa de um plano. Fale connosco para o ativar.";
-export const NO_PLAN_SEND = "Para enviar mensagens aos convidados, precisa de um plano. Fale connosco para o ativar.";
+export const FREE_NO_SEND = "No plano Grátis, envia os convites do seu próprio WhatsApp, em Mensagens. Para a Vitana os enviar por si, escolha um plano.";
+export const FREE_NO_TABLES = "As mesas fazem parte dos planos pagos. Fale connosco para ativar um plano.";
+export const FREE_NO_KEEPSAKE = "O PDF de recordação faz parte dos planos pagos. Fale connosco para ativar um plano.";
+export const FREE_NEEDS_DATE = "Indique a data do evento, em Editar, antes de publicar o convite.";
+export const FREE_ONE_AT_A_TIME = "No plano Grátis pode ter um convite publicado de cada vez. Passe o outro a rascunho, ou escolha um plano para este.";
 
 export interface PlanRefusal {
   error: string;
@@ -55,18 +60,50 @@ export async function newInvitationPlan(userId: string, invitation: { type?: str
   return planId ? { planId, planGrantedAt: new Date() } : {};
 }
 
-/** Before publishing an invitation. */
-export async function publishRefusal(invitation: { planId?: string | null; type?: string | null }): Promise<PlanRefusal | null> {
+/** Before publishing an invitation (an existing one: they all start as drafts). */
+export async function publishRefusal(
+  invitation: { id: string; userId: string; planId?: string | null; type?: string | null; eventDate?: Date | null },
+): Promise<PlanRefusal | null> {
   if (!plansApply()) return null;
   const plan = invitation.planId ? await prisma.plan.findUnique({ where: { id: invitation.planId } }) : null;
-  if (!plan) return { error: NO_PLAN_PUBLISH, code: PLAN_REQUIRED };
-  const problem = planEventProblem(plan, invitationType(invitation));
-  return problem ? { error: problem, code: PLAN_LIMIT } : null;
+  if (plan) {
+    const problem = planEventProblem(plan, invitationType(invitation));
+    return problem ? { error: problem, code: PLAN_LIMIT } : null;
+  }
+  // Without a date it would never be deleted (src/lib/retention.ts).
+  if (!invitation.eventDate) return { error: FREE_NEEDS_DATE, code: PLAN_LIMIT };
+  const people = await invitedPeople(invitation.id);
+  if (people > FREE_GUEST_LIMIT) {
+    return {
+      error: `O plano Grátis vai até ${FREE_GUEST_LIMIT} pessoas, e a sua lista tem ${formatMeticais(people)}. Para publicar o convite, retire convidados ou escolha um plano.`,
+      code: PLAN_REQUIRED,
+    };
+  }
+  // One whose event has passed doesn't hold the place until it's deleted.
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  const others = await prisma.invitation.count({
+    where: {
+      userId: invitation.userId, id: { not: invitation.id }, planId: null, status: "PUBLISHED",
+      OR: [{ eventDate: null }, { eventDate: { gte: today } }],
+    },
+  });
+  return others > 0 ? { error: FREE_ONE_AT_A_TIME, code: PLAN_REQUIRED } : null;
 }
 
-/** Before the owner sends one of an invitation's guests a WhatsApp message (or an automatic one goes out). */
-export function whatsAppSendRefusal(invitation: { planId: string | null }): PlanRefusal | null {
-  return plansApply() && !invitation.planId ? { error: NO_PLAN_SEND, code: PLAN_REQUIRED } : null;
+/** Before Vitana sends one of an invitation's guests a WhatsApp message (by the owner's hand, or an automatic one). */
+export function whatsAppSendRefusal(invitation: { planId?: string | null }): PlanRefusal | null {
+  return isFreeEvent(getInstanceMode(), invitation) ? { error: FREE_NO_SEND, code: PLAN_REQUIRED } : null;
+}
+
+/** Before adding a seating table. */
+export function tablesRefusal(invitation: { planId?: string | null; oldTerms?: boolean | null }): PlanRefusal | null {
+  return hasPaidTools(getInstanceMode(), invitation) ? null : { error: FREE_NO_TABLES, code: PLAN_REQUIRED };
+}
+
+/** Before making the keepsake PDF. */
+export function keepsakeRefusal(invitation: { planId?: string | null; oldTerms?: boolean | null }): PlanRefusal | null {
+  return hasPaidTools(getInstanceMode(), invitation) ? null : { error: FREE_NO_KEEPSAKE, code: PLAN_REQUIRED };
 }
 
 /** How many people an invitation's guests add up to (each guest's party size). */
@@ -83,7 +120,9 @@ export async function invitedPeople(invitationId: string, excludeGuestIds: strin
  * the changed guests will add up to, and `excludeGuestIds` the guests being
  * changed (their current size doesn't count twice). Only a change that goes
  * over the limit is refused, so an invitation already over it (a plan
- * changed later) can still shrink.
+ * changed later) can still shrink. On the free plan the limit starts when
+ * the invitation is published: a draft can hold the whole list, to see it
+ * before choosing a plan.
  */
 export async function guestLimitRefusal(
   invitationId: string,
@@ -91,16 +130,23 @@ export async function guestLimitRefusal(
   excludeGuestIds: string[] = [],
 ): Promise<PlanRefusal | null> {
   if (!plansApply()) return null;
-  const invitation = await prisma.invitation.findUnique({ where: { id: invitationId }, select: { extraGuests: true, plan: true } });
-  const limit = invitation?.plan ? eventGuestLimit(invitation.plan, invitation.extraGuests) : null;
+  const invitation = await prisma.invitation.findUnique({ where: { id: invitationId }, select: { extraGuests: true, plan: true, status: true } });
+  const limit = invitation?.plan ? eventGuestLimit(invitation.plan, invitation.extraGuests)
+    : invitation?.status === "PUBLISHED" ? FREE_GUEST_LIMIT : null;
   if (limit === null) return null;
   const others = await invitedPeople(invitationId, excludeGuestIds);
   const after = others + people;
   if (after <= limit) return null;
   const before = excludeGuestIds.length ? await invitedPeople(invitationId) : others;
   if (after <= before) return null;
+  if (!invitation?.plan) {
+    return {
+      error: `O plano Grátis vai até ${FREE_GUEST_LIMIT} pessoas, e este convite ficaria com ${formatMeticais(after)}. Para mais convidados, escolha um plano.`,
+      code: PLAN_LIMIT,
+    };
+  }
   return {
-    error: `O plano deste convite (${invitation?.plan?.name}) permite até ${formatMeticais(limit)} pessoas, e ficaria com ${formatMeticais(after)}. Fale connosco para acrescentar pessoas ou mudar de plano.`,
+    error: `O plano deste convite (${invitation.plan.name}) permite até ${formatMeticais(limit)} pessoas, e ficaria com ${formatMeticais(after)}. Fale connosco para acrescentar pessoas ou mudar de plano.`,
     code: PLAN_LIMIT,
   };
 }

@@ -1764,6 +1764,8 @@ html:has(.dash-root) .input:not(:is(.simulator-column, body > div:has(> .anim-up
 html:has(.dash-root) .input:not(:is(.simulator-column, body > div:has(> .anim-up iframe)) *)::placeholder { color: hsl(var(--fg2)); }
 
 /* The guest list's row checkboxes: easier to hit than the browser's 13px. */
+/* A field that's fixed (src/lib/event-locks.ts) doesn't look like one to type in. */
+html:has(.dash-root) .input:disabled { opacity: 0.65; cursor: not-allowed; border-style: dashed; }
 html:has(.dash-root) input[type="checkbox"].custom-checkbox {
   width: 20px; height: 20px; accent-color: hsl(var(--p-fill)); cursor: pointer;
 }
@@ -2243,5 +2245,7 @@ html:has(.mkt-root) .pricing-muted { color: hsl(var(--fg2)); }
 html:has(.mkt-root) .pricing-check { color: hsl(var(--p)); }
 html:has(.mkt-root) .pricing-card-hi { background: hsl(var(--p-fill)) !important; border-color: hsl(var(--p-fill)) !important; color: white; }
 html:has(.mkt-root) .pricing-card-hi :is(.pricing-muted, .pricing-check) { color: hsl(0 0% 100% / 0.88); }
+html:has(.mkt-root) .pricing-extras { border-top: 1px solid hsl(var(--border)); }
+html:has(.mkt-root) .pricing-card-hi .pricing-extras { border-color: hsl(0 0% 100% / 0.3); }
 html:has(.mkt-root) .pricing-tag { background: white; color: hsl(var(--p-fill)); }
 .pricing-contact { display: inline-block; padding: 0.7rem 0; white-space: nowrap; font-weight: 600; color: hsl(var(--p)); text-decoration: underline; text-underline-offset: 3px; }

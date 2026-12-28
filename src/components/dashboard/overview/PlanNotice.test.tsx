@@ -5,15 +5,17 @@ const getCurrentUser = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/users", () => ({ getCurrentUser }));
 
 import PlanNotice from "./PlanNotice";
+import type { Invitation } from "@/lib/invitations";
 import { InstanceProvider } from "@/lib/InstanceContext";
 
 const user = { id: "u1", name: "Ana Silva", phone: "841234567", plan: null };
 const payTo = { mpesa: { number: "840000000", name: "Vitana Lda" }, emola: { number: "860000000", name: "Vitana Lda" } };
 const writeText = vi.fn(async () => {});
-const show = (current: object, props: { hasPlan?: boolean; eventTitle?: string } = {}) => {
+const inv = { id: "inv1", title: "Domingo", planId: null } as Invitation;
+const show = (current: object, overrides: Partial<Invitation> = {}, mode: "platform" | "couple" = "platform") => {
   getCurrentUser.mockResolvedValue(current);
   return render(
-    <InstanceProvider value={{ mode: "platform", sales: { whatsapp: "258862964808", email: null }, photoBase: null }}><PlanNotice hasPlan={false} {...props} /></InstanceProvider>,
+    <InstanceProvider value={{ mode, sales: { whatsapp: "258862964808", email: null }, photoBase: null }}><PlanNotice inv={{ ...inv, ...overrides }} /></InstanceProvider>,
   );
 };
 beforeEach(() => getCurrentUser.mockClear());
@@ -45,18 +47,30 @@ describe("<PlanNotice />", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("on one invitation, says which it is, whatever plan the account has", async () => {
-    show({ ...user, plan: { id: "p1" }, payTo }, { eventTitle: "Domingo" });
-    expect(await screen.findByText("Este convite ainda não tem plano.")).toBeInTheDocument();
+  it("says what the free plan has, and which invitation the receipt is for", async () => {
+    show({ ...user, payTo });
+    expect(await screen.findByText("84 000 0000")).toBeInTheDocument();
+    expect(screen.getByRole("note")).toHaveTextContent("Plano Grátis. Até 50 pessoas.");
+    expect(screen.getByRole("note")).toHaveTextContent("até 2 semanas depois do evento");
     expect(decodeURIComponent(screen.getByRole("link", { name: "Enviar comprovativo por WhatsApp" }).getAttribute("href")!)).toContain("Convite: Domingo");
   });
 
-  it("shows nothing with a plan, or where there are no plans", async () => {
-    const paid = show(user, { hasPlan: true });
-    await waitFor(() => expect(getCurrentUser).toHaveBeenCalled());
-    expect(paid.container).toBeEmptyDOMElement();
-    const couple = show({ ...user, plan: undefined });
-    await waitFor(() => expect(getCurrentUser).toHaveBeenCalledTimes(2));
-    expect(couple.container).toBeEmptyDOMElement();
+  it("says what another day of the same event costs", async () => {
+    show(user, { extraDateOfId: "sab" });
+    expect(await screen.findByText(/Um dia a mais custa metade/)).toBeInTheDocument();
+  });
+
+  it("opens when a feature of the paid plans led here", () => {
+    window.location.hash = "#plano";
+    Element.prototype.scrollIntoView = vi.fn();
+    const { container } = show(user);
+    expect(container.querySelector("details")).toHaveProperty("open", true);
+    window.location.hash = "";
+  });
+
+  it("shows nothing with a plan, or where there are no plans", () => {
+    expect(show(user, { planId: "p1" }).container).toBeEmptyDOMElement();
+    expect(show(user, {}, "couple").container).toBeEmptyDOMElement();
+    expect(getCurrentUser).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { FileDown, Loader2 } from "lucide-react";
+import { FileDown, Loader2, Lock } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 
 /**
@@ -10,7 +10,11 @@ import { useToast } from "@/components/ui/Toast";
  * the button fetches it (showing that it's working) and then saves it,
  * rather than being a plain link that seems to do nothing meanwhile.
  */
-export default function KeepsakeDownloadButton({ invitationId }: { invitationId: string }) {
+export default function KeepsakeDownloadButton({ invitationId, locked = false }: {
+  invitationId: string;
+  /** On the free plan (src/lib/plans.ts): leads to the plans (PlanNotice, on the same page) instead. */
+  locked?: boolean;
+}) {
   const [busy, setBusy] = useState(false);
   const { error } = useToast();
 
@@ -37,6 +41,15 @@ export default function KeepsakeDownloadButton({ invitationId }: { invitationId:
       setBusy(false);
     }
   };
+
+  if (locked) {
+    return (
+      <a href="#plano" className="btn btn-ghost" title="O PDF de recordação faz parte dos planos pagos">
+        <Lock size={15} style={{ flexShrink: 0 }} aria-hidden /> Exportar PDF
+        <span className="sr-only" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}> (planos pagos)</span>
+      </a>
+    );
+  }
 
   return (
     <button

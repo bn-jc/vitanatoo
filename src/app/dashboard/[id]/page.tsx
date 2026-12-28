@@ -10,6 +10,8 @@ import {
 } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
 import { getCurrentUser } from "@/lib/users";
+import { useInstance } from "@/lib/InstanceContext";
+import { publishDescription } from "@/lib/publish-confirm";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import InvitationHeader from "@/components/dashboard/InvitationNav";
 import PublishToggleButton from "@/components/dashboard/PublishToggleButton";
@@ -42,6 +44,7 @@ export default function InvitationDetail() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [confirmModal, setConfirmModal] = useState<ConfirmModalState | null>(null);
   const { success, error } = useToast();
+  const { mode } = useInstance();
 
   const handleShare = async () => {
     const inviteUrl = `${window.location.origin}${invitePreviewPath(inv ?? {})}`;
@@ -100,19 +103,18 @@ export default function InvitationDetail() {
       tone: "primary",
       icon: isPublished ? EyeOff : Send,
       title: isPublished ? "Voltar a rascunho?" : "Publicar o convite?",
-      description: isPublished
-        ? "Os convidados deixam de conseguir abrir o convite até o voltar a publicar. Os links que já enviou continuam iguais."
-        : "Os convidados passam a conseguir abrir o convite pelo link de cada um. Pode voltar a rascunho a qualquer momento.",
+      ...(isPublished
+        ? { description: "Os convidados deixam de conseguir abrir o convite até o voltar a publicar. Os links que já enviou continuam iguais." }
+        : publishDescription(inv, mode)),
       confirmText: isPublished ? "Voltar a rascunho" : "Publicar",
       onConfirm: async () => {
-        const updated: Invitation = { ...inv, status: isPublished ? "DRAFT" : "PUBLISHED" };
-        const saved = await saveInvitationResult(updated);
+        const saved = await saveInvitationResult({ ...inv, status: isPublished ? "DRAFT" : "PUBLISHED" });
         if ("error" in saved) {
-          // The server's reason when publishing is refused (no plan yet, src/lib/plan-limits.ts).
+          // The server's reason when publishing is refused (the plan's limits, src/lib/plan-limits.ts).
           error(isPublished ? "Não foi possível passar o convite a rascunho. Tente novamente." : saved.error);
           return;
         }
-        setInv(updated);
+        setInv(saved.invitation);
         success(isPublished ? "O convite voltou a rascunho." : "Convite publicado! Já pode enviar os links aos convidados.");
       }
     });
@@ -136,8 +138,8 @@ export default function InvitationDetail() {
       />
 
       <main className="dash-main">
-        <RetentionNotice invitationId={id as string} />
-        <PlanNotice hasPlan={!!inv.planId} eventTitle={inv.title} />
+        <RetentionNotice inv={inv} />
+        <PlanNotice inv={inv} />
         <NextStepCard inv={inv} guests={guests} id={id as string} onPublish={togglePublish} />
         <DashboardHero inv={inv} tmpl={tmpl} id={id as string} stats={heroStats} onShare={handleShare} copiedLink={copiedLink} />
 

@@ -4,6 +4,9 @@ import Link from "next/link";
 import { Layout } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 import Toggle from "@/components/ui/Toggle";
+import { useInstance } from "@/lib/InstanceContext";
+import { hasPaidTools } from "@/lib/plans";
+import PaidPlanNote from "@/components/dashboard/PaidPlanNote";
 import SettingsSection, { SectionHeadingField } from "../SettingsSection";
 import RevealDateField from "./RevealDateField";
 import { formatDate } from "@/lib/date-utils";
@@ -13,7 +16,16 @@ import { inviteTextColours } from "../inviteTextColours";
 /** "Mapa de Mesas": heading, when guests see their table, and the WhatsApp on that day. */
 export default function SeatingSettings() {
   const { inv, updateInv } = useSettingsContext();
+  const { mode } = useInstance();
   if (!inv) return null;
+  // The tables themselves come with a paid plan (src/lib/plans.ts).
+  if (!hasPaidTools(mode, inv) && !inv.showSeating) {
+    return (
+      <PaidPlanNote invitationId={inv.id}>
+        <strong>Mapa de Mesas.</strong> Com um plano, organiza as mesas e cada convidado vê a sua no convite.
+      </PaidPlanNote>
+    );
+  }
   return (
     <SettingsSection
       id="seating" icon={<Layout size={18} />} title="Mapa de Mesas"

@@ -4,6 +4,8 @@ import { WhatsAppIcon } from "@/components/dashboard/guests/GuestTableRow";
 
 interface MessageSelectionToolbarProps {
   count: number;
+  /** On the free plan nothing is sent in bulk: each guest has their own "Enviar". */
+  byHandOnly?: boolean;
   whatsappEligibleCount: number;
   onSendWhatsApp: () => void;
   onMarkManual: () => void;
@@ -31,6 +33,7 @@ interface MessageSelectionToolbarProps {
  * contacted. */
 export default function MessageSelectionToolbar({
   count,
+  byHandOnly = false,
   whatsappEligibleCount,
   onSendWhatsApp,
   onMarkManual,
@@ -83,7 +86,7 @@ export default function MessageSelectionToolbar({
         >
           {markingManual && <Loader2 className="spin" size={14} />} Marcar como Contactado
         </button>
-        {onResendConfirmation && (
+        {!byHandOnly && onResendConfirmation && (
           <button
             type="button"
             onClick={onResendConfirmation}
@@ -95,7 +98,7 @@ export default function MessageSelectionToolbar({
             {resendingConfirmation && <Loader2 className="spin" size={14} />} Reenviar confirmação ({whatsappEligibleCount})
           </button>
         )}
-        {onResendInvite && (
+        {!byHandOnly && onResendInvite && (
           <button
             type="button"
             onClick={onResendInvite}
@@ -107,7 +110,7 @@ export default function MessageSelectionToolbar({
             Reenviar convite ({resendInviteCount})
           </button>
         )}
-        {onSendRegistry && (
+        {!byHandOnly && onSendRegistry && (
           <button
             type="button"
             onClick={onSendRegistry}
@@ -119,7 +122,7 @@ export default function MessageSelectionToolbar({
             <Gift size={14} /> Lista de presentes ({registryCount})
           </button>
         )}
-        {onSendThankYou && (
+        {!byHandOnly && onSendThankYou && (
           <button
             type="button"
             onClick={onSendThankYou}
@@ -133,7 +136,7 @@ export default function MessageSelectionToolbar({
             <Heart size={14} /> Agradecimento ({thankYouCount})
           </button>
         )}
-        <button
+        {!byHandOnly && <button
           type="button"
           onClick={onSendWhatsApp}
           disabled={whatsappEligibleCount === 0}
@@ -151,7 +154,7 @@ export default function MessageSelectionToolbar({
           title={whatsappEligibleCount === 0 ? "Nenhum convidado selecionado tem telemóvel" : undefined}
         >
           <WhatsAppIcon size={16} /> Enviar por WhatsApp ({whatsappEligibleCount})
-        </button>
+        </button>}
       </div>
     </div>
   );

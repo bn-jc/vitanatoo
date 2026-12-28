@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { checkWhatsAppStatus } from "@/lib/integrations";
 import { logError, logInfo } from "@/lib/logger";
 import { rsvpReplyTemplate, sendRsvpReply, recordRsvpReply, type RsvpAnswer, type RsvpReplyGuest } from "@/lib/rsvp-reply";
+import { whatsAppSendRefusal } from "@/lib/plan-limits";
 import { canSendWhatsAppTemplates } from "@/lib/invitation-types";
 
 /**
@@ -43,6 +44,8 @@ export async function queueRsvpReply(guest: RsvpReplyGuest, status: RsvpAnswer):
 export async function replyToRsvp(guest: RsvpReplyGuest, status: RsvpAnswer): Promise<RsvpReplyOutcome> {
   // Only a wedding's guests can get the approved (wedding-worded) templates.
   if (!canSendWhatsAppTemplates(guest.invitation)) return "failed";
+  // Nor does Vitana send anything on the free plan.
+  if (whatsAppSendRefusal(guest.invitation)) return "failed";
   try {
     const attempt = await sendRsvpReply(guest, status);
     if (!attempt.result.success && (await whatsAppDown())) {

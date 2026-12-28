@@ -11,6 +11,9 @@ import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext
 import { saveTable, deleteTable, saveGuest, type Table, type Guest } from "@/lib/invitations";
 import { useToast } from "@/components/ui/Toast";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
+import { useInstance } from "@/lib/InstanceContext";
+import { hasPaidTools } from "@/lib/plans";
+import PaidPlanNote from "@/components/dashboard/PaidPlanNote";
 import GroupSeatingCard from "./GroupSeatingCard";
 import { peopleComing, seatsTaken } from "@/lib/guests/attending";
 import CountInput from "@/components/ui/CountInput";
@@ -275,6 +278,7 @@ function TableCard({ table, guestsAtTable, onDelete, onSave, tables, onMove }: T
 export default function TablesSection() {
   const { id } = useParams<{ id: string }>();
   const { success, error, info } = useToast();
+  const { mode } = useInstance();
   const { inv, guests, setGuests, tables, setTables, groups, setConfirmModal } = useGuestContext();
 
   const [search, setSearch] = useState("");
@@ -293,6 +297,7 @@ export default function TablesSection() {
   const activeGuest = useMemo(() => guests.find((g) => g.id === activeGuestId) ?? null, [guests, activeGuestId]);
 
   if (!inv) return null;
+  const canAddTables = hasPaidTools(mode, inv);
 
   const handleDragStart = (event: DragStartEvent) => setActiveGuestId(String(event.active.id));
 
@@ -385,6 +390,15 @@ export default function TablesSection() {
       },
     });
   };
+
+  // The free plan has no tables; one that already has some keeps them to look at.
+  if (!canAddTables && tables.length === 0) {
+    return (
+      <PaidPlanNote invitationId={inv.id}>
+        <strong>As mesas fazem parte dos planos pagos.</strong> Com um plano, organiza quem se senta em cada mesa e cada convidado vê a sua no convite.
+      </PaidPlanNote>
+    );
+  }
 
   return (
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>

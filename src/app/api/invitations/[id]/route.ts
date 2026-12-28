@@ -15,7 +15,9 @@ import { isRsvpCardStyle, isRsvpCardTheme } from "@/lib/rsvp-card";
 import { SHARE_TITLE_MAX_LENGTH, isNameOrder } from "@/lib/couple-names";
 import { logError } from "@/lib/logger";
 import { invitationType, validateInvitationTypeFields } from "@/lib/invitation-types";
-import { publishRefusal } from "@/lib/plan-limits";
+import { plansApply, publishRefusal } from "@/lib/plan-limits";
+import { getInstanceMode } from "@/lib/instance-mode";
+import { lockedChange } from "@/lib/event-locks";
 
 export async function GET(
   req: Request,
@@ -59,11 +61,18 @@ export async function PUT(
   const data = sanitizeObject(rawData);
 
   try {
-    const { entity: existing, response } = await requireOwnedEntity(
+    const { session, entity: existing, response } = await requireOwnedEntity(
       () => prisma.invitation.findUnique({ where: { id } }),
       (inv) => inv.userId
     );
     if (response) return response;
+
+    // One plan is one event: the names are fixed once published, the date once
+    // it has passed. We can still correct them, inside the customer's account.
+    if (!session.admin) {
+      const locked = lockedChange(getInstanceMode(), existing, data);
+      if (locked) return NextResponse.json({ error: locked }, { status: 403 });
+    }
 
     if (typeof data.slug === "string") {
       const candidate = slugifyName(data.slug, "convite");
@@ -153,14 +162,19 @@ export async function PUT(
     const typeError = validateInvitationTypeFields(data, invitationType(existing));
     if (typeError) return NextResponse.json({ error: typeError }, { status: 400 });
 
-    // Publishing needs a plan on the shared app (src/lib/plan-limits.ts);
-    // one already published stays so, whatever is saved with it.
-    if (data.status === "PUBLISHED" && existing.status !== "PUBLISHED") {
-      const refused = await publishRefusal(existing);
-      if (refused) return NextResponse.json(refused, { status: 403 });
-    }
-
     const dbData = toDbInvitation(data);
+
+    // Publishing has the plan's limits on the shared app (src/lib/plan-limits.ts);
+    // one already published stays so, whatever is saved with it.
+    const publishing = data.status === "PUBLISHED" && existing.status !== "PUBLISHED";
+    if (publishing) {
+      const eventDate = dbData.eventDate === undefined ? existing.eventDate : (dbData.eventDate as Date | null) || null;
+      const refused = await publishRefusal({ ...existing, eventDate });
+      if (refused) return NextResponse.json(refused, { status: 403 });
+      if (!existing.publishedAt) dbData.publishedAt = new Date();
+    } else if (existing.status === "PUBLISHED" && data.eventDate !== undefined && !data.eventDate && existing.eventDate && plansApply()) {
+      return NextResponse.json({ error: "Um convite publicado precisa da data do evento." }, { status: 400 });
+    }
 
     // The dashboard saves the whole invitation, eventDate included, so only
     // reject a past date when it's actually being changed — otherwise nothing
@@ -177,6 +191,8 @@ export async function PUT(
           error: "A data do evento não pode ser no passado."
         }, { status: 400 });
       }
+      // A later date is a later deletion, warned about again (retention-server.ts).
+      dbData.deletionWarnedAt = null;
     }
     
     const updated = await prisma.invitation.update({

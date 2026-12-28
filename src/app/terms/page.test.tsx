@@ -20,8 +20,11 @@ describe("/terms", () => {
     // The old model: an installation of their own, their own number and email, passwords.
     expect(text).not.toMatch(/instalação|palavra-passe temporária|número de WhatsApp do próprio casal|restrições alimentares/i);
     // The retention src/lib/retention.ts enforces, in its own numbers.
-    expect(text).toContain("apagado automaticamente 6 meses depois da data do evento");
-    expect(text).toContain("Durante os 30 dias anteriores, o painel do convite avisa da data");
+    expect(text).toContain("2 semanas depois da data do evento no plano Grátis, e 2 meses depois nos planos pagos");
+    expect(text).toContain("mantêm os 6 meses que tinham");
+    expect(text).toContain("avisamos por e-mail pelo menos 3 dias antes");
+    // And the plans' rules (src/lib/plan-limits.ts).
+    expect(text).toContain("até 50 pessoas e um convite publicado de cada vez por conta");
   });
 
   it("shares the brand pages' nav and offers the contact on the brand site", () => {

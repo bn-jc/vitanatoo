@@ -81,7 +81,7 @@ export const hasPlan = (c: Planned) => !!c.planId || c.invitations.some((i) => i
 
 /** A customer's plans as their row shows them: their invitations', or the account's own. */
 export function planLabel(c: Planned & Pick<AdminCustomer, "isAdmin">, plans: Pick<PlanInfo, "id" | "name">[] | null): string {
-  if (!hasPlan(c)) return c.isAdmin ? "Administração" : "Sem plano";
+  if (!hasPlan(c)) return c.isAdmin ? "Administração" : "Grátis";
   const ids = c.invitations.flatMap((i) => i.planId ?? []);
   const names = [...new Set(ids.length ? ids : [c.planId])].map((id) => plans?.find((p) => p.id === id)?.name).filter(Boolean);
   return names.join(", ") || "Com plano";

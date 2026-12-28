@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireSession, checkOwnership } from "@/lib/apiAuth";
 import { sanitizeObject } from "@/lib/sanitize";
+import { tablesRefusal } from "@/lib/plan-limits";
 import { seatsTaken } from "@/lib/guests/attending";
 
 export async function GET(req: Request) {
@@ -46,6 +47,9 @@ export async function POST(req: Request) {
     });
     const ownershipError = checkOwnership(invitation?.userId, session);
     if (ownershipError) return ownershipError;
+
+    const noTables = invitation && tablesRefusal(invitation);
+    if (noTables) return NextResponse.json(noTables, { status: 403 });
 
     // `seated` is computed by GET, not a column.
     delete data.seated;

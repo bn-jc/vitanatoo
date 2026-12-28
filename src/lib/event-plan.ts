@@ -37,12 +37,13 @@ export async function setEventPlan(invitationId: string, input: EventPlanInput):
     if (over) return refuse(409, over);
     await prisma.invitation.update({
       where: { id: inv.id },
-      data: { planId: main.planId, extraGuests: main.extraGuests, extraDateOfId: main.id, planGrantedAt: new Date() },
+      data: { planId: main.planId, extraGuests: main.extraGuests, extraDateOfId: main.id, planGrantedAt: new Date(), deletionWarnedAt: null },
     });
     return { ok: true };
   }
 
-  const dates = [inv, ...inv.extraDates];
+  // One not paid for yet (its owner added the day) keeps waiting for its own.
+  const dates = [inv, ...inv.extraDates.filter((d) => d.planId)];
   const ids = dates.map((d) => d.id);
   if (!input.planId) {
     // The whole event's: its other dates were paid for with it.
@@ -63,7 +64,7 @@ export async function setEventPlan(invitationId: string, input: EventPlanInput):
   await prisma.$transaction([
     prisma.invitation.updateMany({
       where: { id: { in: ids } },
-      data: { planId: plan.id, extraGuests, ...(plan.id === inv.planId ? {} : { planGrantedAt: new Date() }) },
+      data: { planId: plan.id, extraGuests, ...(plan.id === inv.planId ? {} : { planGrantedAt: new Date(), deletionWarnedAt: null }) },
     }),
     // Given a plan of its own, it's no longer another event's extra date.
     prisma.invitation.update({ where: { id: inv.id }, data: { extraDateOfId: null } }),

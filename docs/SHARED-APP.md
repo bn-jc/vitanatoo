@@ -92,7 +92,7 @@ its only variable and again for the copy button (`buildLoginCodePayload()`).
 
 Lists the customers, one row each (name, number, plan, invitations), and opens
 a row in place for the rest. Search by name, any of their numbers, address,
-email or invitation, or show only those **Sem plano** or **Por publicar** (with
+email or invitation, or show only those on the **Plano Grátis** or **Por publicar** (with
 invitations, none published), or one plan's customers. **Ordenar por** puts the
 newest first, the next event first (its date shows in the row), or goes by
 name. It shows 25 at a time (**Mostrar mais** adds more); the search looks at
@@ -172,15 +172,18 @@ app itself.
   limits: the type of event (weddings only, birthdays only, or any), people per
   invitation (each guest counts as their party size; blank = no limit) and
   invitations per account (only for a plan an account has itself, below; blank
-  = no limit). "Em destaque" marks it "O mais
-  escolhido"; "Mostrar na página inicial" off hides it from the landing page
+  = no limit). "Em destaque" marks it
+  "Recomendado"; "Mostrar na página inicial" off hides it from the landing page
   but keeps it for the events that have it. A plan in use can't be deleted.
 - **An event's plan**: under each invitation in the customer's row, **Dar plano**
   or **Mudar plano**: the plan, and how many people more than the plan's were
   paid for. The line shows how many of its people are used. A plan too small for
-  the guests already on the list is refused. "Sem plano" takes it away.
+  the guests already on the list is refused. "Grátis (sem plano pago)" takes it away.
 - **Extra dates**: a lobolo or a Sunday of the same wedding is an invitation of
-  its own. Once its extra date is paid, pick **Outra data de "…"** on it: it gets
+  its own, which the customer adds with **Adicionar outro dia** (Configurações ›
+  Geral): it starts as a draft with the same look, texts and names, which can't
+  be changed there. It's on the free plan until paid for, and its row says
+  "outro dia de … por pagar". Once its extra date is paid, pick **Outra data de "…"** on it: it gets
   a copy of the main one's plan and extra people, counted separately. Only
   offered between invitations of the same couple (or birthday person), so an
   organiser's next wedding needs its own plan. Changing or taking away the main
@@ -194,21 +197,34 @@ app itself.
   as soon as it's saved. Each change is emailed to the admin accounts' emails
   and `SALES_EMAIL`, when email (`SMTP_*`) is set up, since it decides where the
   money goes.
-- **Without a plan** a customer can sign up, build their invitation and add
-  guests, but can't publish it (the wizard creates it as a draft) or send
-  WhatsApp messages, and no automatic message goes to their guests. Their
-  dashboard says so, with a link to the prices, our M-Pesa and e-Mola numbers
-  to copy, and a button that opens WhatsApp with the message to send
-  us the receipt with, saying whose account it is. Check the money arrived, then
-  give that invitation the plan. With no number set it only links to the prices and to us
-  (`SALES_WHATSAPP`/`SALES_EMAIL`).
+- **The free plan (Grátis)** is an event with no plan: up to 50 people
+  (`FREE_GUEST_LIMIT`), one published event still to come per account, and it
+  needs a date to be published. Its owner sends each invitation from their own
+  WhatsApp (**Enviar** opens it with the text and link ready), guests answer on
+  the invitation, and the answers show in the dashboard. Vitana sends nothing
+  for it: no invitations, reminders, replies or thank-yous. It has no tables
+  and no keepsake PDF. A draft may hold more people than 50; publishing it
+  doesn't. The dashboard says so (`PlanNotice`), and opened shows the prices, our M-Pesa and
+  e-Mola numbers to copy, and a button that opens WhatsApp with the message to send
+  us the receipt with, saying whose account and which invitation it is. Check the money
+  arrived, then give that invitation the plan. With no number set it only links to the
+  prices and to us (`SALES_WHATSAPP`/`SALES_EMAIL`).
+- **Names and date.** Once an invitation has been published its names can't be
+  changed, so one plan serves one event; its date can move until the event,
+  not after (`src/lib/event-locks.ts`). To correct a name for a customer, open
+  their account with **Entrar como cliente**: there both can be changed.
+- **Invitations from before the free plan** are marked `oldTerms` once, at the
+  first start of that version (`migration.oldTerms`): they keep their tables,
+  keepsake and six months, and their names and dates stay open.
 - **With a plan**, its limits refuse publishing an invitation of another type,
   and guests (added, imported, made bigger or copied with an invitation) past
   its people, each with a message naming the plan. A copy of an invitation never
   brings the plan with it. A limit lowered later undoes nothing: an invitation already
   over it can still shrink, and taking a plan away unpublishes nothing.
-- **The landing page** shows the plans marked to show, read when the page
-  loads (`#precos`). The brand-only site (`marketing`) has no database, so no
+- **The landing page** shows the free plan and then the plans marked to show, read when the page
+  loads (`#precos`). Under each, worked out from its price and people
+  (`planExtras()`), what half as many people more or another day cost: half its
+  price each. Not on a plan with no people limit or no fixed price. The brand-only site (`marketing`) has no database, so no
   prices.
 - **The first time** the shared app starts with this, it creates the first price
   list (`DEFAULT_PLANS` in `src/lib/plans.ts`), to change in `/admin`, and a
@@ -217,8 +233,10 @@ app itself.
   whenever you like.
 - **When plans moved to events**, the first start of that version
   (`migration.planPerEvent`) gave every invitation its account's plan, removed
-  nothing, and added Pequeno, Essencial and Completo (`EVENT_PLANS`), hidden
-  from the landing page.
+  nothing, and added Pequeno, Essencial and Completo (`EVENT_PLANS`).
+- **When the landing page got the free plan**, the first start of that version
+  (`migration.publicEventPlans`) showed those three there and hid every other
+  plan. The hidden ones still work for the events that have them.
 
 The checks are in `src/lib/plan-limits.ts`; plans exist only on the shared
 app, so a couple's own instance is never limited.
@@ -242,14 +260,18 @@ A handle or phone that already has an account gets a 409.
 
 ## Retention
 
-The terms (`/terms`, section 7) promise it, and the app does it
+The terms (`/terms`, section 8) promise it, and the app does it
 (`src/lib/retention.ts`, `src/lib/retention-server.ts`):
 
-- **Six months after its event, an invitation is deleted**, as if its owner had
+- **Some time after its event, an invitation is deleted**: 2 weeks on the free
+  plan, 2 months on a paid one, and 6 months for those from before the free
+  plan (`oldTerms`). It goes as if its owner had
   deleted it: its files (only those in the owner's folder), then the row, with
   its guests, tables, mural messages and sent messages. An invitation without
   an event date is kept. The account itself stays until the customer asks.
-- **The owner is told first.** During the last 30 days the invitation's
+- **The owner is told first.** They see the date when they publish, get an email
+  3 days before (nothing is deleted until 3 days after that warning; without
+  `SMTP_*` set up it's only logged), and from the event on, during the last 30 days, the invitation's
   dashboard shows the date and a link to export the guest list
   (`RetentionNotice`, fed by `GET /api/invitations/[id]/retention`).
 - **Nobody is caught out by the launch.** The first time anything asks, the
@@ -258,7 +280,7 @@ The terms (`/terms`, section 7) promise it, and the app does it
 - **It runs on a schedule:** `POST /api/cron/retention` with
   `Authorization: Bearer $CRON_SECRET`, once a day (a Coolify scheduled task,
   like the other crons). Without it nothing is deleted, and the terms are not
-  kept: schedule it with the others. It answers `{ deleted, failed }`;
+  kept: schedule it with the others. It answers `{ warned, deleted, failed }`;
   a failure is logged and tried again the next day.
 - **The shared app only.** On a couple's own instance (`couple` mode) the cron
   does nothing and no notice shows.

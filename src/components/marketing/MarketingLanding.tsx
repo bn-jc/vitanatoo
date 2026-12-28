@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Heart, ArrowRight } from "lucide-react";
 import FAQSection from "@/components/marketing/FAQSection";
 import PricingSection from "@/components/marketing/PricingSection";
-import type { PlanInfo } from "@/lib/plans";
+import { FREE_GUEST_LIMIT, type PlanInfo } from "@/lib/plans";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
 import type { SalesContact, SalesWhatsAppNumber } from "@/lib/instance-mode";
 import BrandNav, { contactLabel } from "@/components/marketing/BrandNav";
@@ -18,13 +18,21 @@ import type { SalesContactPlacement } from "@/lib/posthog-client";
  * WhatsApp number, and all customers share one database. Only how an account
  * starts differs: created by the customer on `platform` (`selfService`), or
  * by us (/admin › Criar cliente) after they talk to us. `host` is this site's
- * own, for the example addresses.
+ * own, for the example addresses; `priced`, whether the page shows the plans.
  */
-function landingCopy(selfService: boolean, host: string) {
+function landingCopy(selfService: boolean, host: string, priced: boolean) {
   const address = `${host}/ana-e-joao`;
 
   // The answer on guests' data must say what the terms do (src/app/terms/page.tsx, section 9).
   const faqs = [
+    // The free plan as src/lib/plan-limits.ts and the terms (section 3) have it.
+    ...(priced ? [{
+      q: "É mesmo grátis?",
+      a: `Sim, até ${FREE_GUEST_LIMIT} pessoas, com um convite publicado de cada vez. Os convidados abrem o convite e confirmam a presença como nos outros planos. A diferença é que são vocês a enviar cada convite, do vosso próprio WhatsApp, e a acompanhar as confirmações no painel. Com um plano pago, a Vitana envia os convites, os lembretes e os agradecimentos por vocês, e têm também as mesas e o PDF de recordação.`,
+    }, {
+      q: "O limite conta pessoas ou convites?",
+      a: "Pessoas. Um convite para uma família de 4 conta como 4. Contam todas as que estão na lista, também as que recusaram, até as retirarem.",
+    }] : []),
     {
       q: "Os convidados precisam de criar conta?",
       a: `Não. Cada convidado recebe um link pessoal (por exemplo, ${address}/sabado/maria-silva-kqwzrtpa) e abre o convite diretamente no telemóvel, sem registo, aplicação ou palavra-passe. O código no fim do link impede que alguém abra o convite de outra pessoa só por saber o nome dela.`,
@@ -35,7 +43,7 @@ function landingCopy(selfService: boolean, host: string) {
     },
     {
       q: "O casamento tem mais do que um dia. Funciona?",
-      a: "Sim. Podem criar vários convites na mesma conta (por exemplo, «Sábado» e «Domingo»), cada um com o seu programa, modelo e lista de convidados.",
+      a: `Sim. Cada dia (por exemplo, «Lobolo», «Sábado» e «Domingo») tem o seu convite, com o seu programa, modelo e lista de convidados.${priced ? " Cada plano inclui um dia, e cada dia a mais custa metade." : ""}`,
     },
     {
       q: "Quem tem acesso aos dados dos convidados?",
@@ -98,7 +106,8 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
   // With neither an account to create nor a contact to reach, "Ver os modelos"
   // is already the primary action: no second link to the same page.
   const showExamplesLink = selfService || Boolean(contactUrl);
-  const { faqs, steps } = landingCopy(selfService, new URL(siteUrl).host);
+  const priced = plans.length > 0;
+  const { faqs, steps } = landingCopy(selfService, new URL(siteUrl).host, priced);
   const examplesLink = (
     <Link href="/demos" className="btn btn-ghost" style={{ fontSize: "1rem", display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
       Ver exemplos <ArrowRight size={16} />
@@ -121,7 +130,8 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
             <span className="hero-accent" style={{ display: "block" }}>A resposta, num toque.</span>
           </h1>
           <p style={{ fontSize: "1.125rem", lineHeight: 1.75, maxWidth: "62ch", color: "hsl(var(--fg2))", marginBottom: "2.5rem" }}>
-            Convites digitais de casamento e de aniversário, feitos em Moçambique. Cada convidado recebe o seu link pessoal, para abrir o convite, confirmar a presença, ver a mesa e deixar uma mensagem.{selfService ? " Criem a conta em minutos." : ""}
+            Convites digitais de casamento e de aniversário, feitos em Moçambique. Cada convidado recebe o seu link pessoal, para abrir o convite, confirmar a presença{priced ? "" : ", ver a mesa"} e deixar uma mensagem.{selfService && !priced ? " Criem a conta em minutos." : ""}
+            {priced && <>{" "}<strong style={{ color: "hsl(var(--fg))" }}>Grátis até {FREE_GUEST_LIMIT} pessoas.</strong></>}
           </p>
           <div className="hero-cta-row landing-cta-row" style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>
             <PrimaryAction contactUrl={contactUrl} selfService={selfService} placement="hero" />
@@ -142,7 +152,7 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
         <div className="section-inner">
           <div className="section-center">
             <h2 className="section-title">Tudo o que o vosso convite inclui</h2>
-            <p className="section-sub">Para o casamento ou para o aniversário, tudo a partir do vosso painel.</p>
+            <p className="section-sub">Para o casamento ou para o aniversário, tudo a partir do vosso painel.{priced ? " O envio pela Vitana, as mesas e o PDF de recordação fazem parte dos planos pagos." : ""}</p>
           </div>
           <FeatureJourney />
         </div>

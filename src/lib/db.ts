@@ -309,6 +309,49 @@ async function ensurePlanPerEvent() {
   }
 }
 
+/**
+ * One-time, on the shared app, when the landing page got the free plan: it
+ * shows the per-event price list (EVENT_PLANS) instead of the older one. The
+ * older plans are only hidden: the events that have them keep them.
+ */
+async function ensureEventPlansPublic() {
+  if (!isPlatformInstance()) return;
+  try {
+    const key = "migration.publicEventPlans";
+    if (await prisma.platformConfig.findUnique({ where: { key } })) return;
+    const { EVENT_PLANS } = await import("./plans");
+    const names = EVENT_PLANS.map((p) => p.name);
+    await prisma.$transaction(async (tx) => {
+      const { count } = await tx.plan.updateMany({ where: { name: { in: names } }, data: { isPublic: true } });
+      // Never leaves the page with no prices, whatever was renamed in /admin.
+      if (count > 0) await tx.plan.updateMany({ where: { name: { notIn: names } }, data: { isPublic: false } });
+      await tx.platformConfig.create({ data: { key, value: new Date().toISOString() } });
+    });
+  } catch (error) {
+    console.error("Failed to show the new price list:", error);
+  }
+}
+
+/**
+ * One-time, on the shared app, when the free plan arrived: the invitations
+ * already there keep what they were made with (their tables, 6 months after
+ * the event, names that can change). Only then are the new terms' shorter
+ * times applied to anyone (src/lib/retention-server.ts).
+ */
+async function ensureOldTermsMarked() {
+  if (!isPlatformInstance()) return;
+  try {
+    const key = "migration.oldTerms";
+    if (await prisma.platformConfig.findUnique({ where: { key } })) return;
+    await prisma.$transaction([
+      prisma.invitation.updateMany({ data: { oldTerms: true } }),
+      prisma.platformConfig.create({ data: { key, value: new Date().toISOString() } }),
+    ]);
+  } catch (error) {
+    console.error("Failed to mark the invitations from before the free plan:", error);
+  }
+}
+
 // The marketing instance (vitana.rsvp) has no database at all — see
 // src/lib/instance-mode.ts. Next preloads every route module at startup, so
 // this file still gets imported there; don't let that fire boot-time queries.
@@ -320,7 +363,9 @@ if (!isMarketingInstance()) {
   // with a code) doesn't get a second code from the one-time migration.
   ensureUnsharedGuestLinksHaveCodes().then(ensureGuestSlugsBackfilled);
   ensureSmallPhotosBackfilled();
-  // In order: the accounts get their plans first, then their invitations.
-  ensurePlansSeeded().then(ensurePlanPerEvent);
+  // In order: the accounts get their plans first, then their invitations, then
+  // the landing page the plans added there.
+  ensurePlansSeeded().then(ensurePlanPerEvent).then(ensureEventPlansPublic);
+  ensureOldTermsMarked();
 }
 

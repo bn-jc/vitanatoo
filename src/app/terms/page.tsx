@@ -2,7 +2,8 @@ import { Metadata } from "next";
 import BrandNav from "@/components/marketing/BrandNav";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
 import { buildSalesContactUrl, getInstanceMode, getLandingContactMessage, getSalesContact, salesWhatsAppNumber } from "@/lib/instance-mode";
-import { RETENTION_MONTHS, RETENTION_WARNING_DAYS } from "@/lib/retention";
+import { FREE_GUEST_LIMIT } from "@/lib/plans";
+import { FREE_RETENTION_DAYS, OLD_RETENTION_MONTHS, PAID_RETENTION_MONTHS, RETENTION_EMAIL_DAYS } from "@/lib/retention";
 
 export const metadata: Metadata = {
   title: "Termos e condições",
@@ -23,8 +24,8 @@ const linkStyle = { color: "hsl(var(--p))", textDecoration: "underline", textUnd
  * instance, see src/lib/instance-routes.ts). They describe the shared app as
  * it runs: one account per customer on vitana.rsvp/{handle}, login by a
  * WhatsApp code, messages from the Vitana number, one database, invitations
- * deleted RETENTION_MONTHS after their event (src/lib/retention.ts,
- * docs/SHARED-APP.md). Keep them true to the code: a claim
+ * deleted some time after their event (src/lib/retention.ts), one plan per
+ * event (src/lib/plans.ts, docs/SHARED-APP.md). Keep them true to the code: a claim
  * here is a promise.
  */
 export default function TermsPage() {
@@ -47,7 +48,7 @@ export default function TermsPage() {
             Termos e condições de serviço
           </h1>
           <p style={{ color: "hsl(var(--fg2))", fontSize: "0.88rem", marginTop: "0.5rem" }}>
-            Última actualização: 20 de Dezembro de 2026
+            Última actualização: 28 de Dezembro de 2026
           </p>
         </header>
 
@@ -70,26 +71,42 @@ export default function TermsPage() {
             </p>
             <ul style={listStyle}>
               <li><strong>Um número por conta:</strong> o número de telemóvel identifica a conta e não pode ser usado noutra.</li>
-              <li><strong>Vários convites:</strong> na mesma conta o cliente pode criar mais do que um convite (por exemplo, um para cada dia do casamento), cada um com o seu próprio endereço, programa e lista de convidados.</li>
+              <li><strong>Vários convites:</strong> na mesma conta o cliente pode criar mais do que um convite (por exemplo, um para cada dia do casamento), cada um com o seu próprio endereço, programa e lista de convidados, nas condições da secção 3.</li>
             </ul>
           </section>
 
           <section>
-            <h2 style={h2Style}>3. Acesso ao painel</h2>
+            <h2 style={h2Style}>3. Planos, limites e pagamento</h2>
+            <p style={pStyle}>
+              Cada convite começa no plano Grátis e pode passar a um plano pago. Os planos, os preços e o que cada um inclui são os publicados em <em>vitana.rsvp</em>.
+            </p>
+            <ul style={listStyle}>
+              <li><strong>Um plano por evento:</strong> cada plano serve um só evento, do mesmo casal ou da mesma pessoa que faz anos. Quem organiza eventos de várias pessoas precisa de um plano para cada um.</li>
+              <li><strong>Dias a mais:</strong> cada plano inclui uma data. Outro dia do mesmo evento (por exemplo, o lobolo ou o domingo) é um convite à parte, com o seu próprio limite de pessoas, e paga-se como dia a mais.</li>
+              <li><strong>Contamos pessoas, não convites:</strong> um convite para uma família de 4 conta como 4 pessoas. Contam todas as pessoas que estão na lista de convidados, também as que recusaram, até o cliente as retirar.</li>
+              <li><strong>Plano Grátis:</strong> até {FREE_GUEST_LIMIT} pessoas e um convite publicado de cada vez por conta. É o cliente que envia os convites, do seu próprio WhatsApp, e que acompanha as respostas no painel. Não inclui mensagens enviadas pela Vitana, mesas nem o PDF de recordação.</li>
+              <li><strong>Pagamento:</strong> os planos pagos pagam-se uma vez por evento, e são activados depois de confirmarmos o pagamento. Ao mudar para um plano maior, paga-se só a diferença.</li>
+              <li><strong>Nomes e data:</strong> depois de publicado o convite, os nomes já não podem ser alterados no painel; se houver um erro, corrigimo-lo a pedido do cliente. A data pode ser alterada até ao dia do evento.</li>
+              <li><strong>Reembolsos:</strong> devolvemos o valor pago se o cliente desistir antes de enviar a primeira mensagem aos convidados. Depois disso não há reembolso, salvo se o serviço falhar por nossa culpa.</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 style={h2Style}>4. Acesso ao painel</h2>
             <p style={pStyle}>
               Não há palavra-passe: para entrar no painel, o cliente indica o seu número de telemóvel e recebe por WhatsApp, nesse número, um código de 6 dígitos, válido durante 5 minutos. Por segurança, após 5 códigos errados o acesso fica bloqueado durante 15 minutos. O código é pessoal e não deve ser partilhado com ninguém; o cliente é responsável pelo seu telemóvel e por todas as actividades realizadas no seu painel. Sem acesso ao WhatsApp nesse número não é possível receber o código.
             </p>
           </section>
 
           <section>
-            <h2 style={h2Style}>4. Links dos convidados</h2>
+            <h2 style={h2Style}>5. Links dos convidados</h2>
             <p style={pStyle}>
               Cada convidado recebe um link pessoal, com um código aleatório, que lhe dá acesso ao convite e à confirmação de presença sem necessidade de registo. Qualquer pessoa que tenha esse link consegue abrir o convite e responder em nome do convidado, pelo que o cliente é responsável por enviar cada link apenas à pessoa a quem se destina. O mesmo se aplica ao link de pré-visualização do convite, que pode ser aberto por quem o receber.
             </p>
           </section>
 
           <section>
-            <h2 style={h2Style}>5. Conteúdo do cliente e uso aceitável</h2>
+            <h2 style={h2Style}>6. Conteúdo do cliente e uso aceitável</h2>
             <p style={pStyle}>
               O cliente é o único e legítimo responsável por todos os textos, fotografias, vídeos e músicas que coloca nos seus convites, e garante que tem o direito de os utilizar. O mural de felicitações pode ser configurado para que as mensagens dos convidados só sejam publicadas depois de aprovadas pelo cliente.
             </p>
@@ -99,9 +116,9 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 style={h2Style}>6. Mensagens por WhatsApp</h2>
+            <h2 style={h2Style}>7. Mensagens por WhatsApp</h2>
             <p style={pStyle}>
-              As mensagens aos convidados (convite, lembretes, informação da mesa, respostas à confirmação, agradecimento e lista de presentes) são enviadas a partir do <strong>número de WhatsApp da Vitana</strong>, partilhado por todos os clientes, em nome do cliente. São modelos de mensagem aprovados pelo WhatsApp, preenchidos com os dados do convite, pelo que o seu texto não pode ser alterado no painel. As respostas dos convidados pelos botões da mensagem ficam registadas no painel do cliente.
+              Nos planos pagos, as mensagens aos convidados (convite, lembretes, informação da mesa, respostas à confirmação, agradecimento e lista de presentes) são enviadas a partir do <strong>número de WhatsApp da Vitana</strong>, partilhado por todos os clientes, em nome do cliente. São modelos de mensagem aprovados pelo WhatsApp, preenchidos com os dados do convite, pelo que o seu texto não pode ser alterado no painel. As respostas dos convidados pelos botões da mensagem ficam registadas no painel do cliente. No plano Grátis, a Vitana não envia mensagens: o cliente envia os convites do seu próprio WhatsApp.
             </p>
             <ul style={listStyle}>
               <li><strong>Responsabilidade pelo envio:</strong> o cliente decide a quem e quando envia mensagens, e deve enviá-las apenas aos seus convidados. Como o número é partilhado, mensagens enviadas a quem não as espera prejudicam todos os clientes: podemos limitar ou suspender o envio de mensagens de uma conta que o faça.</li>
@@ -110,20 +127,20 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 style={h2Style}>7. Alojamento, conservação e eliminação</h2>
+            <h2 style={h2Style}>8. Alojamento, conservação e eliminação</h2>
             <p style={pStyle}>
-              Todas as contas funcionam no mesmo serviço e na mesma base de dados; os dados de cada conta só são acessíveis ao seu titular e, nos termos da secção 9, à equipa da Vitana. Os ficheiros (fotografias, vídeos e músicas) são guardados em armazenamento na nuvem.
+              Todas as contas funcionam no mesmo serviço e na mesma base de dados; os dados de cada conta só são acessíveis ao seu titular e, nos termos da secção 10, à equipa da Vitana. Os ficheiros (fotografias, vídeos e músicas) são guardados em armazenamento na nuvem.
             </p>
             <p style={pNextStyle}>
-              Cada convite é apagado automaticamente <strong>{RETENTION_MONTHS} meses depois da data do evento</strong>, de forma permanente, com os seus convidados, respostas, mensagens e os ficheiros que carregou. Durante os {RETENTION_WARNING_DAYS} dias anteriores, o painel do convite avisa da data. Os convites sem data do evento não são apagados automaticamente.
+              Depois do evento, cada convite é apagado automaticamente, de forma permanente, com os seus convidados, respostas, mensagens e os ficheiros que carregou: <strong>{FREE_RETENTION_DAYS / 7} semanas depois da data do evento no plano Grátis, e {PAID_RETENTION_MONTHS} meses depois nos planos pagos</strong>. Os convites criados antes de existir o plano Grátis mantêm os {OLD_RETENTION_MONTHS} meses que tinham. O painel do convite mostra a data, e avisamos por e-mail pelo menos {RETENTION_EMAIL_DAYS} dias antes. Os convites sem data do evento não são apagados automaticamente.
             </p>
             <p style={pNextStyle}>
-              Antes disso, o cliente pode exportar a lista de convidados para Excel no painel, pedir-nos uma cópia das suas fotografias, ou apagar ele próprio qualquer convite, a qualquer momento. A conta (nome, telemóvel e e-mail do titular) fica até o cliente pedir que seja apagada, pelos contactos da secção 11.
+              Antes disso, o cliente pode exportar a lista de convidados para Excel no painel, pedir-nos uma cópia das suas fotografias, ou apagar ele próprio qualquer convite, a qualquer momento. A conta (nome, telemóvel e e-mail do titular) fica até o cliente pedir que seja apagada, pelos contactos da secção 12.
             </p>
           </section>
 
           <section>
-            <h2 style={h2Style}>8. Responsabilidade e disponibilidade</h2>
+            <h2 style={h2Style}>9. Responsabilidade e disponibilidade</h2>
             <p style={pStyle}>
               Fazemos todos os esforços para que os convites estejam disponíveis, em especial nos dias próximos de cada evento. Ainda assim, o serviço é fornecido &ldquo;tal como está&rdquo;, e não nos responsabilizamos por indisponibilidades técnicas temporárias, manutenções ou casos de força maior que impeçam o acesso ao painel, ao convite ou ao envio de mensagens.
             </p>
@@ -133,7 +150,7 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 style={h2Style}>9. Privacidade e dados dos convidados</h2>
+            <h2 style={h2Style}>10. Privacidade e dados dos convidados</h2>
             <p style={pStyle}>
               Os dados dos convidados (nomes, números de telefone, confirmações, acompanhantes, mesas e mensagens) servem unicamente para a organização do evento pelo cliente, e só o cliente os vê no seu painel. A equipa da Vitana pode abrir o painel de uma conta para prestar apoio técnico, por exemplo quando o cliente nos pede ajuda, ou para manter o serviço a funcionar; o que alterar nessa altura fica guardado no convite do cliente, e cada um desses acessos fica registado.
             </p>
@@ -146,14 +163,14 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 style={h2Style}>10. Alterações a estes termos</h2>
+            <h2 style={h2Style}>11. Alterações a estes termos</h2>
             <p style={pStyle}>
-              Podemos actualizar estes Termos e Condições. A versão em vigor é sempre a publicada nesta página, com a data da última actualização no topo.
+              Podemos actualizar estes Termos e Condições. A versão em vigor é sempre a publicada nesta página, com a data da última actualização no topo. Uma alteração de preços ou de limites não afecta os eventos que já estejam pagos.
             </p>
           </section>
 
           <section>
-            <h2 style={h2Style}>11. Contactos</h2>
+            <h2 style={h2Style}>12. Contactos</h2>
             <p style={pStyle}>
               Para pedir uma conta ou apoio técnico, apagar a sua conta ou apresentar dúvidas e reclamações, contacte-nos
               {whatsapp && <> por WhatsApp, <SalesContactLink href={whatsapp.href} placement="terms" style={{ whiteSpace: "nowrap", ...linkStyle }}>{whatsapp.label}</SalesContactLink></>}

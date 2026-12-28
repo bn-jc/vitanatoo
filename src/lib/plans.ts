@@ -5,6 +5,7 @@
  * what an account may do are in src/lib/plan-limits.ts.
  */
 import type { InvitationType } from "@/lib/invitation-types";
+import type { InstanceMode } from "@/lib/instance-mode";
 
 export const PLAN_EVENT_TYPES = ["wedding", "birthday"] as const satisfies readonly InvitationType[];
 export type PlanEventType = (typeof PLAN_EVENT_TYPES)[number];
@@ -228,8 +229,8 @@ export const DEFAULT_PLANS: PlanFields[] = [
 
 /**
  * The plans each event can have, one price list for weddings and birthdays.
- * Added once to a shared app (src/lib/db.ts), hidden from the landing page
- * until it shows them.
+ * Added once to a shared app, hidden, and then shown on the landing page in
+ * place of the older ones (src/lib/db.ts).
  */
 export const EVENT_PLANS: PlanFields[] = [
   {
@@ -248,6 +249,35 @@ export const EVENT_PLANS: PlanFields[] = [
     features: ["Envio automático pelo WhatsApp", "Lembretes e agradecimentos", "Mesas e PDF de recordação"].join("\n"),
   },
 ];
+
+/**
+ * What going past a plan costs, by one rule for every plan: half its people
+ * more, or another day of the event, each for half its price. Null for a plan
+ * with no people limit or no fixed price. We add both by hand in /admin.
+ */
+export function planExtras(plan: Pick<PlanInfo, "price" | "priceMax" | "priceFrom" | "guestLimit">): { people: number; price: number } | null {
+  if (!plan.guestLimit || plan.guestLimit < 2 || plan.price < 2 || plan.priceMax !== null || plan.priceFrom) return null;
+  return { people: Math.round(plan.guestLimit / 2), price: Math.round(plan.price / 2) };
+}
+
+/** An event without a paid plan is on the free one: up to this many people. */
+export const FREE_GUEST_LIMIT = 50;
+
+type PlannedEvent = { planId?: string | null; oldTerms?: boolean | null };
+
+/**
+ * Whether an event is on the free plan (plans exist only on the shared app):
+ * the couple sends the invitations from their own WhatsApp, and Vitana sends
+ * nothing, automatic replies included.
+ */
+export function isFreeEvent(mode: InstanceMode, event: PlannedEvent): boolean {
+  return mode === "platform" && !event.planId;
+}
+
+/** Whether an event has the seating tables and the keepsake PDF: paid plans, and invitations from before the free one. */
+export function hasPaidTools(mode: InstanceMode, event: PlannedEvent): boolean {
+  return !isFreeEvent(mode, event) || !!event.oldTerms;
+}
 
 /** People an event may have: its plan's, plus the extra ones paid for; null = no limit. */
 export function eventGuestLimit(plan: Pick<PlanInfo, "guestLimit">, extraGuests: number): number | null {

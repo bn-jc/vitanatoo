@@ -37,6 +37,13 @@ beforeEach(() => {
 });
 
 describe("replyToRsvp", () => {
+  it("sends nothing on the shared app's free plan", async () => {
+    vi.stubEnv("INSTANCE_MODE", "platform");
+    expect(await replyToRsvp(replyGuest(), "CONFIRMED")).toBe("failed");
+    expect(sendWhatsAppMock).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+
   it("sends straight away, without first asking Meta whether WhatsApp is up", async () => {
     whatsApp("connected");
     expect(await replyToRsvp(replyGuest(), "CONFIRMED")).toBe("sent");
