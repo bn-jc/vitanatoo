@@ -38,6 +38,8 @@ export function useCustomerPhones(customerId: string, onChanged: () => Promise<v
     error,
     done,
     clear,
+    /** Shows why what was typed can't be sent. */
+    refuse: (problem: string) => { setDone(null); setError(problem); },
     add: (phone: string) => send("POST", phone),
     /** Makes an added number the account's own; the one it had stays as an added one. */
     makeMain: (phone: string) => send("PUT", phone),

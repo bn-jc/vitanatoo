@@ -5,13 +5,14 @@ import ConfirmModal, { type ConfirmModalState } from "@/components/ui/ConfirmMod
 import Portal from "@/components/ui/Portal";
 import { useCustomerPhones } from "@/hooks/admin/useCustomerPhones";
 import { formatPhone, type AdminCustomer } from "@/lib/admin-customers";
+import { validateMozambicanPhone } from "@/lib/phone";
 import { doneStyle, muted, partHeading, primaryButton, problemStyle, rowButton } from "./admin-styles";
 
 const line = { display: "flex", alignItems: "center", columnGap: "0.75rem", flexWrap: "wrap", minHeight: 44 } as const;
 const number = { fontWeight: 600, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" } as const;
 
 /** The numbers that log in to a customer's account: their own, and others added here (the other partner's, say). */
-export default function CustomerPhones({ customer: c, onChanged }: { customer: AdminCustomer; onChanged: () => Promise<void> }) {
+export default function CustomerPhones({ customer: c, changing, onChanged }: { customer: AdminCustomer; /** "Alterar conta" is on: without it the numbers only show. */ changing: boolean; onChanged: () => Promise<void> }) {
   const [adding, setAdding] = useState(false);
   // The form was open: when it closes, the keyboard goes back to the button that opened it.
   const [returning, setReturning] = useState(false);
@@ -22,9 +23,20 @@ export default function CustomerPhones({ customer: c, onChanged }: { customer: A
 
   const close = () => { setAdding(false); setValue(""); };
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (await phones.add(value)) close();
+    const phone = validateMozambicanPhone(value);
+    if (!phone.valid) return phones.refuse(phone.error);
+    setConfirm({
+      show: true,
+      tone: "primary",
+      careful: true,
+      icon: Phone,
+      title: `Adicionar o ${formatPhone(phone.cleanPhone)}?`,
+      description: `Quem tiver este número passa a entrar na conta de ${who} e pode fazer tudo nela. Confira os algarismos antes de adicionar.`,
+      confirmText: "Adicionar",
+      onConfirm: () => void phones.add(phone.cleanPhone).then((added) => { if (added) close(); }),
+    });
   };
 
   const askRemove = (phone: string) => setConfirm({
@@ -38,6 +50,7 @@ export default function CustomerPhones({ customer: c, onChanged }: { customer: A
   const askMain = (phone: string) => setConfirm({
     show: true,
     tone: "primary",
+    careful: true,
     icon: Phone,
     title: "Mudar o número principal?",
     description: `A conta de ${who} passa a ser do ${formatPhone(phone)}. O ${formatPhone(c.phone)} continua a entrar até o retirar. Todos os que têm a sessão aberta nesta conta terão de entrar de novo.`,
@@ -57,12 +70,12 @@ export default function CustomerPhones({ customer: c, onChanged }: { customer: A
           {c.extraPhones.map((phone) => (
             <li key={phone} style={line}>
               <span style={number}>{formatPhone(phone)}</span>
-              <span style={{ display: "flex", gap: "0.5rem" }}>
+              {changing && <span style={{ display: "flex", gap: "0.5rem" }}>
                 {!c.isAdmin && (
                   <button type="button" className="admin-text-button" aria-label={`Tornar ${formatPhone(phone)} o número principal`} disabled={phones.saving} onClick={() => askMain(phone)}>Tornar principal</button>
                 )}
                 <button type="button" className="admin-text-button" aria-label={`Retirar ${formatPhone(phone)}`} disabled={phones.saving} onClick={() => askRemove(phone)}>Retirar</button>
-              </span>
+              </span>}
             </li>
           ))}
         </ul>
@@ -82,7 +95,7 @@ export default function CustomerPhones({ customer: c, onChanged }: { customer: A
           <p style={{ ...muted, margin: 0 }}>
             Esta é uma conta de administração, por isso só entra com o seu próprio número: quem entra nela vê todos os clientes. Para outra pessoa gerir um convite, mova-o para a conta dela.
           </p>
-        ) : (
+        ) : changing && (
           <button type="button" className="btn btn-ghost btn-sm" style={rowButton} autoFocus={returning} disabled={phones.saving} onClick={() => { phones.clear(); setAdding(true); setReturning(true); }}>
             <Plus size={15} /> Adicionar número
           </button>

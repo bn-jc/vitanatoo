@@ -169,8 +169,13 @@ invitation, no signup funnel, no payments, no admin surface.
      only the ones the page holds (`useCustomerPicker()` finds one). The plans are
      on their own page, `/admin/planos`. "Mudar endereço" (`PUT /api/admin/
      customers/[id]/handle`, `src/lib/change-handle.ts`) changes `User.handle`
-     with every copy of it; links under the old one redirect. A
-     plan is saved with a button, never on select. A customer's row also adds other numbers that log in to the
+     with every copy of it; links under the old one redirect. An
+     open row only shows the account: whatever changes it is hidden until "Alterar
+     conta" (`changing` in `CustomerRow`; "Dar plano" on an event without one is
+     always there), and every change in `/admin` and `/admin/planos` is confirmed
+     first with `ConfirmModal`, `careful` (starts on Cancelar) and with its
+     `changes` (now → after). Keep new admin actions to that: never one tap, nor
+     on select. A customer's row also adds other numbers that log in to the
      same account (`LoginPhone`, `POST`/`PUT`/`DELETE /api/admin/customers/[id]/
      phones`: add, make it the account's own to hand it over, take off), so
      find an account by phone with `findAccountByPhone()`/`phoneHasAccount()`

@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, ExternalLink, LogIn } from "lucide-react";
+import { Check, ChevronDown, ExternalLink, LogIn, Pencil } from "lucide-react";
 import { invitationNames } from "@/lib/couple-names";
 import { formatDateBeautifully } from "@/lib/date-utils";
 import { invitePreviewPath } from "@/lib/preview-link";
-import { formatPhone, invitationsLine, nextEventDate, planLabel, type AdminCustomer, type AdminInvitation } from "@/lib/admin-customers";
+import { customerLabel, formatPhone, invitationsLine, nextEventDate, planLabel, type AdminCustomer, type AdminInvitation } from "@/lib/admin-customers";
 import type { AdminPlan } from "@/hooks/admin/useAdminPlans";
 import CopyWelcomeButton from "./CopyWelcomeButton";
 import CustomerAddress from "./CustomerAddress";
@@ -19,7 +19,11 @@ const titleOf = (inv: AdminInvitation) => inv.title?.trim() || invitationNames(i
 /**
  * One customer in /admin: a row that opens to the numbers that log in
  * and their invitations, each with its plan. "Abrir painel" opens that invitation's
- * dashboard as the customer, to help them (src/lib/admin-acting.ts).
+ * dashboard as the customer, to help them (src/lib/admin-acting.ts). An open row
+ * only shows the account: what changes it (numbers, address, a plan already
+ * given, moving an invitation) appears after "Alterar conta" and goes again
+ * with "Concluir" or closing the row. Giving a plan that was paid for is the
+ * everyday job, so it's always there. Every change asks before it's made.
  */
 export default function CustomerRow({ customer: c, siteHost, siteUrl, plans, showEvent, open, onToggle, received, onChanged, onInvitationMoved }: {
   customer: AdminCustomer;
@@ -37,6 +41,7 @@ export default function CustomerRow({ customer: c, siteHost, siteUrl, plans, sho
   onChanged: () => Promise<void>;
   onInvitationMoved: (invitationId: string, toId: string) => Promise<void>;
 }) {
+  const [changing, setChanging] = useState(false);
   const [opening, setOpening] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const rowRef = useRef<HTMLLIElement>(null);
@@ -70,7 +75,7 @@ export default function CustomerRow({ customer: c, siteHost, siteUrl, plans, sho
   return (
     <li ref={rowRef} className="admin-row">
       <h3 style={{ margin: 0 }}>
-        <button type="button" className="admin-row-toggle" aria-expanded={open} aria-controls={`customer-${c.id}`} onClick={onToggle}>
+        <button type="button" className="admin-row-toggle" aria-expanded={open} aria-controls={`customer-${c.id}`} onClick={() => { setChanging(false); onToggle(); }}>
           <span className="admin-row-who">
             <span style={{ fontWeight: 700, overflowWrap: "anywhere" }}>{c.name || "Sem nome"}</span>
             <span style={{ ...muted, fontVariantNumeric: "tabular-nums" }}>{formatPhone(c.phone)}</span>
@@ -99,13 +104,20 @@ export default function CustomerRow({ customer: c, siteHost, siteUrl, plans, sho
                 <LogIn size={15} /> {opening === "account" ? "A abrir…" : "Entrar como cliente"}
               </button>
               {!c.isAdmin && <CopyWelcomeButton customer={c} siteUrl={siteUrl} />}
+              <button type="button" className="btn btn-ghost btn-sm" style={rowButton} aria-pressed={changing} onClick={() => setChanging(!changing)}>
+                {changing ? <Check size={15} /> : <Pencil size={15} />} {changing ? "Concluir" : "Alterar conta"}
+              </button>
+            </div>
+            <div aria-live="polite">
+              {changing && <p className="admin-changing">Está a alterar a conta de {customerLabel(c)}. Cada mudança pede confirmação.</p>}
             </div>
             {error && <p role="alert" style={problemStyle}>{error}</p>}
           </div>
 
-          <CustomerPlan customer={c} plans={plans} onChanged={onChanged} />
-          <CustomerPhones customer={c} onChanged={onChanged} />
-          <CustomerAddress customer={c} siteHost={siteHost} onChanged={onChanged} />
+          {/* Keyed, so a form left open doesn't come back with the next "Alterar conta". */}
+          <CustomerPlan customer={c} plans={plans} changing={changing} onChanged={onChanged} />
+          <CustomerPhones key={`phones-${changing}`} customer={c} changing={changing} onChanged={onChanged} />
+          <CustomerAddress key={`address-${changing}`} customer={c} changing={changing} siteHost={siteHost} onChanged={onChanged} />
 
           <div className="admin-part">
             <h4 style={partHeading}>Convites</h4>
@@ -140,9 +152,11 @@ export default function CustomerRow({ customer: c, siteHost, siteUrl, plans, sho
                         )}
                       </div>
                       <div className="admin-invitation-move">
-                        <InvitationPlan invitation={inv} titleOf={titleOf} owner={c} plans={plans} onChanged={onChanged} />
-                        <MoveInvitation invitation={inv} title={titleOf(inv)} owner={c} plans={plans}
-                          onMoved={(toId) => onInvitationMoved(inv.id, toId)} />
+                        <InvitationPlan invitation={inv} titleOf={titleOf} owner={c} plans={plans} changing={changing} onChanged={onChanged} />
+                        {changing && (
+                          <MoveInvitation invitation={inv} title={titleOf(inv)} owner={c} plans={plans}
+                            onMoved={(toId) => onInvitationMoved(inv.id, toId)} />
+                        )}
                       </div>
                     </li>
                   ))}

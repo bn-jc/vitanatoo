@@ -40,6 +40,9 @@ const show = async (list: AdminCustomer[], planList = plans) => {
 const row = (name: RegExp) => screen.getByRole("button", { name });
 const findRow = (name: RegExp) => screen.findByRole("button", { name });
 const names = () => [...document.querySelectorAll(".admin-row-who > :first-child")].map((el) => el.textContent);
+/** Presses a button in the confirmation that's open. */
+const confirm = (name: string) => fireEvent.click([...screen.getByRole("alertdialog").querySelectorAll("button")].find((b) => b.textContent === name)!);
+const change = () => fireEvent.click(row(/^Alterar conta$/));
 const many = (n: number) => Array.from({ length: n }, (_, i) => customer({ id: `c${i}`, name: `Cliente ${i}`, handle: `c-${i}`, phone: String(850000000 + i) }));
 
 beforeEach(() => { sent.mockClear(); answer = () => {}; vi.stubGlobal("fetch", fetchMock); });
@@ -101,7 +104,11 @@ describe("CustomersSection", () => {
       fireEvent.change(screen.getByLabelText("Pessoas a mais que pagou"), { target: { value: "75" } });
       expect(sent).not.toHaveBeenCalled();
       fireEvent.click(row(/Guardar plano/));
+      expect(sent).not.toHaveBeenCalled();
+      expect(screen.getByRole("alertdialog").textContent).toMatch(/Grátis.*Essencial.*Até 50.*Até 225/);
+      confirm("Dar plano");
       expect(await screen.findByText("Guardado.")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /Mudar plano/ })).toBeNull(); // only with "Alterar conta" on
       expect(sent).toHaveBeenCalledWith("PUT", "/api/admin/invitations/i1/plan", { planId: "p1", extraGuests: 75 });
       expect(screen.getByText(/80 de 225 pessoas/)).toBeTruthy();
       expect(row(/^Plano Grátis 0/).getAttribute("aria-pressed")).toBe("true");
@@ -115,18 +122,21 @@ describe("CustomersSection", () => {
       expect([...field().options].map((o) => o.value)).toEqual(["", "p1", "date:i1"]);
       fireEvent.change(field(), { target: { value: "date:i1" } });
       fireEvent.click(row(/Guardar plano/));
+      confirm("Dar plano");
       await waitFor(() => expect(sent).toHaveBeenCalledWith("PUT", "/api/admin/invitations/i2/plan", { extraDateOfId: "i1" }));
     });
 
     it("asks before it's taken away, and shows what the server refuses", async () => {
       await show([customer({ invitations: [{ ...sabado, planId: "p1" }] })], list);
       fireEvent.click(row(/^Luísa/));
+      change();
       fireEvent.click(row(/Mudar plano de "Sábado"/));
+      expect((row(/Guardar plano/) as HTMLButtonElement).disabled).toBe(true); // nothing to save yet
       fireEvent.change(field(), { target: { value: "" } });
       fireEvent.click(row(/Retirar plano/));
       expect(sent).not.toHaveBeenCalled();
       answer = () => new Response('{"error":"Não dá."}', { status: 409 });
-      fireEvent.click([...screen.getByRole("alertdialog").querySelectorAll("button")].find((b) => b.textContent === "Retirar plano")!);
+      confirm("Retirar plano");
       await waitFor(() => expect(sent).toHaveBeenCalledWith("PUT", "/api/admin/invitations/i1/plan", { planId: null, extraGuests: 0 }));
       expect(await screen.findByText("Não dá.")).toBeTruthy();
     });
@@ -135,17 +145,54 @@ describe("CustomersSection", () => {
       await show([customer({ planId: "p1" })], list);
       fireEvent.click(row(/^Luísa/));
       expect(screen.getByText(/Ainda cobre 1 convite novo/)).toBeTruthy();
+      change();
       fireEvent.click(row(/Retirar da conta/));
       expect(sent).not.toHaveBeenCalled();
-      fireEvent.click([...screen.getByRole("alertdialog").querySelectorAll("button")].find((b) => b.textContent === "Retirar plano")!);
+      confirm("Retirar plano");
       await waitFor(() => expect(sent).toHaveBeenCalledWith("DELETE", "/api/admin/customers/u1/plan", {}));
     });
+  });
+
+  it("only shows an open account until \"Alterar conta\", and again once it's closed", async () => {
+    const inv = { id: "i1", title: "Sábado", type: "wedding", status: "DRAFT", guests: 1, people: 1, planId: "p1", extraGuests: 0 } as AdminCustomer["invitations"][number];
+    await show([customer({ planId: "p1", extraPhones: ["841003333"], invitations: [inv] })]);
+    const risky = () => screen.queryAllByRole("button", { name: /^(Retirar|Tornar|Adicionar número|Mudar|Mover)/ }).length;
+    fireEvent.click(row(/^Luísa/));
+    expect(risky()).toBe(0);
+    change();
+    expect(risky()).toBe(7);
+    fireEvent.click(row(/^Concluir$/));
+    expect(risky()).toBe(0);
+    change();
+    fireEvent.click(row(/^Luísa/));
+    fireEvent.click(row(/^Luísa/));
+    expect(risky()).toBe(0);
+  });
+
+  it("asks before a number can log in to the account, starting on Cancelar", async () => {
+    await show([customer({})]);
+    fireEvent.click(row(/^Luísa/));
+    change();
+    fireEvent.click(row(/Adicionar número/));
+    const field = screen.getByLabelText(/Quem tiver este número/);
+    fireEvent.change(field, { target: { value: "84 100" } });
+    fireEvent.click(row(/^Adicionar$/));
+    expect(screen.getByRole("alert").textContent).toMatch(/inválido/);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    fireEvent.change(field, { target: { value: "841003333" } });
+    fireEvent.click(row(/^Adicionar$/));
+    expect(screen.getByRole("alertdialog").textContent).toMatch(/84 100 3333/);
+    expect(document.activeElement?.textContent).toBe("Cancelar");
+    expect(sent).not.toHaveBeenCalled();
+    confirm("Adicionar");
+    await waitFor(() => expect(sent).toHaveBeenCalledWith("POST", "/api/admin/customers/u1/phones", { phone: "841003333" }));
   });
 
   it("changes the address, and says what's wrong with one that can't be used", async () => {
     await show([customer({})]);
     fireEvent.click(row(/Luísa/));
     expect(screen.getByText("x.test/luisa")).toBeTruthy();
+    change();
     fireEvent.click(row(/Mudar endereço/));
     const field = screen.getByLabelText(/O novo endereço/);
     fireEvent.change(field, { target: { value: "luísa e ben" } });
@@ -155,10 +202,13 @@ describe("CustomersSection", () => {
     answer = () => new Response('{"error":"Este endereço já está em uso."}', { status: 409 });
     fireEvent.change(field, { target: { value: "rui" } });
     fireEvent.click(row(/^Guardar$/));
+    expect(sent).not.toHaveBeenCalled();
+    confirm("Mudar");
     expect(await screen.findByText("Este endereço já está em uso.")).toBeTruthy();
     answer = (_, body) => { customers = [customer({ handle: body.handle })]; };
     fireEvent.change(field, { target: { value: " Luisa-e-Ben " } });
-    fireEvent.click(row(/^(A guardar…|Guardar)$/));
+    await waitFor(() => fireEvent.click(row(/^Guardar$/)));
+    confirm("Mudar");
     expect(await screen.findByText("x.test/luisa-e-ben")).toBeTruthy();
     expect(sent).toHaveBeenLastCalledWith("PUT", "/api/admin/customers/u1/handle", { handle: "luisa-e-ben" });
     expect(screen.getByText(/Endereço mudado/)).toBeTruthy();
@@ -170,7 +220,7 @@ describe("CustomersSection", () => {
     const owner = customer({ invitations: [draft] });
     const rui = customer({ id: "u2", handle: "rui", name: "Rui Matsinhe", phone: "841003333" });
     const pick = async (name: RegExp) => fireEvent.click(await screen.findByRole("radio", { name }));
-    const start = () => { fireEvent.click(row(/^Luísa/)); fireEvent.click(row(/Mover para outro cliente/)); };
+    const start = () => { fireEvent.click(row(/^Luísa/)); change(); fireEvent.click(row(/Mover para outro cliente/)); };
 
     it("goes to the customer picked, once confirmed, warning when they have no plan", async () => {
       await show([{ ...owner, invitations: [{ ...draft, status: "PUBLISHED" }] }, rui]);
@@ -227,6 +277,7 @@ describe("CustomersSection", () => {
   it("offers no extra numbers or handover on one of our own accounts", async () => {
     await show([customer({ isAdmin: true })]);
     fireEvent.click(row(/Luísa/));
+    change();
     expect(screen.queryByRole("button", { name: /Adicionar número/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Copiar mensagem/ })).toBeNull();
     expect(screen.getByText(/conta de administração/)).toBeTruthy();

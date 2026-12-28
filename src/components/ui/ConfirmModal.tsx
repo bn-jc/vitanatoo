@@ -3,12 +3,21 @@ import { useRef } from "react";
 import { Trash2, type LucideIcon } from "lucide-react";
 import { useDialogA11y } from "@/hooks/useDialogA11y";
 
+/** One thing a confirmation is about to change: what it is now and what it will be. */
+export interface ConfirmChange {
+  label: string;
+  from: string;
+  to: string;
+}
+
 export interface ConfirmModalState {
   show: boolean;
   title: string;
   description: string;
   /** The exact text that will go out (e.g. a WhatsApp message), shown under the description as the guest will read it. */
   preview?: string;
+  /** What will change, each as it is now and as it will be. */
+  changes?: ConfirmChange[];
   /** A line under the preview (e.g. who's left out). */
   note?: string;
   confirmText?: string;
@@ -19,6 +28,8 @@ export interface ConfirmModalState {
    * (e.g. publishing), in the invitation's own colour.
    */
   tone?: "danger" | "primary";
+  /** Start on Cancelar whatever the tone, so a stray Enter changes nothing (/admin, where it's someone else's account). */
+  careful?: boolean;
   onConfirm: () => void;
 }
 
@@ -38,6 +49,7 @@ export default function ConfirmModal({ confirmModal, onCancel }: ConfirmModalPro
   if (!confirmModal || !open) return null;
 
   const danger = (confirmModal.tone ?? "danger") === "danger";
+  const startOnCancel = danger || !!confirmModal.careful;
   const Icon = confirmModal.icon || Trash2;
   const accent = danger ? "hsl(0 80% 55%)" : "hsl(var(--p))";
 
@@ -62,6 +74,18 @@ export default function ConfirmModal({ confirmModal, onCancel }: ConfirmModalPro
               {confirmModal.preview}
             </blockquote>
           )}
+          {confirmModal.changes && confirmModal.changes.length > 0 && (
+            <dl style={{ margin: "1rem 0 0", padding: "0.9rem 1rem", display: "grid", gap: "0.7rem", maxHeight: "min(18rem, 40vh)", overflowY: "auto", textAlign: "left", fontSize: "0.9rem", lineHeight: 1.45, background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", borderRadius: "1rem" }}>
+              {confirmModal.changes.map((c) => (
+                <div key={c.label}>
+                  <dt style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>{c.label}</dt>
+                  <dd style={{ margin: 0, overflowWrap: "anywhere", whiteSpace: "pre-line" }}>
+                    <span style={{ color: "hsl(var(--fg2))" }}>{c.from}</span> <span aria-hidden>→</span><span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}> passa a </span> <strong>{c.to}</strong>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
           {confirmModal.note && (
             <p style={{ marginTop: "0.75rem", color: "hsl(var(--fg2))", fontSize: "0.85rem", lineHeight: 1.5 }}>
               {confirmModal.note}
@@ -70,13 +94,13 @@ export default function ConfirmModal({ confirmModal, onCancel }: ConfirmModalPro
         </div>
         <div style={{ display: "flex", gap: "1rem" }}>
           {/* Focus starts on the safe choice: Cancelar when something would be
-              lost, so a stray Enter doesn't delete anything. */}
-          <button type="button" autoFocus={danger} className="btn btn-ghost" style={{ flex: 1 }} onClick={onCancel}>
+              lost (or it was asked for), so a stray Enter doesn't delete anything. */}
+          <button type="button" autoFocus={startOnCancel} className="btn btn-ghost" style={{ flex: 1 }} onClick={onCancel}>
             Cancelar
           </button>
           <button
             type="button"
-            autoFocus={!danger}
+            autoFocus={!startOnCancel}
             style={{ flex: 1, padding: "0.9rem", borderRadius: "999px", border: "none", cursor: "pointer", fontFamily: "var(--font)", fontWeight: 700, background: accent, color: "white", transition: "opacity 0.2s" }}
             onClick={() => {
               confirmModal.onConfirm();

@@ -11,9 +11,11 @@ import { muted, partHeading, problemStyle } from "./admin-styles";
  * The plan an account has from before each event had its own: it still covers
  * the customer's new invitations, up to its limits, until it's taken away.
  */
-export default function CustomerPlan({ customer: c, plans, onChanged }: {
+export default function CustomerPlan({ customer: c, plans, changing, onChanged }: {
   customer: AdminCustomer;
   plans: AdminPlan[] | null;
+  /** "Alterar conta" is on: it can be taken away. */
+  changing: boolean;
   onChanged: () => Promise<void>;
 }) {
   const [saving, setSaving] = useState(false);
@@ -40,7 +42,7 @@ export default function CustomerPlan({ customer: c, plans, onChanged }: {
       <h4 style={partHeading}>Plano da conta</h4>
       <div className="admin-invites" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "start" }}>
         <p style={{ ...muted, margin: 0 }}><span style={{ color: "hsl(var(--fg))", fontWeight: 600 }}>{plan?.name ?? "Com plano"}</span>{covers && `. ${covers}`}</p>
-        <button type="button" className="admin-text-button" style={{ paddingLeft: 0 }} disabled={saving} onClick={() => setAsking(true)}>{saving ? "A retirar…" : "Retirar da conta"}</button>
+        {changing && <button type="button" className="admin-text-button" style={{ paddingLeft: 0 }} disabled={saving} onClick={() => setAsking(true)}>{saving ? "A retirar…" : "Retirar da conta"}</button>}
         {error && <p role="alert" style={problemStyle}>{error}</p>}
       </div>
       <Portal>
