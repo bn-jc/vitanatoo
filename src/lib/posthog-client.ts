@@ -111,4 +111,10 @@ export function trackOnboarding(step: OnboardingStep, extra?: { type?: "wedding"
   posthog.capture("onboarding_step", { step, ...extra });
 }
 
+/** What an owner does with a feature suggested on their dashboard (IdeasCard): only which one, never whose. */
+export function trackIdea(idea: string, action: "turned_on" | "opened" | "plans" | "dismissed") {
+  if (!posthog.__loaded) return;
+  posthog.capture("dashboard_idea", { idea, action });
+}
+
 export { posthog };

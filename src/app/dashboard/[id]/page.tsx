@@ -22,6 +22,7 @@ import CountdownCard from "@/components/dashboard/overview/CountdownCard";
 import PlanningProgress from "@/components/dashboard/overview/PlanningProgress";
 import RecentActivity from "@/components/dashboard/overview/RecentActivity";
 import InvitationReady from "@/components/dashboard/overview/InvitationReady";
+import IdeasCard from "@/components/dashboard/overview/IdeasCard";
 import NextStepCard from "@/components/dashboard/overview/NextStepCard";
 import RetentionNotice from "@/components/dashboard/overview/RetentionNotice";
 import PlanNotice from "@/components/dashboard/overview/PlanNotice";
@@ -154,6 +155,7 @@ export default function InvitationDetail() {
 
         <div className="dash-overview-grid">
           <div className="dash-overview-main">
+            {!justCreated && <IdeasCard inv={inv} guests={guests} onSaved={setInv} />}
             <PlanningProgress inv={inv} guests={guests} id={id as string} />
             <RecentActivity
               guests={guests}

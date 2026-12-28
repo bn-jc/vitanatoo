@@ -33,7 +33,7 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
   const secondary = inv.customColors?.secondary || tmpl.colors.secondary;
 
   return (
-    <div className="dash-hero glow">
+    <div id="convite" className="dash-hero glow">
       <div className="dash-hero-image">
         {inv.splashImage ? (
           <img src={inv.splashImage} alt="" style={{ objectPosition: coverPhotoPosition(inv) }} />
