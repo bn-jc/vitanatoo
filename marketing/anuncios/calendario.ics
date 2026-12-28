@@ -1,0 +1,311 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Vitana//Instagram//PT
+X-WR-CALNAME:Vitana Instagram
+BEGIN:VEVENT
+UID:post-1@vitana.rsvp
+DTSTAMP:20261228T065818Z
+SEQUENCE:2
+DTSTART:20261228T173000Z
+DTEND:20261228T174500Z
+SUMMARY:Instagram: Reel: Querida Sheila
+DESCRIPTION:Ficheiro: reel-helio.mp4\nCapa: reel-helio-capa.jpg\nStory\, 
+ no dia seguinte às 12:30: 9-aniversario-nome-errado-story.jpg\n\nLegend
+ a:\nAo 34.º convite\, o Hélio passou a Sheila. 🙈\nCom a Vitana\, p
+ õe a lista uma vez e envia a todos pelo WhatsApp. Cada um recebe o conv
+ ite com o seu nome.\nMarque aqui quem já fez isto.\n\nVejam exemplos no
+  link da bio.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Instagram: Reel: Querida Sheila
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:post-2@vitana.rsvp
+DTSTAMP:20261228T065818Z
+SEQUENCE:2
+DTSTART:20261230T173000Z
+DTEND:20261230T174500Z
+SUMMARY:Instagram: Reel: Ainda enviam os convites um a um?
+DESCRIPTION:Ficheiro: reel-um-a-um.mp4\nCapa: reel-um-a-um-capa.jpg\nStor
+ y\, no dia seguinte às 12:30: 1-um-a-um-story.jpg\n\nLegenda:\nAbrir a 
+ conversa. Anexar o PDF. Enviar. Voltar atrás. Repetir 150 vezes.\nNa Vi
+ tana\, põem a lista de convidados uma vez e enviam a todos pelo WhatsAp
+ p. Cada pessoa recebe o convite com o seu nome e o seu link.\n\nVejam ex
+ emplos no link da bio.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Instagram: Reel: Ainda enviam os convites um a um?
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:post-3@vitana.rsvp
+DTSTAMP:20261228T065818Z
+SEQUENCE:2
+DTSTART:20270102T080000Z
+DTEND:20270102T081500Z
+SUMMARY:Instagram: Reel: 87 «parabéns». E quantos vêm?
+DESCRIPTION:Ficheiro: reel-parabens.mp4\nCapa: reel-parabens-capa.jpg\nSt
+ ory\, no dia seguinte às 12:30: 3-parabens-story.jpg\n\nLegenda:\nManda
+ ram a imagem do convite para o grupo. Choveram corações. E o catering 
+ continua à espera de um número.\nCom a Vitana\, cada convidado confirm
+ a no seu convite e vocês veem quem vem\, quem não vem e quem falta res
+ ponder.\n\nVejam exemplos no link da bio.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Instagram: Reel: 87 «parabéns». E quantos vêm?
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:post-4@vitana.rsvp
+DTSTAMP:20261228T065818Z
+SEQUENCE:2
+DTSTART:20270103T160000Z
+DTEND:20270103T161500Z
+SUMMARY:Instagram: Reel: O bolo é para 40. Quantos vêm?
+DESCRIPTION:Ficheiro: reel-bolo.mp4\nCapa: reel-bolo-capa.jpg\nStory\, no
+  dia seguinte às 12:30: 8-aniversario-bolo-story.jpg\n\nLegenda:\nBolo 
+ para 40\, lembranças para 25 e convidados... logo se vê?\nNa Vitana\, 
+ cada convidado confirma no convite e o total soma-se sozinho. Fica a sab
+ er quantos vêm antes de encomendar.\n\nVejam exemplos no link da bio.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Instagram: Reel: O bolo é para 40. Quantos vêm?
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:post-5@vitana.rsvp
+DTSTAMP:20261228T065818Z
+SEQUENCE:2
+DTSTART:20270105T173000Z
+DTEND:20270105T174500Z
+SUMMARY:Instagram: Reel: Um PDF não confirma presenças.
+DESCRIPTION:Ficheiro: reel-pdf.mp4\nCapa: reel-pdf-capa.jpg\nStory\, no d
+ ia seguinte às 12:30: 2-pdf-story.jpg\n\nLegenda:\nO PDF é bonito\, ma
+ s fica por ali. Quem o recebe tem de vos escrever a dizer se vai\, e qua
+ se ninguém escreve.\nO convite da Vitana chega com o botão «Confirmar
+  presença». Um toque e a resposta aparece no vosso painel.\n\nVejam ex
+ emplos no link da bio.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Instagram: Reel: Um PDF não confirma presenças.
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:post-6@vitana.rsvp
+DTSTAMP:20261228T065818Z
+SEQUENCE:2
+DTSTART:20270107T173000Z
+DTEND:20270107T174500Z
+SUMMARY:Instagram: Reel: Era hoje?!
+DESCRIPTION:Ficheiro: reel-era-hoje.mp4\nCapa: reel-era-hoje-capa.jpg\nSt
+ ory\, no dia seguinte às 12:30: 12-aniversario-era-hoje-story.jpg\n\nLe
+ genda:\nA festa foi às 15h. As desculpas começaram às 18h40. 😭\nCo
+ m a Vitana\, uns dias antes envia uma mensagem pelo WhatsApp a quem conf
+ irmou\, com o link do convite\, onde estão a data\, a hora e o local.\n
+ Quem é o «Ainda há bolo?» da vossa família?\n\nVejam exemplos no li
+ nk da bio.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Instagram: Reel: Era hoje?!
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:post-7@vitana.rsvp
+DTSTAMP:20261228T065818Z
+SEQUENCE:2
+DTSTART:20270109T080000Z
+DTEND:20270109T081500Z
+SUMMARY:Instagram: Reel: O tio Armando vem com dois ou com cinco?
+DESCRIPTION:Ficheiro: reel-quantos.mp4\nCapa: reel-quantos-capa.jpg\nStor
+ y\, no dia seguinte às 12:30: 5-quantos-story.jpg\n\nLegenda:\nConvidar
+ am dois\, aparecem cinco. E a mesa é de oito.\nNa Vitana\, cada convite
+  diz para quantas pessoas é válido. As confirmações somam-se sozinha
+ s e distribuem os convidados pelas mesas no mesmo painel.\n\nVejam exemp
+ los no link da bio.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Instagram: Reel: O tio Armando vem com dois ou com cinco?
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:post-8@vitana.rsvp
+DTSTAMP:20261228T065818Z
+SEQUENCE:2
+DTSTART:20270110T160000Z
+DTEND:20270110T161500Z
+SUMMARY:Instagram: Reel: «Posso levar os primos?»
+DESCRIPTION:Ficheiro: reel-primos.mp4\nCapa: reel-primos-capa.jpg\nStory\
+ , no dia seguinte às 12:30: 11-aniversario-primos-story.jpg\n\nLegenda:
+ \nConvidou o Yuran. Vêm o Yuran\, dois irmãos\, três primos e a avó.
+ \nNa Vitana\, cada convite diz para quantas pessoas é válido\, e o con
+ vidado vê isso antes de confirmar.\n\nVejam exemplos no link da bio.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Instagram: Reel: «Posso levar os primos?»
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:post-9@vitana.rsvp
+DTSTAMP:20261228T065818Z
+SEQUENCE:2
+DTSTART:20270112T173000Z
+DTEND:20270112T174500Z
+SUMMARY:Instagram: Reel: Quantas chamadas faltam?
+DESCRIPTION:Ficheiro: reel-chamadas.mp4\nCapa: reel-chamadas-capa.jpg\nSt
+ ory\, no dia seguinte às 12:30: 4-chamadas-story.jpg\n\nLegenda:\n«Dep
+ ois confirmo.» «Ainda não sei.» «Ligo-te amanhã.»\nDeixem o telef
+ one descansar. A Vitana pode enviar o lembrete pelo WhatsApp a quem aind
+ a não respondeu\, antes do fim do prazo.\n\nVejam exemplos no link da b
+ io.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Instagram: Reel: Quantas chamadas faltam?
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:post-10@vitana.rsvp
+DTSTAMP:20261228T065818Z
+SEQUENCE:2
+DTSTART:20270114T173000Z
+DTEND:20270114T174500Z
+SUMMARY:Instagram: Reel: A hora mudou. O convite já foi enviado.
+DESCRIPTION:Ficheiro: reel-hora-mudou.mp4\nCapa: reel-hora-mudou-capa.jpg
+ \nStory\, no dia seguinte às 12:30: 10-aniversario-hora-mudou-story.jpg
+ \n\nLegenda:\nUma imagem enviada já não se corrige. Metade dos convida
+ dos fica com a hora antiga.\nO convite da Vitana é um link: muda a hora
+  no painel e quem o abrir vê a hora certa.\n\nVejam exemplos no link da
+  bio.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Instagram: Reel: A hora mudou. O convite já foi enviado.
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:post-11@vitana.rsvp
+DTSTAMP:20261228T065818Z
+SEQUENCE:2
+DTSTART:20270116T080000Z
+DTEND:20270116T081500Z
+SUMMARY:Instagram: Reel: «Manda a localização.» Outra vez.
+DESCRIPTION:Ficheiro: reel-localizacao.mp4\nCapa: reel-localizacao-capa.j
+ pg\nStory\, no dia seguinte às 12:30: 6-localizacao-story.jpg\n\nLegend
+ a:\nNo dia do casamento\, o vosso telefone não devia ser o GPS da famí
+ lia.\nNo convite da Vitana\, a igreja\, o salão e cada momento do progr
+ ama têm o seu mapa. O convidado toca e vai.\n\nVejam exemplos no link d
+ a bio.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Instagram: Reel: «Manda a localização.» Outra vez.
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:post-12@vitana.rsvp
+DTSTAMP:20261228T065818Z
+SEQUENCE:2
+DTSTART:20270117T160000Z
+DTEND:20270117T161500Z
+SUMMARY:Instagram: Mandou «Querida Sheila» ao Hélio.
+DESCRIPTION:Ficheiro: 9-aniversario-nome-errado-feed.jpg\nStory\, no dia 
+ seguinte às 12:30: reel-helio.mp4\n\nLegenda:\nCopiar\, colar\, mudar o
+  nome\, enviar. Ao 34.º convite\, o Hélio passa a Sheila.\nNa Vitana\,
+  põe a lista de convidados uma vez e envia a todos. Cada um recebe o co
+ nvite com o seu nome.\n\nVejam exemplos no link da bio.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Instagram: Mandou «Querida Sheila» ao Hélio.
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:post-13@vitana.rsvp
+DTSTAMP:20261228T065818Z
+SEQUENCE:2
+DTSTART:20270119T173000Z
+DTEND:20270119T174500Z
+SUMMARY:Instagram: «Era hoje?!»
+DESCRIPTION:Ficheiro: 12-aniversario-era-hoje-feed.jpg\nStory\, no dia se
+ guinte às 12:30: reel-era-hoje.mp4\n\nLegenda:\nTanto trabalho com a fe
+ sta\, e há sempre quem se lembre no dia seguinte.\nCom a Vitana\, uns d
+ ias antes envia uma mensagem pelo WhatsApp a quem confirmou\, com o link
+  do convite\, onde estão a data\, a hora e o local.\n\nVejam exemplos n
+ o link da bio.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Instagram: «Era hoje?!»
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:post-14@vitana.rsvp
+DTSTAMP:20261228T065818Z
+SEQUENCE:2
+DTSTART:20270202T173000Z
+DTEND:20270202T174500Z
+SUMMARY:Instagram: Reel: Perdeu-se no grupo da turma.
+DESCRIPTION:Ficheiro: reel-turma.mp4\nCapa: reel-turma-capa.jpg\nStory\, 
+ no dia seguinte às 12:30: 7-aniversario-turma-story.jpg\n\nLegenda:\nP
+ ôs o convite no grupo da turma às 18h. Às 18h30 já ia longe\, entre 
+ o TPC\, o casaco perdido e a venda de bolos.\nCom a Vitana\, cada famíl
+ ia recebe o convite no seu WhatsApp\, com o seu nome\, e confirma num to
+ que.\n\nVejam exemplos no link da bio.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Instagram: Reel: Perdeu-se no grupo da turma.
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:rever-1@vitana.rsvp
+DTSTAMP:20261227T220000Z
+DTSTART:20270104T080000Z
+DTEND:20270104T081500Z
+SUMMARY:Instagram: rever a semana
+DESCRIPTION:Ver em Estatísticas quais tiveram mais partilhas\, guardados
+  e visitas ao perfil. Promover o melhor.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Instagram: rever a semana
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:rever-2@vitana.rsvp
+DTSTAMP:20261227T220000Z
+DTSTART:20270111T080000Z
+DTEND:20270111T081500Z
+SUMMARY:Instagram: rever a semana
+DESCRIPTION:Ver em Estatísticas quais tiveram mais partilhas\, guardados
+  e visitas ao perfil. Promover o melhor.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Instagram: rever a semana
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:rever-3@vitana.rsvp
+DTSTAMP:20261227T220000Z
+DTSTART:20270118T080000Z
+DTEND:20270118T081500Z
+SUMMARY:Instagram: rever a semana
+DESCRIPTION:Ver em Estatísticas quais tiveram mais partilhas\, guardados
+  e visitas ao perfil. Promover o melhor.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Instagram: rever a semana
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

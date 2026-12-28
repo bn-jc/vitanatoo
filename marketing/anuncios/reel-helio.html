@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt"><head><meta charset="utf-8"><title>Reel: Querida Sheila</title>
+<!-- Every frame is drawn by draw(t), t in seconds: open it in a browser to watch it loop, or run reel.mjs to make the video. -->
+<style>
+@font-face{font-family:Outfit;src:url(../../public/fonts/Outfit-Regular-latin.woff);font-weight:400}
+@font-face{font-family:Outfit;src:url(../../public/fonts/Outfit-SemiBold-latin.woff);font-weight:600}
+@font-face{font-family:Playfair;src:url(../../public/fonts/PlayfairDisplay-Bold-latin.woff);font-weight:700}
+@font-face{font-family:Roboto;src:url(fonts/roboto-latin-400-normal.woff2);font-weight:400}
+@font-face{font-family:Roboto;src:url(fonts/roboto-latin-500-normal.woff2);font-weight:500}
+*{box-sizing:border-box;margin:0}
+body{width:1080px;height:1920px;overflow:hidden;position:relative;background:#0f1a3d;color:#fff}
+section{position:absolute;inset:0;overflow:hidden}
+h1{position:absolute;left:72px;right:72px;font:700 100px/1.05 Playfair;letter-spacing:-.015em;text-wrap:balance}
+/* Kept clear of what Reels covers: the top 250px and the bottom 380px. */
+#s1 h1{bottom:1390px}#s1 #h1{font-size:122px}
+.card{position:absolute;left:72px;right:72px;top:575px;height:955px;border-radius:36px;overflow:hidden;color:#111b21;font-family:Roboto,"Noto Color Emoji";background:#efeae2}
+.head{display:flex;align-items:center;gap:24px;background:#fff;padding:20px 32px;height:126px}
+.av{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font:500 32px Roboto;flex:none}
+.head b{font:500 40px Roboto;display:block}.head small{font-size:29px;color:#5b6a72}
+.b{position:absolute;padding:16px 24px;font-size:44px;line-height:1.3;box-shadow:0 2px 2px #0b141a20;max-width:868px}
+.in{left:32px;background:#fff;border-radius:6px 24px 24px 24px;transform-origin:0 0}
+.me{right:32px;background:#d9fdd3;border-radius:24px 6px 24px 24px;transform-origin:100% 0}
+.dots{display:flex;gap:12px;padding:30px 28px}.dots i{width:17px;height:17px;border-radius:50%;background:#8a989f}
+.comp{position:absolute;left:0;right:0;bottom:0;padding:18px 24px;display:flex;gap:18px;align-items:flex-end}
+.field{flex:1;background:#fff;border-radius:44px;min-height:88px;padding:19px 34px;font-size:36px;line-height:1.4;color:#111b21}
+.send{width:88px;height:88px;border-radius:50%;background:#1a7f5a;display:grid;place-items:center;flex:none}
+.paste{position:absolute;left:70px;bottom:130px;background:#26323a;color:#fff;border-radius:16px;font:500 36px Roboto;padding:20px 36px}
+.paste:after{content:"";position:absolute;left:60px;bottom:-14px;border:14px solid #0000;border-bottom:0;border-top-color:#26323a}
+#s2{background:#ffd34d;color:#1d1b4b}#s2 h1{top:262px}
+.go{position:absolute;left:72px;right:72px;top:575px;height:122px;border-radius:61px;background:#ca1640;color:#fff;font:600 46px Outfit;display:grid;place-items:center}
+.list{position:absolute;left:72px;right:72px;top:730px;height:800px;border-radius:36px;background:#fff;color:#111b21;overflow:hidden;font-family:Roboto}
+.row{display:flex;align-items:center;gap:24px;padding:0 30px;height:133.4px;border-bottom:2px solid #eef0f1}
+.row b{font:500 38px Roboto;display:block}.row small{font-size:33px;color:#5b6a72;white-space:nowrap}.row small u{text-decoration:none;color:#ca1640;font-weight:500}
+.ok{margin-left:auto;background:#dcf3e2;color:#17653a;font:500 30px Roboto;border-radius:30px;padding:11px 24px}
+#s3{background:#ca1640}
+#s3 h1{top:640px;font-size:112px}
+.brand{position:absolute;left:72px;top:1010px;display:flex;align-items:center;gap:30px;font:600 84px Outfit}
+.brand i{width:116px;height:116px;border-radius:32px;background:#fff;display:grid;place-items:center}
+.sub{position:absolute;left:72px;top:1165px;font:400 48px Outfit}
+</style></head><body>
+<section id="s1">
+ <h1 id="h1">Convite 34 de 60.</h1><h1 id="h2">Mandou «Querida Sheila» ao Hélio.</h1>
+ <div class="card"><div class="head"><span class="av" style="background:#d5e3f2;color:#234f7d">H</span><div><b>Hélio Trabalho</b><small id="st">online</small></div></div>
+  <div class="b me" id="m1" style="top:154px">Querida Sheila, conto contigo na festa dos meus 40 anos! Vem linda como sempre 💃</div>
+  <div class="b in dots" id="d1" style="top:380px"><i></i><i></i><i></i></div>
+  <div class="b in" id="m2" style="top:380px">Obrigado... mas sou o Hélio 😅</div>
+  <div class="b in dots" id="d2" style="top:490px"><i></i><i></i><i></i></div>
+  <div class="b in" id="m3" style="top:490px">Posso ir lindo na mesma?</div>
+  <div class="b me" id="m4" style="top:600px">Desculpa!! Estou a copiar e colar para 60 pessoas 🙈</div>
+  <div class="comp"><div class="field" id="f"></div><div class="send"><svg width="44" height="40" viewBox="0 0 44 40" fill="#fff"><path d="M2 38l40-18L2 2v14l26 4-26 4z"/></svg></div></div>
+  <div class="paste" id="p">Colar</div></div>
+</section>
+<section id="s2"><h1>Com a Vitana, envia aos 60 de uma vez.</h1><div class="go" id="go"></div><div class="list" id="list"></div></section>
+<section id="s3"><h1>Cada convite<br>com o nome certo.</h1><div class="brand" id="br"><i><svg width="64" height="60" viewBox="0 0 24 22" fill="#ca1640"><path d="M12 22C4 15.500 0 11.500 0 6.700 0 2.800 2.900 0 6.400 0 8.700 0 10.800 1.200 12 3c1.200-1.800 3.300-3 5.600-3C21.100 0 24 2.800 24 6.700 24 11.500 20 15.500 12 22z"/></svg></i>vitana.rsvp</div><p class="sub" id="sb">Convites digitais de aniversário</p></section>
+<script>
+const $=i=>document.getElementById(i);
+const people=[['Hélio','#d5e3f2 #234f7d'],['Sheila','#f6d5dc #8a1031'],['Tia Graça','#f5e3bd #75520c'],['Primo Nelson','#dbe7d3 #35552a'],['Dona Celeste','#e4dbf0 #553a7d'],['Prima Lurdes','#d5e3f2 #234f7d']];
+$('list').innerHTML=people.map(([n,c],i)=>{const[a,b]=c.split(' ');return`<div class="row" id="r${i}"><span class="av" style="background:${a};color:${b}">${n[0]}</span><div><b>${n}</b><small id="w${i}">Por enviar</small><small id="g${i}" style="display:block">Olá <u>${n}</u>, Edson tem o prazer…</small></div><span class="ok" id="k${i}">Vem</span></div>`}).join('');
+const TEXT='Querida Sheila, conto contigo na festa dos meus 40 anos! Vem linda como sempre 💃';
+// When things happen (reel.mjs reads the sounds from here).
+const T={paste:.7,send:2.9,type1:3.7,r1:4.7,type2:6.0,r2:6.7,sorry:8.5,cut:10.9,tap:11.9,rows:12.2,end:15.2,total:18.2};
+const OK={0:13.5,1:13.75,3:14.0,5:14.25};
+// kind and time of every sound; reel.mjs plays them. `cover`: the frame for the cover image.
+window.REEL={total:T.total,cover:T.sorry-.3,sounds:[['tap',T.paste],['sent',T.send],['received',T.r1],['received',T.r2],['sent',T.sorry],['slide',T.cut],['tap',T.tap],...[0,2,4,7,9,12].map((n,i)=>['note',T.rows+i*.17,n]),...Object.values(OK).map(t=>['yes',t]),['end',T.end+.35]]};
+const cl=x=>Math.max(0,Math.min(1,x)),out=x=>1-(1-cl(x))**4;
+const pop=(id,t,from,to=1e9)=>{const e=$(id),k=out((t-from)/.28);e.style.opacity=t>=from&&t<to?cl((t-from)/.1):0;e.style.transform=`scale(${.82+.18*k})`};
+const rise=(id,t,from)=>{const k=out((t-from)/.5),e=$(id);e.style.opacity=k;e.style.transform=`translateY(${(1-k)*(id[0]==="g"?14:50)}px)`};
+window.draw=t=>{
+ $('s1').style.display=t<T.cut+.5?'':'none';
+ const swap=t>=T.r1+.35;$('h1').style.opacity=swap?0:1;
+ $('h2').style.opacity=cl((t-T.r1-.35)/.12);$('h2').style.transform=`translateY(${(1-out((t-T.r1-.35)/.4))*40}px)`;
+ const typed=t>=T.paste&&t<T.send;
+ $('f').textContent=typed?TEXT:'Mensagem';$('f').style.color=typed?'#111b21':'#8a989f';
+ $('p').style.opacity=t<T.paste?1:0;$('p').style.background=t>T.paste-.18?'#51626c':'#26323a';
+ document.querySelector('.send').style.transform=`scale(${Math.abs(t-T.send)<.1?.88:1})`;
+ $('st').textContent=(t>=T.type1&&t<T.r1)||(t>=T.type2&&t<T.r2)?'a escrever…':'online';
+ pop('m1',t,T.send);pop('d1',t,T.type1,T.r1);pop('m2',t,T.r1);pop('d2',t,T.type2,T.r2);pop('m3',t,T.r2);pop('m4',t,T.sorry);
+ for(const d of ['d1','d2'])[...$(d).children].forEach((i,n)=>i.style.transform=`translateY(${-9*Math.max(0,Math.sin(t*9-n*.9))}px)`);
+ $('s2').style.transform=`translateY(${(1-out((t-T.cut)/.5))*1920}px)`;$('s2').style.display=t<T.end+.5?'':'none';
+ const n=Math.round(60*cl((t-T.rows)/1.1));
+ $('go').textContent=t<T.tap?'Enviar a 60 convidados':n<60?`A enviar ${n} de 60`:'60 convites enviados';
+ $('go').style.transform=`scale(${t>T.tap-.12&&t<T.tap+.08?.955:1})`;$('go').style.background=n===60?'#17653a':'#ca1640';
+ people.forEach((_,i)=>{const sent=t>=T.rows+i*.17;$('w'+i).style.display=sent?'none':'';$('g'+i).style.display=sent?'block':'none';rise('g'+i,t,T.rows+i*.17);OK[i]?pop('k'+i,t,OK[i]):$('k'+i).style.opacity=0});
+ $('s3').style.transform=`translateY(${(1-out((t-T.end)/.5))*1920}px)`;
+ rise('br',t,T.end+.45);rise('sb',t,T.end+.65);
+};
+draw(0);
+if(!location.hash){const s=performance.now();(function f(){draw(((performance.now()-s)/1000)%T.total);requestAnimationFrame(f)})()}
+</script></body></html>

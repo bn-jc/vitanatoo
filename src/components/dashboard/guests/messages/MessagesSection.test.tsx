@@ -394,6 +394,35 @@ describe("<MessagesSection />", () => {
       expect(modal.description).toContain("1 sem número de telemóvel ficam de fora.");
     });
 
+    const birthday = (eventDate: string) => ({ id: "inv1", slug: "festa", status: "PUBLISHED", type: "birthday", honoreeName: "Kiara", honoreePronoun: "ela", honoreeAge: 1, eventDate }) as Invitation;
+    const confirmed = [
+      makeGuest({ id: "1", status: "CONFIRMED", lastMessageStatus: "SENT" }),
+      makeGuest({ id: "2", status: "CONFIRMED", phone: "" }),
+      makeGuest({ id: "3", name: "Rui", status: "PENDING" }),
+    ];
+
+    it("sends the day's details to every confirmed guest, showing the exact message first", async () => {
+      const setConfirmModal = vi.fn();
+      mockContext({ setConfirmModal, inv: birthday("2999-01-09T00:00:00.000Z"), guests: confirmed });
+      const user = userEvent.setup();
+      render(<MessagesSection />);
+      await user.click(screen.getByText("🎉 Confirmados"));
+      expect(screen.getByText("1 convidado nesta lista pode receber a informação do dia por WhatsApp.")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Enviar a todos (1)" }));
+      const modal = setConfirmModal.mock.calls[0][0];
+      expect(modal.title).toBe("Enviar a informação do dia a 1 convidado?");
+      expect(modal.preview).toContain("Aproxima-se o 1.º aniversário da Kiara");
+      expect(modal.note).toContain("1 convidado sem número de telemóvel fica de fora.");
+    });
+
+    it("doesn't offer the day's details once the day has come", async () => {
+      mockContext({ inv: birthday("2020-01-09T00:00:00.000Z"), guests: confirmed });
+      const user = userEvent.setup();
+      render(<MessagesSection />);
+      await user.click(screen.getByText("🎉 Confirmados"));
+      expect(screen.queryByRole("button", { name: /Enviar a todos/ })).not.toBeInTheDocument();
+    });
+
     it("without the app's WhatsApp, sends from the owner's own WhatsApp and marks the guest contacted", async () => {
       vi.mocked(useWhatsAppStatus).mockReturnValue("not_configured");
       logSentMessageMock.mockResolvedValue(true);

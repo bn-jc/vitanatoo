@@ -31,11 +31,11 @@ export function OwnWhatsAppNotice() {
 }
 
 /** "Enviar a todos": everyone in the current list with a phone, without selecting them first. */
-export function SendAllBanner({ count, noun, onSend }: { count: number; noun: string; onSend: () => void }) {
+export function SendAllBanner({ count, what, onSend }: { count: number; /** With its article: "o convite". */ what: string; onSend: () => void }) {
   return (
     <div className="glass msg-send-all">
       <p style={{ margin: 0, flex: 1, minWidth: 200, fontSize: "0.9rem" }}>
-        {count === 1 ? `1 convidado nesta lista pode receber o ${noun} por WhatsApp.` : `${count} convidados nesta lista podem receber o ${noun} por WhatsApp.`}
+        {count === 1 ? `1 convidado nesta lista pode receber ${what} por WhatsApp.` : `${count} convidados nesta lista podem receber ${what} por WhatsApp.`}
         <span style={{ display: "block", fontSize: "0.78rem", color: "hsl(var(--fg2))", marginTop: "0.15rem" }}>Ou escolha alguns na lista para enviar só a esses.</span>
       </p>
       <button type="button" className="btn btn-primary" style={{ color: "white", background: "hsl(var(--ok-fill))" }} onClick={onSend}>
