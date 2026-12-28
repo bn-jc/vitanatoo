@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 vi.mock("@/lib/posthog-client", () => ({ trackSalesContact: vi.fn() }));
 
 import PricingSection from "./PricingSection";
-import { DEFAULT_PLANS, toPlanInfo } from "@/lib/plans";
+import { DEFAULT_PLANS, EVENT_PLANS, planExtras, toPlanInfo } from "@/lib/plans";
 
 const plans = DEFAULT_PLANS.map((p, i) => toPlanInfo({ id: `p${i}`, ...p }));
 
@@ -13,12 +13,28 @@ describe("<PricingSection />", () => {
     const section = screen.getByRole("region", { name: "Preços" });
     expect(section).toHaveAttribute("id", "precos");
     const cards = within(section).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    expect(cards).toEqual(["Aniversário", "Aniversário Grande", "Casamento Essencial", "Casamento Completo", "Casamento Premium"]);
+    expect(cards).toEqual(["Grátis", "Aniversário", "Aniversário Grande", "Casamento Essencial", "Casamento Completo", "Casamento Premium"]);
     expect(section.textContent).toContain("1\u00a0500 MZN");
     expect(section.textContent).toContain("2\u00a0500 MZN");
     expect(section.textContent).toContain("12\u00a0000+ MZN");
-    expect(within(section).getAllByText("O mais escolhido")).toHaveLength(1);
+    expect(within(section).getAllByText("Recomendado")).toHaveLength(1);
     expect(within(section).getByText("Mesas, mural e lista de presentes")).toBeInTheDocument();
+  });
+
+  it("shows the free plan first, then what each plan's extras cost", () => {
+    render(<PricingSection plans={EVENT_PLANS.map((p, i) => toPlanInfo({ id: `e${i}`, ...p }))} />);
+    const cards = screen.getAllByRole("heading", { level: 3 }).map((h) => h.closest("li")!.textContent!.replace(/\u00a0/g, " "));
+    expect(cards).toHaveLength(4);
+    expect(cards[0]).toMatch(/Grátis.*Até 50 pessoas.*0 MZN.*vosso próprio WhatsApp.*até 2 semanas depois/);
+    expect(screen.getByRole("link", { name: "Começar grátis" })).toHaveAttribute("href", "/criar-conta");
+    expect(cards[1]).toMatch(/Pequeno.*1 000 MZN.*até 2 meses depois.*Mais 25 pessoas\+500 MZN.*Outro dia\+500 MZN/);
+    expect(cards[2]).toMatch(/Essencial.*2 500 MZN.*Mais 75 pessoas\+1 250 MZN.*Outro dia\+1 250 MZN/);
+    expect(cards[3]).toMatch(/Completo.*5 000 MZN.*Mais 150 pessoas\+2 500 MZN.*Outro dia\+2 500 MZN/);
+  });
+
+  it("has no extras for a plan without a people limit or a fixed price", () => {
+    expect(planExtras({ price: 12000, priceMax: null, priceFrom: true, guestLimit: 300 })).toBeNull();
+    expect(planExtras({ price: 5000, priceMax: null, priceFrom: false, guestLimit: null })).toBeNull();
   });
 
   it("offers our WhatsApp under the prices, and a quote on the plan with no fixed price", () => {
@@ -31,7 +47,7 @@ describe("<PricingSection />", () => {
 
   it("has no contact links without a number", () => {
     render(<PricingSection plans={plans} />);
-    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual(["Começar grátis"]);
   });
 
   it("shows nothing without plans (the brand-only site has no database)", () => {

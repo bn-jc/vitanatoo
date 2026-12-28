@@ -75,7 +75,7 @@ export default function PlanEditor({ idPrefix, initial, onSave, onCancel, saveLa
 
       <div style={{ display: "flex", gap: "1.25rem", flexWrap: "wrap" }}>
         <label style={checkStyle}><input type="checkbox" checked={draft.priceFrom} disabled={!!draft.priceMax} onChange={(e) => set("priceFrom", e.target.checked)} /> &ldquo;A partir de&rdquo; (12 000+)</label>
-        <label style={checkStyle}><input type="checkbox" checked={draft.highlighted} onChange={(e) => set("highlighted", e.target.checked)} /> Em destaque (&ldquo;O mais escolhido&rdquo;)</label>
+        <label style={checkStyle}><input type="checkbox" checked={draft.highlighted} onChange={(e) => set("highlighted", e.target.checked)} /> Em destaque (&ldquo;Recomendado&rdquo;)</label>
         <label style={checkStyle}><input type="checkbox" checked={draft.isPublic} onChange={(e) => set("isPublic", e.target.checked)} /> Mostrar na página inicial</label>
       </div>
 

@@ -235,7 +235,10 @@ invitation, no signup funnel, no payments, no admin surface.
      (`migration.plans`) seeds `DEFAULT_PLANS` and gives customers who already
      had an invitation a hidden "Fundador" plan with no limits; the next
      (`migration.planPerEvent`) gave every invitation its account's plan and added
-     `EVENT_PLANS`, hidden until the landing page shows them.
+     `EVENT_PLANS`, and `migration.publicEventPlans` shows those on the landing page
+     in place of the older ones. The free plan's card there is in `PricingSection`, not a
+     `Plan` row, and what more people or another day cost is worked out by
+     `planExtras()`; the copy about plans shows only with plans (`priced`).
      On `platform` an invitation is deleted that way after its `eventDate`: 2 weeks
      on the free plan, 2 months on a paid one, 6 months with `oldTerms` (never one without a date), by the daily `POST /api/cron/
      retention`, as the terms (`/terms`, section 8) promise; its owner is emailed

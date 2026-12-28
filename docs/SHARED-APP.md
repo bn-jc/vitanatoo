@@ -172,8 +172,8 @@ app itself.
   limits: the type of event (weddings only, birthdays only, or any), people per
   invitation (each guest counts as their party size; blank = no limit) and
   invitations per account (only for a plan an account has itself, below; blank
-  = no limit). "Em destaque" marks it "O mais
-  escolhido"; "Mostrar na página inicial" off hides it from the landing page
+  = no limit). "Em destaque" marks it
+  "Recomendado"; "Mostrar na página inicial" off hides it from the landing page
   but keeps it for the events that have it. A plan in use can't be deleted.
 - **An event's plan**: under each invitation in the customer's row, **Dar plano**
   or **Mudar plano**: the plan, and how many people more than the plan's were
@@ -221,8 +221,10 @@ app itself.
   its people, each with a message naming the plan. A copy of an invitation never
   brings the plan with it. A limit lowered later undoes nothing: an invitation already
   over it can still shrink, and taking a plan away unpublishes nothing.
-- **The landing page** shows the plans marked to show, read when the page
-  loads (`#precos`). The brand-only site (`marketing`) has no database, so no
+- **The landing page** shows the free plan and then the plans marked to show, read when the page
+  loads (`#precos`). Under each, worked out from its price and people
+  (`planExtras()`), what half as many people more or another day cost: half its
+  price each. Not on a plan with no people limit or no fixed price. The brand-only site (`marketing`) has no database, so no
   prices.
 - **The first time** the shared app starts with this, it creates the first price
   list (`DEFAULT_PLANS` in `src/lib/plans.ts`), to change in `/admin`, and a
@@ -231,8 +233,10 @@ app itself.
   whenever you like.
 - **When plans moved to events**, the first start of that version
   (`migration.planPerEvent`) gave every invitation its account's plan, removed
-  nothing, and added Pequeno, Essencial and Completo (`EVENT_PLANS`), hidden
-  from the landing page.
+  nothing, and added Pequeno, Essencial and Completo (`EVENT_PLANS`).
+- **When the landing page got the free plan**, the first start of that version
+  (`migration.publicEventPlans`) showed those three there and hid every other
+  plan. The hidden ones still work for the events that have them.
 
 The checks are in `src/lib/plan-limits.ts`; plans exist only on the shared
 app, so a couple's own instance is never limited.

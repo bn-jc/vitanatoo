@@ -41,7 +41,7 @@ export default function PlansSection() {
           <Link href="/admin" className="admin-text-button" style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", paddingLeft: 0 }}><ArrowLeft size={15} aria-hidden /> Clientes</Link>
           <h1 style={{ fontFamily: "var(--serif)", fontSize: "1.9rem", fontWeight: 700, margin: 0 }}>Planos</h1>
           <p style={{ ...muted, margin: "0.25rem 0 0" }}>
-            Os preços da página inicial. Sem um deles, o convite fica no plano Grátis: até 50 pessoas, enviado pelo cliente do seu próprio WhatsApp.
+            Os preços da página inicial. Sem um deles, o convite fica no plano Grátis: até 50 pessoas, enviado pelo cliente do seu próprio WhatsApp. A página inicial mostra também, a partir do preço, quanto custa ter mais metade das pessoas ou outro dia: metade do preço cada.
           </p>
         </div>
         {editing !== "new" && (
