@@ -47,21 +47,11 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     uploadProgress, setUploadProgress,
     uploadFileIndex, setUploadFileIndex,
     uploadTotalFiles, setUploadTotalFiles,
-    cropImageSrc, setCropImageSrc,
-    cropOriginalFile, setCropOriginalFile,
-    cropField, setCropField,
-    cropScale, setCropScale,
-    cropOffset, setCropOffset,
-    isDragging, setIsDragging,
-    dragStart, setDragStart,
+    crop, moveCrop, closeCrop, saveCrop,
     handleFileSelect,
     handleAudioUpload,
     removeGalleryImage,
     updateGalleryCaption,
-    handleCropAndUpload,
-    handleStart,
-    handleMove,
-    handleEnd,
   } = useImageUpload({ inv, updateInv, onSuccess: success, onError: error, setConfirmModal });
 
   if (!inv) return (
@@ -84,11 +74,8 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
       uploading, setUploading, uploadProgress, setUploadProgress,
       uploadFileIndex, setUploadFileIndex, uploadTotalFiles, setUploadTotalFiles,
       confirmModal, setConfirmModal, messages, setMessages,
-      cropImageSrc, setCropImageSrc, cropOriginalFile, setCropOriginalFile,
-      cropField, setCropField, cropScale, setCropScale, cropOffset, setCropOffset,
-      isDragging, setIsDragging, dragStart, setDragStart,
       handleFileSelect, handleAudioUpload, removeGalleryImage, updateGalleryCaption,
-      handleCropAndUpload, handleStart, handleMove, handleEnd, validateName,
+      validateName,
       brideNameError, groomNameError, brideMotherError, brideFatherError, groomMotherError, groomFatherError,
       showPreview, setShowPreview, showMobileDrawer, setShowMobileDrawer, isDirty, autoSaveStatus, handleSave, saveProblems
     }}>
@@ -110,26 +97,10 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
       {/* Dynamic confirmation modal */}
       <ConfirmModal confirmModal={confirmModal} onCancel={() => setConfirmModal(null)} />
 
-      {/* Client-Side Image Crop Modal */}
-      <ImageCropModal
-        cropImageSrc={cropImageSrc}
-        cropField={cropField}
-        cropOriginalFile={cropOriginalFile}
-        cropScale={cropScale}
-        setCropScale={setCropScale}
-        cropOffset={cropOffset}
-        isDragging={isDragging}
-        photoShape={inv?.photoShape}
-        handleStart={handleStart}
-        handleMove={handleMove}
-        handleEnd={handleEnd}
-        handleCropAndUpload={handleCropAndUpload}
-        onClose={() => {
-          setCropImageSrc(null);
-          setCropOriginalFile(null);
-          setCropField(null);
-        }}
-      />
+      {crop && (
+        <ImageCropModal crop={crop} photoShape={inv.photoShape} uploading={uploading === crop.field} progress={uploadProgress}
+          onMove={moveCrop} onSave={saveCrop} onClose={closeCrop} />
+      )}
       {/* Mobile Preview Drawer Overlay */}
       <MobilePreviewDrawer
         show={showMobileDrawer}

@@ -1,7 +1,8 @@
 /**
- * Shapes and maths of the photo crop step (Settings > ImageCropModal +
- * useImageUpload). The modal's preview and the canvas that makes the uploaded
- * file share these, so what the owner frames is what gets saved.
+ * Shapes and maths of saved photos (photo-upload.ts) and of the crop window
+ * the couple's square photos go through (Settings > ImageCropModal +
+ * useImageUpload), which share these, so what the owner frames is what gets
+ * saved.
  */
 
 /** The preview box is at most this wide/tall, in CSS px. */
@@ -18,6 +19,12 @@ const OWN_SHAPE_FIELDS = new Set(["splashImage", "gallery", "storyImage", "closi
 /** Every other photo (the couple's) is saved as this square: shown up to
  * about 320px, so sharp on screens with up to 3× pixel density. */
 const SQUARE_SIDE = 1200;
+
+/** The preview box of a photo cut square, in CSS px. */
+export const PORTRAIT_BOX = PREVIEW_MAX_WIDTH;
+
+/** Whether this photo is saved whole; the others are cut square in the crop window. */
+export const keepsOwnShape = (field: string) => OWN_SHAPE_FIELDS.has(field);
 
 export interface CropFrame {
   /** Size of the saved image, in px. */

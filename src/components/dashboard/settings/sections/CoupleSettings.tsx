@@ -8,7 +8,7 @@ import PhotoShapePicker, { type PhotoShapeId } from "../PhotoShapePicker";
 import { getTemplate } from "@/lib/templates";
 import { uploadLabel } from "./uploadLabel";
 import CoverFocusPicker from "../CoverFocusPicker";
-import { validFocus } from "@/lib/cover-focus";
+import { photoPosition, validFocus } from "@/lib/cover-focus";
 
 /** The photo shapes that crop the (square) couple photos, as the focus
  * picker's preview: taller than wide, so the sides are trimmed. The other
@@ -35,13 +35,13 @@ export default function CoupleSettings() {
         {(["brideImage", "groomImage"] as const).map((f) => (
           <div key={f} className="field">
             <label className="label">{f === "brideImage" ? "Foto da Noiva" : "Foto do Noivo"}</label>
-            <PhotoUploadTile field={f} imageUrl={inv[f]} uploading={uploading} uploadLabel={uploadLabel(f, uploadProgress, uploadFileIndex, uploadTotalFiles)} height="160px" changeLabel="Alterar Foto" onFileSelect={handleFileSelect} />
+            <PhotoUploadTile field={f} imageUrl={inv[f]} position={photoPosition(f === "brideImage" ? inv.brideFocus : inv.groomFocus)} uploading={uploading} uploadLabel={uploadLabel(f, uploadProgress, uploadFileIndex, uploadTotalFiles)} height="160px" changeLabel="Alterar Foto" onFileSelect={handleFileSelect} />
           </div>
         ))}
       </div>
       {cropShape && ([
-        ["groomImage", "groomFocus", "Ponto de foco da foto do noivo"],
-        ["brideImage", "brideFocus", "Ponto de foco da foto da noiva"],
+        ["groomImage", "groomFocus", "Posição da foto do noivo"],
+        ["brideImage", "brideFocus", "Posição da foto da noiva"],
       ] as const).map(([photo, focusField, label]) => {
         const url = inv[photo];
         if (!url || uploading === photo) return null;
@@ -52,7 +52,7 @@ export default function CoupleSettings() {
             focus={validFocus(inv[focusField])}
             onChange={(focus) => updateInv({ [focusField]: focus })}
             label={label}
-            hint="Com este formato os lados da foto são cortados. Toque na parte que deve ficar à vista."
+            hint="Este formato corta os lados da foto. Arraste-a até ficar como quer."
             previews={[cropShape]}
           />
         );

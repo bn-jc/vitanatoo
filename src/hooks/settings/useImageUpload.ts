@@ -1,9 +1,26 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Invitation } from "@/lib/invitations";
 import type { ConfirmModalState } from "@/components/ui/ConfirmModal";
 import { uploadWithProgress as uploadFile } from "@/lib/upload";
-import { cropFrame, placeInFrame } from "@/lib/crop-frame";
+import { PORTRAIT_BOX, keepsOwnShape } from "@/lib/crop-frame";
 import { PHOTO_FOCUS_FIELDS } from "@/lib/cover-focus";
+import { findFaces } from "@/lib/face-detect";
+import { clampOffset, framePortrait } from "@/lib/photo-framing";
+import { drawPhoto, openPhoto, uploadCanvas, uploadFramedPhoto } from "@/lib/photo-upload";
+
+/** The couple's photo being cut to its square, in the crop window. */
+export interface PhotoCrop {
+  field: string;
+  img: HTMLImageElement;
+  name: string;
+  /** Finding the face, to start framed on it. */
+  framing: boolean;
+  scale: number;
+  /** In px of the full-size preview box (crop-frame.ts). */
+  offset: { x: number; y: number };
+}
+
+const message = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 
 interface UseImageUploadParams {
   inv: Invitation | null;
@@ -20,41 +37,107 @@ export function useImageUpload({ inv, updateInv, onSuccess, onError, setConfirmM
   const [uploadFileIndex, setUploadFileIndex] = useState<number>(0);
   const [uploadTotalFiles, setUploadTotalFiles] = useState<number>(0);
 
-  // Cropping states
-  const [cropImageSrc, setCropImageSrc] = useState<string | null>(null);
-  const [cropOriginalFile, setCropOriginalFile] = useState<File | null>(null);
-  const [cropField, setCropField] = useState<string | null>(null);
-  const [cropScale, setCropScale] = useState<number>(1);
-  const [cropOffset, setCropOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = useState<boolean>(false);
-  const [dragStart, setDragStart] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [crop, setCrop] = useState<PhotoCrop | null>(null);
 
-  // Image upload helpers
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, field: string) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-    const file = files[0];
+  // Uploads take a while: what's added at the end goes onto the invitation as it is by then.
+  const latest = useRef(inv);
+  useEffect(() => { latest.current = inv; }, [inv]);
 
-    setCropOriginalFile(file);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      if (event.target?.result) {
-        setCropImageSrc(event.target.result as string);
-        setCropField(field);
-        setCropScale(1);
-        setCropOffset({ x: 0, y: 0 });
+  const idle = () => {
+    setUploading(null);
+    setUploadProgress(null);
+    setUploadFileIndex(0);
+    setUploadTotalFiles(0);
+  };
+
+  const savePhoto = (field: string, url: string, focus: string | null) => {
+    if (field === "gallery") {
+      updateInv({ galleryImages: [...(latest.current?.galleryImages || []), focus ? { url, focus } : { url }] });
+    } else {
+      // The old focus point was for the old photo.
+      const focusField = PHOTO_FOCUS_FIELDS[field as keyof typeof PHOTO_FOCUS_FIELDS];
+      updateInv({ [field]: url, ...(focusField ? { [focusField]: focus } : {}) });
+    }
+  };
+
+  /** Photos that keep their shape go straight up, framed on their faces. */
+  const uploadPhotos = async (files: File[], field: string) => {
+    setUploading(field);
+    setUploadTotalFiles(files.length);
+    let done = 0, framed = 0;
+    for (const [i, file] of files.entries()) {
+      setUploadProgress(0);
+      setUploadFileIndex(i + 1);
+      try {
+        const { url, focus } = await uploadFramedPhoto(file, field, setUploadProgress);
+        savePhoto(field, url, focus);
+        done++;
+        if (focus) framed++;
+      } catch (err) {
+        onError(message(err, "Erro ao carregar a foto."));
       }
-    };
-    reader.readAsDataURL(file);
+    }
+    idle();
+    if (done) onSuccess(`${done === 1 ? "Foto carregada" : `${done} fotos carregadas`}${framed ? ", com os rostos à vista." : "."}`);
+  };
+
+  /** The couple's photos are cut square: opens the crop window, already framed on the face. */
+  const openCrop = async (file: File, field: string) => {
+    let img: HTMLImageElement;
+    try {
+      img = await openPhoto(file);
+    } catch (err) {
+      onError(message(err, "Erro ao abrir a foto."));
+      return;
+    }
+    setCrop({ field, img, name: file.name, framing: true, scale: 1, offset: { x: 0, y: 0 } });
+    const framed = framePortrait({ width: img.naturalWidth, height: img.naturalHeight }, PORTRAIT_BOX, await findFaces(img));
+    // Unless it was closed, or moved by hand meanwhile.
+    setCrop((c) => (c?.img === img && c.framing ? { ...c, ...framed, framing: false } : c));
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, field: string) => {
+    const files = Array.from(e.target.files ?? []);
+    // So choosing the same photo again counts as a choice.
+    e.target.value = "";
+    if (!files.length || !inv || uploading) return;
+    if (keepsOwnShape(field)) void uploadPhotos(field === "gallery" ? files : files.slice(0, 1), field);
+    else void openCrop(files[0], field);
+  };
+
+  /** Moves or zooms the photo in the crop window; it always fills the box. */
+  const moveCrop = (scale: number, offset: { x: number; y: number }) =>
+    setCrop((c) => c && {
+      ...c, framing: false, scale,
+      offset: clampOffset({ width: c.img.naturalWidth, height: c.img.naturalHeight }, PORTRAIT_BOX, scale, offset),
+    });
+
+  const closeCrop = () => {
+    if (crop) URL.revokeObjectURL(crop.img.src);
+    setCrop(null);
+  };
+
+  const saveCrop = async () => {
+    if (!crop || uploading) return;
+    setUploading(crop.field);
+    setUploadProgress(0);
+    setUploadFileIndex(1);
+    setUploadTotalFiles(1);
+    try {
+      savePhoto(crop.field, await uploadCanvas(drawPhoto(crop.img, crop.field, crop.scale, crop.offset), crop.name, setUploadProgress), null);
+      closeCrop();
+      onSuccess("Foto carregada.");
+    } catch (err) {
+      // The window stays open, to try again.
+      onError(message(err, "Erro ao carregar a foto."));
+    } finally {
+      idle();
+    }
   };
 
   const uploadWithProgress = (file: File) => uploadFile(file, setUploadProgress);
 
-  /**
-   * handleAudioUpload — direct upload path for non-image files (audio).
-   * Does NOT open the crop modal and does NOT compress the file.
-   * For images, always use handleFileSelect instead (opens crop).
-   */
+  /** Uploads a file that isn't a photo (audio), as it is. */
   const handleAudioUpload = async (e: React.ChangeEvent<HTMLInputElement>, field: string) => {
     if (!inv) return;
     const files = e.target.files;
@@ -72,12 +155,9 @@ export function useImageUpload({ inv, updateInv, onSuccess, onError, setConfirmM
         onSuccess("Upload concluído!");
       }
     } catch (err) {
-      onError(err instanceof Error ? err.message : "Erro ao carregar ficheiro de áudio");
+      onError(message(err, "Erro ao carregar ficheiro de áudio"));
     } finally {
-      setUploading(null);
-      setUploadProgress(null);
-      setUploadFileIndex(0);
-      setUploadTotalFiles(0);
+      idle();
     }
   };
 
@@ -103,122 +183,16 @@ export function useImageUpload({ inv, updateInv, onSuccess, onError, setConfirmM
     updateInv({ galleryImages: newImages });
   };
 
-  const handleCropAndUpload = async () => {
-    if (!cropImageSrc || !cropField || !cropOriginalFile || !inv) return;
-
-    setUploading(cropField);
-    setUploadProgress(0);
-    setUploadFileIndex(1);
-    setUploadTotalFiles(1);
-
-    const img = new Image();
-    img.src = cropImageSrc;
-    img.onload = async () => {
-      try {
-        const canvas = document.createElement("canvas");
-        const frame = cropFrame(cropField, img.width, img.height);
-        const targetWidth = frame.outWidth;
-        const targetHeight = frame.outHeight;
-
-        canvas.width = targetWidth;
-        canvas.height = targetHeight;
-
-        const ctx = canvas.getContext("2d");
-        if (!ctx) throw new Error("Could not get 2d canvas context");
-
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, targetWidth, targetHeight);
-
-        // Same placement as the modal's preview, scaled up from its box.
-        const { x, y, width, height } = placeInFrame(
-          img.width, img.height, targetWidth, targetHeight, cropScale, cropOffset, targetWidth / frame.boxWidth
-        );
-        ctx.drawImage(img, x, y, width, height);
-
-        canvas.toBlob(async (blob) => {
-          if (!blob) {
-            onError("Erro ao gerar o recorte.");
-            setUploading(null);
-            return;
-          }
-
-          const croppedFile = new File([blob], cropOriginalFile.name, {
-            type: "image/jpeg",
-            lastModified: Date.now()
-          });
-
-          try {
-            const data = await uploadWithProgress(croppedFile);
-            if (data.url) {
-              if (cropField === "gallery") {
-                updateInv({ galleryImages: [...(inv.galleryImages || []), { url: data.url }] });
-              } else if (cropField in PHOTO_FOCUS_FIELDS) {
-                // A new photo starts from the default position: the old
-                // focus point was for the old photo.
-                const focusField = PHOTO_FOCUS_FIELDS[cropField as keyof typeof PHOTO_FOCUS_FIELDS];
-                updateInv({ [cropField]: data.url, [focusField]: null });
-              } else {
-                updateInv({ [cropField]: data.url });
-              }
-              onSuccess("Foto recortada e carregada com sucesso!");
-            }
-          } catch (err) {
-            onError(err instanceof Error ? err.message : "Erro no upload do recorte.");
-          } finally {
-            setUploading(null);
-            setUploadProgress(null);
-            setUploadFileIndex(0);
-            setUploadTotalFiles(0);
-            setCropImageSrc(null);
-            setCropOriginalFile(null);
-            setCropField(null);
-          }
-        }, "image/jpeg", 0.85);
-
-      } catch (err) {
-        onError(err instanceof Error ? err.message : "Erro ao processar imagem.");
-        setUploading(null);
-      }
-    };
-  };
-
-  const handleStart = (clientX: number, clientY: number) => {
-    setIsDragging(true);
-    setDragStart({ x: clientX - cropOffset.x, y: clientY - cropOffset.y });
-  };
-
-  const handleMove = (clientX: number, clientY: number) => {
-    if (!isDragging) return;
-    setCropOffset({
-      x: clientX - dragStart.x,
-      y: clientY - dragStart.y
-    });
-  };
-
-  const handleEnd = () => {
-    setIsDragging(false);
-  };
-
   return {
     uploading, setUploading,
     uploadProgress, setUploadProgress,
     uploadFileIndex, setUploadFileIndex,
     uploadTotalFiles, setUploadTotalFiles,
-    cropImageSrc, setCropImageSrc,
-    cropOriginalFile, setCropOriginalFile,
-    cropField, setCropField,
-    cropScale, setCropScale,
-    cropOffset, setCropOffset,
-    isDragging, setIsDragging,
-    dragStart, setDragStart,
+    crop, moveCrop, closeCrop, saveCrop,
     handleFileSelect,
     uploadWithProgress,
     handleAudioUpload,
     removeGalleryImage,
     updateGalleryCaption,
-    handleCropAndUpload,
-    handleStart,
-    handleMove,
-    handleEnd,
   };
 }

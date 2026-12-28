@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Browser } from "@playwright/test";
 import sharp from "sharp";
 import { E2E_OWNER } from "./owner";
 import { birthdayInvitationDefaults } from "@/lib/invitation-types";
@@ -249,58 +249,68 @@ test.describe("owner's invitation", () => {
     }
   });
 
-  // The photo window once ran past the bottom of a small phone with no way to
-  // scroll, so its "Cortar & Carregar" couldn't be reached.
-  test("the photo window fits a small phone, for every photo", async ({ browser }) => {
-    const photo = (width: number, height: number) => sharp({ create: { width, height, channels: 3, background: "#b9a58a" } }).jpeg().toBuffer();
-    const shapes = { tall: await photo(900, 1600), wide: await photo(1600, 900) };
-    const pages = {
-      media: [["cover", "splashImage"]],
-      sections: [["couple", "brideImage"], ["couple", "groomImage"], ["story", "storyImage"], ["gallery", "gal-up"], ["closing-photo", "closingImage"]],
-    };
-    for (const [path, photos] of Object.entries(pages)) {
-      const page = await phonePage(browser, 360, auth);
-      let uploads = 0;
-      await page.route("**/api/upload", route => {
-        uploads++;
-        return route.fulfill({ json: { url: `https://pub-0.r2.dev/e2e-${uploads}.jpg` } });
-      });
-      // Only the window is checked here: the shared invitation keeps its photos.
-      await page.route(`**/api/invitations/${invitationId}`, route => (route.request().method() === "PUT" ? route.fulfill({ json: {} }) : route.fallback()));
-      await visit(page, `/dashboard/${invitationId}/settings/${path}`);
-      for (const [section, input] of photos) await test.step(input, async () => {
-        const card = page.locator(`#${section}`);
-        const off = card.getByRole("switch", { checked: false }).first();
-        const closed = card.locator('.settings-section-toggle[aria-expanded="false"]');
-        if (await page.locator(`#${input}`).count() === 0) await (await closed.isEnabled() ? closed : off).tap();
-        const dialog = page.getByRole("dialog", { name: "Ajustar Imagem" });
-        for (const [shape, buffer] of Object.entries(shapes)) {
-          for (const viewport of [{ width: 360, height: 676 }, { width: 320, height: 568 }]) {
-            await test.step(`${shape} photo at ${viewport.width}x${viewport.height}`, async () => {
-              await page.setViewportSize(viewport);
-              await page.locator(`#${input}`).setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer });
-              await expect(dialog).toBeVisible();
-              await page.waitForTimeout(600); // it slides in
-              for (const name of ["Cortar & Carregar", "Cancelar", "Fechar"]) {
-                await expect(dialog.getByRole("button", { name }), name).toBeInViewport({ ratio: 1 });
-              }
-              const preview = dialog.getByRole("img", { name: "Imagem a recortar" }).locator("..");
-              const box = (await preview.boundingBox())!;
-              const frame = (await dialog.boundingBox())!;
-              expect(box.x, "the photo's left edge is inside the window").toBeGreaterThanOrEqual(frame.x);
-              expect(box.x + box.width, "and its right edge").toBeLessThanOrEqual(frame.x + frame.width);
-              // Kept with each run's results, to look at.
-              await page.screenshot({ path: `test-results/crop-${input}-${shape}-${viewport.width}.png` });
-              const before = uploads;
-              await dialog.getByRole("button", { name: "Cortar & Carregar" }).tap();
-              await expect(dialog).toBeHidden();
-              expect(uploads).toBe(before + 1);
-            });
-          }
-        }
-      });
-      await page.context().close();
+  // Its photos stay in this browser: no storage, and nothing saved.
+  async function photoSettings(browser: Browser, width: number, path: string) {
+    const page = await phonePage(browser, width, auth);
+    await page.route("**/api/upload", (route) => route.fulfill({ json: { url: "/demo-art/casais/marfim-capa.jpg" } }));
+    await page.route(`**/api/invitations/${invitationId}`, (route) => (route.request().method() === "PUT" ? route.abort() : route.fallback()));
+    await visit(page, `/dashboard/${invitationId}/settings/${path}`);
+    return page;
+  }
+
+  // The window once grew past a small phone's screen, with no way to scroll to its buttons.
+  test("the couple's photo window fits a small phone and opens on the face", async ({ browser }) => {
+    // A face low on the left of a wide photo: centred, it would be cut off.
+    const portrait = await sharp("public/demo-art/casais/marfim-noiva.jpg").resize(600).toBuffer();
+    const file = await sharp({ create: { width: 2000, height: 1000, channels: 3, background: "#b9a58a" } }).composite([{ input: portrait, left: 0, top: 200 }]).jpeg().toBuffer();
+    const page = await photoSettings(browser, 360, "sections#couple");
+    for (const [width, height] of [[360, 676], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      await page.locator("#brideImage").setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: file });
+      const dialog = page.getByRole("dialog", { name: "Ajustar foto" });
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByText("A centrar no rosto…")).toHaveCount(0, { timeout: 20_000 });
+      for (const name of ["Usar esta foto", "Cancelar", "Fechar"]) {
+        await expect(dialog.getByRole("button", { name }), `${name} at ${width}px`).toBeInViewport({ ratio: 1 });
+      }
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `test-results/crop-${width}.png` });
+      const photo = dialog.getByRole("group").locator("img");
+      const left = () => photo.evaluate((el) => parseFloat(el.style.left));
+      expect(await left(), "moved to the face, on the left").toBeGreaterThan(-60);
+      // Dragged far to the right, it stops at its own edge.
+      const box = (await dialog.getByRole("group").boundingBox())!;
+      await page.mouse.move(box.x + 30, box.y + 30);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 200, box.y + 30, { steps: 5 });
+      await page.mouse.move(box.x + 300, box.y + 30, { steps: 5 });
+      await page.mouse.up();
+      expect(Math.abs(await left())).toBeLessThan(1);
+      await dialog.getByRole("button", { name: "Usar esta foto" }).tap();
+      await expect(dialog).toHaveCount(0);
     }
+    await page.context().close();
+  });
+
+  test("a cover photo is framed on its faces, and dragging moves it", async ({ browser }) => {
+    const page = await photoSettings(browser, 360, "media#cover");
+    await page.locator("#splashImage").setInputFiles("public/demo-art/casais/marfim-capa.jpg");
+    const phone = page.getByRole("slider", { name: "Posição da foto da capa: Telemóvel" });
+    await expect(page.getByText("Foto carregada, com os rostos à vista.")).toBeVisible({ timeout: 20_000 });
+    const position = () => phone.getAttribute("aria-valuetext");
+    const framed = await position();
+    expect(framed).not.toBe("50% da esquerda, 25% do topo");
+    await phone.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1000);
+    await page.screenshot({ path: "test-results/focus-360.png" });
+    const box = (await phone.boundingBox())!;
+    await page.mouse.move(box.x + 30, box.y + 60);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 60, box.y + 60, { steps: 5 });
+    await page.mouse.up();
+    expect(await position()).not.toBe(framed);
+    await expectNoOverflow(page);
+    await page.context().close();
   });
 
   test("creating an invitation keeps its button on the screen", async ({ browser }) => {

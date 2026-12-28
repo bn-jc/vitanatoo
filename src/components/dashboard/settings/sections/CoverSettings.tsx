@@ -6,7 +6,7 @@ import SettingsSection from "../SettingsSection";
 import PhotoUploadTile from "../PhotoUploadTile";
 import CoverFocusPicker from "../CoverFocusPicker";
 import Toggle from "@/components/ui/Toggle";
-import { REVEAL_COVER_STYLES } from "@/lib/cover-focus";
+import { REVEAL_COVER_STYLES, coverPhotoPosition } from "@/lib/cover-focus";
 import { isBirthday } from "@/lib/invitation-types";
 import { uploadLabel } from "./uploadLabel";
 
@@ -48,7 +48,7 @@ export default function CoverSettings() {
       <div className="field">
         <label className="label">Foto da capa</label>
         <div style={{ maxWidth: 360 }}>
-          <PhotoUploadTile field="splashImage" imageUrl={inv.splashImage} uploading={uploading} uploadLabel={uploadLabel("splashImage", uploadProgress, uploadFileIndex, uploadTotalFiles)} height="180px" changeLabel="Alterar Capa" onFileSelect={handleFileSelect} />
+          <PhotoUploadTile field="splashImage" imageUrl={inv.splashImage} position={coverPhotoPosition(inv)} uploading={uploading} uploadLabel={uploadLabel("splashImage", uploadProgress, uploadFileIndex, uploadTotalFiles)} height="180px" changeLabel="Alterar Capa" onFileSelect={handleFileSelect} />
         </div>
       </div>
       {/* The sliding-doors cover shows no photo. */}
