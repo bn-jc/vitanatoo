@@ -1,20 +1,22 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  Bell, BookHeart, BookOpen, Check, ChevronDown, FileDown, Flower2, Gift, Hand, HeartHandshake, Image as ImageIcon, ImagePlus,
-  Images, LayoutGrid, Loader2, Lock, MailCheck, Music, PartyPopper, PenLine, Printer, Quote, Send, Shirt, StickyNote, UserPlus, Users, Video, X, type LucideIcon,
+  Bell, BookHeart, BookOpen, CalendarClock, Check, ChevronDown, FileDown, Flower2, Gift, Hand, HeartHandshake, Image as ImageIcon, ImagePlus,
+  Images, LayoutGrid, Loader2, Lock, MailCheck, MailOpen, Music, Palette, PartyPopper, PenLine, Printer, Quote, Send, Shirt, StickyNote, UserPlus, Users, Video, X, type LucideIcon,
 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { useInstance } from "@/lib/InstanceContext";
-import { IDEA_GROUPS, invitationIdeas, suggestedIdeas, type Idea, type IdeaId } from "@/lib/invitation-ideas";
+import { IDEA_GROUPS, invitationIdeas, type Idea, type IdeaId } from "@/lib/invitation-ideas";
 import { saveInvitationResult, type Guest, type Invitation } from "@/lib/invitations";
+import { isMissingPlace } from "@/lib/event-place";
+import { ideaForNow, readIdeaTiming, saveIdeaTiming } from "@/lib/idea-timing";
 import { trackIdea } from "@/lib/posthog-client";
 import { getTemplate } from "@/lib/templates";
 import { planNoticeHref } from "./PlanNotice";
 
 const ICONS: Record<IdeaId, LucideIcon> = {
-  "cover-photo": ImagePlus, music: Music, balloons: PartyPopper, petals: Flower2, story: BookHeart, gallery: Images, registry: Gift,
+  opening: MailOpen, colours: Palette, deadline: CalendarClock, "cover-photo": ImagePlus, music: Music, balloons: PartyPopper, petals: Flower2, story: BookHeart, gallery: Images, registry: Gift,
   "program-note": StickyNote, "dress-code": Shirt, "couple-note": PenLine, video: Video, verse: Quote, parents: HeartHandshake,
   "closing-photo": ImageIcon, mural: BookOpen, rsvp: MailCheck, "attending-count": Hand, "companion-names": UserPlus, "rsvp-reply": Send,
   "rsvp-reminder": Bell, whatsapp: Send, tables: LayoutGrid, "invite-image": Printer, "thank-you": HeartHandshake, keepsake: FileDown,
@@ -22,54 +24,44 @@ const ICONS: Record<IdeaId, LucideIcon> = {
 /** These are things to go and use, not to switch on. */
 const TO_USE: readonly IdeaId[] = ["invite-image", "keepsake"];
 
-const storageKey = (invitationId: string) => `vitana.ideasPutAside.${invitationId}`;
-function readPutAside(invitationId: string): string[] {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(storageKey(invitationId)) ?? "[]");
-    return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
 /**
- * "Dê mais vida ao convite": how the owner learns what Vitana can do. Two
- * suggestions that suit this event right now (src/lib/invitation-ideas.ts),
- * each gone once it's on or put aside, and, opened, the names of everything
- * there is. Kept short on purpose: a long page of advice tires people.
+ * "Dê mais vida ao convite": how the owner learns what Vitana can do, and
+ * that what the template chose can be changed. One suggestion that suits this
+ * event (src/lib/invitation-ideas.ts), now and then (src/lib/idea-timing.ts),
+ * and, opened, the names of everything there is. Between suggestions only the
+ * link to that is left. Kept short on purpose: a page of advice tires people.
  */
 export default function IdeasCard({ inv, guests, onSaved }: { inv: Invitation; guests: Guest[]; onSaved: (inv: Invitation) => void }) {
   const { mode } = useInstance();
   const { success, error } = useToast();
-  // Null until this browser's own list is read, so nothing put aside flashes by.
-  const [putAside, setPutAside] = useState<string[] | null>(null);
+  const [idea, setIdea] = useState<Idea | null>(null);
   const [all, setAll] = useState(false);
-  const [saving, setSaving] = useState<IdeaId | null>(null);
+  const [saving, setSaving] = useState(false);
+  const ideas = useMemo(() => invitationIdeas(inv, guests, mode), [inv, guests, mode]);
+  // The place comes first (PlaceStep): nothing else is suggested beside it.
+  const settled = !isMissingPlace(inv) || guests.length > 0;
   useEffect(() => {
+    if (!settled) return;
+    const now = ideaForNow(readIdeaTiming(inv.id), ideas, Date.now());
+    saveIdeaTiming(inv.id, now.timing);
+    // What this browser remembers is only known after mounting.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setPutAside(readPutAside(inv.id));
-  }, [inv.id]);
-  if (!putAside) return null;
+    setIdea(now.idea);
+  }, [inv.id, ideas, settled]);
 
-  const ideas = invitationIdeas(inv, guests, mode);
-  const suggested = suggestedIdeas(ideas, putAside);
   const { colors } = getTemplate(inv.templateId || "onyx");
 
   const dismiss = (idea: Idea) => {
-    const next = [...putAside, idea.id];
-    setPutAside(next);
+    const timing = readIdeaTiming(inv.id);
+    saveIdeaTiming(inv.id, { ...timing, putAside: [...timing.putAside, idea.id] });
+    setIdea(null);
     trackIdea(idea.id, "dismissed");
-    try {
-      localStorage.setItem(storageKey(inv.id), JSON.stringify(next));
-    } catch {
-      // Storage is off: put aside until the page is opened again.
-    }
   };
 
   const turnOn = async (idea: Idea) => {
-    setSaving(idea.id);
+    setSaving(true);
     const saved = await saveInvitationResult({ ...inv, ...idea.turnOn });
-    setSaving(null);
+    setSaving(false);
     if ("error" in saved) return error(saved.error);
     trackIdea(idea.id, "turned_on");
     success(`${idea.title}: ligado. Pode mudar em Editar.`);
@@ -82,30 +74,30 @@ export default function IdeasCard({ inv, guests, onSaved }: { inv: Invitation; g
     if (idea.locked) return <a href={planNoticeHref(inv.id)} className={className} aria-label={`Ver planos: ${idea.title}`} onClick={() => trackIdea(idea.id, "plans")}>Ver planos</a>;
     if (idea.turnOn) {
       return (
-        <button type="button" className={className} aria-label={`Ligar: ${idea.title}`} disabled={saving !== null} onClick={() => turnOn(idea)}>
-          {saving === idea.id && <Loader2 className="spin" size={14} />} Ligar
+        <button type="button" className={className} aria-label={`Ligar: ${idea.title}`} disabled={saving} onClick={() => turnOn(idea)}>
+          {saving && <Loader2 className="spin" size={14} />} Ligar
         </button>
       );
     }
-    const label = TO_USE.includes(idea.id) ? "Ver" : "Adicionar";
+    const label = idea.tip ? "Mudar" : TO_USE.includes(idea.id) ? "Ver" : "Adicionar";
     return <Link href={idea.href} className={className} aria-label={`${label}: ${idea.title}`} onClick={() => trackIdea(idea.id, "opened")}>{label}</Link>;
   };
 
   const row = (idea: Idea) => {
     const Icon = ICONS[idea.id];
     return (
-      <li key={idea.id} className="idea">
+      <div className="idea">
         <span className="idea-icon" aria-hidden="true" style={{ background: colors.bg, color: colors.primary }}><Icon size={20} /></span>
         <div className="idea-text">
-          <h4>
+          <h3>
             {idea.title}
             {idea.locked && <span className="idea-tag">Plano pago</span>}
-          </h4>
+          </h3>
           <p>{idea.text}</p>
         </div>
         {action(idea)}
         <button type="button" className="btn btn-ghost btn-sm btn-icon idea-dismiss" aria-label={`Não sugerir: ${idea.title}`} title="Não sugerir" onClick={() => dismiss(idea)}><X size={15} /></button>
-      </li>
+      </div>
     );
   };
 
@@ -117,11 +109,9 @@ export default function IdeasCard({ inv, guests, onSaved }: { inv: Invitation; g
   };
 
   return (
-    <section className="auth-card ideas" aria-labelledby="ideas-title">
-      <h3 id="ideas-title" className="ideas-title">Dê mais vida ao convite</h3>
-      {suggested.length > 0
-        ? <ul className="ideas-list">{suggested.map(row)}</ul>
-        : <p className="ideas-none">Por agora não temos mais sugestões.</p>}
+    <section className={`auth-card ideas${idea ? "" : " ideas-resting"}`} aria-label="Dê mais vida ao convite">
+      {idea && <h2 className="ideas-title">{idea.tip ? "Sabia que pode mudar?" : "Dê mais vida ao convite"}</h2>}
+      {idea && row(idea)}
       {all && (
         <div className="ideas-all">
           {IDEA_GROUPS.map((group) => (
@@ -138,7 +128,7 @@ export default function IdeasCard({ inv, guests, onSaved }: { inv: Invitation; g
         </div>
       )}
       <button type="button" className="ideas-more" aria-expanded={all} onClick={() => { if (!all) trackIdea("all", "opened"); setAll(!all); }}>
-        {all ? "Fechar" : "Ver tudo o que pode ter"} <ChevronDown size={16} style={{ transform: all ? "rotate(180deg)" : undefined }} />
+        {all ? "Fechar" : "Ver tudo o que o convite pode ter"} <ChevronDown size={16} style={{ transform: all ? "rotate(180deg)" : undefined }} />
       </button>
     </section>
   );

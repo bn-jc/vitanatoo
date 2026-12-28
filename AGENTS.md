@@ -342,9 +342,12 @@ invitation, no signup funnel, no payments, no admin surface.
      three moments (`newInvitationDefaults()`: Cerimónia Religiosa, Cerimónia
      Civil, Copo de Água), whatever its template; they're saved in the order of
      their hours, each may have its own place, and any can be taken off.
-     The dashboard's "Dê mais vida ao convite" (`IdeasCard`) then suggests
-     two things at a time that suit the event and its guests, and on request
-     names them all as small chips in four folded groups, with what's already on and what's "Plano
+     It also says how the invitation opens (envelope, doors…) and where to
+     change that. The dashboard's "Dê mais vida ao convite" (`IdeasCard`) then
+     suggests one thing per sitting that suits the event and its guests, or a
+     default worth knowing they can change (`tip`), and rests a random 1 to 4
+     days before the next (`src/lib/idea-timing.ts`, kept in the browser). On
+     request it names them all as small chips in four folded groups, with what's already on and what's "Plano
      pago" (keep it that short: a long page of advice tires customers); the list and its rules are in `src/lib/invitation-ideas.ts`, so a new
      owner-facing feature is added there. Only options that send nobody a
      message get its one-tap "Ligar".

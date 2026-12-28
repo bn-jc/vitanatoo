@@ -8,6 +8,7 @@ import { REVEAL_COVER_STYLES, coverPhotoPosition } from "@/lib/cover-focus";
 import { DEMO_ART } from "@/lib/demo-invitations";
 import { isMissingPlace } from "@/lib/event-place";
 import { isBirthday, ofHonoree } from "@/lib/invitation-types";
+import { openingWords } from "@/lib/invitation-ideas";
 import { warmFaceDetector } from "@/lib/face-detect";
 import { trackOnboarding } from "@/lib/posthog-client";
 import { uploadFramedPhoto } from "@/lib/photo-upload";
@@ -27,6 +28,7 @@ export default function InvitationReady({ inv, onSaved, onDone }: { inv: Invitat
   const [added, setAdded] = useState(false);
   // A template's own drawing (Livro de Histórias' moon) isn't their photo yet.
   const hasPhoto = added || (!!inv.splashImage && !inv.splashImage.startsWith(`${DEMO_ART}/`));
+  const opening = openingWords(inv);
   const busy = progress !== null;
 
   const addPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -56,6 +58,11 @@ export default function InvitationReady({ inv, onSaved, onDone }: { inv: Invitat
       <div className="inv-ready-text">
         <h1 id="inv-ready-title" className="onb-title">{isBirthday(inv) ? `O convite ${ofHonoree(inv)} está criado` : "O seu convite está criado"}</h1>
         <p className="onb-sub">{hasPhoto ? "Toque nele para o abrir e ver a foto, tal como os convidados." : "Toque nele para o abrir, tal como os convidados."}</p>
+        {opening && (
+          <p className="inv-ready-note">
+            Abre {opening}, como no modelo. Se preferir outra abertura, mude-a em <Link href={`/dashboard/${inv.id}/settings/media#cover`}>Editar, Capa &amp; Aspeto</Link>.
+          </p>
+        )}
       </div>
       <div className="inv-ready-actions">
         <input ref={fileRef} type="file" accept="image/*" aria-label="Foto de capa" hidden onChange={addPhoto} />

@@ -16,8 +16,8 @@ const ids = (inv: Invitation, guests: Guest[] = [], dismissed: string[] = [], mo
 describe("suggestedIdeas", () => {
   it("starts with what suits the event", () => {
     const photo = { splashImage: "https://x/a.jpg" };
-    expect(ids(fresh({}, "marfim", photo))).toEqual(["music", "story"]);
-    expect(ids(fresh({ type: "birthday" }, "livro-de-historias", photo))).toEqual(["balloons", "gallery"]);
+    expect(ids(fresh({}, "marfim", photo)).slice(0, 5)).toEqual(["music", "opening", "story", "registry", "deadline"]);
+    expect(ids(fresh({ type: "birthday" }, "livro-de-historias", photo)).slice(0, 3)).toEqual(["balloons", "gallery", "program-note"]);
   });
 
   it("counts neither a template's drawing nor its ready-made story as the owner's", () => {
@@ -39,9 +39,18 @@ describe("suggestedIdeas", () => {
     const inv = fresh({}, "onyx", { showSeating: false });
     const guests = [guest({ count: 12, status: "CONFIRMED" }), guest({ id: "g2", lastMessageStatus: "SENT" })];
     expect(ids(inv, guests, ["companion-names", "attending-count"])).toContain("tables");
-    const free = suggestedIdeas(invitationIdeas(inv, guests, "platform", before), [], 10);
+    const free = suggestedIdeas(invitationIdeas(inv, guests, "platform", before), []);
     expect(free.filter((i) => i.locked)).toHaveLength(1);
     expect(invitationIdeas(inv, guests, "couple", before).some((i) => i.locked)).toBe(false);
+  });
+
+  it("says how the template opens it and that it can change, until they choose for themselves", () => {
+    const doors = fresh({}, "portas-do-jardim");
+    expect(invitationIdeas(doors, [], "couple", before).find((i) => i.id === "opening")!.text).toContain("duas portas");
+    expect(ids(doors)).toContain("opening");
+    expect(ids({ ...doors, splashStyle: "seal" })).not.toContain("opening");
+    expect(ids({ ...doors, rsvpDeadlineDate: "2030-04-01" })).not.toContain("deadline");
+    expect(ids(fresh({ type: "birthday" }, "festa"))).toContain("deadline");
   });
 
   it("suggests only what's for after the party once it's over", () => {

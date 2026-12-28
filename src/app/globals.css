@@ -2350,13 +2350,11 @@ html:has(.dash-root) .onb-actions .btn-primary:not(#_) { background: hsl(var(--p
 /* What else the invitation can have (IdeasCard). */
 .ideas { padding: 1.5rem; }
 .ideas-title { font-family: var(--serif); font-size: 1.25rem; font-weight: 700; line-height: 1.25; }
-.ideas-none { margin-top: 0.5rem; font-size: 0.9rem; color: hsl(var(--fg2)); }
-.ideas-list { display: grid; margin-top: 0.35rem; }
-.idea { display: flex; align-items: center; gap: 0.85rem; padding: 0.85rem 0; }
-.idea + .idea { border-top: 1px solid hsl(var(--border)); }
+.ideas-resting { padding-block: 0.4rem; }
+.idea { display: flex; align-items: center; gap: 0.85rem; padding: 0.85rem 0 0.5rem; }
 .idea-icon { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 0.85rem; border: 1px solid hsl(var(--border)); }
 .idea-text { flex: 1; min-width: 0; }
-.idea-text h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; font-size: 0.95rem; font-weight: 700; line-height: 1.3; }
+.idea-text h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; font-size: 0.95rem; font-weight: 700; line-height: 1.3; }
 .idea-text p { margin-top: 0.15rem; font-size: 0.85rem; line-height: 1.45; color: hsl(var(--fg2)); text-wrap: pretty; }
 .idea-tag { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid hsl(var(--border)); font-size: 0.75rem; font-weight: 600; color: hsl(var(--fg2)); }
 .idea-action { flex: none; }
@@ -2370,10 +2368,11 @@ html:has(.dash-root) .onb-actions .btn-primary:not(#_) { background: hsl(var(--p
 .idea-chip.on svg, .ideas-key span:first-child svg { color: hsl(var(--ok)); }
 .ideas-key { display: flex; gap: 1rem; padding-top: 0.75rem; border-top: 1px solid hsl(var(--border)); font-size: 0.8rem; color: hsl(var(--fg2)); }
 .ideas-key span { display: inline-flex; align-items: center; gap: 0.3rem; }
-.ideas-more { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; margin-top: 0.35rem; font-size: 0.9rem; font-weight: 600; color: hsl(var(--p)); cursor: pointer; }
+.ideas-more { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; font-size: 0.9rem; font-weight: 600; color: hsl(var(--p)); cursor: pointer; }
 .ideas-more:hover { text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 480px) {
   .ideas { padding: 1.2rem 1.1rem; }
+  .ideas-resting { padding-block: 0.4rem; }
   /* The words keep the whole width beside the icon; the buttons go under them. */
   .idea { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.55rem 0.85rem; }
   .idea-text { grid-column: 2 / -1; }
@@ -2391,6 +2390,8 @@ html[data-theme='dark']:has(.dash-root) .input:is([type='date'], [type='time']) 
 .place-step-hours input[type='text'] { grid-column: 1 / -1; }
 .place-step-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.1rem; }
 .place-step-actions .btn-primary { color: white; }
+.inv-ready-note { font-size: 0.9rem; line-height: 1.5; color: hsl(var(--fg2)); text-wrap: pretty; }
+.inv-ready-note a { color: hsl(var(--p)); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .inv-ready-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
 html:has(.dash-root) .dash-main .inv-ready-actions .btn-primary:not(#_) { background: hsl(var(--p-fill)); box-shadow: none; color: white; }
 @media (max-width: 480px) {

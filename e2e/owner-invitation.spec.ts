@@ -349,7 +349,7 @@ test.describe("owner's invitation", () => {
       await expect(page.locator(".next-step-card")).toBeVisible();
       await expectNoOverflow(page);
       // Everything the invitation can have, opened.
-      await page.getByRole("button", { name: /Ver tudo o que pode ter/ }).click();
+      await page.getByRole("button", { name: /Ver tudo o que o convite pode ter/ }).click();
       await page.locator(".ideas summary", { hasText: "No convite" }).click();
       await expect(page.locator(".ideas").getByRole("link", { name: /Música de fundo/ })).toBeVisible();
       await expectNoOverflow(page);
