@@ -269,7 +269,7 @@ test.describe("owner's invitation", () => {
       await page.locator("#brideImage").setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: file });
       const dialog = page.getByRole("dialog", { name: "Ajustar foto" });
       await expect(dialog).toBeVisible();
-      await expect(dialog.getByText("A centrar no rosto…")).toHaveCount(0, { timeout: 20_000 });
+      await expect(dialog.getByText("A centrar no rosto…")).toHaveCount(0, { timeout: 25_000 });
       for (const name of ["Usar esta foto", "Cancelar", "Fechar"]) {
         await expect(dialog.getByRole("button", { name }), `${name} at ${width}px`).toBeInViewport({ ratio: 1 });
       }

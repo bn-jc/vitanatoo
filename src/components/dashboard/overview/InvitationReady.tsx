@@ -5,6 +5,7 @@ import { ImagePlus, Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { saveInvitationResult, type Invitation } from "@/lib/invitations";
 import { isBirthday, ofHonoree } from "@/lib/invitation-types";
+import { warmFaceDetector } from "@/lib/face-detect";
 import { trackOnboarding } from "@/lib/posthog-client";
 import { uploadFramedPhoto } from "@/lib/photo-upload";
 import { invitePreviewPath } from "@/lib/preview-link";
@@ -53,7 +54,7 @@ export default function InvitationReady({ inv, onSaved, onDone }: { inv: Invitat
           </>
         ) : (
           <>
-            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => fileRef.current?.click()}>
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => { warmFaceDetector(); fileRef.current?.click(); }}>
               {busy ? <><Loader2 className="spin" size={18} /> A preparar a foto{progress ? ` ${progress}%` : "…"}</> : <><ImagePlus size={18} /> Adicionar foto de capa</>}
             </button>
             <button type="button" className="btn btn-ghost" disabled={busy} onClick={onDone}>Agora não</button>

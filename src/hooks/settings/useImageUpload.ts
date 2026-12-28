@@ -4,7 +4,7 @@ import type { ConfirmModalState } from "@/components/ui/ConfirmModal";
 import { uploadWithProgress as uploadFile } from "@/lib/upload";
 import { PORTRAIT_BOX, keepsOwnShape } from "@/lib/crop-frame";
 import { PHOTO_FOCUS_FIELDS } from "@/lib/cover-focus";
-import { findFaces } from "@/lib/face-detect";
+import { findFaces, warmFaceDetector } from "@/lib/face-detect";
 import { clampOffset, framePortrait } from "@/lib/photo-framing";
 import { drawPhoto, openPhoto, uploadCanvas, uploadFramedPhoto } from "@/lib/photo-upload";
 
@@ -42,6 +42,15 @@ export function useImageUpload({ inv, updateInv, onSuccess, onError, setConfirmM
   // Uploads take a while: what's added at the end goes onto the invitation as it is by then.
   const latest = useRef(inv);
   useEffect(() => { latest.current = inv; }, [inv]);
+
+  // Tapping any photo field (its label clicks the input) gets the face finder ready while they choose.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.target instanceof HTMLInputElement && e.target.type === "file" && e.target.accept.startsWith("image")) warmFaceDetector();
+    };
+    window.addEventListener("click", onClick);
+    return () => window.removeEventListener("click", onClick);
+  }, []);
 
   const idle = () => {
     setUploading(null);

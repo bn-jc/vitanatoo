@@ -4,7 +4,7 @@ import { useImageUpload } from "./useImageUpload";
 import { findFaces } from "@/lib/face-detect";
 import { drawPhoto, openPhoto, uploadCanvas, uploadFramedPhoto } from "@/lib/photo-upload";
 
-vi.mock("@/lib/face-detect", () => ({ findFaces: vi.fn() }));
+vi.mock("@/lib/face-detect", () => ({ findFaces: vi.fn(), warmFaceDetector: vi.fn() }));
 vi.mock("@/lib/photo-upload", () => ({ openPhoto: vi.fn(), drawPhoto: vi.fn(), uploadCanvas: vi.fn(), uploadFramedPhoto: vi.fn() }));
 import type { Invitation } from "@/lib/invitations";
 import type { ConfirmModalState } from "@/components/ui/ConfirmModal";

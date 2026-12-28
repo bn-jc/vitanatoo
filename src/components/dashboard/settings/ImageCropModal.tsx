@@ -43,7 +43,7 @@ export default function ImageCropModal({ crop, photoShape, uploading, progress, 
   const { field, img, framing, scale, offset } = crop;
   const dialogRef = useRef<HTMLDivElement>(null);
   // Not closable mid-upload: the photo would still arrive after "Cancelar".
-  useDialogA11y(dialogRef, true, uploading ? undefined : onClose);
+  useDialogA11y(dialogRef, true, () => { if (!uploading) onClose(); });
   const screenWidth = useSyncExternalStore(onResize, () => window.innerWidth, () => 0);
   const screenHeight = useSyncExternalStore(onResize, () => window.innerHeight, () => 0);
   const [dragging, setDragging] = useState(false);
