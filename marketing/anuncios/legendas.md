@@ -44,38 +44,38 @@ No convite da Vitana, a igreja, o salão e cada momento do programa têm o seu m
 # Aniversários
 
 ## 7. Grupo da turma
-**Texto:** Pôs o convite no grupo da turma às 18h. Às 18h30 já ia longe, entre o TPC, o casaco perdido e a venda de bolos.
+**Texto:** Puseram o convite no grupo da turma às 18h. Às 18h30 já ia longe, entre o TPC, o casaco perdido e a venda de bolos.
 Com a Vitana, cada família recebe o convite no seu WhatsApp, com o seu nome, e confirma num toque.
 **Título:** Um convite que não se perde no grupo
 **Botão:** Saber mais
 
 ## 8. Bolo
 **Texto:** Bolo para 40, lembranças para 25 e convidados... logo se vê?
-Na Vitana, cada convidado confirma no convite e o total soma-se sozinho. Fica a saber quantos vêm antes de encomendar.
-**Título:** Saiba quantos vêm antes do bolo
+Na Vitana, cada convidado confirma no convite e o total soma-se sozinho. Ficam a saber quantos vêm antes de encomendar.
+**Título:** Saibam quantos vêm antes do bolo
 **Botão:** Saber mais
 
 ## 9. Nome errado
-**Texto:** Copiar, colar, mudar o nome, enviar. Ao 34.º convite, o Hélio passa a Sheila.
-Na Vitana, põe a lista de convidados uma vez e envia a todos. Cada um recebe o convite com o seu nome.
+**Texto:** Copiar, colar, mudar o nome, enviar. Ao 34.º convite, o Hélio passa a ser a Sheila.
+Na Vitana, põem a lista de convidados uma vez e enviam a todos. Cada convidado recebe o convite com o seu nome.
 **Título:** 60 convites, 60 nomes certos
 **Botão:** Saber mais
 
 ## 10. A hora mudou
 **Texto:** Uma imagem enviada já não se corrige. Metade dos convidados fica com a hora antiga.
-O convite da Vitana é um link: muda a hora no painel e quem o abrir vê a hora certa.
-**Título:** Mude a hora sem reenviar a imagem
+O convite da Vitana é um link: mudam a hora no painel e quem o abrir vê a hora certa.
+**Título:** Mudem a hora sem reenviar a imagem
 **Botão:** Saber mais
 
 ## 11. Os primos
-**Texto:** Convidou o Yuran. Vêm o Yuran, dois irmãos, três primos e a avó.
+**Texto:** Convidaram o Yuran. Vêm o Yuran, dois irmãos, três primos e a avó.
 Na Vitana, cada convite diz para quantas pessoas é válido, e o convidado vê isso antes de confirmar.
 **Título:** O convite diz para quantos é
 **Botão:** Saber mais
 
 ## 12. Era hoje?!
 **Texto:** Tanto trabalho com a festa, e há sempre quem se lembre no dia seguinte.
-Com a Vitana, uns dias antes envia uma mensagem pelo WhatsApp a quem confirmou, com o link do convite, onde estão a data, a hora e o local.
+Com a Vitana, uns dias antes enviam uma mensagem pelo WhatsApp a quem confirmou, com o link do convite, onde estão a data, a hora e o local.
 **Título:** Para ninguém se esquecer da festa
 **Botão:** Saber mais
 
@@ -90,7 +90,7 @@ Marquem aqui quem já fez isto.
 ## Reel: Era hoje?! (20 segundos)
 Vídeo: `reel-era-hoje.mp4`. Capa: `reel-era-hoje-capa.jpg`.
 **Texto:** A festa foi às 15h. As desculpas começaram às 18h40. 😭
-Com a Vitana, uns dias antes envia uma mensagem pelo WhatsApp a quem confirmou, com o link do convite, onde estão a data, a hora e o local.
+Com a Vitana, uns dias antes enviam uma mensagem pelo WhatsApp a quem confirmou, com o link do convite, onde estão a data, a hora e o local.
 Quem é o «Ainda há bolo?» da vossa família?
 **Título:** Para ninguém se esquecer da festa
 **Botão:** Saber mais
