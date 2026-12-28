@@ -196,7 +196,9 @@ async function openInvitationOnce(page: Page) {
     expect(taps, "the cover should stay open").toBeLessThan(4);
   }
   await page.waitForTimeout(1000);
-  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  // Mid-reload there's no document to measure either: nothing to scroll then,
+  // and openInvitation() sees the reload and starts over.
+  const height = await page.evaluate(() => document.documentElement?.scrollHeight ?? 0);
   for (let y = 0; y < height; y += 600) {
     await page.evaluate(top => window.scrollTo(0, top), y);
     await page.waitForTimeout(100);
