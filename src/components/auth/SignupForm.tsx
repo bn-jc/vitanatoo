@@ -3,6 +3,9 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, AtSign, Check, Mail, User } from "lucide-react";
 import { authPath } from "@/lib/safe-next-path";
 import { useSignup } from "@/hooks/auth/useSignup";
+import { useInstance } from "@/lib/InstanceContext";
+import { buildSalesContactUrl } from "@/lib/instance-mode";
+import SalesContactLink from "@/components/marketing/SalesContactLink";
 import AuthAlert from "./AuthAlert";
 import AuthHeading from "./AuthHeading";
 import AuthSubmitButton from "./AuthSubmitButton";
@@ -12,6 +15,18 @@ import ResendButton from "./ResendButton";
 
 const problemStyle = { color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.35rem", fontWeight: 500 } as const;
 const hintStyle = { color: "hsl(var(--fg2))", fontSize: "0.8rem", marginTop: "0.35rem" } as const;
+
+/** Our WhatsApp, for whoever gets stuck. It opens apart, so the form stays as it is. */
+function SignupHelp({ message }: { message: string }) {
+  const href = buildSalesContactUrl(useInstance().sales, message);
+  if (!href) return null;
+  return (
+    <p style={{ margin: 0, textAlign: "center", fontSize: "0.9rem", color: "hsl(var(--fg2))" }}>
+      Precisa de ajuda?{" "}
+      <SalesContactLink href={href} placement="signup" style={{ display: "inline-block", padding: "0.5rem 0", color: "hsl(var(--p))", fontWeight: 700 }}>Fale connosco</SalesContactLink>
+    </p>
+  );
+}
 
 /** Signing up on the shared app: name, phone, email and their link, then the WhatsApp code. */
 export default function SignupForm({ onSignedUp, siteHost, next }: { onSignedUp: () => void; siteHost: string; next?: string | null }) {
@@ -35,6 +50,7 @@ export default function SignupForm({ onSignedUp, siteHost, next }: { onSignedUp:
             </button>
             <ResendButton onResend={s.resend} />
           </div>
+          <SignupHelp message="Olá! Estou a criar conta no Vitana.rsvp e preciso de ajuda com o código do WhatsApp." />
         </form>
       </>
     );
@@ -95,6 +111,7 @@ export default function SignupForm({ onSignedUp, siteHost, next }: { onSignedUp:
         <p style={{ margin: 0, textAlign: "center", fontSize: "0.9rem", color: "hsl(var(--fg2))" }}>
           Já tem conta? <Link href={authPath("/login", next)} style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Entrar</Link>
         </p>
+        <SignupHelp message="Olá! Preciso de ajuda para criar a minha conta no Vitana.rsvp." />
       </form>
     </>
   );
