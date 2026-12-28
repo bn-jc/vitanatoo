@@ -11,6 +11,8 @@ const DAY = 24 * 60 * MINUTE;
 export const SITTING = 45 * MINUTE;
 export const REST_MIN = DAY;
 export const REST_MAX = 4 * DAY;
+/** An idea they have just been told of elsewhere isn't suggested again before this. */
+export const HOLD = 3 * DAY;
 /** Picked at random among this many of the most useful ones. */
 const AMONG = 3;
 
@@ -19,6 +21,9 @@ export interface IdeaTiming {
   current?: string;
   until?: number;
   next?: number;
+  /** Just mentioned elsewhere: not before `heldUntil`. */
+  held?: string[];
+  heldUntil?: number;
   /** How often each was shown: the least seen come first. */
   seen: Record<string, number>;
   /** "Não sugerir". */
@@ -29,7 +34,8 @@ const EMPTY: IdeaTiming = { seen: {}, putAside: [] };
 
 /** The idea to show now, if any, and what to remember. */
 export function ideaForNow(timing: IdeaTiming, ideas: Idea[], now: number, random: () => number = Math.random): { idea: Idea | null; timing: IdeaTiming } {
-  const open = suggestedIdeas(ideas, timing.putAside);
+  const held = timing.heldUntil !== undefined && now < timing.heldUntil ? timing.held ?? [] : [];
+  const open = suggestedIdeas(ideas, [...timing.putAside, ...held]);
   if (timing.next !== undefined && now < timing.next) {
     const showing = timing.until !== undefined && now < timing.until ? open.find((i) => i.id === timing.current) : undefined;
     return { idea: showing ?? null, timing };
@@ -55,6 +61,11 @@ export function readIdeaTiming(invitationId: string): IdeaTiming {
   } catch {
     return EMPTY;
   }
+}
+
+/** The page of a just-created invitation has just said these. */
+export function holdIdeas(invitationId: string, held: string[], now: number) {
+  saveIdeaTiming(invitationId, { ...readIdeaTiming(invitationId), held, heldUntil: now + HOLD });
 }
 
 export function saveIdeaTiming(invitationId: string, timing: IdeaTiming) {

@@ -6,10 +6,13 @@ import { saveInvitationResult, type Invitation, type ProgramItem } from "@/lib/i
 import { withPlace } from "@/lib/event-place";
 import { isBirthday } from "@/lib/invitation-types";
 
+/** "Capítulo 1: A Chegada" is how the storybook template writes it; here it's only "A Chegada". */
+const momentName = (title: string) => title.replace(/^Capítulo \d+: /, "");
+
 /**
  * The first next step of a new invitation: where it is, and its hours, which
  * until then are only the template's guess. Typed here, without going to
- * Settings.
+ * Settings. One place for everything; a moment held elsewhere opens its own.
  */
 export default function PlaceStep({ inv, onSaved, onLater }: { inv: Invitation; onSaved: (inv: Invitation) => void; onLater: () => void }) {
   const { success, error } = useToast();
@@ -17,8 +20,13 @@ export default function PlaceStep({ inv, onSaved, onLater }: { inv: Invitation; 
   const [items, setItems] = useState(inv.programItems ?? []);
   const [missing, setMissing] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Those with a place of their own, open to type it.
+  const [elsewhere, setElsewhere] = useState<string[]>(() => (inv.programItems ?? []).filter((it) => it.location?.trim()).map((it) => it.id));
   const placeRef = useRef<HTMLInputElement>(null);
   const showHours = inv.showProgram !== false && items.length > 0;
+
+  const hours = items.map((it) => it.time || "99");
+  const outOfOrder = hours.some((time, i) => i > 0 && time < hours[i - 1]);
 
   const change = (id: string, changes: Partial<ProgramItem>) => setItems(items.map((it) => (it.id === id ? { ...it, ...changes } : it)));
 
@@ -54,21 +62,26 @@ export default function PlaceStep({ inv, onSaved, onLater }: { inv: Invitation; 
           <div className="place-step-hours">
             {items.map((item) => (
               <div key={item.id} role="group" aria-label={item.title}>
-                <span>{item.title}</span>
-                <input type="time" className="input" aria-label={`Hora: ${item.title}`} value={item.time || ""} onChange={(e) => change(item.id, { time: e.target.value })} />
+                <span>
+                  {momentName(item.title)}
+                  {items.length > 1 && !elsewhere.includes(item.id) && (
+                    <button type="button" className="place-step-else" aria-label={`${momentName(item.title)}: noutro sítio?`} onClick={() => setElsewhere([...elsewhere, item.id])}>Noutro sítio?</button>
+                  )}
+                </span>
+                <input type="time" className="input" aria-label={`Hora: ${momentName(item.title)}`} value={item.time || ""} onChange={(e) => change(item.id, { time: e.target.value })} />
                 {items.length > 1 && (
-                  <button type="button" className="btn btn-ghost btn-sm btn-icon" aria-label={`Tirar ${item.title}`} onClick={() => setItems(items.filter((it) => it.id !== item.id))}><X size={15} /></button>
+                  <button type="button" className="btn btn-ghost btn-sm btn-icon" aria-label={`Tirar ${momentName(item.title)}`} onClick={() => setItems(items.filter((it) => it.id !== item.id))}><X size={15} /></button>
                 )}
-                {items.length > 1 && (
-                  <input type="text" className="input" aria-label={`Local: ${item.title}`} placeholder="Local, se for noutro sítio" value={item.location || ""} onChange={(e) => change(item.id, { location: e.target.value })} />
+                {items.length > 1 && elsewhere.includes(item.id) && (
+                  <input type="text" className="input" autoFocus={!item.location} aria-label={`Local: ${momentName(item.title)}`} placeholder="Onde é este momento" value={item.location || ""} onChange={(e) => change(item.id, { location: e.target.value })} />
                 )}
               </div>
             ))}
           </div>
         )}
-        {showHours && items.length > 1 && <p className="next-step-text" style={{ marginTop: "0.75rem" }}>No convite, os momentos aparecem pela ordem das horas.</p>}
+        {showHours && outOfOrder && <p className="next-step-text" style={{ marginTop: "0.75rem" }}>No convite, os momentos aparecem pela ordem das horas.</p>}
         <div className="place-step-actions">
-          <button type="submit" className="btn btn-primary" disabled={saving}>{saving && <Loader2 className="spin" size={16} />} Guardar local e horas</button>
+          <button type="submit" className="btn btn-primary" disabled={saving}>{saving && <Loader2 className="spin" size={16} />} Guardar</button>
           <button type="button" className="btn btn-ghost" disabled={saving} onClick={onLater}>Ainda não sei</button>
         </div>
       </div>

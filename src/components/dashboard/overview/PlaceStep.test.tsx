@@ -27,3 +27,16 @@ it("saves the place, on the moments without one too, in the order of the correct
   });
   expect(onSaved.mock.calls[0][0].programItems).toHaveLength(2);
 });
+
+it("asks a moment's own place only when it's elsewhere", async () => {
+  const onSaved = vi.fn();
+  const items = [{ id: "1", time: "10:00", title: "Capítulo 1: Igreja", location: "" }, { id: "2", time: "12:00", title: "Festa", location: "" }];
+  render(<PlaceStep inv={{ ...inv, programItems: items } as Invitation} onSaved={onSaved} onLater={vi.fn()} />);
+  expect(screen.queryByLabelText("Local: Igreja")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Igreja: noutro sítio?" }));
+  fireEvent.change(screen.getByLabelText("Local: Igreja"), { target: { value: "Sé" } });
+  fireEvent.change(screen.getByLabelText("Local do casamento"), { target: { value: "Salão" } });
+  fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+  await waitFor(() => expect(onSaved).toHaveBeenCalled());
+  expect(onSaved.mock.calls[0][0].programItems).toMatchObject([{ location: "Sé" }, { location: "Salão" }]);
+});

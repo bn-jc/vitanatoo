@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { ideaForNow, REST_MAX, REST_MIN, SITTING, type IdeaTiming } from "./idea-timing";
+import { HOLD, ideaForNow, REST_MAX, REST_MIN, SITTING, type IdeaTiming } from "./idea-timing";
 import type { Idea } from "./invitation-ideas";
 
 const idea = (id: string, priority: number) => ({ id, priority, on: false, locked: false }) as Idea;
@@ -24,6 +24,12 @@ it("doesn't replace one just turned on or put aside until the rest is over", () 
   const first = ideaForNow(start, ideas, 0, () => 0);
   expect(ideaForNow({ ...first.timing, putAside: ["music"] }, ideas, 1).idea).toBeNull();
   expect(ideaForNow(first.timing, ideas.slice(1), 1).idea).toBeNull();
+});
+
+it("leaves out what they were just told of, for a few days", () => {
+  const held = { ...start, held: ["music"], heldUntil: HOLD };
+  expect(ideaForNow(held, ideas, 0, () => 0).idea?.id).toBe("story");
+  expect(ideaForNow(held, ideas, HOLD, () => 0).idea?.id).toBe("music");
 });
 
 it("shows nothing, and starts no rest, with nothing to suggest", () => {

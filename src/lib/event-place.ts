@@ -5,6 +5,12 @@ export function isMissingPlace(inv: Pick<Invitation, "location" | "programItems"
   return !inv.location?.trim() && !(inv.programItems ?? []).some((item) => item.location?.trim() || item.map?.trim());
 }
 
+/** Worth publishing: it says where, and someone is invited. Before that
+ * "Publicar" is there, but doesn't call out for it. */
+export function readyToPublish(inv: Pick<Invitation, "location" | "programItems">, guests: readonly unknown[]): boolean {
+  return guests.length > 0 && !isMissingPlace(inv);
+}
+
 /** The invitation with its place set, on every moment of the programme that
  * has none of its own too (each one links to the map), and the moments in the
  * order of their hours: the civil ceremony may come before the church or after. */

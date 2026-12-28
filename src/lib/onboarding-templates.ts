@@ -34,6 +34,10 @@ export function startingTemplates(event: Celebration, requested?: string | null)
 
 const DEMO_OF = Object.fromEntries(Object.entries(DEMO_INVITATIONS).map(([slug, inv]) => [inv.templateId, slug]));
 
+/** The picker's small picture: the template's cover with "Nome" for the names and no date:
+ * the customer's own are in the big one (drawn by scripts/template-thumbs.mjs). */
+export const templateThumb = (templateId: string) => `/demo-art/ecras/modelo-${templateId}.webp`;
+
 /** Two real screens of an invitation on this template (public/demo-art/ecras, drawn by scripts/demo-screens.mjs):
  * its demo's, or, without a demo, ones named after the template. */
 export const templateScreens = (templateId: string) => [1, 2].map((n) => `/demo-art/ecras/${DEMO_OF[templateId] ?? templateId}-${n}.webp`);

@@ -43,7 +43,8 @@ invitation, no signup funnel, no payments, no admin surface.
      It reaches the dashboard's portalled dialogs but never a guest's
      invitation or its preview (an `<iframe>`), so the invite's look is
      untouched. White text on the accent uses `--p-fill` (dark mode keeps it
-     deep while `--p` lightens for text); status colours are `--ok`/
+     deep while `--p` lightens for text), and buttons are that one solid red,
+     as on the landing page (`--p2` is `--p` here: no violet); status colours are `--ok`/
      `--ok-fill`/`--warn`/`--error`. Every dashboard dialog or drawer uses
      `useDialogA11y()` (`src/hooks/useDialogA11y.ts`: focus in, Tab kept
      inside, Escape closes only the top one, focus back to the opener, and
@@ -338,7 +339,11 @@ invitation, no signup funnel, no payments, no admin surface.
      invitation and offers one thing, its cover photo (and turns `splashReveal`
      on with it, so a cover that blurs the photo shows it sharp). Then the first
      next step (`PlaceStep`) asks where and at what hours, before the guests: the
-     programme's hours are only our guess. Every new wedding starts on the same
+     programme's hours are only our guess. One place, then one short line per moment
+     ("Noutro sítio?" opens its own place). Until there's a place and a guest
+     (`readyToPublish()`) the header's "Publicar" stays quiet, and until there's a
+     guest the dashboard shows no counters, planning card or activity: no zeros. The next step always
+     comes before `PlanNotice`. Every new wedding starts on the same
      three moments (`newInvitationDefaults()`: Cerimónia Religiosa, Cerimónia
      Civil, Copo de Água), whatever its template; they're saved in the order of
      their hours, each may have its own place, and any can be taken off.
@@ -346,7 +351,8 @@ invitation, no signup funnel, no payments, no admin surface.
      change that. The dashboard's "Dê mais vida ao convite" (`IdeasCard`) then
      suggests one thing per sitting that suits the event and its guests, or a
      default worth knowing they can change (`tip`), and rests a random 1 to 4
-     days before the next (`src/lib/idea-timing.ts`, kept in the browser). On
+     days before the next (`src/lib/idea-timing.ts`, kept in the browser; what the
+     just-created page said is held back 3 days, `holdIdeas()`). On
      request it names them all as small chips in four folded groups, with what's already on and what's "Plano
      pago" (keep it that short: a long page of advice tires customers); the list and its rules are in `src/lib/invitation-ideas.ts`, so a new
      owner-facing feature is added there. Only options that send nobody a
@@ -354,7 +360,8 @@ invitation, no signup funnel, no payments, no admin surface.
      `trackOnboarding()`
      (`posthog-client.ts`) counts each step, never with names, phones or dates.
      Every offered template needs two screens in `public/demo-art/ecras`: its
-     demo's, or, without a demo, from `scripts/template-screens.mjs`.
+     demo's, or, without a demo, from `scripts/template-screens.mjs`; and the picker's
+     small picture, `modelo-{id}.webp`, with "Nome" for the names (`scripts/template-thumbs.mjs`).
    - The one `User` row is created by `ensureOwnerCreated()` in
      `src/lib/db.ts`, which runs once at boot: if `OWNER_PHONE` +
      `OWNER_PASSWORD` are set in `.env` AND the `User` table is empty, it

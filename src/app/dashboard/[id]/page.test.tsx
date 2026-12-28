@@ -88,6 +88,22 @@ describe("<InvitationDetail /> publish toggle", () => {
   });
 });
 
+describe("<InvitationDetail /> with no guests yet", () => {
+  it("counts nothing, and keeps 'Publicar' quiet until there's a place and a guest", async () => {
+    const { unmount } = render(<InvitationDetail />);
+    expect(await screen.findByRole("button", { name: "Publicar" })).toHaveClass("btn-ghost");
+    expect(screen.queryByText("Estado do Planeamento")).not.toBeInTheDocument();
+    expect(screen.queryByText("Atividade Recente")).not.toBeInTheDocument();
+    expect(screen.queryByText("Confirmados")).not.toBeInTheDocument();
+    unmount();
+    vi.mocked(getInvitation).mockResolvedValue({ ...draft, location: "Maputo" } as never);
+    vi.mocked(getGuests).mockResolvedValue([{ id: "g1", name: "Ana", count: 1, status: "PENDING" }] as never);
+    render(<InvitationDetail />);
+    expect(await screen.findByRole("button", { name: "Publicar" })).toHaveClass("btn-primary");
+    expect(screen.getByText("Estado do Planeamento")).toBeInTheDocument();
+  });
+});
+
 describe("<InvitationDetail /> just created", () => {
   const created = async () => {
     window.history.replaceState(null, "", "/dashboard/inv1?created=true");

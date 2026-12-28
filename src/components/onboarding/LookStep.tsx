@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, Loader2 } from "lucide-react";
 import { getTemplate, type Template } from "@/lib/templates";
 import { showInPreview, type InvitationDetails } from "@/lib/new-invitation";
-import { templateScreens } from "@/lib/onboarding-templates";
+import { templateThumb } from "@/lib/onboarding-templates";
 
 /** Step 2: the look. The chosen template is the real invitation, with their own names; the others are pictures to choose from. */
 export default function LookStep({ details, first, rest, chosen, creating, onChoose, onShowAll, onBack, onCreate }: {
@@ -57,7 +57,7 @@ export default function LookStep({ details, first, rest, chosen, creating, onCho
         {(all ? [...first, ...rest] : first).map((t) => (
           <button key={t.id} type="button" role="radio" aria-checked={t.id === chosen} disabled={creating} className="onb-look-option" onClick={() => onChoose(t.id)}>
             <span className="onb-look-thumb">
-              <img src={templateScreens(t.id)[0]} alt="" width={375} height={700} decoding="async" />
+              <img src={templateThumb(t.id)} alt="" width={330} height={330} decoding="async" />
               {t.id === chosen && <span className="onb-look-check"><Check size={14} strokeWidth={3} /></span>}
             </span>
             {t.name}

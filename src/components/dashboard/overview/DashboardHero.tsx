@@ -33,7 +33,7 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
   const secondary = inv.customColors?.secondary || tmpl.colors.secondary;
 
   return (
-    <div id="convite" className="dash-hero glow">
+    <div id="convite" className="dash-hero">
       <div className="dash-hero-image">
         {inv.splashImage ? (
           <img src={inv.splashImage} alt="" style={{ objectPosition: coverPhotoPosition(inv) }} />
@@ -52,7 +52,7 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
         <div className="dash-hero-title">
           <div className="dash-hero-status">
             <span className={`dash-hero-status-dot ${inv.status === "PUBLISHED" ? "live" : ""}`} />
-            {inv.status === "PUBLISHED" ? "Publicado" : "Rascunho"}
+            {inv.status === "PUBLISHED" ? "Publicado" : "Rascunho, por publicar"}
           </div>
           <h2>{invitationNames(inv, "bride-first")}</h2>
           <div className="dash-hero-meta">
@@ -63,14 +63,14 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
       </div>
 
       <div className="dash-hero-footer">
-        <div className="dash-hero-stats">
+        {stats.length > 0 && <div className="dash-hero-stats">
           {stats.map((s) => (
             <Link key={s.label} href={`/dashboard/${id}/guests?filter=${s.filter}`} className="dash-hero-stat hover-scale">
               <span className="dash-hero-stat-value" style={{ color: s.color }}>{s.value}</span>
               <span className="dash-hero-stat-label">{s.label}</span>
             </Link>
           ))}
-        </div>
+        </div>}
 
         <div className="dash-hero-actions">
           {/* The template gallery is wedding templates; a birthday has one template so far. */}

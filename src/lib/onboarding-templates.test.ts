@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { startingTemplates, templateScreens } from "./onboarding-templates";
+import { startingTemplates, templateScreens, templateThumb } from "./onboarding-templates";
 import { templatesFor } from "./templates";
 
 const ids = (...args: Parameters<typeof startingTemplates>) => startingTemplates(...args).first.map((t) => t.id);
@@ -28,7 +28,7 @@ describe("startingTemplates", () => {
 
   it("has both screens of every template", () => {
     for (const t of [...templatesFor("wedding"), ...templatesFor("birthday")]) {
-      for (const src of templateScreens(t.id)) expect(existsSync(`public${src}`), src).toBe(true);
+      for (const src of [...templateScreens(t.id), templateThumb(t.id)]) expect(existsSync(`public${src}`), src).toBe(true);
     }
   });
 });

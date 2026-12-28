@@ -9,6 +9,7 @@ import {
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import InvitationHeader from "@/components/dashboard/InvitationNav";
 import PublishToggleButton from "@/components/dashboard/PublishToggleButton";
+import { readyToPublish } from "@/lib/event-place";
 import { useGuestContext, type ActiveSection } from "./GuestContext";
 import GuestsSection from "@/components/dashboard/guests/GuestsSection";
 import TablesSection from "@/components/dashboard/guests/TablesSection";
@@ -20,6 +21,7 @@ export default function GuestListPage() {
   const { id } = useParams<{ id: string }>();
   const {
     inv,
+    guests,
     togglePublish,
     activeSection,
     setActiveSection,
@@ -57,7 +59,7 @@ export default function GuestListPage() {
             onClick={() => window.open(invitePreviewPath(inv), "_blank")}>
             <ExternalLink size={14} />
           </button>
-          <PublishToggleButton published={inv.status === "PUBLISHED"} onToggle={togglePublish} />
+          <PublishToggleButton published={inv.status === "PUBLISHED"} ready={readyToPublish(inv, guests)} onToggle={togglePublish} />
         </>}
       />
 
