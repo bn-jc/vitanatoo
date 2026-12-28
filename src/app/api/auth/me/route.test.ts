@@ -39,7 +39,7 @@ describe("GET /api/auth/me", () => {
     expect(logError).toHaveBeenCalledWith("Auth me", expect.any(Error));
   });
 
-  it("says where to pay only on the shared app, to an account without a plan", async () => {
+  it("says where to pay only on the shared app, to an account with something unpaid", async () => {
     const accounts = { mpesa: { number: "840000000", name: "Ana Silva" }, emola: null };
     prismaMock.platformConfig.findUnique.mockResolvedValue({ value: JSON.stringify(accounts) } as never);
     const me = async (plan: object | null) => {
@@ -50,6 +50,8 @@ describe("GET /api/auth/me", () => {
     vi.stubEnv("INSTANCE_MODE", "platform");
     expect((await me(null)).payTo).toEqual(accounts);
     expect(await me({ id: "p1", features: "" })).not.toHaveProperty("payTo");
+    prismaMock.invitation.count.mockResolvedValue(1);
+    expect((await me({ id: "p1", features: "" })).payTo).toEqual(accounts);
     vi.unstubAllEnvs();
   });
 });

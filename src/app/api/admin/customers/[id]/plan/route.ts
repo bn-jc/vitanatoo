@@ -1,38 +1,24 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
-import { logError, logInfo } from "@/lib/logger";
+import { logError } from "@/lib/logger";
 
 /**
- * Gives a customer the plan they paid for (`{ planId }`), or takes it away
- * (`{ planId: null }`), from /admin. Taking it away unpublishes nothing; it
- * stops publishing and WhatsApp messages from then on (src/lib/plan-limits.ts).
+ * Takes away the plan an account has from before each event had its own
+ * (User.planId), from /admin: its new invitations then start without one. The
+ * invitations it has keep theirs. Plans are given to invitations now
+ * (/api/admin/invitations/[id]/plan).
  */
-export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const refused = await requireAdmin(req);
   if (refused) return refused;
   const { id } = await params;
-  const body = await req.json().catch(() => null);
-  const planId: unknown = body?.planId;
-  if (planId !== null && (typeof planId !== "string" || !planId)) {
-    return NextResponse.json({ error: "Plano inválido." }, { status: 400 });
-  }
   try {
-    const customer = await prisma.user.findUnique({ where: { id }, select: { id: true, phone: true } });
-    if (!customer) return NextResponse.json({ error: "Cliente não encontrado." }, { status: 404 });
-    if (planId !== null) {
-      const plan = await prisma.plan.findUnique({ where: { id: planId }, select: { id: true } });
-      if (!plan) return NextResponse.json({ error: "Plano não encontrado." }, { status: 404 });
-    }
-    const updated = await prisma.user.update({
-      where: { id },
-      data: { planId, planGrantedAt: planId ? new Date() : null },
-      select: { planId: true, planGrantedAt: true },
-    });
-    logInfo("Admin", `Cliente ${customer.id} (${customer.phone}): plano ${planId ?? "retirado"}.`);
-    return NextResponse.json(updated);
+    const { count } = await prisma.user.updateMany({ where: { id }, data: { planId: null, planGrantedAt: null } });
+    if (count === 0) return NextResponse.json({ error: "Cliente não encontrado." }, { status: 404 });
+    return NextResponse.json({ ok: true });
   } catch (error) {
-    logError("Set customer plan", error);
-    return NextResponse.json({ error: "Erro ao mudar o plano." }, { status: 500 });
+    logError("Remove account plan", error);
+    return NextResponse.json({ error: "Erro ao retirar o plano." }, { status: 500 });
   }
 }

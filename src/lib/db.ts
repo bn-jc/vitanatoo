@@ -277,6 +277,38 @@ async function ensurePlansSeeded() {
   }
 }
 
+/** PlatformConfig key marking that every existing invitation got its account's plan. */
+const EVENT_PLANS_KEY = "migration.planPerEvent";
+
+/**
+ * One-time, on the shared app, when plans moved from the account to each event:
+ * every invitation of an account with a plan gets that plan, so nothing a
+ * customer paid for stops, and the new price list (EVENT_PLANS) is added,
+ * hidden from the landing page. Only adds: User.planId stays as it was.
+ */
+async function ensurePlanPerEvent() {
+  if (!isPlatformInstance()) return;
+  try {
+    const done = await prisma.platformConfig.findUnique({ where: { key: EVENT_PLANS_KEY } });
+    if (done) return;
+    const { EVENT_PLANS } = await import("./plans");
+    await prisma.$transaction(async (tx) => {
+      const accounts = await tx.user.findMany({
+        where: { planId: { not: null } },
+        select: { id: true, planId: true, planGrantedAt: true },
+      });
+      for (const { id, planId, planGrantedAt } of accounts) {
+        await tx.invitation.updateMany({ where: { userId: id, planId: null }, data: { planId, planGrantedAt } });
+      }
+      const existing = new Set((await tx.plan.findMany({ select: { name: true } })).map((p) => p.name));
+      await tx.plan.createMany({ data: EVENT_PLANS.filter((p) => !existing.has(p.name)) });
+      await tx.platformConfig.create({ data: { key: EVENT_PLANS_KEY, value: new Date().toISOString() } });
+    });
+  } catch (error) {
+    console.error("Failed to give each event its plan:", error);
+  }
+}
+
 // The marketing instance (vitana.rsvp) has no database at all — see
 // src/lib/instance-mode.ts. Next preloads every route module at startup, so
 // this file still gets imported there; don't let that fire boot-time queries.
@@ -288,6 +320,7 @@ if (!isMarketingInstance()) {
   // with a code) doesn't get a second code from the one-time migration.
   ensureUnsharedGuestLinksHaveCodes().then(ensureGuestSlugsBackfilled);
   ensureSmallPhotosBackfilled();
-  ensurePlansSeeded();
+  // In order: the accounts get their plans first, then their invitations.
+  ensurePlansSeeded().then(ensurePlanPerEvent);
 }
 

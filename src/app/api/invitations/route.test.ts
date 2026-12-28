@@ -137,19 +137,32 @@ describe("POST /api/invitations on the shared app, with plans", () => {
     expect(prismaMock.invitation.create.mock.calls[0][0].data.status).toBe("DRAFT");
   });
 
-  it("with a plan, publishes it straight away", async () => {
-    prismaMock.user.findUnique.mockResolvedValue({ plan: { id: "p1", name: "Completo", eventType: "wedding", invitationLimit: 2, guestLimit: 300 } } as never);
+  const accountPlan = (invitationLimit: number) => {
+    const plan = { id: "p1", name: "Completo", eventType: "wedding", invitationLimit, guestLimit: 300 };
+    prismaMock.user.findUnique.mockResolvedValue({ plan } as never);
+    prismaMock.plan.findUnique.mockResolvedValue(plan as never);
     prismaMock.invitation.count.mockResolvedValue(1);
+  };
+
+  it("takes the account's own plan while it covers another, and publishes straight away", async () => {
+    accountPlan(2);
     expect((await create()).status).toBe(200);
-    expect(prismaMock.invitation.create.mock.calls[0][0].data.status).toBe("PUBLISHED");
+    expect(prismaMock.invitation.create.mock.calls[0][0].data).toMatchObject({ status: "PUBLISHED", planId: "p1" });
   });
 
-  it("refuses an invitation past the plan's number, saying why", async () => {
-    prismaMock.user.findUnique.mockResolvedValue({ plan: { id: "p1", name: "Essencial", eventType: "wedding", invitationLimit: 1, guestLimit: 120 } } as never);
-    prismaMock.invitation.count.mockResolvedValue(1);
-    const res = await create();
-    expect(res.status).toBe(403);
-    expect((await res.json()).error).toContain("permite 1 convite");
-    expect(prismaMock.invitation.create).not.toHaveBeenCalled();
+  it("past the account plan's number, starts as a draft with no plan", async () => {
+    accountPlan(1);
+    expect((await create()).status).toBe(200);
+    const data = prismaMock.invitation.create.mock.calls[0][0].data;
+    expect(data.status).toBe("DRAFT");
+    expect(data).not.toHaveProperty("planId");
+  });
+
+  it("never takes a plan, or anything of the account's, from the request", async () => {
+    prismaMock.user.findUnique.mockResolvedValue({ plan: null } as never);
+    const cheeky = { ...body, planId: "p1", extraGuests: 500, extraDateOfId: "x", plan: { connect: { id: "p1" } }, user: { update: { planId: "p1" } } };
+    await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: cheeky })));
+    const data = prismaMock.invitation.create.mock.calls[0][0].data;
+    for (const key of ["planId", "extraGuests", "extraDateOfId", "plan", "user"]) expect(data).not.toHaveProperty(key);
   });
 });

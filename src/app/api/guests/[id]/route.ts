@@ -233,7 +233,7 @@ export async function PUT(
         return NextResponse.json({ error: "Quantidade de convidados inválida (0–30)." }, { status: 400 });
       }
       if (countNum > guest.count) {
-        const overLimit = await guestLimitRefusal(session.user.id, guest.invitationId, countNum, [guest.id]);
+        const overLimit = await guestLimitRefusal(guest.invitationId, countNum, [guest.id]);
         if (overLimit) return NextResponse.json(overLimit, { status: 403 });
       }
 

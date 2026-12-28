@@ -182,6 +182,16 @@ describe("deleteInvitationAssets", () => {
     expect(s3Mock.commandCalls(DeleteObjectCommand)).toHaveLength(2); // the photo and its small copy, once
   });
 
+  it("keeps the files another of the owner's invitations still shows", async () => {
+    s3Mock.on(DeleteObjectCommand).resolves({});
+    await deleteInvitationAssets({
+      userId: "u1",
+      splashImage: "https://cdn.example.com/users/u1/shared.jpg",
+      brideImage: "https://cdn.example.com/users/u1/own.jpg",
+    }, new Set(["shared.jpg"]));
+    expect(s3Mock.commandCalls(DeleteObjectCommand).map((c) => c.args[0].input.Key)).toEqual(["users/u1/own.jpg", "users/u1/own.w800.webp"]);
+  });
+
   it("never deletes a file outside the owner's own folder, whatever the invitation links to", async () => {
     s3Mock.on(DeleteObjectCommand).resolves({});
     await deleteInvitationAssets({

@@ -54,6 +54,10 @@ describe("moveInvitation", () => {
       userId: "new",
       ownerHandle: "ndzalama",
       shareGuestbook: false,
+      planId: null,
+      planGrantedAt: null,
+      extraGuests: 0,
+      extraDateOfId: null,
       splashImage: `${CDN}/users/new/capa.jpg`,
       musicUrl: `${CDN}/users/new/musica.mp3`,
       galleryImages: JSON.stringify([{ url: `${CDN}/users/new/g1.png`, caption: "Olá" }, "https://images.example.org/x.jpg"]),
@@ -97,17 +101,23 @@ describe("moveInvitation", () => {
     expect(s3Mock.calls()).toHaveLength(0);
   });
 
-  it("refuses when the customer's plan doesn't fit", async () => {
-    const base = { name: "Essencial", eventType: null, invitationLimit: null, guestLimit: null };
-    plan = { ...base, eventType: "wedding" };
-    expect(await moveInvitation("i1", "new")).toMatchObject({ status: 409, error: expect.stringMatching(/só para casamentos/) });
-    plan = { ...base, invitationLimit: 1 };
-    prismaMock.invitation.count.mockResolvedValue(1);
-    expect(await moveInvitation("i1", "new")).toMatchObject({ status: 409, error: expect.stringMatching(/não permite mais convites/) });
-    plan = { ...base, guestLimit: 50 };
+  it("takes a plan that was paid for along, with its extra people", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue({ ...invitation, planId: "p1", extraGuests: 25, user: { handle: "simango" }, plan: { price: 1000 } } as never);
+    expect((await moveInvitation("i1", "new")).ok).toBe(true);
+    expect(moveData()).not.toHaveProperty("planId");
+    expect(moveData()).not.toHaveProperty("extraGuests");
+    expect(prismaMock.invitation.updateMany).toHaveBeenCalledWith({ where: { extraDateOfId: "i1" }, data: { extraDateOfId: null } });
+  });
+
+  it("leaves a free one behind, taking the new account's own when it covers the invitation", async () => {
+    prismaMock.invitation.findUnique.mockResolvedValue({ ...invitation, planId: "fundador", user: { handle: "simango" }, plan: { price: 0 } } as never);
+    plan = { id: "p2", eventType: null, invitationLimit: 1, guestLimit: 50 };
+    await moveInvitation("i1", "new");
+    expect(moveData()).toMatchObject({ planId: "p2", planGrantedAt: expect.any(Date) });
+    prismaMock.invitation.updateMany.mockClear();
     prismaMock.guest.aggregate.mockResolvedValue({ _sum: { count: 51 } } as never);
-    expect(await moveInvitation("i1", "new")).toMatchObject({ status: 409, error: expect.stringMatching(/mais pessoas/) });
-    expect(s3Mock.calls()).toHaveLength(0);
+    await moveInvitation("i1", "new");
+    expect(moveData()).toMatchObject({ planId: null, planGrantedAt: null });
   });
 });
 

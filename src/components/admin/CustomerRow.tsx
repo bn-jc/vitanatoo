@@ -11,13 +11,14 @@ import CustomerAddress from "./CustomerAddress";
 import CustomerPhones from "./CustomerPhones";
 import MoveInvitation from "./MoveInvitation";
 import CustomerPlan from "./CustomerPlan";
+import InvitationPlan from "./InvitationPlan";
 import { doneStyle, muted, partHeading, problemStyle, rowButton } from "./admin-styles";
 
 const titleOf = (inv: AdminInvitation) => inv.title?.trim() || invitationNames(inv, "bride-first") || "Sem título";
 
 /**
- * One customer in /admin: a row that opens to their plan, the numbers that
- * log in and their invitations. "Abrir painel" opens that invitation's
+ * One customer in /admin: a row that opens to the numbers that log in
+ * and their invitations, each with its plan. "Abrir painel" opens that invitation's
  * dashboard as the customer, to help them (src/lib/admin-acting.ts).
  */
 export default function CustomerRow({ customer: c, siteHost, siteUrl, plans, showEvent, open, onToggle, received, onChanged, onInvitationMoved }: {
@@ -86,7 +87,7 @@ export default function CustomerRow({ customer: c, siteHost, siteUrl, plans, sho
             {receivedInvitation && (
               <p ref={receivedRef} tabIndex={-1} style={{ ...doneStyle, outline: "none" }}>
                 {`"${titleOf(receivedInvitation)}" está agora nesta conta. `}
-                {c.isAdmin ? "" : c.planId ? "Veja o convite e envie a mensagem de entrega." : "Escolha um plano e envie a mensagem de entrega."}
+                {c.isAdmin ? "" : receivedInvitation.planId ? "Veja o convite e envie a mensagem de entrega." : "Dê-lhe um plano e envie a mensagem de entrega."}
               </p>
             )}
             <div style={{ ...muted, display: "flex", flexWrap: "wrap", columnGap: "1.25rem", rowGap: "0.15rem" }}>
@@ -139,6 +140,7 @@ export default function CustomerRow({ customer: c, siteHost, siteUrl, plans, sho
                         )}
                       </div>
                       <div className="admin-invitation-move">
+                        <InvitationPlan invitation={inv} titleOf={titleOf} owner={c} plans={plans} onChanged={onChanged} />
                         <MoveInvitation invitation={inv} title={titleOf(inv)} owner={c} plans={plans}
                           onMoved={(toId) => onInvitationMoved(inv.id, toId)} />
                       </div>

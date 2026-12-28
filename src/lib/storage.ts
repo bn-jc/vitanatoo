@@ -69,6 +69,20 @@ export function getStorageKey(url: string | null | undefined): string | null {
   return null;
 }
 
+/** The names of the files in `folder` that any of the record's fields link to (images, music, the gallery's JSON). */
+export function filesIn(folder: string, record: object): string[] {
+  const start = `${getStoragePublicUrl()}/${folder}`;
+  const names = new Set<string>();
+  for (const value of Object.values(record)) {
+    if (typeof value !== "string") continue;
+    for (const piece of value.split(start).slice(1)) {
+      const name = piece.match(/^[\w.-]+/)?.[0];
+      if (name) names.add(name);
+    }
+  }
+  return [...names];
+}
+
 /**
  * Extracts the URL from a gallery image entry, which may be a legacy plain
  * URL string or a {url, caption} object.
@@ -103,6 +117,8 @@ export async function deleteStorageAsset(url: string | null | undefined): Promis
  * its owner's own folder (userFolder()). Its image fields are links the
  * owner can set to anything, so on the shared app one customer could
  * otherwise point theirs at another's photo and delete it with the invitation.
+ * `stillUsed` are the names of files their other invitations show too (a copy
+ * shares its original's), which stay.
  */
 export async function deleteInvitationAssets(invitation: {
   /** The invitation's owner: only their files are deleted. */
@@ -116,7 +132,7 @@ export async function deleteInvitationAssets(invitation: {
   closingImage?: string | null;
   musicUrl?: string | null;
   galleryImages?: string | unknown[] | null;
-}): Promise<void> {
+}, stillUsed: ReadonlySet<string> = new Set()): Promise<void> {
   const fields = [
     invitation.brideImage,
     invitation.groomImage,
@@ -152,7 +168,7 @@ export async function deleteInvitationAssets(invitation: {
 
   const ownFolder = userFolder(invitation.userId);
   for (const key of [...keysToDelete]) {
-    if (!key.startsWith(ownFolder)) keysToDelete.delete(key);
+    if (!key.startsWith(ownFolder) || stillUsed.has(key.slice(ownFolder.length))) keysToDelete.delete(key);
   }
 
   // Photos' small copies (src/lib/photo-variants.ts) go with them.

@@ -1,5 +1,5 @@
 import { invitationType } from "@/lib/invitation-types";
-import { moveToPlanProblem, type PlanInfo } from "@/lib/plans";
+import { accountPlanCovers, planMovesAlong, type PlanInfo } from "@/lib/plans";
 
 /**
  * /admin's customer list: what a row says, what the search, filters and order
@@ -21,6 +21,11 @@ export interface AdminInvitation {
   guests: number;
   /** How many people those guests add up to (each one's party size): what a plan limits. */
   people: number;
+  /** Its plan (src/lib/event-plan.ts), the people paid for on top of it, and the invitation it's an extra date of. */
+  planId: string | null;
+  planGrantedAt: string | null;
+  extraGuests: number;
+  extraDateOfId: string | null;
 }
 
 export interface AdminCustomer {
@@ -34,6 +39,7 @@ export interface AdminCustomer {
   isAdmin: boolean;
   email: string | null;
   createdAt: string;
+  /** The account's own plan, from before each event had its own (src/lib/plan-limits.ts). */
   planId: string | null;
   planGrantedAt: string | null;
   invitations: AdminInvitation[];
@@ -46,7 +52,7 @@ export type CustomerSort = "newest" | "event" | "name";
 export interface CustomerQuery {
   search: string;
   filter: CustomerFilter;
-  /** Only customers with this plan; "" for any. */
+  /** Only customers with this plan on some invitation (or the account); "" for any. */
   plan: string;
   sort: CustomerSort;
 }
@@ -57,7 +63,7 @@ export const CUSTOMERS_STEP = 25;
 
 /** What finding and ordering customers needs of each. */
 export type ListedCustomer = Pick<AdminCustomer, "id" | "name" | "handle" | "email" | "phone" | "extraPhones" | "isAdmin" | "planId"> & {
-  invitations: Pick<AdminInvitation, "title" | "brideName" | "groomName" | "honoreeName" | "status" | "eventDate">[];
+  invitations: Pick<AdminInvitation, "title" | "brideName" | "groomName" | "honoreeName" | "status" | "eventDate" | "planId">[];
 };
 
 /** A stored Mozambican number as people write it: "84 123 4567". */
@@ -68,21 +74,33 @@ export function formatPhone(phone: string): string {
 /** What we call a customer: their name, or their number without one. */
 export const customerLabel = (c: Pick<AdminCustomer, "name" | "phone">) => c.name || formatPhone(c.phone);
 
-/** A customer's plan as their row shows it. */
-export function planLabel(c: Pick<AdminCustomer, "planId" | "isAdmin">, plans: Pick<PlanInfo, "id" | "name">[] | null): string {
-  if (c.planId) return plans?.find((p) => p.id === c.planId)?.name ?? "Com plano";
-  return c.isAdmin ? "Administração" : "Sem plano";
+type Planned = Pick<AdminCustomer, "planId"> & { invitations: Pick<AdminInvitation, "planId">[] };
+
+/** Whether anything of theirs has a plan: an invitation, or the account itself (from before events had theirs). */
+export const hasPlan = (c: Planned) => !!c.planId || c.invitations.some((i) => i.planId);
+
+/** A customer's plans as their row shows them: their invitations', or the account's own. */
+export function planLabel(c: Planned & Pick<AdminCustomer, "isAdmin">, plans: Pick<PlanInfo, "id" | "name">[] | null): string {
+  if (!hasPlan(c)) return c.isAdmin ? "Administração" : "Sem plano";
+  const ids = c.invitations.flatMap((i) => i.planId ?? []);
+  const names = [...new Set(ids.length ? ids : [c.planId])].map((id) => plans?.find((p) => p.id === id)?.name).filter(Boolean);
+  return names.join(", ") || "Com plano";
 }
 
 /** Why an invitation can't move to this customer, or null. The server checks again (src/lib/move-invitation.ts). */
-export function moveProblem(to: AdminCustomer, plans: PlanInfo[] | null, inv: AdminInvitation): string | null {
-  if (!to.handle) return "Este cliente não tem endereço, por isso não pode receber convites.";
-  const plan = to.planId ? plans?.find((p) => p.id === to.planId) : undefined;
-  return plan ? moveToPlanProblem(plan, { type: invitationType(inv), people: inv.people }, to.invitations.length) : null;
+export function moveProblem(to: Pick<AdminCustomer, "handle">): string | null {
+  return to.handle ? null : "Este cliente não tem endereço, por isso não pode receber convites.";
+}
+
+/** Whether an invitation will have a plan once it's in this customer's account (as moveInvitation() decides it). */
+export function hasPlanAfterMove(to: AdminCustomer, plans: PlanInfo[] | null, inv: AdminInvitation): boolean {
+  if (planMovesAlong(plans?.find((p) => p.id === inv.planId))) return true;
+  const own = plans?.find((p) => p.id === to.planId);
+  return !!own && accountPlanCovers(own, { type: invitationType(inv), people: inv.people }, to.invitations.filter((i) => i.planId).length);
 }
 
 export function matchesFilter(c: Pick<ListedCustomer, "planId" | "isAdmin" | "invitations">, filter: CustomerFilter): boolean {
-  if (filter === "no-plan") return !c.planId && !c.isAdmin;
+  if (filter === "no-plan") return !hasPlan(c) && !c.isAdmin;
   if (filter === "unpublished") return c.invitations.length > 0 && c.invitations.every((i) => i.status !== "PUBLISHED");
   return true;
 }
@@ -115,7 +133,7 @@ export function nextEventDate(c: { invitations: Pick<AdminInvitation, "eventDate
  * stays in sight even if the query would now leave it out.
  */
 export function findCustomers(all: ListedCustomer[], query: CustomerQuery, { take, keep, today }: { take: number; keep?: string; today: string }) {
-  const found = all.filter((c) => matchesSearch(c, query.search) && (!query.plan || c.planId === query.plan));
+  const found = all.filter((c) => matchesSearch(c, query.search) && (!query.plan || c.planId === query.plan || c.invitations.some((i) => i.planId === query.plan)));
   const matching = new Set(found.filter((c) => matchesFilter(c, query.filter)).map((c) => c.id));
   const listed = all.filter((c) => matching.has(c.id) || c.id === keep);
   if (query.sort === "name") {

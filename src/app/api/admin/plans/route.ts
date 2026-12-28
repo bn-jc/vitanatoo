@@ -4,16 +4,16 @@ import { requireAdmin } from "@/lib/admin-auth";
 import { parsePlanInput, toPlanInfo } from "@/lib/plans";
 import { logError } from "@/lib/logger";
 
-/** The price plans, in their order, with how many customers have each: /admin's "Planos". */
+/** The price plans, in their order, with how many invitations (and accounts, from before events had their own) have each: /admin's "Planos". */
 export async function GET(req: Request) {
   const refused = await requireAdmin(req);
   if (refused) return refused;
   try {
     const plans = await prisma.plan.findMany({
       orderBy: [{ position: "asc" }, { createdAt: "asc" }],
-      include: { _count: { select: { users: true } } },
+      include: { _count: { select: { users: true, invitations: true } } },
     });
-    return NextResponse.json({ plans: plans.map(({ _count, ...p }) => ({ ...toPlanInfo(p), customers: _count.users })) });
+    return NextResponse.json({ plans: plans.map(({ _count, ...p }) => ({ ...toPlanInfo(p), customers: _count.users, invitations: _count.invitations })) });
   } catch (error) {
     logError("List plans", error);
     return NextResponse.json({ error: "Erro ao carregar os planos." }, { status: 500 });
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   if (parsed.error !== undefined) return NextResponse.json({ error: parsed.error }, { status: 400 });
   try {
     const plan = await prisma.plan.create({ data: parsed.data });
-    return NextResponse.json({ plan: { ...toPlanInfo(plan), customers: 0 } }, { status: 201 });
+    return NextResponse.json({ plan: { ...toPlanInfo(plan), customers: 0, invitations: 0 } }, { status: 201 });
   } catch (error) {
     logError("Create plan", error);
     return NextResponse.json({ error: "Erro ao criar o plano." }, { status: 500 });

@@ -177,8 +177,8 @@ invitation, no signup funnel, no payments, no admin surface.
      can't have any. "Mover para outro cliente" (`POST /api/admin/invitations/[id]/
      move`, `src/lib/move-invitation.ts`) hands an invitation to another account:
      its files are copied to the new owner's folder, and links under the old
-     owner's handle redirect (`InvitationFormerHandle`); whether their plan takes
-     it is `moveToPlanProblem()` (`src/lib/plans.ts`), on the server and in the page. An admin with no invitations of their own lands on `/admin`
+     owner's handle redirect (`InvitationFormerHandle`); a paid plan
+     goes with it, a free one doesn't (`planMovesAlong()`, `src/lib/plans.ts`). An admin with no invitations of their own lands on `/admin`
      after logging in. Every `/api/admin` route calls
      `requireAdmin()`, which also takes `ADMIN_SECRET` as a bearer, for scripts
      only: there is no admin password form, admin cookie or login codes handed
@@ -196,28 +196,37 @@ invitation, no signup funnel, no payments, no admin surface.
      finds every API route and checks that customer B, logged in, gets
      nothing of customer A's and changes nothing: a new route is checked
      automatically, or must be listed there as public with the reason.
-     Deleting an invitation deletes only files in its owner's own folder
-     (`userFolder()`), whatever its image fields link to.
+     Deleting an invitation (`deleteInvitationWithFiles()`) deletes only files in its
+     owner's own folder (`userFolder()`), whatever its image fields link to, and
+     keeps those another of their invitations shows (a copy shares them).
      **Plans** (`docs/SHARED-APP.md`, Plans and prices): on `platform` each
-     account has a `User.plan` (`Plan` rows, set up in `/admin` › Planos, with
-     a price in meticais, type of event, people per invitation and invitations
-     per account), given by us from the customer's row in `/admin` once they've paid;
-     nothing is charged in the app. Without one, an account can build an
-     invitation and add guests but not publish (`POST /api/invitations` turns
+     event has its own plan, `Invitation.planId` (`Plan` rows, set up in `/admin` ›
+     Planos, with a price in meticais, type of event and people), plus
+     `extraGuests` paid for on top, given by us under the invitation in the
+     customer's row in `/admin` once they've paid (`setEventPlan()`,
+     `src/lib/event-plan.ts`); nothing is charged in the app. A paid extra date of
+     the same couple's event (`extraDateOfId`) carries a copy of the main one's
+     plan. These fields are never taken from a request, copied with an invitation
+     or sent to guests. `User.planId` is only the plan an account had before that: it
+     still covers new invitations up to its `invitationLimit`
+     (`newInvitationPlan()`). Without a plan, an invitation can be built and have
+     guests added but not be published (`POST /api/invitations` turns
      the wizard's PUBLISHED into a draft) or send WhatsApp messages (notify,
      the reply resends, and the crons via `withPlanWhere()`); `PlanNotice`
      says so on the dashboard, with our M-Pesa/e-Mola numbers (set in
      `/admin/planos`, kept in `PlatformConfig`, never in the code: the repo is public;
      `src/lib/payment-accounts.ts` and `payment-accounts-server.ts`, which emails the admins
      each change; sent by `/api/auth/me` only to an account
-     without a plan) and a WhatsApp button for the receipt. Every check is in `src/lib/plan-limits.ts` and
+     with something unpaid) and a WhatsApp button for the receipt. Every check is in `src/lib/plan-limits.ts` and
      answers null off `platform`, so a couple's instance is never limited; a
      new route that publishes, sends or adds guests must call it. The landing
      page lists the public plans (`PricingSection`, read by `src/app/page.tsx`
      through a dynamic import of `src/lib/public-plans.ts`, only on
      `platform`: `marketing` has no database). A boot step
      (`migration.plans`) seeds `DEFAULT_PLANS` and gives customers who already
-     had an invitation a hidden "Fundador" plan with no limits.
+     had an invitation a hidden "Fundador" plan with no limits; the next
+     (`migration.planPerEvent`) gave every invitation its account's plan and added
+     `EVENT_PLANS`, hidden until the landing page shows them.
      On `platform` an invitation is deleted that way 6 months after its
      `eventDate` (never one without a date), by the daily `POST /api/cron/
      retention`, as the terms (`/terms`, section 7) promise; its dashboard warns

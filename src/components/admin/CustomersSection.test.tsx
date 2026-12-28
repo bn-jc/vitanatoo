@@ -18,7 +18,7 @@ const sent = vi.fn();
 const fetchMock = vi.fn(async (input: string, init?: RequestInit) => {
   const url = new URL(input, "https://x.test");
   if (init?.method) {
-    const body = JSON.parse(String(init.body));
+    const body = JSON.parse(String(init.body ?? "{}"));
     sent(init.method, url.pathname, body);
     return answer(url.pathname, body) ?? new Response("{}");
   }
@@ -85,28 +85,61 @@ describe("CustomersSection", () => {
     await waitFor(() => expect(names()).toEqual(["Longe"]));
   });
 
-  it("saves a picked plan only when told to, and keeps the row in sight", async () => {
-    await show([customer({})]);
-    answer = () => { customers = [customer({ planId: "p1" })]; };
-    fireEvent.click(row(/^Sem plano 1/));
-    fireEvent.click(row(/Luísa/));
-    fireEvent.change(document.getElementById("plan-u1")!, { target: { value: "p1" } });
-    expect(sent).not.toHaveBeenCalled();
-    fireEvent.click(row(/Guardar plano/));
-    expect(await screen.findByText("Plano guardado.")).toBeTruthy();
-    expect(sent).toHaveBeenCalledWith("PUT", "/api/admin/customers/u1/plan", { planId: "p1" });
-    expect(row(/^Sem plano 0/).getAttribute("aria-pressed")).toBe("true");
-  });
+  describe("an event's plan", () => {
+    const list = [{ ...plans[0], eventType: null, guestLimit: 150, invitationLimit: 1 }, { ...plans[0], id: "p2", name: "Aniversário", eventType: "birthday", guestLimit: 60, invitationLimit: 1 }] as AdminPlan[];
+    const sabado = { id: "i1", title: "Sábado", type: "wedding", status: "DRAFT", brideName: "Ana", groomName: "Rui", guests: 40, people: 80, planId: null, extraGuests: 0, extraDateOfId: null } as AdminCustomer["invitations"][number];
+    const field = () => screen.getByLabelText("Plano deste evento") as HTMLSelectElement;
 
-  it("asks before taking a plan away", async () => {
-    await show([customer({ planId: "p1" })]);
-    fireEvent.click(row(/Luísa/));
-    fireEvent.change(document.getElementById("plan-u1")!, { target: { value: "" } });
-    fireEvent.click(row(/Retirar plano/));
-    expect(sent).not.toHaveBeenCalled();
-    const dialog = screen.getByRole("alertdialog");
-    fireEvent.click([...dialog.querySelectorAll("button")].find((b) => b.textContent === "Retirar plano")!);
-    await waitFor(() => expect(sent).toHaveBeenCalledWith("PUT", "/api/admin/customers/u1/plan", { planId: null }));
+    it("is given once saved, with the extra people paid for, and keeps the row in sight", async () => {
+      await show([customer({ invitations: [sabado] })], list);
+      answer = () => { customers = [customer({ invitations: [{ ...sabado, planId: "p1", extraGuests: 75 }] })]; };
+      fireEvent.click(row(/^Sem plano 1/));
+      fireEvent.click(row(/^Luísa/));
+      fireEvent.click(row(/Dar plano de "Sábado"/));
+      expect([...field().options].map((o) => o.value)).toEqual(["", "p1"]); // a wedding can't have the birthday one
+      fireEvent.change(field(), { target: { value: "p1" } });
+      fireEvent.change(screen.getByLabelText("Pessoas a mais que pagou"), { target: { value: "75" } });
+      expect(sent).not.toHaveBeenCalled();
+      fireEvent.click(row(/Guardar plano/));
+      expect(await screen.findByText("Guardado.")).toBeTruthy();
+      expect(sent).toHaveBeenCalledWith("PUT", "/api/admin/invitations/i1/plan", { planId: "p1", extraGuests: 75 });
+      expect(screen.getByText(/80 de 225 pessoas/)).toBeTruthy();
+      expect(row(/^Sem plano 0/).getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("can be another date of the same couple's event, never of someone else's", async () => {
+      const paid = { ...sabado, planId: "p1" };
+      await show([customer({ invitations: [paid, { ...sabado, id: "i2", title: "Domingo", brideName: "ANA " }, { ...paid, id: "i3", title: "Outros noivos", brideName: "Marta" }] })], list);
+      fireEvent.click(row(/^Luísa/));
+      fireEvent.click(row(/Dar plano de "Domingo"/));
+      expect([...field().options].map((o) => o.value)).toEqual(["", "p1", "date:i1"]);
+      fireEvent.change(field(), { target: { value: "date:i1" } });
+      fireEvent.click(row(/Guardar plano/));
+      await waitFor(() => expect(sent).toHaveBeenCalledWith("PUT", "/api/admin/invitations/i2/plan", { extraDateOfId: "i1" }));
+    });
+
+    it("asks before it's taken away, and shows what the server refuses", async () => {
+      await show([customer({ invitations: [{ ...sabado, planId: "p1" }] })], list);
+      fireEvent.click(row(/^Luísa/));
+      fireEvent.click(row(/Mudar plano de "Sábado"/));
+      fireEvent.change(field(), { target: { value: "" } });
+      fireEvent.click(row(/Retirar plano/));
+      expect(sent).not.toHaveBeenCalled();
+      answer = () => new Response('{"error":"Não dá."}', { status: 409 });
+      fireEvent.click([...screen.getByRole("alertdialog").querySelectorAll("button")].find((b) => b.textContent === "Retirar plano")!);
+      await waitFor(() => expect(sent).toHaveBeenCalledWith("PUT", "/api/admin/invitations/i1/plan", { planId: null, extraGuests: 0 }));
+      expect(await screen.findByText("Não dá.")).toBeTruthy();
+    });
+
+    it("the account's own, from before, can only be taken away", async () => {
+      await show([customer({ planId: "p1" })], list);
+      fireEvent.click(row(/^Luísa/));
+      expect(screen.getByText(/Ainda cobre 1 convite novo/)).toBeTruthy();
+      fireEvent.click(row(/Retirar da conta/));
+      expect(sent).not.toHaveBeenCalled();
+      fireEvent.click([...screen.getByRole("alertdialog").querySelectorAll("button")].find((b) => b.textContent === "Retirar plano")!);
+      await waitFor(() => expect(sent).toHaveBeenCalledWith("DELETE", "/api/admin/customers/u1/plan", {}));
+    });
   });
 
   it("changes the address, and says what's wrong with one that can't be used", async () => {
@@ -144,10 +177,10 @@ describe("CustomersSection", () => {
       start();
       fireEvent.change(screen.getByLabelText("Mover para a conta de"), { target: { value: "matsinhe" } });
       await pick(/Rui Matsinhe/);
-      expect(screen.getByText(/continua publicado/)).toBeTruthy();
+      expect(screen.getByText(/Continua publicado/)).toBeTruthy();
       fireEvent.click(row(/Mover convite/));
       expect(sent).not.toHaveBeenCalled();
-      expect(screen.getByRole("alertdialog").textContent).toMatch(/Rui Matsinhe ainda não tem plano/);
+      expect(screen.getByRole("alertdialog").textContent).toMatch(/fica sem plano na conta de Rui Matsinhe/);
       fireEvent.click(row(/^Mover$/));
       await waitFor(() => expect(row(/^Rui Matsinhe/).getAttribute("aria-expanded")).toBe("true"));
       expect(sent).toHaveBeenCalledWith("POST", "/api/admin/invitations/i1/move", { customerId: "u2" });
@@ -170,12 +203,12 @@ describe("CustomersSection", () => {
       await waitFor(() => expect(screen.queryByRole("button", { name: /^Rui Matsinhe/ })).toBeNull());
     });
 
-    it("says at once when the customer's plan doesn't take it", async () => {
-      await show([owner, { ...rui, planId: "p1" }], [{ ...plans[0], eventType: null, invitationLimit: null, guestLimit: 60 }] as AdminPlan[]);
+    it("says nothing of plans when a paid one goes with it", async () => {
+      await show([{ ...owner, invitations: [{ ...draft, planId: "p1", extraGuests: 0 }] }, rui]);
       start();
       await pick(/Rui/);
-      expect(screen.getByText(/mais pessoas do que o plano/)).toBeTruthy();
-      expect((row(/Mover convite/) as HTMLButtonElement).disabled).toBe(true);
+      expect(screen.queryByText(/fica sem plano/)).toBeNull();
+      expect((row(/Mover convite/) as HTMLButtonElement).disabled).toBe(false);
     });
 
     it("keeps whoever is picked in sight, says how many more there are, and gives the focus back on Cancelar", async () => {

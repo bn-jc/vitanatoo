@@ -171,7 +171,7 @@ export async function POST(req: NextRequest) {
     // The plan's people-per-invitation limit (shared app only): the new
     // guests plus the updated ones at their new party sizes.
     const changedPeople = [...validatedCreates, ...validatedUpdates].reduce((sum, vg) => sum + vg.count, 0);
-    const overLimit = await guestLimitRefusal(session.user.id, invitationId, changedPeople, validatedUpdates.map((vg) => vg.id as string));
+    const overLimit = await guestLimitRefusal(invitationId, changedPeople, validatedUpdates.map((vg) => vg.id as string));
     if (overLimit) return NextResponse.json(overLimit, { status: 403 });
 
     // Groups are only looked up when the file has a "Grupo" column at all.

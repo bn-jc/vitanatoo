@@ -26,10 +26,10 @@ model User {
   // or resetting the password bumps it, so sessions from before stop working
   // (src/lib/session.ts).
   sessionVersion      Int       @default(0)
-  // The plan the customer paid for, set by us from /admin (shared app only,
-  // src/lib/plans.ts). Null: no plan yet, so they can build an invitation
-  // but not publish it or send WhatsApp messages. Ignored on a couple's own
-  // instance.
+  // The account's plan from before each event had its own (Invitation.planId,
+  // shared app only). It still covers the customer's new invitations, up to
+  // its limits (src/lib/plan-limits.ts, accountPlanFor()), so nobody loses what
+  // they paid for. New plans are given to an invitation, not here.
   planId        String?
   plan          Plan?     @relation(fields: [planId], references: [id], onDelete: SetNull)
   planGrantedAt DateTime?
@@ -70,7 +70,8 @@ model Plan {
   priceFrom       Boolean  @default(false)
   // People per invitation (each guest counts as their party size); null = no limit.
   guestLimit      Int?
-  // Invitations per account; null = no limit.
+  // How many of an account's invitations it covers when it's the account's own
+  // plan (User.planId); null = no limit. One given to an event covers that event.
   invitationLimit Int?
   // "wedding" or "birthday": the only type of invitation it allows; null = any.
   eventType       String?
@@ -81,11 +82,26 @@ model Plan {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  users User[]
+  users       User[]
+  invitations Invitation[]
 }
 
 model Invitation {
   id            String    @id @default(cuid())
+  // The plan this event has (shared app only, src/lib/plan-limits.ts), given by
+  // us from /admin once it's paid. Null: no plan, so it can be built but not
+  // published, nor send WhatsApp messages. None of these four is ever taken from
+  // a request (toDbInvitation()), copied with the invitation, or sent to guests.
+  planId        String?
+  plan          Plan?     @relation(fields: [planId], references: [id], onDelete: SetNull)
+  planGrantedAt DateTime?
+  // People paid for on top of the plan's guestLimit.
+  extraGuests   Int       @default(0)
+  // An extra date of the same event (e.g. "Domingo" of "Sábado"): the
+  // invitation it goes with, whose plan and extra people it was given a copy of.
+  extraDateOfId String?
+  extraDateOf   Invitation?  @relation("ExtraDates", fields: [extraDateOfId], references: [id], onDelete: SetNull)
+  extraDates    Invitation[] @relation("ExtraDates")
   title         String
   // Copy of the owner's User.handle, set by the server at creation (never
   // from a request body), so every link builder has it without a join. Only

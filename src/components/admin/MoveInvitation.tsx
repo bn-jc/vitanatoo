@@ -5,7 +5,7 @@ import ConfirmModal from "@/components/ui/ConfirmModal";
 import Portal from "@/components/ui/Portal";
 import type { AdminPlan } from "@/hooks/admin/useAdminPlans";
 import { useCustomerPicker } from "@/hooks/admin/useCustomerPicker";
-import { customerLabel, formatPhone, moveProblem, planLabel, type AdminCustomer, type AdminInvitation } from "@/lib/admin-customers";
+import { customerLabel, formatPhone, hasPlan, hasPlanAfterMove, moveProblem, planLabel, type AdminCustomer, type AdminInvitation } from "@/lib/admin-customers";
 import { muted, primaryButton, problemStyle, rowButton, warnStyle } from "./admin-styles";
 
 /** How many customers to pick from before typing. */
@@ -13,7 +13,7 @@ const SHOWN = 5;
 
 /**
  * "Mover para outro cliente" on an invitation in /admin: find whose account it
- * goes to, see at once whether their plan takes it, then confirm.
+ * goes to, see at once whether it will have a plan there, then confirm.
  */
 export default function MoveInvitation({ invitation: inv, title, owner, plans, onMoved }: {
   invitation: AdminInvitation;
@@ -38,12 +38,12 @@ export default function MoveInvitation({ invitation: inv, title, owner, plans, o
   const shown = to && !found.some((c) => c.id === to.id) ? [to, ...found] : found;
   const more = page ? page.matching - found.length : 0;
 
-  const problem = to ? moveProblem(to, plans, inv) : null;
+  const problem = to ? moveProblem(to) : null;
   const published = inv.status === "PUBLISHED";
-  const noPlan = to && !to.planId
+  const noPlan = to && !problem && !hasPlanAfterMove(to, plans, inv)
     ? published
-      ? `${customerLabel(to)} ainda não tem plano. O convite continua publicado, mas não vai poder enviar mensagens até lhe dar um.`
-      : `${customerLabel(to)} ainda não tem plano: não vai poder publicar nem enviar mensagens até lhe dar um.`
+      ? `O convite fica sem plano na conta de ${customerLabel(to)}. Continua publicado, mas não envia mensagens até lhe dar um.`
+      : `O convite fica sem plano na conta de ${customerLabel(to)}: não pode ser publicado nem enviar mensagens até lhe dar um.`
     : undefined;
 
   const cancel = () => { setOpen(false); setCancelled(true); setSearch(""); setTo(null); setError(null); };
@@ -84,7 +84,7 @@ export default function MoveInvitation({ invitation: inv, title, owner, plans, o
                     <span style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{customerLabel(c)}</span>{" "}
                     <span style={{ ...muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{formatPhone(c.phone)}</span>
                   </span>
-                  <span style={{ ...muted, textAlign: "right", ...(c.planId || c.isAdmin ? {} : { color: "hsl(var(--warn))", fontWeight: 600 }) }}>{planLabel(c, plans)}</span>
+                  <span style={{ ...muted, textAlign: "right", ...(hasPlan(c) || c.isAdmin ? {} : { color: "hsl(var(--warn))", fontWeight: 600 }) }}>{planLabel(c, plans)}</span>
                 </label>
               ))}
             </div>

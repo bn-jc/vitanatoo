@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
 import type { Invitation as PrismaInvitation } from "@prisma/client";
-import { toClientInvitation, toDbInvitation, toPublicGuest, hideOwnerOnlyFields } from "./db-utils";
+import { INVITATION_RELATIONS, toClientInvitation, toDbInvitation, toPublicGuest, hideOwnerOnlyFields } from "./db-utils";
 import type { Invitation } from "@/lib/invitations";
 import { makeGuest } from "@/test/fixtures";
 
@@ -171,6 +172,11 @@ describe("hideOwnerOnlyFields", () => {
     expect(hidden.title).toBe("x");
   });
 
+  it("hides the plan it has from guests", () => {
+    const hidden = hideOwnerOnlyFields({ ...inv, planId: "p1", planGrantedAt: "2026-12-28", extraGuests: 25, extraDateOfId: "x" }, false);
+    for (const key of ["planId", "planGrantedAt", "extraGuests", "extraDateOfId"]) expect(hidden).not.toHaveProperty(key);
+  });
+
   it("leaves the owner's invitation untouched", () => {
     expect(hideOwnerOnlyFields(inv, true)).toBe(inv);
   });
@@ -179,5 +185,14 @@ describe("hideOwnerOnlyFields", () => {
 describe("toDbInvitation and previewCode", () => {
   it("never takes the preview code from a request body", () => {
     expect(toDbInvitation({ title: "x", previewCode: "aaaaaaaa" })).not.toHaveProperty("previewCode");
+  });
+});
+
+describe("INVITATION_RELATIONS", () => {
+  it("names every relation, so none can be written through a request", () => {
+    const schema = readFileSync("prisma/schema.prisma", "utf8");
+    const models = new Set([...schema.matchAll(/^model (\w+)/gm)].map((m) => m[1]));
+    const fields = schema.match(/^model Invitation \{([\s\S]*?)^\}/m)![1].matchAll(/^\s+(\w+)\s+(\w+)/gm);
+    expect([...INVITATION_RELATIONS].sort()).toEqual([...fields].filter((m) => models.has(m[2])).map((m) => m[1]).sort());
   });
 });

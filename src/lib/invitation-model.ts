@@ -36,6 +36,12 @@ export interface Invitation {
   /** Random code in the preview link (`/{slug}/preview-{previewCode}`), so
    * it can't be guessed. Owner-only: never sent to guests. */
   previewCode?: string | null;
+  /** Its plan on the shared app, read-only: given by us from /admin
+   * (src/lib/plan-limits.ts). Owner-only, like the code above. */
+  planId?: string | null;
+  planGrantedAt?: string | null;
+  extraGuests?: number;
+  extraDateOfId?: string | null;
   title: string;
   /** What's celebrated: "wedding" (unset on invitations made before types
    * existed) or "birthday" — see src/lib/invitation-types.ts. */

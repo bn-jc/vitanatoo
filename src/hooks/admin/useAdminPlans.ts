@@ -2,8 +2,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { PlanInfo } from "@/lib/plans";
 
-/** A plan as /admin lists it: how many customers have it too. */
-export type AdminPlan = PlanInfo & { customers: number };
+/** A plan as /admin lists it: how many invitations, and accounts of their own, have it too. */
+export type AdminPlan = PlanInfo & { customers: number; invitations: number };
 
 /** The fields /admin's plan form edits, as typed (numbers as text, features one per line). */
 export interface PlanDraft {
@@ -119,8 +119,14 @@ export function useAdminPlans() {
   return { plans, error, reload, save, remove, move };
 }
 
-/** Gives a customer a plan (or none); returns the error to show, or null. */
-export async function setCustomerPlan(customerId: string, planId: string | null): Promise<string | null> {
-  const { ok, data } = await call(`/api/admin/customers/${customerId}/plan`, "PUT", { planId });
-  return ok ? null : ((data.error as string) ?? "Erro ao mudar o plano.");
+/** Takes away an account's own plan; returns the error to show, or null. */
+export async function removeAccountPlan(customerId: string): Promise<string | null> {
+  const { ok, data } = await call(`/api/admin/customers/${customerId}/plan`, "DELETE");
+  return ok ? null : ((data.error as string) ?? "Erro ao retirar o plano.");
+}
+
+/** Gives an event its plan, or makes it an extra date of another; returns the error to show, or null. */
+export async function setEventPlan(invitationId: string, body: { planId: string | null; extraGuests: number } | { extraDateOfId: string }): Promise<string | null> {
+  const { ok, data } = await call(`/api/admin/invitations/${invitationId}/plan`, "PUT", body);
+  return ok ? null : ((data.error as string) ?? "Erro ao guardar o plano.");
 }
