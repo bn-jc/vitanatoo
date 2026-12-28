@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, AtSign, Check, Mail, User } from "lucide-react";
 import { authPath } from "@/lib/safe-next-path";
 import { useSignup } from "@/hooks/auth/useSignup";
+import { FREE_GUEST_LIMIT } from "@/lib/plans";
 import { useInstance } from "@/lib/InstanceContext";
 import { buildSalesContactUrl } from "@/lib/instance-mode";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
@@ -29,7 +30,7 @@ function SignupHelp({ message }: { message: string }) {
 }
 
 /** Signing up on the shared app: name, phone, email and their link, then the WhatsApp code. */
-export default function SignupForm({ onSignedUp, siteHost, next }: { onSignedUp: () => void; siteHost: string; next?: string | null }) {
+export default function SignupForm({ onSignedUp, siteHost, next, plan, free = false }: { onSignedUp: () => void; siteHost: string; next?: string | null; plan?: { name: string; price: string } | null; free?: boolean }) {
   const s = useSignup({ onSignedUp });
   const { details, problems, step, loading } = s;
   const ready = details.name && details.phone && details.email && details.handle && !Object.values(problems).some(Boolean);
@@ -58,11 +59,16 @@ export default function SignupForm({ onSignedUp, siteHost, next }: { onSignedUp:
 
   return (
     <>
-      <AuthHeading title="Criar conta" titleSize="2rem" subtitle="Para criar e enviar os seus convites. Sem palavra-passe: entra com um código por WhatsApp." />
+      <AuthHeading title="Criar conta" titleSize="2rem" subtitle={<>{free && !plan && <><strong style={{ color: "hsl(var(--fg))" }}>Grátis até {FREE_GUEST_LIMIT} pessoas.</strong>{" "}</>}Sem palavra-passe: entram com um código por WhatsApp.</>} />
+      {plan && (
+        <p style={{ margin: "-0.75rem 0 1.5rem", padding: "0.85rem 1rem", borderRadius: "0.9rem", border: "1px solid hsl(var(--border))", background: "hsl(var(--bg2))", fontSize: "0.92rem", lineHeight: 1.5, textWrap: "pretty" }}>
+          <strong>Plano {plan.name}, {plan.price} MZN.</strong> Criem primeiro o convite, sem pagar nada. Ativamos o plano quando recebermos o pagamento.
+        </p>
+      )}
       {s.error && <AuthAlert message={s.error} />}
       <form onSubmit={s.sendCode} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }} noValidate>
         <div className="field">
-          <label className="label" htmlFor="signup-name">O seu nome</label>
+          <label className="label" htmlFor="signup-name">Nome</label>
           <div className="input-wrap"><User className="input-icon" size={17} />
             <input id="signup-name" className="input" autoComplete="name" placeholder="Ex: Luísa Chambule" value={details.name} onChange={(e) => s.set("name", e.target.value)} />
           </div>
@@ -77,7 +83,7 @@ export default function SignupForm({ onSignedUp, siteHost, next }: { onSignedUp:
               {/já tem conta/.test(problems.phone) && <Link href={authPath("/login", next)} style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Entrar</Link>}
             </div>
           )}
-          {!problems.phone && <div style={hintStyle}>É com ele que entra: recebe o código por WhatsApp.</div>}
+          {!problems.phone && <div style={hintStyle}>O código chega ao WhatsApp deste número.</div>}
         </div>
 
         <div className="field">
@@ -89,11 +95,11 @@ export default function SignupForm({ onSignedUp, siteHost, next }: { onSignedUp:
         </div>
 
         <div className="field">
-          <label className="label" htmlFor="signup-handle">O seu endereço</label>
+          <label className="label" htmlFor="signup-handle">Nome no link dos convites</label>
           <div className="input-wrap"><AtSign className="input-icon" size={17} />
             <input id="signup-handle" className="input" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="luisa" value={details.handle} onChange={(e) => s.set("handle", e.target.value)} />
           </div>
-          <div style={hintStyle}>Os convites ficam em <strong style={{ color: "hsl(var(--fg))", wordBreak: "break-all" }}>{siteHost}/{details.handle || "…"}/…</strong></div>
+          <div style={hintStyle}>Os convites ficam em <strong style={{ color: "hsl(var(--fg))", wordBreak: "break-all" }}>{siteHost}/{details.handle || "luisa"}/…</strong></div>
           {problems.handle && <div style={problemStyle}>{problems.handle}</div>}
           {!problems.handle && s.handleFree && <div style={{ ...hintStyle, color: "hsl(var(--ok))", display: "flex", alignItems: "center", gap: "0.3rem" }}><Check size={14} /> Disponível</div>}
           {problems.handle && s.suggestions.length > 0 && (
@@ -109,7 +115,7 @@ export default function SignupForm({ onSignedUp, siteHost, next }: { onSignedUp:
           Ao criar a conta, aceita os <Link href="/terms" target="_blank" style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Termos e Condições</Link>.
         </p>
         <AuthSubmitButton loading={loading} disabled={!ready}>
-          <span>Receber código por WhatsApp</span><ArrowRight size={17} />
+          <span>Receber código</span><ArrowRight size={17} />
         </AuthSubmitButton>
         <p style={{ margin: 0, textAlign: "center", fontSize: "0.9rem", color: "hsl(var(--fg2))" }}>
           Já tem conta? <Link href={authPath("/login", next)} style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Entrar</Link>

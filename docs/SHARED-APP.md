@@ -224,7 +224,10 @@ app itself.
 - **The landing page** shows the free plan and then the plans marked to show, read when the page
   loads (`#precos`). Under each, worked out from its price and people
   (`planExtras()`), what half as many people more or another day cost: half its
-  price each. Not on a plan with no people limit or no fixed price. The brand-only site (`marketing`) has no database, so no
+  price each. Not on a plan with no people limit or no fixed price. What all of them include is listed once, above
+  the cards. "Escolher …" leads to signing up with that plan named, and the customer's
+  dashboard and receipt message name it after; it's active only once you give it in
+  `/admin`. The brand-only site (`marketing`) has no database, so no
   prices.
 - **The first time** the shared app starts with this, it creates the first price
   list (`DEFAULT_PLANS` in `src/lib/plans.ts`), to change in `/admin`, and a

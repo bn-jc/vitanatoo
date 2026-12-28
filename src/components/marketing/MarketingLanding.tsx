@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Heart, ArrowRight } from "lucide-react";
 import FAQSection from "@/components/marketing/FAQSection";
+import CustomerQuote from "@/components/marketing/CustomerQuote";
 import PricingSection from "@/components/marketing/PricingSection";
 import { FREE_GUEST_LIMIT, type PlanInfo } from "@/lib/plans";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
@@ -119,7 +120,7 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
           a solid accent, no gradients, blobs, tilts or scroll reveals. */}
       <span className="mkt-root" hidden />
 
-      <BrandNav contactUrl={contactUrl} selfService={selfService} />
+      <BrandNav contactUrl={contactUrl} selfService={selfService} pricesHref={priced ? "#precos" : undefined} />
 
       {/* HERO */}
       <section className="hero-section" style={{ minHeight: "min(100vh, 860px)", display: "flex", alignItems: "center", justifyContent: "center", gap: "5rem", padding: "8rem 2rem 5rem", maxWidth: "1200px", margin: "0 auto" }}>
@@ -131,12 +132,18 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
           </h1>
           <p style={{ fontSize: "1.125rem", lineHeight: 1.75, maxWidth: "62ch", color: "hsl(var(--fg2))", marginBottom: "2.5rem" }}>
             Convites digitais de casamento e de aniversário, feitos em Moçambique. Cada convidado recebe o seu link pessoal, para abrir o convite, confirmar a presença{priced ? "" : ", ver a mesa"} e deixar uma mensagem.{selfService && !priced ? " Criem a conta em minutos." : ""}
-            {priced && <>{" "}<strong style={{ color: "hsl(var(--fg))" }}>Grátis até {FREE_GUEST_LIMIT} pessoas.</strong></>}
+            {priced && <>{" "}<a href="#precos" className="hero-price-link">Grátis até {FREE_GUEST_LIMIT} pessoas</a>.</>}
           </p>
           <div className="hero-cta-row landing-cta-row" style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>
             <PrimaryAction contactUrl={contactUrl} selfService={selfService} placement="hero" />
             {showExamplesLink && examplesLink}
           </div>
+          {/* The message beside it is the one Vitana sends: the free plan's goes from their own WhatsApp, without its buttons. */}
+          {priced && (
+            <p className="hero-plan-note" style={{ margin: 0, fontSize: "0.95rem", lineHeight: 1.6, maxWidth: "52ch", color: "hsl(var(--fg2))" }}>
+              No plano Grátis, enviam vocês o link pelo vosso WhatsApp. Nos planos pagos, a Vitana envia esta mensagem, com os botões para responder.
+            </p>
+          )}
         </div>
 
         {/* Right: the invitation as a guest receives it on WhatsApp */}
@@ -152,11 +159,13 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
         <div className="section-inner">
           <div className="section-center">
             <h2 className="section-title">Tudo o que o vosso convite inclui</h2>
-            <p className="section-sub">Para o casamento ou para o aniversário, tudo a partir do vosso painel.{priced ? " O envio pela Vitana, as mesas e o PDF de recordação fazem parte dos planos pagos." : ""}</p>
+            <p className="section-sub">Para o casamento ou para o aniversário, tudo a partir do vosso painel.{priced ? " O que só vem com um plano pago está assinalado." : ""}</p>
           </div>
-          <FeatureJourney />
+          <FeatureJourney priced={priced} />
         </div>
       </section>
+
+      <CustomerQuote />
 
       {/* PRICES (shared app only) */}
       <PricingSection plans={plans} sales={sales} />

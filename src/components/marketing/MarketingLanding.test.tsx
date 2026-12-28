@@ -64,15 +64,20 @@ describe("<MarketingLanding /> with the plans", () => {
 
   it("says what's free, and what comes with a paid plan", () => {
     render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} selfService plans={plans} />);
-    expect(screen.getByText("Grátis até 50 pessoas.", { selector: "strong" })).toBeInTheDocument();
-    expect(document.body.textContent).toContain("as mesas e o PDF de recordação fazem parte dos planos pagos");
+    expect(screen.getByRole("link", { name: "Grátis até 50 pessoas" })).toHaveAttribute("href", "#precos");
+    expect(screen.getByRole("link", { name: "Preços" })).toHaveAttribute("href", "#precos");
+    // The message in the hero is the paid plans' one: the page says so beside it.
+    expect(document.body.textContent).toContain("No plano Grátis, enviam vocês o link pelo vosso WhatsApp.");
+    expect(screen.getByText("Lembrete automático a quem não respondeu")).toHaveTextContent(/Plano pago$/);
+    expect(screen.getByText("Quantos vêm e o nome dos acompanhantes")).not.toHaveTextContent("Plano pago");
     fireEvent.click(screen.getByRole("button", { name: "É mesmo grátis?" }));
     expect(document.body.textContent).toContain("são vocês a enviar cada convite, do vosso próprio WhatsApp");
   });
 
   it("promises nothing free where there are no plans", () => {
     render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} />);
-    expect(document.body.textContent).not.toMatch(/grátis|planos pagos/i);
+    expect(document.body.textContent).not.toMatch(/grátis|planos? pagos?/i);
+    expect(screen.queryByRole("link", { name: "Preços" })).toBeNull();
   });
 });
 

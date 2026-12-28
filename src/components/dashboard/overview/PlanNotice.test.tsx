@@ -5,6 +5,7 @@ const getCurrentUser = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/users", () => ({ getCurrentUser }));
 
 import PlanNotice from "./PlanNotice";
+import { saveChosenPlan } from "@/lib/chosen-plan";
 import type { Invitation } from "@/lib/invitations";
 import { InstanceProvider } from "@/lib/InstanceContext";
 
@@ -53,6 +54,14 @@ describe("<PlanNotice />", () => {
     expect(screen.getByRole("note")).toHaveTextContent("Plano Grátis. Até 50 pessoas.");
     expect(screen.getByRole("note")).toHaveTextContent("até 2 semanas depois do evento");
     expect(decodeURIComponent(screen.getByRole("link", { name: "Enviar comprovativo por WhatsApp" }).getAttribute("href")!)).toContain("Convite: Domingo");
+  });
+
+  it("names the plan they chose on the landing page", async () => {
+    saveChosenPlan("Essencial");
+    show({ ...user, payTo });
+    expect(await screen.findByText("Ativar o plano Essencial")).toBeInTheDocument();
+    expect(decodeURIComponent((await screen.findByRole("link", { name: "Enviar comprovativo por WhatsApp" })).getAttribute("href")!)).toContain("Plano: Essencial");
+    saveChosenPlan(null);
   });
 
   it("says what another day of the same event costs", async () => {

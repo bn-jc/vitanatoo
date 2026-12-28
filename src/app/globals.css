@@ -1900,7 +1900,7 @@ html[data-theme='dark']:has(.mkt-root) {
   --p: 346 87% 70%;
   --p-fill: 346 80% 44%;
 }
-html:has(.mkt-root) .hero-accent { color: hsl(var(--p)); }
+html:has(.mkt-root) .hero-accent { color: hsl(var(--p)); text-wrap: balance; }
 html:has(.mkt-root) :is(.hero-left p, .section-sub) { text-wrap: pretty; }
 html:has(.mkt-root) .section-title { text-wrap: balance; }
 
@@ -1998,6 +1998,7 @@ html:has(.mkt-root) .hero-right { min-width: 0; }
 .journey-desc { font-size: 1.05rem; line-height: 1.7; color: hsl(var(--fg2)); text-wrap: pretty; max-width: 34rem; }
 .journey-points { list-style: none; margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.7rem; }
 .journey-points li { display: flex; align-items: flex-start; gap: 0.6rem; font-size: 1rem; line-height: 1.5; color: hsl(var(--fg)); }
+.paid-tag { display: inline-block; padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid hsl(var(--p) / 0.4); color: hsl(var(--p)); font-size: 0.75rem; font-weight: 600; line-height: 1.5; white-space: nowrap; }
 .journey-points svg { flex-shrink: 0; margin-top: 0.15rem; color: hsl(var(--ok)); }
 .journey-visual { display: flex; justify-content: center; min-width: 0; }
 
@@ -2085,6 +2086,15 @@ html:has(.mkt-root) .hero-right { min-width: 0; }
   .journey-row { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
   .journey-row:nth-child(even) .journey-text { order: 0; }
   .journey-more { margin-top: 4.5rem; }
+}
+/* Phones: the prices come after this, so only the answer and the dashboard keep their picture. */
+@media (max-width: 768px) {
+  .journey { gap: 3rem; }
+  .journey-visual-wide { display: none; }
+  .journey-points { margin-top: 1rem; }
+  .journey-more { margin-top: 3rem; padding-top: 2.25rem; }
+  .journey-more-title { margin-bottom: 1.25rem; }
+  .journey-more-list { gap: 1.25rem; }
 }
 @media (max-width: 420px) {
   .app-frame-event { display: none; }
@@ -2247,5 +2257,37 @@ html:has(.mkt-root) .pricing-card-hi { background: hsl(var(--p-fill)) !important
 html:has(.mkt-root) .pricing-card-hi :is(.pricing-muted, .pricing-check) { color: hsl(0 0% 100% / 0.88); }
 html:has(.mkt-root) .pricing-extras { border-top: 1px solid hsl(var(--border)); }
 html:has(.mkt-root) .pricing-card-hi .pricing-extras { border-color: hsl(0 0% 100% / 0.3); }
-html:has(.mkt-root) .pricing-tag { background: white; color: hsl(var(--p-fill)); }
+html:has(.mkt-root) .pricing-card-hi .btn-ghost { background: white; border-color: white; color: hsl(346 80% 38%); }
+/* On the card's top edge, so its price stays in line with the others. */
+html:has(.mkt-root) .pricing-tag {
+  position: absolute; top: -0.8rem; left: 1.4rem; padding: 0.15rem 0.7rem; border-radius: 999px;
+  background: hsl(var(--fg)); color: hsl(var(--bg)); font-size: 0.75rem; font-weight: 700; line-height: 1.6;
+}
+/* Playfair's own figures are old-style: a price of 0 reads as the letter o. */
+html:has(.mkt-root) :is(.pricing-price, .step-num) { font-variant-numeric: lining-nums; }
+/* Clear of the top bar when a link jumps here. */
+#precos { scroll-margin-top: 2.5rem; }
+.pricing-layout { display: grid; gap: 2.5rem; }
+.pricing-paid { display: flex; flex-direction: column; gap: 1.75rem; min-width: 0; }
+.pricing-paid-head { display: grid; gap: 0.9rem; }
+.pricing-grid { display: grid; gap: 1.5rem 1rem; }
+@media (min-width: 700px) {
+  .pricing-shared { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pricing-grid { flex: 1; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+}
+@media (min-width: 1000px) {
+  .pricing-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr); }
+  .pricing-paid-head { padding-top: 1.5rem; }
+}
+/* The hero's way to the prices. */
+.hero-price-link { font-weight: 700; color: hsl(var(--fg)); text-decoration: underline; text-decoration-color: hsl(var(--p)); text-underline-offset: 4px; text-decoration-thickness: 2px; }
+.hero-price-link:hover { color: hsl(var(--p)); }
+/* The page never shows through its own top bar. */
+html:has(.mkt-root) .nav { background: hsl(var(--bg)); backdrop-filter: none; -webkit-backdrop-filter: none; }
+@media (max-width: 768px) {
+  html:has(.sticky-contact-bar) .nav-cta { display: none; }
+}
+/* Signing up and logging in on the shared app carry on in the same look. */
+html:has(.mkt-root) .auth-page { background: hsl(var(--bg2)); }
+html:has(.mkt-root) .auth-card { background: hsl(var(--card)); backdrop-filter: none; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 28px 56px -32px rgba(20, 20, 40, 0.3); }
 .pricing-contact { display: inline-block; padding: 0.7rem 0; white-space: nowrap; font-weight: 600; color: hsl(var(--p)); text-decoration: underline; text-underline-offset: 3px; }
