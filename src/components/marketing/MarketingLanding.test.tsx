@@ -68,6 +68,11 @@ describe("<MarketingLanding /> with the plans", () => {
     expect(screen.getByRole("link", { name: "Preços" })).toHaveAttribute("href", "#precos");
     // The message in the hero is the paid plans' one: the page says so beside it.
     expect(document.body.textContent).toContain("No plano Grátis, enviam vocês o link pelo vosso WhatsApp.");
+    // The real couple comes early, right after the models.
+    const titles = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(titles.indexOf("Um casamento com a Vitana")).toBe(titles.indexOf("Um modelo para cada festa") + 1);
+    // How a plan is paid for, by the prices.
+    expect(within(screen.getByRole("list", { name: "Como se paga" })).getAllByRole("listitem")).toHaveLength(3);
     expect(screen.getByText("Lembrete automático a quem não respondeu")).toHaveTextContent(/Plano pago$/);
     expect(screen.getByText("Quantos vêm e o nome dos acompanhantes")).not.toHaveTextContent("Plano pago");
     fireEvent.click(screen.getByRole("button", { name: "É mesmo grátis?" }));
