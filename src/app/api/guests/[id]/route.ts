@@ -13,7 +13,7 @@ import { isRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { serializeCompanionNames } from "@/lib/companion-names";
 import { normalizeAttendingCount, peopleComing } from "@/lib/guests/attending";
-import { guestLimitRefusal } from "@/lib/plan-limits";
+import { guestLimitRefusal, whatsAppSendRefusal } from "@/lib/plan-limits";
 import { canSendWhatsAppTemplates } from "@/lib/invitation-types";
 
 /** Public RSVP updates allowed per IP per minute — far more than a guest
@@ -158,6 +158,7 @@ export async function PUT(
         isNewRsvpDecision &&
         guest.invitation.notifyGuestOnRsvp !== false &&
         canSendWhatsAppTemplates(guest.invitation) &&
+        !whatsAppSendRefusal(guest.invitation) &&
         guest.phone &&
         checkRateLimit(guest.id, "rsvp-notify", RSVP_NOTIFICATIONS_PER_GUEST_PER_HOUR, 60 * 60 * 1000)
       ) {

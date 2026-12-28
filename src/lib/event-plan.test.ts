@@ -40,7 +40,7 @@ describe("PUT /api/admin/invitations/[id]/plan", () => {
 
   it("gives an event its plan, dated, with the extra people", async () => {
     expect((await put("dom", { planId: "p1", extraGuests: 25 })).status).toBe(200);
-    expect(prismaMock.invitation.updateMany).toHaveBeenCalledWith({ where: { id: { in: ["dom"] } }, data: { planId: "p1", extraGuests: 25, planGrantedAt: expect.any(Date) } });
+    expect(prismaMock.invitation.updateMany).toHaveBeenCalledWith({ where: { id: { in: ["dom"] } }, data: { planId: "p1", extraGuests: 25, planGrantedAt: expect.any(Date), deletionWarnedAt: null } });
   });
 
   it("refuses one too small for the people already on the list", async () => {
@@ -54,7 +54,7 @@ describe("PUT /api/admin/invitations/[id]/plan", () => {
   it("makes it another date of the same event, with the main one's plan and people", async () => {
     expect((await put("dom", { extraDateOfId: "sab" })).status).toBe(200);
     expect(prismaMock.invitation.update).toHaveBeenCalledWith({
-      where: { id: "dom" }, data: { planId: "p1", extraGuests: 75, extraDateOfId: "sab", planGrantedAt: expect.any(Date) },
+      where: { id: "dom" }, data: { planId: "p1", extraGuests: 75, extraDateOfId: "sab", planGrantedAt: expect.any(Date), deletionWarnedAt: null },
     });
   });
 
@@ -76,7 +76,9 @@ describe("PUT /api/admin/invitations/[id]/plan", () => {
   });
 
   it("changes, and takes away, the plan of all the event's dates", async () => {
-    rows.sab = { ...sabado, extraDates: [domingo] };
+    // One its owner added but hasn't paid for isn't given anything.
+    const paid = { ...domingo, planId: "p1", extraDateOfId: "sab" };
+    rows.sab = { ...sabado, extraDates: [paid, { ...paid, id: "por-pagar", planId: null }] };
     expect((await put("sab", { planId: "p1", extraGuests: 100 })).status).toBe(200);
     expect(prismaMock.invitation.updateMany).toHaveBeenLastCalledWith({ where: { id: { in: ["sab", "dom"] } }, data: { planId: "p1", extraGuests: 100 } });
     people.dom = 251;

@@ -7,12 +7,17 @@ import { useDialogA11y } from "@/hooks/useDialogA11y";
 interface CloneInvitationModalProps {
   show: boolean;
   defaultTitle: string;
+  /** Another day of the same event, not a copy: asks for its date too. */
+  day?: boolean;
+  /** Off where there are no tables to copy: the free plan (src/lib/plans.ts). */
+  withTables?: boolean;
   onClose: () => void;
-  onConfirm: (options: { title: string; includeGuests: boolean; includeTables: boolean }) => void | Promise<void>;
+  onConfirm: (options: { title: string; includeGuests: boolean; includeTables: boolean; eventDate?: string }) => void | Promise<void>;
 }
 
-export default function CloneInvitationModal({ show, defaultTitle, onClose, onConfirm }: CloneInvitationModalProps) {
+export default function CloneInvitationModal({ show, defaultTitle, day = false, withTables = true, onClose, onConfirm }: CloneInvitationModalProps) {
   const [title, setTitle] = useState(defaultTitle);
+  const [eventDate, setEventDate] = useState("");
   const [includeGuests, setIncludeGuests] = useState(false);
   const [includeTables, setIncludeTables] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -25,7 +30,7 @@ export default function CloneInvitationModal({ show, defaultTitle, onClose, onCo
     e.preventDefault();
     setSubmitting(true);
     try {
-      await onConfirm({ title: title.trim(), includeGuests, includeTables });
+      await onConfirm({ title: title.trim(), includeGuests, includeTables, ...(day ? { eventDate } : {}) });
     } finally {
       setSubmitting(false);
     }
@@ -59,7 +64,7 @@ export default function CloneInvitationModal({ show, defaultTitle, onClose, onCo
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
             <h2 id="clone-invitation-title" style={{ fontSize: "1.4rem", fontWeight: 700, fontFamily: "var(--serif)", display: "flex", alignItems: "center", gap: "0.6rem" }}>
-              <Copy size={20} className="grad" aria-hidden="true" /> Duplicar Convite
+              <Copy size={20} className="grad" aria-hidden="true" /> {day ? "Adicionar outro dia" : "Duplicar Convite"}
             </h2>
             <button
               type="button"
@@ -73,24 +78,34 @@ export default function CloneInvitationModal({ show, defaultTitle, onClose, onCo
           </div>
 
           <p style={{ fontSize: "0.85rem", color: "hsl(var(--fg2))", marginBottom: "1.5rem", lineHeight: 1.5 }}>
-            Cria um novo convite com o mesmo design, textos e configurações — útil para um casamento em dois dias (ex: &quot;Sábado&quot; e &quot;Domingo&quot;). O novo convite começa como rascunho, com o seu próprio URL.
+            {day
+              ? "Começa com o mesmo aspeto e os mesmos textos, como rascunho. Os nomes são os mesmos e não se podem mudar; o resto pode."
+              : <>Cria um novo convite com o mesmo design, textos e configurações — útil para um casamento em dois dias (ex: &quot;Sábado&quot; e &quot;Domingo&quot;). O novo convite começa como rascunho, com o seu próprio URL.</>}
           </p>
 
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
             <div className="field">
-              <label htmlFor="clone-invitation-modal-titulo-do-novo-convite" className="label">Título do Novo Convite</label>
+              <label htmlFor="clone-invitation-modal-titulo-do-novo-convite" className="label">{day ? "Nome deste dia" : "Título do Novo Convite"}</label>
               <input id="clone-invitation-modal-titulo-do-novo-convite"
                 type="text"
                 required
                 className="input"
+                placeholder={day ? "Ex: Domingo" : undefined}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
               />
             </div>
 
+            {day && (
+              <div className="field">
+                <label htmlFor="clone-invitation-modal-data" className="label">Data</label>
+                <input id="clone-invitation-modal-data" type="date" required className="input" value={eventDate} onChange={(e) => setEventDate(e.target.value)} />
+              </div>
+            )}
+
             <div className="field" style={{ margin: 0 }}>
               <label className="label" style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
-                <Users size={14} /> O que mais quer duplicar?
+                <Users size={14} aria-hidden /> {day ? "Copiar também" : "O que mais quer duplicar?"}
               </label>
               <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", marginTop: "0.4rem" }}>
                 <label style={{ display: "flex", alignItems: "flex-start", gap: "0.6rem", padding: "0.85rem 1rem", borderRadius: "0.85rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", cursor: "pointer" }}>
@@ -111,7 +126,7 @@ export default function CloneInvitationModal({ show, defaultTitle, onClose, onCo
                     </span>
                   </span>
                 </label>
-                <label style={{ display: "flex", alignItems: "flex-start", gap: "0.6rem", padding: "0.85rem 1rem", borderRadius: "0.85rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", cursor: "pointer" }}>
+                {withTables && <label style={{ display: "flex", alignItems: "flex-start", gap: "0.6rem", padding: "0.85rem 1rem", borderRadius: "0.85rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", cursor: "pointer" }}>
                   <input
                     type="checkbox"
                     checked={includeTables}
@@ -125,18 +140,18 @@ export default function CloneInvitationModal({ show, defaultTitle, onClose, onCo
                       Copia as mesas. {includeGuests ? "Os convidados copiados mantêm a mesa atribuída." : "Sem a lista de convidados, as mesas ficam vazias."}
                     </span>
                   </span>
-                </label>
+                </label>}
               </div>
             </div>
 
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={submitting || !title.trim()}
+              disabled={submitting || !title.trim() || (day && !eventDate)}
               style={{ color: "white", marginTop: "0.5rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", width: "100%" }}
             >
               <Copy size={16} />
-              <span>{submitting ? "A duplicar..." : "Duplicar Convite"}</span>
+              <span>{day ? (submitting ? "A adicionar…" : "Adicionar dia") : submitting ? "A duplicar..." : "Duplicar Convite"}</span>
             </button>
           </form>
         </div>

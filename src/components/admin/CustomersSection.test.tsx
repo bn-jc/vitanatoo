@@ -51,7 +51,7 @@ describe("CustomersSection", () => {
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "luisa" } });
     await waitFor(() => expect(names()).toEqual(["Luísa Chambule"]));
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "84 100 3333" } });
-    fireEvent.click(await findRow(/^Sem plano 0/));
+    fireEvent.click(await findRow(/^Plano Grátis 0/));
     expect(await screen.findByText("Nenhum cliente encontrado.")).toBeTruthy();
     fireEvent.click(row(/Mostrar todos/));
     expect(await findRow(/Rui/)).toBeTruthy();
@@ -93,7 +93,7 @@ describe("CustomersSection", () => {
     it("is given once saved, with the extra people paid for, and keeps the row in sight", async () => {
       await show([customer({ invitations: [sabado] })], list);
       answer = () => { customers = [customer({ invitations: [{ ...sabado, planId: "p1", extraGuests: 75 }] })]; };
-      fireEvent.click(row(/^Sem plano 1/));
+      fireEvent.click(row(/^Plano Grátis 1/));
       fireEvent.click(row(/^Luísa/));
       fireEvent.click(row(/Dar plano de "Sábado"/));
       expect([...field().options].map((o) => o.value)).toEqual(["", "p1"]); // a wedding can't have the birthday one
@@ -104,7 +104,7 @@ describe("CustomersSection", () => {
       expect(await screen.findByText("Guardado.")).toBeTruthy();
       expect(sent).toHaveBeenCalledWith("PUT", "/api/admin/invitations/i1/plan", { planId: "p1", extraGuests: 75 });
       expect(screen.getByText(/80 de 225 pessoas/)).toBeTruthy();
-      expect(row(/^Sem plano 0/).getAttribute("aria-pressed")).toBe("true");
+      expect(row(/^Plano Grátis 0/).getAttribute("aria-pressed")).toBe("true");
     });
 
     it("can be another date of the same couple's event, never of someone else's", async () => {
@@ -180,7 +180,7 @@ describe("CustomersSection", () => {
       expect(screen.getByText(/Continua publicado/)).toBeTruthy();
       fireEvent.click(row(/Mover convite/));
       expect(sent).not.toHaveBeenCalled();
-      expect(screen.getByRole("alertdialog").textContent).toMatch(/fica sem plano na conta de Rui Matsinhe/);
+      expect(screen.getByRole("alertdialog").textContent).toMatch(/fica no plano Grátis na conta de Rui Matsinhe/);
       fireEvent.click(row(/^Mover$/));
       await waitFor(() => expect(row(/^Rui Matsinhe/).getAttribute("aria-expanded")).toBe("true"));
       expect(sent).toHaveBeenCalledWith("POST", "/api/admin/invitations/i1/move", { customerId: "u2" });
@@ -190,7 +190,7 @@ describe("CustomersSection", () => {
       const last = { ...rui, planId: "p1" };
       await show([owner, ...many(40), last]);
       answer = () => { customers = [{ ...owner, invitations: [] }, ...many(40), { ...last, invitations: [draft] }]; };
-      fireEvent.click(row(/^Sem plano 41/));
+      fireEvent.click(row(/^Plano Grátis 41/));
       start();
       fireEvent.change(screen.getByLabelText("Mover para a conta de"), { target: { value: "rui" } });
       await pick(/Rui/);
@@ -199,7 +199,7 @@ describe("CustomersSection", () => {
       const message = await screen.findByText(/"Anos da Ayla" está agora nesta conta/);
       expect(document.activeElement).toBe(message);
       expect(row(/^Rui Matsinhe/).getAttribute("aria-expanded")).toBe("true");
-      fireEvent.click(row(/^Sem plano 41/));
+      fireEvent.click(row(/^Plano Grátis 41/));
       await waitFor(() => expect(screen.queryByRole("button", { name: /^Rui Matsinhe/ })).toBeNull());
     });
 
@@ -207,7 +207,7 @@ describe("CustomersSection", () => {
       await show([{ ...owner, invitations: [{ ...draft, planId: "p1", extraGuests: 0 }] }, rui]);
       start();
       await pick(/Rui/);
-      expect(screen.queryByText(/fica sem plano/)).toBeNull();
+      expect(screen.queryByText(/fica no plano Grátis/)).toBeNull();
       expect((row(/Mover convite/) as HTMLButtonElement).disabled).toBe(false);
     });
 

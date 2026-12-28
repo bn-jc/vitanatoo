@@ -3,6 +3,9 @@ import React from "react";
 import { CalendarCheck } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 import Toggle from "@/components/ui/Toggle";
+import { useInstance } from "@/lib/InstanceContext";
+import { isFreeEvent } from "@/lib/plans";
+import PaidPlanNote from "@/components/dashboard/PaidPlanNote";
 import SettingsSection, { SectionHeadingField } from "../SettingsSection";
 import RsvpCardPicker from "../RsvpCardPicker";
 import CalendarMessageEditor from "./CalendarMessageEditor";
@@ -16,16 +19,19 @@ import { getRsvpDeadline, DEFAULT_RSVP_DAYS_BEFORE_EVENT } from "@/lib/rsvp-dead
  */
 export default function RsvpSettings() {
   const { inv, updateInv } = useSettingsContext();
+  const { mode } = useInstance();
   if (!inv) return null;
   const deadline = getRsvpDeadline(inv);
-  const notify = inv.notifyGuestOnRsvp !== false;
+  // On the free plan Vitana sends nothing (src/lib/plans.ts): those switches wait for a plan.
+  const free = isFreeEvent(mode, inv);
+  const notify = !free && inv.notifyGuestOnRsvp !== false;
 
   const summary = [
     deadline && `Até ${formatDate(deadline.date.toISOString())}`,
     notify && "confirmação por WhatsApp",
     inv.askAttendingCount && "quantos vêm",
     inv.askCompanionNames && "nomes dos acompanhantes",
-    inv.rsvpReminderEnabled && "lembrete automático",
+    !free && inv.rsvpReminderEnabled && "lembrete automático",
   ].filter(Boolean).join(" · ");
 
   return (
@@ -57,6 +63,11 @@ export default function RsvpSettings() {
         </div>
         <Toggle label="Aviso sobre crianças" enabled={inv.showChildrenNote !== false} onToggle={(v) => updateInv({ showChildrenNote: v })} />
       </div>
+      {free ? (
+        <PaidPlanNote invitationId={inv.id}>
+          <strong>As respostas ficam no painel.</strong> Com um plano, a Vitana envia também a confirmação por WhatsApp a quem responde e um lembrete automático a quem ainda não respondeu.
+        </PaidPlanNote>
+      ) : <>
       <div className="settings-option-row">
         <div>
           <label className="label">Mensagem de WhatsApp a quem responde</label>
@@ -72,6 +83,7 @@ export default function RsvpSettings() {
         </div>
         <Toggle label="Lembrete automático a quem ainda não respondeu" enabled={inv.rsvpReminderEnabled === true} onToggle={(v) => updateInv({ rsvpReminderEnabled: v })} />
       </div>
+      </>}
       <CalendarMessageEditor />
     </SettingsSection>
   );

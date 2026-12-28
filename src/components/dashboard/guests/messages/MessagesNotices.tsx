@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { planNoticeHref } from "@/components/dashboard/overview/PlanNotice";
 import { AlertTriangle, Send } from "lucide-react";
 
 const WARNING_ICON = <AlertTriangle size={18} style={{ color: "hsl(38 92% 50%)", flexShrink: 0 }} />;
@@ -18,13 +20,15 @@ export function DraftNotice({ onPublish }: { onPublish: () => void }) {
   );
 }
 
-/** Without the app's WhatsApp, each "Enviar" opens the owner's own. */
-export function OwnWhatsAppNotice() {
+/** Without the app's WhatsApp, or on the free plan (`planOf`: the invitation's id), each "Enviar" opens the owner's own. */
+export function OwnWhatsAppNotice({ planOf }: { planOf?: string }) {
   return (
     <div className="glass msg-notice">
       {WARNING_ICON}
       <p style={{ margin: 0, flex: 1, minWidth: 200 }}>
-        <strong>As mensagens vão do seu próprio WhatsApp.</strong> Toque em &quot;Enviar&quot; em cada convidado: abre o WhatsApp com a mensagem e o link pessoal dele já escritos, é só enviar. O convidado fica marcado como contactado.
+        <strong>As mensagens vão do seu próprio WhatsApp.</strong>{" "}
+        Toque em &quot;Enviar&quot; em cada convidado: abre o WhatsApp com a mensagem e o link pessoal dele já escritos, é só enviar. O convidado fica marcado como contactado.
+        {planOf && <> Com um plano, a Vitana envia por si. <Link href={planNoticeHref(planOf)} style={{ color: "hsl(var(--p))", fontWeight: 700, textDecoration: "underline", textUnderlineOffset: "3px" }}>Ver os planos</Link></>}
       </p>
     </div>
   );

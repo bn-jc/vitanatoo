@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import type { Invitation as PrismaInvitation } from "@prisma/client";
-import { INVITATION_RELATIONS, toClientInvitation, toDbInvitation, toPublicGuest, hideOwnerOnlyFields } from "./db-utils";
+import { INVITATION_RELATIONS, toClientInvitation, toDbInvitation, toPublicGuest, hideOwnerOnlyFields, SERVER_SET_FIELDS } from "./db-utils";
 import type { Invitation } from "@/lib/invitations";
 import { makeGuest } from "@/test/fixtures";
 
@@ -173,8 +173,8 @@ describe("hideOwnerOnlyFields", () => {
   });
 
   it("hides the plan it has from guests", () => {
-    const hidden = hideOwnerOnlyFields({ ...inv, planId: "p1", planGrantedAt: "2026-12-28", extraGuests: 25, extraDateOfId: "x" }, false);
-    for (const key of ["planId", "planGrantedAt", "extraGuests", "extraDateOfId"]) expect(hidden).not.toHaveProperty(key);
+    const hidden = hideOwnerOnlyFields({ ...inv, planId: "p1", planGrantedAt: "2026-12-28", extraGuests: 25, extraDateOfId: "x", oldTerms: true, publishedAt: "2026-12-28", deletionWarnedAt: null }, false);
+    for (const key of SERVER_SET_FIELDS) expect(hidden).not.toHaveProperty(key);
   });
 
   it("leaves the owner's invitation untouched", () => {

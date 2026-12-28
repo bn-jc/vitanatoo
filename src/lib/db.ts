@@ -309,6 +309,26 @@ async function ensurePlanPerEvent() {
   }
 }
 
+/**
+ * One-time, on the shared app, when the free plan arrived: the invitations
+ * already there keep what they were made with (their tables, 6 months after
+ * the event, names that can change). Only then are the new terms' shorter
+ * times applied to anyone (src/lib/retention-server.ts).
+ */
+async function ensureOldTermsMarked() {
+  if (!isPlatformInstance()) return;
+  try {
+    const key = "migration.oldTerms";
+    if (await prisma.platformConfig.findUnique({ where: { key } })) return;
+    await prisma.$transaction([
+      prisma.invitation.updateMany({ data: { oldTerms: true } }),
+      prisma.platformConfig.create({ data: { key, value: new Date().toISOString() } }),
+    ]);
+  } catch (error) {
+    console.error("Failed to mark the invitations from before the free plan:", error);
+  }
+}
+
 // The marketing instance (vitana.rsvp) has no database at all — see
 // src/lib/instance-mode.ts. Next preloads every route module at startup, so
 // this file still gets imported there; don't let that fire boot-time queries.
@@ -322,5 +342,6 @@ if (!isMarketingInstance()) {
   ensureSmallPhotosBackfilled();
   // In order: the accounts get their plans first, then their invitations.
   ensurePlansSeeded().then(ensurePlanPerEvent);
+  ensureOldTermsMarked();
 }
 

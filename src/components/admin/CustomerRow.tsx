@@ -75,7 +75,7 @@ export default function CustomerRow({ customer: c, siteHost, siteUrl, plans, sho
             <span style={{ fontWeight: 700, overflowWrap: "anywhere" }}>{c.name || "Sem nome"}</span>
             <span style={{ ...muted, fontVariantNumeric: "tabular-nums" }}>{formatPhone(c.phone)}</span>
           </span>
-          <span className="admin-row-plan" style={{ ...muted, ...(plan === "Sem plano" ? { color: "hsl(var(--warn))", fontWeight: 600 } : {}) }}>{plan}</span>
+          <span className="admin-row-plan" style={muted}>{plan}</span>
           <span className="admin-row-invitations" style={muted}>{nextEvent ? new Date(`${nextEvent}T12:00:00`).toLocaleDateString("pt-PT", { day: "numeric", month: "short", year: "numeric" }) : showEvent && c.invitations.length > 0 ? "Sem evento marcado" : invitationsLine(c.invitations)}</span>
           <ChevronDown className="admin-row-chevron" size={18} aria-hidden />
         </button>

@@ -48,7 +48,7 @@ export default function CustomerPlan({ customer: c, plans, onChanged }: {
           show: asking,
           icon: Tag,
           title: "Retirar o plano da conta?",
-          description: `Os convites novos de ${c.name || "este cliente"} passam a começar sem plano. Os que já existem ficam com o que têm.`,
+          description: `Os convites novos de ${c.name || "este cliente"} passam a começar no plano Grátis. Os que já existem ficam com o que têm.`,
           confirmText: "Retirar plano",
           onConfirm: () => void remove(),
         }} />

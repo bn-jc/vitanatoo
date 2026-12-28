@@ -209,11 +209,20 @@ invitation, no signup funnel, no payments, no admin surface.
      plan. These fields are never taken from a request, copied with an invitation
      or sent to guests. `User.planId` is only the plan an account had before that: it
      still covers new invitations up to its `invitationLimit`
-     (`newInvitationPlan()`). Without a plan, an invitation can be built and have
-     guests added but not be published (`POST /api/invitations` turns
-     the wizard's PUBLISHED into a draft) or send WhatsApp messages (notify,
-     the reply resends, and the crons via `withPlanWhere()`); `PlanNotice`
-     says so on the dashboard, with our M-Pesa/e-Mola numbers (set in
+     (`newInvitationPlan()`). Without a plan an event is on the
+     free plan (`isFreeEvent()`): published with a date and up to `FREE_GUEST_LIMIT`
+     people, one upcoming event at a time per account; its owner sends by hand from
+     their own WhatsApp (`useOwnWhatsAppSend()`), Vitana sends it nothing (notify,
+     the reply resends, automatic replies, and the crons via `withPlanWhere()`),
+     and it has no tables or keepsake PDF. Every invitation starts as a draft
+     (`POST /api/invitations`). Once published its names are fixed, and its date
+     from the event on (`src/lib/event-locks.ts`), except for an admin acting as the
+     customer. "Adicionar outro dia" (`AddDayCard`, the clone route's `extraDate`)
+     adds a date of the same event, unpaid until we give it the plan. Invitations
+     from before the free plan carry `oldTerms` (boot step `migration.oldTerms`): they keep
+     their tools (`hasPaidTools()`), 6 months, and open names. Fields only the
+     server sets are listed in `SERVER_SET_FIELDS` (`src/lib/db-utils.ts`). `PlanNotice`
+     says what the free plan has on the dashboard, with our M-Pesa/e-Mola numbers (set in
      `/admin/planos`, kept in `PlatformConfig`, never in the code: the repo is public;
      `src/lib/payment-accounts.ts` and `payment-accounts-server.ts`, which emails the admins
      each change; sent by `/api/auth/me` only to an account
@@ -227,10 +236,11 @@ invitation, no signup funnel, no payments, no admin surface.
      had an invitation a hidden "Fundador" plan with no limits; the next
      (`migration.planPerEvent`) gave every invitation its account's plan and added
      `EVENT_PLANS`, hidden until the landing page shows them.
-     On `platform` an invitation is deleted that way 6 months after its
-     `eventDate` (never one without a date), by the daily `POST /api/cron/
-     retention`, as the terms (`/terms`, section 7) promise; its dashboard warns
-     for the last 30 days (`RetentionNotice`), and nothing is deleted sooner
+     On `platform` an invitation is deleted that way after its `eventDate`: 2 weeks
+     on the free plan, 2 months on a paid one, 6 months with `oldTerms` (never one without a date), by the daily `POST /api/cron/
+     retention`, as the terms (`/terms`, section 8) promise; its owner is emailed
+     3 days before, and never deleted without it (`deletionWarnedAt`), its dashboard warns
+     from the event on, for the last 30 days (`RetentionNotice`), and nothing is deleted sooner
      than 30 days after retention first ran (`retention.startedAt`). The numbers
      live in `src/lib/retention.ts`, which the terms read: change both together
      (`docs/SHARED-APP.md`, Retention).

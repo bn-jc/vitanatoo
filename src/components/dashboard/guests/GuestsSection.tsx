@@ -20,6 +20,9 @@ import Portal from "@/components/ui/Portal";
 import { resendInvitation, resendRsvpReply, type Guest } from "@/lib/invitations";
 import { countPeople } from "@/lib/guests/headcount";
 import { useSendMessage } from "@/hooks/guests/useSendMessage";
+import { useOwnWhatsAppSend } from "@/hooks/guests/useOwnWhatsAppSend";
+import { useInstance } from "@/lib/InstanceContext";
+import { isFreeEvent } from "@/lib/plans";
 import { useBulkImport } from "@/hooks/guests/useBulkImport";
 import { useGuestCrud } from "@/hooks/guests/useGuestCrud";
 import { useGuestDrawer } from "@/hooks/guests/useGuestDrawer";
@@ -60,6 +63,10 @@ export default function GuestsSection() {
   const eventSlug = inv ? eventPathSegment(inv) : "";
   const [sendModalGuest, setSendModalGuest] = useState<Guest | null>(null);
   const { sendOne } = useSendMessage();
+  // On the free plan (src/lib/plans.ts) the owner sends from their own WhatsApp.
+  const { mode } = useInstance();
+  const free = !!inv && isFreeEvent(mode, inv);
+  const { sendFromOwnWhatsApp } = useOwnWhatsAppSend({ inv, tables, afterSend: async () => { await refreshData(); await loadLogs(); } });
   const [showGroupsModal, setShowGroupsModal] = useState(false);
   const {
     searchTerm,
@@ -176,6 +183,7 @@ export default function GuestsSection() {
   // A draft's guest links don't open, so sending one asks to publish first.
   const openSend = (g: Guest) => {
     if (inv?.status !== "PUBLISHED") { togglePublish(); return; }
+    if (free) { sendFromOwnWhatsApp(g); return; }
     setSendModalGuest(g);
   };
 
@@ -383,8 +391,8 @@ export default function GuestsSection() {
           onSendMessage={() => {
             if (drawer.editing) openSend(drawer.editing);
           }}
-          onResendRsvpReply={handleResendRsvpReply}
-          onResendInvite={handleResendInvite}
+          onResendRsvpReply={free ? undefined : handleResendRsvpReply}
+          onResendInvite={free ? undefined : handleResendInvite}
           sentMessages={sentMessages}
           loadingHistory={loadingLogs}
         />

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 
-export type Session = { user: { id: string; phone: string; name: string | null } };
+/** `admin`: one of us is acting as this customer (src/lib/admin-acting.ts). */
+export type Session = { user: { id: string; phone: string; name: string | null }; admin?: object };
 
 type SessionResult =
   | { session: Session; response?: undefined }

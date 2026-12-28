@@ -10,7 +10,7 @@ import { muted, rowButton, srOnly } from "./admin-styles";
 
 const FILTERS: { id: CustomerFilter; label: string }[] = [
   { id: "all", label: "Todos" },
-  { id: "no-plan", label: "Sem plano" },
+  { id: "no-plan", label: "Plano Grátis" },
   { id: "unpublished", label: "Por publicar" },
 ];
 const SORTS: { id: CustomerSort; label: string }[] = [
@@ -77,7 +77,7 @@ export default function CustomersSection({ list, siteHost, siteUrl, plans }: {
             </div>
             <div role="group" aria-label="Mostrar" style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}>
               {FILTERS.map((f) => (
-                // "Sem plano" and one plan's customers never go together.
+                // "Plano Grátis" and one plan's customers never go together.
                 <button key={f.id} type="button" className="admin-filter" aria-pressed={query.filter === f.id} onClick={() => change({ filter: f.id, ...(f.id === "no-plan" ? { plan: "" } : {}) })}>
                   {f.label} <span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 500 }}>{page.counts[f.id]}</span>
                 </button>

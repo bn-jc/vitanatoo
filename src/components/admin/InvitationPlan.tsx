@@ -38,12 +38,12 @@ export default function InvitationPlan({ invitation: inv, titleOf, owner, plans,
   const plan = plans?.find((p) => p.id === inv.planId);
   const limit = plan ? eventGuestLimit(plan, inv.extraGuests) : null;
   const main = owner.invitations.find((i) => i.id === inv.extraDateOfId);
-  const otherDates = owner.invitations.filter((i) => i.extraDateOfId === inv.id).length;
+  const otherDates = owner.invitations.filter((i) => i.extraDateOfId === inv.id && i.planId).length;
   const mains = owner.invitations.filter((i) => i.planId && !extraDateProblem(i, inv, otherDates > 0));
   // One it already has stays in the list whatever its type, so the picker can show it.
   const choices = plans?.filter((p) => p.id === inv.planId || !planEventProblem(p, invitationType(inv))) ?? [];
   const picked = plans?.find((p) => p.id === value);
-  const current = main ? DATE_OF + main.id : inv.planId ?? "";
+  const current = main?.planId ? DATE_OF + main.id : inv.planId ?? "";
 
   const start = () => { setValue(current); setExtra(inv.extraGuests ? String(inv.extraGuests) : ""); setError(null); setSaved(false); setOpen(true); };
   const close = () => { setOpen(false); requestAnimationFrame(() => openerRef.current?.focus()); };
@@ -68,7 +68,7 @@ export default function InvitationPlan({ invitation: inv, titleOf, owner, plans,
   const people = limit === null
     ? `${formatMeticais(inv.people)} ${inv.people === 1 ? "pessoa" : "pessoas"}`
     : `${formatMeticais(inv.people)} de ${formatMeticais(limit)} pessoas`;
-  const line = !inv.planId ? "Sem plano" : [
+  const line = !inv.planId ? `Grátis${main ? `, outro dia de "${titleOf(main)}" por pagar` : ""}` : [
     plan?.name ?? "Com plano",
     main && `outra data de "${titleOf(main)}"`,
     otherDates > 0 && `com mais ${otherDates} ${otherDates === 1 ? "data" : "datas"}`,
@@ -78,7 +78,7 @@ export default function InvitationPlan({ invitation: inv, titleOf, owner, plans,
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "0.35rem" }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: "0.75rem" }}>
         <span style={{ ...muted, fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" }}>
-          <span style={{ fontWeight: 600, color: inv.planId ? "hsl(var(--fg))" : "hsl(var(--warn))" }}>{line}</span>{` · ${people}`}
+          <span style={{ fontWeight: 600, color: "hsl(var(--fg))" }}>{line}</span>{` · ${people}`}
         </span>
         {!open && <button ref={openerRef} type="button" className="admin-text-button" style={{ paddingLeft: 0 }} disabled={plans === null} aria-label={`${inv.planId ? "Mudar plano" : "Dar plano"} de "${titleOf(inv)}"`} onClick={start}>{inv.planId ? "Mudar plano" : "Dar plano"}</button>}
         {!open && saved && <span role="status" style={doneStyle}>Guardado.</span>}
@@ -89,7 +89,7 @@ export default function InvitationPlan({ invitation: inv, titleOf, owner, plans,
           <label style={{ display: "grid", gap: "0.3rem" }}>
             <span style={muted}>Plano deste evento</span>
             <select className="input" autoFocus style={{ minHeight: 44, padding: "0.4rem 1rem", fontSize: "0.9rem", textOverflow: "ellipsis" }} value={value} disabled={saving} onChange={(e) => { setValue(e.target.value); setError(null); }}>
-              <option value="">Sem plano</option>
+              <option value="">Grátis (sem plano pago)</option>
               {choices.map((p) => <option key={p.id} value={p.id}>{p.name} · {formatPlanPrice(p)} MZN{p.guestLimit === null ? "" : ` · ${formatMeticais(p.guestLimit)} pessoas`}</option>)}
               {mains.map((m) => <option key={m.id} value={DATE_OF + m.id}>Outra data de &quot;{titleOf(m)}&quot;</option>)}
             </select>
@@ -116,7 +116,7 @@ export default function InvitationPlan({ invitation: inv, titleOf, owner, plans,
           show: asking,
           icon: Tag,
           title: "Retirar o plano?",
-          description: `"${titleOf(inv)}" deixa de poder ser publicado e de enviar mensagens por WhatsApp.${otherDates > 0 ? " As outras datas do evento também." : ""} O que já está publicado continua no ar.`,
+          description: `"${titleOf(inv)}" passa ao plano Grátis: a Vitana deixa de enviar mensagens por ele.${otherDates > 0 ? " As outras datas do evento também." : ""} O que já está publicado continua no ar.`,
           confirmText: "Retirar plano",
           onConfirm: () => void save(),
         }} />

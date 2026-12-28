@@ -1,8 +1,12 @@
 "use client";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Settings, MapPin } from "lucide-react";
 import { useSettingsContext } from "./SettingsContext";
+import { useInstance } from "@/lib/InstanceContext";
+import { DATE_LOCKED, NAMES_LOCKED, dateLocked, namesLocked } from "@/lib/event-locks";
+import AddDayCard from "@/components/dashboard/settings/AddDayCard";
+import { getCurrentUser } from "@/lib/users";
 import NameOrderPicker from "@/components/dashboard/settings/NameOrderPicker";
 import { RelationPicker } from "@/components/onboarding/BirthdayStep";
 import { SHARE_TITLE_MAX_LENGTH, inviteTitle } from "@/lib/couple-names";
@@ -20,9 +24,17 @@ export default function SettingsGeralPage() {
     brideNameError,
     groomNameError,
   } = useSettingsContext();
+  const { mode } = useInstance();
+  const [savedDate] = useState(inv?.eventDate);
+  // One of us helping, inside the customer's account, can correct what's fixed.
+  const [helping, setHelping] = useState(false);
+  useEffect(() => { void getCurrentUser().then((user) => setHelping(!!user?.actingAdmin)); }, []);
 
   if (!inv) return null;
   const birthday = isBirthday(inv);
+  // The lock follows what was saved, not the date being typed.
+  const fixedNames = !helping && namesLocked(mode, inv);
+  const fixedDate = !helping && dateLocked(mode, { ...inv, eventDate: savedDate });
   const honoreeNameError = birthday ? validateName(inv.honoreeName || "", true) : null;
   const ageError = birthday && inv.honoreeAge != null && !isHonoreeAge(inv.honoreeAge)
     ? `A idade deve ser um número de 1 a ${HONOREE_AGE_MAX}.` : null;
@@ -40,10 +52,15 @@ export default function SettingsGeralPage() {
             <label htmlFor="settings-nome-do-convite-so" className="label">Nome do convite (só para si)</label>
             <input id="settings-nome-do-convite-so" type="text" className="input" value={inv.title || ""} onChange={e => updateInv({ title: e.target.value })} />
           </div>
+          {fixedNames && (
+            <p id="settings-names-fixed" className="settings-hint" style={{ gridColumn: "1/-1", margin: 0 }}>
+              {inv.publishedAt ? NAMES_LOCKED : "É outro dia do mesmo evento, por isso os nomes são os mesmos. Se houver um erro, fale connosco e corrigimos."}
+            </p>
+          )}
           {birthday ? <>
           <div className="field">
             <label htmlFor="settings-honoree-name" className="label">Nome do aniversariante</label>
-            <input id="settings-honoree-name" type="text" className="input" placeholder="Ex: Ayla" maxLength={HONOREE_NAME_MAX_LENGTH} value={inv.honoreeName || ""} onChange={e => updateInv({ honoreeName: e.target.value })} />
+            <input id="settings-honoree-name" type="text" disabled={fixedNames} aria-describedby={fixedNames ? "settings-names-fixed" : undefined} className="input" placeholder="Ex: Ayla" maxLength={HONOREE_NAME_MAX_LENGTH} value={inv.honoreeName || ""} onChange={e => updateInv({ honoreeName: e.target.value })} />
             {honoreeNameError && <div style={fieldError}>⚠️ {honoreeNameError}</div>}
           </div>
           <div className="field">
@@ -84,12 +101,12 @@ export default function SettingsGeralPage() {
           </> : <>
           <div className="field">
             <label htmlFor="settings-nome-da-noiva" className="label">Nome da Noiva</label>
-            <input id="settings-nome-da-noiva" type="text" className="input" placeholder="Ex: Maria" value={inv.brideName || ""} onChange={e => updateInv({ brideName: e.target.value })} />
+            <input id="settings-nome-da-noiva" type="text" disabled={fixedNames} aria-describedby={fixedNames ? "settings-names-fixed" : undefined} className="input" placeholder="Ex: Maria" value={inv.brideName || ""} onChange={e => updateInv({ brideName: e.target.value })} />
             {brideNameError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideNameError}</div>}
           </div>
           <div className="field">
             <label htmlFor="settings-nome-do-noivo" className="label">Nome do Noivo</label>
-            <input id="settings-nome-do-noivo" type="text" className="input" placeholder="Ex: João" value={inv.groomName || ""} onChange={e => updateInv({ groomName: e.target.value })} />
+            <input id="settings-nome-do-noivo" type="text" disabled={fixedNames} aria-describedby={fixedNames ? "settings-names-fixed" : undefined} className="input" placeholder="Ex: João" value={inv.groomName || ""} onChange={e => updateInv({ groomName: e.target.value })} />
             {groomNameError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomNameError}</div>}
           </div>
           <div className="field" style={{ gridColumn: "1/-1" }}>
@@ -116,9 +133,12 @@ export default function SettingsGeralPage() {
             <input id="settings-data-do-casamento"
               type="date"
               className="input"
+              disabled={fixedDate}
+              aria-describedby={fixedDate ? "settings-date-fixed" : undefined}
               value={inv.eventDate?.split('T')[0] || ""}
               onChange={e => updateInv({ eventDate: e.target.value })}
             />
+            {fixedDate && <p id="settings-date-fixed" className="settings-hint" style={{ margin: "0.35rem 0 0" }}>{DATE_LOCKED}</p>}
           </div>
           <div className="field">
             <label htmlFor="settings-local-do-casamento" className="label">{birthday ? "Local da festa" : "Local do Casamento"}</label>
@@ -133,6 +153,7 @@ export default function SettingsGeralPage() {
           </p>
         </div>
       </div>
+      {mode === "platform" && <AddDayCard inv={inv} />}
     </div>
   );
 }

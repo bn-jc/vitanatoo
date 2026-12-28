@@ -35,7 +35,7 @@ describe("matchesFilter", () => {
 it("names the plans of a customer's invitations, or the account's own", () => {
   const plans = [{ id: "a", name: "Essencial" }, { id: "b", name: "Pequeno" }];
   const has = (planId: string | null) => ({ ...invitation("DRAFT"), planId });
-  expect(planLabel(luisa, plans)).toBe("Sem plano");
+  expect(planLabel(luisa, plans)).toBe("Grátis");
   expect(planLabel({ ...luisa, planId: "a" }, plans)).toBe("Essencial");
   expect(planLabel({ ...luisa, planId: "a", invitations: [has("b"), has("a"), has("b"), has(null)] }, plans)).toBe("Pequeno, Essencial");
   expect(planLabel({ ...luisa, planId: "a" }, null)).toBe("Com plano");

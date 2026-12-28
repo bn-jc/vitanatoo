@@ -42,6 +42,11 @@ export interface Invitation {
   planGrantedAt?: string | null;
   extraGuests?: number;
   extraDateOfId?: string | null;
+  /** From before the free plan: keeps its tables, 6 months and editable names. */
+  oldTerms?: boolean;
+  /** First published; its names are fixed from then on (src/lib/event-locks.ts). */
+  publishedAt?: string | null;
+  deletionWarnedAt?: string | null;
   title: string;
   /** What's celebrated: "wedding" (unset on invitations made before types
    * existed) or "birthday" — see src/lib/invitation-types.ts. */
@@ -366,6 +371,9 @@ export type InvitationListItem = Invitation & { guestStats?: InvitationGuestStat
 
 export interface CloneInvitationOptions {
   title?: string;
+  /** Another day of the same event, on `eventDate` (YYYY-MM-DD), not a copy for another one. */
+  extraDate?: boolean;
+  eventDate?: string;
   /** Copies the guest list over too (reset to PENDING, no personal messages
    * carried over) — off by default since a cloned invitation (e.g. a second
    * day of the same wedding) usually has a different guest list. */

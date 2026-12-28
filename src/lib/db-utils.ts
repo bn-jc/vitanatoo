@@ -85,10 +85,19 @@ export function toClientInvitation(dbInv: PrismaInvitation): Invitation {
  */
 export function hideOwnerOnlyFields(inv: Invitation, isOwner: boolean): Invitation {
   if (isOwner) return inv;
-  const { planId, planGrantedAt, extraGuests, extraDateOfId, ...rest } = inv;
-  void planId; void planGrantedAt; void extraGuests; void extraDateOfId;
+  const rest = { ...inv };
+  for (const field of SERVER_SET_FIELDS) delete rest[field];
   return { ...rest, previewCode: null };
 }
+
+/**
+ * An event's plan and what follows from it (src/lib/plan-limits.ts): set by us
+ * or by the server, never taken from a request, copied with an invitation or
+ * sent to guests.
+ */
+export const SERVER_SET_FIELDS = [
+  "planId", "planGrantedAt", "extraGuests", "extraDateOfId", "oldTerms", "publishedAt", "deletionWarnedAt",
+] as const satisfies readonly (keyof Invitation)[];
 
 /** Every relation of the Invitation model (db-utils.test.ts checks none is missing). */
 export const INVITATION_RELATIONS = [
@@ -120,11 +129,7 @@ export function toDbInvitation(clientInv: Partial<Invitation>): Record<string, u
   // taken from a request body.
   delete dbData.previewCode;
   delete dbData.ownerHandle;
-  // Given by us from /admin only (src/lib/plan-limits.ts).
-  delete dbData.planId;
-  delete dbData.planGrantedAt;
-  delete dbData.extraGuests;
-  delete dbData.extraDateOfId;
+  for (const field of SERVER_SET_FIELDS) delete dbData[field];
   // The records it's linked to: Prisma would write through them (its owner's
   // account, its plan's limits), so nothing under these names is ever kept.
   for (const relation of INVITATION_RELATIONS) delete dbData[relation];

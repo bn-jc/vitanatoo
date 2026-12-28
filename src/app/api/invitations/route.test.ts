@@ -144,10 +144,10 @@ describe("POST /api/invitations on the shared app, with plans", () => {
     prismaMock.invitation.count.mockResolvedValue(1);
   };
 
-  it("takes the account's own plan while it covers another, and publishes straight away", async () => {
+  it("takes the account's own plan while it covers another, as a draft too: publishing fixes the names", async () => {
     accountPlan(2);
     expect((await create()).status).toBe(200);
-    expect(prismaMock.invitation.create.mock.calls[0][0].data).toMatchObject({ status: "PUBLISHED", planId: "p1" });
+    expect(prismaMock.invitation.create.mock.calls[0][0].data).toMatchObject({ status: "DRAFT", planId: "p1" });
   });
 
   it("past the account plan's number, starts as a draft with no plan", async () => {
@@ -160,9 +160,9 @@ describe("POST /api/invitations on the shared app, with plans", () => {
 
   it("never takes a plan, or anything of the account's, from the request", async () => {
     prismaMock.user.findUnique.mockResolvedValue({ plan: null } as never);
-    const cheeky = { ...body, planId: "p1", extraGuests: 500, extraDateOfId: "x", plan: { connect: { id: "p1" } }, user: { update: { planId: "p1" } } };
+    const cheeky = { ...body, planId: "p1", extraGuests: 500, extraDateOfId: "x", oldTerms: true, publishedAt: null, plan: { connect: { id: "p1" } }, user: { update: { planId: "p1" } } };
     await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: cheeky })));
     const data = prismaMock.invitation.create.mock.calls[0][0].data;
-    for (const key of ["planId", "extraGuests", "extraDateOfId", "plan", "user"]) expect(data).not.toHaveProperty(key);
+    for (const key of ["planId", "extraGuests", "extraDateOfId", "oldTerms", "publishedAt", "plan", "user"]) expect(data).not.toHaveProperty(key);
   });
 });

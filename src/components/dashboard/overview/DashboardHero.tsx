@@ -8,6 +8,8 @@ import { formatDateBeautifully } from "@/lib/date-utils";
 import { invitationNames } from "@/lib/couple-names";
 import type { HeadcountStat } from "@/lib/guests/headcount";
 import { isBirthday } from "@/lib/invitation-types";
+import { useInstance } from "@/lib/InstanceContext";
+import { hasPaidTools } from "@/lib/plans";
 import KeepsakeDownloadButton from "./KeepsakeDownloadButton";
 
 interface DashboardHeroProps {
@@ -25,6 +27,7 @@ interface DashboardHeroProps {
  * one glass footer instead of a separate grid of cards above it.
  */
 export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLink }: DashboardHeroProps) {
+  const { mode } = useInstance();
   const primary = inv.customColors?.primary || tmpl.colors.primary;
   const secondary = inv.customColors?.secondary || tmpl.colors.secondary;
 
@@ -77,7 +80,7 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
               {tmpl.name}
             </Link>
           )}
-          <KeepsakeDownloadButton invitationId={inv.id} />
+          <KeepsakeDownloadButton invitationId={inv.id} locked={!hasPaidTools(mode, inv)} />
           <button type="button" className="btn btn-ghost" onClick={onShare} title="Partilhar convite">
             <Share2 size={15} /> {copiedLink ? "Copiado!" : "Partilhar"}
           </button>

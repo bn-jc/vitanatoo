@@ -255,12 +255,50 @@ describe("PUT /api/invitations/[id] publishing on the shared app", () => {
   });
   afterEach(() => vi.unstubAllEnvs());
 
-  it("needs a plan to publish a draft", async () => {
-    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ id: "inv1", userId: sessionUser.id, status: "DRAFT" }));
+  const save = (body: object, admin?: object) => withSession({ user: sessionUser, ...(admin ? { admin } : {}) } as never, () =>
+    PUT(makeRequest("http://localhost/x", { method: "PUT", body }), makeParams({ id: "inv1" })));
+  const has = (overrides: Parameters<typeof makeInvitation>[0]) =>
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ id: "inv1", userId: sessionUser.id, brideName: "Ana", groomName: "Rui", ...overrides }));
+  const people = (count: number) => prismaMock.guest.aggregate.mockResolvedValue({ _sum: { count } } as never);
+  const soon = new Date("2026-08-01T00:00:00Z");
+
+  it("publishes free with up to 50 people, noting when", async () => {
+    has({ status: "DRAFT", eventDate: soon });
+    people(50);
+    prismaMock.invitation.count.mockResolvedValue(0);
+    expect((await publish()).status).toBe(200);
+    expect(prismaMock.invitation.update.mock.calls[0][0].data).toMatchObject({ status: "PUBLISHED", publishedAt: new Date("2026-06-15T12:00:00Z") });
+  });
+
+  it("doesn't publish free with more", async () => {
+    has({ status: "DRAFT", eventDate: soon });
+    people(51);
     const res = await publish();
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({ code: "PLAN_REQUIRED" });
     expect(prismaMock.invitation.update).not.toHaveBeenCalled();
+  });
+
+  it("fixes the names once published, draft again or not, but for us and for invitations from before", async () => {
+    const published = { status: "DRAFT", eventDate: soon, publishedAt: new Date("2026-06-01") } as const;
+    has(published);
+    expect((await save({ brideName: "Marta" })).status).toBe(403);
+    expect((await save({ brideName: "Ana", groomName: "Rui", location: "Beira" })).status).toBe(200);
+    expect((await save({ brideName: "Anna" }, { id: "adm" })).status).toBe(200);
+    has({ ...published, oldTerms: true });
+    expect((await save({ brideName: "Marta" })).status).toBe(200);
+    has({ status: "DRAFT", eventDate: soon });
+    expect((await save({ brideName: "Marta" })).status).toBe(200);
+  });
+
+  it("moves the date until the event, not after, and never removes a published one's", async () => {
+    has({ status: "PUBLISHED", eventDate: soon });
+    expect((await save({ eventDate: "2026-09-01" })).status).toBe(200);
+    expect((await save({ eventDate: "" })).status).toBe(400);
+    has({ status: "PUBLISHED", eventDate: new Date("2026-06-14T00:00:00Z") });
+    expect((await save({ eventDate: "2026-09-01" })).status).toBe(403);
+    // The dashboard sends the whole invitation back: the same date is fine.
+    expect((await save({ eventDate: "2026-06-14T00:00:00.000Z" })).status).toBe(200);
   });
 
   it("publishes with a plan", async () => {

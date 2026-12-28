@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Tag } from "lucide-react";
 import { formatPhone } from "@/lib/admin-customers";
@@ -8,6 +8,9 @@ import PaymentDetails from "./PaymentDetails";
 import { useInstance } from "@/lib/InstanceContext";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
 import { buildSalesContactUrl, salesWhatsAppNumber } from "@/lib/instance-mode";
+import { FREE_GUEST_LIMIT, hasPaidTools, isFreeEvent } from "@/lib/plans";
+import { retentionLength } from "@/lib/retention";
+import type { Invitation } from "@/lib/invitations";
 
 const linkStyle = { color: "hsl(var(--p))", fontWeight: 600, textDecoration: "underline", textUnderlineOffset: "3px" } as const;
 
@@ -23,96 +26,79 @@ const boxStyle = {
   fontSize: "0.88rem",
   lineHeight: 1.5,
 } as const;
-const iconStyle = { flexShrink: 0, marginTop: "0.1rem", color: "hsl(var(--p))" } as const;
+
+/** Where the dashboard's "faz parte dos planos pagos" notes lead: this notice, opened. */
+export const planNoticeHref = (invitationId: string) => `/dashboard/${invitationId}#plano`;
 
 /**
- * On the shared app, for an invitation with no plan yet (src/lib/plan-limits.ts),
- * or on the list of invitations when none has one: they can build it and the
- * guest list, but publishing and WhatsApp messages wait for a plan, which we give
- * that event in /admin once they've paid. Says
- * so, with the prices, our M-Pesa and e-Mola numbers where they're set
- * (src/lib/payment-accounts.ts) and how to reach us. Nothing with a plan, or where
- * there are no plans.
+ * On the shared app, for an invitation on the free plan (src/lib/plan-limits.ts):
+ * what it has and, opened, what a paid plan adds and how to get one: the prices,
+ * our M-Pesa and e-Mola numbers where they're set (src/lib/payment-accounts.ts)
+ * and how to reach us. We give that event the plan in /admin once it's paid.
+ * Nothing with a paid plan, or where there are no plans.
  */
-export default function PlanNotice({ hasPlan, eventTitle }: {
-  /** Whether the invitation shown (or any on the list) has a plan. */
-  hasPlan: boolean;
-  /** The invitation's title, on its own page: the receipt says what was paid for. */
-  eventTitle?: string;
-}) {
-  const { sales } = useInstance();
+export default function PlanNotice({ inv }: { inv: Invitation }) {
+  const { sales, mode } = useInstance();
+  const free = isFreeEvent(mode, inv);
   const [user, setUser] = useState<User | null>(null);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
+    if (!free) return;
     let cancelled = false;
-    getCurrentUser().then((current) => {
-      // An admin helping a customer sees what the customer sees.
-      // `plan` is only there where there are plans.
-      if (!cancelled && current?.plan !== undefined) setUser(current);
-    });
-    return () => { cancelled = true; };
-  }, []);
+    // An admin helping a customer sees what the customer sees.
+    getCurrentUser().then((current) => { if (!cancelled && current) setUser(current); });
+    // Arriving from a feature the free plan doesn't have.
+    const openIfAsked = () => {
+      if (window.location.hash !== "#plano" || !detailsRef.current) return;
+      detailsRef.current.open = true;
+      detailsRef.current.scrollIntoView({ block: "center" });
+    };
+    openIfAsked();
+    window.addEventListener("hashchange", openIfAsked);
+    return () => { cancelled = true; window.removeEventListener("hashchange", openIfAsked); };
+  }, [free]);
 
-  if (!user || hasPlan) return null;
-  const lead = eventTitle === undefined ? "Ainda sem plano." : "Este convite ainda não tem plano.";
-  if (user.payTo) {
-    // Says whose account it is, so we know who to give the plan to in /admin.
-    const receipt = buildSalesContactUrl(sales, `Olá! Paguei um plano na Vitana e envio o comprovativo.\nConta: ${[user.name, formatPhone(user.phone)].filter(Boolean).join(", ")}\n${eventTitle ? `Convite: ${eventTitle}\n` : ""}Plano: `);
-    return (
-      <div role="note" className="plan-pay" style={boxStyle}>
-        {/* On a phone it sits above the couple's own invitations, so it's kept short there. */}
-        <style dangerouslySetInnerHTML={{ __html: `
-          @media (max-width: 640px) {
-            .plan-pay { padding: 0.8rem 1rem !important; }
-            .plan-pay .plan-pay-wide { display: none; }
-            .plan-pay .plan-pay-accounts { margin: 0.25rem 0 !important; }
-            .plan-pay .plan-pay-accounts, .plan-pay .plan-pay-accounts dl { gap: 0 !important; }
-            /* Plain, so the two don't touch and each number stays beside its name at 320px. */
-            .plan-pay .plan-pay-accounts .btn { background: none; border-color: transparent; box-shadow: none; padding: 0 !important; color: hsl(var(--p)); }
-            .plan-pay .plan-pay-accounts dt { min-width: 3.3rem !important; }
-          }
-        ` }} />
-        <Tag className="plan-pay-wide" size={18} aria-hidden="true" style={iconStyle} />
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <p style={{ margin: 0, textWrap: "pretty" }}>
-            <strong>{lead}</strong> <span className="plan-pay-wide">Pode montar o convite e a lista de convidados à vontade. </span>Para publicar o convite e enviar as mensagens por WhatsApp, <Link href="/#precos" style={linkStyle}>escolha um plano</Link> e envie o valor para:
-          </p>
-          <PaymentDetails accounts={user.payTo} />
-          <p style={{ margin: 0, textWrap: "pretty" }}>Envie-nos o comprovativo e ativamos o plano.</p>
-          {receipt && (
-            <SalesContactLink href={receipt} placement="plan" className="btn btn-primary btn-sm" style={{ width: "auto", minHeight: 44, marginTop: "0.6rem" }}>
-              {sales.whatsapp ? "Enviar comprovativo por WhatsApp" : "Enviar comprovativo por email"}
-            </SalesContactLink>
-          )}
-        </div>
-      </div>
-    );
-  }
-  const message = "Olá! Quero ativar um plano para o meu convite na Vitana.";
+  if (!free) return null;
+  const extraDate = !!inv.extraDateOfId;
+  // Says whose account it is, so we know who to give the plan to in /admin.
+  const receipt = buildSalesContactUrl(sales, `Olá! Paguei um plano na Vitana e envio o comprovativo.\nConta: ${[user?.name, user && formatPhone(user.phone)].filter(Boolean).join(", ")}\nConvite: ${inv.title}\nPlano: ${extraDate ? "outro dia do mesmo evento" : ""}`);
+  const message = extraDate ? "Olá! Quero ativar outro dia do meu evento na Vitana." : "Olá! Quero ativar um plano para o meu convite na Vitana.";
   const whatsapp = salesWhatsAppNumber(sales, message);
   const contact = buildSalesContactUrl(sales, message);
 
   return (
-    <div
-      role="note"
-      style={boxStyle}
-    >
-      <Tag size={18} aria-hidden="true" style={iconStyle} />
-      <p style={{ margin: 0, minWidth: 0, textWrap: "pretty" }}>
-        <strong>{lead}</strong> Pode montar o convite e a lista de convidados à vontade. Para o publicar e enviar as mensagens por WhatsApp, precisa de um plano:{" "}
-        <Link href="/#precos" style={linkStyle}>veja os preços</Link>
-        {whatsapp ? (
-          <>
-            {" "}e fale connosco pelo WhatsApp, <SalesContactLink href={whatsapp.href} placement="plan" style={{ whiteSpace: "nowrap", ...linkStyle }}>{whatsapp.label}</SalesContactLink>
-          </>
-        ) : contact && (
-          <>
-            {" "}e{" "}
-            <a href={contact} target="_blank" rel="noreferrer" style={linkStyle}>fale connosco</a>
-          </>
-        )}
-        . Ativamos o plano assim que recebermos o pagamento.
-      </p>
+    <div id="plano" role="note" style={boxStyle}>
+      <Tag size={18} aria-hidden="true" style={{ flexShrink: 0, marginTop: "0.1rem", color: "hsl(var(--p))" }} />
+      <div style={{ minWidth: 0, flex: 1 }}>
+        <p style={{ margin: 0, textWrap: "pretty" }}>
+          <strong>{extraDate ? "Outro dia, no plano Grátis." : "Plano Grátis."}</strong> Até {FREE_GUEST_LIMIT} pessoas. Envia os convites do seu próprio WhatsApp e acompanha aqui as respostas. O convite fica disponível até {retentionLength(inv)} depois do evento.
+        </p>
+        <details ref={detailsRef} style={{ marginTop: "0.25rem" }}>
+          <summary style={{ cursor: "pointer", color: "hsl(var(--p))", fontWeight: 700, minHeight: 44, display: "list-item", lineHeight: "44px" }}>
+            {extraDate ? "Ativar este dia" : "Quero que a Vitana envie por mim"}
+          </summary>
+          <p style={{ margin: 0, textWrap: "pretty" }}>
+            Com um plano, a Vitana envia os convites, os lembretes, a confirmação a quem responde e os agradecimentos{hasPaidTools(mode, inv) ? "" : ", e tem também as mesas e o PDF de recordação"}.{" "}
+            {extraDate && "Um dia a mais custa metade do que pagou pelo evento. "}
+            <Link href="/#precos" style={linkStyle}>Veja os planos</Link>
+            {user?.payTo ? " e envie o valor para:" : whatsapp ? (
+              <> e fale connosco pelo WhatsApp, <SalesContactLink href={whatsapp.href} placement="plan" style={{ whiteSpace: "nowrap", ...linkStyle }}>{whatsapp.label}</SalesContactLink>.</>
+            ) : contact ? (
+              <> e <a href={contact} target="_blank" rel="noreferrer" style={linkStyle}>fale connosco</a>.</>
+            ) : "."}
+          </p>
+          {user?.payTo && <>
+            <PaymentDetails accounts={user.payTo} />
+            <p style={{ margin: 0, textWrap: "pretty" }}>Envie-nos o comprovativo e ativamos o plano.</p>
+            {receipt && (
+              <SalesContactLink href={receipt} placement="plan" className="btn btn-primary btn-sm" style={{ width: "auto", minHeight: 44, marginTop: "0.6rem" }}>
+                {sales.whatsapp ? "Enviar comprovativo por WhatsApp" : "Enviar comprovativo por email"}
+              </SalesContactLink>
+            )}
+          </>}
+        </details>
+      </div>
     </div>
   );
 }

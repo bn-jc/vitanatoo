@@ -89,19 +89,28 @@ model Plan {
 model Invitation {
   id            String    @id @default(cuid())
   // The plan this event has (shared app only, src/lib/plan-limits.ts), given by
-  // us from /admin once it's paid. Null: no plan, so it can be built but not
-  // published, nor send WhatsApp messages. None of these four is ever taken from
-  // a request (toDbInvitation()), copied with the invitation, or sent to guests.
+  // us from /admin once it's paid. Null: the free plan. None of these seven is
+  // ever taken from a request (toDbInvitation()), copied with the invitation, or
+  // sent to guests.
   planId        String?
   plan          Plan?     @relation(fields: [planId], references: [id], onDelete: SetNull)
   planGrantedAt DateTime?
   // People paid for on top of the plan's guestLimit.
   extraGuests   Int       @default(0)
   // An extra date of the same event (e.g. "Domingo" of "Sábado"): the
-  // invitation it goes with, whose plan and extra people it was given a copy of.
+  // invitation it goes with, whose plan and extra people it's given a copy of
+  // once paid for. Its names can't be changed: it's the same couple's.
   extraDateOfId String?
   extraDateOf   Invitation?  @relation("ExtraDates", fields: [extraDateOfId], references: [id], onDelete: SetNull)
   extraDates    Invitation[] @relation("ExtraDates")
+  // Made before the free plan existed: keeps its tables, 6 months after the
+  // event and names that can change (set once at boot, src/lib/db.ts).
+  oldTerms      Boolean   @default(false)
+  // When it was first published: from then on its names can't be changed
+  // (src/lib/event-locks.ts).
+  publishedAt   DateTime?
+  // When its owner was emailed that it's about to be deleted (src/lib/retention-server.ts).
+  deletionWarnedAt DateTime?
   title         String
   // Copy of the owner's User.handle, set by the server at creation (never
   // from a request body), so every link builder has it without a join. Only

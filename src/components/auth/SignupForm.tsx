@@ -105,6 +105,9 @@ export default function SignupForm({ onSignedUp, siteHost, next }: { onSignedUp:
           )}
         </div>
 
+        <p style={{ ...hintStyle, margin: 0 }}>
+          Ao criar a conta, aceita os <Link href="/terms" target="_blank" style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Termos e Condições</Link>.
+        </p>
         <AuthSubmitButton loading={loading} disabled={!ready}>
           <span>Receber código por WhatsApp</span><ArrowRight size={17} />
         </AuthSubmitButton>

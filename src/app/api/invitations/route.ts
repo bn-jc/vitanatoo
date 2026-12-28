@@ -10,7 +10,7 @@ import { countPeople } from "@/lib/guests/headcount";
 import { logError } from "@/lib/logger";
 import { validateInvitationTypeFields } from "@/lib/invitation-types";
 import { ownerHandleFor } from "@/lib/owner-handle";
-import { newInvitationPlan, publishRefusal } from "@/lib/plan-limits";
+import { newInvitationPlan, plansApply } from "@/lib/plan-limits";
 
 export async function GET() {
   const { session, response } = await requireSession();
@@ -51,10 +51,9 @@ export async function POST(req: Request) {
     if (typeError) return NextResponse.json({ error: typeError }, { status: 400 });
     const plan = await newInvitationPlan(session.user.id, data);
     const dbData = toDbInvitation(data);
-    // The wizard publishes straight away; without a plan it starts as a draft.
-    if (dbData.status === "PUBLISHED" && (await publishRefusal({ type: data.type, ...plan }))) {
-      dbData.status = "DRAFT";
-    }
+    // The wizard publishes straight away; where there are plans it starts as a
+    // draft, since publishing fixes the names (src/lib/event-locks.ts).
+    if (plansApply()) dbData.status = "DRAFT";
     dbData.slug = await generateUniqueEventSlug(data.title || "convite");
     dbData.previewCode = randomCode();
 

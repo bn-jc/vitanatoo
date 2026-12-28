@@ -1,6 +1,9 @@
+"use client";
 import Link from "next/link";
 import { ArrowRight, Send, UserPlus, MessageSquare } from "lucide-react";
 import type { Invitation, Guest } from "@/lib/invitations";
+import { useInstance } from "@/lib/InstanceContext";
+import { isFreeEvent } from "@/lib/plans";
 import { getGuestMessageBucket } from "@/lib/guests/messageTemplates";
 
 export type NextStep =
@@ -29,6 +32,7 @@ interface NextStepCardProps {
 }
 
 export default function NextStepCard({ inv, guests, id, onPublish }: NextStepCardProps) {
+  const byHand = isFreeEvent(useInstance().mode, inv);
   const step = getNextStep(inv, guests);
   if (!step) return null;
 
@@ -50,7 +54,9 @@ export default function NextStepCard({ inv, guests, id, onPublish }: NextStepCar
     "send-invites": {
       icon: MessageSquare,
       title: step.kind === "send-invites" && step.count === 1 ? "Falta enviar 1 convite" : `Faltam enviar ${step.kind === "send-invites" ? step.count : 0} convites`,
-      text: "Envie a cada convidado o seu link pessoal por WhatsApp, de uma só vez ou um a um.",
+      text: byHand
+        ? "Em cada convidado, toque em Enviar: abre o seu WhatsApp com a mensagem e o link pessoal já escritos."
+        : "Envie a cada convidado o seu link pessoal por WhatsApp, de uma só vez ou um a um.",
       action: "Enviar convites",
       href: `/dashboard/${id}/guests?section=broadcast`,
     },

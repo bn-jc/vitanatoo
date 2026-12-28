@@ -10,7 +10,7 @@ import { validateGroupName, sameGroupName } from "@/lib/guests/groups";
 import { logError } from "@/lib/logger";
 import { normalizeAttendingCount, peopleComing } from "@/lib/guests/attending";
 import { serializeCompanionNames } from "@/lib/companion-names";
-import { guestLimitRefusal } from "@/lib/plan-limits";
+import { PLAN_REQUIRED, guestLimitRefusal, tablesRefusal } from "@/lib/plan-limits";
 
 interface ValidatedGuestRow {
   id?: string | null;
@@ -173,6 +173,12 @@ export async function POST(req: NextRequest) {
     const changedPeople = [...validatedCreates, ...validatedUpdates].reduce((sum, vg) => sum + vg.count, 0);
     const overLimit = await guestLimitRefusal(invitationId, changedPeople, validatedUpdates.map((vg) => vg.id as string));
     if (overLimit) return NextResponse.json(overLimit, { status: 403 });
+
+    // A table the file names is created below; the free plan has none.
+    const newTable = [...validatedCreates, ...validatedUpdates].find((vg) => vg.tableName && !tablesMap.has(vg.tableName.toLowerCase()));
+    if (newTable && invitation && tablesRefusal(invitation)) {
+      return NextResponse.json({ error: `O ficheiro tem mesas ("${newTable.tableName}"), que fazem parte dos planos pagos. Deixe a coluna Mesa vazia e importe outra vez.`, code: PLAN_REQUIRED }, { status: 403 });
+    }
 
     // Groups are only looked up when the file has a "Grupo" column at all.
     const usesGroups = [...validatedCreates, ...validatedUpdates].some((vg) => vg.groupName !== undefined);

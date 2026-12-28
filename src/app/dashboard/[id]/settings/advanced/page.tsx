@@ -8,6 +8,9 @@ import CloneInvitationModal from "@/components/dashboard/settings/CloneInvitatio
 import ThankYouSettingsCard from "@/components/dashboard/settings/ThankYouSettingsCard";
 import { cloneInvitation, deleteInvitation } from "@/lib/invitations";
 import type { IntegrationsStatusResult, IntegrationStatus } from "@/lib/integrations";
+import { useInstance } from "@/lib/InstanceContext";
+import { isFreeEvent } from "@/lib/plans";
+import PaidPlanNote from "@/components/dashboard/PaidPlanNote";
 import { invitationNames } from "@/lib/couple-names";
 
 function IntegrationRow({ icon, label, status }: { icon: React.ReactNode; label: string; status: IntegrationStatus | undefined }) {
@@ -47,6 +50,7 @@ export default function SettingsAdvancedPage() {
     setConfirmModal,
   } = useSettingsContext();
   const router = useRouter();
+  const { mode } = useInstance();
   const { success, error } = useToast();
   const [slugInput, setSlugInput] = useState(inv?.slug ?? "");
   const [savingSlug, setSavingSlug] = useState(false);
@@ -150,10 +154,16 @@ export default function SettingsAdvancedPage() {
     <div style={{ display: "grid", gap: "2rem" }}>
       <div style={{ display: "grid", gap: "1rem" }}>
         <h2 className="settings-group-title">Mensagens automáticas por WhatsApp</h2>
-        <p className="settings-hint" style={{ margin: "0 0.25rem" }}>
-          As que vão para os convidados quando respondem, e o lembrete antes do prazo, estão em Secções › Confirmar Presença.
-        </p>
-        <ThankYouSettingsCard inv={inv} updateInv={updateInv} />
+        {isFreeEvent(mode, inv) ? (
+          <PaidPlanNote invitationId={inv.id}>
+            No plano Grátis, a Vitana não envia mensagens por si. Com um plano, envia a confirmação a quem responde, o lembrete antes do prazo e o agradecimento depois do evento.
+          </PaidPlanNote>
+        ) : <>
+          <p className="settings-hint" style={{ margin: "0 0.25rem" }}>
+            As que vão para os convidados quando respondem, e o lembrete antes do prazo, estão em Secções › Confirmar Presença.
+          </p>
+          <ThankYouSettingsCard inv={inv} updateInv={updateInv} />
+        </>}
       </div>
 
       {/* Integrations status */}
@@ -215,7 +225,7 @@ export default function SettingsAdvancedPage() {
             </button>
           </div>
           <p style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
-            Os links dos convidados ficam <code>{previewOrigin}/{inv.ownerHandle ? `${inv.ownerHandle}/` : ""}{slugInput || "…"}/{"{convidado}"}</code>. Alterar isto muda todos os links já partilhados.
+            Os links dos convidados ficam <code style={{ overflowWrap: "anywhere" }}>{previewOrigin}/{inv.ownerHandle ? `${inv.ownerHandle}/` : ""}{slugInput || "…"}/{"{convidado}"}</code>. Alterar isto muda todos os links já partilhados.
           </p>
         </div>
       </div>
@@ -227,7 +237,7 @@ export default function SettingsAdvancedPage() {
           <div>
             <h3 style={{ fontWeight: 700 }}>Duplicar Convite</h3>
             <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>
-              Crie um novo convite com o mesmo design e configurações — ideal para um casamento em dois dias.
+              {mode === "platform" ? "Crie um novo convite, para outro evento, com o mesmo design e configurações. Para outro dia do mesmo evento, use «Adicionar outro dia», em Geral." : "Crie um novo convite com o mesmo design e configurações — ideal para um casamento em dois dias."}
             </p>
           </div>
         </div>

@@ -3,7 +3,7 @@ import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 
-import { accountPlanFor, guestLimitRefusal, newInvitationPlan, peopleLimitRefusal, publishRefusal, whatsAppSendRefusal, withPlanWhere, PLAN_LIMIT, PLAN_REQUIRED } from "./plan-limits";
+import { FREE_NEEDS_DATE, FREE_ONE_AT_A_TIME, accountPlanFor, guestLimitRefusal, keepsakeRefusal, tablesRefusal, newInvitationPlan, peopleLimitRefusal, publishRefusal, whatsAppSendRefusal, withPlanWhere, PLAN_LIMIT, PLAN_REQUIRED } from "./plan-limits";
 
 const plan = (overrides: Record<string, unknown> = {}) => ({
   id: "p1", name: "Essencial", eventType: "wedding", guestLimit: 120, invitationLimit: 1, ...overrides,
@@ -18,6 +18,8 @@ const accountHas = (p: ReturnType<typeof plan> | null, covered = 0) => {
 };
 const people = (n: number | null) => prismaMock.guest.aggregate.mockResolvedValue({ _sum: { count: n } } as never);
 
+const event = (overrides: Record<string, unknown> = {}) => ({ id: "inv1", userId: "u1", planId: null, type: "wedding", eventDate: new Date("2099-10-09"), ...overrides });
+
 beforeEach(() => {
   resetPrismaMock();
   vi.stubEnv("INSTANCE_MODE", "platform");
@@ -27,8 +29,10 @@ afterEach(() => vi.unstubAllEnvs());
 describe("off the shared app", () => {
   it("allows everything and never asks the database", async () => {
     vi.stubEnv("INSTANCE_MODE", "couple");
-    expect(await publishRefusal({})).toBeNull();
+    expect(await publishRefusal(event({ eventDate: null }))).toBeNull();
     expect(whatsAppSendRefusal({ planId: null })).toBeNull();
+    expect(tablesRefusal({ planId: null })).toBeNull();
+    expect(keepsakeRefusal({ planId: null })).toBeNull();
     expect(await newInvitationPlan("u1", { type: "birthday" })).toEqual({});
     expect(await guestLimitRefusal("inv1", 5000)).toBeNull();
     expect(withPlanWhere()).toEqual({});
@@ -37,22 +41,52 @@ describe("off the shared app", () => {
   });
 });
 
-describe("an event without a plan", () => {
-  it("can have guests added, but not be published or send", async () => {
+describe("an event on the free plan", () => {
+  beforeEach(() => { people(50); prismaMock.invitation.count.mockResolvedValue(0); });
+
+  it("publishes with a date and up to 50 people, one at a time", async () => {
+    expect(await publishRefusal(event())).toBeNull();
+    expect((await publishRefusal(event({ eventDate: null })))?.error).toBe(FREE_NEEDS_DATE);
+    people(51);
+    const tooMany = await publishRefusal(event());
+    expect(tooMany?.code).toBe(PLAN_REQUIRED);
+    expect(tooMany?.error).toMatch(/até 50 pessoas, e a sua lista tem 51/);
+    people(10);
+    prismaMock.invitation.count.mockResolvedValue(1);
+    expect((await publishRefusal(event()))?.error).toBe(FREE_ONE_AT_A_TIME);
+    // Only the account's other free ones still to come.
+    expect(prismaMock.invitation.count).toHaveBeenLastCalledWith({ where: {
+      userId: "u1", id: { not: "inv1" }, planId: null, status: "PUBLISHED", OR: [{ eventDate: null }, { eventDate: { gte: expect.any(Date) } }],
+    } });
+  });
+
+  it("holds any number of guests as a draft, and 50 people once published", async () => {
     eventHas(null);
     expect(await guestLimitRefusal("inv1", 500)).toBeNull();
-    expect((await publishRefusal({ planId: null }))?.code).toBe(PLAN_REQUIRED);
+    prismaMock.invitation.findUnique.mockResolvedValue({ plan: null, extraGuests: 0, status: "PUBLISHED" } as never);
+    people(48);
+    expect(await guestLimitRefusal("inv1", 2)).toBeNull();
+    expect((await guestLimitRefusal("inv1", 3))?.error).toMatch(/plano Grátis vai até 50 pessoas, e este convite ficaria com 51/);
+  });
+
+  it("has nothing sent by Vitana, no tables and no keepsake, except the tools of one from before the free plan", () => {
     expect(whatsAppSendRefusal({ planId: null })?.code).toBe(PLAN_REQUIRED);
+    expect(whatsAppSendRefusal({ planId: null, oldTerms: true } as never)?.code).toBe(PLAN_REQUIRED);
     expect(withPlanWhere()).toEqual({ planId: { not: null } });
+    for (const refusal of [tablesRefusal, keepsakeRefusal]) {
+      expect(refusal({ planId: null })?.code).toBe(PLAN_REQUIRED);
+      expect(refusal({ planId: null, oldTerms: true })).toBeNull();
+      expect(refusal({ planId: "p1" })).toBeNull();
+    }
   });
 });
 
 describe("an event with a plan", () => {
   it("publishes and sends, for the plan's type of event", async () => {
     eventHas(plan());
-    expect(await publishRefusal({ planId: "p1", type: "wedding" })).toBeNull();
+    expect(await publishRefusal(event({ planId: "p1" }))).toBeNull();
     expect(whatsAppSendRefusal({ planId: "p1" })).toBeNull();
-    expect((await publishRefusal({ planId: "p1", type: "birthday" }))?.error).toContain("só para casamentos");
+    expect((await publishRefusal(event({ planId: "p1", type: "birthday" })))?.error).toContain("só para casamentos");
   });
 
   it("keeps to its people, counting each guest's party and the extra ones paid for", async () => {
