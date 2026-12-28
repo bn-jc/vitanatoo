@@ -2297,3 +2297,17 @@ html:has(.mkt-root) .auth-card { background: hsl(var(--card)); backdrop-filter: 
 .real-wedding .btn { max-width: 100%; padding-inline: 1.25rem; white-space: normal; text-align: center; text-wrap: balance; }
 .real-wedding-photo { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; object-position: 50% 30%; border-radius: 20px; background: hsl(var(--bg2)); }
 @media (min-width: 769px) { .real-wedding-photo { aspect-ratio: 1; } .real-wedding { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 4rem; } }
+
+/* How a plan is paid for, under the prices (PricingSection.tsx). */
+.pay-steps { max-width: 960px; margin: 2.5rem auto 1.5rem; padding-top: 2rem; border-top: 1px solid hsl(var(--border)); }
+.pay-steps ol { display: grid; gap: 1.25rem; margin-top: 1.25rem !important; }
+.pay-steps li { display: flex; gap: 0.75rem; }
+html:has(.mkt-root) .pay-steps .step-num { flex-shrink: 0; width: 1.5rem; font-size: 1.6rem; text-align: center; }
+@media (min-width: 769px) { .pay-steps ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; } }
+/* Phones: a tighter hero, so the WhatsApp message starts on the first screen. */
+@media (max-width: 480px) {
+  html:has(.mkt-root) .hero-cta-row { gap: 0.6rem !important; margin-bottom: 0 !important; }
+  html:has(.mkt-root) .hero-cta-row .btn { padding: 0.9rem 1.1rem !important; font-size: 0.98rem !important; }
+  html:has(.mkt-root) .hero-left p { margin-bottom: 1.5rem !important; }
+  html:has(.mkt-root) .hero-section { gap: 1.75rem !important; }
+}

@@ -70,7 +70,7 @@ export default function SignupForm({ onSignedUp, siteHost, next, plan, free = fa
         <div className="field">
           <label className="label" htmlFor="signup-name">Nome</label>
           <div className="input-wrap"><User className="input-icon" size={17} />
-            <input id="signup-name" className="input" autoComplete="name" placeholder="Ex: Luísa Chambule" value={details.name} onChange={(e) => s.set("name", e.target.value)} />
+            <input id="signup-name" className="input" autoComplete="name" placeholder="Ex: Ana Machava" value={details.name} onChange={(e) => s.set("name", e.target.value)} />
           </div>
           {problems.name && <div style={problemStyle}>{problems.name}</div>}
         </div>
@@ -97,9 +97,9 @@ export default function SignupForm({ onSignedUp, siteHost, next, plan, free = fa
         <div className="field">
           <label className="label" htmlFor="signup-handle">Nome no link dos convites</label>
           <div className="input-wrap"><AtSign className="input-icon" size={17} />
-            <input id="signup-handle" className="input" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="luisa" value={details.handle} onChange={(e) => s.set("handle", e.target.value)} />
+            <input id="signup-handle" className="input" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="ana" value={details.handle} onChange={(e) => s.set("handle", e.target.value)} />
           </div>
-          <div style={hintStyle}>Os convites ficam em <strong style={{ color: "hsl(var(--fg))", wordBreak: "break-all" }}>{siteHost}/{details.handle || "luisa"}/…</strong></div>
+          <div style={hintStyle}>Os convites ficam em <strong style={{ color: "hsl(var(--fg))", wordBreak: "break-all" }}>{siteHost}/{details.handle || "ana"}/…</strong></div>
           {problems.handle && <div style={problemStyle}>{problems.handle}</div>}
           {!problems.handle && s.handleFree && <div style={{ ...hintStyle, color: "hsl(var(--ok))", display: "flex", alignItems: "center", gap: "0.3rem" }}><Check size={14} /> Disponível</div>}
           {problems.handle && s.suggestions.length > 0 && (

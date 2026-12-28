@@ -12,6 +12,13 @@ const FREE_FEATURES = [
   "Lista de convidados, mural e lista de presentes",
 ];
 
+/** Paying for a plan, as PlanNotice then asks for it on the dashboard. */
+const PAY_STEPS = [
+  ["Criem o convite grátis", "Sem pagar nada para começar."],
+  ["Paguem quando quiserem", "Por M-Pesa, e-Mola ou transferência."],
+  ["Enviem o comprovativo", "Pelo WhatsApp. Ativamos o vosso plano."],
+] as const;
+
 const cardStyle = { display: "flex", flexDirection: "column", gap: "0.6rem", padding: "1.5rem", borderRadius: "20px", border: "1px solid hsl(var(--border))", background: "hsl(var(--card))", minWidth: 0 } as const;
 const buttonRow = { marginTop: "auto", paddingTop: "0.75rem" } as const;
 const nameStyle = { fontFamily: "var(--serif)", fontSize: "1.3rem", fontWeight: 700, lineHeight: 1.15, margin: 0 } as const;
@@ -122,9 +129,20 @@ export default function PricingSection({ plans, sales }: { plans: PlanInfo[]; sa
         <p style={{ textAlign: "center", fontSize: "1rem", maxWidth: "60ch", margin: "2rem auto 0", textWrap: "pretty" }}>
           <strong>Contamos pessoas, não convites:</strong> uma família de 4 conta como 4.
         </p>
-        <p className="pricing-muted" style={{ textAlign: "center", fontSize: "0.95rem", maxWidth: "60ch", margin: "0.4rem auto 0", textWrap: "pretty" }}>
-          Criem o convite sem pagar nada e ativem o plano quando quiserem, por M-Pesa, e-Mola ou transferência.
-        </p>
+        <div className="pay-steps">
+          <h3 id="pagar-title" style={nameStyle}>Como se paga</h3>
+          <ol aria-labelledby="pagar-title" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+            {PAY_STEPS.map(([title, text], i) => (
+              <li key={title}>
+                <span className="step-num" aria-hidden="true">{i + 1}</span>
+                <div style={{ minWidth: 0 }}>
+                  <strong>{title}</strong>
+                  <p className="pricing-muted" style={{ margin: "0.15rem 0 0", fontSize: "0.95rem", lineHeight: 1.5, textWrap: "pretty" }}>{text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
         {question && (
           <p style={{ textAlign: "center", marginTop: "0.5rem" }}>
             Dúvidas sobre os preços? Falem connosco no WhatsApp:{" "}

@@ -23,7 +23,7 @@ export const CUSTOMER_QUOTE: Quote = {
   demoSlug: "demo-mpingo",
 };
 
-/** A real couple in their own words, just before the prices, with the template they chose to open. */
+/** A real couple in their own words, right after the models, with the template they chose to open. */
 export default function CustomerQuote({ quote = CUSTOMER_QUOTE }: { quote?: Quote | null }) {
   if (!quote) return null;
   const template = getTemplate(DEMO_INVITATIONS[quote.demoSlug].templateId!).name;
