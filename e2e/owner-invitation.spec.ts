@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import sharp from "sharp";
 import { E2E_OWNER } from "./owner";
 import { birthdayInvitationDefaults } from "@/lib/invitation-types";
 import { newInvitationDefaults } from "@/lib/invitations";
@@ -245,6 +246,60 @@ test.describe("owner's invitation", () => {
         for (const cut of cuts) expect(cut!.topCut, `${cut!.photo} loses its top at ${width}px`).toBeLessThanOrEqual(15);
         await page.context().close();
       });
+    }
+  });
+
+  // The photo window once ran past the bottom of a small phone with no way to
+  // scroll, so its "Cortar & Carregar" couldn't be reached.
+  test("the photo window fits a small phone, for every photo", async ({ browser }) => {
+    const photo = (width: number, height: number) => sharp({ create: { width, height, channels: 3, background: "#b9a58a" } }).jpeg().toBuffer();
+    const shapes = { tall: await photo(900, 1600), wide: await photo(1600, 900) };
+    const pages = {
+      media: [["cover", "splashImage"]],
+      sections: [["couple", "brideImage"], ["couple", "groomImage"], ["story", "storyImage"], ["gallery", "gal-up"], ["closing-photo", "closingImage"]],
+    };
+    for (const [path, photos] of Object.entries(pages)) {
+      const page = await phonePage(browser, 360, auth);
+      let uploads = 0;
+      await page.route("**/api/upload", route => {
+        uploads++;
+        return route.fulfill({ json: { url: `https://pub-0.r2.dev/e2e-${uploads}.jpg` } });
+      });
+      // Only the window is checked here: the shared invitation keeps its photos.
+      await page.route(`**/api/invitations/${invitationId}`, route => (route.request().method() === "PUT" ? route.fulfill({ json: {} }) : route.fallback()));
+      await visit(page, `/dashboard/${invitationId}/settings/${path}`);
+      for (const [section, input] of photos) await test.step(input, async () => {
+        const card = page.locator(`#${section}`);
+        const off = card.getByRole("switch", { checked: false }).first();
+        const closed = card.locator('.settings-section-toggle[aria-expanded="false"]');
+        if (await page.locator(`#${input}`).count() === 0) await (await closed.isEnabled() ? closed : off).tap();
+        const dialog = page.getByRole("dialog", { name: "Ajustar Imagem" });
+        for (const [shape, buffer] of Object.entries(shapes)) {
+          for (const viewport of [{ width: 360, height: 676 }, { width: 320, height: 568 }]) {
+            await test.step(`${shape} photo at ${viewport.width}x${viewport.height}`, async () => {
+              await page.setViewportSize(viewport);
+              await page.locator(`#${input}`).setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer });
+              await expect(dialog).toBeVisible();
+              await page.waitForTimeout(600); // it slides in
+              for (const name of ["Cortar & Carregar", "Cancelar", "Fechar"]) {
+                await expect(dialog.getByRole("button", { name }), name).toBeInViewport({ ratio: 1 });
+              }
+              const preview = dialog.getByRole("img", { name: "Imagem a recortar" }).locator("..");
+              const box = (await preview.boundingBox())!;
+              const frame = (await dialog.boundingBox())!;
+              expect(box.x, "the photo's left edge is inside the window").toBeGreaterThanOrEqual(frame.x);
+              expect(box.x + box.width, "and its right edge").toBeLessThanOrEqual(frame.x + frame.width);
+              // Kept with each run's results, to look at.
+              await page.screenshot({ path: `test-results/crop-${input}-${shape}-${viewport.width}.png` });
+              const before = uploads;
+              await dialog.getByRole("button", { name: "Cortar & Carregar" }).tap();
+              await expect(dialog).toBeHidden();
+              expect(uploads).toBe(before + 1);
+            });
+          }
+        }
+      });
+      await page.context().close();
     }
   });
 

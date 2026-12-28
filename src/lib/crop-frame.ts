@@ -46,6 +46,11 @@ export function cropFrame(field: string, imgWidth: number, imgHeight: number): C
   return { outWidth, outHeight, boxWidth, boxHeight: boxWidth / aspect };
 }
 
+/** How much to shrink the preview box (1 = full size) so it fits this much room. */
+export function previewFit(frame: CropFrame, roomWidth: number, roomHeight: number): number {
+  return Math.min(1, Math.max(0.1, Math.min(roomWidth / frame.boxWidth, roomHeight / frame.boxHeight)));
+}
+
 /**
  * Where the photo is drawn inside a `frameWidth`×`frameHeight` frame: scaled
  * to cover it, zoomed by `scale`, centred, then moved by `offset` (dragged in
