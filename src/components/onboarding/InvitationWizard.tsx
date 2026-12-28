@@ -6,7 +6,7 @@ import { Heart } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import SavedTheme from "@/components/ui/SavedTheme";
 import { createInvitation } from "@/lib/invitations";
-import { newInvitation, parsedAge, type InvitationDetails } from "@/lib/new-invitation";
+import { keepDraft, newInvitation, parsedAge, readDraft, type InvitationDetails } from "@/lib/new-invitation";
 import { startingTemplates } from "@/lib/onboarding-templates";
 import { trackOnboarding } from "@/lib/posthog-client";
 import { getTemplate } from "@/lib/templates";
@@ -16,6 +16,12 @@ import LookStep from "./LookStep";
 /** Step 2's address: the browser's back goes from it to step 1, not out of the page. */
 const LOOK = "modelo";
 const lookInAddress = () => new URLSearchParams(window.location.search).get("passo") === LOOK;
+
+const startedFrom = () => {
+  const query = new URLSearchParams(window.location.search);
+  query.delete("passo");
+  return query.toString();
+};
 
 const suggestedFor = (d: InvitationDetails, requested: string | null) => startingTemplates(
   d.type === "wedding" ? { type: "wedding" } : { type: "birthday", age: parsedAge(d.honoreeAge), pronoun: d.honoreePronoun },
@@ -51,6 +57,20 @@ export default function InvitationWizard() {
   const [picked, setPicked] = useState<string | null>(null);
   const [allSeen, setAllSeen] = useState(false);
   const [creating, setCreating] = useState(false);
+
+  // After a reload: what they had typed, on the step they were on.
+  useEffect(() => {
+    const draft = readDraft(startedFrom());
+    if (draft) {
+      /* eslint-disable react-hooks/set-state-in-effect -- only the browser knows it, after mounting */
+      setDetails(draft.details);
+      setPicked(draft.picked);
+      setLook(lookInAddress() && detailProblems(draft.details).length === 0);
+      /* eslint-enable react-hooks/set-state-in-effect */
+    }
+    return () => keepDraft(null);
+  }, []);
+  useEffect(() => keepDraft({ from: startedFrom(), details, picked }), [details, picked]);
 
   useEffect(() => {
     const onPop = () => setLook(lookInAddress());

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const pushMock = vi.fn();
@@ -80,6 +80,21 @@ describe("<OnboardingPage />", () => {
     expect(screen.getByText("Escolha a data do casamento.")).toBeInTheDocument();
     expect(screen.getByLabelText("Nome da noiva")).toHaveFocus();
     expect(screen.queryByRole("heading", { name: "Escolha o modelo" })).not.toBeInTheDocument();
+  });
+
+  it("keeps what was typed, and the step, when the phone reloads the page", async () => {
+    const user = await open();
+    await fillWedding(user);
+    await user.click(next());
+    const kept = sessionStorage.getItem("vitana.newInvitationDraft")!;
+    cleanup(); // leaving the wizard forgets it
+    expect(sessionStorage.getItem("vitana.newInvitationDraft")).toBeNull();
+    sessionStorage.setItem("vitana.newInvitationDraft", kept); // a reload doesn't
+    render(<OnboardingPage />);
+    await screen.findByRole("heading", { name: "Escolha o modelo" });
+    createInvitationMock.mockResolvedValue({ id: "inv-new" } as never);
+    await user.click(create());
+    expect(createInvitationMock).toHaveBeenCalledWith(expect.objectContaining({ brideName: "Sofia", groomName: "Marco" }));
   });
 
   it("creates a wedding from names and date alone, on the template already chosen", async () => {

@@ -335,7 +335,7 @@ test.describe("owner's invitation", () => {
         await expect(create).toBeInViewport({ ratio: 1 });
         // Not hidden behind the pinned buttons, and the invitation already carries their names.
         await expect(page.getByRole("button", { name: /Ver todos/ })).toBeInViewport({ ratio: 1 });
-        await expect(page.frameLocator(".onb-look-phone iframe").getByText(type === "Casamento" ? "Lurdes" : "Maximiliana").first()).toBeVisible();
+        await expect(page.frameLocator(".onb-look-phone iframe").getByText(type === "Casamento" ? "Lurdes" : "Maximiliana").first()).toBeVisible({ timeout: 30_000 });
         await page.getByRole("button", { name: /Ver todos/ }).click();
         await expect(create).toBeInViewport({ ratio: 1 });
         await expectNoOverflow(page);
@@ -351,7 +351,7 @@ test.describe("owner's invitation", () => {
       // Everything the invitation can have, opened.
       await page.getByRole("button", { name: /Ver tudo o que o convite pode ter/ }).click();
       await page.locator(".ideas summary", { hasText: "No convite" }).click();
-      await expect(page.locator(".ideas").getByRole("link", { name: /Música de fundo/ })).toBeVisible();
+      await expect(page.locator(".ideas-all").getByRole("link", { name: /Música de fundo/ })).toBeVisible();
       await expectNoOverflow(page);
       await page.context().close();
     }
@@ -365,6 +365,10 @@ test.describe("owner's invitation", () => {
     await page.getByLabel("Idade que faz").fill("5");
     await page.getByLabel("Data da festa").fill("2030-09-04");
     await page.getByRole("button", { name: "Escolher o modelo" }).tap();
+    // The preview's first build reloads the page around it, as a phone may: nothing typed is lost.
+    await expect(page.frameLocator(".onb-look-phone iframe").getByText("Ayla").first()).toBeVisible({ timeout: 60_000 });
+    await page.waitForTimeout(3_000);
+    await page.reload({ waitUntil: "networkidle" });
     await expect(page.getByRole("radio", { name: "Livro de Histórias" })).toBeChecked();
     await page.getByRole("button", { name: "Criar convite" }).tap();
     await page.getByRole("button", { name: "Agora não" }).click();

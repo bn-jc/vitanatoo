@@ -359,6 +359,8 @@ invitation, no signup funnel, no payments, no admin surface.
      message get its one-tap "Ligar".
      `trackOnboarding()`
      (`posthog-client.ts`) counts each step, never with names, phones or dates.
+     What's typed survives a reload (`keepDraft()`, the tab's storage only): phones
+     reload a page left in the background.
      Every offered template needs two screens in `public/demo-art/ecras`: its
      demo's, or, without a demo, from `scripts/template-screens.mjs`; and the picker's
      small picture, `modelo-{id}.webp`, with "Nome" for the names (`scripts/template-thumbs.mjs`).

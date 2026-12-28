@@ -44,6 +44,36 @@ export function newInvitation(d: InvitationDetails, templateId: string): Partial
   };
 }
 
+// What's typed, for as long as the wizard is open: a phone short of memory
+// reloads the page when they come back to it from another app. In the tab's
+// own storage, and gone once they leave the wizard or create the invitation.
+const DRAFT_KEY = "vitana.newInvitationDraft";
+
+export interface WizardDraft {
+  /** The address it was started from (`?tipo=…`): another one starts afresh. */
+  from: string;
+  details: InvitationDetails;
+  picked: string | null;
+}
+
+export function keepDraft(draft: WizardDraft | null) {
+  try {
+    if (draft) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    else sessionStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Storage is off: a reload starts again.
+  }
+}
+
+export function readDraft(from: string): WizardDraft | null {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null") as WizardDraft | null;
+    return draft?.from === from ? draft : null;
+  } catch {
+    return null;
+  }
+}
+
 // The step-2 preview (/onboarding/preview) is another document in an iframe.
 // It reads the invitation from the tab's own storage: no names in an address,
 // which would end up in logs, and nothing saved until it's really created.
