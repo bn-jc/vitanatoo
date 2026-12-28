@@ -5,6 +5,7 @@ import type { AdminCustomer } from "@/lib/admin-customers";
 import { handleProblem } from "@/lib/customer-handle";
 import ConfirmModal from "@/components/ui/ConfirmModal";
 import Portal from "@/components/ui/Portal";
+import { useUnsaved } from "./UnsavedGuard";
 import { doneStyle, muted, partHeading, primaryButton, problemStyle, rowButton } from "./admin-styles";
 
 /** The customer's address, the start of all their links, and changing it. Links already sent redirect (src/lib/change-handle.ts). */
@@ -20,6 +21,8 @@ export default function CustomerAddress({ customer: c, siteHost, changing, onCha
   const hasInvitations = c.invitations.length > 0;
 
   const handle = (value ?? "").trim().toLowerCase();
+
+  useUnsaved(c.id, value !== null && handle !== (c.handle ?? ""));
 
   const ask = (e: React.FormEvent) => {
     e.preventDefault();

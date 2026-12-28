@@ -6,6 +6,9 @@ export const doneStyle = { color: "hsl(var(--ok))", fontSize: "0.85rem", margin:
 export const primaryButton = { color: "white", background: "hsl(var(--p-fill))", boxShadow: "none" } as const;
 /** A small button that's still 44px to tap, and only as wide as its words. */
 export const rowButton = { width: "auto", minHeight: 44 } as const;
+/** A page's own title, and a section's. */
+export const pageTitle = { fontSize: "1.6rem", fontWeight: 700, margin: 0 } as const;
+export const sectionTitle = { fontSize: "1.1rem", fontWeight: 700, margin: 0 } as const;
 /** One part of an open customer, under its own heading. */
 export const partHeading = { fontSize: "0.85rem", fontWeight: 700, margin: 0 } as const;
 /** Read out, never seen. */

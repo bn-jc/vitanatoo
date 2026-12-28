@@ -154,7 +154,7 @@ invitation, no signup funnel, no payments, no admin surface.
      (`isAdminAccount()`, `src/lib/admin-auth.ts`), logged in at `/login` by
      phone and code like any customer; anyone else gets a 404, and someone
      logged out is sent to `/login?next=/admin`. It lists every customer with their
-     invitations; "Abrir painel"/"Entrar como cliente" (`POST /api/admin/
+     invitations; "Entrar no painel"/"Entrar como cliente" (`POST /api/admin/
      customers/[id]/act-as`) opens a customer's own dashboard as them, to help
      (`src/lib/admin-acting.ts`): the session is the customer's plus
      `SessionPayload.admin` (who is really there), so every page and ownership
@@ -171,10 +171,11 @@ invitation, no signup funnel, no payments, no admin surface.
      customers/[id]/handle`, `src/lib/change-handle.ts`) changes `User.handle`
      with every copy of it; links under the old one redirect. An
      open row only shows the account: whatever changes it is hidden until "Alterar
-     conta" (`changing` in `CustomerRow`; "Dar plano" on an event without one is
+     conta" (`changing`, one customer at a time, kept by `CustomersSection`; "Dar plano" on an event without one is
      always there), and every change in `/admin` and `/admin/planos` is confirmed
      first with `ConfirmModal`, `careful` (starts on Cancelar) and with its
-     `changes` (now → after). Keep new admin actions to that: never one tap, nor
+     `changes` (now → after). A form there reports typed text with `useUnsaved()`, so
+     closing it asks first (`UnsavedGuard`). Keep new admin actions to that: never one tap, nor
      on select. A customer's row also adds other numbers that log in to the
      same account (`LoginPhone`, `POST`/`PUT`/`DELETE /api/admin/customers/[id]/
      phones`: add, make it the account's own to hand it over, take off), so

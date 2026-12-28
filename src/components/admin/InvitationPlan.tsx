@@ -7,6 +7,7 @@ import { FREE_GUEST_LIMIT, eventGuestLimit, extraDateProblem, formatMeticais, fo
 import { invitationType } from "@/lib/invitation-types";
 import { customerLabel, type AdminCustomer, type AdminInvitation } from "@/lib/admin-customers";
 import { setEventPlan, type AdminPlan } from "@/hooks/admin/useAdminPlans";
+import { useUnsaved } from "./UnsavedGuard";
 import { doneStyle, muted, primaryButton, problemStyle, rowButton } from "./admin-styles";
 
 /** How the picker tells "another date of that invitation" from a plan. */
@@ -57,6 +58,7 @@ export default function InvitationPlan({ invitation: inv, titleOf, owner, plans,
 
   const extraGuests = picked && picked.guestLimit !== null ? Number(extra.replace(/\s/g, "") || 0) : 0;
   const changed = value !== current || (!!picked && extraGuests !== inv.extraGuests);
+  useUnsaved(owner.id, open && changed);
   const newMain = value.startsWith(DATE_OF) ? owner.invitations.find((i) => i.id === value.slice(DATE_OF.length)) : undefined;
   const newPlan = newMain ? plans?.find((p) => p.id === newMain.planId) : picked;
   const planText = (name: string | undefined, of?: AdminInvitation) => `${name ?? "Com plano"}${of ? `, outra data de "${titleOf(of)}"` : ""}`;
@@ -98,7 +100,7 @@ export default function InvitationPlan({ invitation: inv, titleOf, owner, plans,
         <span ref={lineRef} tabIndex={-1} style={{ ...muted, fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere", outline: "none" }}>
           <span style={{ fontWeight: 600, color: "hsl(var(--fg))" }}>{line}</span>{` · ${people}`}
         </span>
-        {!open && allowed && <button ref={openerRef} type="button" className="admin-text-button" style={{ paddingLeft: 0 }} disabled={plans === null} aria-label={`${inv.planId ? "Mudar plano" : "Dar plano"} de "${titleOf(inv)}"`} onClick={start}>{inv.planId ? "Mudar plano" : "Dar plano"}</button>}
+        {!open && allowed && <button ref={openerRef} type="button" className={inv.planId ? "admin-text-button" : "btn btn-primary btn-sm"} style={inv.planId ? { paddingLeft: 0 } : { ...rowButton, ...primaryButton }} disabled={plans === null} aria-label={`${inv.planId ? "Mudar plano" : "Dar plano"} de "${titleOf(inv)}"`} onClick={start}>{inv.planId ? "Mudar plano" : "Dar plano"}</button>}
         {!open && saved && <span role="status" style={doneStyle}>Guardado.</span>}
       </div>
       {open && (

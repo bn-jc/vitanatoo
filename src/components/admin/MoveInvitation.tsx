@@ -6,6 +6,7 @@ import Portal from "@/components/ui/Portal";
 import type { AdminPlan } from "@/hooks/admin/useAdminPlans";
 import { useCustomerPicker } from "@/hooks/admin/useCustomerPicker";
 import { customerLabel, formatPhone, hasPlan, hasPlanAfterMove, moveProblem, planLabel, type AdminCustomer, type AdminInvitation } from "@/lib/admin-customers";
+import { useUnsaved } from "./UnsavedGuard";
 import { muted, primaryButton, problemStyle, rowButton, warnStyle } from "./admin-styles";
 
 /** How many customers to pick from before typing. */
@@ -45,6 +46,8 @@ export default function MoveInvitation({ invitation: inv, title, owner, plans, o
       ? `O convite fica no plano Grátis na conta de ${customerLabel(to)}. Continua publicado, mas a Vitana não envia mensagens por ele até lhe dar um plano.`
       : `O convite fica no plano Grátis na conta de ${customerLabel(to)}: a Vitana não envia mensagens por ele até lhe dar um plano.`
     : undefined;
+
+  useUnsaved(owner.id, open && !!to);
 
   const cancel = () => { setOpen(false); setCancelled(true); setSearch(""); setTo(null); setError(null); };
 

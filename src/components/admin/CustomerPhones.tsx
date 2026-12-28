@@ -6,6 +6,7 @@ import Portal from "@/components/ui/Portal";
 import { useCustomerPhones } from "@/hooks/admin/useCustomerPhones";
 import { formatPhone, type AdminCustomer } from "@/lib/admin-customers";
 import { validateMozambicanPhone } from "@/lib/phone";
+import { useUnsaved } from "./UnsavedGuard";
 import { doneStyle, muted, partHeading, primaryButton, problemStyle, rowButton } from "./admin-styles";
 
 const line = { display: "flex", alignItems: "center", columnGap: "0.75rem", flexWrap: "wrap", minHeight: 44 } as const;
@@ -20,6 +21,8 @@ export default function CustomerPhones({ customer: c, changing, onChanged }: { c
   const [confirm, setConfirm] = useState<ConfirmModalState | null>(null);
   const phones = useCustomerPhones(c.id, onChanged);
   const who = c.name || "este cliente";
+
+  useUnsaved(c.id, adding && !!value.trim());
 
   const close = () => { setAdding(false); setValue(""); };
 

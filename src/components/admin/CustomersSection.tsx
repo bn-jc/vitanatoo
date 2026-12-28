@@ -6,12 +6,14 @@ import { CUSTOMERS_STEP, EVERY_CUSTOMER, type CustomerFilter, type CustomerSort 
 import type { useAdminCustomers } from "@/hooks/admin/useAdminCustomers";
 import type { AdminPlan } from "@/hooks/admin/useAdminPlans";
 import CustomerRow from "./CustomerRow";
-import { muted, rowButton, srOnly } from "./admin-styles";
+import { useLeave } from "./UnsavedGuard";
+import { muted, rowButton, sectionTitle, srOnly } from "./admin-styles";
 
 const FILTERS: { id: CustomerFilter; label: string }[] = [
   { id: "all", label: "Todos" },
   { id: "no-plan", label: "Plano Grátis" },
   { id: "unpublished", label: "Por publicar" },
+  { id: "unpaid-day", label: "Outro dia por pagar" },
 ];
 const SORTS: { id: CustomerSort; label: string }[] = [
   { id: "newest", label: "Mais recentes" },
@@ -28,6 +30,9 @@ export default function CustomersSection({ list, siteHost, siteUrl, plans }: {
 }) {
   const { page, query, loading, error } = list;
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  // The one customer whose account is being changed: never two at once, so a change can't go to the wrong one.
+  const [changing, setChanging] = useState<string | null>(null);
+  const leave = useLeave();
   // The last invitation moved, and whose row says so.
   const [move, setMove] = useState<{ invitationId: string; toId: string } | null>(null);
   // Where "Mostrar mais" was pressed: the keyboard goes on from the first one added.
@@ -43,14 +48,19 @@ export default function CustomersSection({ list, siteHost, siteUrl, plans }: {
 
   const change = (patch: Parameters<typeof list.change>[0]) => { setMove(null); setMoreFrom(null); list.change(patch); };
 
-  const toggle = (id: string) => {
+  const toggle = (id: string) => leave(open.has(id) ? id : "none", () => {
+    if (changing === id) setChanging(null);
     setOpen((was) => { const now = new Set(was); if (!now.delete(id)) now.add(id); return now; });
     if (move?.toId === id) setMove(null);
-  };
+  });
+
+  // Starting on another customer closes the one being changed.
+  const setAccountChanging = (id: string, on: boolean) => leave(on ? changing ?? "none" : id, () => setChanging(on ? id : null));
 
   // On to whoever has it now: the rest of handing it over is in their row.
   const moved = async (invitationId: string, toId: string) => {
     await list.reload(toId);
+    setChanging(null);
     setOpen((was) => new Set(was).add(toId));
     setMove({ invitationId, toId });
   };
@@ -63,7 +73,7 @@ export default function CustomersSection({ list, siteHost, siteUrl, plans }: {
 
   return (
     <section aria-labelledby="admin-list" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "0.75rem" }}>
-      <h2 id="admin-list" style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", margin: 0 }}>Clientes</h2>
+      <h2 id="admin-list" style={sectionTitle}>Clientes</h2>
       {error && <AuthAlert message={error} />}
       {!page && !error && <p style={muted}>A carregar…</p>}
       {page?.total === 0 && <p style={muted}>Ainda não há clientes. Crie o primeiro acima.</p>}
@@ -103,7 +113,7 @@ export default function CustomersSection({ list, siteHost, siteUrl, plans }: {
           {customers.length > 0 ? (
             <ul ref={rowsRef} className="admin-rows" aria-busy={loading}>
               {customers.map((c) => <CustomerRow key={c.id} customer={c} siteHost={siteHost} siteUrl={siteUrl} plans={plans} onChanged={() => list.reload(c.id)} onInvitationMoved={moved}
-                showEvent={query.sort === "event"} open={open.has(c.id)} onToggle={() => toggle(c.id)} received={move?.toId === c.id ? move.invitationId : null} />)}
+                changing={changing === c.id} onChanging={(on) => setAccountChanging(c.id, on)} open={open.has(c.id)} onToggle={() => toggle(c.id)} received={move?.toId === c.id ? move.invitationId : null} />)}
             </ul>
           ) : (
             <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>

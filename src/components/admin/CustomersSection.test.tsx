@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import CustomersSection from "./CustomersSection";
+import UnsavedGuard from "./UnsavedGuard";
 import { findCustomers, type AdminCustomer, type CustomerFilter, type CustomerSort } from "@/lib/admin-customers";
 import { useAdminCustomers } from "@/hooks/admin/useAdminCustomers";
 import type { AdminPlan } from "@/hooks/admin/useAdminPlans";
@@ -30,7 +31,7 @@ const fetchMock = vi.fn(async (input: string, init?: RequestInit) => {
 
 const Page = ({ planList }: { planList: AdminPlan[] }) => {
   const list = useAdminCustomers({ onSignedOut: () => {} });
-  return <CustomersSection list={list} siteHost="x.test" siteUrl="https://x.test" plans={planList} />;
+  return <UnsavedGuard><CustomersSection list={list} siteHost="x.test" siteUrl="https://x.test" plans={planList} /></UnsavedGuard>;
 };
 const show = async (list: AdminCustomer[], planList = plans) => {
   customers = list;
@@ -167,6 +168,40 @@ describe("CustomersSection", () => {
     fireEvent.click(row(/^Luísa/));
     fireEvent.click(row(/^Luísa/));
     expect(risky()).toBe(0);
+  });
+
+  it("changes one account at a time, says whose, and asks before typed text is lost", async () => {
+    await show([customer({}), customer({ id: "u2", handle: "rui", name: "Rui Matsinhe", phone: "841003333" })]);
+    fireEvent.click(row(/^Luísa/));
+    change();
+    expect(screen.getByText(/A alterar a conta de/).textContent).toMatch(/Luísa Chambule/);
+    fireEvent.click(row(/Mudar endereço/));
+    fireEvent.change(screen.getByLabelText(/O novo endereço/), { target: { value: "outro" } });
+    fireEvent.click(row(/^Rui/));
+    change();
+    confirm("Cancelar");
+    expect(screen.getByLabelText(/O novo endereço/)).toHaveValue("outro");
+    change();
+    confirm("Sair sem guardar");
+    expect(screen.getAllByText(/A alterar a conta de/)).toHaveLength(1);
+    expect(screen.getByText(/A alterar a conta de/).textContent).toMatch(/Rui/);
+    fireEvent.click(row(/^Concluir$/));
+    expect(screen.queryByRole("alertdialog")).toBeNull(); // nothing typed, nothing to ask
+    fireEvent.click(screen.getAllByRole("button", { name: /^Alterar conta$/ })[1]);
+    fireEvent.click(row(/Mudar endereço/));
+    fireEvent.change(screen.getByLabelText(/O novo endereço/), { target: { value: "outro" } });
+    fireEvent.click(row(/^Concluir$/));
+    confirm("Sair sem guardar");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByText(/A alterar a conta de/)).toBeNull();
+  });
+
+  it("marks and finds who has another day waiting for its plan", async () => {
+    const day = { id: "i2", title: "Domingo", type: "wedding", status: "DRAFT", guests: 0, people: 0, extraDateOfId: "i1", planId: null, eventDate: "2099-05-02T00:00:00.000Z" } as AdminCustomer["invitations"][number];
+    await show([customer({ invitations: [day] }), customer({ id: "u2", name: "Rui", phone: "841003333" })]);
+    expect(row(/^Luísa/).textContent).toMatch(/Outro dia por pagar.*2099/);
+    fireEvent.click(row(/^Outro dia por pagar 1/));
+    await waitFor(() => expect(names()).toEqual(["Luísa Chambule"]));
   });
 
   it("asks before a number can log in to the account, starting on Cancelar", async () => {

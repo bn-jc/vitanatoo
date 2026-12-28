@@ -8,11 +8,13 @@ const plan = (over: Partial<AdminPlan>) => ({
   eventType: "wedding", highlighted: false, isPublic: true, position: 0, customers: 0, invitations: 0, ...over,
 }) as AdminPlan;
 const sent = vi.fn();
+let extra: AdminPlan[] = [];
 beforeEach(() => {
   sent.mockClear();
+  extra = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method !== "GET") sent(init?.method, url, init?.body ? JSON.parse(String(init.body)) : undefined);
-    return new Response(JSON.stringify({ plans: [plan({ invitations: 3 }), plan({ id: "b", name: "Completo", position: 1 })] }));
+    return new Response(JSON.stringify({ plans: [plan({ invitations: 3 }), plan({ id: "b", name: "Completo", position: 1 }), ...extra] }));
   }));
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -49,6 +51,17 @@ describe("<PlansSection />", () => {
     expect(sent).not.toHaveBeenCalled();
     press("Mudar plano");
     await waitFor(() => expect(sent).toHaveBeenCalledWith("PUT", "/api/admin/plans/a", expect.objectContaining({ price: "400" })));
+  });
+
+  it("folds the hidden ones away, and leaves them last when the order is saved", async () => {
+    extra = [plan({ id: "old", name: "Antigo", isPublic: false, position: 2 })];
+    await show();
+    expect(screen.getByText("Escondidos (1)").closest("details")).not.toHaveAttribute("open");
+    press("Mudar ordem");
+    expect(screen.queryByRole("button", { name: "Descer Antigo", hidden: true })).toBeNull();
+    press("Descer Essencial");
+    press("Guardar ordem");
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
   });
 
   it("changes the order only once it's saved", async () => {

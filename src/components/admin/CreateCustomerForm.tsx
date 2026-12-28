@@ -4,6 +4,7 @@ import AuthAlert from "@/components/auth/AuthAlert";
 import { useAdminCustomerForm } from "@/hooks/admin/useAdminCustomerForm";
 import { formatPhone } from "@/lib/admin-customers";
 import CopyWelcomeButton from "./CopyWelcomeButton";
+import { useUnsaved } from "./UnsavedGuard";
 import { primaryButton } from "./admin-styles";
 
 const problemStyle = { color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.35rem", fontWeight: 500 } as const;
@@ -20,6 +21,7 @@ export default function CreateCustomerForm({ id, siteHost, siteUrl, focus, onCre
 }) {
   const form = useAdminCustomerForm({ onCreated });
   const { details, problems, created } = form;
+  useUnsaved("create", Object.values(details).some((typed) => typed.trim()));
 
   return (
     <section id={id} className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "1.5rem" }} aria-label="Criar cliente">
@@ -35,7 +37,7 @@ export default function CreateCustomerForm({ id, siteHost, siteUrl, focus, onCre
       )}
       {form.error && <AuthAlert message={form.error} />}
 
-      <form onSubmit={form.submit} noValidate style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))" }}>
+      <form onSubmit={form.submit} noValidate style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))" }}>
         <div className="field">
           <label className="label" htmlFor="admin-name">Nome</label>
           <div className="input-wrap"><User className="input-icon" size={17} />
