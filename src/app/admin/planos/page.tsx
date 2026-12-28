@@ -8,5 +8,5 @@ export const metadata: Metadata = { title: "Planos", robots: { index: false, fol
 /** The price plans and where customers pay for them, in our admin on the shared app. */
 export default async function AdminPlansPage() {
   await requireAdminPage("/admin/planos");
-  return <AdminFrame><PlansSection /><PaymentAccountsCard /></AdminFrame>;
+  return <AdminFrame><PlansSection><PaymentAccountsCard /></PlansSection></AdminFrame>;
 }

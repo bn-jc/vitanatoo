@@ -14,9 +14,8 @@ export async function requireAdminPage(path: string) {
 
 export function AdminFrame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="auth-page" style={{ position: "relative", alignItems: "flex-start", justifyContent: "flex-start" }}>
+    <div className="auth-page admin-page" style={{ position: "relative", alignItems: "flex-start", justifyContent: "flex-start" }}>
       <DashboardMarker />
-      <div className="mesh-bg" />
       <main style={{ width: "100%", maxWidth: 960, margin: "0 auto", padding: "2rem 0 4rem", position: "relative", zIndex: 1, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1.5rem" }}>
         {children}
       </main>

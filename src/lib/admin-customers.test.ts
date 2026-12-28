@@ -18,17 +18,24 @@ describe("matchesSearch", () => {
 });
 
 describe("matchesFilter", () => {
+  const TODAY = "2026-12-28";
+  it("lists who added another day that's still to come and has no plan", () => {
+    const day = { ...invitation("DRAFT"), extraDateOfId: "main", planId: null, eventDate: "2027-01-02T00:00:00.000Z" };
+    const has = (over: Partial<AdminInvitation>) => matchesFilter({ ...luisa, invitations: [{ ...day, ...over }] }, "unpaid-day", TODAY);
+    expect([has({}), has({ eventDate: null }), has({ planId: "p" }), has({ extraDateOfId: null }), has({ eventDate: "2026-12-01T00:00:00.000Z" })]).toEqual([true, true, false, false, false]);
+  });
+
   it("lists who has no plan, leaving our own accounts out", () => {
-    expect(matchesFilter(luisa, "no-plan")).toBe(true);
-    expect(matchesFilter({ ...luisa, planId: "p" }, "no-plan")).toBe(false);
-    expect(matchesFilter({ ...luisa, invitations: [{ ...invitation("DRAFT"), planId: "p" }] }, "no-plan")).toBe(false);
-    expect(matchesFilter({ ...luisa, isAdmin: true }, "no-plan")).toBe(false);
+    expect(matchesFilter(luisa, "no-plan", TODAY)).toBe(true);
+    expect(matchesFilter({ ...luisa, planId: "p" }, "no-plan", TODAY)).toBe(false);
+    expect(matchesFilter({ ...luisa, invitations: [{ ...invitation("DRAFT"), planId: "p" }] }, "no-plan", TODAY)).toBe(false);
+    expect(matchesFilter({ ...luisa, isAdmin: true }, "no-plan", TODAY)).toBe(false);
   });
 
   it("lists who has invitations but none published", () => {
-    expect(matchesFilter(luisa, "unpublished")).toBe(true);
-    expect(matchesFilter({ ...luisa, invitations: [invitation("DRAFT"), invitation("PUBLISHED")] }, "unpublished")).toBe(false);
-    expect(matchesFilter({ ...luisa, invitations: [] }, "unpublished")).toBe(false);
+    expect(matchesFilter(luisa, "unpublished", TODAY)).toBe(true);
+    expect(matchesFilter({ ...luisa, invitations: [invitation("DRAFT"), invitation("PUBLISHED")] }, "unpublished", TODAY)).toBe(false);
+    expect(matchesFilter({ ...luisa, invitations: [] }, "unpublished", TODAY)).toBe(false);
   });
 });
 

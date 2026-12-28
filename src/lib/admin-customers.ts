@@ -45,7 +45,7 @@ export interface AdminCustomer {
   invitations: AdminInvitation[];
 }
 
-export type CustomerFilter = "all" | "no-plan" | "unpublished";
+export type CustomerFilter = "all" | "no-plan" | "unpublished" | "unpaid-day";
 export type CustomerSort = "newest" | "event" | "name";
 
 /** What /admin asks the list for. */
@@ -63,7 +63,7 @@ export const CUSTOMERS_STEP = 25;
 
 /** What finding and ordering customers needs of each. */
 export type ListedCustomer = Pick<AdminCustomer, "id" | "name" | "handle" | "email" | "phone" | "extraPhones" | "isAdmin" | "planId"> & {
-  invitations: Pick<AdminInvitation, "title" | "brideName" | "groomName" | "honoreeName" | "status" | "eventDate" | "planId">[];
+  invitations: Pick<AdminInvitation, "title" | "brideName" | "groomName" | "honoreeName" | "status" | "eventDate" | "planId" | "extraDateOfId">[];
 };
 
 /** A stored Mozambican number as people write it: "84 123 4567". */
@@ -99,10 +99,16 @@ export function hasPlanAfterMove(to: AdminCustomer, plans: PlanInfo[] | null, in
   return !!own && accountPlanCovers(own, { type: invitationType(inv), people: inv.people }, to.invitations.filter((i) => i.planId).length);
 }
 
-export function matchesFilter(c: Pick<ListedCustomer, "planId" | "isAdmin" | "invitations">, filter: CustomerFilter): boolean {
+export function matchesFilter(c: Pick<ListedCustomer, "planId" | "isAdmin" | "invitations">, filter: CustomerFilter, today: string): boolean {
   if (filter === "no-plan") return !hasPlan(c) && !c.isAdmin;
   if (filter === "unpublished") return c.invitations.length > 0 && c.invitations.every((i) => i.status !== "PUBLISHED");
+  if (filter === "unpaid-day") return hasUnpaidDay(c, today);
   return true;
+}
+
+/** Whether they added another day to an event (src/lib/event-plan.ts), still to come, that we haven't given its plan. */
+export function hasUnpaidDay(c: { invitations: Pick<AdminInvitation, "extraDateOfId" | "planId" | "eventDate">[] }, today: string): boolean {
+  return c.invitations.some((i) => i.extraDateOfId && !i.planId && (!i.eventDate || i.eventDate.slice(0, 10) >= today));
 }
 
 const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -134,7 +140,7 @@ export function nextEventDate(c: { invitations: Pick<AdminInvitation, "eventDate
  */
 export function findCustomers(all: ListedCustomer[], query: CustomerQuery, { take, keep, today }: { take: number; keep?: string; today: string }) {
   const found = all.filter((c) => matchesSearch(c, query.search) && (!query.plan || c.planId === query.plan || c.invitations.some((i) => i.planId === query.plan)));
-  const matching = new Set(found.filter((c) => matchesFilter(c, query.filter)).map((c) => c.id));
+  const matching = new Set(found.filter((c) => matchesFilter(c, query.filter, today)).map((c) => c.id));
   const listed = all.filter((c) => matching.has(c.id) || c.id === keep);
   if (query.sort === "name") {
     listed.sort((a, b) => (a.name ? 0 : 1) - (b.name ? 0 : 1) || (a.name ?? "").localeCompare(b.name ?? "", "pt"));
@@ -143,11 +149,11 @@ export function findCustomers(all: ListedCustomer[], query: CustomerQuery, { tak
     const day = new Map(listed.map((c) => [c.id, nextEventDate(c, today) ?? "9999"]));
     listed.sort((a, b) => day.get(a.id)!.localeCompare(day.get(b.id)!));
   }
-  const count = (filter: CustomerFilter) => found.filter((c) => matchesFilter(c, filter)).length;
+  const count = (filter: CustomerFilter) => found.filter((c) => matchesFilter(c, filter, today)).length;
   return {
     ids: listed.filter((c, i) => i < take || c.id === keep).map((c) => c.id),
     matching: matching.size,
-    counts: { all: count("all"), "no-plan": count("no-plan"), unpublished: count("unpublished") } satisfies Record<CustomerFilter, number>,
+    counts: { all: count("all"), "no-plan": count("no-plan"), unpublished: count("unpublished"), "unpaid-day": count("unpaid-day") } satisfies Record<CustomerFilter, number>,
   };
 }
 

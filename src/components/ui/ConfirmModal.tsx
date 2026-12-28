@@ -28,7 +28,11 @@ export interface ConfirmModalState {
    * (e.g. publishing), in the invitation's own colour.
    */
   tone?: "danger" | "primary";
-  /** Start on Cancelar whatever the tone, so a stray Enter changes nothing (/admin, where it's someone else's account). */
+  /**
+   * For /admin, where it's someone else's account: starts on Cancelar whatever
+   * the tone, so a stray Enter changes nothing, and a "primary" one is dark,
+   * since the brand's crimson is too close to the red of removing something.
+   */
   careful?: boolean;
   onConfirm: () => void;
 }
@@ -51,7 +55,8 @@ export default function ConfirmModal({ confirmModal, onCancel }: ConfirmModalPro
   const danger = (confirmModal.tone ?? "danger") === "danger";
   const startOnCancel = danger || !!confirmModal.careful;
   const Icon = confirmModal.icon || Trash2;
-  const accent = danger ? "hsl(0 80% 55%)" : "hsl(var(--p))";
+  const dark = !danger && !!confirmModal.careful;
+  const accent = danger ? "hsl(0 80% 55%)" : dark ? "hsl(var(--fg))" : "hsl(var(--p))";
 
   return (
     <div
@@ -59,8 +64,8 @@ export default function ConfirmModal({ confirmModal, onCancel }: ConfirmModalPro
       style={{ position: "fixed", inset: 0, zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}
     >
       <div ref={dialogRef} role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-description" tabIndex={-1} className="modal-container anim-up" style={{ outline: "none", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 420, width: "100%", maxHeight: "calc(100dvh - 2rem)", overflowY: "auto", overscrollBehavior: "contain", textAlign: "center" }}>
-        <div style={{ width: "4rem", height: "4rem", borderRadius: "50%", background: danger ? "hsl(0 80% 60%/0.15)" : "hsl(var(--p) / 0.15)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.5rem" }}>
-          <Icon size={24} color={danger ? "hsl(0 80% 60%)" : "hsl(var(--p))"} />
+        <div style={{ width: "4rem", height: "4rem", borderRadius: "50%", background: danger ? "hsl(0 80% 60%/0.15)" : dark ? "hsl(var(--fg) / 0.08)" : "hsl(var(--p) / 0.15)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.5rem" }}>
+          <Icon size={24} color={danger ? "hsl(0 80% 60%)" : accent} />
         </div>
         <h3 id="confirm-modal-title" style={{ fontFamily: "var(--serif)", fontSize: "1.4rem", fontWeight: 700, marginBottom: "0.75rem" }}>
           {confirmModal.title}
@@ -101,7 +106,7 @@ export default function ConfirmModal({ confirmModal, onCancel }: ConfirmModalPro
           <button
             type="button"
             autoFocus={!startOnCancel}
-            style={{ flex: 1, padding: "0.9rem", borderRadius: "999px", border: "none", cursor: "pointer", fontFamily: "var(--font)", fontWeight: 700, background: accent, color: "white", transition: "opacity 0.2s" }}
+            style={{ flex: 1, padding: "0.9rem", borderRadius: "999px", border: "none", cursor: "pointer", fontFamily: "var(--font)", fontWeight: 700, background: accent, color: dark ? "hsl(var(--bg))" : "white", transition: "opacity 0.2s" }}
             onClick={() => {
               confirmModal.onConfirm();
               onCancel();

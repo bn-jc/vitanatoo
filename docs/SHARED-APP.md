@@ -93,8 +93,9 @@ its only variable and again for the copy button (`buildLoginCodePayload()`).
 Lists the customers, one row each (name, number, plan, invitations), and opens
 a row in place for the rest. Search by name, any of their numbers, address,
 email or invitation, or show only those on the **Plano Grátis** or **Por publicar** (with
-invitations, none published), or one plan's customers. **Ordenar por** puts the
-newest first, the next event first (its date shows in the row), or goes by
+invitations, none published), **Outro dia por pagar** (they added another
+day, still to come, that has no plan; their row is marked too), or one plan's customers. **Ordenar por** puts the
+newest first, the next event first (every row shows it), or goes by
 name. It shows 25 at a time (**Mostrar mais** adds more); the search looks at
 every customer. **Criar cliente** (at the top) opens the form: name, phone,
 optional email and their address, checked as you type with suggestions. Each
@@ -115,8 +116,8 @@ existing admin), with the script below, or at `/criar-conta`; then add the
 number to `ADMIN_PHONES` and restart.
 
 **Helping a customer:** in each customer's row, their invitations (type, date,
-guests, published or draft) with **Ver convite** (the preview) and **Abrir
-painel**, which opens that invitation's dashboard as the customer: you can
+guests, published or draft) with **Ver convite** (the preview) and **Entrar
+no painel**, which opens that invitation's dashboard as the customer: you can
 edit anything they can, and what you change is saved on their invitation. A
 yellow banner shows whose account you are in, with **Voltar à administração**
 to go back. It ends by itself after 8 hours, and at once if your number is
@@ -126,7 +127,8 @@ which customer.
 **Nothing changes by a stray tap:** an open customer only shows the account.
 What changes it (numbers, address, a plan already given, moving an invitation)
 appears after **Alterar conta**, and goes again with **Concluir** or when the
-row closes. Only **Dar plano**, for an event without one, is always there. Every
+row closes. Only one customer can be in it at a time, and whose account it is stays
+at the top of the screen. Closing with something typed and not saved asks first. Only **Dar plano**, for an event without one, is always there. Every
 change then asks first, showing what it is now and what it will be, and the
 confirmation starts on **Cancelar**. The plans, their order and the payment numbers
 work the same way in `/admin/planos`.
@@ -173,7 +175,7 @@ Each customer pays once per event, by M-Pesa, e-Mola or transfer, and we give
 that event the plan it was paid for in `/admin`. Nothing is charged in the
 app itself.
 
-- **Planos** (`/admin/planos`, from the button at the top of `/admin`): the price plans, in the order the
+- **Planos** (`/admin/planos`, from the button at the top of `/admin`): the price plans, those on sale first and the hidden ones folded under them, in the order the
   landing page shows them (**Mudar ordem** shows arrows to move them; it's live once you press **Guardar ordem**). Each has a name,
   who it's for, a price in meticais (one price, a range such as 1 500 – 2 500,
   or "a partir de" 12 000+), what it includes (one item per line), and its
@@ -201,7 +203,7 @@ app itself.
 - **An account's own plan** (**Plano da conta**, only on customers from before
   each event had its plan): still given to their new invitations until its
   number is used up. **Retirar da conta** ends that; their invitations keep theirs.
-- **Where they pay**: **Dados de pagamento**, under the plans in `/admin/planos`: an
+- **Where they pay**: **Dados de pagamento**, at the top of `/admin/planos`: an
   M-Pesa number (84/85), an e-Mola one (86/87), and the name each account is in, as
   shown to whoever sends. They only show until **Alterar dados**. Leave blank one you don't take. Customers see a change
   as soon as it's saved. Each change is emailed to the admin accounts' emails

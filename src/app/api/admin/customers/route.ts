@@ -67,7 +67,7 @@ export async function POST(req: Request) {
   }
 }
 
-const FILTERS: CustomerFilter[] = ["all", "no-plan", "unpublished"];
+const FILTERS: CustomerFilter[] = ["all", "no-plan", "unpublished", "unpaid-day"];
 const SORTS: CustomerSort[] = ["newest", "event", "name"];
 const oneOf = <T extends string>(options: T[], value: string | null): T => options.find((o) => o === value) ?? options[0];
 
@@ -96,7 +96,7 @@ export async function GET(req: Request) {
       select: {
         id: true, handle: true, name: true, phone: true, email: true, planId: true,
         loginPhones: { select: { phone: true } },
-        invitations: { select: { title: true, brideName: true, groomName: true, honoreeName: true, status: true, eventDate: true, planId: true } },
+        invitations: { select: { title: true, brideName: true, groomName: true, honoreeName: true, status: true, eventDate: true, extraDateOfId: true, planId: true } },
       },
     });
     const listed = everyone.filter((u) => u.id !== params.get("not")).map(({ loginPhones, ...u }) => ({

@@ -5,12 +5,19 @@ import { useRouter } from "next/navigation";
 import { LogOut, UserPlus, X } from "lucide-react";
 import { useAdminCustomers } from "@/hooks/admin/useAdminCustomers";
 import { useAdminPlans } from "@/hooks/admin/useAdminPlans";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 import CreateCustomerForm from "./CreateCustomerForm";
 import CustomersSection from "./CustomersSection";
-import { muted, primaryButton, rowButton } from "./admin-styles";
+import UnsavedGuard, { useLeave } from "./UnsavedGuard";
+import { muted, pageTitle, rowButton } from "./admin-styles";
 
 /** /admin signed in: the customers, and creating one. */
-export default function AdminConsole({ siteHost, siteUrl }: { siteHost: string; siteUrl: string }) {
+export default function AdminConsole(props: { siteHost: string; siteUrl: string }) {
+  return <UnsavedGuard><Console {...props} /></UnsavedGuard>;
+}
+
+function Console({ siteHost, siteUrl }: { siteHost: string; siteUrl: string }) {
+  const leave = useLeave();
   const router = useRouter();
   const list = useAdminCustomers({ onSignedOut: () => router.refresh() });
   const plans = useAdminPlans();
@@ -27,15 +34,16 @@ export default function AdminConsole({ siteHost, siteUrl }: { siteHost: string; 
     <>
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "1rem", flexWrap: "wrap" }}>
         <div>
-          <h1 style={{ fontFamily: "var(--serif)", fontSize: "1.9rem", fontWeight: 700, margin: 0 }}>Administração</h1>
+          <h1 style={pageTitle}>Administração</h1>
           <p style={{ ...muted, margin: "0.25rem 0 0" }}>{siteHost}</p>
         </div>
-        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-          <button type="button" className={`btn btn-sm ${creating ? "btn-ghost" : "btn-primary"}`} style={creating ? rowButton : { ...rowButton, ...primaryButton }} aria-expanded={creating} aria-controls="admin-create" onClick={() => setCreateOpen(!creating)}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+          <button type="button" className="btn btn-ghost btn-sm" style={rowButton} aria-expanded={creating} aria-controls="admin-create" onClick={() => leave(creating ? "create" : "none", () => setCreateOpen(!creating))}>
             {creating ? <X size={16} /> : <UserPlus size={16} />} {creating ? "Fechar" : "Criar cliente"}
           </button>
           <Link href="/admin/planos" className="btn btn-ghost btn-sm" style={rowButton}>Planos</Link>
           <button type="button" className="btn btn-ghost btn-sm" style={rowButton} onClick={signOut}><LogOut size={16} /> Sair</button>
+          <ThemeToggle />
         </div>
       </header>
 

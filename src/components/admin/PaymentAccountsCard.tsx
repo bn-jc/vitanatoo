@@ -7,7 +7,7 @@ import Portal from "@/components/ui/Portal";
 import { usePaymentAccounts } from "@/hooks/admin/usePaymentAccounts";
 import { formatPhone } from "@/lib/admin-customers";
 import { WALLETS, parsePaymentAccounts, type PaymentAccount } from "@/lib/payment-accounts";
-import { doneStyle, muted, primaryButton, rowButton } from "./admin-styles";
+import { doneStyle, muted, primaryButton, rowButton, sectionTitle } from "./admin-styles";
 
 const accountText = (a: PaymentAccount | null) => a ? `${formatPhone(a.number)}, em nome de ${a.name}` : "Não aceitamos";
 
@@ -34,7 +34,7 @@ export default function PaymentAccountsCard() {
   return (
     <section aria-labelledby="payment-accounts" style={{ padding: "1rem", borderRadius: "1.25rem", border: "1px solid hsl(var(--border))", background: "hsl(var(--card))", display: "grid", gap: "0.85rem" }}>
       <div>
-        <h2 id="payment-accounts" style={{ margin: 0, fontSize: "1.1rem", fontWeight: 700 }}>Dados de pagamento</h2>
+        <h2 id="payment-accounts" style={sectionTitle}>Dados de pagamento</h2>
         <p style={{ ...muted, margin: "0.25rem 0 0" }}>Para onde os clientes sem plano enviam o dinheiro. Aparecem no painel deles.{draft ? " Deixe em branco o que não aceita." : ""}</p>
       </div>
       {error && <AuthAlert message={error} />}
