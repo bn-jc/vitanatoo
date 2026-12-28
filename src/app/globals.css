@@ -2291,3 +2291,9 @@ html:has(.mkt-root) .nav { background: hsl(var(--bg)); backdrop-filter: none; -w
 html:has(.mkt-root) .auth-page { background: hsl(var(--bg2)); }
 html:has(.mkt-root) .auth-card { background: hsl(var(--card)); backdrop-filter: none; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 28px 56px -32px rgba(20, 20, 40, 0.3); }
 .pricing-contact { display: inline-block; padding: 0.7rem 0; white-space: nowrap; font-weight: 600; color: hsl(var(--p)); text-decoration: underline; text-underline-offset: 3px; }
+
+/* A real couple in their own words (CustomerQuote.tsx): their photo beside it. */
+.real-wedding { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; align-items: center; }
+.real-wedding .btn { max-width: 100%; padding-inline: 1.25rem; white-space: normal; text-align: center; text-wrap: balance; }
+.real-wedding-photo { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; object-position: 50% 30%; border-radius: 20px; background: hsl(var(--bg2)); }
+@media (min-width: 769px) { .real-wedding-photo { aspect-ratio: 1; } .real-wedding { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 4rem; } }

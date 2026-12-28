@@ -243,8 +243,8 @@ invitation, no signup funnel, no payments, no admin surface.
      What every paid plan has is listed once above their cards; each card's "Escolher …"
      goes to `/criar-conta?plano=`, and the choice is kept in the browser
      (`src/lib/chosen-plan.ts`) for `PlanNotice` and the receipt message to name.
-     `CustomerQuote` shows a customer's own words before the prices, only with their
-     agreement (null until then). `/criar-conta`, and `/login` on `platform`, carry
+     `CustomerQuote` shows a couple's own words, names and one photo before the prices, only with
+     their agreement, and links to the demo of the template they chose, never to their invitation. `/criar-conta`, and `/login` on `platform`, carry
      `.mkt-root` too, so they look like the landing page.
      On `platform` an invitation is deleted that way after its `eventDate`: 2 weeks
      on the free plan, 2 months on a paid one, 6 months with `oldTerms` (never one without a date), by the daily `POST /api/cron/

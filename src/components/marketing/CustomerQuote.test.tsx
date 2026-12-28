@@ -6,8 +6,10 @@ describe("<CustomerQuote />", () => {
   it("shows nothing without a quote", () => {
     expect(render(<CustomerQuote quote={null} />).container).toBeEmptyDOMElement();
   });
-  it("shows the customer's words, name and event", () => {
-    render(<CustomerQuote quote={{ text: "Correu bem.", name: "Ana & João", event: "Casamento em Maputo" }} />);
-    expect(screen.getByRole("region", { name: "O que dizem os nossos clientes" })).toHaveTextContent("«Correu bem.»Ana & JoãoCasamento em Maputo");
+  it("shows the couple's words, their photo and the template they chose", () => {
+    render(<CustomerQuote />);
+    expect(screen.getByRole("region", { name: "Um casamento com a Vitana" })).toHaveTextContent("Luísa & Benjamim");
+    expect(screen.getByRole("img", { name: "Luísa & Benjamim" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver o modelo Mpingo Real" })).toHaveAttribute("href", "/demo-mpingo");
   });
 });
