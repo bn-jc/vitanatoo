@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Check } from "lucide-react";
+import ChoosePlanLink from "@/components/marketing/ChoosePlanLink";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
 import { salesWhatsAppNumber, type SalesContact } from "@/lib/instance-mode";
 import { FREE_GUEST_LIMIT, formatMeticais, formatPlanPrice, planExtras, type PlanInfo } from "@/lib/plans";
@@ -13,26 +13,26 @@ const FREE_FEATURES = [
 ];
 
 const cardStyle = { display: "flex", flexDirection: "column", gap: "0.6rem", padding: "1.5rem", borderRadius: "20px", border: "1px solid hsl(var(--border))", background: "hsl(var(--card))", minWidth: 0 } as const;
-const buttonRow = { marginTop: "auto", paddingTop: "1rem" } as const;
+const buttonRow = { marginTop: "auto", paddingTop: "0.75rem" } as const;
+const nameStyle = { fontFamily: "var(--serif)", fontSize: "1.3rem", fontWeight: 700, lineHeight: 1.15, margin: 0 } as const;
 
-function CardHead({ name, audience, price }: { name: string; audience: string; price: string }) {
+function PlanPrice({ audience, price }: { audience: string; price: string }) {
   return (
     <>
-      <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.3rem", fontWeight: 700, lineHeight: 1.15, margin: 0 }}>{name}</h3>
-      {audience && <p className="pricing-muted" style={{ margin: 0, fontSize: "0.9rem" }}>{audience}</p>}
-      <p style={{ margin: "0.25rem 0", fontFamily: "var(--serif)", fontSize: "2rem", fontWeight: 700, lineHeight: 1 }}>
+      {audience && <p style={{ margin: 0, fontSize: "1rem", fontWeight: 600 }}>{audience}</p>}
+      <p className="pricing-price" style={{ margin: "0.25rem 0", fontFamily: "var(--serif)", fontSize: "2rem", fontWeight: 700, lineHeight: 1 }}>
         {price} <span style={{ fontFamily: "var(--font)", fontSize: "0.9rem", fontWeight: 600 }}>MZN</span>
       </p>
     </>
   );
 }
 
-function Features({ items }: { items: string[] }) {
+function Features({ items, className }: { items: string[]; className?: string }) {
   return (
-    <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "0.45rem", fontSize: "0.92rem" }}>
+    <ul className={className} style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "0.45rem 1.25rem", fontSize: "0.95rem" }}>
       {items.map((f) => (
         <li key={f} style={{ display: "flex", gap: "0.5rem", alignItems: "flex-start" }}>
-          <Check size={16} aria-hidden="true" className="pricing-check" style={{ flexShrink: 0, marginTop: "0.2rem" }} />
+          <Check size={16} aria-hidden="true" className="pricing-check" style={{ flexShrink: 0, marginTop: "0.25rem" }} />
           <span className="pricing-muted" style={{ minWidth: 0 }}>{f}</span>
         </li>
       ))}
@@ -46,7 +46,7 @@ function Extras({ plan }: { plan: PlanInfo }) {
   if (!extras) return null;
   const rows = [[`Mais ${formatMeticais(extras.people)} pessoas`, extras.price], ["Outro dia", extras.price]] as const;
   return (
-    <dl className="pricing-extras" style={{ margin: "auto 0 0", paddingTop: "0.75rem", display: "grid", gap: "0.3rem", fontSize: "0.88rem" }}>
+    <dl className="pricing-extras" style={{ margin: 0, paddingTop: "0.75rem", display: "grid", gap: "0.3rem", fontSize: "0.88rem" }}>
       {rows.map(([label, price]) => (
         <div key={label} style={{ display: "flex", justifyContent: "space-between", gap: "0.75rem" }}>
           <dt className="pricing-muted">{label}</dt>
@@ -62,48 +62,68 @@ function Extras({ plan }: { plan: PlanInfo }) {
  * plans /admin marks to show (src/lib/public-plans.ts), in its order. One
  * payment per event, no subscription. Nothing when there are none, so the
  * brand-only site (no database) and a shared app without plans show no section.
- * A plan priced "from" (12 000+) has no price to pay yet, so its card asks us
- * for one on WhatsApp; under the cards, our number for any other question.
+ * What every paid plan includes is said once, above their cards, which are
+ * left with what tells them apart: people, price and extras. Each card's
+ * button leads to signing up with that plan; one priced "from" (12 000+) has
+ * no price to pay yet, so its card asks us for one on WhatsApp; under the
+ * cards, our number for any other question.
  */
 export default function PricingSection({ plans, sales }: { plans: PlanInfo[]; sales?: SalesContact }) {
   if (plans.length === 0) return null;
   const contact = (message: string) => (sales ? salesWhatsAppNumber(sales, message) : null);
   const question = contact("Olá! Tenho uma dúvida sobre os preços do Vitana.rsvp.");
   const kept = (planId: string | null) => `Disponível até ${retentionLength({ planId })} depois do evento`;
+  const shared = plans[0].features.filter((f) => plans.every((p) => p.features.includes(f)));
   return (
     <section id="precos" className="section" aria-labelledby="precos-title">
       <div className="section-inner">
         <div className="section-center">
           <h2 id="precos-title" className="section-title">Preços</h2>
-          <p className="section-sub">Grátis até {FREE_GUEST_LIMIT} pessoas. Com um plano pago, a Vitana envia por vocês: um pagamento por evento, sem mensalidade.</p>
+          <p className="section-sub">Um pagamento por evento, sem mensalidade.</p>
         </div>
-        <ul className="pricing-grid" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 225px), 1fr))" }}>
-          <li className="pricing-card" style={cardStyle}>
-            <CardHead name="Grátis" audience={`Até ${FREE_GUEST_LIMIT} pessoas`} price="0" />
+        <div className="pricing-layout">
+          <div className="pricing-card" style={cardStyle}>
+            <h3 style={nameStyle}>Grátis</h3>
+            <PlanPrice audience={`Até ${FREE_GUEST_LIMIT} pessoas`} price="0" />
             <Features items={[...FREE_FEATURES, kept(null)]} />
             <div style={buttonRow}>
-              <Link href="/criar-conta" className="btn btn-ghost" style={{ width: "100%" }}>Começar grátis</Link>
+              <ChoosePlanLink plan={null} className="btn btn-ghost">Começar grátis</ChoosePlanLink>
             </div>
-          </li>
-          {plans.map((p) => {
-            const quote = p.priceFrom ? contact(`Olá! Gostaria de um orçamento para o plano ${p.name}.`) : null;
-            return (
-              <li key={p.id} className={p.highlighted ? "pricing-card pricing-card-hi" : "pricing-card"} style={cardStyle}>
-                {p.highlighted && <span className="pricing-tag" style={{ alignSelf: "flex-start", fontSize: "0.75rem", fontWeight: 700, padding: "0.15rem 0.6rem", borderRadius: 999 }}>Recomendado</span>}
-                <CardHead name={p.name} audience={p.audience} price={formatPlanPrice(p)} />
-                <Features items={[...p.features, kept(p.id)]} />
-                <Extras plan={p} />
-                {quote && (
-                  <div style={buttonRow}>
-                    <SalesContactLink href={quote.href} placement="pricing" className="btn btn-ghost" style={{ width: "100%" }}>Pedir orçamento</SalesContactLink>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        <p className="pricing-muted" style={{ textAlign: "center", fontSize: "0.9rem", maxWidth: "68ch", margin: "1.5rem auto 0", textWrap: "pretty" }}>
-          Contamos pessoas, não convites: uma família de 4 conta como 4. Comecem no plano Grátis e mudem quando quiserem, no painel. Pagamento por M-Pesa, e-Mola ou transferência.
+          </div>
+          <div className="pricing-paid">
+            <div className="pricing-paid-head">
+              <h3 style={nameStyle}>Planos pagos: a Vitana envia por vocês</h3>
+              <Features className="pricing-shared" items={[...shared, kept(plans[0].id)]} />
+            </div>
+            <ul className="pricing-grid" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+              {plans.map((p) => {
+                const quote = p.priceFrom ? contact(`Olá! Gostaria de um orçamento para o plano ${p.name}.`) : null;
+                const own = p.features.filter((f) => !shared.includes(f));
+                return (
+                  <li key={p.id} className={p.highlighted ? "pricing-card pricing-card-hi" : "pricing-card"} style={{ ...cardStyle, position: "relative" }}>
+                    {p.highlighted && <span className="pricing-tag">Recomendado</span>}
+                    <h4 style={nameStyle}>{p.name}</h4>
+                    <PlanPrice audience={p.audience} price={formatPlanPrice(p)} />
+                    {own.length > 0 && <Features items={own} />}
+                    <Extras plan={p} />
+                    {(quote || !p.priceFrom) && (
+                      <div style={buttonRow}>
+                        {quote
+                          ? <SalesContactLink href={quote.href} placement="pricing" className="btn btn-ghost" style={{ width: "100%" }}>Pedir orçamento</SalesContactLink>
+                          : <ChoosePlanLink plan={p.name} className="btn btn-ghost">Escolher {p.name}</ChoosePlanLink>}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+        <p style={{ textAlign: "center", fontSize: "1rem", maxWidth: "60ch", margin: "2rem auto 0", textWrap: "pretty" }}>
+          <strong>Contamos pessoas, não convites:</strong> uma família de 4 conta como 4.
+        </p>
+        <p className="pricing-muted" style={{ textAlign: "center", fontSize: "0.95rem", maxWidth: "60ch", margin: "0.4rem auto 0", textWrap: "pretty" }}>
+          Criem o convite sem pagar nada e ativem o plano quando quiserem, por M-Pesa, e-Mola ou transferência.
         </p>
         {question && (
           <p style={{ textAlign: "center", marginTop: "0.5rem" }}>

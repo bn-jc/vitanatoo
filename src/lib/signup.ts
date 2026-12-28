@@ -50,7 +50,7 @@ export async function takenProblems(input: Pick<SignupInput, "phone" | "handle">
     input.handle ? prisma.user.findUnique({ where: { handle: input.handle }, select: { id: true } }) : null,
   ]);
   if (byPhone) problems.phone = "Este número já tem conta. Entre com ele.";
-  if (byHandle) problems.handle = "Este endereço já está em uso.";
+  if (byHandle) problems.handle = "Este nome já está em uso.";
   return problems;
 }
 

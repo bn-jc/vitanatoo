@@ -19,29 +19,43 @@ import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 const DEMO = DEMO_INVITATIONS["demo-marfim"];
 const MARFIM = getTemplate("marfim");
 
-const STEPS = [
+/** `paid`: not in the free plan (src/lib/plan-limits.ts), so it's marked where the page shows prices.
+ * `pricedDesc`: the text there. `phonePicture: false`: left out on phones, where the page is long. */
+interface Step {
+  title: string;
+  desc: string;
+  pricedDesc?: string;
+  points: { text: string; paid?: boolean }[];
+  visual: React.ReactNode;
+  phonePicture?: boolean;
+}
+
+const STEPS: Step[] = [
   {
     title: "Abrem o convite no telemóvel",
     desc: "Cada convidado recebe o seu link pessoal, com o nome dele, e o convite abre no navegador, sem aplicação nem palavra-passe: as vossas fotografias, o programa e a contagem para o dia.",
-    points: ["Um código no link impede que outros o abram", "Cada momento do programa com o seu mapa"],
+    points: [{ text: "Um código no link impede que outros o abram" }, { text: "Cada momento do programa com o seu mapa" }],
     visual: <InviteVisual />,
+    phonePicture: false,
   },
   {
     title: "Respondem num toque",
-    desc: "Pelos botões da mensagem ou no próprio convite. Quem confirma recebe de volta um cartão de confirmação personalizado.",
-    points: ["Quantos vêm e o nome dos acompanhantes", "Lembrete automático a quem não respondeu"],
+    desc: "Pelos botões da mensagem ou no próprio convite, sem criar conta.",
+    pricedDesc: "No próprio convite, sem criar conta. Com um plano pago, também pelos botões da mensagem.",
+    points: [{ text: "Quantos vêm e o nome dos acompanhantes" }, { text: "Cartão de confirmação para quem confirma", paid: true }, { text: "Lembrete automático a quem não respondeu", paid: true }],
     visual: <RsvpVisual />,
   },
   {
     title: "Veem a sua mesa e a lista de presentes",
-    desc: "Quando decidirem revelar, cada convidado vê a sua mesa no próprio convite. A lista de presentes mostra a loja e as vossas contas M-Pesa, e-Mola ou mKesh.",
-    points: ["A mesa só aparece no dia que escolherem", "O número da conta copia-se num toque"],
+    desc: "A lista de presentes mostra a loja e as vossas contas M-Pesa, e-Mola ou mKesh. A mesa aparece no próprio convite, quando decidirem revelar.",
+    points: [{ text: "O número da conta copia-se num toque" }, { text: "Cada convidado vê a sua mesa", paid: true }],
     visual: <TableGiftVisual />,
+    phonePicture: false,
   },
   {
     title: "E vocês acompanham tudo no painel",
-    desc: "Enviem o convite por WhatsApp, um a um ou a todos de uma vez, pelo número do Vitana.rsvp. Vejam quem abriu, quem confirmou e quantos vêm, e organizem as mesas.",
-    points: ["A lista de convidados importada de uma folha de Excel ou CSV", "A lista para imprimir, com todos os nomes"],
+    desc: "Vejam quem abriu, quem confirmou e quantos vêm.",
+    points: [{ text: "A lista de convidados importada de uma folha de Excel ou CSV" }, { text: "Envio a todos de uma vez, pelo número do Vitana.rsvp", paid: true }, { text: "Mapa de mesas e PDF de recordação", paid: true }],
     visual: <SendVisual />,
   },
 ];
@@ -53,7 +67,7 @@ const MORE = [
   { icon: PartyPopper, title: "Também para aniversários", desc: "Modelos e textos próprios: o nome e a idade de quem faz anos, quem convida e o parentesco." },
 ];
 
-export default function FeatureJourney() {
+export default function FeatureJourney({ priced = false }: { priced?: boolean }) {
   return (
     <>
       <div className="journey">
@@ -61,14 +75,14 @@ export default function FeatureJourney() {
           <div key={step.title} className="journey-row">
             <div className="journey-text">
               <h3 className="journey-title">{step.title}</h3>
-              <p className="journey-desc">{step.desc}</p>
+              <p className="journey-desc">{(priced && step.pricedDesc) || step.desc}</p>
               <ul className="journey-points">
                 {step.points.map((p) => (
-                  <li key={p}><Check size={18} aria-hidden="true" />{p}</li>
+                  <li key={p.text}><Check size={18} aria-hidden="true" /><span>{p.text}{priced && p.paid && <>{" "}<span className="paid-tag">Plano pago</span></>}</span></li>
                 ))}
               </ul>
             </div>
-            <div className="journey-visual" aria-hidden="true">{step.visual}</div>
+            <div className={step.phonePicture === false ? "journey-visual journey-visual-wide" : "journey-visual"} aria-hidden="true">{step.visual}</div>
           </div>
         ))}
       </div>

@@ -24,7 +24,7 @@ function LoginCard() {
   const onSignedIn = () => router.push(next);
 
   return (
-    <div className="auth-card anim-up glow" style={{ maxWidth: 480 }}>
+    <div className={instanceMode === "platform" ? "auth-card anim-up" : "auth-card anim-up glow"} style={{ maxWidth: 480 }}>
       {instanceMode === "platform" ? (
         <CodeSignInForm next={searchParams.get("next") && next} phone={phone} setPhone={setPhone} onSignedIn={onSignedIn} />
       ) : mode === "login" ? (
@@ -38,11 +38,13 @@ function LoginCard() {
 
 // ---------------------------------------------------------------------------
 export default function LoginPage() {
+  // The shared app's login follows its landing page's look, like /criar-conta.
+  const onPlatform = useInstance().mode === "platform";
   return (
     <div className="auth-page" style={{ position: "relative" }}>
       {/* The owner's side: readable accent, focus rings, one button system. */}
       <DashboardMarker />
-      <div className="mesh-bg" />
+      {onPlatform ? <span className="mkt-root" hidden /> : <div className="mesh-bg" />}
 
       <div style={{ position: "absolute", top: "1.5rem", left: "1.5rem", zIndex: 10 }}>
         <Link

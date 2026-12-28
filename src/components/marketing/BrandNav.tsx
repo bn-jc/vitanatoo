@@ -8,15 +8,20 @@ export function contactLabel(contactUrl: string): string {
   return contactUrl.startsWith("mailto:") ? "Enviar-nos um email" : "Falar no WhatsApp";
 }
 
+const linkStyle = { display: "inline-flex", alignItems: "center", minHeight: 44, padding: "0 0.25rem", fontSize: "0.9rem", fontWeight: 600, color: "hsl(var(--fg2))", textDecoration: "none" } as const;
+
 /**
  * The brand pages' top bar (the landing page and /demos): the brand, the
  * theme toggle and, on the brand site, the one way in, named as the page's
  * own buttons name it: "Entrar"/"Criar o meu convite" on `platform`,
  * "Falar no WhatsApp" (or the email version) with a sales contact set.
  * `homeHref` is where the brand leads: "/" on the brand site, the dashboard on
- * a couple's instance (whose "/" is only the personal-link page).
+ * a couple's instance (whose "/" is only the personal-link page). `pricesHref`:
+ * the prices, on the landing page that has them. Where the landing page pins
+ * its action to the bottom of a phone (StickyContactBar), globals.css leaves
+ * the button here out, so there are never two of the same.
  */
-export default function BrandNav({ contactUrl, selfService, homeHref = "/" }: { contactUrl: string | null; selfService: boolean; homeHref?: string }) {
+export default function BrandNav({ contactUrl, selfService, homeHref = "/", pricesHref }: { contactUrl: string | null; selfService: boolean; homeHref?: string; pricesHref?: string }) {
   return (
     <nav className={selfService ? "nav nav-self" : "nav"}>
       {selfService && (
@@ -33,7 +38,8 @@ export default function BrandNav({ contactUrl, selfService, homeHref = "/" }: { 
           {selfService ? (
             <>
               <div className="nav-divider" />
-              <Link href="/login" style={{ fontSize: "0.9rem", fontWeight: 600, color: "hsl(var(--fg2))", textDecoration: "none" }}>Entrar</Link>
+              {pricesHref && <a href={pricesHref} style={linkStyle}>Preços</a>}
+              <Link href="/login" style={linkStyle}>Entrar</Link>
               <Link href="/criar-conta" className="nav-cta">Criar o meu convite</Link>
             </>
           ) : contactUrl && (
