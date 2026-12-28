@@ -89,7 +89,7 @@ export function invitationIdeas(inv: Invitation, guests: Guest[], mode: Instance
   const opening = openingWords(inv);
   const templateOpening = (inv.splashStyle || "envelope") === (templateStart(inv.templateId || "onyx").splashStyle || "envelope");
   const deadline = getRsvpDeadline(inv);
-  const ownDeadline = !deadline || !(deadline.isDefault || (birthday && inv.eventDate && inv.rsvpDeadlineDate?.split("T")[0] === birthdayRsvpDeadline(inv.eventDate)?.split("T")[0]));
+  const ownDeadline = !deadline || !(deadline.isDefault || (birthday && eventDay && inv.rsvpDeadlineDate?.split("T")[0] === birthdayRsvpDeadline(eventDay)?.split("T")[0]));
 
   const ideas: (Idea | false)[] = [
     { id: "opening", group: "No convite", title: "Abertura do convite", text: opening ? `Abre ${opening}, como no modelo. Há outras aberturas em Editar, Capa & Aspeto.` : "Uma capa para os convidados abrirem, em Editar, Capa & Aspeto.", on: !!opening, locked: false, href: look("cover"), tip: templateOpening, priority: before(templateOpening && 49) },

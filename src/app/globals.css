@@ -2348,7 +2348,7 @@ html:has(.dash-root) .onb-actions .btn-primary:not(#_) { background: hsl(var(--p
 .inv-ready-phone img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; animation: inv-ready-photo 4s ease forwards; }
 @keyframes inv-ready-photo { 0%, 80% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 /* What else the invitation can have (IdeasCard). */
-.ideas { padding: 1.5rem; }
+.ideas { max-width: none; padding: 1.5rem; }
 .ideas-title { font-family: var(--serif); font-size: 1.25rem; font-weight: 700; line-height: 1.25; }
 .ideas-resting { padding-block: 0.4rem; }
 .idea { display: flex; align-items: center; gap: 0.85rem; padding: 0.85rem 0 0.5rem; }

@@ -50,7 +50,10 @@ describe("suggestedIdeas", () => {
     expect(ids(doors)).toContain("opening");
     expect(ids({ ...doors, splashStyle: "seal" })).not.toContain("opening");
     expect(ids({ ...doors, rsvpDeadlineDate: "2030-04-01" })).not.toContain("deadline");
-    expect(ids(fresh({ type: "birthday" }, "festa"))).toContain("deadline");
+    const party = fresh({ type: "birthday" }, "festa");
+    expect(ids(party)).toContain("deadline");
+    // As the server sends them back: whole timestamps, not just the day.
+    expect(ids({ ...party, eventDate: `${party.eventDate}T00:00:00.000Z`, rsvpDeadlineDate: `${party.rsvpDeadlineDate?.slice(0, 10)}T00:00:00.000Z` })).toContain("deadline");
   });
 
   it("suggests only what's for after the party once it's over", () => {

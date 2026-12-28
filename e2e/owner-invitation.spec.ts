@@ -357,6 +357,25 @@ test.describe("owner's invitation", () => {
     }
   });
 
+  test("a birthday, created and through to its dashboard", async ({ browser }) => {
+    const page = await phonePage(browser, 360, auth);
+    await visit(page, "/dashboard/new?tipo=aniversario");
+    await page.getByLabel("Quem faz anos?").fill("Ayla");
+    await page.getByRole("radio", { name: "Ela" }).tap();
+    await page.getByLabel("Idade que faz").fill("5");
+    await page.getByLabel("Data da festa").fill("2030-09-04");
+    await page.getByRole("button", { name: "Escolher o modelo" }).tap();
+    await expect(page.getByRole("radio", { name: "Livro de Histórias" })).toBeChecked();
+    await page.getByRole("button", { name: "Criar convite" }).tap();
+    await page.getByRole("button", { name: "Agora não" }).click();
+    await page.getByLabel("Local da festa").fill("Jardim dos Namorados");
+    await page.getByRole("button", { name: "Guardar local e horas" }).click();
+    await expect(page.getByRole("heading", { name: "Adicione os seus convidados" })).toBeVisible();
+    await expect(page.locator(".idea")).toBeVisible();
+    await expectNoOverflow(page);
+    await page.context().close();
+  });
+
   test("dashboard pages", async ({ browser }) => {
     const pages = [
       "/dashboard",
