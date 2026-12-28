@@ -31,7 +31,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     if (!canSendWhatsAppTemplates(guest.invitation)) {
       return NextResponse.json({ error: WHATSAPP_NOT_FOR_TYPE }, { status: 400 });
     }
-    const noPlan = await whatsAppSendRefusal(guest.invitation.userId);
+    const noPlan = whatsAppSendRefusal(guest.invitation);
     if (noPlan) return NextResponse.json(noPlan, { status: 403 });
 
     const outcome = await replyToRsvp({ ...guest, phone: guest.phone }, answer);

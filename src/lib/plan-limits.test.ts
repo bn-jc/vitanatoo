@@ -3,12 +3,19 @@ import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 
-import { guestLimitRefusal, invitationCreationRefusal, publishRefusal, whatsAppSendRefusal, withPlanWhere, PLAN_LIMIT, PLAN_REQUIRED } from "./plan-limits";
+import { accountPlanFor, guestLimitRefusal, newInvitationPlan, peopleLimitRefusal, publishRefusal, whatsAppSendRefusal, withPlanWhere, PLAN_LIMIT, PLAN_REQUIRED } from "./plan-limits";
 
 const plan = (overrides: Record<string, unknown> = {}) => ({
   id: "p1", name: "Essencial", eventType: "wedding", guestLimit: 120, invitationLimit: 1, ...overrides,
 });
-const withPlan = (p: ReturnType<typeof plan> | null) => prismaMock.user.findUnique.mockResolvedValue({ plan: p } as never);
+const eventHas = (p: ReturnType<typeof plan> | null, extraGuests = 0) => {
+  prismaMock.invitation.findUnique.mockResolvedValue({ plan: p, extraGuests } as never);
+  prismaMock.plan.findUnique.mockResolvedValue(p as never);
+};
+const accountHas = (p: ReturnType<typeof plan> | null, covered = 0) => {
+  prismaMock.user.findUnique.mockResolvedValue({ plan: p } as never);
+  prismaMock.invitation.count.mockResolvedValue(covered);
+};
 const people = (n: number | null) => prismaMock.guest.aggregate.mockResolvedValue({ _sum: { count: n } } as never);
 
 beforeEach(() => {
@@ -20,82 +27,84 @@ afterEach(() => vi.unstubAllEnvs());
 describe("off the shared app", () => {
   it("allows everything and never asks the database", async () => {
     vi.stubEnv("INSTANCE_MODE", "couple");
-    expect(await publishRefusal("u1", {})).toBeNull();
-    expect(await whatsAppSendRefusal("u1")).toBeNull();
-    expect(await invitationCreationRefusal("u1", "birthday")).toBeNull();
-    expect(await guestLimitRefusal("u1", "inv1", 5000)).toBeNull();
+    expect(await publishRefusal({})).toBeNull();
+    expect(whatsAppSendRefusal({ planId: null })).toBeNull();
+    expect(await newInvitationPlan("u1", { type: "birthday" })).toEqual({});
+    expect(await guestLimitRefusal("inv1", 5000)).toBeNull();
     expect(withPlanWhere()).toEqual({});
     expect(prismaMock.user.findUnique).not.toHaveBeenCalled();
+    expect(prismaMock.invitation.findUnique).not.toHaveBeenCalled();
   });
 });
 
-describe("without a plan", () => {
-  beforeEach(() => withPlan(null));
-
-  it("can build (create invitations, add guests) but not publish or send", async () => {
-    expect(await invitationCreationRefusal("u1", "wedding")).toBeNull();
-    expect(await guestLimitRefusal("u1", "inv1", 500)).toBeNull();
-    expect((await publishRefusal("u1", {}))?.code).toBe(PLAN_REQUIRED);
-    expect((await whatsAppSendRefusal("u1"))?.code).toBe(PLAN_REQUIRED);
-  });
-
-  it("the automatic messages only go for accounts with a plan", () => {
-    expect(withPlanWhere()).toEqual({ user: { planId: { not: null } } });
+describe("an event without a plan", () => {
+  it("can have guests added, but not be published or send", async () => {
+    eventHas(null);
+    expect(await guestLimitRefusal("inv1", 500)).toBeNull();
+    expect((await publishRefusal({ planId: null }))?.code).toBe(PLAN_REQUIRED);
+    expect(whatsAppSendRefusal({ planId: null })?.code).toBe(PLAN_REQUIRED);
+    expect(withPlanWhere()).toEqual({ planId: { not: null } });
   });
 });
 
-describe("with a plan", () => {
-  it("publishes and sends", async () => {
-    withPlan(plan());
-    expect(await publishRefusal("u1", { type: "wedding" })).toBeNull();
-    expect(await whatsAppSendRefusal("u1")).toBeNull();
+describe("an event with a plan", () => {
+  it("publishes and sends, for the plan's type of event", async () => {
+    eventHas(plan());
+    expect(await publishRefusal({ planId: "p1", type: "wedding" })).toBeNull();
+    expect(whatsAppSendRefusal({ planId: "p1" })).toBeNull();
+    expect((await publishRefusal({ planId: "p1", type: "birthday" }))?.error).toContain("só para casamentos");
   });
 
-  it("keeps to its type of event", async () => {
-    withPlan(plan());
-    expect((await invitationCreationRefusal("u1", "birthday"))?.error).toContain("só para casamentos");
-    expect((await publishRefusal("u1", { type: "birthday" }))?.code).toBe(PLAN_LIMIT);
-    withPlan(plan({ eventType: null }));
-    prismaMock.invitation.count.mockResolvedValue(0);
-    expect(await invitationCreationRefusal("u1", "birthday")).toBeNull();
-  });
-
-  it("keeps to its number of invitations", async () => {
-    withPlan(plan({ invitationLimit: 2 }));
-    prismaMock.invitation.count.mockResolvedValue(1);
-    expect(await invitationCreationRefusal("u1", "wedding")).toBeNull();
-    prismaMock.invitation.count.mockResolvedValue(2);
-    expect((await invitationCreationRefusal("u1", "wedding"))?.error).toContain("permite 2 convites");
-    withPlan(plan({ invitationLimit: null }));
-    prismaMock.invitation.count.mockResolvedValue(50);
-    expect(await invitationCreationRefusal("u1", "wedding")).toBeNull();
-  });
-
-  it("keeps to its people per invitation, counting each guest's party", async () => {
-    withPlan(plan());
+  it("keeps to its people, counting each guest's party and the extra ones paid for", async () => {
+    eventHas(plan());
     people(118);
-    expect(await guestLimitRefusal("u1", "inv1", 2)).toBeNull();
-    const refused = await guestLimitRefusal("u1", "inv1", 3);
+    expect(await guestLimitRefusal("inv1", 2)).toBeNull();
+    const refused = await guestLimitRefusal("inv1", 3);
     expect(refused?.code).toBe(PLAN_LIMIT);
     expect(refused?.error).toContain("até 120 pessoas");
     expect(refused?.error).toContain("ficaria com 121");
+    eventHas(plan(), 60);
+    expect(await guestLimitRefusal("inv1", 62)).toBeNull();
+    expect((await guestLimitRefusal("inv1", 63))?.error).toContain("até 180 pessoas");
   });
 
   it("doesn't count a changed guest twice, and lets an invitation already over the limit shrink", async () => {
-    withPlan(plan({ guestLimit: 10 }));
+    eventHas(plan({ guestLimit: 10 }));
     // Others add up to 8; the guest being changed goes from 2 to 2.
     prismaMock.guest.aggregate.mockResolvedValueOnce({ _sum: { count: 8 } } as never);
-    expect(await guestLimitRefusal("u1", "inv1", 2, ["g1"])).toBeNull();
+    expect(await guestLimitRefusal("inv1", 2, ["g1"])).toBeNull();
     // Over the limit already (14 with the guest at 6); shrinking them to 4 makes 12: allowed.
     prismaMock.guest.aggregate
       .mockResolvedValueOnce({ _sum: { count: 8 } } as never)
       .mockResolvedValueOnce({ _sum: { count: 14 } } as never);
-    expect(await guestLimitRefusal("u1", "inv1", 4, ["g1"])).toBeNull();
+    expect(await guestLimitRefusal("inv1", 4, ["g1"])).toBeNull();
   });
 
   it("has no people limit when the plan has none", async () => {
-    withPlan(plan({ guestLimit: null }));
-    expect(await guestLimitRefusal("u1", "inv1", 10_000)).toBeNull();
+    eventHas(plan({ guestLimit: null }), 50);
+    expect(await guestLimitRefusal("inv1", 10_000)).toBeNull();
     expect(prismaMock.guest.aggregate).not.toHaveBeenCalled();
+  });
+
+  it("a copy with its guests fits the plan it gets, if any", async () => {
+    eventHas(plan());
+    expect(await peopleLimitRefusal("p1", 120)).toBeNull();
+    expect((await peopleLimitRefusal("p1", 121))?.code).toBe(PLAN_LIMIT);
+    expect(await peopleLimitRefusal(undefined, 900)).toBeNull();
+  });
+});
+
+describe("the account's own plan, from before events had theirs", () => {
+  it("covers new invitations of its type, up to its number and people", async () => {
+    accountHas(plan({ invitationLimit: 2 }), 1);
+    expect(await newInvitationPlan("u1", { type: "wedding" })).toEqual({ planId: "p1", planGrantedAt: expect.any(Date) });
+    expect(await newInvitationPlan("u1", { type: "birthday" })).toEqual({});
+    expect(await accountPlanFor("u1", {}, 121)).toBeNull();
+    accountHas(plan({ invitationLimit: 2 }), 2);
+    expect(await newInvitationPlan("u1", { type: "wedding" })).toEqual({});
+    accountHas(plan({ invitationLimit: null, eventType: null, guestLimit: null }), 50);
+    expect(await accountPlanFor("u1", { type: "birthday" }, 900)).toBe("p1");
+    accountHas(null);
+    expect(await newInvitationPlan("u1", {})).toEqual({});
   });
 });

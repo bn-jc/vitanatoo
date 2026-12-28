@@ -218,9 +218,8 @@ describe("POST /api/guests under a plan's people limit (shared app)", () => {
 
   beforeEach(() => {
     vi.stubEnv("INSTANCE_MODE", "platform");
-    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }));
+    prismaMock.invitation.findUnique.mockResolvedValue({ ...makeInvitation({ userId: sessionUser.id }), plan: { id: "p1", name: "Essencial", guestLimit: 120 } } as never);
     prismaMock.guest.create.mockResolvedValue(makeGuest());
-    prismaMock.user.findUnique.mockResolvedValue({ plan: { id: "p1", name: "Essencial", guestLimit: 120 } } as never);
     prismaMock.guest.aggregate.mockResolvedValue({ _sum: { count: 118 } } as never);
   });
   afterEach(() => vi.unstubAllEnvs());

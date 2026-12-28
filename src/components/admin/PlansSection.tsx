@@ -15,7 +15,7 @@ const iconButton = { width: "auto", minWidth: 44, minHeight: 44, justifyContent:
 
 /**
  * /admin/planos: the price plans the landing page shows, in its order, and
- * what each allows (src/lib/plan-limits.ts). A customer gets one on their row
+ * what each allows (src/lib/plan-limits.ts). An invitation gets one on its customer's row
  * in /admin, once they've paid.
  */
 export default function PlansSection() {
@@ -91,7 +91,8 @@ export default function PlansSection() {
                   </div>
                   <div style={muted}>{planLimitsLine(p)}</div>
                   <div style={{ ...muted, fontSize: "0.8rem" }}>
-                    {p.customers === 0 ? "Nenhum cliente" : p.customers === 1 ? "1 cliente" : `${p.customers} clientes`}
+                    {p.invitations === 0 ? "Nenhum convite" : p.invitations === 1 ? "1 convite" : `${p.invitations} convites`}
+                    {p.customers > 0 ? ` · ${p.customers} ${p.customers === 1 ? "conta" : "contas"}` : ""}
                     {p.audience ? ` · ${p.audience}` : ""}
                   </div>
                 </div>
@@ -99,8 +100,8 @@ export default function PlansSection() {
                   <button type="button" className="btn btn-ghost btn-sm" style={iconButton} aria-label={`Subir ${p.name}`} disabled={i === 0} onClick={() => move(p.id, -1)}><ArrowUp size={14} /></button>
                   <button type="button" className="btn btn-ghost btn-sm" style={iconButton} aria-label={`Descer ${p.name}`} disabled={i === plans.length - 1} onClick={() => move(p.id, 1)}><ArrowDown size={14} /></button>
                   <button type="button" className="btn btn-ghost btn-sm" style={iconButton} onClick={() => setEditing(p.id)}><Pencil size={14} /> Editar</button>
-                  <button type="button" className="btn btn-ghost btn-sm" style={iconButton} aria-label={`Apagar ${p.name}`} disabled={p.customers > 0}
-                    title={p.customers > 0 ? "Tem clientes: mude-os de plano primeiro" : undefined} onClick={() => remove(p.id, p.name)}><Trash2 size={14} /></button>
+                  <button type="button" className="btn btn-ghost btn-sm" style={iconButton} aria-label={`Apagar ${p.name}`} disabled={p.customers + p.invitations > 0}
+                    title={p.customers + p.invitations > 0 ? "Está a ser usado: mude esses convites de plano primeiro" : undefined} onClick={() => remove(p.id, p.name)}><Trash2 size={14} /></button>
                 </div>
               </div>
             )}

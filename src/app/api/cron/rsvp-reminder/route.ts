@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
       rsvpReminderEnabled: true,
       // Only types with approved WhatsApp templates (canSendWhatsAppTemplates).
       type: { in: WHATSAPP_TEMPLATE_TYPES },
-      // On the shared app, only accounts with a plan (src/lib/plan-limits.ts).
+      // On the shared app, only invitations with a plan (src/lib/plan-limits.ts).
       ...withPlanWhere(),
       rsvpDeadlineDate: { not: null },
     },

@@ -7,7 +7,7 @@ import { getSession } from "@/lib/session";
 import { requireOwnedEntity } from "@/lib/apiAuth";
 import { toClientInvitation, toDbInvitation, hideOwnerOnlyFields } from "@/lib/db-utils";
 import { sanitizeObject } from "@/lib/sanitize";
-import { deleteInvitationAssets } from "@/lib/storage";
+import { deleteInvitationWithFiles } from "@/lib/delete-invitation";
 import { hideUnrevealedRegistry } from "@/lib/registry-reveal";
 import { slugifyName, RESERVED_SLUGS } from "@/lib/slug";
 import { THANK_YOU_MAX_DAYS_AFTER, isValidThankYouDaysAfter } from "@/lib/thank-you-notifications";
@@ -156,7 +156,7 @@ export async function PUT(
     // Publishing needs a plan on the shared app (src/lib/plan-limits.ts);
     // one already published stays so, whatever is saved with it.
     if (data.status === "PUBLISHED" && existing.status !== "PUBLISHED") {
-      const refused = await publishRefusal(existing.userId, existing);
+      const refused = await publishRefusal(existing);
       if (refused) return NextResponse.json(refused, { status: 403 });
     }
 
@@ -204,13 +204,7 @@ export async function DELETE(
     );
     if (response) return response;
 
-    // Delete associated physical file assets from object storage
-    await deleteInvitationAssets(invitation);
-
-    // Hard delete the invitation record from database
-    await prisma.invitation.delete({
-      where: { id }
-    });
+    await deleteInvitationWithFiles(invitation);
     return NextResponse.json({ success: true });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Error deleting" }, { status: 500 });

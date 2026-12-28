@@ -81,12 +81,19 @@ export function toClientInvitation(dbInv: PrismaInvitation): Invitation {
  * Strips what only the owner should see from an invitation sent to anyone
  * else (the invite page's data and the public GET /api/invitations/[id]):
  * the preview link's code, which would otherwise let any guest open the
- * preview.
+ * preview, and the plan it has.
  */
 export function hideOwnerOnlyFields(inv: Invitation, isOwner: boolean): Invitation {
   if (isOwner) return inv;
-  return { ...inv, previewCode: null };
+  const { planId, planGrantedAt, extraGuests, extraDateOfId, ...rest } = inv;
+  void planId; void planGrantedAt; void extraGuests; void extraDateOfId;
+  return { ...rest, previewCode: null };
 }
+
+/** Every relation of the Invitation model (db-utils.test.ts checks none is missing). */
+export const INVITATION_RELATIONS = [
+  "plan", "extraDateOf", "extraDates", "user", "guests", "messages", "tables", "guestGroups", "sentMessages", "queuedRsvpReplies", "formerHandles",
+] as const;
 
 export function toDbInvitation(clientInv: Partial<Invitation>): Record<string, unknown> {
   const dbData: Record<string, unknown> = { ...clientInv };
@@ -113,6 +120,14 @@ export function toDbInvitation(clientInv: Partial<Invitation>): Record<string, u
   // taken from a request body.
   delete dbData.previewCode;
   delete dbData.ownerHandle;
+  // Given by us from /admin only (src/lib/plan-limits.ts).
+  delete dbData.planId;
+  delete dbData.planGrantedAt;
+  delete dbData.extraGuests;
+  delete dbData.extraDateOfId;
+  // The records it's linked to: Prisma would write through them (its owner's
+  // account, its plan's limits), so nothing under these names is ever kept.
+  for (const relation of INVITATION_RELATIONS) delete dbData[relation];
 
   return dbData;
 }

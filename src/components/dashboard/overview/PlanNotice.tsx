@@ -26,14 +26,20 @@ const boxStyle = {
 const iconStyle = { flexShrink: 0, marginTop: "0.1rem", color: "hsl(var(--p))" } as const;
 
 /**
- * On the shared app, for an account with no plan yet (src/lib/plan-limits.ts):
- * it can build the invitation and the guest list, but publishing and WhatsApp
- * messages wait for a plan, which we give in /admin once they've paid. Says
+ * On the shared app, for an invitation with no plan yet (src/lib/plan-limits.ts),
+ * or on the list of invitations when none has one: they can build it and the
+ * guest list, but publishing and WhatsApp messages wait for a plan, which we give
+ * that event in /admin once they've paid. Says
  * so, with the prices, our M-Pesa and e-Mola numbers where they're set
  * (src/lib/payment-accounts.ts) and how to reach us. Nothing with a plan, or where
  * there are no plans.
  */
-export default function PlanNotice() {
+export default function PlanNotice({ hasPlan, eventTitle }: {
+  /** Whether the invitation shown (or any on the list) has a plan. */
+  hasPlan: boolean;
+  /** The invitation's title, on its own page: the receipt says what was paid for. */
+  eventTitle?: string;
+}) {
   const { sales } = useInstance();
   const [user, setUser] = useState<User | null>(null);
 
@@ -41,15 +47,17 @@ export default function PlanNotice() {
     let cancelled = false;
     getCurrentUser().then((current) => {
       // An admin helping a customer sees what the customer sees.
-      if (!cancelled && current?.plan === null) setUser(current);
+      // `plan` is only there where there are plans.
+      if (!cancelled && current?.plan !== undefined) setUser(current);
     });
     return () => { cancelled = true; };
   }, []);
 
-  if (!user) return null;
+  if (!user || hasPlan) return null;
+  const lead = eventTitle === undefined ? "Ainda sem plano." : "Este convite ainda não tem plano.";
   if (user.payTo) {
     // Says whose account it is, so we know who to give the plan to in /admin.
-    const receipt = buildSalesContactUrl(sales, `Olá! Paguei um plano na Vitana e envio o comprovativo.\nConta: ${[user.name, formatPhone(user.phone)].filter(Boolean).join(", ")}\nPlano: `);
+    const receipt = buildSalesContactUrl(sales, `Olá! Paguei um plano na Vitana e envio o comprovativo.\nConta: ${[user.name, formatPhone(user.phone)].filter(Boolean).join(", ")}\n${eventTitle ? `Convite: ${eventTitle}\n` : ""}Plano: `);
     return (
       <div role="note" className="plan-pay" style={boxStyle}>
         {/* On a phone it sits above the couple's own invitations, so it's kept short there. */}
@@ -67,7 +75,7 @@ export default function PlanNotice() {
         <Tag className="plan-pay-wide" size={18} aria-hidden="true" style={iconStyle} />
         <div style={{ minWidth: 0, flex: 1 }}>
           <p style={{ margin: 0, textWrap: "pretty" }}>
-            <strong>Ainda sem plano.</strong> <span className="plan-pay-wide">Pode montar o convite e a lista de convidados à vontade. </span>Para publicar o convite e enviar as mensagens por WhatsApp, <Link href="/#precos" style={linkStyle}>escolha um plano</Link> e envie o valor para:
+            <strong>{lead}</strong> <span className="plan-pay-wide">Pode montar o convite e a lista de convidados à vontade. </span>Para publicar o convite e enviar as mensagens por WhatsApp, <Link href="/#precos" style={linkStyle}>escolha um plano</Link> e envie o valor para:
           </p>
           <PaymentDetails accounts={user.payTo} />
           <p style={{ margin: 0, textWrap: "pretty" }}>Envie-nos o comprovativo e ativamos o plano.</p>
@@ -91,7 +99,7 @@ export default function PlanNotice() {
     >
       <Tag size={18} aria-hidden="true" style={iconStyle} />
       <p style={{ margin: 0, minWidth: 0, textWrap: "pretty" }}>
-        <strong>Ainda sem plano.</strong> Pode montar o convite e a lista de convidados à vontade. Para o publicar e enviar as mensagens por WhatsApp, precisa de um plano:{" "}
+        <strong>{lead}</strong> Pode montar o convite e a lista de convidados à vontade. Para o publicar e enviar as mensagens por WhatsApp, precisa de um plano:{" "}
         <Link href="/#precos" style={linkStyle}>veja os preços</Link>
         {whatsapp ? (
           <>

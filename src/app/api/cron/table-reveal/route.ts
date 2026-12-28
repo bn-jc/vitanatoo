@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
       showSeating: true,
       // Only types with approved WhatsApp templates (canSendWhatsAppTemplates).
       type: { in: WHATSAPP_TEMPLATE_TYPES },
-      // On the shared app, only accounts with a plan (src/lib/plan-limits.ts).
+      // On the shared app, only invitations with a plan (src/lib/plan-limits.ts).
       ...withPlanWhere(),
       notifyGuestOnTableReveal: true,
       seatingRevealDate: { not: null },

@@ -34,10 +34,12 @@ export async function GET() {
     // actingAdmin: an admin who opened this customer's account to help.
     const isAdmin = !session.admin && (await isAdminAccount());
     const { plan, ...user } = dbUser;
-    const payTo = plansApply() && !plan ? await getPaymentAccounts() : null;
+    // Where to pay, while they have something without a plan: an invitation, or nothing yet at all.
+    const unpaid = plansApply() && (!plan || (await prisma.invitation.count({ where: { userId: user.id, planId: null } })) > 0);
+    const payTo = unpaid ? await getPaymentAccounts() : null;
     return NextResponse.json({
       user,
-      // Only on the shared app, which has plans (src/lib/plan-limits.ts): null with none yet.
+      // The account's own plan, only on the shared app (src/lib/plan-limits.ts); an invitation's comes with it.
       ...(plansApply() ? { plan: plan ? toPlanInfo(plan) : null } : {}),
       ...(payTo ? { payTo } : {}),
       ...(isAdmin ? { isAdmin: true } : {}),

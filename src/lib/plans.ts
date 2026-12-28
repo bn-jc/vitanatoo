@@ -227,23 +227,83 @@ export const DEFAULT_PLANS: PlanFields[] = [
 ];
 
 /**
- * Why a plan can't take an invitation from another account, or null: the same
- * check on the server (src/lib/move-invitation.ts) and in /admin, which says
- * it as soon as the customer is picked. `owned` is how many they have already.
+ * The plans each event can have, one price list for weddings and birthdays.
+ * Added once to a shared app (src/lib/db.ts), hidden from the landing page
+ * until it shows them.
  */
-export function moveToPlanProblem(
-  plan: Pick<PlanInfo, "name" | "invitationLimit" | "guestLimit"> & { eventType: string | null },
+export const EVENT_PLANS: PlanFields[] = [
+  {
+    name: "Pequeno", audience: "Até 50 pessoas", price: 1000, priceMax: null, priceFrom: false,
+    guestLimit: 50, invitationLimit: 1, eventType: null, highlighted: false, isPublic: false, position: 11,
+    features: ["Envio automático pelo WhatsApp", "Lembretes e agradecimentos", "Mesas e PDF de recordação"].join("\n"),
+  },
+  {
+    name: "Essencial", audience: "Até 150 pessoas", price: 2500, priceMax: null, priceFrom: false,
+    guestLimit: 150, invitationLimit: 1, eventType: null, highlighted: true, isPublic: false, position: 12,
+    features: ["Envio automático pelo WhatsApp", "Lembretes e agradecimentos", "Mesas e PDF de recordação"].join("\n"),
+  },
+  {
+    name: "Completo", audience: "Até 300 pessoas", price: 5000, priceMax: null, priceFrom: false,
+    guestLimit: 300, invitationLimit: 1, eventType: null, highlighted: false, isPublic: false, position: 13,
+    features: ["Envio automático pelo WhatsApp", "Lembretes e agradecimentos", "Mesas e PDF de recordação"].join("\n"),
+  },
+];
+
+/** People an event may have: its plan's, plus the extra ones paid for; null = no limit. */
+export function eventGuestLimit(plan: Pick<PlanInfo, "guestLimit">, extraGuests: number): number | null {
+  return plan.guestLimit === null ? null : plan.guestLimit + extraGuests;
+}
+
+/**
+ * Whether an account's own plan (User.planId, from before events had theirs)
+ * covers one more invitation. `covered` is how many already have a plan.
+ */
+export function accountPlanCovers(
+  plan: Pick<PlanInfo, "invitationLimit" | "guestLimit"> & { eventType: string | null },
   invitation: { type: InvitationType; people: number },
-  owned: number,
-): string | null {
-  if (plan.eventType && plan.eventType !== invitation.type) {
-    return `O plano deste cliente (${plan.name}) é só para ${plan.eventType === "birthday" ? "aniversários" : "casamentos"}. Mude-lhe o plano primeiro.`;
-  }
-  if (plan.invitationLimit !== null && owned >= plan.invitationLimit) {
-    return `O plano deste cliente (${plan.name}) não permite mais convites. Mude-lhe o plano primeiro.`;
-  }
-  if (plan.guestLimit !== null && invitation.people > plan.guestLimit) {
-    return `O convite tem mais pessoas do que o plano deste cliente (${plan.name}) permite. Mude-lhe o plano primeiro.`;
-  }
-  return null;
+  covered: number,
+): boolean {
+  return (!plan.eventType || plan.eventType === invitation.type)
+    && (plan.invitationLimit === null || covered < plan.invitationLimit)
+    && (plan.guestLimit === null || invitation.people <= plan.guestLimit);
+}
+
+/**
+ * Whether an invitation's plan goes with it to another account: one that was
+ * paid for does, a free one ("Fundador") belongs to the account it was given to.
+ */
+export function planMovesAlong(plan: Pick<PlanInfo, "price"> | null | undefined): boolean {
+  return !!plan && plan.price > 0;
+}
+
+/** The most extra people /admin can add to an event's plan. */
+export const MAX_EXTRA_GUESTS = 5000;
+
+/** Why a plan can't be this kind of event's, or null. */
+export function planEventProblem(plan: { name: string; eventType: string | null }, type: InvitationType): string | null {
+  if (!plan.eventType || plan.eventType === type) return null;
+  return `O plano ${plan.name} é só para ${plan.eventType === "birthday" ? "aniversários" : "casamentos"}.`;
+}
+
+/** Why an event with this many people can't have a plan for `limit`, or null. */
+export function peopleOverPlan(limit: number | null, people: number): string | null {
+  if (limit === null || people <= limit) return null;
+  return `Este convite já tem ${formatMeticais(people)} pessoas e ficaria com um limite de ${formatMeticais(limit)}. Acrescente pessoas ou escolha um plano maior.`;
+}
+
+type EventIdentity = { id: string; type?: string | null; brideName?: string | null; groomName?: string | null; honoreeName?: string | null; extraDateOfId?: string | null };
+const plainName = (name: string | null | undefined) => (name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/**
+ * Why an invitation can't be an extra date of `main`, or null. One plan is one
+ * event, so both must be for the same couple (or the same birthday person);
+ * an organiser's next wedding needs a plan of its own.
+ */
+export function extraDateProblem(main: EventIdentity, inv: EventIdentity, hasExtraDates: boolean): string | null {
+  if (main.id === inv.id) return "Um convite não pode ser outra data de si próprio.";
+  if (main.extraDateOfId) return "Escolha o convite principal, não outra das suas datas.";
+  if (hasExtraDates) return "Este convite já tem outras datas, por isso é o principal.";
+  const names = (i: EventIdentity) => (i.type === "birthday" ? [i.honoreeName] : [i.brideName, i.groomName]).map(plainName).sort().join("|");
+  const same = (main.type === "birthday") === (inv.type === "birthday") && names(main) === names(inv) && /[^|]/.test(names(main));
+  return same ? null : "Os dois convites têm de ser do mesmo evento, com os mesmos nomes. Se for o mesmo, corrija os nomes primeiro.";
 }

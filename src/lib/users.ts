@@ -11,9 +11,9 @@ export interface User {
   isAdmin?: boolean;
   /** An admin who opened this customer's account to help (src/lib/admin-acting.ts). */
   actingAdmin?: { name: string | null; phone: string };
-  /** The account's plan on the shared app (null: none yet); absent where there are no plans (src/lib/plan-limits.ts). */
+  /** The account's own plan on the shared app, from before each event had its own (null: none); absent where there are no plans (src/lib/plan-limits.ts). */
   plan?: PlanInfo | null;
-  /** Where to send the money for a plan, for an account without one, when it's set. */
+  /** Where to send the money for a plan, for an account with something unpaid, when it's set. */
   payTo?: PaymentAccounts;
 }
 

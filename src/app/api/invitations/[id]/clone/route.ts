@@ -9,12 +9,12 @@ import { randomCode } from "@/lib/random-code";
 import { generateUniqueGuestSlug } from "@/lib/guests/generateGuestSlug";
 import { logError } from "@/lib/logger";
 import { ownerHandleFor } from "@/lib/owner-handle";
-import { invitationCreationRefusal } from "@/lib/plan-limits";
+import { newInvitationPlan, peopleLimitRefusal } from "@/lib/plan-limits";
 
 // Invitation columns that must never be copied onto the clone — identity,
-// timestamps, and the URL slug and preview code (regenerated below so they
+// timestamps, its plan (each event has its own), and the URL slug and preview code (regenerated below so they
 // don't collide with, or open, the original).
-const EXCLUDED_FIELDS = new Set(["id", "slug", "previewCode", "userId", "createdAt", "updatedAt"]);
+const EXCLUDED_FIELDS = new Set(["id", "slug", "previewCode", "userId", "createdAt", "updatedAt", "planId", "planGrantedAt", "extraGuests", "extraDateOfId"]);
 
 /**
  * Duplicates an invitation's design, content, and settings into a brand
@@ -46,13 +46,15 @@ export async function POST(
     );
     if (response) return response;
 
-    const refused = await invitationCreationRefusal(session.user.id, source.type);
-    if (refused) return NextResponse.json(refused, { status: 403 });
-
     const rawBody = await req.json().catch(() => ({}));
     const body = sanitizeObject(rawBody);
     const includeGuests = body.includeGuests === true;
     const includeTables = body.includeTables === true;
+    const plan = await newInvitationPlan(session.user.id, source);
+    if (includeGuests) {
+      const refused = await peopleLimitRefusal(plan.planId, source.guests.reduce((sum, g) => sum + g.count, 0));
+      if (refused) return NextResponse.json(refused, { status: 403 });
+    }
     const newTitle = typeof body.title === "string" && body.title.trim()
       ? body.title.trim()
       : `${source.title} (Cópia)`;
@@ -74,6 +76,7 @@ export async function POST(
       const invitation = await tx.invitation.create({
         data: {
           ...clonedData,
+          ...plan,
           userId: session.user.id,
         } as unknown as Prisma.InvitationCreateInput,
       });

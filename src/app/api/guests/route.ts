@@ -115,7 +115,7 @@ export async function POST(req: Request) {
     }
 
     const people = data.count !== undefined ? Number(data.count) : 1;
-    const overLimit = await guestLimitRefusal(session.user.id, data.invitationId, Number.isFinite(people) && people > 0 ? people : 1);
+    const overLimit = await guestLimitRefusal(data.invitationId, Number.isFinite(people) && people > 0 ? people : 1);
     if (overLimit) return NextResponse.json(overLimit, { status: 403 });
 
     const guest = await prisma.guest.create({ data });

@@ -92,7 +92,7 @@ export default function DashboardHome() {
           </nav>
         </header>
 
-        <PlanNotice />
+        {invitations && <PlanNotice hasPlan={invitations.some((inv) => inv.planId)} />}
 
         <section className="dh-hello" aria-live="polite">
           <h1 className="dh-title">

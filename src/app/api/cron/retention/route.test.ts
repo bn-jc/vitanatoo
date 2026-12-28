@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
-vi.mock("@/lib/storage", () => ({ deleteInvitationAssets: vi.fn() }));
+vi.mock("@/lib/storage", async (orig) => ({ ...(await orig<object>()), deleteInvitationAssets: vi.fn() }));
 
 import { makeRequest } from "@/test/apiTestUtils";
 import { deleteInvitationAssets } from "@/lib/storage";
@@ -59,7 +59,7 @@ describe("POST /api/cron/retention", () => {
     const res = await callRoute();
     expect(await res.json()).toEqual({ deleted: 1, failed: 0 });
     expect(deleteAssetsMock).toHaveBeenCalledTimes(1);
-    expect(deleteAssetsMock).toHaveBeenCalledWith(expect.objectContaining({ id: "due" }));
+    expect(deleteAssetsMock).toHaveBeenCalledWith(expect.objectContaining({ id: "due" }), expect.any(Set));
     expect(prismaMock.invitation.delete).toHaveBeenCalledWith({ where: { id: "due" } });
     expect(deleteAssetsMock.mock.invocationCallOrder[0]).toBeLessThan(prismaMock.invitation.delete.mock.invocationCallOrder[0]);
   });

@@ -4,42 +4,20 @@
  * and message history hang off the invitation, so they come along. What needs
  * doing is its files, which live in their owner's folder (userFolder()), and
  * its links, which carry its owner's handle: the old ones redirect
- * (InvitationFormerHandle, src/app/[eventSlug]/invite-page.tsx).
+ * (InvitationFormerHandle, src/app/[eventSlug]/invite-page.tsx). A plan that was
+ * paid for goes with it; without one it takes the new account's own, if that
+ * still covers another invitation.
  */
 import { CopyObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
-import type { Invitation } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { invitationType } from "@/lib/invitation-types";
 import { logError } from "@/lib/logger";
 import { smallPhotoPath } from "@/lib/photo-variants";
-import { accountPlan, invitedPeople } from "@/lib/plan-limits";
-import { moveToPlanProblem } from "@/lib/plans";
-import { getStoragePublicUrl, s3, STORAGE_BUCKET, userFolder } from "@/lib/storage";
+import { accountPlanFor, invitedPeople } from "@/lib/plan-limits";
+import { planMovesAlong } from "@/lib/plans";
+import { filesIn, getStoragePublicUrl, s3, STORAGE_BUCKET, userFolder } from "@/lib/storage";
 
 export type MoveResult = { ok: true; from: string } | { ok: false; status: number; error: string };
 const refuse = (status: number, error: string): MoveResult => ({ ok: false, status, error });
-
-/** Why the customer's plan can't take this invitation, or null. With no plan yet it can, as they could build it themselves. */
-async function planProblem(customerId: string, inv: Invitation): Promise<string | null> {
-  const plan = await accountPlan(customerId);
-  if (!plan) return null;
-  const [owned, people] = await Promise.all([prisma.invitation.count({ where: { userId: customerId } }), invitedPeople(inv.id)]);
-  return moveToPlanProblem(plan, { type: invitationType(inv), people }, owned);
-}
-
-/** The names of the files in `folder` that any of the record's fields link to (images, music, the gallery's JSON). */
-function filesIn(folder: string, record: object): string[] {
-  const start = `${getStoragePublicUrl()}/${folder}`;
-  const names = new Set<string>();
-  for (const value of Object.values(record)) {
-    if (typeof value !== "string") continue;
-    for (const piece of value.split(start).slice(1)) {
-      const name = piece.match(/^[\w.-]+/)?.[0];
-      if (name) names.add(name);
-    }
-  }
-  return [...names];
-}
 
 /** Copies a file; false when there's none to copy. */
 async function copyFile(from: string, to: string): Promise<boolean> {
@@ -73,8 +51,7 @@ export async function moveInvitation(invitationId: string, customerId: string): 
   // Their links start with it, so without one the invitation couldn't be opened.
   const handle = customer.handle;
   if (!handle) return refuse(400, "Este cliente não tem endereço, por isso não pode receber convites.");
-  const problem = await planProblem(customerId, inv);
-  if (problem) return refuse(409, problem);
+  const people = await invitedPeople(invitationId);
 
   const from = inv.userId;
   const oldFolder = userFolder(from);
@@ -98,9 +75,9 @@ export async function moveInvitation(invitationId: string, customerId: string): 
   try {
     moved = await prisma.$transaction(async (tx) => {
       // Read again: it may have been edited while the files were copied.
-      const now = await tx.invitation.findUnique({ where: { id: invitationId }, include: { user: { select: { handle: true } } } });
+      const now = await tx.invitation.findUnique({ where: { id: invitationId }, include: { user: { select: { handle: true } }, plan: { select: { price: true } } } });
       if (!now || now.userId !== from) return false;
-      const { user, ...fields } = now;
+      const { user, plan, ...fields } = now;
       const base = getStoragePublicUrl();
       const links: Record<string, string> = {};
       for (const [key, value] of Object.entries(fields)) {
@@ -108,12 +85,16 @@ export async function moveInvitation(invitationId: string, customerId: string): 
         const updated = copied.reduce((text, name) => text.replaceAll(`${base}/${oldFolder}${name}`, `${base}/${newFolder}${name}`), value);
         if (updated !== value) links[key] = updated;
       }
+      const planId = planMovesAlong(plan) ? null : await accountPlanFor(customerId, now, people, tx);
+      const plans = planMovesAlong(plan) ? {} : { planId, planGrantedAt: planId ? new Date() : null, extraGuests: 0 };
       const { count } = await tx.invitation.updateMany({
         where: { id: invitationId, userId: from },
         // A mural shared with the old owner's other invitations isn't the new owner's to share.
-        data: { ...links, userId: customerId, ownerHandle: handle, shareGuestbook: false },
+        data: { ...links, ...plans, extraDateOfId: null, userId: customerId, ownerHandle: handle, shareGuestbook: false },
       });
       if (count === 0) return false;
+      // Its other dates stay behind, each with the plan it was given.
+      await tx.invitation.updateMany({ where: { extraDateOfId: invitationId }, data: { extraDateOfId: null } });
       // Back with someone who had it before: their links are the real ones again.
       await tx.invitationFormerHandle.deleteMany({ where: { invitationId, handle } });
       if (user.handle) {

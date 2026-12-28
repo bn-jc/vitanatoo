@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
@@ -148,5 +148,36 @@ describe("POST /api/invitations/[id]/clone", () => {
     const res = await withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: {} }), makeParams({ id: "inv1" })));
     expect(res.status).toBe(500);
     expect(logError).toHaveBeenCalledWith("Clone invitation", expect.any(Error));
+  });
+});
+
+describe("POST /api/invitations/[id]/clone on the shared app, with plans", () => {
+  const clone = (includeGuests: boolean) =>
+    withSession({ user: sessionUser }, () => POST(makeRequest("http://localhost/x", { method: "POST", body: { includeGuests } }), makeParams({ id: "inv1" })));
+
+  beforeEach(() => {
+    vi.stubEnv("INSTANCE_MODE", "platform");
+    mockSource({ planId: "p1", extraGuests: 75, extraDateOfId: "main" }, [makeGuest({ count: 40 }), makeGuest({ count: 30 })]);
+    prismaMock.invitation.create.mockResolvedValue(makeInvitation());
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("doesn't copy the original's plan", async () => {
+    prismaMock.user.findUnique.mockResolvedValue({ plan: null } as never);
+    expect((await clone(true)).status).toBe(200);
+    const { data } = prismaMock.invitation.create.mock.calls[0][0];
+    for (const key of ["planId", "planGrantedAt", "extraGuests", "extraDateOfId"]) expect(data).not.toHaveProperty(key);
+  });
+
+  it("refuses to copy more guests than the account's plan takes", async () => {
+    const plan = { id: "p2", name: "Pequeno", eventType: null, invitationLimit: null, guestLimit: 50 };
+    prismaMock.user.findUnique.mockResolvedValue({ plan } as never);
+    prismaMock.plan.findUnique.mockResolvedValue(plan as never);
+    prismaMock.invitation.count.mockResolvedValue(1);
+    const res = await clone(true);
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toContain("somam 70");
+    expect(prismaMock.invitation.create).not.toHaveBeenCalled();
+    expect((await clone(false)).status).toBe(200);
   });
 });

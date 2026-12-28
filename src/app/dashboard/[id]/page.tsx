@@ -137,7 +137,7 @@ export default function InvitationDetail() {
 
       <main className="dash-main">
         <RetentionNotice invitationId={id as string} />
-        <PlanNotice />
+        <PlanNotice hasPlan={!!inv.planId} eventTitle={inv.title} />
         <NextStepCard inv={inv} guests={guests} id={id as string} onPublish={togglePublish} />
         <DashboardHero inv={inv} tmpl={tmpl} id={id as string} stats={heroStats} onShare={handleShare} copiedLink={copiedLink} />
 

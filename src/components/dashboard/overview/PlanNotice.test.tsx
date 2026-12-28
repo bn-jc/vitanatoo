@@ -10,12 +10,13 @@ import { InstanceProvider } from "@/lib/InstanceContext";
 const user = { id: "u1", name: "Ana Silva", phone: "841234567", plan: null };
 const payTo = { mpesa: { number: "840000000", name: "Vitana Lda" }, emola: { number: "860000000", name: "Vitana Lda" } };
 const writeText = vi.fn(async () => {});
-const show = (current: object) => {
+const show = (current: object, props: { hasPlan?: boolean; eventTitle?: string } = {}) => {
   getCurrentUser.mockResolvedValue(current);
   return render(
-    <InstanceProvider value={{ mode: "platform", sales: { whatsapp: "258862964808", email: null }, photoBase: null }}><PlanNotice /></InstanceProvider>,
+    <InstanceProvider value={{ mode: "platform", sales: { whatsapp: "258862964808", email: null }, photoBase: null }}><PlanNotice hasPlan={false} {...props} /></InstanceProvider>,
   );
 };
+beforeEach(() => getCurrentUser.mockClear());
 beforeEach(() => vi.stubGlobal("navigator", { clipboard: { writeText } }));
 afterEach(() => vi.unstubAllGlobals());
 
@@ -44,9 +45,18 @@ describe("<PlanNotice />", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("shows nothing to an account with a plan", async () => {
-    const { container } = show({ ...user, plan: { id: "p1" } });
+  it("on one invitation, says which it is, whatever plan the account has", async () => {
+    show({ ...user, plan: { id: "p1" }, payTo }, { eventTitle: "Domingo" });
+    expect(await screen.findByText("Este convite ainda não tem plano.")).toBeInTheDocument();
+    expect(decodeURIComponent(screen.getByRole("link", { name: "Enviar comprovativo por WhatsApp" }).getAttribute("href")!)).toContain("Convite: Domingo");
+  });
+
+  it("shows nothing with a plan, or where there are no plans", async () => {
+    const paid = show(user, { hasPlan: true });
     await waitFor(() => expect(getCurrentUser).toHaveBeenCalled());
-    expect(container).toBeEmptyDOMElement();
+    expect(paid.container).toBeEmptyDOMElement();
+    const couple = show({ ...user, plan: undefined });
+    await waitFor(() => expect(getCurrentUser).toHaveBeenCalledTimes(2));
+    expect(couple.container).toBeEmptyDOMElement();
   });
 });

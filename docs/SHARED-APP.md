@@ -143,10 +143,11 @@ an invitation in a customer's row, hands it to the account you find and pick (e.
 built in your own), with its guests, tables, mural, message history and photos
 (`src/lib/move-invitation.ts`). Its links get the new owner's address, and
 those already sent redirect to it (`InvitationFormerHandle`). It stops sharing
-its mural with the old owner's other invitations. A plan that doesn't fit it
-(type of event, number of invitations or people) refuses it, said as soon as
-the customer is picked, so change the plan first; an account with no plan can receive it, but not send messages until it
-has one (a published invitation stays online). The page then goes to the new
+its mural with the old owner's other invitations. A plan that was
+paid for goes with it; a free one ("Fundador") doesn't, and unless the new
+account's own plan covers it, the invitation is left without one, said as soon as the
+customer is picked. It then can't send messages until you give it one (a published
+invitation stays online). The page then goes to the new
 owner's row, for the plan and the handover message.
 
 **Setting an account up for a customer:** create it with their number, open it
@@ -161,7 +162,7 @@ customers get their codes by WhatsApp.)
 ## Plans and prices
 
 Each customer pays once per event, by M-Pesa, e-Mola or transfer, and we give
-their account the plan they paid for in `/admin`. Nothing is charged in the
+that event the plan it was paid for in `/admin`. Nothing is charged in the
 app itself.
 
 - **Planos** (`/admin/planos`, from the button at the top of `/admin`): the price plans, in the order the
@@ -170,11 +171,23 @@ app itself.
   or "a partir de" 12 000+), what it includes (one item per line), and its
   limits: the type of event (weddings only, birthdays only, or any), people per
   invitation (each guest counts as their party size; blank = no limit) and
-  invitations per account (blank = no limit). "Em destaque" marks it "O mais
+  invitations per account (only for a plan an account has itself, below; blank
+  = no limit). "Em destaque" marks it "O mais
   escolhido"; "Mostrar na página inicial" off hides it from the landing page
-  but keeps it for customers who have it. A plan someone has can't be deleted.
-- **A customer's plan**: the "Plano" picker in their row (saved with **Guardar plano**), "Sem plano" to take it
-  away. Its date shows beside it.
+  but keeps it for the events that have it. A plan in use can't be deleted.
+- **An event's plan**: under each invitation in the customer's row, **Dar plano**
+  or **Mudar plano**: the plan, and how many people more than the plan's were
+  paid for. The line shows how many of its people are used. A plan too small for
+  the guests already on the list is refused. "Sem plano" takes it away.
+- **Extra dates**: a lobolo or a Sunday of the same wedding is an invitation of
+  its own. Once its extra date is paid, pick **Outra data de "…"** on it: it gets
+  a copy of the main one's plan and extra people, counted separately. Only
+  offered between invitations of the same couple (or birthday person), so an
+  organiser's next wedding needs its own plan. Changing or taking away the main
+  one's plan changes its other dates too; deleting the main one leaves them theirs.
+- **An account's own plan** (**Plano da conta**, only on customers from before
+  each event had its plan): still given to their new invitations until its
+  number is used up. **Retirar da conta** ends that; their invitations keep theirs.
 - **Where they pay**: **Dados de pagamento**, under the plans in `/admin/planos`: an
   M-Pesa number (84/85), an e-Mola one (86/87), and the name each account is in, as
   shown to whoever sends. Leave blank one you don't take. Customers see a change
@@ -187,12 +200,12 @@ app itself.
   dashboard says so, with a link to the prices, our M-Pesa and e-Mola numbers
   to copy, and a button that opens WhatsApp with the message to send
   us the receipt with, saying whose account it is. Check the money arrived, then
-  give them the plan. With no number set it only links to the prices and to us
+  give that invitation the plan. With no number set it only links to the prices and to us
   (`SALES_WHATSAPP`/`SALES_EMAIL`).
-- **With a plan**, its limits refuse a new invitation of another type or past
-  its number, publishing an invitation of another type, and guests (added,
-  imported or made bigger) past its people per invitation, each with a message
-  naming the plan. A limit lowered later undoes nothing: an invitation already
+- **With a plan**, its limits refuse publishing an invitation of another type,
+  and guests (added, imported, made bigger or copied with an invitation) past
+  its people, each with a message naming the plan. A copy of an invitation never
+  brings the plan with it. A limit lowered later undoes nothing: an invitation already
   over it can still shrink, and taking a plan away unpublishes nothing.
 - **The landing page** shows the plans marked to show, read when the page
   loads (`#precos`). The brand-only site (`marketing`) has no database, so no
@@ -202,6 +215,10 @@ app itself.
   hidden "Fundador" plan with no limits for every customer who already had an
   invitation, so nobody already sending is stopped. Move them to another plan
   whenever you like.
+- **When plans moved to events**, the first start of that version
+  (`migration.planPerEvent`) gave every invitation its account's plan, removed
+  nothing, and added Pequeno, Essencial and Completo (`EVENT_PLANS`), hidden
+  from the landing page.
 
 The checks are in `src/lib/plan-limits.ts`; plans exist only on the shared
 app, so a couple's own instance is never limited.
@@ -250,7 +267,7 @@ The terms (`/terms`, section 7) promise it, and the app does it
 
 - **Every API route is checked against other customers.** `src/app/api/cross-account.test.ts` runs every route as customer B with customer A's ids. Each must refuse, or answer with nothing of A's, and must write nothing. A route added later is picked up automatically.
 - **Links can't be borrowed.** A guest link opens only under its owner's real handle. Two-part links don't open on the shared app.
-- **Files stay with their owner.** Deleting an invitation deletes only files in its owner's own folder.
+- **Files stay with their owner.** Deleting an invitation deletes only files in its owner's own folder that no other invitation of theirs still shows (a copy shares its original's photos).
 
 ## Not built yet
 

@@ -63,7 +63,7 @@ export default function PlanEditor({ idPrefix, initial, onSave, onCancel, saveLa
         {number("price", "Preço (MZN)", undefined, "4000")}
         {number("priceMax", "Até (MZN, opcional)", "Para um intervalo, ex.: 1 500 – 2 500.")}
         {number("guestLimit", "Pessoas por convite", "Vazio: sem limite. Cada convidado conta pelas pessoas do convite.")}
-        {number("invitationLimit", "Convites por conta", "Vazio: sem limite.")}
+        {number("invitationLimit", "Convites por conta", "Só conta nos planos antigos, dados à conta.")}
       </div>
 
       <div className="field">

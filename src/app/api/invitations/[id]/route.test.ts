@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { prismaMock, resetPrismaMock } from "@/test/prismaMock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
-vi.mock("@/lib/storage", () => ({ deleteInvitationAssets: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("@/lib/storage", async (orig) => ({ ...(await orig<object>()), deleteInvitationAssets: vi.fn().mockResolvedValue(undefined) }));
 
 import { withSession, makeRequest, makeParams } from "@/test/apiTestUtils";
 import { makeInvitation } from "@/test/fixtures";
@@ -224,17 +224,19 @@ describe("DELETE /api/invitations/[id]", () => {
   });
 
   it("deletes storage assets before hard-deleting the invitation", async () => {
-    const invitation = makeInvitation({ userId: sessionUser.id });
+    const invitation = makeInvitation({ id: "inv1", userId: sessionUser.id });
     prismaMock.invitation.findUnique.mockResolvedValue(invitation as never);
+    prismaMock.invitation.findMany.mockResolvedValue([]);
     prismaMock.invitation.delete.mockResolvedValue(invitation as never);
     const res = await withSession({ user: sessionUser }, () => DELETE(new Request("http://localhost/x"), makeParams({ id: "inv1" })));
     expect(res.status).toBe(200);
-    expect(deleteInvitationAssets).toHaveBeenCalledWith(invitation);
+    expect(deleteInvitationAssets).toHaveBeenCalledWith(invitation, new Set());
     expect(prismaMock.invitation.delete).toHaveBeenCalledWith({ where: { id: "inv1" } });
   });
 
   it("returns 500 with the error message on a database error", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ userId: sessionUser.id }) as never);
+    prismaMock.invitation.findMany.mockResolvedValue([]);
     prismaMock.invitation.delete.mockRejectedValue(new Error("constraint violation"));
     const res = await withSession({ user: sessionUser }, () => DELETE(new Request("http://localhost/x"), makeParams({ id: "inv1" })));
     expect(res.status).toBe(500);
@@ -255,7 +257,6 @@ describe("PUT /api/invitations/[id] publishing on the shared app", () => {
 
   it("needs a plan to publish a draft", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ id: "inv1", userId: sessionUser.id, status: "DRAFT" }));
-    prismaMock.user.findUnique.mockResolvedValue({ plan: null } as never);
     const res = await publish();
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({ code: "PLAN_REQUIRED" });
@@ -263,14 +264,13 @@ describe("PUT /api/invitations/[id] publishing on the shared app", () => {
   });
 
   it("publishes with a plan", async () => {
-    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ id: "inv1", userId: sessionUser.id, status: "DRAFT" }));
-    prismaMock.user.findUnique.mockResolvedValue({ plan: { id: "p1", name: "Essencial", eventType: "wedding" } } as never);
+    prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ id: "inv1", userId: sessionUser.id, status: "DRAFT", planId: "p1" }));
+    prismaMock.plan.findUnique.mockResolvedValue({ id: "p1", name: "Essencial", eventType: "wedding" } as never);
     expect((await publish()).status).toBe(200);
   });
 
   it("keeps saving one already published, even without a plan", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ id: "inv1", userId: sessionUser.id, status: "PUBLISHED" }));
-    prismaMock.user.findUnique.mockResolvedValue({ plan: null } as never);
     expect((await publish()).status).toBe(200);
   });
 });

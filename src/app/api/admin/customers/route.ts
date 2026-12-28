@@ -96,7 +96,7 @@ export async function GET(req: Request) {
       select: {
         id: true, handle: true, name: true, phone: true, email: true, planId: true,
         loginPhones: { select: { phone: true } },
-        invitations: { select: { title: true, brideName: true, groomName: true, honoreeName: true, status: true, eventDate: true } },
+        invitations: { select: { title: true, brideName: true, groomName: true, honoreeName: true, status: true, eventDate: true, planId: true } },
       },
     });
     const listed = everyone.filter((u) => u.id !== params.get("not")).map(({ loginPhones, ...u }) => ({
@@ -119,6 +119,7 @@ export async function GET(req: Request) {
             select: {
               id: true, title: true, type: true, status: true, eventDate: true, slug: true, ownerHandle: true, previewCode: true,
               brideName: true, groomName: true, honoreeName: true,
+              planId: true, planGrantedAt: true, extraGuests: true, extraDateOfId: true,
               _count: { select: { guests: true } },
             },
           },

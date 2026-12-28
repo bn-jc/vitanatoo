@@ -49,7 +49,7 @@ export async function POST(
       if (!canSendWhatsAppTemplates(guest.invitation)) {
         return NextResponse.json({ error: WHATSAPP_NOT_FOR_TYPE }, { status: 400 });
       }
-      const noPlan = await whatsAppSendRefusal(guest.invitation.userId);
+      const noPlan = whatsAppSendRefusal(guest.invitation);
       if (noPlan) return NextResponse.json(noPlan, { status: 403 });
       const resendInvite = body.resendInvite === true;
       if (resendInvite && guest.status !== "PENDING") {
