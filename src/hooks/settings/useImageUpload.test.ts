@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { renderHook, act, waitFor } from "@testing-library/react";
+import { renderHook, act } from "@testing-library/react";
 import { useImageUpload } from "./useImageUpload";
 import { findFaces } from "@/lib/face-detect";
 import { drawPhoto, openPhoto, uploadCanvas, uploadFramedPhoto } from "@/lib/photo-upload";

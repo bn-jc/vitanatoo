@@ -21,7 +21,7 @@ import DashboardHero from "@/components/dashboard/overview/DashboardHero";
 import CountdownCard from "@/components/dashboard/overview/CountdownCard";
 import PlanningProgress from "@/components/dashboard/overview/PlanningProgress";
 import RecentActivity from "@/components/dashboard/overview/RecentActivity";
-import InvitationCreatedModal from "@/components/dashboard/overview/InvitationCreatedModal";
+import InvitationReady from "@/components/dashboard/overview/InvitationReady";
 import NextStepCard from "@/components/dashboard/overview/NextStepCard";
 import RetentionNotice from "@/components/dashboard/overview/RetentionNotice";
 import PlanNotice from "@/components/dashboard/overview/PlanNotice";
@@ -38,7 +38,7 @@ export default function InvitationDetail() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   // The wizard lands here with ?created=true; read it once at mount.
-  const [showCreatedModal, setShowCreatedModal] = useState(
+  const [justCreated, setJustCreated] = useState(
     () => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("created") === "true"
   );
   const [copiedLink, setCopiedLink] = useState(false);
@@ -95,6 +95,13 @@ export default function InvitationDetail() {
   const tmpl = getTemplate(inv.templateId || "onyx");
   const heroStats = headcountStats(countPeople(guests));
 
+  const leaveJustCreated = () => {
+    setJustCreated(false);
+    // So a reload, or coming back, doesn't start it over.
+    window.history.replaceState(null, "", window.location.pathname);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
+
   const togglePublish = async () => {
     if (!inv) return;
     const isPublished = inv.status === "PUBLISHED";
@@ -138,9 +145,10 @@ export default function InvitationDetail() {
       />
 
       <main className="dash-main">
+        {justCreated && <InvitationReady inv={inv} onSaved={setInv} onDone={leaveJustCreated} />}
         <RetentionNotice inv={inv} />
         <PlanNotice inv={inv} />
-        <NextStepCard inv={inv} guests={guests} id={id as string} onPublish={togglePublish} />
+        {!justCreated && <NextStepCard inv={inv} guests={guests} id={id as string} onPublish={togglePublish} />}
         <DashboardHero inv={inv} tmpl={tmpl} id={id as string} stats={heroStats} onShare={handleShare} copiedLink={copiedLink} />
 
         <div className="dash-overview-grid">
@@ -158,10 +166,6 @@ export default function InvitationDetail() {
             {inv.showCountdown && inv.eventDate && <CountdownCard eventDate={inv.eventDate} />}
           </aside>
         </div>
-
-        {showCreatedModal && (
-          <InvitationCreatedModal id={id as string} onClose={() => setShowCreatedModal(false)} />
-        )}
 
         <ConfirmModal confirmModal={confirmModal} onCancel={() => setConfirmModal(null)} />
       </main>

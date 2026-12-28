@@ -935,9 +935,3 @@ export function getTemplate(id: string): Template {
 export function resolveDecoration(own: TemplateDecoration | null | undefined, template: Template): TemplateDecoration {
   return own || template.styles.decoration || 'none';
 }
-
-/** The template a new invitation starts on: `requested` (e.g. a `?template=` link) when it's a real template id, else `fallback`. */
-export function resolveStartingTemplateId(requested: string | null | undefined, fallback = "onyx"): string {
-  // Only a wedding template: the wizard that calls this makes weddings.
-  return requested && templatesFor('wedding').some(t => t.id === requested) ? requested : fallback;
-}

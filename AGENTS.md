@@ -322,7 +322,19 @@ invitation, no signup funnel, no payments, no admin surface.
      unconditionally once any invitation exists and never runs again;
      `/dashboard/new` is the general-purpose "create another invitation"
      entry point (no gate beyond being logged in). Both render the same
-     `src/components/onboarding/InvitationWizard.tsx`.
+     `src/components/onboarding/InvitationWizard.tsx`: two short steps in the
+     landing page's look (`.onb-*` in `globals.css`). `DetailsStep` asks only
+     what the invitation can't do without (names and date; a birthday also
+     ela/ele and an optional age), `LookStep` shows three templates that suit it
+     (`startingTemplates()`, `src/lib/onboarding-templates.ts`), the first
+     already chosen, with the rest behind "Ver todos os modelos". Don't add
+     fields there: photos, music, the place, the programme, parents, who
+     invites and "Parentesco" are for Settings. Creating it lands on its
+     dashboard with `?created=true`, where `InvitationReady` shows the real
+     invitation and offers one thing, its cover photo. `trackOnboarding()`
+     (`posthog-client.ts`) counts each step, never with names, phones or dates.
+     Every offered template needs two screens in `public/demo-art/ecras`: its
+     demo's, or, without a demo, from `scripts/template-screens.mjs`.
    - The one `User` row is created by `ensureOwnerCreated()` in
      `src/lib/db.ts`, which runs once at boot: if `OWNER_PHONE` +
      `OWNER_PASSWORD` are set in `.env` AND the `User` table is empty, it
@@ -541,6 +553,17 @@ invitation, no signup funnel, no payments, no admin surface.
      `S3_SECRET_ACCESS_KEY`/`S3_REGION`/`S3_PUBLIC_URL`. Unlike the other
      channels above, this one is **not optional** — there's no bypass;
      uploads fail outright without it.
+   - Photos frame themselves: `uploadFramedPhoto()` (`src/lib/photo-upload.ts`)
+     finds the faces in the owner's own browser (`src/lib/face-detect.ts`,
+     `@vladmandic/face-api`, loaded only then, its model in
+     `public/face-model`; the photo goes nowhere else) and saves the focus point
+     that keeps them in view (`src/lib/photo-framing.ts`), or none when it finds
+     no face or fails. The cover, story, gallery and closing photos upload like
+     that with no window; only the bride's and groom's square photos open
+     `ImageCropModal`, already on the face, and it can't leave part of the
+     square empty. Afterwards the owner drags the photo inside frames shaped
+     like the guests' screens (`CoverFocusPicker`). Don't bring back a "focus
+     point" to tap, or a crop window for the other photos.
    - Every photo uploaded to storage also gets an 800px WebP **small copy**
      next to it (`abc.jpg` → `abc.w800.webp`, `src/lib/photo-variants.ts`),
      made at upload and, for older photos, once at boot
@@ -602,15 +625,14 @@ invitation, no signup funnel, no payments, no admin surface.
 3a. **Invitation types** (`src/lib/invitation-types.ts`):
    - `Invitation.type` is `"wedding"` (the default; anything unknown reads as
      one) or `"birthday"`, chosen at creation ("O que vão celebrar?" in
-     `InvitationWizard`, or `?tipo=aniversario`; birthday form in
-     `src/components/onboarding/BirthdayStep.tsx`) and never changed after.
+     `InvitationWizard`, or `?tipo=aniversario`) and never changed after.
      A birthday has `honoreeName`, `honoreePronoun` (`ela`/`ele`, for "da/do"),
      `honoreeAge` and an optional `hostsLine` ("Com carinho, …"), leaves the
-     bride/groom names empty, starts on the `festa` template (`forType:
-     "birthday"`; `templatesFor()` keeps each type's templates apart) with the
+     bride/groom names empty, starts on `festa` for a child or `noite-de-festa`
+     from 13 or with no age (`forType: "birthday"`; `templatesFor()` keeps each type's templates apart) with the
      couple-only sections off, and an RSVP deadline the day before the party
      (`birthdayRsvpDeadline()`). Its photo is the cover image. The owner picks
-     its "Modelo" in the birthday form and in Settings > Modelo e estilo:
+     its "Modelo" when creating it and in Settings > Modelo e estilo:
      `festa`, or `noite-de-festa` ("Noite de Festa": navy and gold, opens dark,
      floating balloons, `decoration: "balloons"`, `FloatingBalloons.tsx`). A birthday can also pick the "Balões a voar" special effect
      (`specialEffect: "balloons"`, `RisingBalloons.tsx`, drawn by `InviteClient`
@@ -638,7 +660,7 @@ invitation, no signup funnel, no payments, no admin surface.
      agrees with them, `{{quem_convida}}` (`hostsClause()`: "Luísa e Benjamim
      têm", "Luísa tem", since a template can't switch its own words), and its
      `{{festa}}` names the relationship when the owner chose one
-     (`Invitation.honoreeRelation`, "Parentesco" in the birthday form and
+     (`Invitation.honoreeRelation`, "Parentesco" in
      Settings: "1.º aniversário do seu filho Elon Chambule", "do seu marido
      Benjamim", or "seu 40.º aniversário" with "proprio", the honoree inviting
      to their own birthday; `invitationOccasion()`). The reminder and thank-you say

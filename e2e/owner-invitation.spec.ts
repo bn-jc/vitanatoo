@@ -313,17 +313,33 @@ test.describe("owner's invitation", () => {
     await page.context().close();
   });
 
-  test("creating an invitation keeps its button on the screen", async ({ browser }) => {
-    for (const width of WIDTHS) {
+  test("creating an invitation: every step fits, with its button on the screen", async ({ browser }) => {
+    for (const [width, height] of [[320, 568], [360, 676]]) {
       const page = await phonePage(browser, width, auth);
+      await page.setViewportSize({ width, height });
       await visit(page, "/dashboard/new");
-      await page.getByLabel("Nome da Noiva").fill("Lurdes");
-      await page.getByLabel("Nome do Noivo").fill("Amílcar");
-      await page.getByLabel("Data do Casamento").fill("2030-09-04");
-      await page.getByRole("button", { name: "Próximo" }).click();
-      const create = page.getByRole("button", { name: "Criar Convite" });
-      await create.scrollIntoViewIfNeeded();
-      await expect(create).toBeInViewport({ ratio: 1 });
+      for (const type of ["Casamento", "Aniversário"]) {
+        await page.getByRole("radio", { name: type }).tap();
+        if (type === "Casamento") {
+          await page.getByLabel("Nome da noiva").fill("Lurdes");
+          await page.getByLabel("Nome do noivo").fill("Amílcar");
+          await page.getByLabel("Data do casamento").fill("2030-09-04");
+        } else {
+          await page.getByLabel("Quem faz anos?").fill("Maximiliana");
+          await page.getByRole("radio", { name: /^Ela/ }).tap();
+          await page.getByLabel("Data da festa").fill("2030-09-04");
+        }
+        await expectNoOverflow(page);
+        await page.getByRole("button", { name: "Escolher o modelo" }).tap();
+        const create = page.getByRole("button", { name: "Criar convite" });
+        await expect(create).toBeInViewport({ ratio: 1 });
+        await page.getByRole("button", { name: /Ver todos os modelos/ }).click();
+        await expect(create).toBeInViewport({ ratio: 1 });
+        await expectNoOverflow(page);
+        await page.goBack();
+      }
+      await visit(page, `/dashboard/${invitationId}?created=true`);
+      await expect(page.locator(".inv-ready")).toBeVisible();
       await expectNoOverflow(page);
       await page.context().close();
     }

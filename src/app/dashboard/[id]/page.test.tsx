@@ -20,6 +20,8 @@ vi.mock("@/components/ui/ThemeToggle", () => ({ default: () => null }));
 
 vi.mock("@/lib/users", () => ({ getCurrentUser: vi.fn() }));
 
+vi.mock("@/lib/photo-upload", () => ({ uploadFramedPhoto: vi.fn() }));
+
 vi.mock("@/lib/invitations", () => ({
   getInvitation: vi.fn(),
   saveInvitationResult: vi.fn(),
@@ -31,6 +33,7 @@ vi.mock("@/lib/invitations", () => ({
 
 import { getCurrentUser } from "@/lib/users";
 import { getInvitation, saveInvitationResult, getGuests, getMessages, getRetentionDate } from "@/lib/invitations";
+import { uploadFramedPhoto } from "@/lib/photo-upload";
 import InvitationDetail from "./page";
 
 const saveInvitationMock = vi.mocked(saveInvitationResult);
@@ -85,16 +88,42 @@ describe("<InvitationDetail /> publish toggle", () => {
   });
 });
 
-describe("<InvitationDetail /> created modal", () => {
-  it("opens the 'invitation created' modal when landing with ?created=true", async () => {
+describe("<InvitationDetail /> just created", () => {
+  const created = async () => {
     window.history.replaceState(null, "", "/dashboard/inv1?created=true");
     render(<InvitationDetail />);
-    expect(await screen.findByText("Convite Criado com Sucesso! 🎉")).toBeInTheDocument();
+    await screen.findByRole("heading", { name: "O vosso convite está pronto" });
+  };
+  const addPhoto = () => fireEvent.change(screen.getByLabelText("Foto de capa"), { target: { files: [new File(["x"], "foto.jpg", { type: "image/jpeg" })] } });
+
+  it("shows the real invitation, and 'Agora não' leaves for good", async () => {
+    await created();
+    expect(screen.getByTitle("O convite, como os convidados o veem")).toHaveAttribute("src", expect.stringContaining("/sabado/preview"));
+    fireEvent.click(screen.getByRole("button", { name: "Agora não" }));
+    expect(screen.queryByText("O vosso convite está pronto")).not.toBeInTheDocument();
+    expect(window.location.search).toBe("");
   });
 
-  it("doesn't open it otherwise", async () => {
+  it("saves the cover photo framed on its faces", async () => {
+    vi.mocked(uploadFramedPhoto).mockResolvedValue({ url: "capa.jpg", focus: "40% 10%" });
+    saveInvitationMock.mockResolvedValue({ invitation: { ...draft, splashImage: "capa.jpg", splashFocus: "40% 10%" } } as never);
+    await created();
+    addPhoto();
+    expect(await screen.findByText("Ficou assim com a foto.")).toBeInTheDocument();
+    expect(saveInvitationMock).toHaveBeenCalledWith(expect.objectContaining({ splashImage: "capa.jpg", splashFocus: "40% 10%" }));
+  });
+
+  it("says why a photo failed, and can take another", async () => {
+    vi.mocked(uploadFramedPhoto).mockRejectedValue(new Error("Não conseguimos abrir esta foto."));
+    await created();
+    addPhoto();
+    await waitFor(() => expect(errorMock).toHaveBeenCalledWith("Não conseguimos abrir esta foto."));
+    expect(screen.getByRole("button", { name: /Adicionar foto de capa/, description: "" })).toBeEnabled();
+  });
+
+  it("isn't there otherwise", async () => {
     render(<InvitationDetail />);
     await screen.findByRole("button", { name: "Publicar" });
-    expect(screen.queryByText("Convite Criado com Sucesso! 🎉")).not.toBeInTheDocument();
+    expect(screen.queryByText("O vosso convite está pronto")).not.toBeInTheDocument();
   });
 });

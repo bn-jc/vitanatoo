@@ -8,7 +8,7 @@ import { DATE_LOCKED, NAMES_LOCKED, dateLocked, namesLocked } from "@/lib/event-
 import AddDayCard from "@/components/dashboard/settings/AddDayCard";
 import { getCurrentUser } from "@/lib/users";
 import NameOrderPicker from "@/components/dashboard/settings/NameOrderPicker";
-import { RelationPicker } from "@/components/onboarding/BirthdayStep";
+import RelationPicker from "@/components/dashboard/settings/RelationPicker";
 import { SHARE_TITLE_MAX_LENGTH, inviteTitle } from "@/lib/couple-names";
 import { validateName } from "@/lib/validation";
 import {

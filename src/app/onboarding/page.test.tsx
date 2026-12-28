@@ -26,6 +26,7 @@ vi.mock("@/lib/invitations", async (importOriginal) => {
 
 import { getCurrentUser } from "@/lib/users";
 import { getInvitations, createInvitation } from "@/lib/invitations";
+import { getTemplate } from "@/lib/templates";
 import OnboardingPage from "./page";
 
 const getCurrentUserMock = vi.mocked(getCurrentUser);
@@ -36,17 +37,27 @@ const NEAR_FUTURE_DATE = "2030-12-31";
 
 beforeEach(() => {
   searchParams = new URLSearchParams();
+  window.history.replaceState(null, "", "/onboarding");
+  window.scrollTo = vi.fn() as never;
   pushMock.mockReset();
   getCurrentUserMock.mockReset().mockResolvedValue({ id: "u1", phone: "841234567", name: "Casal" } as never);
   getInvitationsMock.mockReset().mockResolvedValue([]);
   createInvitationMock.mockReset();
 });
 
-async function fillCoupleStep(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByPlaceholderText("Ex: Maria"), "Sofia");
-  await user.type(screen.getByPlaceholderText("Ex: João"), "Marco");
-  const dateInput = document.querySelector('input[type="date"]') as HTMLInputElement;
-  fireEvent.change(dateInput, { target: { value: NEAR_FUTURE_DATE } });
+const next = () => screen.getByRole("button", { name: /Escolher o modelo/ });
+const create = () => screen.getByRole("button", { name: "Criar convite" });
+
+async function open() {
+  render(<OnboardingPage />);
+  await screen.findByRole("heading", { name: "O que vão celebrar?" });
+  return userEvent.setup();
+}
+
+async function fillWedding(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByLabelText("Nome da noiva"), "Sofia");
+  await user.type(screen.getByLabelText("Nome do noivo"), "Marco");
+  fireEvent.change(screen.getByLabelText("Data do casamento"), { target: { value: NEAR_FUTURE_DATE } });
 }
 
 describe("<OnboardingPage />", () => {
@@ -62,114 +73,84 @@ describe("<OnboardingPage />", () => {
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/dashboard"));
   });
 
-  it("starts on the couple step, showing 2 total steps", async () => {
-    render(<OnboardingPage />);
-    await waitFor(() => expect(screen.getByText("Quem vai casar? 💍")).toBeInTheDocument());
-    expect(screen.getByText("Passo 1 de 2")).toBeInTheDocument();
-    expect(screen.getByText("Sobre o Casal")).toBeInTheDocument();
+  it("says what's missing when they try to go on, and goes to the first", async () => {
+    const user = await open();
+    await user.click(next());
+    expect(screen.getByText("Escrevam o nome da noiva.")).toBeInTheDocument();
+    expect(screen.getByText("Escolham a data do casamento.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Nome da noiva")).toHaveFocus();
+    expect(screen.queryByRole("heading", { name: "Escolha o modelo" })).not.toBeInTheDocument();
   });
 
-  it("disables Próximo until bride/groom names and a date are filled in", async () => {
-    render(<OnboardingPage />);
-    await waitFor(() => screen.getByText("Quem vai casar? 💍"));
-    expect(screen.getByRole("button", { name: /Próximo/ })).toBeDisabled();
-  });
-
-  it("advances to the visual step once the couple step is complete, carrying the entered names/date into the live preview", async () => {
-    const user = userEvent.setup();
-    render(<OnboardingPage />);
-    await waitFor(() => screen.getByText("Quem vai casar? 💍"));
-
-    await fillCoupleStep(user);
-    expect(screen.getByRole("button", { name: /Próximo/ })).not.toBeDisabled();
-    await user.click(screen.getByRole("button", { name: /Próximo/ }));
-
-    expect(screen.getByText("O Visual do Convite 🎨")).toBeInTheDocument();
-    expect(screen.getByText("Passo 2 de 2")).toBeInTheDocument();
-    expect(screen.getByText("Visual do Convite")).toBeInTheDocument();
-    expect(screen.getByText("Sofia & Marco")).toBeInTheDocument();
-    const expectedDate = new Date(`${NEAR_FUTURE_DATE}T00:00:00`).toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric" });
-    expect(screen.getByText(new RegExp(expectedDate, "i"))).toBeInTheDocument();
-  });
-
-  it("returns to the couple step, with previously entered values preserved, when Voltar is clicked", async () => {
-    const user = userEvent.setup();
-    render(<OnboardingPage />);
-    await waitFor(() => screen.getByText("Quem vai casar? 💍"));
-    await fillCoupleStep(user);
-    await user.click(screen.getByRole("button", { name: /Próximo/ }));
-
-    await user.click(screen.getByRole("button", { name: /Voltar/ }));
-    expect(screen.getByText("Quem vai casar? 💍")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Ex: Maria")).toHaveValue("Sofia");
-    expect(screen.getByPlaceholderText("Ex: João")).toHaveValue("Marco");
-  });
-
-  it("toggles the collapsible parent-name fields", async () => {
-    const user = userEvent.setup();
-    render(<OnboardingPage />);
-    await waitFor(() => screen.getByText("Quem vai casar? 💍"));
-
-    expect(screen.queryByPlaceholderText("Ex: Maria Silva")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Adicionar família/ }));
-    expect(screen.getByPlaceholderText("Ex: Maria Silva")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /Ocultar nomes da família/ }));
-    expect(screen.queryByPlaceholderText("Ex: Maria Silva")).not.toBeInTheDocument();
-  });
-
-  it("creates the invitation and redirects to its dashboard when 'Criar Convite' is clicked", async () => {
+  it("creates a wedding from names and date alone, on the template already chosen", async () => {
     createInvitationMock.mockResolvedValue({ id: "inv-new" } as never);
-    const user = userEvent.setup();
-    render(<OnboardingPage />);
-    await waitFor(() => screen.getByText("Quem vai casar? 💍"));
-    await fillCoupleStep(user);
-    await user.click(screen.getByRole("button", { name: /Próximo/ }));
-
-    await user.click(screen.getByRole("button", { name: /Criar Convite/ }));
-
-    await waitFor(() => expect(createInvitationMock).toHaveBeenCalled());
-    const payload = createInvitationMock.mock.calls[0][0];
-    expect(payload.brideName).toBe("Sofia");
-    expect(payload.groomName).toBe("Marco");
-    expect(payload.title).toBe("Marco & Sofia");
-    expect(payload.templateId).toBe("onyx");
+    const user = await open();
+    await fillWedding(user);
+    await user.click(next());
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    await user.click(create());
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/dashboard/inv-new?created=true"));
+    expect(createInvitationMock.mock.calls[0][0]).toMatchObject({ title: "Marco & Sofia", brideName: "Sofia", groomName: "Marco", templateId: "marfim", eventDate: NEAR_FUTURE_DATE, splashImage: "", galleryImages: [] });
   });
 
-  it("allows skipping photos/music via 'Adicionar depois' on the visual step", async () => {
+  it("creates a birthday, asking for ela or ele but not needing an age", async () => {
     createInvitationMock.mockResolvedValue({ id: "inv-new" } as never);
-    const user = userEvent.setup();
-    render(<OnboardingPage />);
-    await waitFor(() => screen.getByText("Quem vai casar? 💍"));
-    await fillCoupleStep(user);
-    await user.click(screen.getByRole("button", { name: /Próximo/ }));
-
-    await user.click(screen.getByRole("button", { name: /Adicionar depois/ }));
-
+    const user = await open();
+    await user.click(screen.getByRole("radio", { name: "Aniversário" }));
+    await user.type(screen.getByLabelText("Quem faz anos?"), "Ayla");
+    fireEvent.change(screen.getByLabelText("Data da festa"), { target: { value: NEAR_FUTURE_DATE } });
+    await user.click(next());
+    expect(screen.getByText("Escolha uma das duas.")).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Ela, a Ayla" }));
+    await user.click(next());
+    await user.click(create());
     await waitFor(() => expect(createInvitationMock).toHaveBeenCalled());
-    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/dashboard/inv-new?created=true"));
+    expect(createInvitationMock.mock.calls[0][0]).toMatchObject({ type: "birthday", honoreeName: "Ayla", honoreePronoun: "ela", honoreeAge: null, templateId: "noite-de-festa", rsvpDeadlineDate: "2030-12-30" });
+  });
+
+  it("Voltar keeps what was typed", async () => {
+    const user = await open();
+    await fillWedding(user);
+    await user.click(next());
+    await user.click(screen.getByRole("button", { name: "Voltar" }));
+    expect(screen.getByLabelText("Nome da noiva")).toHaveValue("Sofia");
+  });
+
+  it("offers every template behind 'Ver todos os modelos'", async () => {
+    createInvitationMock.mockResolvedValue({ id: "inv-new" } as never);
+    const user = await open();
+    await fillWedding(user);
+    await user.click(next());
+    await user.click(screen.getByRole("button", { name: /Ver todos os modelos/ }));
+    await user.click(screen.getByRole("radio", { name: "Revista" }));
+    await user.click(create());
+    await waitFor(() => expect(createInvitationMock.mock.calls[0]?.[0].templateId).toBe("revista"));
+  });
+
+  it("stays on the page to try again when creating fails", async () => {
+    createInvitationMock.mockResolvedValue(null as never);
+    const user = await open();
+    await fillWedding(user);
+    await user.click(next());
+    await user.click(create());
+    await waitFor(() => expect(create()).toBeEnabled());
+    expect(pushMock).not.toHaveBeenCalled();
   });
 
   it("starts on the template picked in the /templates gallery (?template=)", async () => {
-    searchParams = new URLSearchParams({ template: "marfim" });
-    createInvitationMock.mockResolvedValue({ id: "inv-new" } as never);
-    const user = userEvent.setup();
-    render(<OnboardingPage />);
-    await waitFor(() => screen.getByText("Quem vai casar? 💍"));
-    await fillCoupleStep(user);
-    await user.click(screen.getByRole("button", { name: /Próximo/ }));
-    await user.click(screen.getByRole("button", { name: /Criar Convite/ }));
-
-    await waitFor(() => expect(createInvitationMock).toHaveBeenCalled());
-    expect(createInvitationMock.mock.calls[0][0].templateId).toBe("marfim");
+    searchParams = new URLSearchParams({ template: "album" });
+    const user = await open();
+    await fillWedding(user);
+    await user.click(next());
+    expect(screen.getAllByRole("radio")[0]).toBeChecked();
+    expect(screen.getAllByRole("radio")[0]).toHaveAccessibleName(getTemplate("album").name);
   });
 
   it("prefills bride/groom/date from query params", async () => {
     searchParams = new URLSearchParams({ bride: "Ana", groom: "Bruno", date: "2030-06-15" });
-    render(<OnboardingPage />);
-    await waitFor(() => screen.getByText("Quem vai casar? 💍"));
-    expect(screen.getByPlaceholderText("Ex: Maria")).toHaveValue("Ana");
-    expect(screen.getByPlaceholderText("Ex: João")).toHaveValue("Bruno");
+    await open();
+    expect(screen.getByLabelText("Nome da noiva")).toHaveValue("Ana");
+    expect(screen.getByLabelText("Nome do noivo")).toHaveValue("Bruno");
+    expect(screen.getByLabelText("Data do casamento")).toHaveValue("2030-06-15");
   });
 });

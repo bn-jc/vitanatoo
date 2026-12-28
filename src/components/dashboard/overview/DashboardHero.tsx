@@ -1,4 +1,5 @@
 "use client";
+import { coverPhotoPosition } from "@/lib/cover-focus";
 import { invitePreviewPath } from "@/lib/preview-link";
 import Link from "next/link";
 import { Calendar, MapPin, ExternalLink, Share2, Palette, ImagePlus } from "lucide-react";
@@ -35,7 +36,7 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
     <div className="dash-hero glow">
       <div className="dash-hero-image">
         {inv.splashImage ? (
-          <img src={inv.splashImage} alt="" />
+          <img src={inv.splashImage} alt="" style={{ objectPosition: coverPhotoPosition(inv) }} />
         ) : (
           // No cover yet: the invitation's own colours, not a stranger's
           // wedding photo, plus a way to add one.
