@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { SignupField, SignupProblems } from "@/lib/signup";
+import { clearSignupDraft, codeStillValid, readSignupDraft, saveSignupDraft } from "@/lib/signup-draft";
 
 async function postJson(url: string, body: unknown): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> {
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -11,6 +12,8 @@ async function postJson(url: string, body: unknown): Promise<{ ok: boolean; stat
  * (whether the link name is free, with suggestions, and whether the phone
  * already has an account), then the WhatsApp code that creates the account.
  * The link name follows the person's name until they type their own.
+ * What they typed is kept in their browser (src/lib/signup-draft.ts): coming
+ * back finds it filled in, at the code step while the code sent still works.
  */
 export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
   const [details, setDetails] = useState({ name: "", phone: "", email: "", handle: "" });
@@ -19,6 +22,7 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [handleFree, setHandleFree] = useState(false);
   const [step, setStep] = useState<"details" | "code">("details");
+  const [codeSentAt, setCodeSentAt] = useState<number | null>(null);
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,6 +36,25 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
     setDetails((d) => ({ ...d, [field]: value }));
     setProblems((p) => ({ ...p, [field]: undefined }));
   };
+
+  // After mounting, not in useState: the server has no draft to draw. Declared
+  // before the saving effect, which then has the draft's own values to save.
+  useEffect(() => {
+    const draft = readSignupDraft();
+    if (!draft) return;
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setDetails(draft.details);
+    setHandleEdited(draft.handleEdited);
+    if (codeStillValid(draft.codeSentAt)) {
+      setCodeSentAt(draft.codeSentAt);
+      setStep("code");
+    }
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+
+  useEffect(() => {
+    if (Object.values(details).some(Boolean)) saveSignupDraft({ details, handleEdited, codeSentAt });
+  }, [details, handleEdited, codeSentAt]);
 
   // Live check, a moment after typing stops: link name and phone.
   useEffect(() => {
@@ -65,6 +88,7 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
       const { ok, data } = await postJson("/api/auth/signup/start", details);
       if (ok) {
         setCode("");
+        setCodeSentAt(Date.now());
         setStep("code");
       } else {
         if (data.problems) setProblems(data.problems as SignupProblems);
@@ -84,11 +108,13 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
     try {
       const { ok, data } = await postJson("/api/auth/signup/verify", { ...details, code });
       if (ok) {
+        clearSignupDraft();
         onSignedUp();
         return;
       }
       if (data.problems) {
         setProblems(data.problems as SignupProblems);
+        setCodeSentAt(null);
         setStep("details");
       }
       setError(String(data.error ?? "Não foi possível criar a conta."));
@@ -100,11 +126,13 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
 
   const resend = async (): Promise<number | null> => {
     const { ok, data } = await postJson("/api/auth/signup/start", details).catch(() => ({ ok: false, status: 0, data: {} as Record<string, unknown> }));
-    if (!ok) setError(String(data.error ?? "Não foi possível enviar o código."));
+    if (ok) setCodeSentAt(Date.now());
+    else setError(String(data.error ?? "Não foi possível enviar o código."));
     return typeof data.waitSeconds === "number" ? data.waitSeconds : 60;
   };
 
   const back = () => {
+    setCodeSentAt(null);
     setStep("details");
     setError(null);
   };

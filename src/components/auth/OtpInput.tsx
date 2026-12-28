@@ -62,7 +62,10 @@ export default function OtpInput({
           onPaste={handlePaste}
           onFocus={e => e.target.select()}
           style={{
-            width: "3rem",
+            // Up to 3rem, less where six don't fit (narrow phones).
+            flex: "0 1 3rem",
+            minWidth: 0,
+            padding: 0,
             height: "3.5rem",
             textAlign: "center",
             fontSize: "1.5rem",

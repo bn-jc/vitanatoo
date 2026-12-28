@@ -52,6 +52,11 @@ a 6-digit code by WhatsApp proves it's theirs.
   2. **Confirm the number:** the code arrives by WhatsApp. Typing it creates the
      account, logs them in and opens "create your invitation".
 
+  What they typed (never the code) is kept in their browser for an hour
+  (`src/lib/signup-draft.ts`), so leaving to read the code doesn't lose it: they
+  come back to the code step while the code is valid, else to the form filled
+  in. Both steps have "Precisa de ajuda? Fale connosco", to our WhatsApp.
+
   Coming from a demo's "Usar Este Modelo", or from a template chosen on
   `/templates`, it goes on to that instead (`?next=`): a draft copied from the
   demo, or "create your invitation" with the template already chosen.
