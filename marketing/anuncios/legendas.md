@@ -81,9 +81,9 @@ Com a Vitana, uns dias antes envia uma mensagem pelo WhatsApp a quem confirmou, 
 
 ## Reel: Querida Sheila (18 segundos)
 Vídeo: `reel-helio.mp4`. Capa: `reel-helio-capa.jpg`.
-**Texto:** Ao 34.º convite, o Hélio passou a Sheila. 🙈
-Com a Vitana, põe a lista uma vez e envia a todos pelo WhatsApp. Cada um recebe o convite com o seu nome.
-Marque aqui quem já fez isto.
+**Texto:** Ao 34.º convite, o Hélio passou a ser a Sheila. 🙈
+Com a Vitana, põem a lista uma vez e enviam a todos pelo WhatsApp. Cada convidado recebe o convite com o seu nome.
+Marquem aqui quem já fez isto.
 **Título:** 60 convites, 60 nomes certos
 **Botão:** Saber mais
 
