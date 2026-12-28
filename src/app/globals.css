@@ -1223,6 +1223,11 @@ input[type="date"].input::-webkit-date-and-time-value {
     gap: 0.75rem !important;
     width: 100% !important;
   }
+  /* The group on the right stacks too: side by side, its full-width buttons run off the screen. */
+  .onboarding-actions > div {
+    flex-direction: column-reverse;
+    width: 100%;
+  }
   .onboarding-actions .btn {
     width: 100% !important;
     flex: none !important;

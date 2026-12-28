@@ -303,6 +303,22 @@ test.describe("owner's invitation", () => {
     }
   });
 
+  test("creating an invitation keeps its button on the screen", async ({ browser }) => {
+    for (const width of WIDTHS) {
+      const page = await phonePage(browser, width, auth);
+      await visit(page, "/dashboard/new");
+      await page.getByLabel("Nome da Noiva").fill("Lurdes");
+      await page.getByLabel("Nome do Noivo").fill("Amílcar");
+      await page.getByLabel("Data do Casamento").fill("2030-09-04");
+      await page.getByRole("button", { name: "Próximo" }).click();
+      const create = page.getByRole("button", { name: "Criar Convite" });
+      await create.scrollIntoViewIfNeeded();
+      await expect(create).toBeInViewport({ ratio: 1 });
+      await expectNoOverflow(page);
+      await page.context().close();
+    }
+  });
+
   test("dashboard pages", async ({ browser }) => {
     const pages = [
       "/dashboard",
