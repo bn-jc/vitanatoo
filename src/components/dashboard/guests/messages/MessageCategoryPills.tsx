@@ -8,19 +8,14 @@ interface MessageCategoryPillsProps {
   onFilterChange: (filter: MessageFilter) => void;
 }
 
-const CATS: { id: MessageFilter; label: string; icon: string; color: string }[] = [
-  { id: "NOT_SENT", label: "Por enviar", icon: "📩", color: "hsl(346 87% 62%)" },
-  { id: "NUDGE", label: "Sem resposta", icon: "⏰", color: "hsl(45 90% 50%)" },
-  { id: "OPENED", label: "Viram, sem resposta", icon: "👀", color: "hsl(265 70% 60%)" },
-  { id: "CONFIRMED", label: "Confirmados", icon: "🎉", color: "hsl(var(--ok))" },
-  { id: "FAILED", label: "Falharam", icon: "⚠️", color: "hsl(350 75% 55%)" },
-  { id: "ALL", label: "Todos", icon: "📋", color: "hsl(200 85% 50%)" },
+const CATS: { id: MessageFilter; label: string; icon: string }[] = [
+  { id: "NOT_SENT", label: "Por enviar", icon: "📩" },
+  { id: "NUDGE", label: "Sem resposta", icon: "⏰" },
+  { id: "OPENED", label: "Viram, sem resposta", icon: "👀" },
+  { id: "CONFIRMED", label: "Confirmados", icon: "🎉" },
+  { id: "FAILED", label: "Falharam", icon: "⚠️" },
+  { id: "ALL", label: "Todos", icon: "📋" },
 ];
-
-/** "hsl(346 87% 62%)" → "hsl(346 87% 62% / 0.19)" (CATS colors are space-separated hsl()). */
-function withAlpha(hsl: string, alpha: number): string {
-  return hsl.replace(/\)$/, ` / ${alpha})`);
-}
 
 export default function MessageCategoryPills({ counts, filter, onFilterChange }: MessageCategoryPillsProps) {
   return (
@@ -42,6 +37,7 @@ export default function MessageCategoryPills({ counts, filter, onFilterChange }:
           <button
             key={cat.id}
             type="button"
+            aria-pressed={isActive}
             onClick={() => onFilterChange(cat.id)}
             style={{
               flexShrink: 0,
@@ -51,14 +47,14 @@ export default function MessageCategoryPills({ counts, filter, onFilterChange }:
               gap: "0.35rem",
               padding: "0.85rem 1.1rem",
               minWidth: 128,
-              background: isActive ? cat.color : "hsl(var(--card))",
+              background: isActive ? "hsl(var(--p-fill))" : "hsl(var(--card))",
               border: `1.5px solid ${
-                isActive ? "transparent" : isUrgent ? "hsl(350 75% 55% / 0.4)" : "hsl(var(--border))"
+                isActive ? "transparent" : isUrgent ? "hsl(var(--error) / 0.4)" : "hsl(var(--border))"
               }`,
               borderRadius: "1.1rem",
               cursor: "pointer",
               transition: "all 0.22s cubic-bezier(0.4,0,0.2,1)",
-              boxShadow: isActive ? `0 8px 24px ${withAlpha(cat.color, 0.19)}` : "none",
+              boxShadow: isActive ? "0 8px 24px hsl(var(--p-fill) / 0.19)" : "none",
               color: isActive ? "white" : "hsl(var(--fg))",
               textAlign: "left",
             }}
@@ -72,7 +68,7 @@ export default function MessageCategoryPills({ counts, filter, onFilterChange }:
                   fontSize: "1.2rem",
                   fontWeight: 900,
                   lineHeight: 1,
-                  color: isActive ? "white" : isUrgent ? cat.color : "hsl(var(--fg))",
+                  color: isActive ? "white" : isUrgent ? "hsl(var(--error))" : "hsl(var(--fg))",
                 }}
               >
                 {count}

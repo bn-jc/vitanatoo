@@ -240,21 +240,30 @@ export default function GuestsSection() {
     ? `/dashboard/${id}/guests/print`
     : `/dashboard/${id}/guests/print?groups=${encodeURIComponent(groupFilter)}`;
 
+  const toolsMenu = (
+    <GuestToolsMenu
+      hasGuests={guests.length > 0}
+      onImport={handleBulkUpload}
+      onExport={handleExport}
+      onPrintDoorList={() => window.open(printUrl, "_blank")}
+    />
+  );
+
   return (
     <>
-      <GuestStatsGrid
+      {guests.length > 0 && <GuestStatsGrid
         guests={guests}
         statusFilter={statusFilter}
         setStatusFilter={setStatusFilter}
-      />
+      />}
 
-      <GuestGroupFilter
+      {(guests.length > 0 || groups.length > 0) && <GuestGroupFilter
         guests={guests}
         groups={groups}
         groupFilter={groupFilter}
         setGroupFilter={setGroupFilter}
         onManageGroups={() => setShowGroupsModal(true)}
-      />
+      />}
 
       <div className="anim-up">
         <style dangerouslySetInnerHTML={{
@@ -299,25 +308,20 @@ export default function GuestsSection() {
           }
         `}} />
         <>
-            {inv.status !== "PUBLISHED" && <UnpublishedNotice onPublish={togglePublish} />}
+            {guests.length > 0 && inv.status !== "PUBLISHED" && <UnpublishedNotice onPublish={togglePublish} />}
 
-            <div className="guests-actions-row">
+            {guests.length > 0 && <div className="guests-actions-row">
               <div className="input-wrap guests-search-container">
                 <Search className="input-icon" size={17} />
                 <input type="text" aria-label="Procurar convidados" placeholder="Procurar convidados..." className="input" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
               </div>
               <div className="guests-buttons-row">
-                <GuestToolsMenu
-                  hasGuests={guests.length > 0}
-                  onImport={handleBulkUpload}
-                  onExport={handleExport}
-                  onPrintDoorList={() => window.open(printUrl, "_blank")}
-                />
+                {toolsMenu}
                 <button type="button" className="btn btn-primary hide-mobile" style={{ color: "white" }} onClick={drawer.openCreate}>
                   <UserPlus size={18} /> Adicionar Convidado
                 </button>
               </div>
-            </div>
+            </div>}
 
             {guests.length > 0 && (
               <GuestListControls
@@ -335,7 +339,7 @@ export default function GuestsSection() {
             )}
 
             {guests.length === 0 ? (
-              <NoGuestsYet onAdd={drawer.openCreate} />
+              <NoGuestsYet onAdd={drawer.openCreate} tools={toolsMenu} />
             ) : filteredGuests.length === 0 ? (
               <NoGuestMatches searchTerm={searchTerm} onClear={clearFilters} />
             ) : (
@@ -425,7 +429,7 @@ export default function GuestsSection() {
 
         {/* Mobile FAB — Add Guest (out of the way while the bulk bar is up) */}
         <Portal>
-          {selectedIds.length === 0 && <button
+          {guests.length > 0 && selectedIds.length === 0 && <button
             onClick={drawer.openCreate}
             className="fab"
             aria-label="Adicionar Convidado"

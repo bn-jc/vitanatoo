@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { planNoticeHref } from "@/components/dashboard/overview/PlanNotice";
-import { AlertTriangle, Send } from "lucide-react";
+import { AlertTriangle, MessageCircle, Send } from "lucide-react";
 
 const WARNING_ICON = <AlertTriangle size={18} style={{ color: "hsl(38 92% 50%)", flexShrink: 0 }} />;
 
@@ -23,11 +23,11 @@ export function DraftNotice({ onPublish }: { onPublish: () => void }) {
 /** Without the app's WhatsApp, or on the free plan (`planOf`: the invitation's id), each "Enviar" opens the owner's own. */
 export function OwnWhatsAppNotice({ planOf }: { planOf?: string }) {
   return (
-    <div className="glass msg-notice">
-      {WARNING_ICON}
+    <div className="glass msg-notice msg-notice-info">
+      <MessageCircle size={18} aria-hidden style={{ color: "hsl(var(--fg2))", flexShrink: 0 }} />
       <p style={{ margin: 0, flex: 1, minWidth: 200 }}>
         <strong>As mensagens vão do seu próprio WhatsApp.</strong>{" "}
-        Toque em &quot;Enviar&quot; em cada convidado: abre o WhatsApp com a mensagem e o link pessoal dele já escritos, é só enviar. O convidado fica marcado como contactado.
+        Toque em &quot;Enviar&quot; no convidado: a mensagem abre já escrita, com o link pessoal dele.
         {planOf && <> Com um plano, a Vitana envia por si. <Link href={planNoticeHref(planOf)} style={{ color: "hsl(var(--p))", fontWeight: 700, textDecoration: "underline", textUnderlineOffset: "3px" }}>Ver os planos</Link></>}
       </p>
     </div>
@@ -72,6 +72,7 @@ export function MessagesStyles() {
           .msg-notice, .msg-send-all { display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap; padding: 1rem 1.25rem; border-radius: 1.25rem; font-size: 0.85rem; line-height: 1.5; }
           .registry-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.25rem; padding: 1.1rem 1.25rem; border-radius: 1.25rem; border: 1px solid hsl(var(--border)); }
           .msg-notice { border: 1px solid hsl(38 92% 50% / 0.3); background: hsl(38 92% 50% / 0.06); }
+          .msg-notice-info { border-color: hsl(var(--border)); background: hsl(var(--card)); }
           .msg-send-all { border: 1px solid hsl(var(--ok) / 0.25); background: hsl(var(--ok) / 0.05); }
           @media (max-width: 640px) { .msg-notice .btn, .msg-send-all .btn, .registry-card .registry-card-send, .thank-you-send { width: 100%; justify-content: center; } }
           @media (max-width: 768px) {

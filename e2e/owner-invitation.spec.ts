@@ -389,26 +389,27 @@ test.describe("owner's invitation", () => {
     await page.context().close();
   });
 
-  test("dashboard pages", async ({ browser }) => {
-    const pages = [
-      "/dashboard",
-      "/dashboard/new",
-      "/dashboard/profile",
-      `/dashboard/${invitationId}`,
-      `/dashboard/${invitationId}/guests`,
-      `/dashboard/${invitationId}/guests/print`,
-      `/dashboard/${invitationId}/guests/print-tables`,
-      `/dashboard/${invitationId}/messages`,
-      `/dashboard/${invitationId}/settings`,
-      `/dashboard/${invitationId}/settings/media`,
-      `/dashboard/${invitationId}/settings/sections`,
-      // Following the dashboard's recommendations, with the "Seguinte" bar.
-      `/dashboard/${invitationId}/settings/sections?ideia=parents#parents`,
-      `/dashboard/${invitationId}/settings/advanced`,
-      // The template gallery, reached from the dashboard to change this invitation's template.
-      `/templates?invId=${invitationId}`,
-    ];
-    for (const width of WIDTHS) {
+  // A test per width: every page at both would come too close to the time limit.
+  for (const width of WIDTHS) {
+    test(`dashboard pages at ${width}px`, async ({ browser }) => {
+      const pages = [
+        "/dashboard",
+        "/dashboard/new",
+        "/dashboard/profile",
+        `/dashboard/${invitationId}`,
+        `/dashboard/${invitationId}/guests`,
+        `/dashboard/${invitationId}/guests/print`,
+        `/dashboard/${invitationId}/guests/print-tables`,
+        `/dashboard/${invitationId}/messages`,
+        `/dashboard/${invitationId}/settings`,
+        `/dashboard/${invitationId}/settings/media`,
+        `/dashboard/${invitationId}/settings/sections`,
+        // Following the dashboard's recommendations, with the "Seguinte" bar.
+        `/dashboard/${invitationId}/settings/sections?ideia=parents#parents`,
+        `/dashboard/${invitationId}/settings/advanced`,
+        // The template gallery, reached from the dashboard to change this invitation's template.
+        `/templates?invId=${invitationId}`,
+      ];
       for (const path of pages) {
         await test.step(`${path} at ${width}px`, async () => {
           const page = await phonePage(browser, width, auth);
@@ -429,6 +430,6 @@ test.describe("owner's invitation", () => {
         await expectNoOverflow(page);
         await page.context().close();
       });
-    }
-  });
+    });
+  }
 });
