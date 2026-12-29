@@ -9,7 +9,7 @@
  */
 import { randomInt } from "crypto";
 import { prisma } from "@/lib/db";
-import { hashOtpCode, verifyOtpCode } from "@/lib/sms";
+import { hashOtpCode, triesLeft, verifyOtpCode } from "@/lib/sms";
 import { sendWhatsAppLoginCode } from "@/lib/whatsapp";
 import { logError } from "@/lib/logger";
 import { OTP_EXPIRY_MS, OTP_LOCKOUT_MS, OTP_MAX_ATTEMPTS, OTP_RESEND_COOLDOWN_S } from "@/lib/otp";
@@ -71,7 +71,7 @@ export async function checkCode(phone: string, code: string): Promise<{ ok: true
       data: { attempts, lockedUntil: lock ? new Date(Date.now() + OTP_LOCKOUT_MS) : undefined },
     });
     if (lock) return { ok: false, status: 423, error: `Demasiadas tentativas incorretas. Tente novamente em ${OTP_LOCKOUT_MS / 60000} minutos.` };
-    return { ok: false, status: 400, error: `Código incorreto. ${OTP_MAX_ATTEMPTS - attempts} tentativa(s) restante(s).` };
+    return { ok: false, status: 400, error: `Código incorreto. ${triesLeft(OTP_MAX_ATTEMPTS - attempts)}` };
   }
   await prisma.otpVerification.delete({ where: { phone } });
   return { ok: true };

@@ -332,7 +332,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
 
         </main>
 
-        <InviteFooter colors={c} source={demoSlug ? "demo" : "invite"} tracking={tracking} />
+        <InviteFooter colors={c} source={demoSlug ? "demo" : "invite"} plain={initialInvitation.id === "preview"} tracking={tracking} />
       </div>
 
       {/* Background Music Player */}

@@ -10,6 +10,7 @@ import LoginPage from "@/app/login/page";
 import UnsavedInvitation from "@/components/dashboard/UnsavedInvitation";
 import { InstanceProvider } from "@/lib/InstanceContext";
 import { keepReady, readReady, SAVE_READY_PATH } from "@/lib/ready-invitation";
+import { saveSignupDraft } from "@/lib/signup-draft";
 import ContinueInvitation from "./ContinueInvitation";
 
 const keep = () => keepReady({ from: "", templateId: "lilas-ouro-rosa", details: { type: "birthday", brideName: "", groomName: "", honoreeName: "Kiara", honoreePronoun: "ela", honoreeAge: "4", eventDate: "2030-09-04" } });
@@ -45,6 +46,14 @@ describe("an invitation waiting to be saved", () => {
     expect(screen.getByRole("heading", { name: "Entre para guardar o convite" })).toBeInTheDocument();
     expect(screen.getByText("Aniversário da Kiara")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Voltar ao convite" })).toHaveAttribute("href", "/criar-convite?passo=modelo");
+  });
+
+  it("brings the number typed signing up to the login", () => {
+    keep();
+    saveSignupDraft({ details: { name: "Ana", phone: "841234567", email: "", handle: "" }, handleEdited: false, codeSentAt: null });
+    window.history.replaceState(null, "", `/login?next=${encodeURIComponent(SAVE_READY_PATH)}`);
+    render(<InstanceProvider value={{ mode: "platform", sales: { whatsapp: null, email: null }, photoBase: null }}><LoginPage /></InstanceProvider>);
+    expect(screen.getByLabelText("Telemóvel")).toHaveValue("841234567");
   });
 
   it("is on the dashboard to save, or to let go", async () => {
