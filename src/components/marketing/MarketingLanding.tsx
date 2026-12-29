@@ -1,3 +1,4 @@
+import ContinueInvitation from "@/components/onboarding/ContinueInvitation";
 import Link from "next/link";
 import { Heart, ArrowRight } from "lucide-react";
 import FAQSection from "@/components/marketing/FAQSection";
@@ -131,12 +132,13 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
             <span className="hero-accent" style={{ display: "block" }}>A resposta, num toque.</span>
           </h1>
           <p style={{ fontSize: "1.125rem", lineHeight: 1.75, maxWidth: "62ch", color: "hsl(var(--fg2))", marginBottom: "2.5rem" }}>
-            Convites digitais de casamento e de aniversário, feitos em Moçambique.{priced ? "" : " Cada convidado recebe o seu link pessoal, para abrir o convite, confirmar a presença, ver a mesa e deixar uma mensagem."}{selfService && !priced ? " Criem a conta em minutos." : ""}
+            Convites digitais de casamento e de aniversário, feitos em Moçambique.{priced ? "" : " Cada convidado recebe o seu link pessoal, para abrir o convite, confirmar a presença, ver a mesa e deixar uma mensagem."}
             {priced && <>{" "}<a href="#precos" className="hero-price-link">Grátis até {FREE_GUEST_LIMIT} pessoas</a>.</>}
           </p>
           <div className="hero-cta-row landing-cta-row" style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2.5rem", flexWrap: "wrap" }}>
             <PrimaryAction contactUrl={contactUrl} selfService={selfService} placement="hero" />
             {showExamplesLink && examplesLink}
+            {selfService && <ContinueInvitation />}
           </div>
         </div>
 

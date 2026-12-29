@@ -6,7 +6,8 @@ import { Heart, Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import SavedTheme from "@/components/ui/SavedTheme";
 import { createInvitation } from "@/lib/invitations";
-import { keepDraft, keepReady, newInvitation, parsedAge, readDraft, readReady, SAVE_READY_PATH, type InvitationDetails } from "@/lib/new-invitation";
+import { keepDraft, newInvitation, parsedAge, readDraft, type InvitationDetails } from "@/lib/new-invitation";
+import { keepReady, readReady, SAVE_READY_PATH } from "@/lib/ready-invitation";
 import { startingTemplates } from "@/lib/onboarding-templates";
 import { trackOnboarding } from "@/lib/posthog-client";
 import { authPath } from "@/lib/safe-next-path";
@@ -43,8 +44,10 @@ const suggestedFor = (d: InvitationDetails, requested: string | null) => startin
  * Nothing is saved then: the invitation is kept in their browser (keepReady())
  * and the third step is the account, which comes back to `/dashboard/new?guardar=1`
  * to save it, with nothing more to tap.
+ * `resume`: with an account that has no invitations yet, one still kept in the
+ * browser is what's there to create, on the last step.
  */
-export default function InvitationWizard({ visitor = false }: { visitor?: boolean }) {
+export default function InvitationWizard({ visitor = false, resume = false }: { visitor?: boolean; resume?: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const { error } = useToast();
@@ -80,7 +83,7 @@ export default function InvitationWizard({ visitor = false }: { visitor?: boolea
       setPicked(draft.picked);
       setLook(lookInAddress() && detailProblems(draft.details).length === 0);
       /* eslint-enable react-hooks/set-state-in-effect */
-    } else if (visitor) {
+    } else if (visitor || resume) {
       // Back from the sign-up page, or on another day. A template they've
       // since asked for wins over the one they had chosen.
       const ready = readReady();
@@ -89,7 +92,7 @@ export default function InvitationWizard({ visitor = false }: { visitor?: boolea
       if (ready && (same || ready.details.type === details.type)) {
         setDetails(ready.details);
         setPicked(same ? ready.templateId : null);
-        setLook(lookInAddress());
+        setLook((resume || lookInAddress()) && detailProblems(ready.details).length === 0);
       }
     }
     return () => keepDraft(null);
@@ -140,7 +143,8 @@ export default function InvitationWizard({ visitor = false }: { visitor?: boolea
     try {
       const inv = await createInvitation(newInvitation(details, chosen));
       if (!inv) throw new Error("Não foi possível criar o convite. Tente de novo.");
-      keepReady(null);
+      // Another one, made while one waits to be saved, leaves that one alone.
+      if (resume || kept) keepReady(null);
       trackOnboarding("invitation_created", { type: details.type, templateId: chosen, allTemplates: allSeen });
       router.push(`/dashboard/${inv.id}?created=true`);
     } catch (err) {

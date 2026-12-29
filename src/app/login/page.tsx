@@ -8,6 +8,8 @@ import ResetPasswordForm from "@/components/auth/ResetPasswordForm";
 import CodeSignInForm from "@/components/auth/CodeSignInForm";
 import { useInstance } from "@/lib/InstanceContext";
 import { safeNextPath } from "@/lib/safe-next-path";
+import AccountStep from "@/components/onboarding/AccountStep";
+import { SAVE_READY_PATH } from "@/lib/ready-invitation";
 import DashboardMarker from "@/components/dashboard/DashboardMarker";
 
 /** Logging in, or resetting a forgotten password. Switching between the two
@@ -23,7 +25,11 @@ function LoginCard() {
   const [phone, setPhone] = useState("");
   const onSignedIn = () => router.push(next);
 
-  return (
+  if (instanceMode === "platform" && next === SAVE_READY_PATH) {
+    return <AccountStep><CodeSignInForm next={next} phone={phone} setPhone={setPhone} onSignedIn={onSignedIn} /></AccountStep>;
+  }
+
+  const card = (
     <div className={instanceMode === "platform" ? "auth-card anim-up" : "auth-card anim-up glow"} style={{ maxWidth: 480 }}>
       {instanceMode === "platform" ? (
         <CodeSignInForm next={searchParams.get("next") && next} phone={phone} setPhone={setPhone} onSignedIn={onSignedIn} />
@@ -34,17 +40,12 @@ function LoginCard() {
       )}
     </div>
   );
-}
-
-// ---------------------------------------------------------------------------
-export default function LoginPage() {
   // The shared app's login follows its landing page's look, like /criar-conta.
-  const onPlatform = useInstance().mode === "platform";
   return (
     <div className="auth-page" style={{ position: "relative" }}>
       {/* The owner's side: readable accent, focus rings, one button system. */}
       <DashboardMarker />
-      {onPlatform ? <span className="mkt-root" hidden /> : <div className="mesh-bg" />}
+      {instanceMode === "platform" ? <span className="mkt-root" hidden /> : <div className="mesh-bg" />}
 
       <div style={{ position: "absolute", top: "1.5rem", left: "1.5rem", zIndex: 10 }}>
         <Link
@@ -60,16 +61,22 @@ export default function LoginPage() {
           <ArrowLeft size={16} /> Voltar ao Início
         </Link>
       </div>
-
-      <Suspense
-        fallback={
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh" }}>
-            <Loader2 size={36} className="spin" style={{ color: "hsl(var(--p))" }} />
-          </div>
-        }
-      >
-        <LoginCard />
-      </Suspense>
+      {card}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh" }}>
+          <Loader2 size={36} className="spin" style={{ color: "hsl(var(--p))" }} />
+        </div>
+      }
+    >
+      <LoginCard />
+    </Suspense>
   );
 }

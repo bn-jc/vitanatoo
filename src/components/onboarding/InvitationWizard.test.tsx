@@ -11,7 +11,7 @@ vi.mock("@/components/ui/Toast", () => ({ useToast: () => ({ error, success: vi.
 vi.mock("@/lib/invitations", async (original) => ({ ...(await original<typeof import("@/lib/invitations")>()), createInvitation: vi.fn() }));
 
 import { createInvitation } from "@/lib/invitations";
-import { keepReady, readReady, type ReadyInvitation } from "@/lib/new-invitation";
+import { keepReady, readReady, type ReadyInvitation } from "@/lib/ready-invitation";
 import InvitationWizard from "./InvitationWizard";
 
 const createMock = vi.mocked(createInvitation);
@@ -43,6 +43,8 @@ describe("before having an account (/criar-convite)", () => {
     render(<InvitationWizard visitor />);
     expect(screen.getByText("Passo 1 de 3")).toBeInTheDocument();
     await makeOne(user);
+    // Said beside the button, which is always on the screen.
+    expect(screen.getByRole("button", { name: "Guardar o convite" }).parentElement).toHaveTextContent("A seguir: criar a conta, grátis.");
     await user.click(screen.getByRole("button", { name: "Guardar o convite" }));
     expect(push).toHaveBeenCalledWith(`/criar-conta?next=${encodeURIComponent("/dashboard/new?guardar=1")}&plano=Essencial`);
     expect(readReady()).toMatchObject({ templateId: "marfim", details: { brideName: "Sofia", groomName: "Marco", eventDate: "2030-12-31" } });
@@ -112,6 +114,27 @@ describe("with the account just created (/dashboard/new?guardar=1)", () => {
     expect(createMock.mock.calls[1][0]).toMatchObject({ brideName: "Sofia", templateId: "onyx" });
     expect(readReady()).toBeNull();
   });
+});
+
+it("with an account and no invitations, one kept in the browser is there to create", async () => {
+  keepReady(READY);
+  at("/onboarding");
+  render(<InvitationWizard resume />);
+  expect(await screen.findByRole("button", { name: "Criar convite" })).toBeInTheDocument();
+  expect(screen.getByRole("radio", { name: "Mpingo Real" })).toBeChecked();
+});
+
+it("making another invitation leaves the kept one alone", async () => {
+  keepReady(READY);
+  at("/dashboard/new");
+  createMock.mockResolvedValue({ id: "inv2" } as never);
+  const user = userEvent.setup();
+  render(<InvitationWizard />);
+  expect(screen.getByLabelText("Nome da noiva")).toHaveValue("");
+  await makeOne(user);
+  await user.click(screen.getByRole("button", { name: "Criar convite" }));
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/inv2?created=true"));
+  expect(readReady()).toMatchObject(READY);
 });
 
 it("forgets a kept invitation after a week, and ignores anything else found there", () => {
