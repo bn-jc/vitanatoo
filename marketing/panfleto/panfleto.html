@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!-- The price flyer, A5 with 3mm bleed (drawn by desenhar.mjs). Prices and what
+     each plan has are those of EVENT_PLANS, planExtras() and PricingSection. -->
+<html lang="pt"><head><meta charset="utf-8"><title>Vitana.rsvp: planos para casamentos e aniversários</title>
+<style>
+@font-face{font-family:Outfit;src:url(../../public/fonts/Outfit-Regular-latin.woff);font-weight:400}
+@font-face{font-family:Outfit;src:url(../../public/fonts/Outfit-SemiBold-latin.woff);font-weight:600}
+@font-face{font-family:Playfair;src:url(../../public/fonts/PlayfairDisplay-Bold-latin.woff);font-weight:700}
+@page{size:154mm 216mm;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--rose:#ca1640;--ink:#201016;--mut:#5f4b53;--line:#ecd9df;--tint:#fcedf1}
+html{height:215.8mm;overflow:hidden}
+body{width:154mm;height:215.8mm;background:#fff;color:var(--ink);font:400 8.5pt/1.3 Outfit;-webkit-print-color-adjust:exact;overflow:hidden;display:flex;flex-direction:column}
+h1,h2,.n{font-family:Playfair;font-weight:700}
+.top{background:var(--rose);color:#fff;height:69mm;padding:10mm 0 0 12mm;position:relative;overflow:hidden;flex:none}
+.brand{display:flex;align-items:center;gap:2mm;font:600 11pt Outfit}
+.brand i{width:7mm;height:7mm;border-radius:2mm;background:#fff;display:grid;place-items:center}
+h1{font-size:22.5pt;line-height:1.06;letter-spacing:-.01em;width:64mm;margin-top:5mm}
+.top p{font-size:10pt;width:58mm;margin-top:3mm;line-height:1.35}
+.ph{position:absolute;width:31mm;border-radius:3.6mm;border:1mm solid #201016;overflow:hidden;box-shadow:0 2mm 6mm #3d0a1b66}
+.ph img{display:block;width:100%}
+.main{flex:1;padding:6mm 12mm 0;display:flex;flex-direction:column}
+h2{font-size:16pt;line-height:1.1}
+.sub{color:var(--mut);font-size:9.4pt;margin-top:1mm}
+table{width:100%;border-collapse:collapse;margin-top:2.5mm}
+td{padding:2.1mm 0;border-top:.25mm solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:.25mm solid var(--line)}
+td:first-child{padding-left:3mm;width:31mm}td:last-child{padding-right:3mm;text-align:right}
+.n{font-size:12.5pt}.who{font-weight:600;font-size:9.6pt;width:31mm}
+li{white-space:nowrap}
+.ex{color:var(--mut);font-size:8.2pt;line-height:1.3}
+.price{font:600 14pt Outfit;white-space:nowrap}.price small{font:600 7.6pt Outfit}
+.hi td{background:var(--tint)}.hi .price,.hi .n{color:var(--rose)}
+.tag{display:block;font:600 7.4pt Outfit;color:var(--rose)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:6mm;margin-top:5mm}
+.cols b{font-weight:600;font-size:9.6pt;display:block;margin-bottom:1mm}
+li{list-style:none;padding-left:4.4mm;position:relative;margin-top:.7mm}
+li svg{position:absolute;left:0;top:.95mm;width:3mm;height:3mm}
+.count{margin-top:4.5mm;font-size:9pt}.count b{font-weight:600}
+.foot{flex:none;background:var(--tint);padding:4mm 12mm 7mm;display:flex;align-items:center;gap:5mm}
+.foot .qr{width:21mm;height:21mm;background:#fff;padding:1.8mm;border-radius:2mm;flex:none}
+.foot .qr img{width:100%;display:block}
+.foot strong{font:700 13pt/1.1 Playfair;display:block}
+.foot p{margin-top:.8mm}.foot .c{margin-left:auto;text-align:right;white-space:nowrap}
+.foot .c b{display:block;font:600 11.5pt/1.35 Outfit;color:var(--rose)}
+</style></head><body>
+<div class="top">
+  <div class="brand"><i><svg width="15" height="15" viewBox="0 0 24 24" fill="#ca1640"><path d="M12 21s-8.5-5.3-8.5-11.6A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 8.5 2.8C20.500 15.700 12 21 12 21z"/></svg></i>vitana.rsvp</div>
+  <h1>Convites digitais para casamentos e aniversários</h1>
+  <p>Cada convidado recebe o seu link e responde num toque.</p>
+  <div class="ph" style="right:44mm;top:22.5mm"><img src="../../public/demo-art/ecras/demo-marfim-1.webp" alt=""></div>
+  <div class="ph" style="right:10mm;top:8mm"><img src="../../public/demo-art/ecras/demo-princesa-1.webp" alt=""></div>
+</div>
+<div class="main">
+  <h2>Um pagamento por evento, sem mensalidade</h2>
+  <p class="sub">Os mesmos planos e preços para casamento ou aniversário.</p>
+  <table>
+    <tr><td class="n">Grátis</td><td class="who">Até 50 pessoas</td><td class="ex">Enviam vocês os convites</td><td class="price">0 <small>MZN</small></td></tr>
+    <tr><td class="n">Pequeno</td><td class="who">Até 50 pessoas</td><td class="ex">Mais 25 pessoas: +500 MZN<br>Outro dia: +500 MZN</td><td class="price">1 000 <small>MZN</small></td></tr>
+    <tr class="hi"><td class="n">Essencial<span class="tag">Recomendado</span></td><td class="who">Até 150 pessoas</td><td class="ex">Mais 75 pessoas: +1 250 MZN<br>Outro dia: +1 250 MZN</td><td class="price">2 500 <small>MZN</small></td></tr>
+    <tr><td class="n">Completo</td><td class="who">Até 300 pessoas</td><td class="ex">Mais 150 pessoas: +2 500 MZN<br>Outro dia: +2 500 MZN</td><td class="price">5 000 <small>MZN</small></td></tr>
+  </table>
+  <div class="cols">
+    <div><b>No plano Grátis</b><ul>
+      <li>Convites enviados do vosso WhatsApp</li><li>Confirmações no vosso painel</li><li>Lista de convidados, mural e presentes</li><li>Disponível até 2 semanas depois do evento</li></ul></div>
+    <div><b>Nos planos pagos</b><ul>
+      <li>A Vitana envia por vocês, pelo WhatsApp</li><li>Lembretes e agradecimentos</li><li>Mesas e PDF de recordação</li><li>Disponível até 2 meses depois do evento</li></ul></div>
+  </div>
+  <p class="count"><b>Contamos pessoas, não convites:</b> uma família de 4 conta como 4.</p>
+</div>
+<div class="foot">
+  <div class="qr"><img src="qr.svg" alt=""></div>
+  <div><strong>Comecem grátis</strong><p>Criem o convite e paguem quando quiserem,<br>por M-Pesa, e-Mola ou transferência.</p></div>
+  <div class="c"><b>vitana.rsvp</b>WhatsApp<b>+258 86 296 4808</b></div>
+</div>
+<script>document.querySelectorAll('li').forEach(l=>l.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 12 12" fill="none" stroke="#ca1640" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.500 6.500l3 3 6-7"/></svg>'))</script>
+</body></html>
