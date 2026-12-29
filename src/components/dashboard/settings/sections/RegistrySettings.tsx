@@ -8,6 +8,7 @@ import RevealDateField from "./RevealDateField";
 import type { RegistryItem, RegistryAccount } from "@/lib/invitations";
 import { formatDate } from "@/lib/date-utils";
 import { REGISTRY_STORE_MAX_LENGTH } from "@/lib/invite-options";
+import { isBirthday } from "@/lib/invitation-types";
 import RichTextArea from "@/components/ui/RichTextArea";
 import { inviteTextColours } from "../inviteTextColours";
 
@@ -44,7 +45,7 @@ export default function RegistrySettings() {
         <input id="registry-settings-loja" type="text" className="input input-plain" maxLength={REGISTRY_STORE_MAX_LENGTH} placeholder="Ex: Casa das Loiças" value={inv.registryStore || ""} onChange={(e) => updateInv({ registryStore: e.target.value })} />
         {inv.registryStore?.trim() ? (
           <p className="settings-hint">
-            No convite e no WhatsApp, os convidados vão ler: «…já se encontra disponível na <strong style={{ color: "hsl(var(--fg))" }}>{inv.registryStore.trim()}</strong>, em nome dos noivos.»
+            No convite e no WhatsApp, os convidados vão ler: «…já se encontra disponível na <strong style={{ color: "hsl(var(--fg))" }}>{inv.registryStore.trim()}</strong>, em nome {isBirthday(inv) ? "de quem convida" : "dos noivos"}.»
           </p>
         ) : (
           <p className="settings-hint">Se a vossa lista está numa loja: aparece no convite, na secção da lista, e na mensagem de WhatsApp. Escreva o nome como fica bem depois de «na», por exemplo «Casa das Loiças».</p>
@@ -159,8 +160,8 @@ export default function RegistrySettings() {
       {inv.registryRevealDate && (
         <div className="field">
           <label htmlFor="registry-settings-nota-ate-la-opcional" className="label">Nota até lá (opcional)</label>
-          <RichTextArea colors={inviteTextColours(inv)} id="registry-settings-nota-ate-la-opcional" className="input" rows={3} style={{ borderRadius: "1rem", width: "100%", resize: "vertical" }} placeholder="Ex: Para quem preferir, também aceitamos presentes no dia da cerimónia." value={inv.registryRevealNote || ""} onChange={(v) => updateInv({ registryRevealNote: v })} />
-          <p className="settings-hint">Aparece por baixo de «Os noivos partilharão a lista de presentes a partir do dia…» até à data.</p>
+          <RichTextArea colors={inviteTextColours(inv)} id="registry-settings-nota-ate-la-opcional" className="input" rows={3} style={{ borderRadius: "1rem", width: "100%", resize: "vertical" }} placeholder={`Ex: Para quem preferir, também aceitamos presentes no dia da ${isBirthday(inv) ? "festa" : "cerimónia"}.`} value={inv.registryRevealNote || ""} onChange={(v) => updateInv({ registryRevealNote: v })} />
+          <p className="settings-hint">Aparece por baixo de «{isBirthday(inv) ? "Quem convida partilhará" : "Os noivos partilharão"} a lista de presentes a partir do dia…» até à data.</p>
         </div>
       )}
     </SettingsSection>

@@ -5,6 +5,7 @@ import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContex
 import SettingsSection, { SectionHeadingField } from "../SettingsSection";
 import ProgramItemRow from "../ProgramItemRow";
 import { PROGRAM_NOTE_MAX_LENGTH } from "@/lib/invite-options";
+import { isBirthday } from "@/lib/invitation-types";
 import RichTextArea from "@/components/ui/RichTextArea";
 import { inviteTextColours } from "../inviteTextColours";
 
@@ -39,6 +40,7 @@ export default function ProgramSettings() {
           <ProgramItemRow
             key={item.id}
             item={item}
+            titleExample={isBirthday(inv) ? "Ex: Cantar os parabéns" : "Ex: Cerimónia Religiosa"}
             isExpanded={!!expanded[item.id]}
             onToggleExpand={() => setExpanded((p) => ({ ...p, [item.id]: !p[item.id] }))}
             onRemove={() => removeItem(i)}

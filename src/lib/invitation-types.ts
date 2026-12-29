@@ -168,6 +168,21 @@ export interface BirthdayDetails {
   templateId?: string | null;
 }
 
+/** The birthday wording of the texts every invitation has: a new one's, and a cleared one's in Settings. */
+export function birthdayWords(who: HonoreeFields) {
+  return {
+    // The name is the headline: "Convidamos para o aniversário da" / "Ayla".
+    welcomeText: `Convidamos para o aniversário ${ofHonoree(who).split(" ")[0]}`,
+    eventTitle: honoreeName(who).split(/\s+/)[0],
+    splashIntro: "Convite de Aniversário",
+    splashButton: "Abrir o convite",
+    rsvpTitle: "Confirme a sua presença",
+    messagesTitle: `Mensagens ${forHonoree(who)}`,
+    galleryTitle: "Momentos",
+    programTitle: "Programa",
+  };
+}
+
 /**
  * What a new birthday invitation starts with: its type and birthday fields,
  * birthday wording in the texts the owner can still change in Settings, and
@@ -192,15 +207,7 @@ export function birthdayInvitationDefaults(details: BirthdayDetails): Record<str
     splashImage: null,
     storyImage: null,
     galleryImages: [],
-    // The name is the headline: "Convidamos para o aniversário da" / "Ayla".
-    welcomeText: `Convidamos para o aniversário ${ofHonoree(who).split(" ")[0]}`,
-    eventTitle: name.split(/\s+/)[0],
-    splashIntro: "Convite de Aniversário",
-    splashButton: "Abrir o convite",
-    rsvpTitle: "Confirme a sua presença",
-    messagesTitle: `Mensagens ${forHonoree(who)}`,
-    galleryTitle: "Momentos",
-    programTitle: "Programa",
+    ...birthdayWords(who),
     message: defaultHeroMessage("birthday"),
     showParents: false,
     showStory: false,

@@ -1,13 +1,14 @@
 "use client";
 import { Gift } from "lucide-react";
 import type { Invitation } from "@/lib/invitations";
+import { isBirthday } from "@/lib/invitation-types";
 import SettingsSection from "./SettingsSection";
 import { THANK_YOU_DEFAULT_DAYS_AFTER, THANK_YOU_GRACE_DAYS, getThankYouState } from "@/lib/thank-you-notifications";
 
 const DAYS_AFTER_OPTIONS = [0, 1, 2, 3, 5, 7, 14, 30];
 
-function daysAfterLabel(days: number): string {
-  if (days === 0) return "No próprio dia do casamento";
+function daysAfterLabel(days: number, ofEvent: string): string {
+  if (days === 0) return `No próprio dia ${ofEvent}`;
   if (days === 1) return "1 dia depois";
   return `${days} dias depois`;
 }
@@ -19,6 +20,7 @@ function formatDay(date: Date): string {
 
 /** Settings > Avançado card for the post-wedding thank-you WhatsApp (POST /api/cron/thank-you). */
 export default function ThankYouSettingsCard({ inv, updateInv }: { inv: Invitation; updateInv: (patch: Partial<Invitation>) => void }) {
+  const ofEvent = isBirthday(inv) ? "da festa" : "do casamento";
   const daysAfter = inv.thankYouDaysAfter ?? THANK_YOU_DEFAULT_DAYS_AFTER;
   const dayOptions = DAYS_AFTER_OPTIONS.includes(daysAfter) ? DAYS_AFTER_OPTIONS : [...DAYS_AFTER_OPTIONS, daysAfter].sort((a, b) => a - b);
   const state = getThankYouState(inv);
@@ -26,7 +28,7 @@ export default function ThankYouSettingsCard({ inv, updateInv }: { inv: Invitati
   let status: string | null = null;
   switch (state.kind) {
     case "no-date":
-      status = "Defina a data do casamento em Geral — sem ela nada será enviado.";
+      status = `Defina a data ${ofEvent} em Geral — sem ela nada será enviado.`;
       break;
     case "scheduled":
       status = `Será enviado a ${formatDay(state.date)}.`;
@@ -41,8 +43,8 @@ export default function ThankYouSettingsCard({ inv, updateInv }: { inv: Invitati
 
   return (
     <SettingsSection
-      id="thank-you" icon={<Gift size={18} />} title="Agradecimento depois do casamento"
-      summary={status ?? "Uma mensagem de agradecimento por WhatsApp a quem confirmou presença, depois do casamento."}
+      id="thank-you" icon={<Gift size={18} />} title={`Agradecimento depois ${ofEvent}`}
+      summary={status ?? `Uma mensagem de agradecimento por WhatsApp a quem confirmou presença, depois ${ofEvent}.`}
       enabled={!!inv.thankYouEnabled} onToggle={v => updateInv({ thankYouEnabled: v })}
     >
       <>
@@ -55,7 +57,7 @@ export default function ThankYouSettingsCard({ inv, updateInv }: { inv: Invitati
               onChange={e => updateInv({ thankYouDaysAfter: Number(e.target.value) })}
             >
               {dayOptions.map(d => (
-                <option key={d} value={d}>{daysAfterLabel(d)}</option>
+                <option key={d} value={d}>{daysAfterLabel(d, ofEvent)}</option>
               ))}
             </select>
             {status && (

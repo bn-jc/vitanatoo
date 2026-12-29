@@ -1,13 +1,15 @@
 "use client";
 import React from "react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
-import { CALENDAR_MESSAGE_PLACEHOLDERS, CALENDAR_MESSAGE_VARIANTS, defaultCalendarMessage } from "@/lib/date-utils";
+import { isBirthday } from "@/lib/invitation-types";
+import { CALENDAR_MESSAGE_PLACEHOLDERS, calendarMessageVariants, defaultCalendarMessage } from "@/lib/date-utils";
 
 /** The text that goes into the calendar event when a guest adds the wedding after confirming. */
 export default function CalendarMessageEditor() {
   const { inv, updateInv } = useSettingsContext();
   if (!inv) return null;
   const text = inv.calendarMessage ?? defaultCalendarMessage(inv);
+  const placeholders = CALENDAR_MESSAGE_PLACEHOLDERS.map((p) => p.token === "{{casal}}" && isBirthday(inv) ? { ...p, label: "Nome de quem faz anos" } : p);
   return (
     <div className="field" style={{ paddingTop: "1.1rem", borderTop: "1px solid hsl(var(--border))" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "0.5rem" }}>
@@ -18,10 +20,10 @@ export default function CalendarMessageEditor() {
           </button>
         )}
       </div>
-      <p className="settings-hint" style={{ marginBottom: "0.75rem" }}>Vai no evento quando um convidado adiciona o casamento ao Google Calendar, Apple ou Outlook, depois de confirmar.</p>
+      <p className="settings-hint" style={{ marginBottom: "0.75rem" }}>Vai no evento quando um convidado adiciona {isBirthday(inv) ? "a festa" : "o casamento"} ao Google Calendar, Apple ou Outlook, depois de confirmar.</p>
       <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center", marginBottom: "0.75rem" }}>
         <span style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", fontWeight: 500 }}>Estilo:</span>
-        {CALENDAR_MESSAGE_VARIANTS.map((variant) => {
+        {calendarMessageVariants(inv).map((variant) => {
           const isActive = text === variant.template;
           return (
             <button key={variant.id} type="button" title={variant.description} aria-pressed={isActive} onClick={() => updateInv({ calendarMessage: variant.template })}
@@ -45,14 +47,14 @@ export default function CalendarMessageEditor() {
       )}
       <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center", marginTop: "0.75rem" }}>
         <span style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", fontWeight: 500 }}>Inserir:</span>
-        {CALENDAR_MESSAGE_PLACEHOLDERS.map(({ token, label }) => (
+        {placeholders.map(({ token, label }) => (
           <button key={token} type="button" className="btn btn-ghost" title={label} style={{ padding: "0.4rem 0.8rem", fontSize: "0.75rem", borderRadius: "999px" }} onClick={() => updateInv({ calendarMessage: `${text} ${token}` })}>
             {token}
           </button>
         ))}
       </div>
       <p className="settings-hint" style={{ lineHeight: 1.6 }}>
-        {CALENDAR_MESSAGE_PLACEHOLDERS.map((p) => `${p.token} — ${p.label}`).join(" · ")}. {"{{convidados}}"} e {"{{programa}}"} desaparecem sozinhos quando não há dados — mantenha-os em linhas próprias.
+        {placeholders.map((p) => `${p.token} — ${p.label}`).join(" · ")}. {"{{convidados}}"} e {"{{programa}}"} desaparecem sozinhos quando não há dados — mantenha-os em linhas próprias.
       </p>
     </div>
   );

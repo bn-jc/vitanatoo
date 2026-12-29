@@ -69,7 +69,7 @@ export default function CoverSettings() {
       <div className="settings-two-col">
         <div className="field">
           <label htmlFor="cover-settings-frase-da-capa" className="label">Frase da capa</label>
-          <input id="cover-settings-frase-da-capa" type="text" className="input" placeholder="Convite de Casamento" value={inv.splashIntro || ""} onChange={(e) => updateInv({ splashIntro: e.target.value })} />
+          <input id="cover-settings-frase-da-capa" type="text" className="input" placeholder={isBirthday(inv) ? "Convite de Aniversário" : "Convite de Casamento"} value={inv.splashIntro || ""} onChange={(e) => updateInv({ splashIntro: e.target.value })} />
         </div>
         <div className="field">
           <label htmlFor="cover-settings-texto-do-botao" className="label">Texto do botão</label>

@@ -530,9 +530,7 @@ input[type="date"].input::-webkit-date-and-time-value {
   position: fixed;
   bottom: 0; left: 0; right: 0;
   z-index: 80;
-  background: hsl(var(--bg)/0.95);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: hsl(var(--bg));
   border-top: 1px solid hsl(var(--border)/0.6);
   display: flex;
   align-items: stretch;
@@ -2394,7 +2392,9 @@ html[data-theme='dark']:has(.dash-root) .input:is([type='date'], [type='time']) 
 .place-step-hours input[type='time'] { width: 7.5rem; }
 .place-step-hours input[type='text'] { grid-column: 1 / -1; }
 .place-step-hours > div > span { line-height: 1.25; }
-.place-step-else { display: block; min-height: 32px; font-size: 0.82rem; font-weight: 500; color: hsl(var(--p)); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.place-step-where { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; font-weight: 500; color: hsl(var(--fg2)); }
+.place-step-where > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.place-step-where button { flex: none; min-height: 30px; color: hsl(var(--p)); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .place-step-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.1rem; }
 .place-step-actions .btn-primary { color: white; }
 .inv-ready-note { font-size: 0.9rem; line-height: 1.5; color: hsl(var(--fg2)); text-wrap: pretty; }
@@ -2412,8 +2412,13 @@ html:has(.dash-root) .dash-main .inv-ready-actions .btn-primary:not(#_) { backgr
   .onb-look-phone iframe { transform: scale(0.352); }
   .onb-look-about { font-size: 0.875rem; line-height: 1.45; }
   .onb-look-about strong { font-size: 1.05rem; }
-  .inv-ready-actions { width: 100%; flex-direction: column; }
-  .dash-main .inv-ready-actions .btn { width: 100% !important; }
+}
+@media (max-width: 768px) {
+  .place-step-hours { gap: 0.6rem; }
+  .place-step-hours > div { row-gap: 0.15rem; }
+  /* The invitation right under its title; the buttons stay on the screen, over the bottom bar. */
+  .inv-ready-actions { position: sticky; bottom: calc(61px + env(safe-area-inset-bottom)); z-index: 2; width: 100%; padding-block: 0.75rem; background: hsl(var(--card)); }
+  .dash-main .inv-ready-actions .btn { flex: 1 1 auto; width: auto !important; padding-inline: 1rem; }
 }
 @media (min-width: 769px) {
   .inv-ready { grid-template-columns: minmax(0, 1fr) auto; column-gap: 3rem; padding: 2.5rem 3.5rem; justify-items: start; text-align: left; }

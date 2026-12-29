@@ -11,11 +11,13 @@ interface ProgramItemRowProps {
   /** Unset when it's already the first (or last). */
   onMoveUp?: () => void;
   onMoveDown?: () => void;
+  /** What the empty title suggests: it depends on the type of event. */
+  titleExample: string;
   onFieldChange: (field: "time" | "title" | "location" | "map" | "directions", value: string) => void;
 }
 
 export default function ProgramItemRow({
-  item, isExpanded, onToggleExpand, onRemove, onMoveUp, onMoveDown, onFieldChange,
+  item, isExpanded, onToggleExpand, onRemove, onMoveUp, onMoveDown, titleExample, onFieldChange,
 }: ProgramItemRowProps) {
   return (
     <div
@@ -43,7 +45,7 @@ export default function ProgramItemRow({
           type="text"
           className="input input-plain"
           style={{ flex: "1 1 130px", minWidth: 0, fontWeight: 600 }}
-          placeholder="Ex: Cerimónia Religiosa"
+          placeholder={titleExample}
           value={item.title || ""}
           onChange={e => onFieldChange("title", e.target.value)}
         />

@@ -353,7 +353,7 @@ export const TEMPLATES: Template[] = [
   {
     id: 'marfim',
     name: 'Marfim Floral',
-    about: 'Um selo de cera para quebrar, um versículo, flores em aguarela e o mapa da mesa de cada convidado.',
+    about: 'Um selo de cera para quebrar, um versículo e flores em aguarela.',
     category: 'Clássico',
     tag: 'Floral',
     colors: {

@@ -80,7 +80,7 @@ export default function CloneInvitationModal({ show, defaultTitle, day = false, 
           <p style={{ fontSize: "0.85rem", color: "hsl(var(--fg2))", marginBottom: "1.5rem", lineHeight: 1.5 }}>
             {day
               ? "Começa com o mesmo aspeto e os mesmos textos, como rascunho. Os nomes são os mesmos e não se podem mudar; o resto pode."
-              : <>Cria um novo convite com o mesmo design, textos e configurações — útil para um casamento em dois dias (ex: &quot;Sábado&quot; e &quot;Domingo&quot;). O novo convite começa como rascunho, com o seu próprio URL.</>}
+              : <>Cria um novo convite com o mesmo design, textos e configurações — útil para uma festa em dois dias (ex: &quot;Sábado&quot; e &quot;Domingo&quot;). O novo convite começa como rascunho, com o seu próprio URL.</>}
           </p>
 
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>

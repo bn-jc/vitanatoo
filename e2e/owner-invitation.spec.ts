@@ -345,6 +345,10 @@ test.describe("owner's invitation", () => {
       await expect(page.locator(".inv-ready")).toBeVisible();
       await expectNoOverflow(page);
       // Then where it is and its hours, asked on the dashboard itself.
+      // The buttons stay above the bottom bar, whatever the phone's height.
+      const next = await page.locator(".inv-ready-actions").boundingBox();
+      const bar = await page.locator(".bottom-nav").boundingBox();
+      expect(next!.y + next!.height).toBeLessThanOrEqual(bar!.y + 1);
       await page.locator(".inv-ready").getByRole("button", { name: /Agora não|Seguinte|Ir para o painel/ }).click();
       await expect(page.locator(".next-step-card")).toBeVisible();
       await expectNoOverflow(page);

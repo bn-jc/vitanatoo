@@ -198,6 +198,56 @@ Prepara a roupa boa — vai haver festa, e não é a mesma coisa sem ti! 🥳
   },
 ];
 
+/** The same starting points in a birthday's words. */
+export const BIRTHDAY_CALENDAR_MESSAGE_VARIANTS: CalendarMessageVariant[] = [
+  {
+    id: "caloroso",
+    label: "Caloroso",
+    icon: "😊",
+    description: "Tom acolhedor e simples — o padrão da aplicação.",
+    template: DEFAULT_BIRTHDAY_CALENDAR_MESSAGE,
+  },
+  {
+    id: "formal",
+    label: "Formal",
+    icon: "👔",
+    description: "Tom respeitoso e elegante.",
+    template: `🎂 Aniversário de {{casal}}
+{{data}}
+📍 {{local}}
+
+Temos o prazer de vos convidar a celebrar este aniversário connosco.
+
+{{convidados}}
+
+{{programa}}
+
+🔗 Ver convite: {{link}}`,
+  },
+  {
+    id: "divertido",
+    label: "Divertido",
+    icon: "🎉",
+    description: "Tom animado e cheio de energia.",
+    template: `🎈 Festa de {{casal}}! 🎉
+{{data}}
+📍 {{local}}
+
+Vai haver bolo, música e muita alegria. Só faltas tu! 🥳
+
+{{convidados}}
+
+{{programa}}
+
+🔗 Confirma aqui: {{link}}`,
+  },
+];
+
+/** The styles offered for this invitation's calendar message. */
+export function calendarMessageVariants(inv: { type?: string | null }): CalendarMessageVariant[] {
+  return isBirthday(inv) ? BIRTHDAY_CALENDAR_MESSAGE_VARIANTS : CALENDAR_MESSAGE_VARIANTS;
+}
+
 /** "🗓️ Programa do Dia\n16:00 — Cerimónia (Igreja Central)\n..." — empty when the program section is off. */
 export function buildProgramText(inv: Invitation): string {
   if (!inv.showProgram || !inv.programItems?.length) return "";
