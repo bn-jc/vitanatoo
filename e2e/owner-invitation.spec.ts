@@ -379,6 +379,11 @@ test.describe("owner's invitation", () => {
     await page.getByLabel("Local da festa").fill("Jardim dos Namorados");
     await page.getByRole("button", { name: "Guardar" }).click();
     await expect(page.getByRole("heading", { name: "Adicione os seus convidados" })).toBeVisible();
+    // What makes it theirs comes first, and once put aside, one suggestion at a time.
+    await expect(page.locator(".essentials").getByRole("button", { name: "Balões a voar" })).toBeVisible();
+    await expectNoOverflow(page);
+    await page.getByRole("button", { name: "Não sugerir isto" }).click();
+    await expect(page.locator(".essentials")).toHaveCount(0);
     await expect(page.locator(".idea")).toBeVisible();
     await expectNoOverflow(page);
     await page.context().close();
