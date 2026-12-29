@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Heart, LogOut, Shield, User } from "lucide-react";
 import { getInvitations, type InvitationListItem } from "@/lib/invitations";
+import UnsavedInvitation from "@/components/dashboard/UnsavedInvitation";
 import { getCurrentUser, logoutUser } from "@/lib/users";
 import { greeting, sortInvitations, summaryLine } from "@/lib/dashboard-home";
 import { useDashboardHomePrefs } from "@/hooks/useDashboardHomePrefs";
@@ -29,6 +30,7 @@ export default function DashboardHome() {
   const router = useRouter();
   const [invitations, setInvitations] = useState<InvitationListItem[] | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [helping, setHelping] = useState(false);
   const [firstName, setFirstName] = useState<string | null>(null);
   const [now] = useState(() => new Date());
   const { view, sort, setView, setSort } = useDashboardHomePrefs();
@@ -47,6 +49,7 @@ export default function DashboardHome() {
         router.replace(user.isAdmin ? "/admin" : "/onboarding");
       } else {
         setIsAdmin(!!user.isAdmin);
+        setHelping(!!user.actingAdmin);
         setFirstName(user.name?.trim().split(/\s+/)[0] || null);
         setInvitations(invs);
       }
@@ -115,6 +118,8 @@ export default function DashboardHome() {
           </div>
         ) : (
           <>
+            {/* Not into a customer's account from an admin's browser. */}
+            {!helping && <UnsavedInvitation />}
             {ordered.length > 1 && <HomeToolbar view={view} sort={sort} onView={setView} onSort={setSort} />}
             {view === "list" ? (
               <div style={{ display: "grid", gap: "1.25rem" }}>
@@ -137,6 +142,10 @@ export default function DashboardHome() {
 }
 
 const DASHBOARD_HOME_CSS = `
+.dh-unsaved { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; margin-bottom: 1.25rem; padding: 1rem 1.25rem; border-radius: 1.1rem; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); }
+.dh-unsaved p { min-width: 0; overflow-wrap: anywhere; }
+.dh-unsaved div { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.dh-unsaved .btn { width: auto; min-height: 44px; }
 .dh-page {
   min-height: 100vh;
   background:

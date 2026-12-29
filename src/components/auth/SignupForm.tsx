@@ -6,10 +6,8 @@ import { authPath } from "@/lib/safe-next-path";
 import { useSignup } from "@/hooks/auth/useSignup";
 import type { SignupField } from "@/lib/signup";
 import { FREE_GUEST_LIMIT } from "@/lib/plans";
-import { useInstance } from "@/lib/InstanceContext";
-import { buildSalesContactUrl } from "@/lib/instance-mode";
-import SalesContactLink from "@/components/marketing/SalesContactLink";
 import AuthAlert from "./AuthAlert";
+import AuthHelp from "./AuthHelp";
 import AuthHeading from "./AuthHeading";
 import AuthSubmitButton from "./AuthSubmitButton";
 import OtpInput from "./OtpInput";
@@ -20,18 +18,6 @@ const problemStyle = { color: "hsl(var(--error))", fontSize: "0.82rem", marginTo
 const hintStyle = { color: "hsl(var(--fg2))", fontSize: "0.8rem", marginTop: "0.35rem" } as const;
 
 const FIELD_IDS: Record<SignupField, string> = { name: "signup-name", phone: "auth-phone", email: "signup-email", handle: "signup-handle" };
-
-/** Our WhatsApp, for whoever gets stuck. It opens apart, so the form stays as it is. */
-function SignupHelp({ message }: { message: string }) {
-  const href = buildSalesContactUrl(useInstance().sales, message);
-  if (!href) return null;
-  return (
-    <p style={{ margin: 0, textAlign: "center", fontSize: "0.9rem", color: "hsl(var(--fg2))" }}>
-      Precisa de ajuda?{" "}
-      <SalesContactLink href={href} placement="signup" style={{ display: "inline-block", padding: "0.5rem 0", color: "hsl(var(--p))", fontWeight: 700 }}>Fale connosco</SalesContactLink>
-    </p>
-  );
-}
 
 /** Signing up on the shared app: name, phone, email and their link, then the WhatsApp code. */
 export default function SignupForm({ onSignedUp, siteHost, next, plan, free = false, kept }: { onSignedUp: () => void; siteHost: string; next?: string | null; plan?: { name: string; price: string } | null; free?: boolean; /** The invitation they made first, which the account will keep. */ kept?: ReactNode }) {
@@ -51,7 +37,7 @@ export default function SignupForm({ onSignedUp, siteHost, next, plan, free = fa
   if (step === "code") {
     return (
       <>
-        <AuthHeading title="Confirme o número" titleSize="2rem" subtitle={`Enviámos um código de 6 dígitos para o WhatsApp do ${details.phone}.`} />
+        <AuthHeading plain={!!kept} title="Confirme o número" titleSize="2rem" subtitle={`Enviámos um código de 6 dígitos para o WhatsApp do ${details.phone}.`} />
         {s.error && <AuthAlert message={s.error} />}
         <form onSubmit={s.verify} style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
           <OtpInput value={s.code} onChange={s.setCode} disabled={loading} />
@@ -64,7 +50,7 @@ export default function SignupForm({ onSignedUp, siteHost, next, plan, free = fa
             </button>
             <ResendButton onResend={s.resend} />
           </div>
-          <SignupHelp message="Olá! Estou a criar conta no Vitana.rsvp e preciso de ajuda com o código do WhatsApp." />
+          <AuthHelp placement="signup" message="Olá! Estou a criar conta no Vitana.rsvp e preciso de ajuda com o código do WhatsApp." />
         </form>
       </>
     );
@@ -72,11 +58,11 @@ export default function SignupForm({ onSignedUp, siteHost, next, plan, free = fa
 
   return (
     <>
-      <AuthHeading title={kept ? "Guarde o convite" : "Criar conta"} titleSize="2rem" subtitle={<>{free && !plan && <><strong style={{ color: "hsl(var(--fg))" }}>Grátis até {FREE_GUEST_LIMIT} pessoas.</strong>{" "}</>}Sem palavra-passe: entram com um código por WhatsApp.</>} />
+      <AuthHeading plain={!!kept} title={kept ? "Guarde o convite" : "Criar conta"} titleSize="2rem" subtitle={<>{free && !plan && <><strong style={{ color: "hsl(var(--fg))" }}>Grátis até {FREE_GUEST_LIMIT} pessoas.</strong>{" "}</>}Sem palavra-passe: entra com um código por WhatsApp.</>} />
       {kept}
       {plan && (
         <p style={{ margin: "-0.75rem 0 1.5rem", padding: "0.85rem 1rem", borderRadius: "0.9rem", border: "1px solid hsl(var(--border))", background: "hsl(var(--bg2))", fontSize: "0.92rem", lineHeight: 1.5, textWrap: "pretty" }}>
-          <strong>Plano {plan.name}, {plan.price} MZN.</strong> {kept ? "Guardem primeiro o convite, sem pagar nada." : "Criem primeiro o convite, sem pagar nada."} Ativamos o plano quando recebermos o pagamento.
+          <strong>Plano {plan.name}, {plan.price} MZN.</strong> {kept ? "Guarde primeiro o convite, sem pagar nada." : "Crie primeiro o convite, sem pagar nada."} Ativamos o plano quando recebermos o pagamento.
         </p>
       )}
       {s.error && <AuthAlert message={s.error} />}
@@ -138,9 +124,9 @@ export default function SignupForm({ onSignedUp, siteHost, next, plan, free = fa
           <span>Receber código</span><ArrowRight size={17} />
         </AuthSubmitButton>
         <p style={{ margin: 0, textAlign: "center", fontSize: "0.9rem", color: "hsl(var(--fg2))" }}>
-          Já tem conta? <Link href={authPath("/login", next)} style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Entrar</Link>
+          Já tem conta? <Link href={authPath("/login", next)} style={{ display: "inline-block", padding: "0.75rem 0.25rem", color: "hsl(var(--p))", fontWeight: 700 }}>Entrar</Link>
         </p>
-        <SignupHelp message="Olá! Preciso de ajuda para criar a minha conta no Vitana.rsvp." />
+        <AuthHelp placement="signup" message="Olá! Preciso de ajuda para criar a minha conta no Vitana.rsvp." />
       </form>
     </>
   );

@@ -64,5 +64,5 @@ function OnboardingGate() {
   }, [router]);
 
   if (!ready) return <LoadingScreen />;
-  return <InvitationWizard />;
+  return <InvitationWizard resume />;
 }

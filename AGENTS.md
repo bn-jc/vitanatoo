@@ -148,9 +148,12 @@ invitation, no signup funnel, no payments, no admin surface.
      first, the account last. A visitor makes it in the same `InvitationWizard`
      (`visitor`: step 1 and 2 of 3), sees it whole with "Abrir" (`FullPreview`), and
      "Guardar o convite" keeps it in their browser for a week (`keepReady()`,
-     `src/lib/new-invitation.ts`: names and date only) and goes on to `/criar-conta?next=`
+     `src/lib/ready-invitation.ts`: names and date only) and goes on to `/criar-conta?next=`
      `SAVE_READY_PATH`, whose `?guardar=1` saves it by itself once they're in (login and sign-up
-     pass `next` to each other). Don't put the account before it again. Customers sign up themselves at `/criar-conta` (the landing page's "Entrar" goes to `/login`) (name, phone,
+     pass `next` to each other; both are drawn as step 3 of 3, `AccountStep`, with that
+     invitation). One left unsaved is offered again: under the landing page's button
+     (`ContinueInvitation`), on `/criar-conta`, on `/onboarding` (`resume`) and on the dashboard
+     (`UnsavedInvitation`). That the account comes next is said in the sticky button bar. Don't put the account before it again. Customers sign up themselves at `/criar-conta` (the landing page's "Entrar" goes to `/login`) (name, phone,
      email, handle checked live with suggestions, `src/lib/signup.ts`, then a
      WhatsApp code creates the account) and log in at `/login` with their
      phone and a WhatsApp code: no passwords there (see §2). We can also

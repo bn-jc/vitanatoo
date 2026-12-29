@@ -74,9 +74,9 @@ export default function LookStep({ details, first, rest, chosen, creating, visit
 
       {open && <FullPreview onClose={() => setOpen(false)} />}
 
-      {visitor && <p className="onb-sub onb-last">A seguir, crie a conta grátis para o guardar. Demora um minuto.</p>}
-
       <div className="onb-actions">
+        {/* With the buttons, which are always on the screen: the account mustn't come as a surprise. */}
+        {visitor && <p className="onb-last">A seguir: criar a conta, grátis.</p>}
         <button type="button" className="btn btn-ghost onb-back" aria-label="Voltar" disabled={creating} onClick={onBack}><ArrowLeft size={18} /></button>
         <button type="button" className="btn btn-primary" disabled={creating} onClick={onCreate}>
           {creating ? <><Loader2 className="spin" size={18} /> A criar o convite…</> : visitor ? "Guardar o convite" : "Criar convite"}
