@@ -123,7 +123,7 @@ export function invitationIdeas(inv: Invitation, guests: Guest[], mode: Instance
     { id: "invite-image", group: "Convidados", title: "Convite para imprimir", text: "Uma imagem ou PDF com o nome de cada convidado, na ficha dele.", on: false, locked: false, href: look("invite-image") },
 
     { id: "thank-you", group: "Depois da festa", title: "Agradecimento", text: "Uma mensagem por WhatsApp a quem veio, no dia seguinte.", on: !noSending && !!inv.thankYouEnabled, locked: noSending, href: `/dashboard/${inv.id}/settings/advanced#thank-you`, priority: confirmed > 0 && over ? 70 : undefined },
-    { id: "keepsake", group: "Depois da festa", title: "PDF de recordação", text: "O convite inteiro e as mensagens do mural, em «Exportar PDF».", on: false, locked: noTools, href: `/dashboard/${inv.id}#convite`, priority: over ? 65 : undefined },
+    { id: "keepsake", group: "Depois da festa", title: "PDF de recordação", text: "O convite inteiro e as mensagens do mural, em «Exportar PDF», depois de publicado.", on: false, locked: noTools, href: `/dashboard/${inv.id}#convite`, priority: over ? 65 : undefined },
   ];
   return ideas.filter((idea): idea is Idea => !!idea);
 }

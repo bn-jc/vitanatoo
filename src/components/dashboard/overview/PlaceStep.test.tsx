@@ -33,9 +33,12 @@ it("asks a moment's own place only when it's elsewhere", async () => {
   const items = [{ id: "1", time: "10:00", title: "Capítulo 1: Igreja", location: "" }, { id: "2", time: "12:00", title: "Festa", location: "" }];
   render(<PlaceStep inv={{ ...inv, programItems: items } as Invitation} onSaved={onSaved} onLater={vi.fn()} />);
   expect(screen.queryByLabelText("Local: Igreja")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Igreja: noutro sítio?" }));
-  fireEvent.change(screen.getByLabelText("Local: Igreja"), { target: { value: "Sé" } });
   fireEvent.change(screen.getByLabelText("Local do casamento"), { target: { value: "Salão" } });
+  // Each moment says where it will be, as the place is typed.
+  expect(screen.getAllByText("Salão")).toHaveLength(2);
+  fireEvent.click(screen.getByRole("button", { name: "Mudar o local: Igreja" }));
+  fireEvent.change(screen.getByLabelText("Local: Igreja"), { target: { value: "Sé" } });
+  expect(screen.getAllByText("Salão")).toHaveLength(1);
   fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
   await waitFor(() => expect(onSaved).toHaveBeenCalled());
   expect(onSaved.mock.calls[0][0].programItems).toMatchObject([{ location: "Sé" }, { location: "Salão" }]);

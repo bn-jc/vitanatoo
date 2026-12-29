@@ -134,7 +134,7 @@ describe("<InvitationDetail /> just created", () => {
     await created();
     addPhoto();
     await waitFor(() => expect(errorMock).toHaveBeenCalledWith("Não conseguimos abrir esta foto."));
-    expect(screen.getByRole("button", { name: /Adicionar foto de capa/ })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Adicionar foto/ })).toBeEnabled();
   });
 
   it("isn't there otherwise", async () => {

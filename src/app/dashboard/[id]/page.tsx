@@ -171,7 +171,7 @@ export default function InvitationDetail() {
           </div>
 
           <aside className="dash-overview-aside">
-            {inv.showCountdown && inv.eventDate && <CountdownCard eventDate={inv.eventDate} />}
+            {!justCreated && inv.showCountdown && inv.eventDate && <CountdownCard eventDate={inv.eventDate} />}
           </aside>
         </div>
 

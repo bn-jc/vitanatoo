@@ -39,7 +39,7 @@ describe("<DashboardHero /> Exportar PDF", () => {
     vi.stubGlobal("URL", { ...URL, createObjectURL, revokeObjectURL: vi.fn() });
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 
-    renderHero(inv());
+    renderHero(inv({ status: "PUBLISHED" }));
     fireEvent.click(screen.getByRole("button", { name: /Exportar PDF/ }));
     expect(fetchMock).toHaveBeenCalledWith("/api/invitations/inv1/keepsake");
     // Busy while the server draws it.
@@ -58,8 +58,15 @@ describe("<DashboardHero /> Exportar PDF", () => {
 
   it("says so when the PDF can't be made", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })));
-    renderHero(inv());
+    renderHero(inv({ status: "PUBLISHED" }));
     fireEvent.click(screen.getByRole("button", { name: /Exportar PDF/ }));
     expect(await screen.findByText("Não foi possível exportar o PDF. Tente novamente.")).toBeInTheDocument();
   });
+});
+
+it("a draft without guests has no filled button and no PDF to export", () => {
+  const { container } = renderHero(inv());
+  expect(screen.queryByRole("button", { name: /Exportar PDF/ })).not.toBeInTheDocument();
+  expect(container.querySelector(".btn-primary")).toBeNull();
+  expect(screen.getByRole("link", { name: "Mudar modelo" })).toHaveAttribute("href", "/templates?invId=inv1");
 });

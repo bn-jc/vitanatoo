@@ -340,9 +340,10 @@ invitation, no signup funnel, no payments, no admin surface.
      on with it, so a cover that blurs the photo shows it sharp). Then the first
      next step (`PlaceStep`) asks where and at what hours, before the guests: the
      programme's hours are only our guess. One place, then one short line per moment
-     ("Noutro sítio?" opens its own place). Until there's a place and a guest
+     with the place it will show ("Mudar" gives it its own). Until there's a place and a guest
      (`readyToPublish()`) the header's "Publicar" stays quiet, and until there's a
-     guest the dashboard shows no counters, planning card or activity: no zeros. The next step always
+     guest the dashboard shows no counters, planning card or activity (no zeros), its one
+     filled button is the next step's, and "Exportar PDF" waits for publishing. The next step always
      comes before `PlanNotice`. Every new wedding starts on the same
      three moments (`newInvitationDefaults()`: Cerimónia Religiosa, Cerimónia
      Civil, Copo de Água), whatever its template; they're saved in the order of

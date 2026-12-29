@@ -29,6 +29,8 @@ interface DashboardHeroProps {
  */
 export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLink }: DashboardHeroProps) {
   const { mode } = useInstance();
+  // Until there's a guest the next step, above, is the one filled button.
+  const calm = stats.length === 0;
   const primary = inv.customColors?.primary || tmpl.colors.primary;
   const secondary = inv.customColors?.secondary || tmpl.colors.secondary;
 
@@ -75,17 +77,18 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
         <div className="dash-hero-actions">
           {/* The template gallery is wedding templates; a birthday has one template so far. */}
           {!isBirthday(inv) && (
-            <Link href={`/templates?invId=${inv.id}`} className="btn btn-ghost dash-hero-template" title="Mudar template">
+            <Link href={`/templates?invId=${inv.id}`} className="btn btn-ghost dash-hero-template" title={`Modelo: ${tmpl.name}`}>
               <span className="dash-hero-template-dot" style={{ background: `linear-gradient(135deg, ${tmpl.colors.primary}, ${tmpl.colors.secondary})` }} />
               <Palette size={13} />
-              {tmpl.name}
+              Mudar modelo
             </Link>
           )}
-          <KeepsakeDownloadButton invitationId={inv.id} locked={!hasPaidTools(mode, inv)} />
+          {/* A keepsake of a draft is nobody's: it comes with publishing. */}
+          {inv.status === "PUBLISHED" && <KeepsakeDownloadButton invitationId={inv.id} locked={!hasPaidTools(mode, inv)} />}
           <button type="button" className="btn btn-ghost" onClick={onShare} title="Partilhar convite">
             <Share2 size={15} /> {copiedLink ? "Copiado!" : "Partilhar"}
           </button>
-          <Link href={invitePreviewPath(inv)} target="_blank" className="btn btn-primary" style={{ color: "white" }}>
+          <Link href={invitePreviewPath(inv)} target="_blank" className={`btn ${calm ? "btn-ghost" : "btn-primary"}`} style={calm ? undefined : { color: "white" }}>
             <ExternalLink size={15} /> Ver Convite
           </Link>
         </div>

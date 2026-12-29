@@ -17,7 +17,8 @@ import { invitePreviewPath } from "@/lib/preview-link";
 
 /**
  * What a just-created invitation opens on (`?created=true`): the real thing,
- * live in a phone, to open and scroll. The one thing offered is its cover
+ * live in a phone, to open and scroll, with the buttons under it (pinned over
+ * the bottom bar on a phone, so it comes first). The one thing offered is its cover
  * photo, framed on the faces by itself (src/lib/photo-upload.ts). Added here
  * it shows sharp for a moment, over the invitation as it loads, and does the
  * same for guests when they open a cover that otherwise only shows it blurred.
@@ -60,7 +61,12 @@ export default function InvitationReady({ inv, onSaved, onDone }: { inv: Invitat
     <section className="inv-ready" aria-labelledby="inv-ready-title">
       <div className="inv-ready-text">
         <h1 id="inv-ready-title" className="onb-title">{isBirthday(inv) ? `O convite ${ofHonoree(inv)} está criado` : "O seu convite está criado"}</h1>
-        <p className="onb-sub">{hasPhoto ? "Toque nele para o abrir e ver a foto, tal como os convidados." : "Toque nele para o abrir, tal como os convidados."}</p>
+        <p className="onb-sub">{hasPhoto ? "Toque nele para ver a foto." : "Toque nele para o abrir."}</p>
+      </div>
+      <div className="inv-ready-phone">
+        {/* A new photo reloads it. */}
+        <iframe key={inv.splashImage || "none"} src={invitePreviewPath(inv)} title="O convite, como os convidados o veem" />
+        {added && <img src={inv.splashImage} alt="" style={{ objectPosition: coverPhotoPosition(inv) }} />}
       </div>
       <div className="inv-ready-actions">
         <input ref={fileRef} type="file" accept="image/*" aria-label="Foto de capa" hidden onChange={addPhoto} />
@@ -72,20 +78,15 @@ export default function InvitationReady({ inv, onSaved, onDone }: { inv: Invitat
         ) : (
           <>
             <button type="button" className="btn btn-primary" disabled={busy} onClick={() => { warmFaceDetector(); fileRef.current?.click(); }}>
-              {busy ? <><Loader2 className="spin" size={18} /> A preparar a foto{progress ? ` ${progress}%` : "…"}</> : <><ImagePlus size={18} /> Adicionar foto de capa</>}
+              {busy ? <><Loader2 className="spin" size={18} /> A preparar a foto{progress ? ` ${progress}%` : "…"}</> : <><ImagePlus size={18} /> Adicionar foto</>}
             </button>
             <button type="button" className="btn btn-ghost" disabled={busy} onClick={onDone}>Agora não</button>
           </>
         )}
       </div>
-      <div className="inv-ready-phone">
-        {/* A new photo reloads it. */}
-        <iframe key={inv.splashImage || "none"} src={invitePreviewPath(inv)} title="O convite, como os convidados o veem" />
-        {added && <img src={inv.splashImage} alt="" style={{ objectPosition: coverPhotoPosition(inv) }} />}
-      </div>
       {opening && (
         <p className="inv-ready-note">
-          Abre {opening}, como no modelo. Pode mudar em <Link href={`/dashboard/${inv.id}/settings/media#cover`}>Editar, Capa &amp; Aspeto</Link>.
+          Abre {opening}. Pode mudar em <Link href={`/dashboard/${inv.id}/settings/media#cover`}>Editar, Capa &amp; Aspeto</Link>.
         </p>
       )}
     </section>
