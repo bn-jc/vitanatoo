@@ -189,7 +189,7 @@ describe("uploadWithProgress", () => {
       promise = result.current.uploadWithProgress(file);
     });
     act(() => MockXHR.instances[0].onerror?.());
-    await expect(promise).rejects.toThrow(/rede/);
+    await expect(promise).rejects.toThrow(/internet/);
   });
 });
 

@@ -19,7 +19,7 @@ export default function ParentsSettings() {
   const named = PARENTS.filter((p) => inv[p.key]?.trim()).length;
   return (
     <SettingsSection
-      id="parents" icon={<Users size={18} />} title="Pais & Bênção" previewTarget="hero"
+      id="parents" icon={<Users size={18} />} title="Pais & Bênção" fillWhenAsked previewTarget="hero"
       summary={named ? `${inv.parentsText || "Com a bênção de Deus"} · ${named} ${named === 1 ? "nome" : "nomes"}` : "A bênção e os nomes dos pais, no início do convite."}
       enabled={inv.showParents !== false} onToggle={(v) => updateInv({ showParents: v })}
     >

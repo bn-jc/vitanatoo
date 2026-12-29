@@ -17,6 +17,11 @@ import {
 
 const fieldError: React.CSSProperties = { color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 };
 
+/** Brings a field into view when the address asks for it (the dashboard's "Quem convida"). */
+function showWhenAsked(field: HTMLElement | null) {
+  if (field && window.location.hash === `#${field.id}`) setTimeout(() => field.scrollIntoView({ block: "center" }), 50);
+}
+
 export default function SettingsGeralPage() {
   const {
     inv,
@@ -88,7 +93,7 @@ export default function SettingsGeralPage() {
           </div>
           <div className="field" style={{ gridColumn: "1/-1" }}>
             <label htmlFor="settings-hosts-line" className="label">Quem convida (opcional)</label>
-            <textarea id="settings-hosts-line" className="input" rows={2} style={{ borderRadius: "1rem", resize: "vertical" }} maxLength={HOSTS_LINE_MAX_LENGTH}
+            <textarea id="settings-hosts-line" ref={showWhenAsked} className="input" rows={2} style={{ borderRadius: "1rem", resize: "vertical" }} maxLength={HOSTS_LINE_MAX_LENGTH}
               placeholder={firstName ? `Ex: Os pais ${ofHonoree(inv)}` : "Ex: Os pais da Ayla"}
               value={inv.hostsLine || ""} onChange={e => updateInv({ hostsLine: e.target.value })} />
             <p style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", marginTop: "0.35rem" }}>

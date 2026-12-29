@@ -41,7 +41,7 @@ export default function GallerySettings() {
 
   return (
     <SettingsSection
-      id="gallery" icon={<ImgIcon size={18} />} title="Galeria de Fotos" previewTarget="gallery"
+      id="gallery" icon={<ImgIcon size={18} />} title="Galeria de Fotos" fillWhenAsked previewTarget="gallery"
       summary={photos.length ? `${photos.length} ${photos.length === 1 ? "foto" : "fotos"}` : "Ainda sem fotos."}
       enabled={!!inv.showGallery} onToggle={(v) => updateInv({ showGallery: v })}
     >

@@ -10,6 +10,7 @@ import {
 } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
 import { getCurrentUser } from "@/lib/users";
+import { useEssentials } from "@/hooks/useEssentials";
 import { useInstance } from "@/lib/InstanceContext";
 import { publishDescription } from "@/lib/publish-confirm";
 import ThemeToggle from "@/components/ui/ThemeToggle";
@@ -22,13 +23,13 @@ import CountdownCard from "@/components/dashboard/overview/CountdownCard";
 import PlanningProgress from "@/components/dashboard/overview/PlanningProgress";
 import RecentActivity from "@/components/dashboard/overview/RecentActivity";
 import InvitationReady from "@/components/dashboard/overview/InvitationReady";
+import EssentialsCard from "@/components/dashboard/overview/EssentialsCard";
 import IdeasCard from "@/components/dashboard/overview/IdeasCard";
 import NextStepCard from "@/components/dashboard/overview/NextStepCard";
 import RetentionNotice from "@/components/dashboard/overview/RetentionNotice";
 import PlanNotice from "@/components/dashboard/overview/PlanNotice";
 import { eventName, invitationNames } from "@/lib/couple-names";
 import { isBirthday } from "@/lib/invitation-types";
-import { readyToPublish } from "@/lib/event-place";
 import { countPeople, headcountStats } from "@/lib/guests/headcount";
 
 export default function InvitationDetail() {
@@ -47,6 +48,7 @@ export default function InvitationDetail() {
   const [confirmModal, setConfirmModal] = useState<ConfirmModalState | null>(null);
   const { success, error } = useToast();
   const { mode } = useInstance();
+  const { essentials, dismiss: dismissEssentials } = useEssentials(inv, guests.length > 0, mode);
 
   const handleShare = async () => {
     const inviteUrl = `${window.location.origin}${invitePreviewPath(inv ?? {})}`;
@@ -142,22 +144,25 @@ export default function InvitationDetail() {
           <Link href="/dashboard/profile" className="btn btn-ghost btn-sm btn-icon" title="Conta e terminar sessão" aria-label="Conta e terminar sessão">
             <User size={15} />
           </Link>
-          <PublishToggleButton published={inv.status === "PUBLISHED"} ready={readyToPublish(inv, guests)} onToggle={togglePublish} />
+          {/* Quiet here: once it's ready, "Publicar convite" is the next step below. */}
+          <PublishToggleButton published={inv.status === "PUBLISHED"} ready={false} onToggle={togglePublish} />
         </>}
       />
 
-      <main className="dash-main">
+      {/* Takes the focus when a card on it is closed. */}
+      <main className="dash-main" tabIndex={-1} style={{ outline: "none" }}>
         {justCreated && <InvitationReady inv={inv} onSaved={setInv} onDone={leaveJustCreated} />}
         <RetentionNotice inv={inv} />
         {!justCreated && <NextStepCard inv={inv} guests={guests} id={id as string} onPublish={togglePublish} onSaved={setInv} />}
+        {!justCreated && <EssentialsCard inv={inv} essentials={essentials} onSaved={setInv} onDismiss={dismissEssentials} />}
         {/* What the plan has comes after what to do, and not over the new invitation. */}
         {!justCreated && <PlanNotice inv={inv} />}
         {/* Its picture and "add a cover" would repeat what InvitationReady shows. */}
-        {!justCreated && <DashboardHero inv={inv} tmpl={tmpl} id={id as string} stats={heroStats} onShare={handleShare} copiedLink={copiedLink} />}
+        {!justCreated && <DashboardHero inv={inv} tmpl={tmpl} id={id as string} stats={heroStats} onShare={handleShare} copiedLink={copiedLink} askCover={essentials.length === 0} onSaved={setInv} />}
 
         <div className="dash-overview-grid">
           <div className="dash-overview-main">
-            {!justCreated && <IdeasCard inv={inv} guests={guests} onSaved={setInv} />}
+            {!justCreated && <IdeasCard inv={inv} guests={guests} waiting={essentials.length > 0} onSaved={setInv} />}
             {/* Only once there's something to count: a new customer isn't met by zeros. */}
             {guests.length > 0 && <PlanningProgress inv={inv} guests={guests} id={id as string} />}
             {(guests.length > 0 || messages.length > 0) && (

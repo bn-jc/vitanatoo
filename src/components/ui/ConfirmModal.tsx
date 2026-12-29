@@ -18,6 +18,8 @@ export interface ConfirmModalState {
   preview?: string;
   /** What will change, each as it is now and as it will be. */
   changes?: ConfirmChange[];
+  /** Something worth doing first, though nothing stops them (publishing without photos). */
+  reminder?: string;
   /** A line under the preview (e.g. who's left out). */
   note?: string;
   confirmText?: string;
@@ -90,6 +92,11 @@ export default function ConfirmModal({ confirmModal, onCancel }: ConfirmModalPro
                 </div>
               ))}
             </dl>
+          )}
+          {confirmModal.reminder && (
+            <p style={{ marginTop: "1rem", padding: "0.75rem 1rem", borderRadius: "1rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", fontSize: "0.9rem", lineHeight: 1.5 }}>
+              {confirmModal.reminder}
+            </p>
           )}
           {confirmModal.note && (
             <p style={{ marginTop: "0.75rem", color: "hsl(var(--fg2))", fontSize: "0.85rem", lineHeight: 1.5 }}>

@@ -509,8 +509,7 @@ input[type="date"].input::-webkit-date-and-time-value {
 /* ── DASHBOARD HEADER ── */
 .dash-header {
   position: sticky; top: 0; z-index: 50;
-  background: hsl(var(--bg)/0.9);
-  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  background: hsl(var(--bg));
   border-bottom: 1px solid hsl(var(--border)/0.6);
   padding: 0.75rem 1.25rem;
 }
@@ -908,9 +907,9 @@ input[type="date"].input::-webkit-date-and-time-value {
   display: flex; align-items: center; justify-content: center;
   background: hsl(var(--p) / 0.15); color: hsl(var(--p));
 }
-.next-step-eyebrow { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: hsl(var(--p)); }
+.next-step-eyebrow { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: color-mix(in srgb, hsl(var(--p)) 80%, hsl(var(--fg))); }
 .next-step-title { font-family: var(--serif); font-size: 1.15rem; font-weight: 700; margin: 0.1rem 0 0.25rem; }
-.next-step-text { margin: 0; font-size: 0.85rem; line-height: 1.5; color: hsl(var(--fg2)); }
+.next-step-text { margin: 0; font-size: 0.85rem; line-height: 1.5; color: hsl(var(--fg) / 0.8); }
 .next-step-action { flex-shrink: 0; }
 @media (max-width: 639px) {
   .next-step-card { flex-direction: column; align-items: stretch; gap: 0.85rem; padding: 1.1rem; }
@@ -1668,6 +1667,15 @@ input[type="date"].input::-webkit-date-and-time-value {
 }
 @media (max-width: 480px) {
   .inv-header-names { display: none; }
+  /* Everything fits side by side. */
+  .inv-header-actions { gap: 0.35rem; }
+  .inv-header-inner { gap: 0.35rem; }
+  .dash-header { padding-inline: 0.75rem; }
+  .settings-save-btn { padding-inline: 0.75rem; font-size: 0.8rem !important; }
+}
+/* The smallest phones: its icon says it, the words only to screen readers. */
+@media (max-width: 350px) {
+  .settings-save-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 /* ── GUESTBOOK (Mural) ── */
@@ -2361,6 +2369,41 @@ html:has(.dash-root) .onb-actions .btn-primary:not(#_) { background: hsl(var(--p
 .idea-text p { margin-top: 0.15rem; font-size: 0.85rem; line-height: 1.45; color: hsl(var(--fg2)); text-wrap: pretty; }
 .idea-tag { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid hsl(var(--border)); font-size: 0.75rem; font-weight: 600; color: hsl(var(--fg2)); }
 .idea-action { flex: none; }
+.essentials { margin-bottom: 1.5rem; }
+.essentials-view { margin-top: 0.9rem; }
+/* Their own photo, ringed in the tick's green, in place of the tick. */
+.essentials .idea-chip img { flex: none; width: 26px; height: 26px; margin-right: 0.1rem; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px hsl(var(--ok)); }
+/* Messages stay clear of the bottom bar, and of the "Seguinte" bar they may be about. */
+@media (max-width: 768px) {
+  html:has(.dash-root):has(.bottom-nav) .toasts { bottom: calc(69px + env(safe-area-inset-bottom)) !important; }
+  html:has(.dash-root):has(.essentials-next) .toasts { bottom: calc(133px + env(safe-area-inset-bottom)) !important; }
+}
+.photo-failed { display: flex; align-items: flex-start; gap: 0.45rem; padding: 0.4rem 0; font-size: 0.85rem; line-height: 1.45; text-align: left; color: hsl(var(--error)); }
+.photo-failed svg { flex: none; margin-top: 0.15rem; }
+.only-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ideas-first { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.ideas-first p { margin-top: 0.25rem; font-size: 0.85rem; line-height: 1.45; color: hsl(var(--fg2)); }
+.ideas-first .btn { flex: none; }
+.ideas-first-list { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.9rem 0 0.4rem; }
+.ideas-first-list .idea-chip { min-height: 44px; padding-inline: 0.9rem; font-weight: 600; }
+.ideas-first-list .idea-chip:not(.on) svg { color: hsl(var(--p)); }
+/* The way to the next recommendation, over the bottom of the settings (EssentialsNext). */
+.essentials-next { position: sticky; bottom: 1rem; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.3rem 0.3rem 0.3rem 1.1rem; border: 1px solid hsl(var(--border)); border-radius: 999px; background: hsl(var(--card)); box-shadow: 0 6px 24px rgba(0,0,0,0.12); }
+.essentials-next-home { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; font-size: 0.85rem; font-weight: 600; color: hsl(var(--fg2)); }
+/* Nothing after this one: only as wide as the way back. */
+.essentials-next:not(:has(.btn, .essentials-next-done)) { width: fit-content; padding-right: 1.1rem; }
+.essentials-next-done { display: inline-flex; align-items: center; gap: 0.35rem; padding-right: 0.75rem; font-size: 0.9rem; font-weight: 600; color: hsl(var(--ok)); }
+.essentials-next .btn { min-height: 44px; font-size: 0.9rem; }
+@media (max-width: 768px) {
+  .essentials-next { bottom: calc(69px + env(safe-area-inset-bottom)); }
+  .essentials-next-home span { display: none; }
+  .essentials-next .btn { padding-inline: 0.9rem; font-size: 0.85rem; }
+}
+/* Small phones: the arrow alone goes back (its name is still read out), so the longest name fits. */
+@media (max-width: 400px) {
+  .essentials-next { gap: 0.25rem; padding-left: 0.3rem; }
+  .essentials-next-home { justify-content: center; width: 44px; overflow: hidden; gap: 0; font-size: 0; }
+}
 .ideas-all details { border-top: 1px solid hsl(var(--border)); }
 .ideas-all summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: 0.9rem; font-weight: 600; cursor: pointer; list-style: none; }
 .ideas-all summary::-webkit-details-marker { display: none; }
@@ -2376,6 +2419,8 @@ html:has(.dash-root) .onb-actions .btn-primary:not(#_) { background: hsl(var(--p
 @media (max-width: 480px) {
   .ideas { padding: 1.2rem 1.1rem; }
   .ideas-resting { padding-block: 0.4rem; }
+  .ideas-first-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.8rem, 1fr)); }
+  .ideas-first-list .idea-chip { width: 100%; padding-inline: 0.6rem; white-space: nowrap; }
   /* The words keep the whole width beside the icon; the buttons go under them. */
   .idea { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.55rem 0.85rem; }
   .idea-text { grid-column: 2 / -1; }

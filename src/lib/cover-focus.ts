@@ -99,3 +99,8 @@ export const PHOTO_FOCUS_FIELDS = {
   brideImage: "brideFocus",
   groomImage: "groomFocus",
 } as const;
+
+/** With a cover photo just added: shown sharp when they open a cover that otherwise only shows it blurred. */
+export function coverReveal(inv: Pick<Invitation, "splashReveal" | "splashStyle">): { splashReveal: boolean } {
+  return { splashReveal: inv.splashReveal || (REVEAL_COVER_STYLES as readonly string[]).includes(inv.splashStyle || "envelope") };
+}

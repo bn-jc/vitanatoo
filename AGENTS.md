@@ -353,7 +353,15 @@ invitation, no signup funnel, no payments, no admin surface.
      suggests one thing per sitting that suits the event and its guests, or a
      default worth knowing they can change (`tip`), and rests a random 1 to 4
      days before the next (`src/lib/idea-timing.ts`, kept in the browser; what the
-     just-created page said is held back 3 days, `holdIdeas()`). On
+     just-created page said is held back 3 days, `holdIdeas()`). Before any of
+     that come the four things that make the invitation theirs (`ESSENTIALS`, `essentialIdeas()`; wedding:
+     cover photo, parents' names, the couple's photos, their story; birthday: cover photo, who invites,
+     gallery, balloons), together as chips, until they're all there or put aside; never more than those. Followed
+     into the settings (`?ideia=`), a bar leads to the next one missing (`EssentialsNext`), and
+     takes the cover photo or turns the balloons on itself, as their card does (`EssentialsCard`, right after
+     the next step, above `PlanNotice`; `useCoverPhoto()`, whose failure stays on the page, `PhotoFailed`); a section that's
+     off opens there to fill in and turns on with the first change (`fillWhenAsked`, never for one that
+     messages guests); the "Publicar" question names what's missing (`publishDescription()`). On
      request it names them all as small chips in four folded groups, with what's already on and what's "Plano
      pago" (keep it that short: a long page of advice tires customers); the list and its rules are in `src/lib/invitation-ideas.ts`, so a new
      owner-facing feature is added there. Only options that send nobody a

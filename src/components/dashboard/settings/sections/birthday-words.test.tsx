@@ -13,6 +13,7 @@ import FirstPageSettings from "./FirstPageSettings";
 import ProgramSettings from "./ProgramSettings";
 import RegistrySettings from "./RegistrySettings";
 import RsvpSettings from "./RsvpSettings";
+import VideoSettings from "./VideoSettings";
 
 const WEDDING = /casamento|cerim[oó]nia|noiv[oa]|casal|copo de água/i;
 const ayla = {
@@ -26,7 +27,7 @@ vi.mock("@/lib/users", () => ({ getCurrentUser: async () => ({ id: "u1" }) }));
 vi.mock("@/lib/invitations", async (original) => ({ ...(await original<object>()), getInvitation: async () => loaded.inv, getMessages: async () => [] }));
 vi.mock("next/navigation", () => {
   const router = { push: () => {} };
-  return { useRouter: () => router, useParams: () => ({ id: "inv1" }) };
+  return { useRouter: () => router, useParams: () => ({ id: "inv1" }), useSearchParams: () => null };
 });
 
 /** Everything the owner reads in a section: its text, hints in empty fields and tooltips. */
@@ -44,7 +45,7 @@ describe("a birthday's settings never speak of a wedding", () => {
   it.each([
     ["Contagem", <CountdownSettings key="1" />], ["Nota", <CoupleNoteSettings key="2" />], ["Capa", <CoverSettings key="3" />],
     ["Primeira página", <FirstPageSettings key="4" />], ["Programa", <ProgramSettings key="5" />], ["Presentes", <RegistrySettings key="6" />],
-    ["Presença", <RsvpSettings key="7" />], ["Agradecimento", <ThankYouSettingsCard key="8" inv={{ ...ayla, thankYouEnabled: true }} updateInv={vi.fn()} />],
+    ["Presença", <RsvpSettings key="7" />], ["Vídeo", <VideoSettings key="9" />], ["Agradecimento", <ThankYouSettingsCard key="8" inv={{ ...ayla, thankYouEnabled: true }} updateInv={vi.fn()} />],
   ])("%s", (_name, section) => {
     expect(words(section, { ...ayla, eventTitle: "", splashIntro: "" })).not.toMatch(WEDDING);
   });

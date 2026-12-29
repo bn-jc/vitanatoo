@@ -2,6 +2,7 @@
 import React from "react";
 import { Video } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
+import { invitationType, videoTitle } from "@/lib/invitation-types";
 import SettingsSection from "../SettingsSection";
 
 export default function VideoSettings() {
@@ -9,9 +10,9 @@ export default function VideoSettings() {
   if (!inv) return null;
   return (
     <SettingsSection
-      id="video" icon={<Video size={18} />} title="Vídeo do Casal" previewTarget="video"
+      id="video" icon={<Video size={18} />} title={videoTitle(invitationType(inv))} fillWhenAsked previewTarget="video"
       summary={inv.videoUrl ? inv.videoUrl : "Um vídeo do YouTube, Vimeo ou link direto."}
-      enabled={!!inv.showVideo} onToggle={(v) => updateInv({ showVideo: v, videoUrl: v ? inv.videoUrl : undefined })}
+      enabled={!!inv.showVideo} onToggle={(v) => updateInv(v ? { showVideo: true } : { showVideo: false, videoUrl: undefined })}
     >
       <div className="field">
         <label htmlFor="video-settings-link-do-video" className="label">Link do vídeo</label>

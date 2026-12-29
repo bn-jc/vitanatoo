@@ -16,7 +16,7 @@ import { getTemplate } from "@/lib/templates";
 import { planNoticeHref } from "./PlanNotice";
 
 const ICONS: Record<IdeaId, LucideIcon> = {
-  opening: MailOpen, colours: Palette, deadline: CalendarClock, "cover-photo": ImagePlus, music: Music, balloons: PartyPopper, petals: Flower2, story: BookHeart, gallery: Images, registry: Gift,
+  opening: MailOpen, colours: Palette, deadline: CalendarClock, "cover-photo": ImagePlus, "couple-photos": Users, hosts: HeartHandshake, music: Music, balloons: PartyPopper, petals: Flower2, story: BookHeart, gallery: Images, registry: Gift,
   "program-note": StickyNote, "dress-code": Shirt, "couple-note": PenLine, video: Video, verse: Quote, parents: HeartHandshake,
   "closing-photo": ImageIcon, mural: BookOpen, rsvp: MailCheck, "attending-count": Hand, "companion-names": UserPlus, "rsvp-reply": Send,
   "rsvp-reminder": Bell, whatsapp: Send, tables: LayoutGrid, "invite-image": Printer, "thank-you": HeartHandshake, keepsake: FileDown,
@@ -29,9 +29,10 @@ const TO_USE: readonly IdeaId[] = ["invite-image", "keepsake"];
  * that what the template chose can be changed. One suggestion that suits this
  * event (src/lib/invitation-ideas.ts), now and then (src/lib/idea-timing.ts),
  * and, opened, the names of everything there is. Between suggestions only the
- * link to that is left. Kept short on purpose: a page of advice tires people.
+ * link to that is left, as while the few things that make the invitation theirs
+ * come first (`waiting`, EssentialsCard). Kept short on purpose: a page of advice tires people.
  */
-export default function IdeasCard({ inv, guests, onSaved }: { inv: Invitation; guests: Guest[]; onSaved: (inv: Invitation) => void }) {
+export default function IdeasCard({ inv, guests, waiting = false, onSaved }: { inv: Invitation; guests: Guest[]; waiting?: boolean; onSaved: (inv: Invitation) => void }) {
   const { mode } = useInstance();
   const { success, error } = useToast();
   const [idea, setIdea] = useState<Idea | null>(null);
@@ -42,12 +43,13 @@ export default function IdeasCard({ inv, guests, onSaved }: { inv: Invitation; g
   const settled = !isMissingPlace(inv) || guests.length > 0;
   useEffect(() => {
     if (!settled) return;
-    const now = ideaForNow(readIdeaTiming(inv.id), ideas, Date.now());
-    saveIdeaTiming(inv.id, now.timing);
     // What this browser remembers is only known after mounting.
     // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (waiting) return setIdea(null);
+    const now = ideaForNow(readIdeaTiming(inv.id), ideas, Date.now());
+    saveIdeaTiming(inv.id, now.timing);
     setIdea(now.idea);
-  }, [inv.id, ideas, settled]);
+  }, [inv, ideas, settled, waiting]);
 
   const { colors } = getTemplate(inv.templateId || "onyx");
 
@@ -60,12 +62,12 @@ export default function IdeasCard({ inv, guests, onSaved }: { inv: Invitation; g
 
   const turnOn = async (idea: Idea) => {
     setSaving(true);
-    const saved = await saveInvitationResult({ ...inv, ...idea.turnOn });
+    const saved = await saveInvitationResult({ id: inv.id, ...idea.turnOn });
     setSaving(false);
     if ("error" in saved) return error(saved.error);
     trackIdea(idea.id, "turned_on");
     success(`${idea.title}: ligado. Pode mudar em Editar.`);
-    onSaved(saved.invitation);
+    onSaved({ ...inv, ...saved.invitation });
   };
 
   const action = (idea: Idea) => {
@@ -118,7 +120,7 @@ export default function IdeasCard({ inv, guests, onSaved }: { inv: Invitation; g
             // Sharing a name, opening one closes the other.
             <details key={group} name="ideas">
               <summary>{group} <ChevronDown size={16} aria-hidden="true" /></summary>
-              <ul>{ideas.filter((idea) => idea.group === group).map(chip)}</ul>
+              <ul>{ideas.filter((idea) => idea.group === group).map((idea) => chip(idea))}</ul>
             </details>
           ))}
           <p className="ideas-key">

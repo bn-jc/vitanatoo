@@ -3,7 +3,9 @@
  * then a rest of a few days, never the same number, so it never turns into
  * nagging. Kept in this browser, per invitation.
  */
-import { suggestedIdeas, type Idea } from "@/lib/invitation-ideas";
+import { essentialIdeas, invitationIdeas, suggestedIdeas, type Idea } from "@/lib/invitation-ideas";
+import type { Invitation } from "@/lib/invitations";
+import type { InstanceMode } from "@/lib/instance-mode";
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -61,6 +63,14 @@ export function readIdeaTiming(invitationId: string): IdeaTiming {
   } catch {
     return EMPTY;
   }
+}
+
+/** What putting the essentials (`essentialIdeas()`) aside is remembered as. */
+export const ESSENTIALS_ASIDE = "essentials";
+
+/** The essentials to recommend now: none once they've been put aside. */
+export function recommendedEssentials(inv: Invitation, mode: InstanceMode, ideas = invitationIdeas(inv, [], mode)): Idea[] {
+  return readIdeaTiming(inv.id).putAside.includes(ESSENTIALS_ASIDE) ? [] : essentialIdeas(inv, ideas);
 }
 
 /** The page of a just-created invitation has just said these. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { invitationIdeas, suggestedIdeas } from "./invitation-ideas";
+import { invitationIdeas, essentialIdeas, suggestedIdeas } from "./invitation-ideas";
 import { newInvitation, type InvitationDetails } from "./new-invitation";
 import { newInvitationDefaults, type Guest, type Invitation } from "./invitations";
 
@@ -16,8 +16,8 @@ const ids = (inv: Invitation, guests: Guest[] = [], dismissed: string[] = [], mo
 describe("suggestedIdeas", () => {
   it("starts with what suits the event", () => {
     const photo = { splashImage: "https://x/a.jpg" };
-    expect(ids(fresh({}, "marfim", photo)).slice(0, 5)).toEqual(["music", "opening", "story", "registry", "deadline"]);
-    expect(ids(fresh({ type: "birthday" }, "livro-de-historias", photo)).slice(0, 3)).toEqual(["balloons", "gallery", "program-note"]);
+    expect(ids(fresh({}, "marfim", photo)).slice(0, 5)).toEqual(["parents", "couple-photos", "music", "opening", "story"]);
+    expect(ids(fresh({ type: "birthday" }, "livro-de-historias", photo)).slice(0, 3)).toEqual(["balloons", "hosts", "gallery"]);
   });
 
   it("counts neither a template's drawing nor its ready-made story as the owner's", () => {
@@ -25,6 +25,27 @@ describe("suggestedIdeas", () => {
     const story = (inv: Invitation) => invitationIdeas(inv, [], "couple", before).find((i) => i.id === "story")!.on;
     expect(story(fresh({}, "album", { showStory: true }))).toBe(false);
     expect(story(fresh({}, "album", { showStory: true, storyContent: "Foi na escola." }))).toBe(true);
+  });
+
+  it("recommends a wedding's photos, parents and story together until they're all there", () => {
+    const essentials = (inv: Invitation, now = before) => essentialIdeas(inv, invitationIdeas(inv, [], "couple", now));
+    const inv = fresh({}, "marfim");
+    expect(essentials(inv).map((i) => [i.id, i.on])).toEqual([["cover-photo", false], ["parents", false], ["couple-photos", false], ["story", false]]);
+    const own = { ...inv, splashImage: "https://x/a.jpg", brideImage: "https://x/b.jpg", groomImage: "https://x/c.jpg", showStory: true, storyContent: "Foi na escola." };
+    expect(essentials(own).map((i) => i.on)).toEqual([true, false, true, true]);
+    expect(essentials({ ...own, brideMother: "Luísa" })).toEqual([]);
+    expect(essentials(inv, new Date("2030-05-03T10:00:00Z"))).toEqual([]);
+  });
+
+  it("recommends a birthday's photos, who invites and balloons, in its own words", () => {
+    const essentials = (inv: Invitation, now = before) => essentialIdeas(inv, invitationIdeas(inv, [], "couple", now));
+    const inv = fresh({ type: "birthday" }, "livro-de-historias");
+    expect(essentials(inv).map((i) => [i.id, i.on])).toEqual([["cover-photo", false], ["hosts", false], ["gallery", false], ["balloons", false]]);
+    // Nobody else to name when they invite to their own birthday.
+    expect(essentials({ ...inv, honoreeRelation: "proprio" }).find((i) => i.id === "hosts")!.on).toBe(true);
+    const own = { ...inv, splashImage: "https://x/a.jpg", hostsLine: "Os pais da Ayla", showGallery: true, galleryImages: [{ url: "https://x/b.jpg" }], specialEffect: "balloons" as const };
+    expect(essentials(own)).toEqual([]);
+    expect(essentials(inv, new Date("2030-05-03T10:00:00Z"))).toEqual([]);
   });
 
   it("brings up companions once someone is invited with others, and drops what's on or put aside", () => {

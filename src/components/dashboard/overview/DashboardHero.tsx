@@ -2,7 +2,7 @@
 import { coverPhotoPosition } from "@/lib/cover-focus";
 import { invitePreviewPath } from "@/lib/preview-link";
 import Link from "next/link";
-import { Calendar, MapPin, ExternalLink, Share2, Palette, ImagePlus } from "lucide-react";
+import { Calendar, MapPin, ExternalLink, Share2, Palette, ImagePlus, Loader2 } from "lucide-react";
 import type { Invitation } from "@/lib/invitations";
 import type { Template } from "@/lib/templates";
 import { formatDateBeautifully } from "@/lib/date-utils";
@@ -11,6 +11,8 @@ import type { HeadcountStat } from "@/lib/guests/headcount";
 import { isBirthday } from "@/lib/invitation-types";
 import { useInstance } from "@/lib/InstanceContext";
 import { hasPaidTools } from "@/lib/plans";
+import { useCoverPhoto } from "@/hooks/useCoverPhoto";
+import PhotoFailed from "./PhotoFailed";
 import KeepsakeDownloadButton from "./KeepsakeDownloadButton";
 
 interface DashboardHeroProps {
@@ -20,6 +22,9 @@ interface DashboardHeroProps {
   stats: HeadcountStat[];
   onShare: () => void;
   copiedLink: boolean;
+  /** Offers to add a cover photo; not while the essentials, above, already do. */
+  askCover?: boolean;
+  onSaved: (inv: Invitation) => void;
 }
 
 /**
@@ -27,10 +32,9 @@ interface DashboardHeroProps {
  * key facts overlaid, and the guest-count stats + quick actions living in
  * one glass footer instead of a separate grid of cards above it.
  */
-export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLink }: DashboardHeroProps) {
+export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLink, askCover = true, onSaved }: DashboardHeroProps) {
   const { mode } = useInstance();
-  // Until there's a guest the next step, above, is the one filled button.
-  const calm = stats.length === 0;
+  const cover = useCoverPhoto(inv, onSaved);
   const primary = inv.customColors?.primary || tmpl.colors.primary;
   const secondary = inv.customColors?.secondary || tmpl.colors.secondary;
 
@@ -44,9 +48,10 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
           // wedding photo, plus a way to add one.
           <>
             <div className="dash-hero-placeholder" style={{ background: `linear-gradient(135deg, ${primary}, ${secondary})` }} />
-            <Link href={`/dashboard/${id}/settings/media#cover`} className="btn btn-ghost btn-sm dash-hero-add-cover">
-              <ImagePlus size={14} /> Adicionar foto de capa
-            </Link>
+            {askCover && <button type="button" className="btn btn-ghost btn-sm dash-hero-add-cover" disabled={cover.busy} onClick={cover.choose}>
+              {cover.busy ? <><Loader2 className="spin" size={14} /> A enviar{cover.progress ? ` ${cover.progress}%` : "…"}</> : <><ImagePlus size={14} /> {cover.failed ? "Tentar de novo" : "Adicionar foto de capa"}</>}
+            </button>}
+            <input {...cover.input} />
           </>
         )}
         <div className="dash-hero-scrim" />
@@ -65,6 +70,7 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
       </div>
 
       <div className="dash-hero-footer">
+        <PhotoFailed reason={cover.failed} />
         {stats.length > 0 && <div className="dash-hero-stats">
           {stats.map((s) => (
             <Link key={s.label} href={`/dashboard/${id}/guests?filter=${s.filter}`} className="dash-hero-stat hover-scale">
@@ -88,7 +94,8 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
           <button type="button" className="btn btn-ghost" onClick={onShare} title="Partilhar convite">
             <Share2 size={15} /> {copiedLink ? "Copiado!" : "Partilhar"}
           </button>
-          <Link href={invitePreviewPath(inv)} target="_blank" className={`btn ${calm ? "btn-ghost" : "btn-primary"}`} style={calm ? undefined : { color: "white" }}>
+          {/* Quiet: the next step, above, is the page's one filled button. */}
+          <Link href={invitePreviewPath(inv)} target="_blank" className="btn btn-ghost">
             <ExternalLink size={15} /> Ver Convite
           </Link>
         </div>
