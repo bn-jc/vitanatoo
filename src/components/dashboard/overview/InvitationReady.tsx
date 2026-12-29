@@ -1,18 +1,16 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ImagePlus, Loader2 } from "lucide-react";
-import { useToast } from "@/components/ui/Toast";
-import { saveInvitationResult, type Invitation } from "@/lib/invitations";
-import { REVEAL_COVER_STYLES, coverPhotoPosition } from "@/lib/cover-focus";
+import { useCoverPhoto } from "@/hooks/useCoverPhoto";
+import type { Invitation } from "@/lib/invitations";
+import { coverPhotoPosition } from "@/lib/cover-focus";
 import { DEMO_ART } from "@/lib/demo-invitations";
 import { isMissingPlace } from "@/lib/event-place";
 import { isBirthday, ofHonoree } from "@/lib/invitation-types";
 import { openingWords } from "@/lib/invitation-ideas";
 import { holdIdeas } from "@/lib/idea-timing";
-import { warmFaceDetector } from "@/lib/face-detect";
 import { trackOnboarding } from "@/lib/posthog-client";
-import { uploadFramedPhoto } from "@/lib/photo-upload";
 import { invitePreviewPath } from "@/lib/preview-link";
 
 /**
@@ -24,38 +22,16 @@ import { invitePreviewPath } from "@/lib/preview-link";
  * same for guests when they open a cover that otherwise only shows it blurred.
  */
 export default function InvitationReady({ inv, onSaved, onDone }: { inv: Invitation; onSaved: (inv: Invitation) => void; onDone: () => void }) {
-  const { error } = useToast();
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [progress, setProgress] = useState<number | null>(null);
   const [added, setAdded] = useState(false);
+  const { input, choose, progress, busy } = useCoverPhoto(inv, onSaved, () => {
+    trackOnboarding("cover_photo_added", { type: isBirthday(inv) ? "birthday" : "wedding", templateId: inv.templateId });
+    setAdded(true);
+  });
   // A template's own drawing (Livro de Histórias' moon) isn't their photo yet.
   const hasPhoto = added || (!!inv.splashImage && !inv.splashImage.startsWith(`${DEMO_ART}/`));
   const opening = openingWords(inv);
-  const busy = progress !== null;
   // Both are said here: the dashboard doesn't repeat them right after.
   useEffect(() => holdIdeas(inv.id, ["cover-photo", "opening"], Date.now()), [inv.id]);
-
-  const addPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file || busy) return;
-    setProgress(0);
-    try {
-      const { url, focus } = await uploadFramedPhoto(file, "splashImage", setProgress);
-      const saved = await saveInvitationResult({
-        ...inv, splashImage: url, splashFocus: focus,
-        splashReveal: inv.splashReveal || (REVEAL_COVER_STYLES as readonly string[]).includes(inv.splashStyle || "envelope"),
-      });
-      if ("error" in saved) throw new Error(saved.error);
-      trackOnboarding("cover_photo_added", { type: isBirthday(inv) ? "birthday" : "wedding", templateId: inv.templateId });
-      setAdded(true);
-      onSaved(saved.invitation);
-    } catch (err) {
-      error(err instanceof Error ? err.message : "Não foi possível adicionar a foto. Tente de novo.");
-    } finally {
-      setProgress(null);
-    }
-  };
 
   return (
     <section className="inv-ready" aria-labelledby="inv-ready-title">
@@ -69,7 +45,7 @@ export default function InvitationReady({ inv, onSaved, onDone }: { inv: Invitat
         {added && <img src={inv.splashImage} alt="" style={{ objectPosition: coverPhotoPosition(inv) }} />}
       </div>
       <div className="inv-ready-actions">
-        <input ref={fileRef} type="file" accept="image/*" aria-label="Foto de capa" hidden onChange={addPhoto} />
+        <input {...input} />
         {hasPhoto ? (
           <>
             <button type="button" className="btn btn-primary" onClick={onDone}>{isMissingPlace(inv) ? "Seguinte: local e horas" : "Ir para o painel"}</button>
@@ -77,7 +53,7 @@ export default function InvitationReady({ inv, onSaved, onDone }: { inv: Invitat
           </>
         ) : (
           <>
-            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => { warmFaceDetector(); fileRef.current?.click(); }}>
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={choose}>
               {busy ? <><Loader2 className="spin" size={18} /> A preparar a foto{progress ? ` ${progress}%` : "…"}</> : <><ImagePlus size={18} /> Adicionar foto</>}
             </button>
             <button type="button" className="btn btn-ghost" disabled={busy} onClick={onDone}>Agora não</button>

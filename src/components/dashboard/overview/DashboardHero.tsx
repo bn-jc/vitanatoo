@@ -20,6 +20,8 @@ interface DashboardHeroProps {
   stats: HeadcountStat[];
   onShare: () => void;
   copiedLink: boolean;
+  /** Offers to add a cover photo; not while the essentials, above, already do. */
+  askCover?: boolean;
 }
 
 /**
@@ -27,7 +29,7 @@ interface DashboardHeroProps {
  * key facts overlaid, and the guest-count stats + quick actions living in
  * one glass footer instead of a separate grid of cards above it.
  */
-export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLink }: DashboardHeroProps) {
+export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLink, askCover = true }: DashboardHeroProps) {
   const { mode } = useInstance();
   const primary = inv.customColors?.primary || tmpl.colors.primary;
   const secondary = inv.customColors?.secondary || tmpl.colors.secondary;
@@ -42,9 +44,9 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
           // wedding photo, plus a way to add one.
           <>
             <div className="dash-hero-placeholder" style={{ background: `linear-gradient(135deg, ${primary}, ${secondary})` }} />
-            <Link href={`/dashboard/${id}/settings/media#cover`} className="btn btn-ghost btn-sm dash-hero-add-cover">
+            {askCover && <Link href={`/dashboard/${id}/settings/media#cover`} className="btn btn-ghost btn-sm dash-hero-add-cover">
               <ImagePlus size={14} /> Adicionar foto de capa
-            </Link>
+            </Link>}
           </>
         )}
         <div className="dash-hero-scrim" />

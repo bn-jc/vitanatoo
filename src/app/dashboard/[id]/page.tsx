@@ -10,6 +10,7 @@ import {
 } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
 import { getCurrentUser } from "@/lib/users";
+import { useEssentials } from "@/hooks/useEssentials";
 import { useInstance } from "@/lib/InstanceContext";
 import { publishDescription } from "@/lib/publish-confirm";
 import ThemeToggle from "@/components/ui/ThemeToggle";
@@ -22,6 +23,7 @@ import CountdownCard from "@/components/dashboard/overview/CountdownCard";
 import PlanningProgress from "@/components/dashboard/overview/PlanningProgress";
 import RecentActivity from "@/components/dashboard/overview/RecentActivity";
 import InvitationReady from "@/components/dashboard/overview/InvitationReady";
+import EssentialsCard from "@/components/dashboard/overview/EssentialsCard";
 import IdeasCard from "@/components/dashboard/overview/IdeasCard";
 import NextStepCard from "@/components/dashboard/overview/NextStepCard";
 import RetentionNotice from "@/components/dashboard/overview/RetentionNotice";
@@ -46,6 +48,7 @@ export default function InvitationDetail() {
   const [confirmModal, setConfirmModal] = useState<ConfirmModalState | null>(null);
   const { success, error } = useToast();
   const { mode } = useInstance();
+  const { essentials, dismiss: dismissEssentials } = useEssentials(inv, guests.length > 0, mode);
 
   const handleShare = async () => {
     const inviteUrl = `${window.location.origin}${invitePreviewPath(inv ?? {})}`;
@@ -150,14 +153,15 @@ export default function InvitationDetail() {
         {justCreated && <InvitationReady inv={inv} onSaved={setInv} onDone={leaveJustCreated} />}
         <RetentionNotice inv={inv} />
         {!justCreated && <NextStepCard inv={inv} guests={guests} id={id as string} onPublish={togglePublish} onSaved={setInv} />}
+        {!justCreated && <EssentialsCard inv={inv} essentials={essentials} onSaved={setInv} onDismiss={dismissEssentials} />}
         {/* What the plan has comes after what to do, and not over the new invitation. */}
         {!justCreated && <PlanNotice inv={inv} />}
         {/* Its picture and "add a cover" would repeat what InvitationReady shows. */}
-        {!justCreated && <DashboardHero inv={inv} tmpl={tmpl} id={id as string} stats={heroStats} onShare={handleShare} copiedLink={copiedLink} />}
+        {!justCreated && <DashboardHero inv={inv} tmpl={tmpl} id={id as string} stats={heroStats} onShare={handleShare} copiedLink={copiedLink} askCover={essentials.length === 0} />}
 
         <div className="dash-overview-grid">
           <div className="dash-overview-main">
-            {!justCreated && <IdeasCard inv={inv} guests={guests} onSaved={setInv} />}
+            {!justCreated && <IdeasCard inv={inv} guests={guests} waiting={essentials.length > 0} onSaved={setInv} />}
             {/* Only once there's something to count: a new customer isn't met by zeros. */}
             {guests.length > 0 && <PlanningProgress inv={inv} guests={guests} id={id as string} />}
             {(guests.length > 0 || messages.length > 0) && (

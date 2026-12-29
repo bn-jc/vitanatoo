@@ -117,6 +117,19 @@ describe("<InvitationDetail /> with no guests yet", () => {
     fireEvent.click(screen.getByRole("button", { name: "Publicar" }));
     expect(screen.getByRole("alertdialog")).not.toHaveTextContent("Ainda pode juntar");
   });
+
+  it("the essentials come right after the next step, and offer the cover photo only once", async () => {
+    vi.mocked(getInvitation).mockResolvedValue({ ...draft, splashImage: "", location: "Maputo", eventDate: "2090-05-01T00:00:00.000Z" } as never);
+    vi.mocked(getGuests).mockResolvedValue([{ id: "g1", name: "Ana", count: 1, status: "PENDING" }] as never);
+    localStorage.clear();
+    render(<InvitationDetail />);
+    const essentials = await screen.findByRole("region", { name: "Para o convite ficar ainda mais bonito" });
+    expect(screen.getByRole("region", { name: "Próximo passo" }).nextElementSibling).toBe(essentials);
+    expect(screen.queryByText("Adicionar foto de capa")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Não sugerir isto" }));
+    expect(essentials).not.toBeInTheDocument();
+    expect(screen.getByText("Adicionar foto de capa")).toBeInTheDocument();
+  });
 });
 
 describe("<InvitationDetail /> just created", () => {

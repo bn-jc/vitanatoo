@@ -7,6 +7,7 @@ import PhotoUploadTile from "../PhotoUploadTile";
 import { uploadLabel } from "./uploadLabel";
 import CoverFocusPicker from "../CoverFocusPicker";
 import { photoPosition, storyPhotoFocus } from "@/lib/cover-focus";
+import { isBirthday } from "@/lib/invitation-types";
 import RichTextArea from "@/components/ui/RichTextArea";
 import { inviteTextColours } from "../inviteTextColours";
 
@@ -34,8 +35,9 @@ export default function StorySettings() {
       <SectionHeadingField value={inv.storyTitle} placeholder="Nossa História" onChange={(v) => updateInv({ storyTitle: v })} />
       <div className="field">
         <label htmlFor="story-settings-text" className="label">O vosso texto</label>
-        <RichTextArea colors={inviteTextColours(inv)} id="story-settings-text" align className="input" rows={6} style={{ borderRadius: "1rem" }} value={inv.storyContent || ""} onChange={(v) => updateInv({ storyContent: v })} />
-        <p className="settings-hint">Selecione um trecho e use Negrito/Itálico. Cada parágrafo pode ser alinhado com o cursor nele.</p>
+        {!words && !isBirthday(inv) && <p className="settings-hint" style={{ margin: "0 0 0.6rem" }}>Três ou quatro frases chegam. Onde se conheceram? Quem deu o primeiro passo? Como foi o pedido?</p>}
+        <RichTextArea colors={inviteTextColours(inv)} id="story-settings-text" align className="input" rows={6} placeholder={isBirthday(inv) ? undefined : "Ex: Conhecemo-nos numa festa de amigos e ficámos a conversar até tarde. Desde então, nunca mais parámos."} style={{ borderRadius: "1rem" }} value={inv.storyContent || ""} onChange={(v) => updateInv({ storyContent: v })} />
+        {words > 0 && <p className="settings-hint">Selecione um trecho e use Negrito/Itálico. Cada parágrafo pode ser alinhado com o cursor nele.</p>}
       </div>
       <div className="field">
         <label className="label">Foto da história</label>

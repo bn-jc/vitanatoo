@@ -30,6 +30,8 @@ export default function SettingsHeader() {
 
   const blocked = isDirty && saveProblems.length > 0;
   const failed = isDirty && autoSaveStatus === "error";
+  // Filled only while there's something to save: "Guardado" asks for nothing.
+  const toSave = isDirty || loading || autoSaveStatus === "saving";
 
   return (
     <InvitationHeader
@@ -72,8 +74,8 @@ export default function SettingsHeader() {
           </button>
           <button
             type="button"
-            className={`btn btn-primary settings-save-btn ${isDirty ? "btn-dirty" : ""}`}
-            style={{ fontSize: "0.875rem", color: "white", background: blocked || failed ? "hsl(0 72% 50%)" : undefined }}
+            className={`btn ${toSave ? "btn-primary" : "btn-ghost"} settings-save-btn ${isDirty ? "btn-dirty" : ""}`}
+            style={{ fontSize: "0.875rem", color: toSave ? "white" : undefined, background: blocked || failed ? "hsl(0 72% 50%)" : undefined }}
             onClick={handleSave}
             disabled={loading || autoSaveStatus === "saving"}
             title={blocked ? saveProblems.join("\n") : failed ? "A última gravação falhou. Carregue para tentar de novo." : undefined}

@@ -36,8 +36,8 @@ export function saveInvitation(inv: Invitation): Promise<Invitation | null> {
   return fetchJsonOr(`/api/invitations/${inv.id}`, null, jsonRequest("PUT", inv));
 }
 
-/** Saves the invitation, or says why the server refused (e.g. publishing without a plan, src/lib/plan-limits.ts). */
-export function saveInvitationResult(inv: Invitation): Promise<{ invitation: Invitation } | { error: string }> {
+/** Saves the invitation (or only the fields given), or says why the server refused (e.g. publishing without a plan, src/lib/plan-limits.ts). */
+export function saveInvitationResult(inv: Pick<Invitation, "id"> & Partial<Invitation>): Promise<{ invitation: Invitation } | { error: string }> {
   return fetchResult(`/api/invitations/${inv.id}`, jsonRequest("PUT", inv), "Não foi possível guardar o convite. Tente novamente.", (invitation: Invitation) => ({ invitation }));
 }
 
