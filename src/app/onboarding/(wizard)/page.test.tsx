@@ -132,6 +132,7 @@ describe("<OnboardingPage />", () => {
   });
 
   it("offers every template behind 'Ver todos'", async () => {
+    Element.prototype.scrollIntoView = vi.fn(); // jsdom has none
     createInvitationMock.mockResolvedValue({ id: "inv-new" } as never);
     const user = await open();
     await fillWedding(user);

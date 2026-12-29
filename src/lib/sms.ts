@@ -20,3 +20,6 @@ export async function hashOtpCode(code: string): Promise<string> {
 export async function verifyOtpCode(plainCode: string, hash: string): Promise<boolean> {
   return bcrypt.compare(plainCode, hash);
 }
+
+/** How many tries are left after a wrong code. */
+export const triesLeft = (n: number) => (n === 1 ? "Resta 1 tentativa." : `Restam ${n} tentativas.`);

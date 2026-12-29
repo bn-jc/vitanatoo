@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const push = vi.fn();
@@ -79,6 +79,29 @@ describe("before having an account (/criar-convite)", () => {
     expect(screen.getByRole("dialog", { name: "O seu convite" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Fechar" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("goes on from the invitation seen whole", async () => {
+    keepReady(READY);
+    at("/criar-convite?passo=modelo");
+    const user = userEvent.setup();
+    render(<InvitationWizard visitor />);
+    await user.click(await screen.findByRole("button", { name: "Abrir o convite" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Guardar o convite" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/criar-conta?next=${encodeURIComponent("/dashboard/new?guardar=1")}`));
+    expect(push).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes to the other templates when asked for all", async () => {
+    keepReady({ ...READY, templateId: "marfim" });
+    at("/criar-convite?passo=modelo");
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    const user = userEvent.setup();
+    render(<InvitationWizard visitor />);
+    await user.click(await screen.findByRole("button", { name: /Ver todos/ }));
+    expect(screen.getAllByRole("radio")[3]).toHaveFocus();
+    expect(scrolled).toHaveBeenCalled();
   });
 });
 

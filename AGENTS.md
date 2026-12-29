@@ -146,7 +146,7 @@ invitation, no signup funnel, no payments, no admin surface.
      `handle` (`src/lib/customer-handle.ts`; reserved words and demo names
      refused). Every "Criar o meu convite" goes to `/criar-convite` (only in this mode): the invitation
      first, the account last. A visitor makes it in the same `InvitationWizard`
-     (`visitor`: step 1 and 2 of 3), sees it whole with "Abrir" (`FullPreview`), and
+     (`visitor`: step 1 and 2 of 3), sees it whole with "Abrir" (`FullPreview`, which has the same button to go on), and
      "Guardar o convite" keeps it in their browser for a week (`keepReady()`,
      `src/lib/ready-invitation.ts`: names and date only) and goes on to `/criar-conta?next=`
      `SAVE_READY_PATH`, whose `?guardar=1` saves it by itself once they're in (login and sign-up
@@ -925,7 +925,7 @@ invitation, no signup funnel, no payments, no admin surface.
    through per-invitation settings its `starter` turns on, never the template's
    own look: `openTheme` (`dark`/`light`/`device`, null = as before; new Mpingo
    Real invitations open black, with `openThemeColors` making the gold and its
-   buttons readable only for invitations that carry the setting) and
+   buttons readable only for invitations that carry the setting; new Noite de Festa ones carry it too, with the clean cover, as the envelope's seal hid the name) and
    `openingNames` (names, date and place on the classic layout's first screen),
    both in Settings > Modelo e estilo. `easyReading` ("Leitura mais fácil",
    the same place) is for every template: `templateStart()` turns it on for all

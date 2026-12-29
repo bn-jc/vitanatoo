@@ -620,6 +620,10 @@ export const TEMPLATES: Template[] = [
       onPrimary: '#FFFFFF',
       splash: '#FFFDF5'
     },
+    openThemeColors: {
+      dark: { onFill: '#1C2743' },
+      light: { primary: '#8F5C12' }
+    },
     defaultTheme: 'dark',
     fonts: {
       heading: 'Outfit',
@@ -631,7 +635,10 @@ export const TEMPLATES: Template[] = [
       borderStyle: 'thin',
       specialEffect: 'confetti',
       decoration: 'balloons'
-    }
+    },
+    // The envelope's seal covers the name; new invitations open with it in full
+    // view, on a button that reads (openThemeColors).
+    starter: { options: { splashStyle: 'clean', openTheme: 'dark' } }
   },
   {
     // For a girl's birthday that should open like a royal invitation: her

@@ -14,8 +14,8 @@ import { templatesFor } from "../src/lib/templates";
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? "@playwright/test");
 const [base = "http://localhost:3000", ...only] = process.argv.slice(2);
-// Their cover is plain, or hides the names: what sets them apart is the first screen.
-const OPENED = ["revista", "noite-de-festa"];
+// Its cover is plain: what sets it apart is the first screen.
+const OPENED = ["revista"];
 
 const browser = await chromium.launch();
 async function draw(type, id) {

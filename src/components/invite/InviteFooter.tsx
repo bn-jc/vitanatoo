@@ -10,6 +10,8 @@ interface InviteFooterProps {
   /** "demo" on the public sample invitations, so their clicks don't count as
    * referrals from a real couple. */
   source: VitanaReferralSource;
+  /** Without links: the invitation being made, seen by its own maker, who is already here. */
+  plain?: boolean;
   tracking?: InviteTrackingContext;
 }
 
@@ -21,13 +23,15 @@ const subscribeNever = () => () => {};
  * our main referral path; the link carries UTM params naming the referring
  * couple's instance (see buildVitanaReferralUrl).
  */
-export default function InviteFooter({ colors: c, source, tracking }: InviteFooterProps) {
+export default function InviteFooter({ colors: c, source, plain = false, tracking }: InviteFooterProps) {
   // The couple's hostname only exists in the browser (one image serves every
   // host): null during SSR and hydration, then the real hostname.
   const host = useSyncExternalStore(subscribeNever, () => window.location.hostname, () => null);
   const href = buildVitanaReferralUrl(source, source === "invite" ? host : null);
 
   const onClick = () => trackInviteFeature("vitana_credit", "click", tracking, { source });
+
+  const credit = <>Convite criado com <span style={{ color: c.primary, fontWeight: 800 }}>Vitana.rsvp</span></>;
 
   return (
     <footer style={{
@@ -66,10 +70,10 @@ export default function InviteFooter({ colors: c, source, tracking }: InviteFoot
         fontSize: "0.72rem",
         fontWeight: 600
       }}>
-        <a href={href} target="_blank" rel="noopener" onClick={onClick} style={{ color: c.text, textDecoration: "none" }}>
-          Convite criado com <span style={{ color: c.primary, fontWeight: 800 }}>Vitana.rsvp</span>
-        </a>
-        <a href={href} target="_blank" rel="noopener" onClick={onClick} style={{
+        {plain ? <span style={{ color: c.text }}>{credit}</span> : <a href={href} target="_blank" rel="noopener" onClick={onClick} style={{ color: c.text, textDecoration: "none" }}>
+          {credit}
+        </a>}
+        {!plain && <a href={href} target="_blank" rel="noopener" onClick={onClick} style={{
           color: c.primary,
           fontSize: "0.65rem",
           fontWeight: 700,
@@ -80,7 +84,7 @@ export default function InviteFooter({ colors: c, source, tracking }: InviteFoot
           textDecoration: "none"
         }}>
           Quero um convite assim →
-        </a>
+        </a>}
         <div style={{ color: c.muted, fontSize: "0.65rem", fontWeight: 500, letterSpacing: "0.06em" }}>
           Feito com ❤ em Moçambique
         </div>

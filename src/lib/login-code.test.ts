@@ -62,7 +62,7 @@ describe("checkCode", () => {
 
   it("counts wrong codes and locks after five", async () => {
     prismaMock.otpVerification.findUnique.mockResolvedValue(row({ code: await hashOtpCode("123456"), attempts: 3 }) as never);
-    expect(await checkCode("841234567", "000000")).toMatchObject({ ok: false, status: 400, error: expect.stringMatching(/1 tentativa/) });
+    expect(await checkCode("841234567", "000000")).toMatchObject({ ok: false, status: 400, error: expect.stringMatching(/Resta 1 tentativa\./) });
     prismaMock.otpVerification.findUnique.mockResolvedValue(row({ code: await hashOtpCode("123456"), attempts: 4 }) as never);
     expect(await checkCode("841234567", "000000")).toMatchObject({ ok: false, status: 423 });
     expect(prismaMock.otpVerification.update.mock.calls[1][0].data.lockedUntil).toBeInstanceOf(Date);

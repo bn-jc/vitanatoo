@@ -1,5 +1,5 @@
 "use client";
-import { useState, Suspense } from "react";
+import { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Loader2 } from "lucide-react";
@@ -7,6 +7,7 @@ import SignInForm from "@/components/auth/SignInForm";
 import ResetPasswordForm from "@/components/auth/ResetPasswordForm";
 import CodeSignInForm from "@/components/auth/CodeSignInForm";
 import { useInstance } from "@/lib/InstanceContext";
+import { readSignupDraft } from "@/lib/signup-draft";
 import { safeNextPath } from "@/lib/safe-next-path";
 import AccountStep from "@/components/onboarding/AccountStep";
 import { SAVE_READY_PATH } from "@/lib/ready-invitation";
@@ -23,6 +24,13 @@ function LoginCard() {
 
   const [mode, setMode] = useState<"login" | "reset">("login");
   const [phone, setPhone] = useState("");
+  // Sent here from the sign-up form ("Este número já tem conta"): the number they typed there.
+  useEffect(() => {
+    if (instanceMode !== "platform") return;
+    const typed = readSignupDraft()?.details.phone;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- only the browser knows it, after mounting
+    if (typed) setPhone((now) => now || typed);
+  }, [instanceMode]);
   const onSignedIn = () => router.push(next);
 
   if (instanceMode === "platform" && next === SAVE_READY_PATH) {

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ArrowLeft, Check, Expand, Loader2 } from "lucide-react";
 import { getTemplate, type Template } from "@/lib/templates";
 import { showInPreview, type InvitationDetails } from "@/lib/new-invitation";
@@ -24,6 +25,7 @@ export default function LookStep({ details, first, rest, chosen, creating, visit
   // The iframe reads what's stored, so it only opens once there's something.
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);
+  const restRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   // A new step starts at its top, and a screen reader hears where it is.
   useEffect(() => {
@@ -36,6 +38,14 @@ export default function LookStep({ details, first, rest, chosen, creating, visit
     setReady(true);
   }, [details, chosen]);
   const template = getTemplate(chosen);
+  const save = visitor ? "Guardar o convite" : "Criar convite";
+  // The others appear under the first three, often below the screen: go to them.
+  const showAll = () => {
+    flushSync(() => setAll(true));
+    onShowAll();
+    restRef.current?.focus({ preventScroll: true });
+    restRef.current?.scrollIntoView({ block: "nearest", behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  };
 
   return (
     <div className="onb-form">
@@ -44,7 +54,7 @@ export default function LookStep({ details, first, rest, chosen, creating, visit
         <div className="onb-look-head">
           <p className="onb-sub">Pode mudá-lo quando quiser.</p>
           {!all && rest.length > 0 && (
-            <button type="button" className="onb-more" onClick={() => { setAll(true); onShowAll(); }}>Ver todos ({first.length + rest.length})</button>
+            <button type="button" className="onb-more" onClick={showAll}>Ver todos ({first.length + rest.length})</button>
           )}
         </div>
       </div>
@@ -62,7 +72,7 @@ export default function LookStep({ details, first, rest, chosen, creating, visit
 
       <div role="radiogroup" aria-label="Modelo" className="onb-looks">
         {(all ? [...first, ...rest] : first).map((t) => (
-          <button key={t.id} type="button" role="radio" aria-checked={t.id === chosen} disabled={creating} className="onb-look-option" onClick={() => onChoose(t.id)}>
+          <button key={t.id} ref={t.id === rest[0]?.id ? restRef : undefined} type="button" role="radio" aria-checked={t.id === chosen} disabled={creating} className="onb-look-option" onClick={() => onChoose(t.id)}>
             <span className="onb-look-thumb">
               <img src={templateThumb(t.id)} alt="" width={330} height={330} decoding="async" />
               {t.id === chosen && <span className="onb-look-check"><Check size={14} strokeWidth={3} /></span>}
@@ -72,14 +82,14 @@ export default function LookStep({ details, first, rest, chosen, creating, visit
         ))}
       </div>
 
-      {open && <FullPreview onClose={() => setOpen(false)} />}
+      {open && <FullPreview save={save} onSave={onCreate} onClose={() => setOpen(false)} />}
 
       <div className="onb-actions">
         {/* With the buttons, which are always on the screen: the account mustn't come as a surprise. */}
         {visitor && <p className="onb-last">A seguir: criar a conta, grátis.</p>}
         <button type="button" className="btn btn-ghost onb-back" aria-label="Voltar" disabled={creating} onClick={onBack}><ArrowLeft size={18} /></button>
         <button type="button" className="btn btn-primary" disabled={creating} onClick={onCreate}>
-          {creating ? <><Loader2 className="spin" size={18} /> A criar o convite…</> : visitor ? "Guardar o convite" : "Criar convite"}
+          {creating ? <><Loader2 className="spin" size={18} /> A criar o convite…</> : save}
         </button>
       </div>
     </div>

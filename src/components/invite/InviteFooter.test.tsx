@@ -35,6 +35,12 @@ describe("<InviteFooter />", () => {
     );
   });
 
+  it("has no links on the invitation someone is still making", () => {
+    render(<InviteFooter colors={colors} source="invite" plain />);
+    expect(screen.getByText("Vitana.rsvp")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
   it("records the click with the invite's tracking context", () => {
     const tracking = { eventSlug: "sabado", guestSlug: "maria-silva", guestName: "Maria Silva" };
     render(<InviteFooter colors={colors} source="invite" tracking={tracking} />);

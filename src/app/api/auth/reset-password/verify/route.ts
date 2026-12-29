@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
-import { verifyOtpCode } from "@/lib/sms";
+import { triesLeft, verifyOtpCode } from "@/lib/sms";
 import { validateMozambicanPhone } from "@/lib/phone";
 import { logError } from "@/lib/logger";
 import { login } from "@/lib/auth";
@@ -112,7 +112,7 @@ export async function POST(req: NextRequest) {
 
       const remaining = MAX_ATTEMPTS - newAttempts;
       return NextResponse.json(
-        { error: `Código de verificação incorreto. ${remaining} tentativa(s) restante(s).`, attemptsRemaining: remaining },
+        { error: `Código de verificação incorreto. ${triesLeft(remaining)}`, attemptsRemaining: remaining },
         { status: 400 }
       );
     }

@@ -174,8 +174,20 @@ describe("switchTemplate", () => {
 
   it("puts the envelope back when leaving the crowned cover", () => {
     expect(switchTemplate({ templateId: "princesa-de-deus", splashStyle: "regal" }, "festa").splashStyle).toBe("clean");
-    expect(switchTemplate({ templateId: "festa", splashStyle: "regal" }, "noite-de-festa").splashStyle).toBe("envelope");
+    expect(switchTemplate({ templateId: "festa", splashStyle: "regal" }, "emerald").splashStyle).toBe("envelope");
     expect(switchTemplate({ templateId: "festa" }, "noite-lilas").splashStyle).toBe("regal");
+  });
+
+  it("opens a new Noite de Festa with the name in full view, not under the envelope's seal", () => {
+    expect(templateStart("noite-de-festa").splashStyle).toBe("clean");
+    expect(switchTemplate({ type: "birthday", ...templateStart("noite-de-festa") }, "emerald").splashStyle).toBe("envelope");
+    const noite = getTemplate("noite-de-festa");
+    for (const theme of ["dark", "light"] as const) {
+      const c = resolveInviteColors({ openTheme: "dark" }, noite, theme);
+      expect(contrast(c.onFill ?? "#FFFFFF", c.primary)).toBeGreaterThanOrEqual(4.5);
+      // Invitations from before it keep their colours.
+      expect(resolveInviteColors({}, noite, theme).onFill).toBeUndefined();
+    }
   });
 
   it("never touches photos, colours, the programme or which sections show", () => {
