@@ -58,3 +58,9 @@ it("recommends what a wedding still lacks first, until it's put aside", () => {
   render(<IdeasCard inv={{ ...inv, brideMother: "" }} guests={guests} onSaved={vi.fn()} />);
   expect(screen.getByRole("heading", { name: "Nomes dos acompanhantes" })).toBeInTheDocument();
 });
+
+it("recommends a birthday its own things, never a wedding's", () => {
+  render(<IdeasCard inv={{ ...inv, type: "birthday", honoreeName: "Ayla" } as Invitation} guests={guests} onSaved={vi.fn()} />);
+  expect(screen.getByRole("link", { name: "Quem convida" })).toHaveAttribute("href", "/dashboard/inv1/settings#settings-hosts-line");
+  expect(document.querySelector(".ideas")!.textContent).not.toMatch(/noiv|pais|vossa/i);
+});

@@ -7,8 +7,9 @@ import {
 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { useInstance } from "@/lib/InstanceContext";
-import { IDEA_GROUPS, invitationIdeas, weddingEssentials, type Idea, type IdeaId } from "@/lib/invitation-ideas";
+import { IDEA_GROUPS, invitationIdeas, essentialIdeas, type Idea, type IdeaId } from "@/lib/invitation-ideas";
 import { saveInvitationResult, type Guest, type Invitation } from "@/lib/invitations";
+import { isBirthday } from "@/lib/invitation-types";
 import { isMissingPlace } from "@/lib/event-place";
 import { ideaForNow, readIdeaTiming, saveIdeaTiming } from "@/lib/idea-timing";
 import { trackIdea } from "@/lib/posthog-client";
@@ -16,12 +17,12 @@ import { getTemplate } from "@/lib/templates";
 import { planNoticeHref } from "./PlanNotice";
 
 const ICONS: Record<IdeaId, LucideIcon> = {
-  opening: MailOpen, colours: Palette, deadline: CalendarClock, "cover-photo": ImagePlus, "couple-photos": Users, music: Music, balloons: PartyPopper, petals: Flower2, story: BookHeart, gallery: Images, registry: Gift,
+  opening: MailOpen, colours: Palette, deadline: CalendarClock, "cover-photo": ImagePlus, "couple-photos": Users, hosts: HeartHandshake, music: Music, balloons: PartyPopper, petals: Flower2, story: BookHeart, gallery: Images, registry: Gift,
   "program-note": StickyNote, "dress-code": Shirt, "couple-note": PenLine, video: Video, verse: Quote, parents: HeartHandshake,
   "closing-photo": ImageIcon, mural: BookOpen, rsvp: MailCheck, "attending-count": Hand, "companion-names": UserPlus, "rsvp-reply": Send,
   "rsvp-reminder": Bell, whatsapp: Send, tables: LayoutGrid, "invite-image": Printer, "thank-you": HeartHandshake, keepsake: FileDown,
 };
-/** What putting the wedding's essentials aside is remembered as. */
+/** What putting the essentials aside is remembered as. */
 const ESSENTIALS = "essentials";
 /** These are things to go and use, not to switch on. */
 const TO_USE: readonly IdeaId[] = ["invite-image", "keepsake"];
@@ -31,7 +32,7 @@ const TO_USE: readonly IdeaId[] = ["invite-image", "keepsake"];
  * that what the template chose can be changed. One suggestion that suits this
  * event (src/lib/invitation-ideas.ts), now and then (src/lib/idea-timing.ts),
  * and, opened, the names of everything there is. Between suggestions only the
- * link to that is left. A wedding first gets the few things that make the
+ * link to that is left. First come the few things that make the
  * invitation theirs, together, until they're done or put aside. Kept short on purpose: a page of advice tires people.
  */
 export default function IdeasCard({ inv, guests, onSaved }: { inv: Invitation; guests: Guest[]; onSaved: (inv: Invitation) => void }) {
@@ -48,14 +49,14 @@ export default function IdeasCard({ inv, guests, onSaved }: { inv: Invitation; g
     if (!settled) return;
     // What this browser remembers is only known after mounting.
     const timing = readIdeaTiming(inv.id);
-    const first = timing.putAside.includes(ESSENTIALS) ? [] : weddingEssentials(ideas);
+    const first = timing.putAside.includes(ESSENTIALS) ? [] : essentialIdeas(inv, ideas);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setEssentials(first);
     if (first.length > 0) return setIdea(null);
     const now = ideaForNow(timing, ideas, Date.now());
     saveIdeaTiming(inv.id, now.timing);
     setIdea(now.idea);
-  }, [inv.id, ideas, settled]);
+  }, [inv, ideas, settled]);
 
   const { colors } = getTemplate(inv.templateId || "onyx");
 
@@ -132,7 +133,7 @@ export default function IdeasCard({ inv, guests, onSaved }: { inv: Invitation; g
           <div className="ideas-first">
             <div>
               <h2 className="ideas-title">Para o convite ficar ainda mais bonito</h2>
-              <p>As vossas fotos, os vossos pais e a vossa história.</p>
+              <p>{isBirthday(inv) ? "As fotos, quem convida e a música da festa." : "As vossas fotos, os vossos pais e a vossa história."}</p>
             </div>
             <button type="button" className="btn btn-ghost btn-sm btn-icon" aria-label="Não sugerir isto" title="Não sugerir" onClick={dismissEssentials}><X size={15} /></button>
           </div>

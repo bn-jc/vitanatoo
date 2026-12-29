@@ -9,7 +9,7 @@ import { DEFAULT_STORY } from "@/lib/default-words";
 import { DEMO_ART } from "@/lib/demo-invitations";
 import { peopleComing } from "@/lib/guests/attending";
 import { getGuestMessageBucket } from "@/lib/guests/messageTemplates";
-import { birthdayRsvpDeadline, isBirthday } from "@/lib/invitation-types";
+import { birthdayRsvpDeadline, invitationType, invitesThemselves, isBirthday, type InvitationType } from "@/lib/invitation-types";
 import type { Guest, Invitation } from "@/lib/invitations";
 import type { InstanceMode } from "@/lib/instance-mode";
 import { hasPaidTools, isFreeEvent } from "@/lib/plans";
@@ -23,7 +23,7 @@ export const IDEA_GROUPS = ["No convite", "Confirmar presença", "Convidados", "
 
 export type IdeaId =
   | "opening" | "colours" | "deadline"
-  | "cover-photo" | "couple-photos" | "music" | "balloons" | "petals" | "story" | "gallery" | "registry" | "program-note" | "dress-code"
+  | "cover-photo" | "couple-photos" | "hosts" | "music" | "balloons" | "petals" | "story" | "gallery" | "registry" | "program-note" | "dress-code"
   | "couple-note" | "video" | "verse" | "parents" | "closing-photo" | "mural"
   | "rsvp" | "attending-count" | "companion-names" | "rsvp-reply" | "rsvp-reminder"
   | "whatsapp" | "tables" | "invite-image"
@@ -98,6 +98,7 @@ export function invitationIdeas(inv: Invitation, guests: Guest[], mode: Instance
     { id: "colours", group: "No convite", title: "Cores", text: "São as do modelo. Pode escolher as suas em Editar, Capa & Aspeto.", on: true, locked: false, href: look("colors"), tip: true, priority: before(!Object.values(inv.customColors ?? {}).some(Boolean) && 25) },
     { id: "cover-photo", group: "No convite", title: "Foto de capa", text: "A primeira coisa que os convidados veem ao abrir.", on: !!inv.splashImage && !inv.splashImage.startsWith(`${DEMO_ART}/`), locked: false, href: look("cover"), priority: before(60) },
     !birthday && { id: "couple-photos", group: "No convite", title: "Fotos dos noivos", text: "Uma foto de cada um, em vez da inicial do nome.", on: !isPlaceholderImage(inv.brideImage) && !isPlaceholderImage(inv.groomImage), locked: false, href: section("couple"), priority: before(54) },
+    birthday && { id: "hosts", group: "No convite", title: "Quem convida", text: "Os nomes de quem convida, no convite e nas mensagens.", on: !!inv.hostsLine?.trim() || invitesThemselves(inv), locked: false, href: `/dashboard/${inv.id}/settings#settings-hosts-line`, priority: before(57) },
     { id: "music", group: "No convite", title: "Música de fundo", text: birthday ? "A canção preferida, a tocar enquanto leem o convite." : "A vossa música, a tocar enquanto leem o convite.", on: !!inv.musicUrl && inv.musicUrl !== "none", locked: false, href: look("music"), priority: before(50) },
     birthday
       ? { id: "balloons", group: "No convite", title: "Balões a voar", text: "Sobem quando o convite abre e outra vez quando confirmam.", on: inv.specialEffect === "balloons", locked: false, href: look("style"), turnOn: { specialEffect: "balloons" }, priority: before(child ? 58 : 35) }
@@ -131,19 +132,19 @@ export function invitationIdeas(inv: Invitation, guests: Guest[], mode: Instance
   return ideas.filter((idea): idea is Idea => !!idea);
 }
 
-/** What makes a wedding's invitation theirs, in the order guests see it. */
-const WEDDING_ESSENTIALS: readonly IdeaId[] = ["cover-photo", "parents", "couple-photos", "story"];
+/** What makes an invitation theirs, by type, in the order guests see it. */
+const ESSENTIALS: Record<InvitationType, readonly IdeaId[]> = {
+  wedding: ["cover-photo", "parents", "couple-photos", "story"],
+  birthday: ["cover-photo", "hosts", "gallery", "music"],
+};
 
 /**
- * What a wedding's invitation shouldn't go out without: the card recommends
- * these together, before anything else. Empty for a birthday, once they're all
- * there, and from the wedding on.
+ * What an invitation shouldn't go out without: the card recommends these
+ * together, before anything else. Empty once they're all there, and after the day.
  */
-export function weddingEssentials(ideas: Idea[]): Idea[] {
-  const essentials = WEDDING_ESSENTIALS.map((id) => ideas.find((idea) => idea.id === id)).filter((idea) => idea !== undefined);
-  // Only a wedding has parents to name, and nothing's suggested after the day.
-  const now = essentials.some((idea) => idea.id === "parents" && idea.priority !== undefined);
-  return now && essentials.some((idea) => !idea.on) ? essentials : [];
+export function essentialIdeas(inv: Pick<Invitation, "type">, ideas: Idea[]): Idea[] {
+  const essentials = ESSENTIALS[invitationType(inv)].map((id) => ideas.find((idea) => idea.id === id)).filter((idea) => idea !== undefined);
+  return essentials.some((idea) => !idea.on && idea.priority !== undefined) ? essentials : [];
 }
 
 /** What's worth suggesting now, the most useful first: not on yet (or a tip) nor put aside, and at most one from the paid plans. */
