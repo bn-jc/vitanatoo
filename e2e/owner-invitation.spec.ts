@@ -397,6 +397,8 @@ test.describe("owner's invitation", () => {
       `/dashboard/${invitationId}/settings`,
       `/dashboard/${invitationId}/settings/media`,
       `/dashboard/${invitationId}/settings/sections`,
+      // Following the dashboard's recommendations, with the "Seguinte" bar.
+      `/dashboard/${invitationId}/settings/sections?ideia=parents#parents`,
       `/dashboard/${invitationId}/settings/advanced`,
       // The template gallery, reached from the dashboard to change this invitation's template.
       `/templates?invId=${invitationId}`,

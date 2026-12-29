@@ -32,7 +32,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => [...prev, { id, message, type }]);
     setTimeout(() => {
       removeToast(id);
-    }, 4000);
+    }, type === 'error' ? 9000 : 4000); // why it failed takes longer to read, and to notice
   }, [removeToast]);
 
   const toast = (m: string, t: ToastType = 'info') => addToast(m, t);
@@ -45,7 +45,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
       {/* Always in the page, so screen readers announce each toast as it lands.
           Touches go through to what a toast covers (a photo to drag, a button), but for its own ✕. */}
-      <div role="status" aria-live="polite" style={{ position: "fixed", bottom: "2rem", right: "2rem", zIndex: 9999, display: "flex", flexDirection: "column", gap: "0.75rem", pointerEvents: "none" }}>
+      <div role="status" aria-live="polite" className="toasts" style={{ position: "fixed", bottom: "2rem", right: "2rem", zIndex: 9999, display: "flex", flexDirection: "column", gap: "0.75rem", pointerEvents: "none" }}>
         <AnimatePresence>
           {toasts.map((t) => (
             <motion.div

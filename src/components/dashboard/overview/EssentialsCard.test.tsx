@@ -8,6 +8,8 @@ vi.mock("@/lib/invitations", () => ({ saveInvitationResult: vi.fn(async (invitat
 vi.mock("@/lib/photo-upload", () => ({ uploadFramedPhoto: vi.fn(async () => ({ url: "https://x/capa.jpg", focus: "40% 10%" })) }));
 
 import { useEssentials } from "@/hooks/useEssentials";
+import { uploadFramedPhoto } from "@/lib/photo-upload";
+import { UPLOAD_FAILED } from "@/lib/upload";
 import { saveInvitationResult } from "@/lib/invitations";
 import EssentialsCard from "./EssentialsCard";
 
@@ -61,4 +63,18 @@ it("takes the cover photo right there, and says so once everything is there", as
 it("isn't there for an invitation that already has it all", () => {
   render(<Card start={wedding} />);
   expect(screen.queryByRole("region")).toBeNull();
+});
+
+it("a photo that fails says why, and stays until they try again", async () => {
+  vi.mocked(uploadFramedPhoto).mockRejectedValueOnce(new Error(UPLOAD_FAILED));
+  render(<Card start={{ ...wedding, splashImage: "", brideMother: "" }} />);
+  const choose = () => fireEvent.change(screen.getByLabelText("Foto de capa", { selector: "input" }), { target: { files: [new File(["x"], "a.jpg", { type: "image/jpeg" })] } });
+  choose();
+  expect(await screen.findByRole("alert")).toHaveTextContent(`A foto não foi adicionada. ${UPLOAD_FAILED}`);
+  expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeEnabled();
+  expect(saveInvitationResult).not.toHaveBeenCalled();
+  choose();
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  // Then it's their photo they see there.
+  expect((await screen.findByRole("link", { name: "Já tem: Foto de capa" })).querySelector("img")).toHaveAttribute("src", "https://x/capa.jpg");
 });

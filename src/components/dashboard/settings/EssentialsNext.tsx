@@ -1,5 +1,5 @@
 "use client";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, ImagePlus, Loader2, Plus } from "lucide-react";
@@ -24,6 +24,7 @@ export default function EssentialsNext() {
   const current = useSearchParams()?.get(FROM_IDEA);
   const { inv, updateInv, uploading, uploadProgress, handleFileSelect } = useSettingsContext();
   const { success } = useToast();
+  const [sent, setSent] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const leave = useLeaveSettings();
   if (!inv || !current) return null;
@@ -33,12 +34,13 @@ export default function EssentialsNext() {
   // The one after this, going round to any skipped before it.
   const next = [...essentials.slice(at + 1), ...essentials.slice(0, Math.max(at, 0))].find((idea) => !idea.on);
   // The photo and the balloons are done from here: their options are far down their page.
+  // Still missing after sending it: it failed, and the message has gone by.
   const action = (idea: Idea) => {
     if (idea.id === "cover-photo") {
       const busy = uploading === "splashImage";
       return (
         <button type="button" className="btn btn-ghost" disabled={!!uploading} onClick={() => { warmFaceDetector(); fileRef.current?.click(); }}>
-          {busy ? <><Loader2 className="spin" size={15} /> A enviar{uploadProgress ? ` ${uploadProgress}%` : "…"}</> : <>Seguinte: {idea.title} <ImagePlus size={15} /></>}
+          {busy ? <><Loader2 className="spin" size={15} /> A enviar{uploadProgress ? ` ${uploadProgress}%` : "…"}</> : <>{sent ? "Tentar de novo" : `Seguinte: ${idea.title}`} <ImagePlus size={15} /></>}
         </button>
       );
     }
@@ -63,7 +65,7 @@ export default function EssentialsNext() {
             <Link href={invitePreviewPath(inv)} target="_blank" className="btn btn-ghost">Ver convite</Link>
           </>
         )}
-      <input ref={fileRef} type="file" accept="image/*" aria-label="Foto de capa" hidden onChange={(e) => { updateInv(coverReveal(inv)); handleFileSelect(e, "splashImage"); }} />
+      <input ref={fileRef} type="file" accept="image/*" aria-label="Foto de capa" hidden onChange={(e) => { if (!e.target.files?.length) return; setSent(true); updateInv(coverReveal(inv)); handleFileSelect(e, "splashImage"); }} />
     </div>
   );
 }

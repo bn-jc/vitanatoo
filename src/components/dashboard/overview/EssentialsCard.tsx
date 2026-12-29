@@ -3,6 +3,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { Check, ExternalLink, Loader2, Plus, X } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
+import PhotoFailed from "./PhotoFailed";
+import { coverPhotoPosition } from "@/lib/cover-focus";
 import { useCoverPhoto } from "@/hooks/useCoverPhoto";
 import { ESSENTIALS_ASIDE } from "@/lib/idea-timing";
 import { essentialHref, essentialReason, type Idea } from "@/lib/invitation-ideas";
@@ -45,7 +47,7 @@ export default function EssentialsCard({ inv, essentials, onSaved, onDismiss }: 
     onSaved({ ...inv, ...saved.invitation });
   };
 
-  const dismiss = <button type="button" className="btn btn-ghost btn-sm btn-icon" aria-label={essentials.length ? "Não sugerir isto" : "Fechar"} title={essentials.length ? "Não sugerir" : "Fechar"} onClick={() => { if (essentials.length) trackIdea(ESSENTIALS_ASIDE, "dismissed"); setFollowing(false); onDismiss(); }}><X size={15} /></button>;
+  const dismiss = <button type="button" className="btn btn-ghost btn-sm btn-icon" aria-label={essentials.length ? "Não sugerir isto" : "Fechar"} title={essentials.length ? "Não sugerir" : "Fechar"} onClick={() => { if (essentials.length) trackIdea(ESSENTIALS_ASIDE, "dismissed"); setFollowing(false); onDismiss(); document.querySelector("main")?.focus({ preventScroll: true }); }}><X size={15} /></button>;
 
   if (essentials.length === 0) {
     return (
@@ -63,9 +65,9 @@ export default function EssentialsCard({ inv, essentials, onSaved, onDismiss }: 
   }
 
   const chip = (idea: Idea) => {
-    if (idea.on) return <Link href={idea.href} className="idea-chip on" title={idea.text}><Check size={13} strokeWidth={3} aria-label="Já tem:" /> {idea.title}</Link>;
+    if (idea.on) return <Link href={idea.href} className="idea-chip on" title={idea.text}>{idea.id === "cover-photo" ? <img src={inv.splashImage} alt="Já tem:" style={{ objectPosition: coverPhotoPosition(inv) }} /> : <Check size={13} strokeWidth={3} aria-label="Já tem:" />} {idea.title}</Link>;
     const uploading = idea.id === "cover-photo" && cover.busy;
-    const content = <>{uploading || saving === idea.id ? <Loader2 className="spin" size={14} /> : <Plus size={14} aria-hidden="true" />} {uploading ? `A enviar${cover.progress ? ` ${cover.progress}%` : "…"}` : idea.title}</>;
+    const content = <>{uploading || saving === idea.id ? <Loader2 className="spin" size={14} /> : <Plus size={14} aria-hidden="true" />} {uploading ? `A enviar${cover.progress ? ` ${cover.progress}%` : "…"}` : idea.id === "cover-photo" && cover.failed ? "Tentar de novo" : idea.title}</>;
     const onClick = idea.id === "cover-photo" ? cover.choose : idea.turnOn && (() => turnOn(idea));
     return onClick
       ? <button type="button" className="idea-chip" title={idea.text} disabled={uploading || saving !== null} onClick={onClick}>{content}</button>
@@ -82,7 +84,9 @@ export default function EssentialsCard({ inv, essentials, onSaved, onDismiss }: 
         {dismiss}
       </div>
       <input {...cover.input} />
+      <p role="status" className="only-heard">{cover.busy ? "A enviar a foto de capa." : ""}</p>
       <ul className="ideas-first-list">{essentials.map((idea) => <li key={idea.id}>{chip(idea)}</li>)}</ul>
+      <PhotoFailed reason={cover.failed} />
     </section>
   );
 }

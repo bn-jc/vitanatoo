@@ -50,4 +50,6 @@ it("turns the balloons on, and takes the cover photo, without going anywhere", (
   expect(screen.getByRole("button", { name: /Seguinte: Foto de capa/ })).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Foto de capa"), { target: { files: [new File(["x"], "a.jpg", { type: "image/jpeg" })] } });
   expect(handleFileSelect).toHaveBeenCalledWith(expect.anything(), "splashImage");
+  // Still missing with nothing uploading: it failed.
+  expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
 });

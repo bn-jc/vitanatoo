@@ -1,3 +1,6 @@
+/** What the owner reads when it fails for no reason they could act on. */
+export const UPLOAD_FAILED = "Não conseguimos enviar o ficheiro. Veja a ligação à internet e tente de novo.";
+
 /**
  * Uploads one file to POST /api/upload (which stores it in S3, see
  * src/lib/storage.ts) and resolves with its public URL. Uses XHR rather than
@@ -25,19 +28,19 @@ export function uploadWithProgress(file: File, onProgress?: (percent: number) =>
             const data = JSON.parse(xhr.responseText);
             resolve({ url: data.url });
           } catch {
-            reject(new Error("Erro ao processar resposta do servidor."));
+            reject(new Error(UPLOAD_FAILED));
           }
         } else {
           try {
             const data = JSON.parse(xhr.responseText);
-            reject(new Error(data.error || `Upload falhou com status: ${xhr.status}`));
+            reject(new Error(data.error || UPLOAD_FAILED));
           } catch {
-            reject(new Error(`Upload falhou com status: ${xhr.status}`));
+            reject(new Error(UPLOAD_FAILED));
           }
         }
       };
 
-      xhr.onerror = () => reject(new Error("Erro de rede durante o upload. Por favor, verifique a sua ligação."));
+      xhr.onerror = () => reject(new Error(UPLOAD_FAILED));
       xhr.send(formData);
     } catch (err) {
       reject(err);

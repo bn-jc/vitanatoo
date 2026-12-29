@@ -2371,6 +2371,16 @@ html:has(.dash-root) .onb-actions .btn-primary:not(#_) { background: hsl(var(--p
 .idea-action { flex: none; }
 .essentials { margin-bottom: 1.5rem; }
 .essentials-view { margin-top: 0.9rem; }
+/* Their own photo, ringed in the tick's green, in place of the tick. */
+.essentials .idea-chip img { flex: none; width: 26px; height: 26px; margin-right: 0.1rem; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px hsl(var(--ok)); }
+/* Messages stay clear of the bottom bar, and of the "Seguinte" bar they may be about. */
+@media (max-width: 768px) {
+  html:has(.dash-root):has(.bottom-nav) .toasts { bottom: calc(69px + env(safe-area-inset-bottom)) !important; }
+  html:has(.dash-root):has(.essentials-next) .toasts { bottom: calc(133px + env(safe-area-inset-bottom)) !important; }
+}
+.photo-failed { display: flex; align-items: flex-start; gap: 0.45rem; padding: 0.4rem 0; font-size: 0.85rem; line-height: 1.45; text-align: left; color: hsl(var(--error)); }
+.photo-failed svg { flex: none; margin-top: 0.15rem; }
+.only-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ideas-first { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
 .ideas-first p { margin-top: 0.25rem; font-size: 0.85rem; line-height: 1.45; color: hsl(var(--fg2)); }
 .ideas-first .btn { flex: none; }
@@ -2388,6 +2398,11 @@ html:has(.dash-root) .onb-actions .btn-primary:not(#_) { background: hsl(var(--p
   .essentials-next { bottom: calc(69px + env(safe-area-inset-bottom)); }
   .essentials-next-home span { display: none; }
   .essentials-next .btn { padding-inline: 0.9rem; font-size: 0.85rem; }
+}
+/* Small phones: the arrow alone goes back (its name is still read out), so the longest name fits. */
+@media (max-width: 400px) {
+  .essentials-next { gap: 0.25rem; padding-left: 0.3rem; }
+  .essentials-next-home { justify-content: center; width: 44px; overflow: hidden; gap: 0; font-size: 0; }
 }
 .ideas-all details { border-top: 1px solid hsl(var(--border)); }
 .ideas-all summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: 0.9rem; font-weight: 600; cursor: pointer; list-style: none; }

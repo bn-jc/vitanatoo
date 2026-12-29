@@ -149,7 +149,8 @@ export default function InvitationDetail() {
         </>}
       />
 
-      <main className="dash-main">
+      {/* Takes the focus when a card on it is closed. */}
+      <main className="dash-main" tabIndex={-1} style={{ outline: "none" }}>
         {justCreated && <InvitationReady inv={inv} onSaved={setInv} onDone={leaveJustCreated} />}
         <RetentionNotice inv={inv} />
         {!justCreated && <NextStepCard inv={inv} guests={guests} id={id as string} onPublish={togglePublish} onSaved={setInv} />}
@@ -157,7 +158,7 @@ export default function InvitationDetail() {
         {/* What the plan has comes after what to do, and not over the new invitation. */}
         {!justCreated && <PlanNotice inv={inv} />}
         {/* Its picture and "add a cover" would repeat what InvitationReady shows. */}
-        {!justCreated && <DashboardHero inv={inv} tmpl={tmpl} id={id as string} stats={heroStats} onShare={handleShare} copiedLink={copiedLink} askCover={essentials.length === 0} />}
+        {!justCreated && <DashboardHero inv={inv} tmpl={tmpl} id={id as string} stats={heroStats} onShare={handleShare} copiedLink={copiedLink} askCover={essentials.length === 0} onSaved={setInv} />}
 
         <div className="dash-overview-grid">
           <div className="dash-overview-main">

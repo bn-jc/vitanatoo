@@ -359,7 +359,7 @@ invitation, no signup funnel, no payments, no admin surface.
      gallery, balloons), together as chips, until they're all there or put aside; never more than those. Followed
      into the settings (`?ideia=`), a bar leads to the next one missing (`EssentialsNext`), and
      takes the cover photo or turns the balloons on itself, as their card does (`EssentialsCard`, right after
-     the next step, above `PlanNotice`; `useCoverPhoto()`); a section that's
+     the next step, above `PlanNotice`; `useCoverPhoto()`, whose failure stays on the page, `PhotoFailed`); a section that's
      off opens there to fill in and turns on with the first change (`fillWhenAsked`, never for one that
      messages guests); the "Publicar" question names what's missing (`publishDescription()`). On
      request it names them all as small chips in four folded groups, with what's already on and what's "Plano

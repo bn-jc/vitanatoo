@@ -161,8 +161,8 @@ describe("<InvitationDetail /> just created", () => {
     vi.mocked(uploadFramedPhoto).mockRejectedValue(new Error("Não conseguimos abrir esta foto."));
     await created();
     addPhoto();
-    await waitFor(() => expect(errorMock).toHaveBeenCalledWith("Não conseguimos abrir esta foto."));
-    expect(screen.getByRole("button", { name: /Adicionar foto/ })).toBeEnabled();
+    expect(await screen.findByRole("alert")).toHaveTextContent("A foto não foi adicionada. Não conseguimos abrir esta foto.");
+    expect(screen.getByRole("button", { name: /Tentar de novo/ })).toBeEnabled();
   });
 
   it("isn't there otherwise", async () => {

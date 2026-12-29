@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ImagePlus, Loader2 } from "lucide-react";
+import PhotoFailed from "./PhotoFailed";
 import { useCoverPhoto } from "@/hooks/useCoverPhoto";
 import type { Invitation } from "@/lib/invitations";
 import { coverPhotoPosition } from "@/lib/cover-focus";
@@ -23,7 +24,7 @@ import { invitePreviewPath } from "@/lib/preview-link";
  */
 export default function InvitationReady({ inv, onSaved, onDone }: { inv: Invitation; onSaved: (inv: Invitation) => void; onDone: () => void }) {
   const [added, setAdded] = useState(false);
-  const { input, choose, progress, busy } = useCoverPhoto(inv, onSaved, () => {
+  const { input, choose, progress, busy, failed } = useCoverPhoto(inv, onSaved, () => {
     trackOnboarding("cover_photo_added", { type: isBirthday(inv) ? "birthday" : "wedding", templateId: inv.templateId });
     setAdded(true);
   });
@@ -45,6 +46,7 @@ export default function InvitationReady({ inv, onSaved, onDone }: { inv: Invitat
         {added && <img src={inv.splashImage} alt="" style={{ objectPosition: coverPhotoPosition(inv) }} />}
       </div>
       <div className="inv-ready-actions">
+        <PhotoFailed reason={failed} />
         <input {...input} />
         {hasPhoto ? (
           <>
@@ -54,7 +56,7 @@ export default function InvitationReady({ inv, onSaved, onDone }: { inv: Invitat
         ) : (
           <>
             <button type="button" className="btn btn-primary" disabled={busy} onClick={choose}>
-              {busy ? <><Loader2 className="spin" size={18} /> A preparar a foto{progress ? ` ${progress}%` : "…"}</> : <><ImagePlus size={18} /> Adicionar foto</>}
+              {busy ? <><Loader2 className="spin" size={18} /> A preparar a foto{progress ? ` ${progress}%` : "…"}</> : <><ImagePlus size={18} /> {failed ? "Tentar de novo" : "Adicionar foto"}</>}
             </button>
             <button type="button" className="btn btn-ghost" disabled={busy} onClick={onDone}>Agora não</button>
           </>

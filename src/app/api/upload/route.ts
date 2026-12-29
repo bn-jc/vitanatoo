@@ -1,3 +1,4 @@
+import { UPLOAD_FAILED } from "@/lib/upload";
 import { NextRequest, NextResponse } from "next/server";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { s3, STORAGE_BUCKET, getStoragePublicUrl, buildUploadKey } from "@/lib/storage";
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
     const file = formData.get("file") as File;
 
     if (!file) {
-      return NextResponse.json({ error: "No file provided" }, { status: 400 });
+      return NextResponse.json({ error: "Escolha um ficheiro." }, { status: 400 });
     }
 
     const allowedMimeTypes = [
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest) {
     const fileExtension = rawExtension.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
 
     if (!allowedMimeTypes.includes(file.type.toLowerCase()) || !allowedExtensions.includes(fileExtension)) {
-      return NextResponse.json({ error: "Unsupported file type or extension" }, { status: 400 });
+      return NextResponse.json({ error: "Este tipo de ficheiro não é aceite. Escolha outro." }, { status: 400 });
     }
 
     // Dynamic File Size Limits
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
 
     if (file.size > maxSize) {
       const sizeInMb = maxSize / (1024 * 1024);
-      return NextResponse.json({ error: `File exceeds maximum allowed size of ${sizeInMb}MB` }, { status: 400 });
+      return NextResponse.json({ error: `O ficheiro é demasiado grande: pode ter até ${sizeInMb} MB.` }, { status: 400 });
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
@@ -80,6 +81,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ url: fileUrl });
   } catch (error) {
     logError("Upload", error);
-    return NextResponse.json({ error: "Upload failed. Please try again." }, { status: 500 });
+    return NextResponse.json({ error: UPLOAD_FAILED }, { status: 500 });
   }
 }
