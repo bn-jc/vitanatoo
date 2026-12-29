@@ -99,8 +99,23 @@ describe("<InvitationDetail /> with no guests yet", () => {
     vi.mocked(getInvitation).mockResolvedValue({ ...draft, location: "Maputo" } as never);
     vi.mocked(getGuests).mockResolvedValue([{ id: "g1", name: "Ana", count: 1, status: "PENDING" }] as never);
     render(<InvitationDetail />);
-    expect(await screen.findByRole("button", { name: "Publicar" })).toHaveClass("btn-primary");
+    // Then it's the next step's button that stands out: the only filled one.
+    const filled = await screen.findByRole("button", { name: /Publicar convite/ });
+    expect([...document.querySelectorAll(".btn-primary")]).toEqual([filled]);
     expect(screen.getByText("Estado do Planeamento")).toBeInTheDocument();
+  });
+
+  it("publishing says what would still make it theirs, unless they put that aside", async () => {
+    vi.mocked(getInvitation).mockResolvedValue({ ...draft, location: "Maputo", eventDate: "2090-05-01T00:00:00.000Z" } as never);
+    vi.mocked(getGuests).mockResolvedValue([{ id: "g1", name: "Ana", count: 1, status: "PENDING" }] as never);
+    localStorage.clear();
+    render(<InvitationDetail />);
+    fireEvent.click(await screen.findByRole("button", { name: "Publicar" }));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent(/Ainda pode juntar: .*nomes dos pais.* Agora ou depois de publicar\./);
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Não sugerir isto" }));
+    fireEvent.click(screen.getByRole("button", { name: "Publicar" }));
+    expect(screen.getByRole("alertdialog")).not.toHaveTextContent("Ainda pode juntar");
   });
 });
 

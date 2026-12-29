@@ -11,6 +11,7 @@ import { useImageUpload } from "@/hooks/settings/useImageUpload";
 import { useSettingsInvitation } from "@/hooks/settings/useSettingsInvitation";
 import { useSettingsAutosave, invitationNameProblems } from "@/hooks/settings/useSettingsAutosave";
 import SettingsHeader from "@/components/dashboard/settings/SettingsHeader";
+import EssentialsNext from "@/components/dashboard/settings/EssentialsNext";
 import SettingsTabs from "@/components/dashboard/settings/SettingsTabs";
 import InvitePreviewPanel from "@/components/dashboard/settings/InvitePreviewPanel";
 import { SettingsContext } from "./SettingsContext";
@@ -88,6 +89,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
             {/* minWidth: 0 lets this grid item shrink with its column on phones. */}
             <div style={{ display: "flex", flexDirection: "column", gap: "2rem", minWidth: 0 }}>
               {children}
+              <EssentialsNext />
             </div>
             <InvitePreviewPanel />
           </div>

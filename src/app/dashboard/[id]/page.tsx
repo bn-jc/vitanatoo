@@ -28,7 +28,6 @@ import RetentionNotice from "@/components/dashboard/overview/RetentionNotice";
 import PlanNotice from "@/components/dashboard/overview/PlanNotice";
 import { eventName, invitationNames } from "@/lib/couple-names";
 import { isBirthday } from "@/lib/invitation-types";
-import { readyToPublish } from "@/lib/event-place";
 import { countPeople, headcountStats } from "@/lib/guests/headcount";
 
 export default function InvitationDetail() {
@@ -142,7 +141,8 @@ export default function InvitationDetail() {
           <Link href="/dashboard/profile" className="btn btn-ghost btn-sm btn-icon" title="Conta e terminar sessão" aria-label="Conta e terminar sessão">
             <User size={15} />
           </Link>
-          <PublishToggleButton published={inv.status === "PUBLISHED"} ready={readyToPublish(inv, guests)} onToggle={togglePublish} />
+          {/* Quiet here: once it's ready, "Publicar convite" is the next step below. */}
+          <PublishToggleButton published={inv.status === "PUBLISHED"} ready={false} onToggle={togglePublish} />
         </>}
       />
 

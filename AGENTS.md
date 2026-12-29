@@ -356,7 +356,10 @@ invitation, no signup funnel, no payments, no admin surface.
      just-created page said is held back 3 days, `holdIdeas()`). Before any of
      that come the four things that make the invitation theirs (`ESSENTIALS`, `essentialIdeas()`; wedding:
      cover photo, parents' names, the couple's photos, their story; birthday: cover photo, who invites,
-     gallery, music), together as chips, until they're all there or put aside; never more than those. On
+     gallery, balloons), together as chips, until they're all there or put aside; never more than those. Followed
+     into the settings (`?ideia=`), a bar leads to the next one missing (`EssentialsNext`); a section that's
+     off opens there to fill in and turns on with the first change (`fillWhenAsked`, never for one that
+     messages guests); the "Publicar" question names what's missing (`publishDescription()`). On
      request it names them all as small chips in four folded groups, with what's already on and what's "Plano
      pago" (keep it that short: a long page of advice tires customers); the list and its rules are in `src/lib/invitation-ideas.ts`, so a new
      owner-facing feature is added there. Only options that send nobody a

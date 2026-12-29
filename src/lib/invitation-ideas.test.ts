@@ -37,13 +37,13 @@ describe("suggestedIdeas", () => {
     expect(essentials(inv, new Date("2030-05-03T10:00:00Z"))).toEqual([]);
   });
 
-  it("recommends a birthday's photos, who invites and music, in its own words", () => {
+  it("recommends a birthday's photos, who invites and balloons, in its own words", () => {
     const essentials = (inv: Invitation, now = before) => essentialIdeas(inv, invitationIdeas(inv, [], "couple", now));
     const inv = fresh({ type: "birthday" }, "livro-de-historias");
-    expect(essentials(inv).map((i) => [i.id, i.on])).toEqual([["cover-photo", false], ["hosts", false], ["gallery", false], ["music", false]]);
+    expect(essentials(inv).map((i) => [i.id, i.on])).toEqual([["cover-photo", false], ["hosts", false], ["gallery", false], ["balloons", false]]);
     // Nobody else to name when they invite to their own birthday.
     expect(essentials({ ...inv, honoreeRelation: "proprio" }).find((i) => i.id === "hosts")!.on).toBe(true);
-    const own = { ...inv, splashImage: "https://x/a.jpg", hostsLine: "Os pais da Ayla", showGallery: true, galleryImages: [{ url: "https://x/b.jpg" }], musicUrl: "https://x/c.mp3" };
+    const own = { ...inv, splashImage: "https://x/a.jpg", hostsLine: "Os pais da Ayla", showGallery: true, galleryImages: [{ url: "https://x/b.jpg" }], specialEffect: "balloons" as const };
     expect(essentials(own)).toEqual([]);
     expect(essentials(inv, new Date("2030-05-03T10:00:00Z"))).toEqual([]);
   });

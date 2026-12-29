@@ -29,8 +29,6 @@ interface DashboardHeroProps {
  */
 export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLink }: DashboardHeroProps) {
   const { mode } = useInstance();
-  // Until there's a guest the next step, above, is the one filled button.
-  const calm = stats.length === 0;
   const primary = inv.customColors?.primary || tmpl.colors.primary;
   const secondary = inv.customColors?.secondary || tmpl.colors.secondary;
 
@@ -88,7 +86,8 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
           <button type="button" className="btn btn-ghost" onClick={onShare} title="Partilhar convite">
             <Share2 size={15} /> {copiedLink ? "Copiado!" : "Partilhar"}
           </button>
-          <Link href={invitePreviewPath(inv)} target="_blank" className={`btn ${calm ? "btn-ghost" : "btn-primary"}`} style={calm ? undefined : { color: "white" }}>
+          {/* Quiet: the next step, above, is the page's one filled button. */}
+          <Link href={invitePreviewPath(inv)} target="_blank" className="btn btn-ghost">
             <ExternalLink size={15} /> Ver Convite
           </Link>
         </div>

@@ -9,7 +9,7 @@ import { DEFAULT_STORY } from "@/lib/default-words";
 import { DEMO_ART } from "@/lib/demo-invitations";
 import { peopleComing } from "@/lib/guests/attending";
 import { getGuestMessageBucket } from "@/lib/guests/messageTemplates";
-import { birthdayRsvpDeadline, invitationType, invitesThemselves, isBirthday, type InvitationType } from "@/lib/invitation-types";
+import { birthdayRsvpDeadline, invitationType, invitesThemselves, isBirthday, ofHonoree, type InvitationType } from "@/lib/invitation-types";
 import type { Guest, Invitation } from "@/lib/invitations";
 import type { InstanceMode } from "@/lib/instance-mode";
 import { hasPaidTools, isFreeEvent } from "@/lib/plans";
@@ -135,7 +135,7 @@ export function invitationIdeas(inv: Invitation, guests: Guest[], mode: Instance
 /** What makes an invitation theirs, by type, in the order guests see it. */
 const ESSENTIALS: Record<InvitationType, readonly IdeaId[]> = {
   wedding: ["cover-photo", "parents", "couple-photos", "story"],
-  birthday: ["cover-photo", "hosts", "gallery", "music"],
+  birthday: ["cover-photo", "hosts", "gallery", "balloons"],
 };
 
 /**
@@ -145,6 +145,24 @@ const ESSENTIALS: Record<InvitationType, readonly IdeaId[]> = {
 export function essentialIdeas(inv: Pick<Invitation, "type">, ideas: Idea[]): Idea[] {
   const essentials = ESSENTIALS[invitationType(inv)].map((id) => ideas.find((idea) => idea.id === id)).filter((idea) => idea !== undefined);
   return essentials.some((idea) => !idea.on && idea.priority !== undefined) ? essentials : [];
+}
+
+/** In the address when following a recommendation into the settings (EssentialsNext). */
+export const FROM_IDEA = "ideia";
+
+/** Where a recommendation is set up, remembering which one is being followed. */
+export const essentialHref = (idea: Idea) => idea.href.replace("#", `?${FROM_IDEA}=${idea.id}#`);
+
+/** What the first one still missing gives the guests, in a sentence. */
+export function essentialReason(inv: Invitation, essentials: Idea[]): string {
+  const missing = essentials.find((idea) => !idea.on);
+  const initial = (name?: string | null) => (name ?? "").trim().charAt(0).toUpperCase();
+  switch (missing?.id) {
+    case "cover-photo": return isBirthday(inv) && ofHonoree(inv) ? `Com uma foto na capa, o convite fica mesmo a cara ${ofHonoree(inv)}.` : "Com uma foto na capa, os convidados veem-vos logo ao abrir.";
+    case "parents": return "Os nomes dos pais ficam logo no início, com a bênção deles.";
+    case "couple-photos": return `Sem as vossas fotos, os convidados veem só as iniciais ${initial(inv.groomName)} e ${initial(inv.brideName)}.`;
+    default: return missing?.text ?? "";
+  }
 }
 
 /** What's worth suggesting now, the most useful first: not on yet (or a tip) nor put aside, and at most one from the paid plans. */

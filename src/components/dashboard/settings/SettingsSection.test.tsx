@@ -40,6 +40,23 @@ describe("<SettingsSection />", () => {
     expect(screen.getByLabelText("Texto")).toBeInTheDocument();
   });
 
+  it("a part that's off opens to fill in when a recommendation leads to it, and its first change turns it on", async () => {
+    window.history.replaceState(null, "", "/x#story");
+    Element.prototype.scrollIntoView = vi.fn();
+    const onToggle = vi.fn();
+    render(<SettingsSection id="story" icon={null} title="Nossa História" summary="" enabled={false} onToggle={onToggle} fillWhenAsked><label>Texto<input /></label></SettingsSection>);
+    expect(onToggle).not.toHaveBeenCalled();
+    await userEvent.setup().type(screen.getByLabelText("Texto"), "a");
+    expect(onToggle).toHaveBeenCalledWith(true);
+  });
+
+  it("any other part stays closed while it's off", () => {
+    window.history.replaceState(null, "", "/x#story");
+    Element.prototype.scrollIntoView = vi.fn();
+    render(<Switchable initial={false} />);
+    expect(screen.queryByLabelText("Texto")).not.toBeInTheDocument();
+  });
+
   it("can be a card with no switch (always on)", () => {
     render(<SettingsSection id="rsvp" icon={null} title="Confirmar Presença" summary="Até 1 de junho" defaultOpen><p>Prazo</p></SettingsSection>);
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();

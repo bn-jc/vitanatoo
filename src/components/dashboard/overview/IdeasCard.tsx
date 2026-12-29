@@ -7,11 +7,10 @@ import {
 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { useInstance } from "@/lib/InstanceContext";
-import { IDEA_GROUPS, invitationIdeas, essentialIdeas, type Idea, type IdeaId } from "@/lib/invitation-ideas";
+import { IDEA_GROUPS, invitationIdeas, essentialHref, essentialReason, type Idea, type IdeaId } from "@/lib/invitation-ideas";
 import { saveInvitationResult, type Guest, type Invitation } from "@/lib/invitations";
-import { isBirthday } from "@/lib/invitation-types";
 import { isMissingPlace } from "@/lib/event-place";
-import { ideaForNow, readIdeaTiming, saveIdeaTiming } from "@/lib/idea-timing";
+import { ESSENTIALS_ASIDE, ideaForNow, readIdeaTiming, recommendedEssentials, saveIdeaTiming } from "@/lib/idea-timing";
 import { trackIdea } from "@/lib/posthog-client";
 import { getTemplate } from "@/lib/templates";
 import { planNoticeHref } from "./PlanNotice";
@@ -22,8 +21,6 @@ const ICONS: Record<IdeaId, LucideIcon> = {
   "closing-photo": ImageIcon, mural: BookOpen, rsvp: MailCheck, "attending-count": Hand, "companion-names": UserPlus, "rsvp-reply": Send,
   "rsvp-reminder": Bell, whatsapp: Send, tables: LayoutGrid, "invite-image": Printer, "thank-you": HeartHandshake, keepsake: FileDown,
 };
-/** What putting the essentials aside is remembered as. */
-const ESSENTIALS = "essentials";
 /** These are things to go and use, not to switch on. */
 const TO_USE: readonly IdeaId[] = ["invite-image", "keepsake"];
 
@@ -48,15 +45,14 @@ export default function IdeasCard({ inv, guests, onSaved }: { inv: Invitation; g
   useEffect(() => {
     if (!settled) return;
     // What this browser remembers is only known after mounting.
-    const timing = readIdeaTiming(inv.id);
-    const first = timing.putAside.includes(ESSENTIALS) ? [] : essentialIdeas(inv, ideas);
+    const first = recommendedEssentials(inv, mode, ideas);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setEssentials(first);
     if (first.length > 0) return setIdea(null);
-    const now = ideaForNow(timing, ideas, Date.now());
+    const now = ideaForNow(readIdeaTiming(inv.id), ideas, Date.now());
     saveIdeaTiming(inv.id, now.timing);
     setIdea(now.idea);
-  }, [inv, ideas, settled]);
+  }, [inv, ideas, settled, mode]);
 
   const { colors } = getTemplate(inv.templateId || "onyx");
 
@@ -69,9 +65,9 @@ export default function IdeasCard({ inv, guests, onSaved }: { inv: Invitation; g
 
   const dismissEssentials = () => {
     const timing = readIdeaTiming(inv.id);
-    saveIdeaTiming(inv.id, { ...timing, putAside: [...timing.putAside, ESSENTIALS] });
+    saveIdeaTiming(inv.id, { ...timing, putAside: [...timing.putAside, ESSENTIALS_ASIDE] });
     setEssentials([]);
-    trackIdea(ESSENTIALS, "dismissed");
+    trackIdea(ESSENTIALS_ASIDE, "dismissed");
   };
 
   const turnOn = async (idea: Idea) => {
@@ -121,7 +117,8 @@ export default function IdeasCard({ inv, guests, onSaved }: { inv: Invitation; g
   const chip = (idea: Idea, first = false) => {
     const content = <>{idea.on ? <Check size={13} strokeWidth={3} aria-label="Já tem:" /> : idea.locked && <Lock size={12} aria-label="Plano pago:" />}{first && !idea.on && <Plus size={14} aria-hidden="true" />} {idea.title}</>;
     const props = { className: `idea-chip${idea.on ? " on" : ""}`, title: idea.text, onClick: () => trackIdea(idea.id, idea.locked ? "plans" : "opened") };
-    return <li key={idea.id}>{idea.locked ? <a href={planNoticeHref(inv.id)} {...props}>{content}</a> : <Link href={idea.href} {...props}>{content}</Link>}</li>;
+    if (first && idea.turnOn && !idea.on) return <li key={idea.id}><button type="button" className="idea-chip" disabled={saving} onClick={() => turnOn(idea)}>{saving ? <Loader2 className="spin" size={14} /> : <Plus size={14} aria-hidden="true" />} {idea.title}</button></li>;
+    return <li key={idea.id}>{idea.locked ? <a href={planNoticeHref(inv.id)} {...props}>{content}</a> : <Link href={first ? essentialHref(idea) : idea.href} {...props}>{content}</Link>}</li>;
   };
 
   return (
@@ -133,7 +130,7 @@ export default function IdeasCard({ inv, guests, onSaved }: { inv: Invitation; g
           <div className="ideas-first">
             <div>
               <h2 className="ideas-title">Para o convite ficar ainda mais bonito</h2>
-              <p>{isBirthday(inv) ? "As fotos, quem convida e a música da festa." : "As vossas fotos, os vossos pais e a vossa história."}</p>
+              <p>{essentialReason(inv, essentials)}</p>
             </div>
             <button type="button" className="btn btn-ghost btn-sm btn-icon" aria-label="Não sugerir isto" title="Não sugerir" onClick={dismissEssentials}><X size={15} /></button>
           </div>

@@ -1,16 +1,16 @@
 "use client";
 import { invitePreviewPath } from "@/lib/preview-link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import {
-  Save, Check, Loader2, ExternalLink as ExtLink, Eye, EyeOff, Smartphone, AlertCircle, LogOut,
+  Save, Check, Loader2, ExternalLink as ExtLink, Eye, EyeOff, Smartphone, AlertCircle,
 } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
+import { useLeaveSettings } from "@/hooks/settings/useLeaveSettings";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import InvitationHeader from "@/components/dashboard/InvitationNav";
 
 export default function SettingsHeader() {
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
   const {
     inv,
     showPreview,
@@ -22,35 +22,14 @@ export default function SettingsHeader() {
     saveMsg,
     setShowMobileDrawer,
     saveProblems,
-    setConfirmModal,
   } = useSettingsContext();
+
+  const leave = useLeaveSettings();
 
   if (!inv) return null;
 
   const blocked = isDirty && saveProblems.length > 0;
   const failed = isDirty && autoSaveStatus === "error";
-
-  // Leaving the settings with changes the auto-save hasn't sent yet saves
-  // them first; if that can't happen (a name to fix, no connection), ask
-  // before throwing them away.
-  const leave = async (e: React.MouseEvent, href: string) => {
-    if (!isDirty) return;
-    e.preventDefault();
-    if (saveProblems.length === 0 && await handleSave()) {
-      router.push(href);
-      return;
-    }
-    setConfirmModal({
-      show: true,
-      title: "Sair sem guardar?",
-      description: saveProblems.length > 0
-        ? `Há alterações por guardar que não podem ser guardadas: ${saveProblems.join(" · ")} Se sair agora, perde-as.`
-        : "Não foi possível guardar as últimas alterações. Se sair agora, perde-as.",
-      confirmText: "Sair sem guardar",
-      icon: LogOut,
-      onConfirm: () => router.push(href),
-    });
-  };
 
   return (
     <InvitationHeader

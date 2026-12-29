@@ -35,7 +35,7 @@ export default function RegistrySettings() {
 
   return (
     <SettingsSection
-      id="registry" icon={<Gift size={18} />} title="Lista de Presentes" previewTarget="registry"
+      id="registry" icon={<Gift size={18} />} title="Lista de Presentes" fillWhenAsked previewTarget="registry"
       summary={summary} enabled={!!inv.showRegistry} onToggle={(v) => updateInv({ showRegistry: v })}
     >
       <SectionHeadingField value={inv.registryTitle} placeholder="Lista de Presentes" onChange={(v) => updateInv({ registryTitle: v })} />

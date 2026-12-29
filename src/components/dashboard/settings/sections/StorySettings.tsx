@@ -27,7 +27,7 @@ export default function StorySettings() {
 
   return (
     <SettingsSection
-      id="story" icon={<History size={18} />} title="Nossa História" previewTarget="story"
+      id="story" icon={<History size={18} />} title="Nossa História" fillWhenAsked previewTarget="story"
       summary={words ? `${words} palavras${inv.storyImage ? " e uma foto" : ""}` : "Contem como tudo começou."}
       enabled={!!inv.showStory} onToggle={(v) => updateInv({ showStory: v })}
     >

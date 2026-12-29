@@ -47,8 +47,9 @@ it("suggests nothing while the place is still being asked", () => {
 it("recommends what a wedding still lacks first, until it's put aside", () => {
   const { unmount } = render(<IdeasCard inv={{ ...inv, brideMother: "", groomImage: "" }} guests={guests} onSaved={vi.fn()} />);
   expect(screen.getByRole("heading", { name: "Para o convite ficar ainda mais bonito" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Nomes dos pais" })).toHaveAttribute("href", "/dashboard/inv1/settings/sections#parents");
-  expect(screen.getByRole("link", { name: "Fotos dos noivos" })).toHaveAttribute("href", "/dashboard/inv1/settings/sections#couple");
+  expect(screen.getByRole("link", { name: "Nomes dos pais" })).toHaveAttribute("href", "/dashboard/inv1/settings/sections?ideia=parents#parents");
+  expect(screen.getByText("Os nomes dos pais ficam logo no início, com a bênção deles.")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Fotos dos noivos" })).toHaveAttribute("href", "/dashboard/inv1/settings/sections?ideia=couple-photos#couple");
   expect(screen.getByRole("link", { name: "Já tem: Foto de capa" })).toBeInTheDocument();
   // Nothing else beside it.
   expect(screen.queryByText("Nomes dos acompanhantes")).toBeNull();
@@ -59,8 +60,11 @@ it("recommends what a wedding still lacks first, until it's put aside", () => {
   expect(screen.getByRole("heading", { name: "Nomes dos acompanhantes" })).toBeInTheDocument();
 });
 
-it("recommends a birthday its own things, never a wedding's", () => {
+it("recommends a birthday its own things, never a wedding's", async () => {
   render(<IdeasCard inv={{ ...inv, type: "birthday", honoreeName: "Ayla" } as Invitation} guests={guests} onSaved={vi.fn()} />);
-  expect(screen.getByRole("link", { name: "Quem convida" })).toHaveAttribute("href", "/dashboard/inv1/settings#settings-hosts-line");
+  expect(screen.getByRole("link", { name: "Quem convida" })).toHaveAttribute("href", "/dashboard/inv1/settings?ideia=hosts#settings-hosts-line");
   expect(document.querySelector(".ideas")!.textContent).not.toMatch(/noiv|pais|vossa/i);
+  // One tap: nothing to look for.
+  fireEvent.click(screen.getByRole("button", { name: "Balões a voar" }));
+  await waitFor(() => expect(saveInvitationResult).toHaveBeenCalledWith(expect.objectContaining({ specialEffect: "balloons" })));
 });
