@@ -843,6 +843,27 @@ body::-webkit-scrollbar {
 @media (prefers-reduced-motion: reduce) { .mag-cover-photo { animation: none; } }
 
 /* ═══════════════════════════════════════
+   A WEDDING ANNIVERSARY: one photo of the two together, wide where its shape
+   allows. After the media queries, which size the couple's two photos.
+═══════════════════════════════════════ */
+.couple-together { display: flex; flex-direction: column; align-items: center; gap: 1.1rem; width: 100%; margin-bottom: 1.25rem; }
+.couple-together .couple-photo-img { width: min(84vw, 440px); max-width: none; aspect-ratio: 5 / 4; }
+.couple-together .couple-photo-img:is(.shape-circle, .shape-squircle, .shape-heart) { width: min(74vw, 360px); aspect-ratio: 1 / 1; }
+.couple-together .couple-photo-img.shape-arch { width: min(74vw, 360px); aspect-ratio: 6 / 7; border-radius: 999px 999px 0 0; }
+.couple-together .couple-photo-img.shape-diamond { width: min(54vw, 260px); aspect-ratio: 1 / 1; margin: min(11vw, 54px); }
+/* Turned back upright, the photo has to be √2 as wide to reach the diamond's corners. */
+.couple-together .couple-photo-img.shape-diamond > :is(img, div) { position: absolute; inset: -21%; width: 142% !important; height: 142% !important; max-width: none; transform: rotate(-45deg) !important; }
+.couple-together .couple-photo-img.shape-diamond > div > span { transform: none !important; }
+.couple-together .couple-photo-img.shape-polaroid { padding: 14px 14px 52px; }
+.couple-together .couple-photo-img.shape-original { aspect-ratio: auto; }
+.couple-together-names { margin: 0; padding: 0 1rem; font-size: clamp(1.3rem, 5.5vw, 1.7rem); line-height: 1.3; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+.mag-hero .couple-together { align-items: flex-start; margin: 0; }
+.mag-hero .couple-together .couple-photo-img.shape-square { width: 100%; border-radius: 0; }
+.mag-hero .couple-together .couple-photo-frame:has(.shape-square) { display: block; width: 100%; filter: none; }
+.mag-hero:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+.mag-hero .couple-together-names { padding: 0; text-align: left; }
+
+/* ═══════════════════════════════════════
    EASIER READING (Invitation.easyReading): new invitations start with it,
    older ones keep their look. After the media queries, which it overrides.
 ═══════════════════════════════════════ */

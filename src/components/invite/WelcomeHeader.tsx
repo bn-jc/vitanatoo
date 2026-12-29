@@ -6,7 +6,7 @@ import { type InviteLayout } from "@/lib/layouts";
 import ParentName from "./ParentName";
 import MagazineWelcome from "./magazine/MagazineWelcome";
 import { COVER_PHOTO_POSITION, coverPhotoPosition, galleryPhotoFocus, storyPhotoFocus } from "@/lib/cover-focus";
-import { isBirthday, isHonoreeAge, isWedding } from "@/lib/invitation-types";
+import { isBirthday, isHonoreeAge, isWedding, titleToDraw } from "@/lib/invitation-types";
 import BirthdayAge from "./BirthdayAge";
 import { motion, useReducedMotion } from "framer-motion";
 import RegalPortrait, { regalHighlight } from "./RegalPortrait";
@@ -167,7 +167,7 @@ function ClassicWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, form
         )}
         {inv.eventTitle && inv.eventTitle.trim() !== "" && (
           <>
-            <h1 style={{ fontFamily: `'Alex Brush', 'Great Vibes', cursive`, fontSize: "clamp(3.8rem, 11vw, 6.5rem)", fontWeight: 400, lineHeight: 1.1, margin: "0.5rem 0 1rem", color: c.primary }}>{inv.eventTitle}</h1>
+            <h1 style={{ fontFamily: `'Alex Brush', 'Great Vibes', cursive`, fontSize: "clamp(3.8rem, 11vw, 6.5rem)", fontWeight: 400, lineHeight: 1.1, margin: "0.5rem 0 1rem", color: c.primary }}>{titleToDraw(inv)}</h1>
             {hasParentsDisplay && (
               <p style={{ fontSize: "1.1rem", fontWeight: 600, fontStyle: "italic", color: c.muted, marginTop: "0.5rem", letterSpacing: "0.1em" }}>dos seus filhos</p>
             )}
@@ -288,7 +288,7 @@ function CardWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatD
           <p style={{ fontSize: "0.7rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.35em", color: c.muted, margin: "0 0 0.75rem" }}>{welcomeText}</p>
         )}
         {inv.eventTitle && inv.eventTitle.trim() !== "" && (
-          <h1 style={{ fontFamily: `'Alex Brush', 'Great Vibes', cursive`, fontSize: "clamp(3.2rem, 10vw, 4.8rem)", fontWeight: 400, lineHeight: 1.1, margin: "0 0 0.25rem", color: c.primary }}>{inv.eventTitle}</h1>
+          <h1 style={{ fontFamily: `'Alex Brush', 'Great Vibes', cursive`, fontSize: "clamp(3.2rem, 10vw, 4.8rem)", fontWeight: 400, lineHeight: 1.1, margin: "0 0 0.25rem", color: c.primary }}>{titleToDraw(inv)}</h1>
         )}
         {hasParentsDisplay && (
           <p style={{ fontSize: "0.95rem", fontStyle: "italic", color: c.muted, margin: "0 0 1.25rem", letterSpacing: "0.08em" }}>dos seus filhos</p>

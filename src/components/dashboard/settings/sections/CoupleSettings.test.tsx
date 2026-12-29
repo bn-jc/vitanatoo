@@ -32,3 +32,13 @@ describe("CoupleSettings photo positions", () => {
     expect(screen.queryByRole("slider")).toBeNull();
   });
 });
+
+describe("CoupleSettings for a wedding anniversary", () => {
+  it("asks for one photo of the two together, and moves that one", () => {
+    const { updateInv } = setup({ type: "anniversary", photoShape: "arch", brideImage: "", groomImage: "", heroImage: "dois.jpg" });
+    expect(screen.getByText("Foto dos dois juntos", { selector: "label" })).toBeInTheDocument();
+    expect(screen.queryByText(/Foto dela|Foto dele|noiv/)).toBeNull();
+    fireEvent.keyDown(screen.getByRole("slider", { name: "Posição da foto dos dois: Arco" }), { key: "ArrowLeft" });
+    expect(updateInv).toHaveBeenCalledWith({ brideFocus: "45% 25%" });
+  });
+});

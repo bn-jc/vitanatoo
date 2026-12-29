@@ -145,7 +145,7 @@ export async function inviteMetadata(ref: InviteRef): Promise<Metadata> {
   // The cover cut to 1200×630 at the couple's focus point (src/app/og/cover).
   const shareImage = clientInv.splashImage
     ? shareImagePath(clientInv)
-    : clientInv.brideImage || clientInv.groomImage || "/opengraph-image";
+    : clientInv.heroImage || clientInv.brideImage || clientInv.groomImage || "/opengraph-image";
 
   return {
     title,

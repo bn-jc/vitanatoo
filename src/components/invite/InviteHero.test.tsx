@@ -31,3 +31,17 @@ describe("<InviteHero /> line breaks", () => {
     expect(message).toHaveStyle({ whiteSpace: "pre-line" });
   });
 });
+
+describe("<InviteHero /> of a wedding anniversary", () => {
+  const couple = { type: "anniversary", groomName: "Rui", brideName: "Ana", honoreeAge: 25, heroImage: "", splashImage: "", brideImage: "", groomImage: "" } as Partial<Invitation>;
+  const photos = (c: HTMLElement) => [...c.querySelectorAll<HTMLImageElement>(".couple-photo-img img")].map((i) => i.getAttribute("src"));
+
+  it("shows one photo of the two, else the cover photo, else their initials", () => {
+    expect(photos(show({ ...couple, heroImage: "/dois.jpg", splashImage: "/capa.jpg" }).container)).toEqual(["/dois.jpg"]);
+    expect(photos(show({ ...couple, splashImage: "/capa.jpg" }).container)).toEqual(["/capa.jpg"]);
+    const { container } = show(couple);
+    expect(container.querySelectorAll(".couple-photo-img")).toHaveLength(1);
+    expect(container.querySelector(".couple-photo-img")!.textContent).toBe("R & A");
+    expect(container.querySelector(".couple-together-names")!.textContent).toBe("Rui & Ana");
+  });
+});

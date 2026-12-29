@@ -11,7 +11,8 @@ import VerseLine from "./VerseLine";
 import { photoPosition } from "@/lib/cover-focus";
 import SmallPhoto from "./SmallPhoto";
 import BirthdayAge from "./BirthdayAge";
-import { defaultHeroMessage, honoreeName, invitationType, isBirthday, isWedding } from "@/lib/invitation-types";
+import { defaultHeroMessage, honoreeName, isAnniversary, invitationType, isBirthday, isWedding } from "@/lib/invitation-types";
+import { coupleInitials, invitationNames } from "@/lib/couple-names";
 import { renderFormattedText } from "@/lib/richText";
 
 /**
@@ -48,6 +49,38 @@ function BirthdayPortrait({ inv, c, f, className, photoStyle, imgStyle }: {
         </div>
       )}
       <BirthdayAge age={inv.honoreeAge} f={f} c={c} />
+    </div>
+  );
+}
+
+/**
+ * A wedding anniversary's hero: one photo of the two together (the cover
+ * photo until they add one; their initials with neither) and their names.
+ */
+function TogetherPortrait({ inv, c, f, shape, photo, photoStyle, imgStyle }: {
+  inv: Invitation;
+  c: InviteColors;
+  f: InviteFonts;
+  shape: string;
+  photo: string | null | undefined;
+  photoStyle: React.CSSProperties;
+  imgStyle: React.CSSProperties;
+}) {
+  const names = invitationNames(inv);
+  return (
+    <div className="couple-together">
+      <div className="couple-photo-frame" style={{ filter: shape === "polaroid" || shape === "original" ? "none" : undefined }}>
+        <div className={`couple-photo-img shape-${shape}`} style={photoStyle}>
+          {photo ? (
+            <SmallPhoto src={photo} style={imgStyle} alt={names} />
+          ) : (
+            <div aria-hidden="true" style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: `${c.primary}14`, color: c.primary, fontFamily: `'${f.heading}', serif`, fontSize: "clamp(2.6rem, 12vw, 4.5rem)", lineHeight: 1 }}>
+              <span style={shape === "diamond" ? { transform: "rotate(-45deg)" } : undefined}>{coupleInitials(inv).join(" & ")}</span>
+            </div>
+          )}
+        </div>
+      </div>
+      <p className="couple-together-names" style={{ fontFamily: `'${f.heading}', serif`, color: c.primary }}>{names}</p>
     </div>
   );
 }
@@ -207,6 +240,18 @@ export default function InviteHero({
       </div>
     </div>
   );
+  // The magazine's opening screen is the cover photo already, so there only a photo of its own.
+  const togetherPhoto = inv.heroImage || inv.splashImage;
+  const together = isAnniversary(inv) && !(magazine && !inv.heroImage && inv.splashImage) ? (
+    <TogetherPortrait
+      inv={inv} c={c} f={f}
+      shape={inv.photoShape || s.photoShape || "default"}
+      photo={togetherPhoto}
+      photoStyle={{ ...getPhotoStyle(), border: ["heart", "original"].includes(inv.photoShape || s.photoShape) ? "none" : getBorder() }}
+      imgStyle={getImgStyle(inv.heroImage ? inv.brideFocus : inv.splashFocus)}
+    />
+  ) : null;
+  const portraits = isAnniversary(inv) ? together : couplePhotos;
   const calendar = inv.dateStyle === "calendar" && inv.eventDate
     ? <CalendarDate date={inv.eventDate} c={c} f={f} birthday={birthday} party={!isWedding(inv)} look={calendarLook} honoree={honoreeName(inv)} />
     : null;
@@ -219,7 +264,7 @@ export default function InviteHero({
         inv={inv}
         c={c}
         f={f}
-        photos={couplePhotos}
+        photos={portraits}
         message={message}
         calendar={calendar}
         verse={<VerseLine text={inv.verseText} reference={inv.verseRef} c={c} f={f} />}
@@ -247,7 +292,7 @@ export default function InviteHero({
       {birthday ? (
         hidePortrait ? null : <BirthdayPortrait inv={inv} c={c} f={f} className={getPhotoStyleClass()} photoStyle={{ ...getPhotoStyle(), border: s.photoShape === "heart" ? "none" : getBorder() }} imgStyle={getImgStyle(inv.splashFocus)} />
       ) : (
-        couplePhotos
+        portraits
       )}
 
       {/* Intro Text (set in from the screen edge, where the petals and balloons are, on templates with a setup) */}

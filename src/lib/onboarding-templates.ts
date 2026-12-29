@@ -4,7 +4,7 @@
  * and the template can be changed at any time.
  */
 import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
-import type { HonoreePronoun } from "@/lib/invitation-types";
+import type { HonoreePronoun, InvitationType } from "@/lib/invitation-types";
 import { getTemplate, templatesFor, type Template } from "@/lib/templates";
 
 /** From this age a birthday is a teenager's or a grown-up's. */
@@ -37,8 +37,8 @@ export function startingTemplates(event: Celebration, requested?: string | null)
 const DEMO_OF = Object.fromEntries(Object.entries(DEMO_INVITATIONS).map(([slug, inv]) => [inv.templateId, slug]));
 
 /** The picker's small picture: the template's cover with "Nome" for the names and no date:
- * the customer's own are in the big one (drawn by scripts/template-thumbs.mjs). */
-export const templateThumb = (templateId: string) => `/demo-art/ecras/modelo-${templateId}.webp`;
+ * the customer's own are in the big one (drawn by scripts/template-thumbs.mjs). An anniversary's are its own: a wedding's say "O casamento de". */
+export const templateThumb = (templateId: string, type: InvitationType) => `/demo-art/ecras/modelo-${templateId}${type === "anniversary" ? "-bodas" : ""}.webp`;
 
 /** Two real screens of an invitation on this template (public/demo-art/ecras, drawn by scripts/demo-screens.mjs):
  * its demo's, or, without a demo, ones named after the template. */

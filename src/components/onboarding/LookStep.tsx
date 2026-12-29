@@ -57,7 +57,7 @@ export default function LookStep({ details, first, rest, chosen, creating, onCho
         {(all ? [...first, ...rest] : first).map((t) => (
           <button key={t.id} type="button" role="radio" aria-checked={t.id === chosen} disabled={creating} className="onb-look-option" onClick={() => onChoose(t.id)}>
             <span className="onb-look-thumb">
-              <img src={templateThumb(t.id)} alt="" width={330} height={330} decoding="async" />
+              <img src={templateThumb(t.id, details.type)} alt="" width={330} height={330} decoding="async" />
               {t.id === chosen && <span className="onb-look-check"><Check size={14} strokeWidth={3} /></span>}
             </span>
             {t.name}

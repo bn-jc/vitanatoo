@@ -1,6 +1,7 @@
 /**
  * The onboarding picker's small pictures, one per offered template:
- * public/demo-art/ecras/modelo-{template id}.webp. The cover (or, for the
+ * public/demo-art/ecras/modelo-{template id}.webp, and modelo-{template id}-bodas.webp for a wedding
+ * anniversary. The cover (or, for the
  * ones in OPENED, the first screen) of a new invitation, with "Nome" where the
  * names go and no date. Run it after adding a template or changing its look, against a
  * running app; nothing is saved there:
@@ -43,10 +44,10 @@ async function draw(type, id) {
   });
   // The middle of the screen, or lower to have the names in it.
   const top = Math.round(Math.min(325, Math.max(146, nameEnds - 350)));
-  await sharp(await page.screenshot()).extract({ left: 0, top, width: 375, height: 375 }).resize(330).webp({ quality: 80 }).toFile(`public/demo-art/ecras/modelo-${id}.webp`);
+  await sharp(await page.screenshot()).extract({ left: 0, top, width: 375, height: 375 }).resize(330).webp({ quality: 80 }).toFile(`public/demo-art/ecras/modelo-${id}${type === "anniversary" ? "-bodas" : ""}.webp`);
   await page.close();
 }
 
-const all = ["wedding", "birthday"].flatMap((type) => templatesFor(type).map((t) => [type, t.id])).filter(([, id]) => !only.length || only.includes(id));
+const all = ["wedding", "birthday", "anniversary"].flatMap((type) => templatesFor(type).map((t) => [type, t.id])).filter(([, id]) => !only.length || only.includes(id));
 await Promise.all(all.map(([type, id]) => draw(type, id)));
 await browser.close();

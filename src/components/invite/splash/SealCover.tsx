@@ -103,7 +103,7 @@ export default function SealCover({
           <WaxSeal initials={coupleInitials(inv)} primary={c.primary} size="min(52vw, 30vh, 240px)" />
         </motion.div>
         <div style={{ fontFamily: `'${f.body}', sans-serif`, fontSize: "0.65rem", fontWeight: 700, letterSpacing: "0.3em", color: c.primary, textShadow: shadow }}>
-          {coverEventLabel(invitationType(inv))}
+          {coverEventLabel(inv, !addressee)}
         </div>
         <h1 style={{ margin: 0, fontFamily: "'Great Vibes', cursive", fontWeight: 400, fontSize: "clamp(2.2rem, min(10vw, 9vh), 3.2rem)", lineHeight: 1.1, color: ink, textShadow: shadow, overflowWrap: "anywhere" }}>
           {firstName}

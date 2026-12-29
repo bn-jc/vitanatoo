@@ -2392,7 +2392,8 @@ html[data-theme='dark']:has(.dash-root) .input:is([type='date'], [type='time']) 
 .place-step { align-items: flex-start; }
 .place-step-hours { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1rem 1.5rem; margin-top: 0.9rem; }
 .place-step-hours > div { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; align-content: start; gap: 0.5rem; font-size: 0.9rem; font-weight: 600; }
-.place-step-hours input[type='time'] { width: 7.5rem; }
+/* Wide enough for "06:00 PM" on a 12-hour phone. */
+.place-step-hours input[type='time'] { width: 9.25rem; }
 .place-step-hours input[type='text'] { grid-column: 1 / -1; }
 .place-step-hours > div > span { line-height: 1.25; }
 .place-step-else { display: block; min-height: 32px; font-size: 0.82rem; font-weight: 500; color: hsl(var(--p)); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

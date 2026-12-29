@@ -2,7 +2,7 @@ import type { Invitation, InviteColors } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
 import { resolveInviteColors } from "@/lib/invite-colors";
 import { coupleInitials, formatCoupleFirstNames, inCoupleOrder } from "@/lib/couple-names";
-import { coverEventLabel, invitationType, isBirthday } from "@/lib/invitation-types";
+import { coverEventLabel, isBirthday } from "@/lib/invitation-types";
 import { getShortPartySizeText } from "@/lib/date-utils";
 import { formatRsvpDeadline, getRsvpDeadline } from "@/lib/rsvp-deadline";
 import { peopleComing } from "@/lib/guests/attending";
@@ -132,7 +132,7 @@ export function buildSealInviteData(
     names: isBirthday(inv)
       ? [formatCoupleFirstNames(inv), ""]
       : [first.split(/\s+/)[0] || first, second.split(/\s+/)[0] || second],
-    eventLabel: coverEventLabel(invitationType(inv)),
+    eventLabel: coverEventLabel(inv),
     guestName: guest.name.trim(),
     partySize: getShortPartySizeText(count),
     date: dateTiles(inv.eventDate),

@@ -98,4 +98,6 @@ export const PHOTO_FOCUS_FIELDS = {
   closingImage: "closingFocus",
   brideImage: "brideFocus",
   groomImage: "groomFocus",
+  // An anniversary's one photo of the two: it has no bride's photo to focus.
+  heroImage: "brideFocus",
 } as const;

@@ -19,6 +19,17 @@ describe("<ScrollytellingCouple />", () => {
     expect(screen.getByText("Um novo começo")).toBeInTheDocument();
   });
 
+  it("leaves the drawn bride and groom out, and keeps the words, without figures", () => {
+    const drawings = (figures: boolean) => {
+      const { container, unmount } = render(<ScrollytellingCouple colors={colors} fonts={fonts} title="Sempre" figures={figures} />);
+      expect(screen.getByText("Sempre")).toBeInTheDocument();
+      const n = container.querySelectorAll('svg[viewBox="0 0 100 150"]').length;
+      unmount();
+      return n;
+    };
+    expect([drawings(true), drawings(false)]).toEqual([2, 0]);
+  });
+
   it("calls onScrollNext when the scroll button is clicked", () => {
     const onScrollNext = vi.fn();
     render(<ScrollytellingCouple colors={colors} fonts={fonts} onScrollNext={onScrollNext} />);

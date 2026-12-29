@@ -39,7 +39,7 @@ import WelcomeHeader from "@/components/invite/WelcomeHeader";
 import { InviteLayoutContext } from "@/components/invite/InviteLayoutContext";
 import MagazinePullQuote from "@/components/invite/magazine/MagazinePullQuote";
 import { resolveLayout } from "@/lib/layouts";
-import { invitationType, noteLabel } from "@/lib/invitation-types";
+import { invitationType, isWedding, noteLabel } from "@/lib/invitation-types";
 import { resolveInviteColors } from "@/lib/invite-colors";
 import "./invite.css";
 import CoverPhotoReveal from "@/components/invite/CoverPhotoReveal";
@@ -265,6 +265,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                   fonts={f}
                   title={inv.coupleTitle}
                   subtitle={inv.coupleSubtitle}
+                  figures={isWedding(inv)}
                   onScrollNext={() => scrollToNextFrom('couple-intro')}
                 />
               )}

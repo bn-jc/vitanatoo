@@ -3,7 +3,7 @@ import { eventName, invitationNames } from "./couple-names";
 import { buildMonthGrid, countdownText } from "./invite-calendar";
 import { calendarMessageVariants, defaultCalendarMessage } from "./date-utils";
 import {
-  anniversaryInvitationDefaults, anniversaryWords, changeAnniversaryYears, isAnniversary, isBirthday, isWedding, validateInvitationTypeFields,
+  anniversaryInvitationDefaults, anniversaryWords, changeAnniversaryYears, coverEventLabel, isAnniversary, isBirthday, isWedding, titleToDraw, validateInvitationTypeFields,
 } from "./invitation-types";
 import type { Invitation } from "./invitation-model";
 import { newInvitation } from "./new-invitation";
@@ -34,6 +34,19 @@ describe("a wedding anniversary", () => {
     expect(anniversaryWords(25)).toMatchObject({ splashIntro: "Bodas de Prata", eventTitle: "25 Anos de Casados" });
     expect(anniversaryWords(7).splashIntro).toBe("Aniversário de Casamento");
     expect(anniversaryWords(null)).toMatchObject({ welcomeText: "Convidam-vos para o", eventTitle: "Aniversário de Casamento" });
+  });
+
+  it("says the years on the seal cover, whoever it's opened by", () => {
+    const label = (honoreeAge: number | null, introShown?: boolean) => coverEventLabel({ type: "anniversary", honoreeAge }, introShown);
+    expect([label(25), label(1), label(7), label(null)]).toEqual(["BODAS DE PRATA · 25 ANOS", "BODAS DE PAPEL · 1 ANO", "7 ANOS DE CASADOS", "ANIVERSÁRIO DE CASAMENTO"]);
+    // The preview's tag already says the bodas.
+    expect(label(25, true)).toBe("25 ANOS DE CASADOS");
+    expect(coverEventLabel({ type: "wedding" })).toBe("O CASAMENTO DE");
+  });
+
+  it("breaks its title before «de Casados», and leaves a wedding's alone", () => {
+    expect(titleToDraw({ type: "anniversary", eventTitle: "25 Anos de Casados" })).toBe("25 Anos de\u00A0Casados");
+    expect(titleToDraw({ type: "wedding", eventTitle: "Festa de Casamento" })).toBe("Festa de Casamento");
   });
 
   it("never starts with a template's words about getting married", () => {

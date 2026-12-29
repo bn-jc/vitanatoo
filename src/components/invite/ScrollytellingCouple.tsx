@@ -10,9 +10,11 @@ interface ScrollytellingCoupleProps {
   title?: string;
   subtitle?: string;
   onScrollNext?: () => void;
+  /** The drawn bride and groom who walk in; off for a wedding anniversary, where they married long ago. */
+  figures?: boolean;
 }
 
-export default function ScrollytellingCouple({ colors, fonts, title, subtitle, onScrollNext }: ScrollytellingCoupleProps) {
+export default function ScrollytellingCouple({ colors, fonts, title, subtitle, onScrollNext, figures = true }: ScrollytellingCoupleProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Track scroll progress when container enters screen to when it exits
@@ -119,14 +121,14 @@ export default function ScrollytellingCouple({ colors, fonts, title, subtitle, o
           style={{
             position: "relative",
             width: "100%",
-            height: "220px",
+            height: figures ? "220px" : "90px",
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
           }}
         >
           {/* BRIDE SVG (slides in from the left) */}
-          <motion.div
+          {figures && <motion.div
             style={{
               position: "absolute",
               right: "50%",
@@ -146,7 +148,7 @@ export default function ScrollytellingCouple({ colors, fonts, title, subtitle, o
               {/* Tiara/Crown details */}
               <path d="M46,20 L50,16 L54,20" />
             </svg>
-          </motion.div>
+          </motion.div>}
 
           {/* MEETING HEART (Pulsating and scaling at center) */}
           <motion.div
@@ -161,7 +163,7 @@ export default function ScrollytellingCouple({ colors, fonts, title, subtitle, o
           </motion.div>
 
           {/* GROOM SVG (slides in from the right) */}
-          <motion.div
+          {figures && <motion.div
             style={{
               position: "absolute",
               left: "50%",
@@ -186,7 +188,7 @@ export default function ScrollytellingCouple({ colors, fonts, title, subtitle, o
               <path d="M51,44 L45,48 L51,52 Z" fill={colors.primary} />
               <circle cx="48" cy="48" r="2" fill={colors.primary} />
             </svg>
-          </motion.div>
+          </motion.div>}
         </div>
 
         {/* Scroll Instruction */}

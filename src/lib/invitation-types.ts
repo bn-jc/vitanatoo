@@ -129,10 +129,26 @@ export function defaultSplashIntro(type: InvitationType): string {
   return type === "birthday" ? "Convite de Aniversário" : "Convite de Casamento";
 }
 
-/** The seal cover's line above the names. */
-export function coverEventLabel(type: InvitationType): string {
-  if (type === "anniversary") return "ANIVERSÁRIO DE CASAMENTO";
+/**
+ * The line above the names on the seal cover and its image. An anniversary's
+ * says how many years ("BODAS DE PRATA · 25 ANOS"); with `introShown`, the
+ * tag above already says the bodas, so only the years ("25 ANOS DE CASADOS").
+ */
+export function coverEventLabel(inv: { type?: string | null; honoreeAge?: number | null }, introShown = false): string {
+  const type = invitationType(inv);
+  if (type === "anniversary") {
+    const years = ageLabel(inv.honoreeAge);
+    if (!years) return "ANIVERSÁRIO DE CASAMENTO";
+    const bodas = BODAS[inv.honoreeAge as number];
+    return (bodas && !introShown ? `Bodas de ${bodas} · ${years}` : `${years} de casados`).toLocaleUpperCase("pt-PT");
+  }
   return type === "birthday" ? "O ANIVERSÁRIO DE" : "O CASAMENTO DE";
+}
+
+/** An anniversary's title with "de Casados" kept together, so a phone breaks it "25 Anos / de Casados". */
+export function titleToDraw(inv: { type?: string | null; eventTitle?: string | null }): string {
+  const title = inv.eventTitle ?? "";
+  return isAnniversary(inv) ? title.replace(/ de (\S+)$/i, " de\u00A0$1") : title;
 }
 
 /** The accessible name of the closing note's section. */
@@ -301,7 +317,7 @@ export function anniversaryInvitationDefaults(details: AnniversaryDetails): Reco
     showStory: false,
     showParents: false,
     programItems: [{ id: "1", time: "18:00", title: "Festa", location: "" }],
-    brideImage: "", groomImage: "", splashImage: "", storyImage: "", galleryImages: [], showGallery: false, showVideo: false,
+    brideImage: "", groomImage: "", heroImage: "", splashImage: "", storyImage: "", galleryImages: [], showGallery: false, showVideo: false,
   };
 }
 

@@ -682,7 +682,12 @@ invitation, no signup funnel, no payments, no admin surface.
      (`anniversaryWords()`: "Bodas de Papel", "1 Ano de Casados") follow the years
      when they change in Settings (`changeAnniversaryYears()`), and
      `ANNIVERSARY_STARTER_WORDS` replace the template's, which are about getting
-     married. No parents' section, demo or plans of its own (it takes a wedding's
+     married. Its photo is one of the two together
+     (`heroImage`, focused by `brideFocus`; the cover photo until there is one, then their
+     initials: `TogetherPortrait` in `InviteHero.tsx`), the drawn bride and groom
+     (`ScrollytellingCouple`'s `figures`) are left out, and the seal cover and seal image say
+     the years (`coverEventLabel()`). Its picker pictures are `modelo-{id}-bodas.webp`.
+     No parents' section, demo or plans of its own (it takes a wedding's
      or a birthday's plan, `planTakesType()`). On WhatsApp it uses the birthday's
      approved templates, with `{{festa}}` "1.º aniversário de casamento de Rui & Ana".
    - Anything that names the event goes through the type-aware helpers

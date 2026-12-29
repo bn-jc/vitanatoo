@@ -63,6 +63,8 @@ export interface Invitation {
   groomName: string;
   brideImage?: string | null;
   groomImage?: string | null;
+  /** A wedding anniversary's photo of the two together, focused by `brideFocus` (it has no bride's photo). */
+  heroImage?: string | null;
   eventDate?: string;
   location?: string;
   message?: string;

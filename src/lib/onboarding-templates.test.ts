@@ -27,8 +27,10 @@ describe("startingTemplates", () => {
   });
 
   it("has both screens of every template", () => {
-    for (const t of [...templatesFor("wedding"), ...templatesFor("birthday")]) {
-      for (const src of [...templateScreens(t.id), templateThumb(t.id)]) expect(existsSync(`public${src}`), src).toBe(true);
+    for (const type of ["wedding", "birthday", "anniversary"] as const) {
+      for (const t of templatesFor(type)) {
+        for (const src of [...templateScreens(t.id), templateThumb(t.id, type)]) expect(existsSync(`public${src}`), src).toBe(true);
+      }
     }
   });
 });
