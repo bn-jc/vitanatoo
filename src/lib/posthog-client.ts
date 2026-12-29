@@ -1,5 +1,7 @@
 import posthog from "posthog-js";
 import type { CapturedNetworkRequest } from "posthog-js";
+import type { SignupField } from "@/lib/signup";
+import type { SignupProblemReason } from "@/lib/signup-problems";
 
 /**
  * Runs on every captured network request/response before it's sent to
@@ -46,6 +48,8 @@ export function initPostHog(config: PostHogClientConfig) {
     ui_host: host,
     person_profiles: "identified_only",
     capture_pageview: false, // captured manually on App Router route changes
+    // Said outright, since by default it follows capture_pageview: how long a page was open and how far it was scrolled.
+    capture_pageleave: true,
     capture_exceptions: true,
     session_recording: {
       recordCrossOriginIframes: false,
@@ -99,7 +103,7 @@ export function trackSalesContact(placement: SalesContactPlacement, extra?: Reco
 }
 
 /** How far someone gets in starting an invitation, in order ("invitation_made": before having an account, at /criar-convite). */
-export type OnboardingStep = "details_done" | "invitation_made" | "account_created" | "invitation_created" | "cover_photo_added";
+export type OnboardingStep = "details_done" | "invitation_made" | "code_sent" | "account_created" | "invitation_created" | "cover_photo_added";
 
 /**
  * Tracks a step of starting an invitation, so the owner of the brand site can
@@ -109,6 +113,23 @@ export type OnboardingStep = "details_done" | "invitation_made" | "account_creat
 export function trackOnboarding(step: OnboardingStep, extra?: { type?: "wedding" | "birthday"; templateId?: string; allTemplates?: boolean; visitor?: boolean }) {
   if (!posthog.__loaded) return;
   posthog.capture("onboarding_step", { step, ...extra });
+}
+
+/**
+ * Tracks what stops someone on the sign-up form: which field and a fixed
+ * reason (src/lib/signup-problems.ts), never what they typed. `typing`: they
+ * paused with it wrong (perhaps just unfinished); `submit`: they asked for
+ * the code; `code`: they typed the code.
+ */
+export function trackSignupProblem(field: SignupField | "code", reason: SignupProblemReason, when: "typing" | "submit" | "code") {
+  if (!posthog.__loaded) return;
+  posthog.capture("signup_problem", { field, reason, when });
+}
+
+/** Tracks a page being looked at (PageProgress). Sent at once: whoever came from an ad may close it any moment. */
+export function trackPageProgress(page: "landing", kind: "seconds" | "scroll", mark: number) {
+  if (!posthog.__loaded) return;
+  posthog.capture("page_progress", { page, kind, mark }, { send_instantly: true });
 }
 
 /** What an owner does with a feature suggested on their dashboard (IdeasCard): only which one, never whose. */

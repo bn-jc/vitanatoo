@@ -1,5 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
+
+const { problem, onboarding } = vi.hoisted(() => ({ problem: vi.fn(), onboarding: vi.fn() }));
+vi.mock("@/lib/posthog-client", () => ({ trackSignupProblem: problem, trackOnboarding: onboarding }));
+
 import { useSignup } from "./useSignup";
 
 const details = { name: "Luísa Chambule", phone: "841234567", email: "luisa@exemplo.com", handle: "luisa" };
@@ -17,6 +21,8 @@ const fill = ({ result }: Opened) =>
 
 beforeEach(() => {
   vi.useFakeTimers();
+  problem.mockReset();
+  onboarding.mockReset();
   localStorage.clear();
   fetchMock.mockReset().mockResolvedValue(reply(true));
   vi.stubGlobal("fetch", fetchMock);
@@ -91,5 +97,43 @@ describe("useSignup's draft", () => {
     later.unmount();
     localStorage.setItem(KEY, "{");
     expect(open().result.current.details.name).toBe("");
+  });
+});
+
+describe("useSignup's statistics", () => {
+  it("says once why someone is stuck on a field, without ever tapping the button", async () => {
+    const { result } = open();
+    act(() => result.current.set("phone", "+27821234567"));
+    expect(problem).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    act(() => result.current.set("phone", "+27821234568"));
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(problem.mock.calls).toEqual([["phone", "other_country", "typing"]]);
+  });
+
+  it("says what the button found missing, and nothing once it's all right", async () => {
+    const opened = open();
+    await act(() => opened.result.current.sendCode());
+    expect(problem.mock.calls).toEqual([["name", "missing", "submit"], ["phone", "missing", "submit"], ["email", "missing", "submit"]]);
+    problem.mockReset();
+    fill(opened);
+    await act(() => opened.result.current.sendCode());
+    expect(problem).not.toHaveBeenCalled();
+    expect(onboarding).toHaveBeenCalledWith("code_sent");
+  });
+
+  it("tells a number with an account, a code that couldn't be sent and a wrong code apart", async () => {
+    const opened = open();
+    fill(opened);
+    fetchMock.mockResolvedValueOnce(reply(false, { problems: { phone: "Este número já tem conta. Entre com ele." } }));
+    await act(() => opened.result.current.sendCode());
+    fetchMock.mockResolvedValueOnce({ ...reply(false, { error: "x" }), status: 502 });
+    await act(() => opened.result.current.sendCode());
+    await act(() => opened.result.current.sendCode());
+    act(() => opened.result.current.setCode("123456"));
+    fetchMock.mockResolvedValueOnce(reply(false, { error: "Código incorreto." }));
+    await act(() => opened.result.current.verify());
+    expect(problem.mock.calls).toEqual([["phone", "taken", "submit"], ["code", "send_failed", "submit"], ["code", "wrong_or_expired", "code"]]);
+    expect(JSON.stringify(problem.mock.calls)).not.toMatch(/\d{3}/);
   });
 });
