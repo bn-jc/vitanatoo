@@ -2409,10 +2409,9 @@ html:has(.dash-root) .onb-actions .btn-primary:not(#_) { background: hsl(var(--p
 .essentials-view { margin-top: 0.9rem; }
 /* Their own photo, ringed in the tick's green, in place of the tick. */
 .essentials .idea-chip img { flex: none; width: 26px; height: 26px; margin-right: 0.1rem; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px hsl(var(--ok)); }
-/* Messages stay clear of the bottom bar, and of the "Seguinte" bar they may be about. */
+/* On a phone messages come in under the top bar: the bottom is where the buttons are ("+", a dialog's, the pinned bars). */
 @media (max-width: 768px) {
-  html:has(.dash-root):has(.bottom-nav) .toasts { bottom: calc(69px + env(safe-area-inset-bottom)) !important; }
-  html:has(.dash-root):has(.essentials-next) .toasts { bottom: calc(133px + env(safe-area-inset-bottom)) !important; }
+  html:has(.dash-root) .toasts { top: calc(72px + env(safe-area-inset-top)) !important; bottom: auto !important; left: 1rem !important; right: 1rem !important; align-items: center; }
 }
 .photo-failed { display: flex; align-items: flex-start; gap: 0.45rem; padding: 0.4rem 0; font-size: 0.85rem; line-height: 1.45; text-align: left; color: hsl(var(--error)); }
 .photo-failed svg { flex: none; margin-top: 0.15rem; }
@@ -2470,7 +2469,8 @@ html[data-theme='dark']:has(.dash-root) .input:is([type='date'], [type='time']) 
 .place-step { align-items: flex-start; }
 .place-step-hours { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1rem 1.5rem; margin-top: 0.9rem; }
 .place-step-hours > div { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; align-content: start; gap: 0.5rem; font-size: 0.9rem; font-weight: 600; }
-.place-step-hours input[type='time'] { width: 7.5rem; }
+/* Wide enough for "02:00 PM" where the clock is 12-hour. */
+.place-step-hours input[type='time'] { width: 8.75rem; padding-inline: 0.9rem 0.7rem; }
 .place-step-hours input[type='text'] { grid-column: 1 / -1; }
 .place-step-hours > div > span { line-height: 1.25; }
 .place-step-where { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; font-weight: 500; color: hsl(var(--fg2)); }

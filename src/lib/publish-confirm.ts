@@ -1,5 +1,8 @@
 import type { Invitation } from "@/lib/invitations";
 import type { InstanceMode } from "@/lib/instance-mode";
+import type { ConfirmModalState } from "@/components/ui/ConfirmModal";
+import { invitationNames } from "@/lib/couple-names";
+import { isBirthday } from "@/lib/invitation-types";
 import { formatDate } from "@/lib/date-utils";
 import { recommendedEssentials } from "@/lib/idea-timing";
 import { namesLocked } from "@/lib/event-locks";
@@ -10,15 +13,20 @@ import { retentionDeletesOn, retentionLength } from "@/lib/retention";
  * it, and on the shared app that the names are fixed from then on and when it
  * will be deleted, and what would still make it theirs (IdeasCard).
  */
-export function publishDescription(inv: Invitation, mode: InstanceMode): { description: string; reminder?: string; note?: string } {
-  const description = "Os convidados passam a conseguir abrir o convite pelo link de cada um. Pode voltar a rascunho a qualquer momento.";
+export function publishDescription(inv: Invitation, mode: InstanceMode): Pick<ConfirmModalState, "description" | "lasting" | "reminder" | "note"> {
+  const opens = "Os convidados passam a poder abrir o convite pelo link de cada um.";
   const missing = recommendedEssentials(inv, mode).filter((idea) => !idea.on).map((idea) => idea.title.charAt(0).toLowerCase() + idea.title.slice(1));
   const reminder = missing.length ? { reminder: `Ainda pode juntar: ${new Intl.ListFormat("pt-PT").format(missing)}. Agora ou depois de publicar.` } : {};
-  if (mode !== "platform") return { description, ...reminder };
+  const back = { description: `${opens} Pode voltar a rascunho a qualquer momento.` };
+  if (mode !== "platform") return { ...back, ...reminder };
+  // The names first and large: they're the one thing going back to a draft doesn't undo.
+  const fixesNames = !inv.oldTerms && !namesLocked(mode, inv);
   const deletesOn = retentionDeletesOn(inv, null);
-  const note = [
-    !inv.oldTerms && !namesLocked(mode, inv) && "Confira os nomes: depois de publicar já não os pode mudar.",
-    deletesOn && `O convite fica disponível até ${formatDate(deletesOn.toISOString())}, ${retentionLength(inv)} depois do evento, e é então apagado.`,
-  ].filter(Boolean).join(" ");
-  return { description, ...reminder, ...(note ? { note } : {}) };
+  return {
+    ...(fixesNames
+      ? { description: opens, lasting: { value: invitationNames(inv), text: `${isBirthday(inv) ? "O nome está certo? Depois de publicar já não o" : "Os nomes estão certos? Depois de publicar já não os"} pode mudar.` } }
+      : back),
+    ...reminder,
+    ...(deletesOn ? { note: `O convite fica disponível até ${formatDate(deletesOn.toISOString())}, ${retentionLength(inv)} depois do evento, e é então apagado.` } : {}),
+  };
 }

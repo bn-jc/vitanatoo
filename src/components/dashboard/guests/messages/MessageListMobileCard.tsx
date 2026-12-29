@@ -75,14 +75,14 @@ export default function MessageListMobileCard({ eventSlug, guest: g, isSelected,
           )}
         </div>
         <div style={{ display: "flex", gap: "0.4rem" }}>
-          <a href={`/${eventSlug}/${g.slug}`} target="_blank" rel="noreferrer" className="btn btn-ghost" style={{ padding: "0.4rem", borderRadius: "0.5rem", border: "1px solid hsl(var(--border))", display: "flex", alignItems: "center" }}>
+          <a href={`/${eventSlug}/${g.slug}`} target="_blank" rel="noreferrer" aria-label={`Ver o convite de ${g.name}`} className="btn btn-ghost" style={{ minWidth: 44, flexShrink: 0, minHeight: 44, padding: 0, borderRadius: "0.75rem", border: "1px solid hsl(var(--border))", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <ExternalLink size={13} />
           </a>
           <button
             type="button"
             onClick={onSend}
             title={failed ? "Reenviar (pode corrigir o número)" : undefined}
-            style={{ padding: "0.4rem 0.7rem", borderRadius: "0.5rem", border: "none", background: failed ? "hsl(350 75% 55%)" : "hsl(var(--ok-fill))", color: "white", fontSize: "0.72rem", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "0.3rem" }}
+            style={{ minHeight: 44, padding: "0.4rem 1rem", borderRadius: "0.75rem", border: "none", background: failed ? "hsl(350 75% 55%)" : "hsl(var(--ok-fill))", color: "white", fontSize: "0.88rem", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "0.3rem" }}
           >
             {failed ? <RotateCcw size={13} /> : g.phone ? <WhatsAppIcon size={13} /> : <Send size={13} />} {failed ? "Reenviar" : "Enviar"}
           </button>

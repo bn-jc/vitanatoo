@@ -8,14 +8,17 @@ interface MessageCategoryPillsProps {
   onFilterChange: (filter: MessageFilter) => void;
 }
 
-const CATS: { id: MessageFilter; label: string; icon: string }[] = [
-  { id: "NOT_SENT", label: "Por enviar", icon: "📩" },
-  { id: "NUDGE", label: "Sem resposta", icon: "⏰" },
-  { id: "OPENED", label: "Viram, sem resposta", icon: "👀" },
-  { id: "CONFIRMED", label: "Confirmados", icon: "🎉" },
-  { id: "FAILED", label: "Falharam", icon: "⚠️" },
-  { id: "ALL", label: "Todos", icon: "📋" },
+const CATS: { id: MessageFilter; label: string }[] = [
+  { id: "NOT_SENT", label: "Por enviar" },
+  { id: "NUDGE", label: "Sem resposta" },
+  { id: "OPENED", label: "Viram, sem resposta" },
+  { id: "CONFIRMED", label: "Confirmados" },
+  { id: "FAILED", label: "Falharam" },
+  { id: "ALL", label: "Todos" },
 ];
+
+/** The rest show once someone is in them: a new list is mostly zeros. */
+const ALWAYS: MessageFilter[] = ["NOT_SENT", "ALL"];
 
 export default function MessageCategoryPills({ counts, filter, onFilterChange }: MessageCategoryPillsProps) {
   return (
@@ -29,7 +32,7 @@ export default function MessageCategoryPills({ counts, filter, onFilterChange }:
       }}
       className="no-scrollbar"
     >
-      {CATS.map((cat) => {
+      {CATS.filter((cat) => counts[cat.id] > 0 || filter === cat.id || ALWAYS.includes(cat.id)).map((cat) => {
         const isActive = filter === cat.id;
         const count = counts[cat.id];
         const isUrgent = cat.id === "FAILED" && count > 0;
@@ -61,7 +64,7 @@ export default function MessageCategoryPills({ counts, filter, onFilterChange }:
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", gap: "0.5rem" }}>
               <span style={{ fontSize: "0.82rem", fontWeight: 700, whiteSpace: "nowrap" }}>
-                {cat.icon} {cat.label}
+                {cat.label}
               </span>
               <span
                 style={{

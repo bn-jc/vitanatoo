@@ -22,7 +22,10 @@ export interface ConfirmModalState {
   reminder?: string;
   /** A line under the preview (e.g. who's left out). */
   note?: string;
+  /** What this fixes for good, large, with what that means under it (the names, on publishing). */
+  lasting?: { value: string; text: string };
   confirmText?: string;
+  cancelText?: string;
   icon?: LucideIcon;
   /**
    * "danger" (the default) is for removing or losing something: red, with a
@@ -37,6 +40,8 @@ export interface ConfirmModalState {
    */
   careful?: boolean;
   onConfirm: () => void;
+  /** Closed without confirming, whichever way. */
+  onCancel?: () => void;
 }
 
 interface ConfirmModalProps {
@@ -44,8 +49,12 @@ interface ConfirmModalProps {
   onCancel: () => void;
 }
 
-export default function ConfirmModal({ confirmModal, onCancel }: ConfirmModalProps) {
+export default function ConfirmModal({ confirmModal, onCancel: onClose }: ConfirmModalProps) {
   const open = !!confirmModal?.show;
+  const onCancel = () => {
+    confirmModal?.onCancel?.();
+    onClose();
+  };
 
   // Escape closes it, like every other dialog; focus stays inside and goes
   // back to what opened it.
@@ -65,10 +74,11 @@ export default function ConfirmModal({ confirmModal, onCancel }: ConfirmModalPro
       onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }}
       style={{ position: "fixed", inset: 0, zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", background: "rgba(0,0,0,0.7)", backdropFilter: "blur(8px)" }}
     >
-      <div ref={dialogRef} role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-description" tabIndex={-1} className="modal-container anim-up" style={{ outline: "none", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "2.5rem", maxWidth: 420, width: "100%", maxHeight: "calc(100dvh - 2rem)", overflowY: "auto", overscrollBehavior: "contain", textAlign: "center" }}>
-        <div style={{ width: "4rem", height: "4rem", borderRadius: "50%", background: danger ? "hsl(0 80% 60%/0.15)" : dark ? "hsl(var(--fg) / 0.08)" : "hsl(var(--p) / 0.15)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.5rem" }}>
+      <div ref={dialogRef} role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-description" tabIndex={-1} className="modal-container anim-up" style={{ outline: "none", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "2rem", padding: "clamp(1.4rem, 7vw, 2.5rem)", maxWidth: 420, width: "100%", maxHeight: "calc(100dvh - 2rem)", overflowY: "auto", overscrollBehavior: "contain", textAlign: "center" }}>
+        {/* With what it fixes shown large, the icon only pushes the buttons off a phone. */}
+        {!confirmModal.lasting && <div style={{ width: "4rem", height: "4rem", borderRadius: "50%", background: danger ? "hsl(0 80% 60%/0.15)" : dark ? "hsl(var(--fg) / 0.08)" : "hsl(var(--p) / 0.15)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.5rem" }}>
           <Icon size={24} color={danger ? "hsl(0 80% 60%)" : accent} />
-        </div>
+        </div>}
         <h3 id="confirm-modal-title" style={{ fontFamily: "var(--serif)", fontSize: "1.4rem", fontWeight: 700, marginBottom: "0.75rem" }}>
           {confirmModal.title}
         </h3>
@@ -93,6 +103,12 @@ export default function ConfirmModal({ confirmModal, onCancel }: ConfirmModalPro
               ))}
             </dl>
           )}
+          {confirmModal.lasting && (
+            <div style={{ marginTop: "1rem", padding: "0.85rem 1rem", borderRadius: "1rem", background: "hsl(var(--p) / 0.07)", border: "1px solid hsl(var(--p) / 0.3)" }}>
+              <strong style={{ display: "block", fontFamily: "var(--serif)", fontSize: "1.25rem", lineHeight: 1.3, overflowWrap: "anywhere" }}>{confirmModal.lasting.value}</strong>
+              <span style={{ display: "block", marginTop: "0.25rem", fontSize: "0.9rem", lineHeight: 1.45 }}>{confirmModal.lasting.text}</span>
+            </div>
+          )}
           {confirmModal.reminder && (
             <p style={{ marginTop: "1rem", padding: "0.75rem 1rem", borderRadius: "1rem", background: "hsl(var(--card2))", border: "1px solid hsl(var(--border))", fontSize: "0.9rem", lineHeight: 1.5 }}>
               {confirmModal.reminder}
@@ -104,19 +120,19 @@ export default function ConfirmModal({ confirmModal, onCancel }: ConfirmModalPro
             </p>
           )}
         </div>
-        <div style={{ display: "flex", gap: "1rem" }}>
+        <div style={{ display: "flex", gap: "0.75rem" }}>
           {/* Focus starts on the safe choice: Cancelar when something would be
               lost (or it was asked for), so a stray Enter doesn't delete anything. */}
           <button type="button" autoFocus={startOnCancel} className="btn btn-ghost" style={{ flex: 1 }} onClick={onCancel}>
-            Cancelar
+            {confirmModal.cancelText || "Cancelar"}
           </button>
           <button
             type="button"
             autoFocus={!startOnCancel}
-            style={{ flex: 1, padding: "0.9rem", borderRadius: "999px", border: "none", cursor: "pointer", fontFamily: "var(--font)", fontWeight: 700, background: accent, color: dark ? "hsl(var(--bg))" : "white", transition: "opacity 0.2s" }}
+            style={{ flex: 1, padding: "0.9rem 0.6rem", whiteSpace: "nowrap", borderRadius: "999px", border: "none", cursor: "pointer", fontFamily: "var(--font)", fontWeight: 700, background: accent, color: dark ? "hsl(var(--bg))" : "white", transition: "opacity 0.2s" }}
             onClick={() => {
               confirmModal.onConfirm();
-              onCancel();
+              onClose();
             }}>
             {confirmModal.confirmText || (danger ? "Remover" : "Confirmar")}
           </button>

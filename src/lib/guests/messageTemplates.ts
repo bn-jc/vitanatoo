@@ -1,6 +1,6 @@
 import type { Guest, Invitation, Table } from "@/lib/invitations";
 import type { WhatsAppTemplate } from "@/lib/whatsapp";
-import { chooseGuestTemplate } from "@/lib/whatsapp-templates";
+import { chooseGuestTemplate, inviteTextByHand, META_TEMPLATE_NAMES } from "@/lib/whatsapp-templates";
 import { isTableRevealed } from "@/lib/invite-image-seal";
 import { wasRecentlyAutoReminded } from "@/lib/rsvp-reminder-notifications";
 import { guestPath } from "@/lib/customer-handle";
@@ -49,8 +49,8 @@ export function guestTemplate(
 
 /**
  * That template's text for sending by hand: the export and "marcar como
- * contactado". The same text WhatsApp sends, so a message is the same
- * however it goes. Empty for a guest who declined (no template).
+ * contactado". The same text WhatsApp sends, but for the invitation's map
+ * links (inviteTextByHand()). Empty for a guest who declined (no template).
  */
 export function guestMessageText(
   inv: Invitation,
@@ -59,7 +59,9 @@ export function guestMessageText(
 ): string {
   const inviteLink = `${origin}${guestPath(inv, guest.slug)}`;
   const template = guestTemplate(inv, guest, { tables, inviteLink, now });
-  return template ? forSendingByHand(template.preview, inviteLink) : "";
+  if (!template) return "";
+  const isInvite = template.name === META_TEMPLATE_NAMES.invite || template.name === META_TEMPLATE_NAMES.birthdayInvite;
+  return forSendingByHand(isInvite ? inviteTextByHand(inv, guest) : template.preview, inviteLink);
 }
 
 /**

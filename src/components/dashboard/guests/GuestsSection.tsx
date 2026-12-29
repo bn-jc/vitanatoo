@@ -66,7 +66,7 @@ export default function GuestsSection() {
   // On the free plan (src/lib/plans.ts) the owner sends from their own WhatsApp.
   const { mode } = useInstance();
   const free = !!inv && isFreeEvent(mode, inv);
-  const { sendFromOwnWhatsApp } = useOwnWhatsAppSend({ inv, tables, afterSend: async () => { await refreshData(); await loadLogs(); } });
+  const { sendFromOwnWhatsApp } = useOwnWhatsAppSend({ inv, guests, tables, ask: setConfirmModal, afterSend: async () => { await refreshData(); await loadLogs(); } });
   const [showGroupsModal, setShowGroupsModal] = useState(false);
   const {
     searchTerm,

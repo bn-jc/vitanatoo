@@ -26,9 +26,8 @@ export function OwnWhatsAppNotice({ planOf }: { planOf?: string }) {
     <div className="glass msg-notice msg-notice-info">
       <MessageCircle size={18} aria-hidden style={{ color: "hsl(var(--fg2))", flexShrink: 0 }} />
       <p style={{ margin: 0, flex: 1, minWidth: 200 }}>
-        <strong>As mensagens vão do seu próprio WhatsApp.</strong>{" "}
-        Toque em &quot;Enviar&quot; no convidado: a mensagem abre já escrita, com o link pessoal dele.
-        {planOf && <> Com um plano, a Vitana envia por si. <Link href={planNoticeHref(planOf)} style={{ color: "hsl(var(--p))", fontWeight: 700, textDecoration: "underline", textUnderlineOffset: "3px" }}>Ver os planos</Link></>}
+        <strong>Enviar abre o seu WhatsApp</strong>, com a mensagem e o link já escritos.
+        {planOf && <> <Link href={planNoticeHref(planOf)} style={{ color: "hsl(var(--p))", fontWeight: 700, textDecoration: "underline", textUnderlineOffset: "3px" }}>Ver os planos</Link></>}
       </p>
     </div>
   );
@@ -65,6 +64,7 @@ export function MessagesStyles() {
       dangerouslySetInnerHTML={{
         __html: `
           .msg-mobile-list-only { display: none; }
+          @media (max-width: 768px) { .msg-wide-only { display: none; } }
           .msg-select-all { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0.6rem 1.1rem; border-radius: 1rem; border: 1px solid hsl(var(--border)); font-size: 0.88rem; font-weight: 700; cursor: pointer; }
           .msg-bucket-hint { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.75rem; margin: -0.5rem 0 0; font-size: 0.86rem; line-height: 1.5; color: hsl(var(--fg2)); }
           .msg-bucket-hint strong { color: hsl(var(--fg)); }

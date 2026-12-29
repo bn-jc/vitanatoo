@@ -79,6 +79,35 @@ describe("guestMessageText", () => {
   });
 });
 
+describe("the invitation sent by hand", () => {
+  const link = "https://vitana.rsvp/ana/festa/rui";
+  const wedding = {
+    ownerHandle: "ana", slug: "festa", groomName: "Amílcar", brideName: "Lurdes", eventDate: "2030-09-04T00:00:00.000Z",
+    programItems: [
+      { id: "1", time: "10:00", title: "Cerimónia Religiosa", location: "Salão Nobre, Maputo" },
+      { id: "2", time: "14:00", title: "Copo de Água", location: "Salão Nobre, Maputo", map: "https://maps.app.goo.gl/x" },
+    ],
+  } as unknown as Invitation;
+  const text = (inv: Invitation) => guestMessageText(inv, makeGuest({ name: "Rui", slug: "rui" }), { tables: [], origin: "https://vitana.rsvp" });
+
+  it("has one link, the guest's own, so that's the one WhatsApp previews", () => {
+    expect(text(wedding).match(/https?:\/\/\S+/g)).toEqual([link]);
+    expect(text(wedding)).toContain("Programa do dia:\n– 10:00 · Cerimónia Religiosa\n– 14:00 · Copo de Água\n\nLocal: Salão Nobre, Maputo\n\nAgradecemos");
+    expect(text({ ...wedding, type: "birthday", honoreeName: "Ayla" } as Invitation).match(/https?:\/\/\S+/g)).toEqual([link]);
+  });
+
+  it("gives each moment its place when they differ", () => {
+    const [first, second] = wedding.programItems!;
+    const out = text({ ...wedding, programItems: [{ ...first, location: "Igreja da Polana" }, second] });
+    expect(out).toContain("– 10:00 · Cerimónia Religiosa, Igreja da Polana\n– 14:00 · Copo de Água, Salão Nobre, Maputo\n\nAgradecemos");
+  });
+
+  it("says nothing of a programme there isn't", () => {
+    expect(text({ ...wedding, programItems: [], location: "" })).toContain("para 1 pessoa.\n\nAgradecemos");
+    expect(text({ ...wedding, showProgram: false, location: "Salão Nobre" } as Invitation)).toContain("para 1 pessoa.\n\nLocal: Salão Nobre\n\nAgradecemos");
+  });
+});
+
 describe("getAutoMessageOverlap", () => {
   const now = new Date("2026-06-15T09:00:00Z");
   const guest = (overrides: Record<string, unknown>) => ({ id: "g1", name: "Ana", status: "PENDING", ...overrides }) as unknown as Guest;

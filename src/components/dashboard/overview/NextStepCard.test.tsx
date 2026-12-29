@@ -29,8 +29,12 @@ describe("getNextStep", () => {
     expect(getNextStep(published, [guest(), guest({ id: "g2" })])).toEqual({ kind: "send-invites", count: 2 });
   });
 
-  it("has nothing left once everyone was sent theirs", () => {
-    expect(getNextStep(published, [guest({ lastMessageStatus: "SENT" })])).toBeNull();
+  it("then asks for the other guests while there are only a few, unless these are all", () => {
+    const sent = guest({ lastMessageStatus: "SENT" });
+    expect(getNextStep(published, [sent])).toEqual({ kind: "more-guests", count: 1 });
+    expect(getNextStep(published, [sent], false, true)).toBeNull();
+    expect(getNextStep({ ...published, eventDate: "2020-01-01T00:00:00.000Z" }, [sent])).toBeNull();
+    expect(getNextStep(published, Array.from({ length: 10 }, (_, i) => guest({ id: `g${i}`, lastMessageStatus: "SENT" })))).toBeNull();
   });
 });
 
@@ -40,6 +44,18 @@ describe("<NextStepCard />", () => {
     render(<NextStepCard inv={draft} guests={[guest()]} id="inv1" onPublish={onPublish} onSaved={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Publicar convite" }));
     expect(onPublish).toHaveBeenCalled();
+  });
+
+  it("remembers that these are all the guests", () => {
+    localStorage.clear();
+    const card = <NextStepCard inv={published} guests={[guest({ lastMessageStatus: "SENT" })]} id="inv1" onPublish={vi.fn()} onSaved={vi.fn()} />;
+    const { unmount } = render(card);
+    expect(screen.getByRole("link", { name: /Adicionar convidados/ })).toHaveAttribute("href", "/dashboard/inv1/guests");
+    fireEvent.click(screen.getByRole("button", { name: "Já são todos" }));
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+    unmount();
+    render(card);
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
   });
 
   it("links to the Messages tab to send invites", () => {
