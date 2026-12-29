@@ -76,9 +76,28 @@ describe("<MessagesSection />", () => {
   });
 
   it("shows the empty state when there are no NOT_SENT guests", () => {
-    mockContext({ guests: [] });
+    mockContext({ guests: [makeGuest({ status: "CONFIRMED" })] });
     render(<MessagesSection />);
     expect(screen.getByText("Tudo em dia")).toBeInTheDocument();
+  });
+
+  it("with no guests at all, only leads to adding the first", async () => {
+    const setActiveSection = vi.fn();
+    mockContext({ guests: [], setActiveSection, inv: { id: "inv1", slug: "sabado", status: "DRAFT" } as Invitation });
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+    expect(screen.queryByText("Tudo em dia")).not.toBeInTheDocument();
+    expect(screen.queryByText("O convite ainda é um rascunho.")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Adicionar o primeiro convidado" }));
+    expect(setActiveSection).toHaveBeenCalledWith("guests");
+  });
+
+  it("shows one notice at a time: to publish, then how sending works", () => {
+    vi.mocked(useWhatsAppStatus).mockReturnValue("not_configured");
+    mockContext({ guests: [makeGuest()], inv: { id: "inv1", slug: "sabado", status: "DRAFT" } as Invitation });
+    render(<MessagesSection />);
+    expect(screen.getByText("O convite ainda é um rascunho.")).toBeInTheDocument();
+    expect(screen.queryByText("As mensagens vão do seu próprio WhatsApp.")).not.toBeInTheDocument();
   });
 
   it("lists a guest matching the default NOT_SENT bucket", () => {
@@ -138,7 +157,7 @@ describe("<MessagesSection />", () => {
 
   it("disables export when the bucket is empty, and exports with a success toast otherwise", async () => {
     const user = userEvent.setup();
-    mockContext({ guests: [] });
+    mockContext({ guests: [makeGuest({ status: "CONFIRMED" })] });
     const { rerender } = render(<MessagesSection />);
     expect(screen.getByText(/Exportar/).closest("button")).toBeDisabled();
 

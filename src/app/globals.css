@@ -1752,11 +1752,17 @@ html:has(.dash-root) .bottom-nav-item { font-size: 0.74rem; font-weight: 600; le
 /* The planning card's parts, without a box each inside the box. */
 .planning-progress .progress-card, .planning-progress .progress-card:hover { padding: 0; border: none; border-radius: 0; background: none; box-shadow: none; transform: none; }
 @media (max-width: 767px) {
-  /* Wraps rather than cutting "Total de pessoas" short. */
+  /* Wraps between words only, never inside one ("Pendente-s"). */
   html:has(.dash-root) .guests-stats-grid .stat-label {
-    font-size: 0.7rem; line-height: 1.15; white-space: normal; overflow: visible; overflow-wrap: anywhere;
+    font-size: 0.72rem; line-height: 1.15; letter-spacing: 0; text-transform: none; white-space: normal; overflow: visible;
   }
+  html:has(.dash-root) .guests-stats-grid .stat-card { padding-inline: 0.15rem; }
 }
+@media (max-width: 349px) {
+  html:has(.dash-root) .guests-stats-grid .stat-label { font-size: 0.64rem; }
+}
+/* Under the first guest's button, the Excel menu opens centred: from its own right edge it would leave the screen. */
+.no-guests-tools .guest-tools-menu { right: auto; left: 50%; margin-left: calc(min(300px, 100vw - 2rem) / -2); }
 
 /* One button system: the primary (accent fill) and the secondary (.btn-ghost),
    each at two fixed heights, 44px and .btn-sm 36px; .btn-icon is the square

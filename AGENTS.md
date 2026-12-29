@@ -207,6 +207,10 @@ invitation, no signup funnel, no payments, no admin surface.
      Deleting an invitation (`deleteInvitationWithFiles()`) deletes only files in its
      owner's own folder (`userFolder()`), whatever its image fields link to, and
      keeps those another of their invitations shows (a copy shares them).
+     On the sign-up form "Receber código" is never greyed out: tapped too early it says
+     what's missing and goes there; the link name fills itself in and is only a line with
+     "Mudar". Before the first guest, Convidados and Mensagens show only the button to add
+     one (and the Excel menu), and Mensagens never shows two notices at once.
      **Plans** (`docs/SHARED-APP.md`, Plans and prices): on `platform` each
      event has its own plan, `Invitation.planId` (`Plan` rows, set up in `/admin` ›
      Planos, with a price in meticais, type of event and people), plus

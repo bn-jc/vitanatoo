@@ -1,11 +1,12 @@
+import type { ReactNode } from "react";
 import { Search, UserPlus, Users } from "lucide-react";
 
-/** The guest list before anyone has been added. */
-export function NoGuestsYet({ onAdd }: { onAdd: () => void }) {
+/** The guest list, or the messages, before anyone has been added. `tools`: the list's other ways in (Excel). */
+export function NoGuestsYet({ onAdd, tools }: { onAdd: () => void; tools?: ReactNode }) {
   return (
     <div style={{
       textAlign: "center",
-      padding: "5rem 2rem",
+      padding: "2.5rem 1.25rem",
       background: "hsl(var(--card))",
       border: "1px solid hsl(var(--border))",
       borderRadius: "1.75rem",
@@ -29,14 +30,15 @@ export function NoGuestsYet({ onAdd }: { onAdd: () => void }) {
         <Users size={32} />
       </div>
       <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.40rem", fontWeight: 700, margin: 0, color: "hsl(var(--fg))" }}>
-        A sua lista de convidados está vazia
+        Quem vem à festa?
       </h3>
       <p style={{ color: "hsl(var(--fg2))", maxWidth: "480px", margin: 0, fontSize: "0.9rem", lineHeight: 1.6 }}>
-        Adicione os seus convidados para poder partilhar os links personalizados, gerir a mesa de cada um e acompanhar as confirmações.
+        Comece por um convidado, só com o nome e o telemóvel. Cada um recebe o seu link pessoal.
       </p>
       <button type="button" className="btn btn-primary" style={{ color: "white", padding: "0.75rem 2rem", marginTop: "0.5rem", maxWidth: "100%", whiteSpace: "normal" }} onClick={onAdd}>
-        <UserPlus size={18} /> Adicionar Primeiro Convidado
+        <UserPlus size={18} /> Adicionar o primeiro convidado
       </button>
+      {tools && <div className="no-guests-tools">{tools}</div>}
     </div>
   );
 }

@@ -62,7 +62,8 @@ export default function SettingsSection({
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setOpen(true);
       setAsked(true);
-      setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+      const timer = setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+      return () => clearTimeout(timer);
     }
   }, [id, from]);
 

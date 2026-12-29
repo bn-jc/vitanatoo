@@ -30,6 +30,7 @@ import RegistryMessageCard from "./RegistryMessageCard";
 import MessagePagination from "./MessagePagination";
 import { DraftNotice, MessagesStyles, OwnWhatsAppNotice, SendAllBanner, TemplatesInfo } from "./MessagesNotices";
 import GuestGroupFilter from "../GuestGroupFilter";
+import { NoGuestsYet } from "../GuestListEmptyStates";
 import { UNGROUPED_FILTER, UNGROUPED_LABEL } from "@/lib/guests/groups";
 import { showsRegistryCard } from "@/lib/guests/registryMessage";
 import { canGetThankYou, canSendThankYouNow } from "@/lib/thank-you-notifications";
@@ -66,6 +67,7 @@ export default function MessagesSection() {
     togglePublish,
     editGuest,
     setConfirmModal,
+    setActiveSection,
   } = useGuestContext();
   const { mode } = useInstance();
   const whatsAppState = useWhatsAppStatus();
@@ -376,6 +378,9 @@ export default function MessagesSection() {
 
   if (!inv) return null;
 
+  // Nobody to write to yet: not a word about lists, publishing or how it sends.
+  if (guests.length === 0) return <NoGuestsYet onAdd={() => setActiveSection("guests")} />;
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
       <MessagesStyles />
@@ -386,8 +391,9 @@ export default function MessagesSection() {
       <MessageCategoryPills counts={counts} filter={filter} onFilterChange={setFilter} />
       <MessageBucketHint filter={filter} byHand={whatsAppMissing} />
 
+      {/* One at a time: publish first, then how sending works. */}
       {isDraft && <DraftNotice onPublish={togglePublish} />}
-      {whatsAppMissing && <OwnWhatsAppNotice planOf={free ? inv.id : undefined} />}
+      {!isDraft && whatsAppMissing && <OwnWhatsAppNotice planOf={free ? inv.id : undefined} />}
 
       {canSendAll && !whatsAppMissing && selectedIds.length === 0 && (
         <SendAllBanner count={bucketWithPhone.length} what={isDayDetails ? "a informação do dia" : filter === "OPENED" ? "a mensagem" : `o ${sendAllNoun}`} onSend={handleSendAll} />

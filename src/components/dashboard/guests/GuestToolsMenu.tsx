@@ -47,7 +47,7 @@ export default function GuestToolsMenu({ hasGuests, onImport, onExport, onPrintD
   return (
     <div ref={rootRef} style={{ position: "relative" }}>
       <button type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <MoreHorizontal size={16} /> Mais
+        {hasGuests ? <><MoreHorizontal size={16} /> Mais</> : "Já tem a lista em Excel?"}
       </button>
       <input ref={fileRef} type="file" accept=".xlsx, .xls, .csv" onChange={onImport} style={{ display: "none" }} aria-label="Ficheiro Excel ou CSV" />
       {open && (

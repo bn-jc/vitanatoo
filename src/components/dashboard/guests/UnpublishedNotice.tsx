@@ -14,7 +14,7 @@ export default function UnpublishedNotice({ onPublish }: { onPublish: () => void
       boxShadow: "0 10px 30px rgba(0, 0, 0, 0.02)",
       flexWrap: "wrap"
     }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "0.85rem", flex: 1, minWidth: "280px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "0.85rem", flex: 1, minWidth: "min(280px, 100%)" }}>
         <span style={{ fontSize: "1.3rem" }}>⚠️</span>
         <div style={{ display: "flex", flexDirection: "column", gap: "0.15rem" }}>
           <h5 style={{ margin: 0, fontWeight: 700, fontSize: "0.9rem", color: "hsl(var(--fg))" }}>

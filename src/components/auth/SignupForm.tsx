@@ -1,8 +1,10 @@
 "use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, AtSign, Check, Mail, User } from "lucide-react";
 import { authPath } from "@/lib/safe-next-path";
 import { useSignup } from "@/hooks/auth/useSignup";
+import type { SignupField } from "@/lib/signup";
 import { FREE_GUEST_LIMIT } from "@/lib/plans";
 import { useInstance } from "@/lib/InstanceContext";
 import { buildSalesContactUrl } from "@/lib/instance-mode";
@@ -16,6 +18,8 @@ import ResendButton from "./ResendButton";
 
 const problemStyle = { color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.35rem", fontWeight: 500 } as const;
 const hintStyle = { color: "hsl(var(--fg2))", fontSize: "0.8rem", marginTop: "0.35rem" } as const;
+
+const FIELD_IDS: Record<SignupField, string> = { name: "signup-name", phone: "auth-phone", email: "signup-email", handle: "signup-handle" };
 
 /** Our WhatsApp, for whoever gets stuck. It opens apart, so the form stays as it is. */
 function SignupHelp({ message }: { message: string }) {
@@ -33,7 +37,16 @@ function SignupHelp({ message }: { message: string }) {
 export default function SignupForm({ onSignedUp, siteHost, next, plan, free = false }: { onSignedUp: () => void; siteHost: string; next?: string | null; plan?: { name: string; price: string } | null; free?: boolean }) {
   const s = useSignup({ onSignedUp });
   const { details, problems, step, loading } = s;
-  const ready = details.name && details.phone && details.email && details.handle && !Object.values(problems).some(Boolean);
+  // The link name fills itself in from their name: it's only a field once they
+  // want another, or this one can't be used.
+  const [changingHandle, setChangingHandle] = useState(false);
+  const askHandle = changingHandle || s.handleEdited || !!problems.handle;
+
+  useEffect(() => {
+    if (s.goTo) document.getElementById(FIELD_IDS[s.goTo.field])?.focus();
+  }, [s.goTo]);
+
+  const invalid = (field: SignupField) => (problems[field] ? { "aria-invalid": true, "aria-describedby": `${FIELD_IDS[field]}-problem` } : {});
 
   if (step === "code") {
     return (
@@ -70,15 +83,15 @@ export default function SignupForm({ onSignedUp, siteHost, next, plan, free = fa
         <div className="field">
           <label className="label" htmlFor="signup-name">Nome</label>
           <div className="input-wrap"><User className="input-icon" size={17} />
-            <input id="signup-name" className="input" autoComplete="name" placeholder="Ex: Ana Machava" value={details.name} onChange={(e) => s.set("name", e.target.value)} />
+            <input id="signup-name" {...invalid("name")} className="input" autoComplete="name" placeholder="Ex: Ana Machava" value={details.name} onChange={(e) => s.set("name", e.target.value)} />
           </div>
-          {problems.name && <div style={problemStyle}>{problems.name}</div>}
+          {problems.name && <div id="signup-name-problem" style={problemStyle}>{problems.name}</div>}
         </div>
 
         <div>
-          <PhoneField value={details.phone} onChange={(v) => s.set("phone", v)} />
+          <PhoneField value={details.phone} onChange={(v) => s.set("phone", v)} problemId={problems.phone ? "auth-phone-problem" : undefined} />
           {problems.phone && (
-            <div style={problemStyle}>
+            <div id="auth-phone-problem" style={problemStyle}>
               {problems.phone}{" "}
               {/já tem conta/.test(problems.phone) && <Link href={authPath("/login", next)} style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Entrar</Link>}
             </div>
@@ -89,18 +102,24 @@ export default function SignupForm({ onSignedUp, siteHost, next, plan, free = fa
         <div className="field">
           <label className="label" htmlFor="signup-email">E-mail</label>
           <div className="input-wrap"><Mail className="input-icon" size={17} />
-            <input id="signup-email" className="input" type="email" autoComplete="email" placeholder="nome@exemplo.com" value={details.email} onChange={(e) => s.set("email", e.target.value)} />
+            <input id="signup-email" {...invalid("email")} className="input" type="email" autoComplete="email" placeholder="nome@exemplo.com" value={details.email} onChange={(e) => s.set("email", e.target.value)} />
           </div>
-          {problems.email && <div style={problemStyle}>{problems.email}</div>}
+          {problems.email && <div id="signup-email-problem" style={problemStyle}>{problems.email}</div>}
         </div>
 
-        <div className="field">
+        {!askHandle && details.handle && (
+          <p style={{ ...hintStyle, margin: 0, display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: "0.6rem" }}>
+            <span>Os convites ficam em <strong style={{ color: "hsl(var(--fg))", overflowWrap: "anywhere" }}>{siteHost}/{details.handle}/…</strong></span>
+            <button type="button" aria-label="Mudar o nome no link" onClick={() => setChangingHandle(true)} style={{ minHeight: 44, padding: "0 0.25rem", background: "none", border: "none", cursor: "pointer", font: "inherit", fontWeight: 700, color: "hsl(var(--p))", textDecoration: "underline", textUnderlineOffset: "3px" }}>Mudar</button>
+          </p>
+        )}
+        {askHandle && <div className="field">
           <label className="label" htmlFor="signup-handle">Nome no link dos convites</label>
           <div className="input-wrap"><AtSign className="input-icon" size={17} />
-            <input id="signup-handle" className="input" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="ana" value={details.handle} onChange={(e) => s.set("handle", e.target.value)} />
+            <input id="signup-handle" {...invalid("handle")} autoFocus={changingHandle} className="input" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="ana" value={details.handle} onChange={(e) => s.set("handle", e.target.value)} />
           </div>
           <div style={hintStyle}>Os convites ficam em <strong style={{ color: "hsl(var(--fg))", wordBreak: "break-all" }}>{siteHost}/{details.handle || "ana"}/…</strong></div>
-          {problems.handle && <div style={problemStyle}>{problems.handle}</div>}
+          {problems.handle && <div id="signup-handle-problem" style={problemStyle}>{problems.handle}</div>}
           {!problems.handle && s.handleFree && <div style={{ ...hintStyle, color: "hsl(var(--ok))", display: "flex", alignItems: "center", gap: "0.3rem" }}><Check size={14} /> Disponível</div>}
           {problems.handle && s.suggestions.length > 0 && (
             <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginTop: "0.5rem" }}>
@@ -109,12 +128,12 @@ export default function SignupForm({ onSignedUp, siteHost, next, plan, free = fa
               ))}
             </div>
           )}
-        </div>
+        </div>}
 
         <p style={{ ...hintStyle, margin: 0 }}>
           Ao criar a conta, aceita os <Link href="/terms" target="_blank" style={{ color: "hsl(var(--p))", fontWeight: 700 }}>Termos e Condições</Link>.
         </p>
-        <AuthSubmitButton loading={loading} disabled={!ready}>
+        <AuthSubmitButton loading={loading}>
           <span>Receber código</span><ArrowRight size={17} />
         </AuthSubmitButton>
         <p style={{ margin: 0, textAlign: "center", fontSize: "0.9rem", color: "hsl(var(--fg2))" }}>
