@@ -9,7 +9,7 @@ import { DEMO_INVITATIONS, DEMO_SLUG_REDIRECTS } from "@/lib/demo-invitations";
 /** Top-level paths of the app itself, which no customer may take. */
 const RESERVED = new Set([
   "api", "dashboard", "login", "onboarding", "demos", "templates", "terms", "og", "ingest",
-  "admin", "conta", "ajuda", "precos", "sobre", "contacto", "privacidade", "_next", "static", "public",
+  "admin", "conta", "ajuda", "precos", "sobre", "contacto", "privacidade", "criar-conta", "criar-convite", "_next", "static", "public",
   "favicon.ico", "robots.txt", "sitemap.xml", "opengraph-image", "vitana", "www",
 ]);
 

@@ -1,17 +1,20 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, Loader2 } from "lucide-react";
+import { ArrowLeft, Check, Expand, Loader2 } from "lucide-react";
 import { getTemplate, type Template } from "@/lib/templates";
 import { showInPreview, type InvitationDetails } from "@/lib/new-invitation";
 import { templateThumb } from "@/lib/onboarding-templates";
+import FullPreview from "./FullPreview";
 
 /** Step 2: the look. The chosen template is the real invitation, with their own names; the others are pictures to choose from. */
-export default function LookStep({ details, first, rest, chosen, creating, onChoose, onShowAll, onBack, onCreate }: {
+export default function LookStep({ details, first, rest, chosen, creating, visitor, onChoose, onShowAll, onBack, onCreate }: {
   details: InvitationDetails;
   first: Template[];
   rest: Template[];
   chosen: string;
   creating: boolean;
+  /** Without an account yet: the next step is creating it, to save the invitation. */
+  visitor: boolean;
   onChoose: (id: string) => void;
   onShowAll: () => void;
   onBack: () => void;
@@ -20,6 +23,7 @@ export default function LookStep({ details, first, rest, chosen, creating, onCho
   const [all, setAll] = useState(() => rest.some((t) => t.id === chosen));
   // The iframe reads what's stored, so it only opens once there's something.
   const [ready, setReady] = useState(false);
+  const [open, setOpen] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
   // A new step starts at its top, and a screen reader hears where it is.
   useEffect(() => {
@@ -46,11 +50,14 @@ export default function LookStep({ details, first, rest, chosen, creating, onCho
       </div>
 
       <div className="onb-look-shown">
-        {/* A picture of what they get: they open it for real once it's created. */}
+        {/* A picture of what they get; "Abrir" shows it whole. */}
         <div className="onb-look-phone" aria-hidden="true" style={{ background: template.colors.bg }}>
           {ready && <iframe src="/onboarding/preview" title="" tabIndex={-1} />}
         </div>
-        <p className="onb-look-about" aria-live="polite"><strong>{template.name}</strong> {template.about}</p>
+        <div className="onb-look-about">
+          <p aria-live="polite"><strong>{template.name}</strong> {template.about}</p>
+          <button type="button" className="btn btn-ghost btn-sm" aria-label="Abrir o convite" onClick={() => setOpen(true)}><Expand size={15} /> Abrir</button>
+        </div>
       </div>
 
       <div role="radiogroup" aria-label="Modelo" className="onb-looks">
@@ -65,10 +72,14 @@ export default function LookStep({ details, first, rest, chosen, creating, onCho
         ))}
       </div>
 
+      {open && <FullPreview onClose={() => setOpen(false)} />}
+
+      {visitor && <p className="onb-sub onb-last">A seguir, crie a conta grátis para o guardar. Demora um minuto.</p>}
+
       <div className="onb-actions">
         <button type="button" className="btn btn-ghost onb-back" aria-label="Voltar" disabled={creating} onClick={onBack}><ArrowLeft size={18} /></button>
         <button type="button" className="btn btn-primary" disabled={creating} onClick={onCreate}>
-          {creating ? <><Loader2 className="spin" size={18} /> A criar o convite…</> : "Criar convite"}
+          {creating ? <><Loader2 className="spin" size={18} /> A criar o convite…</> : visitor ? "Guardar o convite" : "Criar convite"}
         </button>
       </div>
     </div>

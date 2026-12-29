@@ -27,13 +27,13 @@ describe("<PricingSection />", () => {
     const cards = [screen.getByRole("heading", { name: "Grátis" }), ...screen.getAllByRole("heading", { level: 4 })].map((h) => h.closest(".pricing-card")!.textContent!.replace(/\u00a0/g, " "));
     expect(cards).toHaveLength(4);
     expect(cards[0]).toMatch(/Grátis.*Até 50 pessoas.*0 MZN.*vosso próprio WhatsApp.*até 2 semanas depois/);
-    expect(screen.getByRole("link", { name: "Começar grátis" })).toHaveAttribute("href", "/criar-conta");
+    expect(screen.getByRole("link", { name: "Começar grátis" })).toHaveAttribute("href", "/criar-convite");
     expect(cards[1]).toMatch(/Pequeno.*1 000 MZN.*Mais 25 pessoas\+500 MZN.*Outro dia\+500 MZN/);
     expect(cards[2]).toMatch(/Essencial.*2 500 MZN.*Mais 75 pessoas\+1 250 MZN.*Outro dia\+1 250 MZN/);
     // What they all have is said once, not on each card.
     expect(screen.getAllByText("Lembretes e agradecimentos")).toHaveLength(1);
     expect(screen.getAllByText("Disponível até 2 meses depois do evento")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "Escolher Essencial" })).toHaveAttribute("href", "/criar-conta?plano=Essencial");
+    expect(screen.getByRole("link", { name: "Escolher Essencial" })).toHaveAttribute("href", "/criar-convite?plano=Essencial");
     expect(cards[3]).toMatch(/Completo.*5 000 MZN.*Mais 150 pessoas\+2 500 MZN.*Outro dia\+2 500 MZN/);
   });
 
@@ -60,7 +60,7 @@ describe("<PricingSection />", () => {
 
   it("has no contact links without a number", () => {
     render(<PricingSection plans={plans} />);
-    expect(screen.getAllByRole("link").every((a) => a.getAttribute("href")!.startsWith("/criar-conta"))).toBe(true);
+    expect(screen.getAllByRole("link").every((a) => a.getAttribute("href")!.startsWith("/criar-convite"))).toBe(true);
     expect(screen.getAllByRole("link").map((a) => a.textContent)).not.toContain("Pedir orçamento");
   });
 

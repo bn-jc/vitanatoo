@@ -40,7 +40,7 @@ export default function BrandNav({ contactUrl, selfService, homeHref = "/", pric
               <div className="nav-divider" />
               {pricesHref && <a href={pricesHref} style={linkStyle}>Preços</a>}
               <Link href="/login" style={linkStyle}>Entrar</Link>
-              <Link href="/criar-conta" className="nav-cta">Criar o meu convite</Link>
+              <Link href="/criar-convite" className="nav-cta">Criar o meu convite</Link>
             </>
           ) : contactUrl && (
             <>

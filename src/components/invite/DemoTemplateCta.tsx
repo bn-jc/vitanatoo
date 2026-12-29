@@ -2,11 +2,11 @@
 import Link from "next/link";
 import { Copy, Heart } from "lucide-react";
 import type { InviteColors } from "@/lib/invitations";
-import type { Template } from "@/lib/templates";
+import { templatesFor, type Template } from "@/lib/templates";
 import { trackSalesContact } from "@/lib/posthog-client";
 import { useInstance } from "@/lib/InstanceContext";
 import { buildSalesContactUrl } from "@/lib/instance-mode";
-import { authPath, fromDemoPath } from "@/lib/safe-next-path";
+import { fromDemoPath } from "@/lib/safe-next-path";
 import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 import { invitationType } from "@/lib/invitation-types";
 
@@ -15,9 +15,9 @@ const CORNER: React.CSSProperties = { position: "fixed", top: "1rem", right: "4.
 
 /**
  * A demo's call to action. On a couple's own instance the owner copies the
- * demo straight into a new draft invitation; on the shared app a visitor does
- * too, creating their account on the way (/criar-conta goes straight on when
- * they're logged in); on the marketing site (no accounts, no DB) the same
+ * demo straight into a new draft invitation; on the shared app a visitor makes
+ * their own invitation on this template, the account last (/criar-convite goes
+ * to their dashboard when they're logged in); on the marketing site (no accounts, no DB) the same
  * button asks us for this model instead.
  */
 export default function DemoTemplateCta({ demoSlug, tmpl, c }: { demoSlug: string; tmpl: Template; c: InviteColors }) {
@@ -36,10 +36,12 @@ export default function DemoTemplateCta({ demoSlug, tmpl, c }: { demoSlug: strin
       </div>
     );
   }
-  const copyPath = fromDemoPath(demoSlug);
+  // A template no longer offered can only be had by copying its demo.
+  const offered = templatesFor(invitationType(DEMO_INVITATIONS[demoSlug])).some((t) => t.id === tmpl.id);
+  const path = instance.mode === "platform" && offered ? `/criar-convite?template=${encodeURIComponent(tmpl.id)}` : fromDemoPath(demoSlug);
   return (
     <div className="demo-template-cta" style={CORNER}>
-      <Link href={instance.mode === "platform" ? authPath("/criar-conta", copyPath) : copyPath} style={style}>
+      <Link href={path} style={style}>
         <Copy size={15} /> Usar Este Modelo
       </Link>
     </div>

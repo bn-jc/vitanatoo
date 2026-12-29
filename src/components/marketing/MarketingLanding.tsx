@@ -59,7 +59,7 @@ function landingCopy(selfService: boolean, host: string, priced: boolean) {
   // How to start, in three short lines beside the closing section's button.
   // None with neither an account nor a contact: that page only shows the models.
   const steps = selfService
-    ? ["Criem a conta com o vosso telemóvel", "Escolham o modelo", "Personalizem e enviem pelo WhatsApp"]
+    ? ["Escrevam os nomes e a data", "Escolham o modelo e vejam o convite", "Criem a conta para o guardar e enviar"]
     : ["Falem connosco e criamos a vossa conta", "Escolham o modelo", "Personalizem e enviem pelo WhatsApp"];
 
   return { faqs, steps };
@@ -78,14 +78,14 @@ function landingCopy(selfService: boolean, host: string, priced: boolean) {
  */
 /**
  * The page's one filled action, the same in the hero and the closing
- * section: create an account (platform), talk to us (marketing), or, on a
+ * section: make the invitation, the account last (platform), talk to us (marketing), or, on a
  * brand site with no SALES_WHATSAPP/SALES_EMAIL set, see the models, so the
  * page is never left without a primary action.
  */
 function PrimaryAction({ contactUrl, selfService, placement }: { contactUrl: string | null; selfService: boolean; placement: SalesContactPlacement }) {
   const style = { fontSize: "1.05rem", padding: "1rem 2rem", color: "white" };
   if (selfService) {
-    return <Link href="/criar-conta" className="btn btn-primary" style={style}>Criar o meu convite <ArrowRight size={18} /></Link>;
+    return <Link href="/criar-convite" className="btn btn-primary" style={style}>Criar o meu convite <ArrowRight size={18} /></Link>;
   }
   if (contactUrl) {
     return <SalesContactLink href={contactUrl} placement={placement} className="btn btn-primary" style={style}>{contactLabel(contactUrl)} <ArrowRight size={18} /></SalesContactLink>;
@@ -239,7 +239,7 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
       />
 
       {selfService
-        ? <StickyContactBar href="/criar-conta" internal>Criar o meu convite</StickyContactBar>
+        ? <StickyContactBar href="/criar-convite" internal>Criar o meu convite</StickyContactBar>
         : contactUrl && <StickyContactBar href={contactUrl}>{contactLabel(contactUrl)}</StickyContactBar>}
 
       {/* FOOTER */}

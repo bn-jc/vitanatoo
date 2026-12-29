@@ -1,14 +1,15 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Heart } from "lucide-react";
+import { Heart, Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import SavedTheme from "@/components/ui/SavedTheme";
 import { createInvitation } from "@/lib/invitations";
-import { keepDraft, newInvitation, parsedAge, readDraft, type InvitationDetails } from "@/lib/new-invitation";
+import { keepDraft, keepReady, newInvitation, parsedAge, readDraft, readReady, SAVE_READY_PATH, type InvitationDetails } from "@/lib/new-invitation";
 import { startingTemplates } from "@/lib/onboarding-templates";
 import { trackOnboarding } from "@/lib/posthog-client";
+import { authPath } from "@/lib/safe-next-path";
 import { getTemplate } from "@/lib/templates";
 import DetailsStep, { detailProblems } from "./DetailsStep";
 import LookStep from "./LookStep";
@@ -37,8 +38,13 @@ const suggestedFor = (d: InvitationDetails, requested: string | null) => startin
  * invitations) and `/dashboard/new` (any time). Who may see it is their job.
  * `?tipo=aniversario`, `?template=` (either type's), `?bride=`, `?groom=` and
  * `?date=` start it filled in.
+ *
+ * `visitor`: on the shared app, before having an account (/criar-convite).
+ * Nothing is saved then: the invitation is kept in their browser (keepReady())
+ * and the third step is the account, which comes back to `/dashboard/new?guardar=1`
+ * to save it, with nothing more to tap.
  */
-export default function InvitationWizard() {
+export default function InvitationWizard({ visitor = false }: { visitor?: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const { error } = useToast();
@@ -57,6 +63,13 @@ export default function InvitationWizard() {
   const [picked, setPicked] = useState<string | null>(null);
   const [allSeen, setAllSeen] = useState(false);
   const [creating, setCreating] = useState(false);
+  // Made before the account, and now saved into it.
+  const [kept] = useState(() => {
+    const ready = !visitor && params.get("guardar") === "1" ? readReady() : null;
+    return ready && detailProblems(ready.details).length === 0 ? ready : null;
+  });
+  const [saving, setSaving] = useState(!!kept);
+  const saveStarted = useRef(false);
 
   // After a reload: what they had typed, on the step they were on.
   useEffect(() => {
@@ -67,8 +80,20 @@ export default function InvitationWizard() {
       setPicked(draft.picked);
       setLook(lookInAddress() && detailProblems(draft.details).length === 0);
       /* eslint-enable react-hooks/set-state-in-effect */
+    } else if (visitor) {
+      // Back from the sign-up page, or on another day. A template they've
+      // since asked for wins over the one they had chosen.
+      const ready = readReady();
+      const query = new URLSearchParams(startedFrom());
+      const same = ready?.from === startedFrom() || !(query.has("template") || query.has("tipo"));
+      if (ready && (same || ready.details.type === details.type)) {
+        setDetails(ready.details);
+        setPicked(same ? ready.templateId : null);
+        setLook(lookInAddress());
+      }
     }
     return () => keepDraft(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arriving
   }, []);
   useEffect(() => keepDraft({ from: startedFrom(), details, picked }), [details, picked]);
 
@@ -89,7 +114,7 @@ export default function InvitationWizard() {
   };
 
   const goToLook = () => {
-    trackOnboarding("details_done", { type: details.type });
+    trackOnboarding("details_done", { type: details.type, visitor });
     const query = new URLSearchParams(window.location.search);
     query.set("passo", LOOK);
     window.history.pushState(null, "", `${window.location.pathname}?${query}`);
@@ -104,10 +129,18 @@ export default function InvitationWizard() {
   const create = async () => {
     // Going forward again after a reload lands here with nothing filled in.
     if (detailProblems(details).length) return goBack();
+    if (visitor) {
+      keepReady({ from: startedFrom(), details, templateId: chosen });
+      trackOnboarding("invitation_made", { type: details.type, templateId: chosen, allTemplates: allSeen });
+      const plan = params.get("plano");
+      router.push(`${authPath("/criar-conta", SAVE_READY_PATH)}${plan ? `&plano=${encodeURIComponent(plan)}` : ""}`);
+      return;
+    }
     setCreating(true);
     try {
       const inv = await createInvitation(newInvitation(details, chosen));
       if (!inv) throw new Error("Não foi possível criar o convite. Tente de novo.");
+      keepReady(null);
       trackOnboarding("invitation_created", { type: details.type, templateId: chosen, allTemplates: allSeen });
       router.push(`/dashboard/${inv.id}?created=true`);
     } catch (err) {
@@ -116,21 +149,52 @@ export default function InvitationWizard() {
     }
   };
 
+  useEffect(() => {
+    if (!kept || saveStarted.current) return;
+    saveStarted.current = true;
+    keepReady(null); // before asking: a reload meanwhile mustn't create it twice
+    createInvitation(newInvitation(kept.details, kept.templateId)).catch(() => null).then((inv) => {
+      if (inv) {
+        trackOnboarding("invitation_created", { type: kept.details.type, templateId: kept.templateId });
+        router.replace(`/dashboard/${inv.id}?created=true`);
+        return;
+      }
+      // Still here, whole, to try again with "Criar convite".
+      keepReady(kept);
+      setDetails(kept.details);
+      setPicked(kept.templateId);
+      setLook(true);
+      setSaving(false);
+      error("Não foi possível guardar o convite. Tente de novo.");
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arriving
+  }, []);
+
+  if (saving) {
+    return (
+      <main className="onb-page onb-saving" role="status">
+        <SavedTheme />
+        <Loader2 className="spin" size={32} style={{ color: "hsl(var(--p))" }} />
+        <p>A guardar o seu convite…</p>
+      </main>
+    );
+  }
+
   return (
     <main className="onb-page">
       {/* The landing page's look: whoever just signed up comes from it. */}
       <span className="mkt-root" hidden />
       <SavedTheme />
       <header className="onb-head">
-        <Link href="/dashboard" className="brand" aria-label="Vitana.rsvp, os meus convites">
+        <Link href={visitor ? "/" : "/dashboard"} className="brand" aria-label={visitor ? "Vitana.rsvp, início" : "Vitana.rsvp, os meus convites"}>
           <span className="brand-icon"><Heart fill="white" color="white" size={18} /></span>
           <span className="onb-brand-name">Vitana.rsvp</span>
         </Link>
-        <span className="onb-step">Passo {look ? 2 : 1} de 2</span>
+        <span className="onb-step">Passo {look ? 2 : 1} de {visitor ? 3 : 2}</span>
       </header>
       <div className="onb-card">
         {look ? (
-          <LookStep details={details} first={first} rest={rest} chosen={chosen} creating={creating} onChoose={setPicked} onShowAll={() => setAllSeen(true)} onBack={goBack} onCreate={create} />
+          <LookStep details={details} first={first} rest={rest} chosen={chosen} creating={creating} visitor={visitor} onChoose={setPicked} onShowAll={() => setAllSeen(true)} onBack={goBack} onCreate={create} />
         ) : (
           <DetailsStep details={details} onChange={change} onNext={goToLook} />
         )}

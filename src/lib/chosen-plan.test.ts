@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readChosenPlan, saveChosenPlan, signupWithPlanPath } from "./chosen-plan";
+import { readChosenPlan, saveChosenPlan, startWithPlanPath } from "./chosen-plan";
 
 describe("chosen plan", () => {
   beforeEach(() => localStorage.clear());
@@ -23,7 +23,7 @@ describe("chosen plan", () => {
     expect(readChosenPlan()).toBeNull();
   });
 
-  it("builds the sign-up link", () => {
-    expect(signupWithPlanPath("Casamento Essencial")).toBe("/criar-conta?plano=Casamento%20Essencial");
+  it("builds the link to start with it", () => {
+    expect(startWithPlanPath("Casamento Essencial")).toBe("/criar-convite?plano=Casamento%20Essencial");
   });
 });

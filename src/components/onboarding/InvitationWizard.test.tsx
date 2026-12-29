@@ -1,0 +1,125 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+const push = vi.fn();
+const replace = vi.fn();
+const router = { push, replace };
+const error = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => router, useSearchParams: () => new URLSearchParams(window.location.search) }));
+vi.mock("@/components/ui/Toast", () => ({ useToast: () => ({ error, success: vi.fn(), info: vi.fn(), toast: vi.fn() }) }));
+vi.mock("@/lib/invitations", async (original) => ({ ...(await original<typeof import("@/lib/invitations")>()), createInvitation: vi.fn() }));
+
+import { createInvitation } from "@/lib/invitations";
+import { keepReady, readReady, type ReadyInvitation } from "@/lib/new-invitation";
+import InvitationWizard from "./InvitationWizard";
+
+const createMock = vi.mocked(createInvitation);
+const at = (path: string) => window.history.replaceState(null, "", path);
+const READY: ReadyInvitation = {
+  from: "",
+  templateId: "onyx",
+  details: { type: "wedding", brideName: "Sofia", groomName: "Marco", honoreeName: "", honoreePronoun: null, honoreeAge: "", eventDate: "2030-12-31" },
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  window.scrollTo = vi.fn() as never;
+  [push, replace, error, createMock].forEach((m) => m.mockReset());
+});
+
+async function makeOne(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByLabelText("Nome da noiva"), "Sofia");
+  await user.type(screen.getByLabelText("Nome do noivo"), "Marco");
+  fireEvent.change(screen.getByLabelText("Data do casamento"), { target: { value: "2030-12-31" } });
+  await user.click(screen.getByRole("button", { name: /Escolher o modelo/ }));
+}
+
+describe("before having an account (/criar-convite)", () => {
+  it("keeps the invitation in the browser and goes on to the account, creating nothing yet", async () => {
+    at("/criar-convite?plano=Essencial");
+    const user = userEvent.setup();
+    render(<InvitationWizard visitor />);
+    expect(screen.getByText("Passo 1 de 3")).toBeInTheDocument();
+    await makeOne(user);
+    await user.click(screen.getByRole("button", { name: "Guardar o convite" }));
+    expect(push).toHaveBeenCalledWith(`/criar-conta?next=${encodeURIComponent("/dashboard/new?guardar=1")}&plano=Essencial`);
+    expect(readReady()).toMatchObject({ templateId: "marfim", details: { brideName: "Sofia", groomName: "Marco", eventDate: "2030-12-31" } });
+    expect(createMock).not.toHaveBeenCalled();
+  });
+
+  it("is still there coming back from the sign-up page, on the chosen template", async () => {
+    keepReady(READY);
+    at("/criar-convite?passo=modelo");
+    render(<InvitationWizard visitor />);
+    expect(await screen.findByRole("heading", { name: "Escolha o modelo" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Mpingo Real" })).toBeChecked();
+  });
+
+  it("another template asked for since wins, with the names kept", async () => {
+    keepReady(READY);
+    at("/criar-convite?template=album");
+    const user = userEvent.setup();
+    render(<InvitationWizard visitor />);
+    await waitFor(() => expect(screen.getByLabelText("Nome da noiva")).toHaveValue("Sofia"));
+    await user.click(screen.getByRole("button", { name: /Escolher o modelo/ }));
+    expect(screen.getAllByRole("radio")[0]).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Mpingo Real" })).not.toBeChecked();
+  });
+
+  it("opens the invitation whole, and closes it", async () => {
+    keepReady(READY);
+    at("/criar-convite?passo=modelo");
+    const user = userEvent.setup();
+    render(<InvitationWizard visitor />);
+    await user.click(await screen.findByRole("button", { name: "Abrir o convite" }));
+    expect(screen.getByRole("dialog", { name: "O seu convite" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Fechar" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("with the account just created (/dashboard/new?guardar=1)", () => {
+  beforeEach(() => at("/dashboard/new?guardar=1"));
+
+  it("saves it by itself, once, and opens its dashboard", async () => {
+    keepReady(READY);
+    createMock.mockResolvedValue({ id: "inv1" } as never);
+    render(<InvitationWizard />);
+    expect(screen.getByRole("status")).toHaveTextContent("A guardar o seu convite…");
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard/inv1?created=true"));
+    expect(createMock).toHaveBeenCalledTimes(1);
+    expect(createMock.mock.calls[0][0]).toMatchObject({ title: "Marco & Sofia", templateId: "onyx" });
+    expect(readReady()).toBeNull();
+    // Opening the address again finds nothing to save.
+    cleanup();
+    render(<InvitationWizard />);
+    expect(createMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("heading", { name: "O que vai celebrar?" })).toBeInTheDocument();
+  });
+
+  it("loses nothing when saving fails: it's on the page, to try again", async () => {
+    keepReady(READY);
+    createMock.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: "inv1" } as never);
+    const user = userEvent.setup();
+    render(<InvitationWizard />);
+    const again = await screen.findByRole("button", { name: "Criar convite" });
+    expect(error).toHaveBeenCalled();
+    expect(readReady()).toMatchObject(READY);
+    await user.click(again);
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard/inv1?created=true"));
+    expect(createMock.mock.calls[1][0]).toMatchObject({ brideName: "Sofia", templateId: "onyx" });
+    expect(readReady()).toBeNull();
+  });
+});
+
+it("forgets a kept invitation after a week, and ignores anything else found there", () => {
+  vi.useFakeTimers();
+  keepReady(READY);
+  vi.advanceTimersByTime(8 * 24 * 60 * 60 * 1000);
+  expect(readReady()).toBeNull();
+  vi.useRealTimers();
+  localStorage.setItem("vitana.readyInvitation", JSON.stringify({ savedAt: Date.now(), details: {} }));
+  expect(readReady()).toBeNull();
+});
