@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from "react";
 import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
 import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { type InviteLayout } from "@/lib/layouts";
+import { parentRows } from "@/lib/parents";
 import ParentName from "./ParentName";
 import MagazineWelcome from "./magazine/MagazineWelcome";
 import { COVER_PHOTO_POSITION, coverPhotoPosition, galleryPhotoFocus, storyPhotoFocus } from "@/lib/cover-focus";
@@ -104,10 +105,11 @@ function GuestGreeting({ guest, c, f, onImage }: { guest?: Guest | null; c: Invi
 }
 
 /** Parents grid: groom | bride columns (Mozambican convention), fathers row
- * first, then mothers. */
+ * first, then mothers; one centred column when only one family is named. */
 function ParentsBlessing({ inv, c, f, textColor, labelColor, marginBottom }: {
   inv: Invitation; c: InviteColors; f: InviteFonts; textColor: string; labelColor: string; marginBottom: string;
 }) {
+  const rows = parentRows(inv);
   return (
     <div style={{ marginBottom, display: "flex", flexDirection: "column", alignItems: "center", gap: "0.75rem", opacity: 0.95, width: "100%" }}>
       <p style={{ fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.15em", color: labelColor, margin: "0 0 0.5rem 0", fontWeight: 700 }}>
@@ -115,7 +117,7 @@ function ParentsBlessing({ inv, c, f, textColor, labelColor, marginBottom }: {
       </p>
       <div className="parent-blessings-grid" style={{
         display: "grid",
-        gridTemplateColumns: "1fr 1fr",
+        gridTemplateColumns: rows[0]?.length === 1 ? "1fr" : "1fr 1fr",
         gap: "0.5rem 1.5rem",
         width: "100%",
         maxWidth: "560px",
@@ -127,14 +129,7 @@ function ParentsBlessing({ inv, c, f, textColor, labelColor, marginBottom }: {
         lineHeight: 1.35,
         textAlign: "center",
       }}>
-        {(inv.groomFather || inv.brideFather) && (
-          <>
-            <div><ParentName name={inv.groomFather} colors={c} /></div>
-            <div><ParentName name={inv.brideFather} colors={c} /></div>
-          </>
-        )}
-        <div><ParentName name={inv.groomMother} colors={c} /></div>
-        <div><ParentName name={inv.brideMother} colors={c} /></div>
+        {rows.flat().map((name, i) => <div key={i}><ParentName name={name} colors={c} /></div>)}
       </div>
     </div>
   );

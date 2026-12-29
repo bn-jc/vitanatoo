@@ -1,4 +1,5 @@
 "use client";
+import { parentRows } from "@/lib/parents";
 import { useMemo, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
@@ -114,9 +115,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
   const closingAboveMessages = inv.closingPlacement === "messages";
   const closingPhoto = <ClosingPhoto image={inv.closingImage} focus={inv.closingFocus} text={inv.closingText} signature={inv.closingSignature} arch={s.photoShape === "arch"} c={c} f={f} />;
 
-  const hasBrideParents = !!(inv.brideMother || inv.brideFather);
-  const hasGroomParents = !!(inv.groomMother || inv.groomFather);
-  const hasParentsDisplay = (inv.showParents !== false) && (hasBrideParents || hasGroomParents);
+  const hasParentsDisplay = parentRows(inv).length > 0;
   const chosenLayout = resolveLayout(inv.layout, tmpl.styles.layout);
   const layout = birthday && chosenLayout === "magazine" ? "editorial" : chosenLayout;
   const magazine = layout === "magazine";

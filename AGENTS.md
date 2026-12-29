@@ -674,6 +674,10 @@ invitation, no signup funnel, no payments, no admin surface.
      (`balloonColours()`). It hides the flat "Balões nos lados" decoration on the
      page while it's on, and isn't shown with reduced motion. A wedding offers only
      petals and confetti.
+   - A wedding's parents (Settings > Secções > "Pais & Bênção") are laid out by
+     `parentRows()` (`src/lib/parents.ts`) on the page, the card images and the
+     keepsake: groom's side | bride's side, one centred column when only one family
+     is named, and no blessing line at all without a name.
    - Anything that names the event goes through the type-aware helpers
      (`invitationNames()`, `eventName()`, `inviteTitle()`,
      `formatCoupleFirstNames()`, `coupleInitials()` in `couple-names.ts`, and
