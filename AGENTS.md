@@ -353,7 +353,9 @@ invitation, no signup funnel, no payments, no admin surface.
      suggests one thing per sitting that suits the event and its guests, or a
      default worth knowing they can change (`tip`), and rests a random 1 to 4
      days before the next (`src/lib/idea-timing.ts`, kept in the browser; what the
-     just-created page said is held back 3 days, `holdIdeas()`). On
+     just-created page said is held back 3 days, `holdIdeas()`). A wedding first gets its cover photo,
+     parents' names, the couple's photos and their story, together as four chips, until they're all
+     there or put aside (`weddingEssentials()`); never more than those. On
      request it names them all as small chips in four folded groups, with what's already on and what's "Plano
      pago" (keep it that short: a long page of advice tires customers); the list and its rules are in `src/lib/invitation-ideas.ts`, so a new
      owner-facing feature is added there. Only options that send nobody a

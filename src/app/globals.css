@@ -2361,6 +2361,12 @@ html:has(.dash-root) .onb-actions .btn-primary:not(#_) { background: hsl(var(--p
 .idea-text p { margin-top: 0.15rem; font-size: 0.85rem; line-height: 1.45; color: hsl(var(--fg2)); text-wrap: pretty; }
 .idea-tag { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid hsl(var(--border)); font-size: 0.75rem; font-weight: 600; color: hsl(var(--fg2)); }
 .idea-action { flex: none; }
+.ideas-first { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.ideas-first p { margin-top: 0.25rem; font-size: 0.85rem; line-height: 1.45; color: hsl(var(--fg2)); }
+.ideas-first .btn { flex: none; }
+.ideas-first-list { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.9rem 0 0.4rem; }
+.ideas-first-list .idea-chip { min-height: 44px; padding-inline: 0.9rem; font-weight: 600; }
+.ideas-first-list .idea-chip:not(.on) svg { color: hsl(var(--p)); }
 .ideas-all details { border-top: 1px solid hsl(var(--border)); }
 .ideas-all summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: 0.9rem; font-weight: 600; cursor: pointer; list-style: none; }
 .ideas-all summary::-webkit-details-marker { display: none; }
@@ -2376,6 +2382,8 @@ html:has(.dash-root) .onb-actions .btn-primary:not(#_) { background: hsl(var(--p
 @media (max-width: 480px) {
   .ideas { padding: 1.2rem 1.1rem; }
   .ideas-resting { padding-block: 0.4rem; }
+  .ideas-first-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.8rem, 1fr)); }
+  .ideas-first-list .idea-chip { width: 100%; padding-inline: 0.6rem; white-space: nowrap; }
   /* The words keep the whole width beside the icon; the buttons go under them. */
   .idea { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.55rem 0.85rem; }
   .idea-text { grid-column: 2 / -1; }

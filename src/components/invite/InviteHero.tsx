@@ -1,4 +1,5 @@
 "use client";
+import { isPlaceholderImage } from "@/lib/placeholder-photos";
 import React from "react";
 import { Heart, Calendar, MapPin } from "lucide-react";
 import { type Invitation, type InviteColors, type InviteFonts, type Guest } from "@/lib/invitations";
@@ -91,21 +92,6 @@ export default function InviteHero({
       base.borderRadius = "2rem";
     }
     return base;
-  };
-
-  // Detect if a given image URL is still one of the system placeholder images.
-  // This lets us correctly distinguish between users who kept the default names
-  // but uploaded their own photos, vs. users who still have the default placeholders.
-  const isPlaceholderImage = (url?: string | null) => {
-    if (!url) return true;
-    return (
-      url.includes("wXyVYouDE_KN_V_OCE3cW") ||
-      url.includes("Gs-_ljlz6uhIdGjf2pPeB") ||
-      url.includes("demo-bride") ||
-      url.includes("demo-groom") ||
-      url.includes("photo-1549417229-aa67d3263c09") ||
-      url.includes("photo-1550005814-239401968846")
-    );
   };
 
   const isDefaultNames = inv.brideName === "Noiva" && inv.groomName === "Noivo";

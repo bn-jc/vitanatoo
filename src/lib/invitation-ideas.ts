@@ -13,6 +13,8 @@ import { birthdayRsvpDeadline, isBirthday } from "@/lib/invitation-types";
 import type { Guest, Invitation } from "@/lib/invitations";
 import type { InstanceMode } from "@/lib/instance-mode";
 import { hasPaidTools, isFreeEvent } from "@/lib/plans";
+import { isPlaceholderImage } from "@/lib/placeholder-photos";
+import { parentRows } from "@/lib/parents";
 import { formatRsvpDeadline, getRsvpDeadline } from "@/lib/rsvp-deadline";
 import { templateStart } from "@/lib/template-setup";
 import { getTemplate } from "@/lib/templates";
@@ -21,7 +23,7 @@ export const IDEA_GROUPS = ["No convite", "Confirmar presença", "Convidados", "
 
 export type IdeaId =
   | "opening" | "colours" | "deadline"
-  | "cover-photo" | "music" | "balloons" | "petals" | "story" | "gallery" | "registry" | "program-note" | "dress-code"
+  | "cover-photo" | "couple-photos" | "music" | "balloons" | "petals" | "story" | "gallery" | "registry" | "program-note" | "dress-code"
   | "couple-note" | "video" | "verse" | "parents" | "closing-photo" | "mural"
   | "rsvp" | "attending-count" | "companion-names" | "rsvp-reply" | "rsvp-reminder"
   | "whatsapp" | "tables" | "invite-image"
@@ -95,6 +97,7 @@ export function invitationIdeas(inv: Invitation, guests: Guest[], mode: Instance
     { id: "opening", group: "No convite", title: "Abertura do convite", text: opening ? `Abre ${opening}, como no modelo. Há outras aberturas em Editar, Capa & Aspeto.` : "Uma capa para os convidados abrirem, em Editar, Capa & Aspeto.", on: !!opening, locked: false, href: look("cover"), tip: templateOpening, priority: before(templateOpening && 49) },
     { id: "colours", group: "No convite", title: "Cores", text: "São as do modelo. Pode escolher as suas em Editar, Capa & Aspeto.", on: true, locked: false, href: look("colors"), tip: true, priority: before(!Object.values(inv.customColors ?? {}).some(Boolean) && 25) },
     { id: "cover-photo", group: "No convite", title: "Foto de capa", text: "A primeira coisa que os convidados veem ao abrir.", on: !!inv.splashImage && !inv.splashImage.startsWith(`${DEMO_ART}/`), locked: false, href: look("cover"), priority: before(60) },
+    !birthday && { id: "couple-photos", group: "No convite", title: "Fotos dos noivos", text: "Uma foto de cada um, em vez da inicial do nome.", on: !isPlaceholderImage(inv.brideImage) && !isPlaceholderImage(inv.groomImage), locked: false, href: section("couple"), priority: before(54) },
     { id: "music", group: "No convite", title: "Música de fundo", text: birthday ? "A canção preferida, a tocar enquanto leem o convite." : "A vossa música, a tocar enquanto leem o convite.", on: !!inv.musicUrl && inv.musicUrl !== "none", locked: false, href: look("music"), priority: before(50) },
     birthday
       ? { id: "balloons", group: "No convite", title: "Balões a voar", text: "Sobem quando o convite abre e outra vez quando confirmam.", on: inv.specialEffect === "balloons", locked: false, href: look("style"), turnOn: { specialEffect: "balloons" }, priority: before(child ? 58 : 35) }
@@ -104,7 +107,7 @@ export function invitationIdeas(inv: Invitation, guests: Guest[], mode: Instance
     { id: "registry", group: "No convite", title: "Lista de presentes", text: "O que gostariam de receber, ou a conta M-Pesa ou e-Mola.", on: !!inv.showRegistry, locked: false, href: section("registry"), priority: before(birthday ? 40 : 46) },
     { id: "program-note", group: "No convite", title: child ? "Aviso das brincadeiras" : "Nota no programa", text: child ? "Diga que vai haver jogos e brincadeiras." : "Um recado por baixo dos momentos do dia.", on: !!inv.programNote?.trim(), locked: false, href: section("program"), priority: before(child && 52) },
     { id: "dress-code", group: "No convite", title: "Dress code", text: "O traje que pedem aos convidados, para ninguém ter de perguntar.", on: !!inv.dressCode?.trim(), locked: false, href: section("dress-code"), priority: before(child ? undefined : 38) },
-    !birthday && { id: "parents", group: "No convite", title: "Pais e bênção", text: "Os nomes dos pais no início do convite.", on: !!inv.showParents && !!(inv.brideFather || inv.brideMother || inv.groomFather || inv.groomMother), locked: false, href: section("parents"), priority: before(36) },
+    !birthday && { id: "parents", group: "No convite", title: "Nomes dos pais", text: "Com a bênção dos pais, logo no início do convite.", on: parentRows(inv).length > 0, locked: false, href: section("parents"), priority: before(57) },
     { id: "verse", group: "No convite", title: "Versículo ou citação", text: "Umas palavras especiais por baixo da data.", on: !!inv.verseText?.trim(), locked: false, href: look("first-page") },
     { id: "video", group: "No convite", title: "Vídeo", text: "Um vídeo do YouTube ou do Vimeo dentro do convite.", on: !!inv.showVideo && !!inv.videoUrl, locked: false, href: section("video") },
     { id: "couple-note", group: "No convite", title: birthday ? "Nota pessoal" : "Nota dos noivos", text: "Uma nota escrita à mão, no fim do convite.", on: !!inv.coupleNote?.trim(), locked: false, href: section("couple-note"), priority: before(20) },
@@ -126,6 +129,21 @@ export function invitationIdeas(inv: Invitation, guests: Guest[], mode: Instance
     { id: "keepsake", group: "Depois da festa", title: "PDF de recordação", text: "O convite inteiro e as mensagens do mural, em «Exportar PDF», depois de publicado.", on: false, locked: noTools, href: `/dashboard/${inv.id}#convite`, priority: over ? 65 : undefined },
   ];
   return ideas.filter((idea): idea is Idea => !!idea);
+}
+
+/** What makes a wedding's invitation theirs, in the order guests see it. */
+const WEDDING_ESSENTIALS: readonly IdeaId[] = ["cover-photo", "parents", "couple-photos", "story"];
+
+/**
+ * What a wedding's invitation shouldn't go out without: the card recommends
+ * these together, before anything else. Empty for a birthday, once they're all
+ * there, and from the wedding on.
+ */
+export function weddingEssentials(ideas: Idea[]): Idea[] {
+  const essentials = WEDDING_ESSENTIALS.map((id) => ideas.find((idea) => idea.id === id)).filter((idea) => idea !== undefined);
+  // Only a wedding has parents to name, and nothing's suggested after the day.
+  const now = essentials.some((idea) => idea.id === "parents" && idea.priority !== undefined);
+  return now && essentials.some((idea) => !idea.on) ? essentials : [];
 }
 
 /** What's worth suggesting now, the most useful first: not on yet (or a tip) nor put aside, and at most one from the paid plans. */
