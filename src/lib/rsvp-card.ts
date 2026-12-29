@@ -1,3 +1,4 @@
+import { parentRows } from "./parents";
 import type { Invitation, InviteColors, ProgramItem } from "@/lib/invitations";
 import { getTemplate } from "@/lib/templates";
 import { resolveInviteColors } from "@/lib/invite-colors";
@@ -127,7 +128,7 @@ export interface RsvpCardData {
   parentsText: string;
   /** [groom side, bride side] per row: fathers first, then mothers. Empty
    * when the invite doesn't show parents. */
-  parentRows: [string, string][];
+  parentRows: string[][];
   welcomeText: string;
   eventTitle: string;
   /** "dos seus filhos" line, only shown under parents (as on the invite). */
@@ -146,12 +147,7 @@ export function buildRsvpCardData(
   theme?: RsvpCardTheme,
 ): RsvpCardData {
   const tmpl = getTemplate(inv.templateId || "vitana");
-  const parentRows: [string, string][] = [];
-  const hasParents = !!(inv.brideMother || inv.brideFather || inv.groomMother || inv.groomFather);
-  if (inv.showParents !== false && hasParents) {
-    if (inv.groomFather || inv.brideFather) parentRows.push([inv.groomFather || "", inv.brideFather || ""]);
-    if (inv.groomMother || inv.brideMother) parentRows.push([inv.groomMother || "", inv.brideMother || ""]);
-  }
+  const parents = parentRows(inv);
 
   const photoUrl = pickCardPhoto(inv);
   return {
@@ -165,10 +161,10 @@ export function buildRsvpCardData(
     photoShape: inv.photoShape || tmpl.styles.photoShape,
     borderStyle: inv.borderStyle || tmpl.styles.borderStyle,
     parentsText: inv.parentsText?.trim() || "Com a bênção de Deus",
-    parentRows,
+    parentRows: parents,
     welcomeText: inv.welcomeText?.trim() || "",
     eventTitle: inv.eventTitle?.trim() || "",
-    showChildrenLine: parentRows.length > 0,
+    showChildrenLine: parents.length > 0,
     coupleNames: cardNamesLine(inv),
     dateText: inv.eventDate ? formatDateBeautifully(inv.eventDate) : "",
     programme: getCardProgramme(inv),

@@ -29,6 +29,12 @@ describe("magazine layout", () => {
     expect(vw(cover("Constantinopolo").size)).toBeLessThan(vw(cover("Ivan").size));
   });
 
+  it("keeps the parents on their own family's side when a name is missing", () => {
+    render(<WelcomeHeader inv={{ ...inv, groomFather: "Jorge", brideFather: "", groomMother: "Madalena", brideMother: "Luísa" }} layout="magazine" c={c} f={f} hasParentsDisplay welcomeText="" formatDate={() => ""} onScrollNext={() => {}} />);
+    const grid = screen.getByText("Jorge").parentElement!.parentElement!;
+    expect([...grid.children].map((cell) => cell.textContent)).toEqual(["Jorge", "", "Madalena", "Luísa"]);
+  });
+
   it("lists the programme with the dress code as its last row, and only in this layout", () => {
     const section = <ProgramSection inv={inv} c={c} f={f} renderScrollButton={() => null} />;
     const { unmount } = within("magazine", section);

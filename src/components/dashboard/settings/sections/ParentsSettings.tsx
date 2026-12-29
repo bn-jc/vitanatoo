@@ -16,7 +16,7 @@ export default function ParentsSettings() {
   const ctx = useSettingsContext();
   const { inv, updateInv } = ctx;
   if (!inv) return null;
-  const named = PARENTS.filter((p) => inv[p.key]).length;
+  const named = PARENTS.filter((p) => inv[p.key]?.trim()).length;
   return (
     <SettingsSection
       id="parents" icon={<Users size={18} />} title="Pais & Bênção" previewTarget="hero"
@@ -26,6 +26,7 @@ export default function ParentsSettings() {
       <div className="field">
         <label htmlFor="parents-settings-frase-da-bencao" className="label">Frase da bênção</label>
         <input id="parents-settings-frase-da-bencao" type="text" className="input" placeholder="Com a bênção de Deus" value={inv.parentsText || ""} onChange={(e) => updateInv({ parentsText: e.target.value })} />
+        {!named && <p className="settings-hint">A frase só aparece no convite com pelo menos um nome.</p>}
       </div>
       <div className="settings-two-col">
         {PARENTS.map((p) => (

@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useRef } from "react";
 import type { WelcomeHeaderProps } from "../WelcomeHeader";
+import { parentRows } from "@/lib/parents";
 import ParentName from "../ParentName";
 import { formatCoupleFirstNames } from "@/lib/couple-names";
 import { COVER_PHOTO_POSITION, coverPhotoPosition, galleryPhotoFocus, storyPhotoFocus } from "@/lib/cover-focus";
@@ -34,6 +35,7 @@ export default function MagazineWelcome({ inv, c, f, guest, hasParentsDisplay, w
     if (img && img.complete && img.naturalWidth === 0) img.style.display = "none";
   }, [cover]);
 
+  const parents = parentRows(inv);
   const { lines, size } = nameLines(formatCoupleFirstNames(inv));
   const invitation = [welcomeText, inv.eventTitle?.trim()].filter(Boolean).join(" ");
 
@@ -51,11 +53,8 @@ export default function MagazineWelcome({ inv, c, f, guest, hasParentsDisplay, w
         {hasParentsDisplay && (
           <div style={{ fontSize: "0.86rem", lineHeight: 1.5 }}>
             <p style={{ margin: "0 0 0.35rem", color: SOFT }}>{inv.parentsText || "Com a bênção de Deus"}</p>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 1.25rem", fontWeight: 600, maxWidth: 480 }}>
-              <ParentName name={inv.groomFather} colors={c} />
-              <ParentName name={inv.brideFather} colors={c} />
-              <ParentName name={inv.groomMother} colors={c} />
-              <ParentName name={inv.brideMother} colors={c} />
+            <div style={{ display: "grid", gridTemplateColumns: parents[0]?.length === 1 ? "1fr" : "1fr 1fr", gap: "0 1.25rem", fontWeight: 600, maxWidth: 480 }}>
+              {parents.flat().map((name, i) => <div key={i}><ParentName name={name} colors={c} /></div>)}
             </div>
           </div>
         )}
