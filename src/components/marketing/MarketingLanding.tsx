@@ -7,6 +7,7 @@ import { FREE_GUEST_LIMIT, type PlanInfo } from "@/lib/plans";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
 import type { SalesContact, SalesWhatsAppNumber } from "@/lib/instance-mode";
 import BrandNav, { contactLabel } from "@/components/marketing/BrandNav";
+import PageProgress from "@/components/marketing/PageProgress";
 import StickyContactBar from "@/components/marketing/StickyContactBar";
 import HeroWhatsAppMessage from "@/components/marketing/HeroWhatsAppMessage";
 import FeatureJourney from "@/components/marketing/FeatureJourney";
@@ -119,6 +120,7 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
       {/* Scopes the landing page's own look in globals.css (html:has(.mkt-root)):
           a solid accent, no gradients, blobs, tilts or scroll reveals. */}
       <span className="mkt-root" hidden />
+      <PageProgress page="landing" />
 
       <BrandNav contactUrl={contactUrl} selfService={selfService} pricesHref={priced ? "#precos" : undefined} />
 

@@ -377,6 +377,10 @@ invitation, no signup funnel, no payments, no admin surface.
      message get its one-tap "Ligar".
      `trackOnboarding()`
      (`posthog-client.ts`) counts each step, never with names, phones or dates.
+     `trackSignupProblem()` says which sign-up field stopped someone and why, as a fixed
+     word (`src/lib/signup-problems.ts`), never what they typed, even when they leave without
+     tapping the button. `PageProgress` counts the seconds and the scroll on the landing page
+     (`page_progress`), since Instagram's browser may close without a `$pageleave`.
      What's typed survives a reload (`keepDraft()`, the tab's storage only): phones
      reload a page left in the background.
      Every offered template needs two screens in `public/demo-art/ecras`: its

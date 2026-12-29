@@ -3,7 +3,8 @@ import type { SignupField, SignupProblems } from "@/lib/signup";
 import { validateMozambicanPhone } from "@/lib/phone";
 import { validateEmail, validateName } from "@/lib/validation";
 import { clearSignupDraft, codeStillValid, readSignupDraft, saveSignupDraft } from "@/lib/signup-draft";
-import { trackOnboarding } from "@/lib/posthog-client";
+import { codeProblemReason, signupProblemReasons, typedProblemReasons, type SignupProblemReason } from "@/lib/signup-problems";
+import { trackOnboarding, trackSignupProblem } from "@/lib/posthog-client";
 
 async function postJson(url: string, body: unknown): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> {
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -50,6 +51,19 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
   // The field to go to after a try that couldn't go through; a new object each time.
   const [goTo, setGoTo] = useState<{ field: SignupField } | null>(null);
   const checkSeq = useRef(0);
+  const toldWhileTyping = useRef(new Set<string>());
+
+  /** For our statistics, once each: they paused with this wrong. */
+  const tellTyping = (found: [SignupField, SignupProblemReason][]) => {
+    for (const [field, reason] of found) {
+      const key = `${field}:${reason}`;
+      if (toldWhileTyping.current.has(key)) continue;
+      toldWhileTyping.current.add(key);
+      trackSignupProblem(field, reason, "typing");
+    }
+  };
+  const tellRefused = (typed: typeof details, found: SignupProblems, when: "submit" | "code") =>
+    signupProblemReasons(typed, found).forEach(([field, reason]) => trackSignupProblem(field, reason, when));
 
   const set = (field: SignupField, value: string) => {
     if (field === "handle") {
@@ -94,6 +108,10 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
         return;
       }
       setHandleFree(!!details.handle && !data.handle);
+      tellTyping(signupProblemReasons(details, {
+        ...(data.phone ? { phone: String(data.phone) } : {}),
+        ...(details.handle && data.handle ? { handle: String(data.handle) } : {}),
+      }));
       setProblems((p) => ({
         ...p,
         handle: details.handle && data.handle ? String(data.handle) : p.handle,
@@ -102,6 +120,13 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
     }, 400);
     return () => clearTimeout(timer);
   }, [details.name, details.handle, details.phone, handleEdited]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Whoever gives up may never tap "Receber código": say what was wrong once they pause.
+  useEffect(() => {
+    if (step !== "details") return;
+    const timer = setTimeout(() => tellTyping(typedProblemReasons(details)), 2000);
+    return () => clearTimeout(timer);
+  }, [details, step]);
 
   /** Says what's wrong under each field and goes to the first of them. */
   const showProblems = (found: SignupProblems) => {
@@ -114,7 +139,11 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
     e?.preventDefault();
     setError(null);
     const missing = detailsProblems(details);
-    if (Object.keys(missing).length > 0) { showProblems(missing); return; }
+    if (Object.keys(missing).length > 0) {
+      tellRefused(details, missing, "submit");
+      showProblems(missing);
+      return;
+    }
     setLoading(true);
     try {
       let send = details;
@@ -123,6 +152,7 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
         const { data } = await postJson("/api/auth/signup/check", details);
         const offered = (data.suggestions as string[] | undefined)?.[0];
         if (!offered) {
+          trackSignupProblem("handle", "missing", "submit");
           showProblems({ handle: "Escreva o nome que vai aparecer no link." });
           setLoading(false);
           return;
@@ -130,16 +160,23 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
         send = { ...details, handle: offered };
         setDetails(send);
       }
-      const { ok, data } = await postJson("/api/auth/signup/start", send);
+      const { ok, status, data } = await postJson("/api/auth/signup/start", send);
       if (ok) {
+        trackOnboarding("code_sent");
         setCode("");
         setCodeSentAt(Date.now());
         setStep("code");
       } else {
-        if (data.problems) showProblems(data.problems as SignupProblems);
-        else setError(String(data.error ?? "Não foi possível enviar o código."));
+        if (data.problems) {
+          tellRefused(send, data.problems as SignupProblems, "submit");
+          showProblems(data.problems as SignupProblems);
+        } else {
+          trackSignupProblem("code", codeProblemReason(status), "submit");
+          setError(String(data.error ?? "Não foi possível enviar o código."));
+        }
       }
     } catch {
+      trackSignupProblem("code", "network", "submit");
       setError("Ocorreu um erro de rede.");
     }
     setLoading(false);
@@ -151,7 +188,7 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
     setLoading(true);
     setError(null);
     try {
-      const { ok, data } = await postJson("/api/auth/signup/verify", { ...details, code });
+      const { ok, status, data } = await postJson("/api/auth/signup/verify", { ...details, code });
       if (ok) {
         clearSignupDraft();
         trackOnboarding("account_created");
@@ -159,12 +196,14 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
         return;
       }
       if (data.problems) {
+        tellRefused(details, data.problems as SignupProblems, "code");
         setProblems(data.problems as SignupProblems);
         setCodeSentAt(null);
         setStep("details");
-      }
+      } else trackSignupProblem("code", codeProblemReason(status), "code");
       setError(String(data.error ?? "Não foi possível criar a conta."));
     } catch {
+      trackSignupProblem("code", "network", "code");
       setError("Ocorreu um erro de rede.");
     }
     setLoading(false);
