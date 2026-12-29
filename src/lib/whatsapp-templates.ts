@@ -294,6 +294,29 @@ export function inviteTemplate(inv: TemplateInvitation, guest: TemplateGuest & {
   }, { imageHeader: true, quickReplies: rsvpButtons(guest), urlSuffix: inviteUrlSuffix(inv, guest) });
 }
 
+/**
+ * The invitation's text for sending by hand: the approved one, but its
+ * programme names the places instead of linking to maps. WhatsApp previews a
+ * message's first link, which has to be the guest's own invitation (it has
+ * the maps), not Google Maps. A place shared by every moment is said once.
+ */
+export function inviteTextByHand(inv: TemplateInvitation, guest: TemplateGuest & { count: number }): string {
+  const items = (inv.showProgram === false ? [] : parseProgram(inv.programItems))
+    .map((item) => ({ label: [item.time?.trim(), item.title?.trim()].filter(Boolean).join(" · "), place: item.location?.trim() ?? "" }))
+    .filter((item) => item.label || item.place);
+  const places = new Set(items.map((item) => item.place));
+  const shared = items.length === 0 ? inv.location?.trim() : places.size === 1 ? [...places][0] : "";
+  const lines = items.map((item) => `– ${[item.label, item.place !== shared && item.place].filter(Boolean).join(", ")}`).filter((line) => line !== "– ");
+  const block = [
+    lines.length > 0 && `${isBirthday(inv) ? "Programa" : "Programa do dia"}:\n${lines.join("\n")}`,
+    shared && `Local: ${shared}`,
+  ].filter(Boolean).join("\n\n");
+  const body = TEMPLATE_BODIES[isBirthday(inv) ? "birthdayInvite" : "invite"];
+  const [before, after] = body.split(/Programa[^\n]*(?:\n–[^\n]*)*\n\n/);
+  const { params } = inviteTemplate(inv, guest, "");
+  return fill(before, params) + (block && `${block}\n\n`) + fill(after, params);
+}
+
 /** The reminder to a guest who hasn't answered: same buttons, no image. */
 export function reminderTemplate(inv: TemplateInvitation, guest: TemplateGuest): WhatsAppTemplate {
   const birthday = isBirthday(inv);

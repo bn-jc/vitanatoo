@@ -232,7 +232,7 @@ invitation, no signup funnel, no payments, no admin surface.
      (`newInvitationPlan()`). Without a plan an event is on the
      free plan (`isFreeEvent()`): published with a date and up to `FREE_GUEST_LIMIT`
      people, one upcoming event at a time per account; its owner sends by hand from
-     their own WhatsApp (`useOwnWhatsAppSend()`), Vitana sends it nothing (notify,
+     their own WhatsApp (`useOwnWhatsAppSend()`, which then asks "Enviou?" and marks the guest contacted only on a yes), Vitana sends it nothing (notify,
      the reply resends, automatic replies, and the crons via `withPlanWhere()`),
      and it has no tables or keepsake PDF. Every invitation starts as a draft
      (`POST /api/invitations`). Once published its names are fixed, and its date
@@ -479,7 +479,9 @@ invitation, no signup funnel, no payments, no admin surface.
      messages in the app: the texts are the templates Meta approved. Sending
      by hand (the export, "marcar como contactado") uses the same template's
      text (`guestMessageText()`), so a guest reads the same thing however it
-     reaches them. Don't reintroduce editable message texts. The automatic
+     reaches them, but for the invitation's map links: by hand it names the places
+     instead (`inviteTextByHand()`), so its only link, the one WhatsApp previews, is the
+     guest's own. Don't reintroduce editable message texts. The automatic
      reminder, table reveal and thank-you (`/api/cron/*`, via
      `sendAutoGuestMessage()`) send their templates; the thank-you only to
      guests who confirmed. The owner can also send the thank-you by hand,
@@ -585,7 +587,7 @@ invitation, no signup funnel, no payments, no admin surface.
      `wa.me` link is used in one place only: on an instance whose WhatsApp
      Cloud API isn't set up, the Messages tab's "Enviar" opens the owner's own
      WhatsApp with the guest's text and link ready (`whatsAppShareUrl()`,
-     `src/lib/whatsapp-share.ts`) and logs it as MANUAL. A text sent by hand
+     `src/lib/whatsapp-share.ts`), asks "Enviou?" and logs it as MANUAL on a yes. A text sent by hand
      goes through `forSendingByHand()` (`messageTemplates.ts`), which puts the
      guest's link where the template points at its buttons.
    - Transactional email via **SMTP** (`src/lib/email.ts`, `nodemailer`),

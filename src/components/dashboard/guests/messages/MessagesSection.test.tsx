@@ -59,6 +59,7 @@ function mockContext(overrides: Record<string, unknown> = {}) {
 }
 
 beforeEach(() => {
+  sessionStorage.clear();
   toastSuccess = vi.fn();
   toastError = vi.fn();
   toastInfo = vi.fn();
@@ -97,7 +98,7 @@ describe("<MessagesSection />", () => {
     mockContext({ guests: [makeGuest()], inv: { id: "inv1", slug: "sabado", status: "DRAFT" } as Invitation });
     render(<MessagesSection />);
     expect(screen.getByText("O convite ainda é um rascunho.")).toBeInTheDocument();
-    expect(screen.queryByText("As mensagens vão do seu próprio WhatsApp.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Enviar abre o seu WhatsApp")).not.toBeInTheDocument();
   });
 
   it("lists a guest matching the default NOT_SENT bucket", () => {
@@ -151,7 +152,7 @@ describe("<MessagesSection />", () => {
     expect(within(table()).getByText("Bruno")).toBeInTheDocument();
     expect(within(table()).queryByText("Ana")).not.toBeInTheDocument();
 
-    await user.click(screen.getByText("🎉 Confirmados"));
+    await user.click(screen.getByText("Confirmados"));
     expect(within(table()).getByText("Ana")).toBeInTheDocument();
   });
 
@@ -221,7 +222,7 @@ describe("<MessagesSection />", () => {
     const user = userEvent.setup();
     render(<MessagesSection />);
 
-    await user.click(screen.getByText("⏰ Sem resposta"));
+    await user.click(screen.getByText("Sem resposta"));
     await user.click(within(screen.getByRole("table")).getAllByRole("checkbox")[0]); // select all
     await user.click(screen.getByText(/Enviar por WhatsApp \(2\)/));
 
@@ -241,7 +242,7 @@ describe("<MessagesSection />", () => {
     const user = userEvent.setup();
     render(<MessagesSection />);
 
-    await user.click(screen.getByText("⏰ Sem resposta"));
+    await user.click(screen.getByText("Sem resposta"));
     await user.click(within(screen.getByRole("table")).getAllByRole("checkbox")[0]); // select all
     await user.click(screen.getByRole("button", { name: "Reenviar convite (1)" }));
 
@@ -356,7 +357,7 @@ describe("<MessagesSection />", () => {
     render(<MessagesSection />);
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
 
-    await user.click(screen.getByText("⏰ Sem resposta"));
+    await user.click(screen.getByText("Sem resposta"));
     expect(screen.getByRole("note")).toHaveTextContent("O lembrete automático está desativado");
     expect(within(screen.getByRole("table")).getByText("⏰ Lembrete automático · 05/03")).toBeInTheDocument();
   });
@@ -387,7 +388,7 @@ describe("<MessagesSection />", () => {
     await user.click(screen.getByText("Seguintes ›"));
     expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
 
-    await user.click(screen.getByText("🎉 Confirmados"));
+    await user.click(screen.getByText("Confirmados"));
     expect(within(screen.getByRole("table")).getByText("Confirmed One")).toBeInTheDocument();
     expect(screen.queryByText(/Página \d+ de \d+/)).not.toBeInTheDocument();
   });
@@ -426,7 +427,7 @@ describe("<MessagesSection />", () => {
       mockContext({ setConfirmModal, inv: birthday("2999-01-09T00:00:00.000Z"), guests: confirmed });
       const user = userEvent.setup();
       render(<MessagesSection />);
-      await user.click(screen.getByText("🎉 Confirmados"));
+      await user.click(screen.getByText("Confirmados"));
       expect(screen.getByText("1 convidado nesta lista pode receber a informação do dia por WhatsApp.")).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Enviar a todos (1)" }));
       const modal = setConfirmModal.mock.calls[0][0];
@@ -439,7 +440,7 @@ describe("<MessagesSection />", () => {
       mockContext({ inv: birthday("2020-01-09T00:00:00.000Z"), guests: confirmed });
       const user = userEvent.setup();
       render(<MessagesSection />);
-      await user.click(screen.getByText("🎉 Confirmados"));
+      await user.click(screen.getByText("Confirmados"));
       expect(screen.queryByRole("button", { name: /Enviar a todos/ })).not.toBeInTheDocument();
     });
 
@@ -447,15 +448,41 @@ describe("<MessagesSection />", () => {
       vi.mocked(useWhatsAppStatus).mockReturnValue("not_configured");
       logSentMessageMock.mockResolvedValue(true);
       const open = vi.spyOn(window, "open").mockReturnValue(null);
-      mockContext({ guests: [makeGuest()] });
+      const ask = vi.fn();
+      mockContext({ guests: [makeGuest()], setConfirmModal: ask });
       const user = userEvent.setup();
       render(<MessagesSection />);
-      expect(screen.getByText("As mensagens vão do seu próprio WhatsApp.")).toBeInTheDocument();
+      expect(screen.getByText("Enviar abre o seu WhatsApp")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Enviar a todos/ })).not.toBeInTheDocument();
       await user.click(within(screen.getByRole("table")).getByRole("button", { name: /Enviar/ }));
       expect(open).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/wa\.me\/258841234567\?text=.+ana/), "_blank", "noopener");
+      // Opening WhatsApp isn't sending: it asks first, and "Ainda não" leaves the guest to send to.
+      expect(logSentMessageMock).not.toHaveBeenCalled();
+      const question = ask.mock.lastCall![0];
+      expect(question).toMatchObject({ title: "Enviou a mensagem a Ana?", confirmText: "Sim, enviei", cancelText: "Ainda não" });
+      question.onCancel();
+      expect(logSentMessageMock).not.toHaveBeenCalled();
+      question.onConfirm();
       expect(logSentMessageMock).toHaveBeenCalledWith("g1", "MANUAL", expect.stringContaining("/ana"));
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      open.mockRestore();
+    });
+
+    it("asks whether it was sent even if the phone reloaded the page meanwhile", async () => {
+      vi.mocked(useWhatsAppStatus).mockReturnValue("not_configured");
+      const open = vi.spyOn(window, "open").mockReturnValue(null);
+      const ask = vi.fn();
+      mockContext({ guests: [makeGuest()], setConfirmModal: ask });
+      const user = userEvent.setup();
+      const { unmount } = render(<MessagesSection />);
+      expect(ask).not.toHaveBeenCalled();
+      await user.click(within(screen.getByRole("table")).getByRole("button", { name: /Enviar/ }));
+      unmount();
+      render(<MessagesSection />).unmount();
+      expect(ask).toHaveBeenCalledTimes(2);
+      ask.mock.lastCall![0].onCancel();
+      render(<MessagesSection />);
+      expect(ask).toHaveBeenCalledTimes(2);
       open.mockRestore();
     });
 

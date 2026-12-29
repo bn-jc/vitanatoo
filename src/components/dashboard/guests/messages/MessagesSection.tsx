@@ -50,6 +50,7 @@ const CATEGORY_LABEL: Record<string, string> = {
 };
 
 const PAGE_SIZE = 10;
+const FEW_GUESTS = 5;
 
 const FREE_SENDS_BY_HAND = "No plano Grátis, envie a cada convidado com o botão \"Enviar\", que abre o seu próprio WhatsApp.";
 const WHATSAPP_MISSING = "O WhatsApp ainda não está ligado, por isso as mensagens não seriam enviadas. Use \"Exportar\" ou copie o link de cada convidado.";
@@ -107,7 +108,7 @@ export default function MessagesSection() {
   };
 
   // What a guest marked as contacted was sent by hand is the same text as their WhatsApp template.
-  const { messageFor: resolveMessage, sendFromOwnWhatsApp } = useOwnWhatsAppSend({ inv, tables, afterSend });
+  const { messageFor: resolveMessage, sendFromOwnWhatsApp } = useOwnWhatsAppSend({ inv, guests, tables, ask: setConfirmModal, afterSend });
 
   // Refresh guest contact status once a bulk run finishes.
   useEffect(() => {
@@ -389,7 +390,8 @@ export default function MessagesSection() {
         <GuestGroupFilter guests={bucketAllGroups} groups={groups} groupFilter={groupFilter} setGroupFilter={setGroupFilter} countMode="guests" allLabel="Todos os grupos" />
       )}
       <MessageCategoryPills counts={counts} filter={filter} onFilterChange={setFilter} />
-      <MessageBucketHint filter={filter} byHand={whatsAppMissing} />
+      {/* By hand, the notice below already says what sending does. */}
+      {!(whatsAppMissing && !isDraft && filter === "NOT_SENT") && <MessageBucketHint filter={filter} byHand={whatsAppMissing} />}
 
       {/* One at a time: publish first, then how sending works. */}
       {isDraft && <DraftNotice onPublish={togglePublish} />}
@@ -413,6 +415,8 @@ export default function MessagesSection() {
       {!free && filter === "NUDGE" && <AutoReminderNotice inv={inv} />}
       {!free && filter === "CONFIRMED" && <AutoThankYouNotice inv={inv} guests={guests} onSend={(pending) => handleSendThankYou(pending)} />}
 
+      {/* On a phone, a handful of guests needs no search: their "Enviar" comes up instead. */}
+      <div className={guests.length <= FEW_GUESTS ? "msg-wide-only" : undefined}>
       <MessageSearchBar
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
@@ -420,6 +424,7 @@ export default function MessagesSection() {
         exportDisabled={bucketGuests.length === 0}
         exportLabel={exportLabelText}
       />
+      </div>
 
       {bucketGuests.length === 0 ? (
         <MessageListEmptyState searchTerm={searchTerm} filter={filter} />
@@ -435,10 +440,10 @@ export default function MessagesSection() {
             onSend={openSend}
           />
           <div className="msg-mobile-list-only">
-            <label className="glass msg-select-all">
+            {bucketGuests.length > 1 && <label className="glass msg-select-all">
               <input className="custom-checkbox" type="checkbox" checked={isAllSelected} onChange={toggleAll} />
               <span>{isAllSelected ? "Todos selecionados" : "Selecionar todos"} ({bucketGuests.length})</span>
-            </label>
+            </label>}
             {pageGuests.map((g) => (
               <MessageListMobileCard
                 key={g.id}
