@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- The price flyer, A5 with 3mm bleed (drawn by desenhar.mjs). Prices and what
-     each plan has are those of EVENT_PLANS, planExtras() and PricingSection. -->
+     each plan has are those of EVENT_PLANS, planExtras() and PricingSection.
+     ?tipo=casamento or ?tipo=aniversario draws the one for that event only. -->
 <html lang="pt"><head><meta charset="utf-8"><title>Vitana.rsvp: planos para casamentos e aniversários</title>
 <style>
 @font-face{font-family:Outfit;src:url(../../public/fonts/Outfit-Regular-latin.woff);font-weight:400}
@@ -35,7 +36,7 @@ li{white-space:nowrap}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:6mm;margin-top:5mm}
 .cols b{font-weight:600;font-size:9.6pt;display:block;margin-bottom:1mm}
 li{list-style:none;padding-left:4.4mm;position:relative;margin-top:.7mm}
-li svg{position:absolute;left:0;top:.95mm;width:3mm;height:3mm}
+li svg{color:var(--rose);position:absolute;left:0;top:.95mm;width:3mm;height:3mm}
 .count{margin-top:4.5mm;font-size:9pt}.count b{font-weight:600}
 .foot{flex:none;background:var(--tint);padding:4mm 12mm 7mm;display:flex;align-items:center;gap:5mm}
 .foot .qr{width:21mm;height:21mm;background:#fff;padding:1.8mm;border-radius:2mm;flex:none}
@@ -43,6 +44,10 @@ li svg{position:absolute;left:0;top:.95mm;width:3mm;height:3mm}
 .foot strong{font:700 13pt/1.1 Playfair;display:block}
 .foot p{margin-top:.8mm}.foot .c{margin-left:auto;text-align:right;white-space:nowrap}
 .foot .c b{display:block;font:600 11.5pt/1.35 Outfit;color:var(--rose)}
+/* Birthdays: the lilac of their ads */
+.aniversario{--rose:#6a35a8;--tint:#f4edfb;--line:#e2d6ee}
+.aniversario .top{background:#cdb4ea;color:#2f0f52}
+.aniversario .brand i{background:#ca1640}.aniversario .brand path{fill:#fff}
 </style></head><body>
 <div class="top">
   <div class="brand"><i><svg width="15" height="15" viewBox="0 0 24 24" fill="#ca1640"><path d="M12 21s-8.5-5.3-8.5-11.6A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 8.5 2.8C20.500 15.700 12 21 12 21z"/></svg></i>vitana.rsvp</div>
@@ -73,5 +78,20 @@ li svg{position:absolute;left:0;top:.95mm;width:3mm;height:3mm}
   <div><strong>Comecem grátis</strong><p>Criem o convite e paguem quando quiserem,<br>por M-Pesa, e-Mola ou transferência.</p></div>
   <div class="c"><b>vitana.rsvp</b>WhatsApp<b>+258 86 296 4808</b></div>
 </div>
-<script>document.querySelectorAll('li').forEach(l=>l.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 12 12" fill="none" stroke="#ca1640" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.500 6.500l3 3 6-7"/></svg>'))</script>
+<script>
+const TYPES={
+  casamento:{title:'Convites digitais para o vosso casamento',sub:'Um pagamento por casamento, sem mensalidade.',h2:'Planos para casamentos',art:['demo-marfim-1','demo-mpingo-1']},
+  aniversario:{title:'Convites digitais para o aniversário',sub:'Um pagamento por festa, sem mensalidade.',h2:'Planos para aniversários',art:['demo-noite-de-festa-1','demo-princesa-1']},
+};
+const type=new URLSearchParams(location.search).get('tipo'),t=TYPES[type];
+if(t){
+  document.body.className=type;
+  document.querySelector('h1').textContent=t.title;
+  document.querySelector('h2').textContent=t.h2;
+  document.querySelector('.sub').textContent=t.sub;
+  document.querySelectorAll('.ph img').forEach((img,i)=>{img.src=`../../public/demo-art/ecras/${t.art[i]}.webp`});
+  document.querySelector('.qr img').src=`qr-${type}.svg`;
+  if(type==='aniversario')document.querySelectorAll('li').forEach(l=>{l.textContent=l.textContent.replace('do evento','da festa')});
+}
+document.querySelectorAll('li').forEach(l=>l.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.500 6.500l3 3 6-7"/></svg>'))</script>
 </body></html>
