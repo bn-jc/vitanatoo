@@ -13,7 +13,7 @@ import { canGetThankYou, canSendThankYouNow } from "@/lib/thank-you-notification
 import { isRegistryRevealed } from "@/lib/registry-reveal";
 import { formatDate } from "@/lib/date-utils";
 import { renderInviteHeader } from "@/lib/whatsapp-header-image";
-import { canSendWhatsAppTemplates, WHATSAPP_NOT_FOR_TYPE } from "@/lib/invitation-types";
+import { canSendWhatsAppTemplates, WHATSAPP_NOT_FOR_TYPE, isWedding } from "@/lib/invitation-types";
 import { whatsAppSendRefusal } from "@/lib/plan-limits";
 import { guestPath } from "@/lib/customer-handle";
 
@@ -76,7 +76,7 @@ export async function POST(
       } else if (body.kind === "thank-you") {
         // It thanks them for coming: never before the wedding day.
         if (!canSendThankYouNow(guest.invitation.eventDate)) {
-          return NextResponse.json({ error: `O agradecimento só se envia a partir do dia ${guest.invitation.type === "birthday" ? "da festa" : "do casamento"}.` }, { status: 400 });
+          return NextResponse.json({ error: `O agradecimento só se envia a partir do dia ${isWedding(guest.invitation) ? "do casamento" : "da festa"}.` }, { status: 400 });
         }
         if (guest.thankYouNotifiedAt) {
           return NextResponse.json({ error: "Este convidado já recebeu o agradecimento." }, { status: 400 });

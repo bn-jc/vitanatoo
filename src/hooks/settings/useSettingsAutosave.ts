@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { saveInvitation, type Invitation } from "@/lib/invitations";
 import { validateName } from "@/lib/validation";
-import { HONOREE_AGE_MAX, isBirthday, isHonoreeAge } from "@/lib/invitation-types";
+import { HONOREE_AGE_MAX, isBirthday, isHonoreeAge, isAnniversary } from "@/lib/invitation-types";
 
 interface UseSettingsAutosaveParams {
   inv: Invitation | null;
@@ -33,10 +33,13 @@ export function invitationNameProblems(inv: Invitation): string[] {
     }
     return problems;
   }
+  if (isAnniversary(inv) && inv.honoreeAge != null && !isHonoreeAge(inv.honoreeAge)) {
+    problems.push(`Os anos de casados devem ser um número de 1 a ${HONOREE_AGE_MAX}.`);
+  }
   const bnErr = validateName(inv.brideName || "", true);
   const gnErr = validateName(inv.groomName || "", true);
-  if (bnErr) problems.push(`Nome da Noiva: ${bnErr}`);
-  if (gnErr) problems.push(`Nome do Noivo: ${gnErr}`);
+  if (bnErr) problems.push(`${isAnniversary(inv) ? "Nome dela" : "Nome da Noiva"}: ${bnErr}`);
+  if (gnErr) problems.push(`${isAnniversary(inv) ? "Nome dele" : "Nome do Noivo"}: ${gnErr}`);
   const parents = [inv.brideMother, inv.brideFather, inv.groomMother, inv.groomFather];
   if (parents.some((name) => name && validateName(name))) {
     problems.push("Os nomes dos pais preenchidos devem ter pelo menos 2 caracteres.");

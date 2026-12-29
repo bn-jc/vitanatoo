@@ -7,7 +7,7 @@ import { computeReminderTriggerDate, recentContactCutoff } from "@/lib/rsvp-remi
 import { logInfo } from "@/lib/logger";
 import { requireCronSecret } from "@/lib/cron-auth";
 import { withPlanWhere } from "@/lib/plan-limits";
-import { reminderTemplate } from "@/lib/whatsapp-templates";
+import { TEMPLATE_INVITATION_SELECT, reminderTemplate } from "@/lib/whatsapp-templates";
 
 /**
  * Daily RSVP-reminder check, meant to be hit once a day by an external cron
@@ -42,12 +42,7 @@ export async function POST(req: NextRequest) {
     },
     select: {
       id: true,
-      slug: true,
-      brideName: true,
-      groomName: true,
-      nameOrder: true,
-      rsvpDeadlineDate: true,
-      eventDate: true,
+      ...TEMPLATE_INVITATION_SELECT,
       guests: {
         where: {
           status: "PENDING",

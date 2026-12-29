@@ -1,6 +1,6 @@
 import type { Invitation, Guest } from "@/lib/invitations";
 import { eventName, invitationNames } from "@/lib/couple-names";
-import { isBirthday } from "@/lib/invitation-types";
+import { isAnniversary, isBirthday, isWedding } from "@/lib/invitation-types";
 import { peopleComing, isComingWithFewer } from "@/lib/guests/attending";
 
 /**
@@ -73,7 +73,7 @@ function getCoupleNames(inv: Invitation): string {
 
 /** "Casamento de {groom} & {bride}" / "Aniversário da Ayla" — the calendar event's title/summary. */
 function getCalendarTitle(inv: Invitation): string {
-  if (isBirthday(inv)) return eventName(inv);
+  if (!isWedding(inv)) return eventName(inv);
   return `Casamento de ${getCoupleNames(inv)}`;
 }
 
@@ -108,8 +108,22 @@ Venha celebrar connosco este dia especial!
 
 🔗 Ver convite: {{link}}`;
 
+/** A wedding anniversary's. */
+export const DEFAULT_ANNIVERSARY_CALENDAR_MESSAGE = `🥂 Aniversário de casamento de {{casal}}
+{{data}}
+📍 {{local}}
+
+Venha celebrar connosco este dia especial!
+
+{{convidados}}
+
+{{programa}}
+
+🔗 Ver convite: {{link}}`;
+
 /** The calendar message an invitation uses when it has none of its own. */
 export function defaultCalendarMessage(inv: { type?: string | null }): string {
+  if (isAnniversary(inv)) return DEFAULT_ANNIVERSARY_CALENDAR_MESSAGE;
   return isBirthday(inv) ? DEFAULT_BIRTHDAY_CALENDAR_MESSAGE : DEFAULT_CALENDAR_MESSAGE;
 }
 
@@ -197,6 +211,14 @@ Prepara a roupa boa — vai haver festa, e não é a mesma coisa sem ti! 🥳
 🔗 Confirma aqui: {{link}}`,
   },
 ];
+
+/** The styles this invitation's owner chooses from: on a wedding anniversary, only those that don't announce a wedding. */
+export function calendarMessageVariants(inv: { type?: string | null }): CalendarMessageVariant[] {
+  if (!isAnniversary(inv)) return CALENDAR_MESSAGE_VARIANTS;
+  return CALENDAR_MESSAGE_VARIANTS
+    .filter((v) => v.id === "caloroso" || v.id === "romantico")
+    .map((v) => (v.id === "caloroso" ? { ...v, template: DEFAULT_ANNIVERSARY_CALENDAR_MESSAGE } : v));
+}
 
 /** "🗓️ Programa do Dia\n16:00 — Cerimónia (Igreja Central)\n..." — empty when the program section is off. */
 export function buildProgramText(inv: Invitation): string {

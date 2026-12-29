@@ -49,10 +49,11 @@ export interface Invitation {
   deletionWarnedAt?: string | null;
   title: string;
   /** What's celebrated: "wedding" (unset on invitations made before types
-   * existed) or "birthday" — see src/lib/invitation-types.ts. */
+   * existed), "birthday" or "anniversary" — see src/lib/invitation-types.ts. */
   type?: InvitationType | null;
   /** Birthday only: who it's for, "ela"/"ele", the age being celebrated and
-   * who invites ("Os pais da Ayla"). Empty on a wedding. */
+   * who invites ("Os pais da Ayla"). Empty on a wedding;
+   * a wedding anniversary keeps the years married in honoreeAge. */
   honoreeName?: string | null;
   honoreePronoun?: HonoreePronoun | null;
   honoreeAge?: number | null;

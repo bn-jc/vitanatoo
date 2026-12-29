@@ -1,5 +1,5 @@
 import type { Invitation } from "./invitation-model";
-import { DEFAULT_STORY, defaultHeroMessage } from "./default-words";
+import { ANNIVERSARY_STARTER_WORDS, DEFAULT_STORY, defaultHeroMessage } from "./default-words";
 import { getTemplate, STARTER_WORDS, type StarterWord, type TemplateStarter } from "./templates";
 
 /** Everything a template may set on the invitation that picks it. */
@@ -73,10 +73,17 @@ function setupFields(templateId: string): Partial<SetupFields> {
   };
 }
 
+/** The template's words for this type: a wedding anniversary keeps its own where the template's are about getting married. */
+function starterWords(templateId: string, type?: string | null): NonNullable<TemplateStarter["words"]> {
+  const words = getTemplate(templateId).starter?.words ?? {};
+  if (type !== "anniversary") return words;
+  return Object.fromEntries(Object.entries(words).filter(([key]) => !(key in ANNIVERSARY_STARTER_WORDS)));
+}
+
 /** The template's words, wherever the invitation still has generic ones, or the last template's. */
 function switchedWords(inv: Partial<Invitation>, templateId: string): Partial<Invitation> {
-  const before = getTemplate(inv.templateId || "onyx").starter?.words ?? {};
-  const after = getTemplate(templateId).starter?.words ?? {};
+  const before = starterWords(inv.templateId || "onyx", inv.type);
+  const after = starterWords(templateId, inv.type);
   // A birthday goes back to its own generic words, not the wedding's.
   const generic = (key: StarterWord) => (inv.type === "birthday" ? GENERIC_WORDS[key].at(-1) : GENERIC_WORDS[key][0]) ?? null;
   // Texts typed by the owner stay, and so does one they blanked ("" hides a title).
@@ -102,9 +109,9 @@ function templateSetup(templateId: string): Partial<Invitation> {
  * start from this too, so a demo never shows what picking its template
  * wouldn't give.
  */
-export function templateStart(templateId: string): Partial<Invitation> {
+export function templateStart(templateId: string, type?: string | null): Partial<Invitation> {
   const { starter } = getTemplate(templateId);
-  return { ...templateSetup(templateId), easyReading: true, ...starter?.words, ...starter?.fresh };
+  return { ...templateSetup(templateId), easyReading: true, ...starterWords(templateId, type), ...starter?.fresh };
 }
 
 /**

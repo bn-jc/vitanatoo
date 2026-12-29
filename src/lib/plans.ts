@@ -4,7 +4,7 @@
  * here, so the landing page and client components can use it; the checks on
  * what an account may do are in src/lib/plan-limits.ts.
  */
-import type { InvitationType } from "@/lib/invitation-types";
+import { invitationType, type InvitationType } from "@/lib/invitation-types";
 import type { InstanceMode } from "@/lib/instance-mode";
 
 export const PLAN_EVENT_TYPES = ["wedding", "birthday"] as const satisfies readonly InvitationType[];
@@ -293,7 +293,7 @@ export function accountPlanCovers(
   invitation: { type: InvitationType; people: number },
   covered: number,
 ): boolean {
-  return (!plan.eventType || plan.eventType === invitation.type)
+  return planTakesType(plan, invitation.type)
     && (plan.invitationLimit === null || covered < plan.invitationLimit)
     && (plan.guestLimit === null || invitation.people <= plan.guestLimit);
 }
@@ -309,9 +309,14 @@ export function planMovesAlong(plan: Pick<PlanInfo, "price"> | null | undefined)
 /** The most extra people /admin can add to an event's plan. */
 export const MAX_EXTRA_GUESTS = 5000;
 
+/** A wedding anniversary has no plans of its own: it takes a wedding's or a birthday's, whichever we agree with them. */
+function planTakesType(plan: { eventType: string | null }, type: InvitationType): boolean {
+  return !plan.eventType || plan.eventType === type || type === "anniversary";
+}
+
 /** Why a plan can't be this kind of event's, or null. */
 export function planEventProblem(plan: { name: string; eventType: string | null }, type: InvitationType): string | null {
-  if (!plan.eventType || plan.eventType === type) return null;
+  if (planTakesType(plan, type)) return null;
   return `O plano ${plan.name} é só para ${plan.eventType === "birthday" ? "aniversários" : "casamentos"}.`;
 }
 
@@ -334,6 +339,6 @@ export function extraDateProblem(main: EventIdentity, inv: EventIdentity, hasExt
   if (main.extraDateOfId) return "Escolha o convite principal, não outra das suas datas.";
   if (hasExtraDates) return "Este convite já tem outras datas, por isso é o principal.";
   const names = (i: EventIdentity) => (i.type === "birthday" ? [i.honoreeName] : [i.brideName, i.groomName]).map(plainName).sort().join("|");
-  const same = (main.type === "birthday") === (inv.type === "birthday") && names(main) === names(inv) && /[^|]/.test(names(main));
+  const same = invitationType(main) === invitationType(inv) && names(main) === names(inv) && /[^|]/.test(names(main));
   return same ? null : "Os dois convites têm de ser do mesmo evento, com os mesmos nomes. Se for o mesmo, corrija os nomes primeiro.";
 }

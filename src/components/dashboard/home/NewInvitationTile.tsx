@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Cake, Heart, Plus } from "lucide-react";
+import { Cake, Heart, Plus, Wine } from "lucide-react";
 
 /** "Criar Novo Convite" on the dashboard home: straight to a wedding or a birthday. */
 export default function NewInvitationTile({ index }: { index: number }) {
@@ -18,6 +18,9 @@ export default function NewInvitationTile({ index }: { index: number }) {
         </Link>
         <Link href="/dashboard/new?tipo=aniversario" className="dh-choice">
           <Cake size={18} aria-hidden /> Aniversário
+        </Link>
+        <Link href="/dashboard/new?tipo=aniversario-de-casamento" className="dh-choice">
+          <Wine size={18} aria-hidden /> Aniversário de casamento
         </Link>
       </div>
     </section>

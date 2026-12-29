@@ -125,4 +125,13 @@ describe("POST /api/cron/rsvp-reminder", () => {
     expect(json).toEqual({ notified: 0, failed: 1 });
     expect(prismaMock.guest.update).toHaveBeenCalled();
   });
+
+  // A birthday or wedding anniversary must not go out in a wedding's words, nor a link without its owner.
+  it("loads what decides the message's words and link", async () => {
+    prismaMock.invitation.findMany.mockResolvedValue([] as never);
+    await callRoute();
+    expect(prismaMock.invitation.findMany.mock.calls[0][0]?.select).toMatchObject({
+      type: true, honoreeName: true, honoreePronoun: true, honoreeAge: true, hostsLine: true, ownerHandle: true, brideName: true, groomName: true, eventDate: true, rsvpDeadlineDate: true,
+    });
+  });
 });

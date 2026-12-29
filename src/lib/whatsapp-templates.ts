@@ -2,7 +2,7 @@ import type { ProgramItem } from "@/lib/invitations";
 import type { WhatsAppTemplate } from "@/lib/whatsapp";
 import { invitationNames } from "@/lib/couple-names";
 import { getRsvpDeadline, EVENT_TIME_ZONE } from "@/lib/rsvp-deadline";
-import { invitesThemselves, isBirthday, ofHonoree, relationWord } from "@/lib/invitation-types";
+import { invitesThemselves, isAnniversary, isWedding, ofHonoree, relationWord } from "@/lib/invitation-types";
 import { eventPathSegment } from "@/lib/customer-handle";
 
 /**
@@ -23,7 +23,8 @@ export const META_TEMPLATE_NAMES = {
   declined: "vitana_recusa_presenca",
   thankYou: "vitana_agradecimento",
   registry: "vitana_lista_presentes",
-  // A birthday's own (src/lib/invitation-types.ts). The table/details
+  // A birthday's own (src/lib/invitation-types.ts), and a wedding anniversary's:
+  // {{festa}} is "1.º aniversário de casamento de Rui & Ana". The table/details
   // message is the wedding's vitana_informacao_convidado: its wording is a
   // variable. A birthday has no gift-list message.
   birthdayInvite: "vitana_convite_aniversario",
@@ -75,7 +76,7 @@ export interface TemplateInvitation {
   honoreeRelation?: string | null;
   /** The owner's handle on the shared app: links are /{handle}/{event}/{guest} (src/lib/customer-handle.ts). */
   ownerHandle?: string | null;
-  /** "wedding" or "birthday" (src/lib/invitation-types.ts): which set of templates. */
+  /** src/lib/invitation-types.ts: which set of templates. A wedding anniversary uses the birthday's. */
   type?: string | null;
   honoreeName?: string | null;
   honoreePronoun?: string | null;
@@ -91,6 +92,18 @@ export interface TemplateInvitation {
   /** The shop holding the couple's gift list (Settings > Lista de Presentes). */
   registryStore?: string | null;
 }
+
+/**
+ * What a query for invitations to message must select. Everything in
+ * TemplateInvitation is optional, so a field left out isn't a type error: a
+ * birthday would silently go as a wedding, or a link lose its handle.
+ */
+export const TEMPLATE_INVITATION_SELECT = {
+  slug: true, ownerHandle: true, type: true,
+  brideName: true, groomName: true, nameOrder: true,
+  honoreeName: true, honoreePronoun: true, honoreeAge: true, honoreeRelation: true, hostsLine: true,
+  eventDate: true, rsvpDeadlineDate: true,
+} as const;
 
 export interface TemplateGuest {
   id: string;
@@ -129,12 +142,17 @@ export function formatTemplateDate(eventDate: Date | string | null | undefined):
 /** "14 de novembro", the last day to answer; "à véspera do casamento" when there's no date at all. */
 export function formatTemplateDeadline(inv: TemplateInvitation): string {
   const deadline = getRsvpDeadline(inv);
-  if (!deadline) return isBirthday(inv) ? "à véspera da festa" : "à véspera do casamento";
+  if (!deadline) return isWedding(inv) ? "à véspera do casamento" : "à véspera da festa";
   return deadline.date.toLocaleDateString("pt-PT", { day: "numeric", month: "long", timeZone: EVENT_TIME_ZONE });
 }
 
 function coupleNames(inv: TemplateInvitation): string {
   return invitationNames(inv);
+}
+
+/** The couple in the middle of a sentence, "Rui e Ana": on a wedding anniversary they're the ones inviting. */
+function coupleAsHosts(inv: TemplateInvitation): string {
+  return coupleNames(inv).replace(/ & /g, " e ");
 }
 
 /**
@@ -145,6 +163,7 @@ function coupleNames(inv: TemplateInvitation): string {
  * the honoree's family.
  */
 export function onBehalfOf(inv: TemplateInvitation): string {
+  if (isAnniversary(inv)) return `de ${coupleAsHosts(inv)}`;
   const hosts = inv.hostsLine?.replace(/\s+/g, " ").trim();
   if (!hosts) return invitesThemselves(inv) ? ofHonoree(inv) : `da família ${ofHonoree(inv)}`;
   const article = hosts.match(/^(os|as|o|a) (.+)$/i);
@@ -159,6 +178,7 @@ export function onBehalfOf(inv: TemplateInvitation): string {
  * to their own birthday, else their family.
  */
 export function hostsClause(inv: TemplateInvitation): string {
+  if (isAnniversary(inv)) return `${coupleAsHosts(inv)} têm`;
   const typed = inv.hostsLine?.replace(/\s+/g, " ").replace(/ & /g, " e ").trim();
   const hosts = typed || (invitesThemselves(inv) ? inv.honoreeName?.trim() || "" : `Os familiares ${ofHonoree(inv)}`);
   const plural = /^(os|as) /i.test(hosts) || / e /i.test(hosts);
@@ -168,6 +188,7 @@ export function hostsClause(inv: TemplateInvitation): string {
 /** The invitation's {{festa}}: with the relation when chosen, "1.º aniversário do seu filho Elon Chambule"; else as birthdayOccasion(). */
 export function invitationOccasion(inv: TemplateInvitation): string {
   const age = inv.honoreeAge && inv.honoreeAge > 0 ? `${inv.honoreeAge}.º ` : "";
+  if (isAnniversary(inv)) return `seu ${age}aniversário de casamento`;
   if (invitesThemselves(inv)) return `seu ${age}aniversário`;
   const relation = relationWord(inv);
   if (!relation) return birthdayOccasion(inv);
@@ -178,7 +199,14 @@ export function invitationOccasion(inv: TemplateInvitation): string {
 /** A birthday's {{festa}}: "aniversário da Ayla", or "1.º aniversário da Ayla" with an age. */
 export function birthdayOccasion(inv: TemplateInvitation): string {
   const age = inv.honoreeAge && inv.honoreeAge > 0 ? `${inv.honoreeAge}.º ` : "";
+  if (isAnniversary(inv)) return `${age}aniversário de casamento de ${coupleNames(inv)}`;
   return `${age}aniversário ${ofHonoree(inv)}`;
+}
+
+/** {{festa}} where the message already says who invites: a wedding anniversary doesn't name the couple twice. */
+function hostedOccasion(inv: TemplateInvitation): string {
+  const occasion = birthdayOccasion(inv);
+  return isAnniversary(inv) ? occasion.replace(` de ${coupleNames(inv)}`, "") : occasion;
 }
 
 function parseProgram(items: TemplateInvitation["programItems"]): ProgramItem[] {
@@ -280,14 +308,14 @@ function rsvpButtons(guest: TemplateGuest): string[] {
 
 /** The invitation: image (the guest's invite), programme with maps, confirm/decline buttons. */
 export function inviteTemplate(inv: TemplateInvitation, guest: TemplateGuest & { count: number }, inviteLink: string): WhatsAppTemplate {
-  const birthday = isBirthday(inv);
+  const party = !isWedding(inv);
   const [m1, m2, m3] = programMoments(inv, inviteLink);
-  return template(birthday ? "birthdayInvite" : "invite", {
+  return template(party ? "birthdayInvite" : "invite", {
     nome: guest.name,
-    ...(birthday ? { quem_convida: hostsClause(inv), festa: invitationOccasion(inv) } : { casal: coupleNames(inv) }),
+    ...(party ? { quem_convida: hostsClause(inv), festa: invitationOccasion(inv) } : { casal: coupleNames(inv) }),
     data: formatTemplateDate(inv.eventDate),
     pessoas: plural(Math.max(1, guest.count || 1)),
-    ...(birthday
+    ...(party
       ? { programa: birthdayProgramme(inv, inviteLink) }
       : { momento_1: m1, momento_2: m2, momento_3: m3 }),
     prazo: formatTemplateDeadline(inv),
@@ -296,10 +324,10 @@ export function inviteTemplate(inv: TemplateInvitation, guest: TemplateGuest & {
 
 /** The reminder to a guest who hasn't answered: same buttons, no image. */
 export function reminderTemplate(inv: TemplateInvitation, guest: TemplateGuest): WhatsAppTemplate {
-  const birthday = isBirthday(inv);
-  return template(birthday ? "birthdayReminder" : "reminder", {
+  const party = !isWedding(inv);
+  return template(party ? "birthdayReminder" : "reminder", {
     nome: guest.name,
-    ...(birthday ? { festa: birthdayOccasion(inv), anfitrioes: onBehalfOf(inv) } : { casal: coupleNames(inv) }),
+    ...(party ? { festa: hostedOccasion(inv), anfitrioes: onBehalfOf(inv) } : { casal: coupleNames(inv) }),
     data: formatTemplateDate(inv.eventDate),
     prazo: formatTemplateDeadline(inv),
   }, { quickReplies: rsvpButtons(guest), urlSuffix: inviteUrlSuffix(inv, guest) });
@@ -313,10 +341,10 @@ export const TABLE_NOT_REVEALED = "será revelada em breve";
  * or the day's details sent from the Messages tab (`kind: "details"`).
  */
 export function infoTemplate(inv: TemplateInvitation, guest: TemplateGuest, kind: "table" | "details", tableName: string | null): WhatsAppTemplate {
-  const event = isBirthday(inv) ? `${birthdayOccasion(inv)}` : `casamento de ${coupleNames(inv)}`;
+  const event = isWedding(inv) ? `casamento de ${coupleNames(inv)}` : birthdayOccasion(inv);
   const mensagem = kind === "table"
     ? `Informamos que o mapa de mesas do ${event} já se encontra disponível.`
-    : isBirthday(inv)
+    : !isWedding(inv)
       ? `Aproxima-se o ${event} e será uma alegria contar com a sua presença.`
       : `Aproxima-se o ${event} e será uma honra contar com a sua presença.`;
   return template("info", {
@@ -328,10 +356,10 @@ export function infoTemplate(inv: TemplateInvitation, guest: TemplateGuest, kind
 
 /** The reply to a confirmation, with the confirmation card as its image. */
 export function confirmedTemplate(inv: TemplateInvitation, guest: TemplateGuest, peopleComing: number): WhatsAppTemplate {
-  const birthday = isBirthday(inv);
-  return template(birthday ? "birthdayConfirmed" : "confirmed", {
+  const party = !isWedding(inv);
+  return template(party ? "birthdayConfirmed" : "confirmed", {
     nome: guest.name,
-    ...(birthday ? { festa: birthdayOccasion(inv) } : { casal: coupleNames(inv) }),
+    ...(party ? { festa: birthdayOccasion(inv) } : { casal: coupleNames(inv) }),
     data: formatTemplateDate(inv.eventDate),
     pessoas: plural(Math.max(1, peopleComing)),
   }, { imageHeader: true, urlSuffix: inviteUrlSuffix(inv, guest) });
@@ -339,10 +367,10 @@ export function confirmedTemplate(inv: TemplateInvitation, guest: TemplateGuest,
 
 /** The reply to a guest who can't come. */
 export function declinedTemplate(inv: TemplateInvitation, guest: TemplateGuest): WhatsAppTemplate {
-  const birthday = isBirthday(inv);
-  return template(birthday ? "birthdayDeclined" : "declined", {
+  const party = !isWedding(inv);
+  return template(party ? "birthdayDeclined" : "declined", {
     nome: guest.name,
-    ...(birthday ? { festa: birthdayOccasion(inv) } : { casal: coupleNames(inv) }),
+    ...(party ? { festa: birthdayOccasion(inv) } : { casal: coupleNames(inv) }),
     data: formatTemplateDate(inv.eventDate),
     prazo: formatTemplateDeadline(inv),
   }, { urlSuffix: inviteUrlSuffix(inv, guest) });
@@ -350,10 +378,10 @@ export function declinedTemplate(inv: TemplateInvitation, guest: TemplateGuest):
 
 /** The thank-you a few days after the wedding. */
 export function thankYouTemplate(inv: TemplateInvitation, guest: TemplateGuest): WhatsAppTemplate {
-  const birthday = isBirthday(inv);
-  return template(birthday ? "birthdayThankYou" : "thankYou", {
+  const party = !isWedding(inv);
+  return template(party ? "birthdayThankYou" : "thankYou", {
     nome: guest.name,
-    ...(birthday ? { festa: birthdayOccasion(inv), anfitrioes: onBehalfOf(inv) } : { casal: coupleNames(inv) }),
+    ...(party ? { festa: hostedOccasion(inv), anfitrioes: onBehalfOf(inv) } : { casal: coupleNames(inv) }),
     data: formatTemplateDate(inv.eventDate),
   }, { urlSuffix: inviteUrlSuffix(inv, guest) });
 }
@@ -365,8 +393,8 @@ export function thankYouTemplate(inv: TemplateInvitation, guest: TemplateGuest):
  */
 export function registryTemplate(inv: TemplateInvitation, guest: TemplateGuest): WhatsAppTemplate | null {
   const loja = inv.registryStore?.trim();
-  // Worded for a wedding ("em nome dos noivos"); a birthday has none.
-  if (!loja || isBirthday(inv)) return null;
+  // Worded for a wedding ("em nome dos noivos"); the other types have none.
+  if (!loja || !isWedding(inv)) return null;
   return template("registry", {
     nome: guest.name,
     casal: coupleNames(inv),

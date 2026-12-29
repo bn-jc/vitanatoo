@@ -6,7 +6,7 @@ import { isSameUtcDay } from "@/lib/date-utils";
 import { logInfo } from "@/lib/logger";
 import { requireCronSecret } from "@/lib/cron-auth";
 import { withPlanWhere } from "@/lib/plan-limits";
-import { infoTemplate } from "@/lib/whatsapp-templates";
+import { TEMPLATE_INVITATION_SELECT, infoTemplate } from "@/lib/whatsapp-templates";
 
 /**
  * Daily table-reveal check, meant to be hit once a day by an external cron
@@ -37,10 +37,7 @@ export async function POST(req: NextRequest) {
     },
     select: {
       id: true,
-      slug: true,
-      brideName: true,
-      groomName: true,
-      nameOrder: true,
+      ...TEMPLATE_INVITATION_SELECT,
       seatingRevealDate: true,
       guests: {
         where: { tableId: { not: null }, phone: { not: null }, tableRevealNotifiedAt: null },

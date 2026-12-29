@@ -33,7 +33,7 @@ export default function StyleSettings() {
   const hasArch = isBirthday(inv) && (inv.splashStyle === "regal" || resolveLayout(inv.layout, tmpl.styles.layout) === "regal");
   // Until it's chosen, an invitation opens the template's way (useInviteTheme).
   const openTheme = inv.openTheme ?? tmpl.defaultTheme ?? "device";
-  const classicWedding = !isBirthday(inv) && resolveLayout(inv.layout, tmpl.styles.layout) === "classic";
+  const classicCouple = !isBirthday(inv) && resolveLayout(inv.layout, tmpl.styles.layout) === "classic";
   const choice = (on: boolean) => ({ className: `btn ${on ? "btn-primary" : "btn-ghost"}`, style: { flex: 1, padding: "0.6rem", fontSize: "0.8rem", color: on ? "white" : undefined } as React.CSSProperties, "aria-pressed": on });
 
   return (
@@ -71,7 +71,7 @@ export default function StyleSettings() {
         <label className="label">Layout da página</label>
         <LayoutPicker value={inv.layout} templateLayout={tmpl.styles.layout} onChange={(layout) => updateInv({ layout })} primaryColor={inv.customColors?.primary || tmpl.colors.primary} birthday={isBirthday(inv)} />
       </div>
-      {classicWedding && (
+      {classicCouple && (
         <div className="settings-option-row">
           <div>
             <label className="label">Nomes e data no primeiro ecrã</label>

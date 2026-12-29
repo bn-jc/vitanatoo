@@ -9,7 +9,7 @@ import { DEFAULT_STORY } from "@/lib/default-words";
 import { DEMO_ART } from "@/lib/demo-invitations";
 import { peopleComing } from "@/lib/guests/attending";
 import { getGuestMessageBucket } from "@/lib/guests/messageTemplates";
-import { birthdayRsvpDeadline, isBirthday } from "@/lib/invitation-types";
+import { birthdayRsvpDeadline, isBirthday, isWedding } from "@/lib/invitation-types";
 import type { Guest, Invitation } from "@/lib/invitations";
 import type { InstanceMode } from "@/lib/instance-mode";
 import { hasPaidTools, isFreeEvent } from "@/lib/plans";
@@ -72,6 +72,7 @@ function hasOwnStory(inv: Invitation): boolean {
 /** Every idea for this invitation, in the order the full list shows them. */
 export function invitationIdeas(inv: Invitation, guests: Guest[], mode: InstanceMode, now: Date = new Date()): Idea[] {
   const birthday = isBirthday(inv);
+  const wedding = isWedding(inv);
   const child = birthday && !!inv.honoreeAge && inv.honoreeAge < 13;
   const noSending = isFreeEvent(mode, inv);
   const noTools = !hasPaidTools(mode, inv);
@@ -87,9 +88,9 @@ export function invitationIdeas(inv: Invitation, guests: Guest[], mode: Instance
   const before = (priority: number | false | undefined) => (over || !priority ? undefined : priority);
 
   const opening = openingWords(inv);
-  const templateOpening = (inv.splashStyle || "envelope") === (templateStart(inv.templateId || "onyx").splashStyle || "envelope");
+  const templateOpening = (inv.splashStyle || "envelope") === (templateStart(inv.templateId || "onyx", inv.type).splashStyle || "envelope");
   const deadline = getRsvpDeadline(inv);
-  const ownDeadline = !deadline || !(deadline.isDefault || (birthday && eventDay && inv.rsvpDeadlineDate?.split("T")[0] === birthdayRsvpDeadline(eventDay)?.split("T")[0]));
+  const ownDeadline = !deadline || !(deadline.isDefault || (!wedding && eventDay && inv.rsvpDeadlineDate?.split("T")[0] === birthdayRsvpDeadline(eventDay)?.split("T")[0]));
 
   const ideas: (Idea | false)[] = [
     { id: "opening", group: "No convite", title: "Abertura do convite", text: opening ? `Abre ${opening}, como no modelo. Há outras aberturas em Editar, Capa & Aspeto.` : "Uma capa para os convidados abrirem, em Editar, Capa & Aspeto.", on: !!opening, locked: false, href: look("cover"), tip: templateOpening, priority: before(templateOpening && 49) },
@@ -104,10 +105,10 @@ export function invitationIdeas(inv: Invitation, guests: Guest[], mode: Instance
     { id: "registry", group: "No convite", title: "Lista de presentes", text: "O que gostariam de receber, ou a conta M-Pesa ou e-Mola.", on: !!inv.showRegistry, locked: false, href: section("registry"), priority: before(birthday ? 40 : 46) },
     { id: "program-note", group: "No convite", title: child ? "Aviso das brincadeiras" : "Nota no programa", text: child ? "Diga que vai haver jogos e brincadeiras." : "Um recado por baixo dos momentos do dia.", on: !!inv.programNote?.trim(), locked: false, href: section("program"), priority: before(child && 52) },
     { id: "dress-code", group: "No convite", title: "Dress code", text: "O traje que pedem aos convidados, para ninguém ter de perguntar.", on: !!inv.dressCode?.trim(), locked: false, href: section("dress-code"), priority: before(child ? undefined : 38) },
-    !birthday && { id: "parents", group: "No convite", title: "Pais e bênção", text: "Os nomes dos pais no início do convite.", on: !!inv.showParents && !!(inv.brideFather || inv.brideMother || inv.groomFather || inv.groomMother), locked: false, href: section("parents"), priority: before(36) },
+    wedding && { id: "parents", group: "No convite", title: "Pais e bênção", text: "Os nomes dos pais no início do convite.", on: !!inv.showParents && !!(inv.brideFather || inv.brideMother || inv.groomFather || inv.groomMother), locked: false, href: section("parents"), priority: before(36) },
     { id: "verse", group: "No convite", title: "Versículo ou citação", text: "Umas palavras especiais por baixo da data.", on: !!inv.verseText?.trim(), locked: false, href: look("first-page") },
     { id: "video", group: "No convite", title: "Vídeo", text: "Um vídeo do YouTube ou do Vimeo dentro do convite.", on: !!inv.showVideo && !!inv.videoUrl, locked: false, href: section("video") },
-    { id: "couple-note", group: "No convite", title: birthday ? "Nota pessoal" : "Nota dos noivos", text: "Uma nota escrita à mão, no fim do convite.", on: !!inv.coupleNote?.trim(), locked: false, href: section("couple-note"), priority: before(20) },
+    { id: "couple-note", group: "No convite", title: wedding ? "Nota dos noivos" : "Nota pessoal", text: "Uma nota escrita à mão, no fim do convite.", on: !!inv.coupleNote?.trim(), locked: false, href: section("couple-note"), priority: before(20) },
     { id: "closing-photo", group: "No convite", title: "Foto final", text: "Uma última foto, com a vossa assinatura.", on: !!inv.closingImage, locked: false, href: section("closing-photo"), priority: before(18) },
     { id: "mural", group: "No convite", title: "Mural de felicitações", text: "Os convidados deixam mensagens que todos podem ler.", on: !!inv.showGuestbook, locked: false, href: section("guestbook"), turnOn: { showGuestbook: true }, priority: before(30) },
 

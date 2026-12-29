@@ -8,7 +8,7 @@
  * original order, which is groom first everywhere except a few dashboard
  * labels and the gatefold splash, so nothing changes until the couple picks one.
  */
-import { isBirthday, honoreeName, ofHonoree } from "@/lib/invitation-types";
+import { isAnniversary, isBirthday, isHonoreeAge, honoreeName, ofHonoree } from "@/lib/invitation-types";
 
 export const NAME_ORDERS = ["groom-first", "bride-first"] as const;
 export type NameOrder = (typeof NAME_ORDERS)[number];
@@ -49,6 +49,8 @@ interface NamedInvitation {
   type?: string | null;
   honoreeName?: string | null;
   honoreePronoun?: string | null;
+  /** The years married, on a wedding anniversary. */
+  honoreeAge?: number | null;
 }
 
 /**
@@ -67,7 +69,7 @@ export const SHARE_TITLE_MAX_LENGTH = 100;
 
 /** The invite's title (browser tab, WhatsApp link preview): the couple's own
  * `shareTitle` if they set one, else "Casamento de Luy & Ben", or for a
- * birthday "Aniversário da Ayla". */
+ * birthday "Aniversário da Ayla", or "1.º aniversário de casamento de Rui & Ana". */
 export function inviteTitle(inv: NamedInvitation & { shareTitle?: string | null }): string {
   return inv.shareTitle?.trim() || eventName(inv);
 }
@@ -76,6 +78,7 @@ export function inviteTitle(inv: NamedInvitation & { shareTitle?: string | null 
  * the calendar entry's title. */
 export function eventName(inv: NamedInvitation): string {
   if (isBirthday(inv)) return `Aniversário ${ofHonoree({ ...inv, honoreeName: firstName(inv.honoreeName) })}`.trim();
+  if (isAnniversary(inv)) return `${isHonoreeAge(inv.honoreeAge) ? `${inv.honoreeAge}.º aniversário` : "Aniversário"} de casamento de ${formatCoupleFirstNames(inv)}`;
   return `Casamento de ${formatCoupleFirstNames(inv)}`;
 }
 

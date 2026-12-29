@@ -3,7 +3,7 @@ import { getTemplate } from "@/lib/templates";
 import { resolveInviteColors } from "@/lib/invite-colors";
 import { formatDateBeautifully } from "@/lib/date-utils";
 import { invitationNames } from "@/lib/couple-names";
-import { ageLabel, isBirthday } from "@/lib/invitation-types";
+import { ageLabel, isBirthday, isWedding } from "@/lib/invitation-types";
 import { COVER_PHOTO_POSITION, photoPosition } from "@/lib/cover-focus";
 
 /**
@@ -71,10 +71,10 @@ export function getCardProgramme(inv: Pick<Invitation, "showProgram" | "programI
     // Keyed case-insensitively; keeps the first spelling for display.
     if (loc && !locations.has(loc.toLowerCase())) locations.set(loc.toLowerCase(), loc);
   }
-  // A birthday shows its moments the way a wedding's are shown, even all in
+  // A birthday (or wedding anniversary) shows its moments the way a wedding's are shown, even all in
   // one place: a party has one or two, and without the row its card would be
   // a different shape from a wedding's.
-  if (isBirthday(inv) && items.length >= 1 && items.length <= 3) return { kind: "columns", items };
+  if (!isWedding(inv) && items.length >= 1 && items.length <= 3) return { kind: "columns", items };
   if (items.length === 0 || locations.size <= 1) {
     const [only] = locations.values();
     return { kind: "venue", venue: only || inv.location?.trim() || "" };

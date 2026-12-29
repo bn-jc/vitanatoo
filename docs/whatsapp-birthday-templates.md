@@ -23,6 +23,10 @@ A mensagem com a mesa e os detalhes do dia é o `vitana_informacao_convidado` qu
 para o casamento: o texto dela vem numa variável, por isso não precisa de um modelo novo.
 Um aniversário não tem mensagem de lista de presentes.
 
+O **aniversário de casamento** usa estes mesmos modelos, sem submeter nada: `{{quem_convida}}` é
+«Rui e Ana têm», `{{anfitrioes}}` «de Rui e Ana», e `{{festa}}` «seu 1.º aniversário de casamento» no convite,
+«1.º aniversário de casamento» no lembrete e no agradecimento, e «1.º aniversário de casamento de Rui & Ana» nas respostas.
+
 O botão "Ver convite" aponta para `https://vitana.rsvp/{{1}}` na app partilhada (docs/SHARED-APP.md):
 a app preenche `{{1}}` com `{cliente}/{evento}/{convidado}`. Numa instância própria de um casal, é o
 endereço dessa instância.

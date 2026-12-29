@@ -1,7 +1,7 @@
 import { test, expect, type Browser } from "@playwright/test";
 import sharp from "sharp";
 import { E2E_OWNER } from "./owner";
-import { birthdayInvitationDefaults } from "@/lib/invitation-types";
+import { anniversaryInvitationDefaults, birthdayInvitationDefaults } from "@/lib/invitation-types";
 import { newInvitationDefaults } from "@/lib/invitations";
 import { templateStart } from "@/lib/template-setup";
 import { templatesFor } from "@/lib/templates";
@@ -102,9 +102,16 @@ test.describe("owner's invitation", () => {
   // no photos, nothing changed in Settings.
   test("a new invitation on each template, untouched", async ({ browser, playwright, baseURL }) => {
     const api = await playwright.request.newContext({ baseURL, storageState: auth });
-    for (const template of [...templatesFor("wedding"), ...templatesFor("birthday")]) {
-      await test.step(template.name, async () => {
-        const start = template.forType === "birthday"
+    const looks = [
+      ...templatesFor("wedding").map((template) => ({ template, anniversary: false })),
+      ...templatesFor("birthday").map((template) => ({ template, anniversary: false })),
+      ...templatesFor("anniversary").map((template) => ({ template, anniversary: true })),
+    ];
+    for (const { template, anniversary } of looks) {
+      await test.step(`${template.name}${anniversary ? " (anniversary)" : ""}`, async () => {
+        const start = anniversary
+          ? anniversaryInvitationDefaults({ brideName: "Lurdes", groomName: "Amílcar", years: 25, templateId: template.id })
+          : template.forType === "birthday"
           ? birthdayInvitationDefaults({ honoreeName: "Ayla Chambule", honoreePronoun: "ela", honoreeAge: 4, templateId: template.id })
           : { ...newInvitationDefaults({}), brideName: "Lurdes", groomName: "Amílcar", brideImage: "", groomImage: "", splashImage: "", storyImage: "", galleryImages: [], showGallery: false, ...templateStart(template.id) };
         const created = await api.post("/api/invitations", { data: { ...start, title: template.name, eventDate: "2027-09-04", status: "DRAFT" } });
@@ -318,12 +325,17 @@ test.describe("owner's invitation", () => {
       const page = await phonePage(browser, width, auth);
       await page.setViewportSize({ width, height });
       await visit(page, "/dashboard/new");
-      for (const type of ["Casamento", "Aniversário"]) {
-        await page.getByRole("radio", { name: type }).tap();
+      for (const type of ["Casamento", "Aniversário", "Aniversário de casamento"]) {
+        await page.getByRole("radio", { name: type, exact: true }).tap();
         if (type === "Casamento") {
           await page.getByLabel("Nome da noiva").fill("Lurdes");
           await page.getByLabel("Nome do noivo").fill("Amílcar");
           await page.getByLabel("Data do casamento").fill("2030-09-04");
+        } else if (type === "Aniversário de casamento") {
+          await page.getByLabel("Nome dela").fill("Lurdes");
+          await page.getByLabel("Nome dele").fill("Amílcar");
+          await page.getByLabel("Anos de casados").fill("25");
+          await page.getByLabel("Data da festa").fill("2030-09-04");
         } else {
           await page.getByLabel("Quem faz anos?").fill("Maximiliana");
           await page.getByRole("radio", { name: /^Ela/ }).tap();
@@ -335,7 +347,7 @@ test.describe("owner's invitation", () => {
         await expect(create).toBeInViewport({ ratio: 1 });
         // Not hidden behind the pinned buttons, and the invitation already carries their names.
         await expect(page.getByRole("button", { name: /Ver todos/ })).toBeInViewport({ ratio: 1 });
-        await expect(page.frameLocator(".onb-look-phone iframe").getByText(type === "Casamento" ? "Lurdes" : "Maximiliana").first()).toBeVisible({ timeout: 30_000 });
+        await expect(page.frameLocator(".onb-look-phone iframe").getByText(type === "Aniversário" ? "Maximiliana" : "Lurdes").first()).toBeVisible({ timeout: 30_000 });
         await page.getByRole("button", { name: /Ver todos/ }).click();
         await expect(create).toBeInViewport({ ratio: 1 });
         await expectNoOverflow(page);

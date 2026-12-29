@@ -4,7 +4,7 @@ import { Loader2, MapPin, X } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { saveInvitationResult, type Invitation, type ProgramItem } from "@/lib/invitations";
 import { withPlace } from "@/lib/event-place";
-import { isBirthday } from "@/lib/invitation-types";
+import { isWedding } from "@/lib/invitation-types";
 
 /** "Capítulo 1: A Chegada" is how the storybook template writes it; here it's only "A Chegada". */
 const momentName = (title: string) => title.replace(/^Capítulo \d+: /, "");
@@ -53,7 +53,7 @@ export default function PlaceStep({ inv, onSaved, onLater }: { inv: Invitation; 
         <h3 className="next-step-title">Onde e a que horas?</h3>
         <p className="next-step-text">O convite ainda não diz o local.{showHours && ` As horas são uma sugestão: acerte-as${items.length > 1 ? " e tire o que não houver" : ""}.`}</p>
         <div className="field" style={{ marginTop: "0.9rem" }}>
-          <label htmlFor="place-step-place" className="label">{isBirthday(inv) ? "Local da festa" : "Local do casamento"}</label>
+          <label htmlFor="place-step-place" className="label">{isWedding(inv) ? "Local do casamento" : "Local da festa"}</label>
           <input ref={placeRef} id="place-step-place" type="text" className="input" placeholder="Ex: Salão Nobre, Maputo" value={place} aria-invalid={missing} aria-describedby={missing ? "place-step-problem" : undefined}
             onChange={(e) => { setPlace(e.target.value); setMissing(false); }} />
           {missing && <p id="place-step-problem" className="onb-problem">Escreva o local.</p>}

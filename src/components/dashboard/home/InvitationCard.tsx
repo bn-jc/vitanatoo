@@ -5,6 +5,7 @@ import { formatDateBeautifully } from "@/lib/date-utils";
 import { invitationLook } from "./invitationLook";
 import { countdownLabel, daysUntil } from "@/lib/dashboard-home";
 import SmallPhoto from "@/components/invite/SmallPhoto";
+import { TYPE_LABELS, invitationType } from "@/lib/invitation-types";
 
 /**
  * One invitation on the dashboard home: drawn in its own template's colours
@@ -75,7 +76,7 @@ export default function InvitationCard({ inv, index, now }: { inv: InvitationLis
           </span>
           <span className="dh-kind">
             {isBirthday ? <Cake size={14} aria-hidden /> : <Heart size={14} aria-hidden />}
-            {isBirthday ? "Aniversário" : "Casamento"}
+            {TYPE_LABELS[invitationType(inv)]}
           </span>
         </div>
       </div>

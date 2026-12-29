@@ -904,7 +904,9 @@ export const TEMPLATES: Template[] = [
 
 /** The templates offered for one invitation type, for pickers and galleries: the retired ones left out. */
 export function templatesFor(type: InvitationType): Template[] {
-  return TEMPLATES.filter(t => !t.retired && (t.forType ?? 'wedding') === type);
+  // A wedding anniversary is a couple's too: it takes the wedding's.
+  const look = type === 'anniversary' ? 'wedding' : type;
+  return TEMPLATES.filter(t => !t.retired && (t.forType ?? 'wedding') === look);
 }
 
 export function getTemplate(id: string): Template {

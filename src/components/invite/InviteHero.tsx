@@ -11,7 +11,7 @@ import VerseLine from "./VerseLine";
 import { photoPosition } from "@/lib/cover-focus";
 import SmallPhoto from "./SmallPhoto";
 import BirthdayAge from "./BirthdayAge";
-import { defaultHeroMessage, honoreeName, invitationType, isBirthday } from "@/lib/invitation-types";
+import { defaultHeroMessage, honoreeName, invitationType, isBirthday, isWedding } from "@/lib/invitation-types";
 import { renderFormattedText } from "@/lib/richText";
 
 /**
@@ -208,7 +208,7 @@ export default function InviteHero({
     </div>
   );
   const calendar = inv.dateStyle === "calendar" && inv.eventDate
-    ? <CalendarDate date={inv.eventDate} c={c} f={f} birthday={birthday} look={calendarLook} honoree={honoreeName(inv)} />
+    ? <CalendarDate date={inv.eventDate} c={c} f={f} birthday={birthday} party={!isWedding(inv)} look={calendarLook} honoree={honoreeName(inv)} />
     : null;
   const message = renderFormattedText((guest?.message && guest.message.trim() !== "") ? guest.message.trim() : (inv.message?.trim() || defaultHeroMessage(invitationType(inv))), "story", c);
   const hosts = birthday ? inv.hostsLine?.trim() : "";

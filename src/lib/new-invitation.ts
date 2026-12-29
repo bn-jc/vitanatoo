@@ -4,7 +4,7 @@
  * everything else.
  */
 import { newInvitationDefaults, type Invitation } from "@/lib/invitations";
-import { HONOREE_AGE_MAX, birthdayInvitationDefaults, birthdayRsvpDeadline, type HonoreePronoun, type InvitationType } from "@/lib/invitation-types";
+import { HONOREE_AGE_MAX, anniversaryInvitationDefaults, birthdayInvitationDefaults, birthdayRsvpDeadline, type HonoreePronoun, type InvitationType } from "@/lib/invitation-types";
 import { templateStart } from "@/lib/template-setup";
 
 export interface InvitationDetails {
@@ -13,7 +13,7 @@ export interface InvitationDetails {
   groomName: string;
   honoreeName: string;
   honoreePronoun: HonoreePronoun | null;
-  /** As typed; blank is allowed. */
+  /** The age, or the years married on a wedding anniversary. As typed; blank is allowed on a birthday. */
   honoreeAge: string;
   eventDate: string;
 }
@@ -29,6 +29,13 @@ export function newInvitation(d: InvitationDetails, templateId: string): Partial
   if (d.type === "birthday") {
     return {
       ...birthdayInvitationDefaults({ honoreeName: d.honoreeName, honoreePronoun: d.honoreePronoun ?? "ela", honoreeAge: parsedAge(d.honoreeAge), hostsLine: "", honoreeRelation: null, templateId }),
+      ...event,
+      rsvpDeadlineDate: birthdayRsvpDeadline(d.eventDate),
+    };
+  }
+  if (d.type === "anniversary") {
+    return {
+      ...anniversaryInvitationDefaults({ brideName: d.brideName, groomName: d.groomName, years: parsedAge(d.honoreeAge), templateId }),
       ...event,
       rsvpDeadlineDate: birthdayRsvpDeadline(d.eventDate),
     };

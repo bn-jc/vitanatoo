@@ -1,5 +1,6 @@
 import posthog from "posthog-js";
 import type { CapturedNetworkRequest } from "posthog-js";
+import type { InvitationType } from "@/lib/invitation-types";
 
 /**
  * Runs on every captured network request/response before it's sent to
@@ -106,7 +107,7 @@ export type OnboardingStep = "account_created" | "details_done" | "invitation_cr
  * see where people stop. Never with names, phones or dates: only what kind of
  * event and which template.
  */
-export function trackOnboarding(step: OnboardingStep, extra?: { type?: "wedding" | "birthday"; templateId?: string; allTemplates?: boolean }) {
+export function trackOnboarding(step: OnboardingStep, extra?: { type?: InvitationType; templateId?: string; allTemplates?: boolean }) {
   if (!posthog.__loaded) return;
   posthog.capture("onboarding_step", { step, ...extra });
 }

@@ -24,7 +24,7 @@ const startedFrom = () => {
 };
 
 const suggestedFor = (d: InvitationDetails, requested: string | null) => startingTemplates(
-  d.type === "wedding" ? { type: "wedding" } : { type: "birthday", age: parsedAge(d.honoreeAge), pronoun: d.honoreePronoun },
+  d.type !== "birthday" ? { type: d.type } : { type: "birthday", age: parsedAge(d.honoreeAge), pronoun: d.honoreePronoun },
   requested,
 );
 
@@ -35,7 +35,7 @@ const suggestedFor = (d: InvitationDetails, requested: string | null) => startin
  * invitation (InvitationReady on its dashboard, then Settings). Used by two
  * hosts with different gating: the one-time `/onboarding` (only with zero
  * invitations) and `/dashboard/new` (any time). Who may see it is their job.
- * `?tipo=aniversario`, `?template=` (either type's), `?bride=`, `?groom=` and
+ * `?tipo=aniversario` or `aniversario-de-casamento`, `?template=` (either type's), `?bride=`, `?groom=` and
  * `?date=` start it filled in.
  */
 export default function InvitationWizard() {
@@ -44,7 +44,7 @@ export default function InvitationWizard() {
   const { error } = useToast();
   const [requested] = useState(() => params.get("template"));
   const [details, setDetails] = useState<InvitationDetails>(() => ({
-    type: params.get("tipo") === "aniversario" || (requested && getTemplate(requested).id === requested && getTemplate(requested).forType === "birthday") ? "birthday" : "wedding",
+    type: params.get("tipo") === "aniversario-de-casamento" ? "anniversary" : params.get("tipo") === "aniversario" || (requested && getTemplate(requested).id === requested && getTemplate(requested).forType === "birthday") ? "birthday" : "wedding",
     brideName: params.get("bride") || "",
     groomName: params.get("groom") || "",
     honoreeName: "",

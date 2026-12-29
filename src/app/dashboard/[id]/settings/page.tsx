@@ -14,6 +14,7 @@ import { validateName } from "@/lib/validation";
 import {
   HONOREE_AGE_MAX, HONOREE_NAME_MAX_LENGTH, HOSTS_LINE_MAX_LENGTH, isBirthday, isHonoreeAge, ofHonoree,
 } from "@/lib/invitation-types";
+import { changeAnniversaryYears, isAnniversary, isWedding } from "@/lib/invitation-types";
 
 const fieldError: React.CSSProperties = { color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 };
 
@@ -32,12 +33,14 @@ export default function SettingsGeralPage() {
 
   if (!inv) return null;
   const birthday = isBirthday(inv);
+  const anniversary = isAnniversary(inv);
+  const party = !isWedding(inv);
   // The lock follows what was saved, not the date being typed.
   const fixedNames = !helping && namesLocked(mode, inv);
   const fixedDate = !helping && dateLocked(mode, { ...inv, eventDate: savedDate });
   const honoreeNameError = birthday ? validateName(inv.honoreeName || "", true) : null;
-  const ageError = birthday && inv.honoreeAge != null && !isHonoreeAge(inv.honoreeAge)
-    ? `A idade deve ser um número de 1 a ${HONOREE_AGE_MAX}.` : null;
+  const ageError = party && inv.honoreeAge != null && !isHonoreeAge(inv.honoreeAge)
+    ? `${anniversary ? "Os anos de casados devem ser" : "A idade deve ser"} um número de 1 a ${HONOREE_AGE_MAX}.` : null;
   const firstName = (inv.honoreeName || "").trim().split(/\s+/)[0];
 
   return (
@@ -100,18 +103,27 @@ export default function SettingsGeralPage() {
           </div>
           </> : <>
           <div className="field">
-            <label htmlFor="settings-nome-da-noiva" className="label">Nome da Noiva</label>
+            <label htmlFor="settings-nome-da-noiva" className="label">{anniversary ? "Nome dela" : "Nome da Noiva"}</label>
             <input id="settings-nome-da-noiva" type="text" disabled={fixedNames} aria-describedby={fixedNames ? "settings-names-fixed" : undefined} className="input" placeholder="Ex: Maria" value={inv.brideName || ""} onChange={e => updateInv({ brideName: e.target.value })} />
             {brideNameError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {brideNameError}</div>}
           </div>
           <div className="field">
-            <label htmlFor="settings-nome-do-noivo" className="label">Nome do Noivo</label>
+            <label htmlFor="settings-nome-do-noivo" className="label">{anniversary ? "Nome dele" : "Nome do Noivo"}</label>
             <input id="settings-nome-do-noivo" type="text" disabled={fixedNames} aria-describedby={fixedNames ? "settings-names-fixed" : undefined} className="input" placeholder="Ex: João" value={inv.groomName || ""} onChange={e => updateInv({ groomName: e.target.value })} />
             {groomNameError && <div style={{ color: "hsl(var(--error))", fontSize: "0.8rem", marginTop: "0.3rem", fontWeight: 500 }}>⚠️ {groomNameError}</div>}
           </div>
           <div className="field" style={{ gridColumn: "1/-1" }}>
             <NameOrderPicker inv={inv} updateInv={updateInv} />
           </div>
+          {anniversary && (
+            <div className="field" style={{ gridColumn: "1/-1" }}>
+              <label htmlFor="settings-years-married" className="label">Quantos anos de casados</label>
+              <input id="settings-years-married" type="number" inputMode="numeric" min={1} max={HONOREE_AGE_MAX} className="input" placeholder="Ex: 1"
+                value={inv.honoreeAge ?? ""}
+                onChange={e => updateInv(changeAnniversaryYears(inv, e.target.value === "" ? null : Number(e.target.value)))} />
+              {ageError && <div style={fieldError}>⚠️ {ageError}</div>}
+            </div>
+          )}
           </>}
           <div className="field" style={{ gridColumn: "1/-1" }}>
             <label className="label" htmlFor="share-title">Título quando partilham o link</label>
@@ -125,11 +137,11 @@ export default function SettingsGeralPage() {
               onChange={e => updateInv({ shareTitle: e.target.value })}
             />
             <p style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", marginTop: "0.35rem" }}>
-              O título que aparece no separador do navegador e na pré-visualização do link no WhatsApp (ex: &quot;{birthday ? "Aniversário da Ayla" : "Casamento de Luy & Ben"}&quot;). Deixem vazio para usar o título acima, em cinzento.
+              O título que aparece no separador do navegador e na pré-visualização do link no WhatsApp (ex: &quot;{birthday ? "Aniversário da Ayla" : anniversary ? "1.º aniversário de casamento de Luy & Ben" : "Casamento de Luy & Ben"}&quot;). Deixem vazio para usar o título acima, em cinzento.
             </p>
           </div>
           <div className="field">
-            <label htmlFor="settings-data-do-casamento" className="label">{birthday ? "Data da festa" : "Data do Casamento"}</label>
+            <label htmlFor="settings-data-do-casamento" className="label">{party ? "Data da festa" : "Data do Casamento"}</label>
             <input id="settings-data-do-casamento"
               type="date"
               className="input"
@@ -141,7 +153,7 @@ export default function SettingsGeralPage() {
             {fixedDate && <p id="settings-date-fixed" className="settings-hint" style={{ margin: "0.35rem 0 0" }}>{DATE_LOCKED}</p>}
           </div>
           <div className="field">
-            <label htmlFor="settings-local-do-casamento" className="label">{birthday ? "Local da festa" : "Local do Casamento"}</label>
+            <label htmlFor="settings-local-do-casamento" className="label">{party ? "Local da festa" : "Local do Casamento"}</label>
             <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", position: "relative" }}>
               <MapPin size={16} style={{ position: "absolute", left: "0.85rem", color: "hsl(var(--fg2))" }} />
               <input id="settings-local-do-casamento" type="text" className="input" style={{ paddingLeft: "2.25rem" }} placeholder="Ex: Salão Nobre, Maputo" value={inv.location || ""} onChange={e => updateInv({ location: e.target.value })} />

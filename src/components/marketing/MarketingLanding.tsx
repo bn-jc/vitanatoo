@@ -40,7 +40,7 @@ function landingCopy(selfService: boolean, host: string, priced: boolean) {
     },
     {
       q: "Também fazem convites de aniversário?",
-      a: "Sim. O convite de aniversário tem modelos e textos próprios: o nome e a idade de quem faz anos, quem convida (os pais, o próprio ou o cônjuge) e o parentesco. As mensagens por WhatsApp dizem, por exemplo, «Ana e João têm o prazer de o(a) convidar para o 1.º aniversário do seu filho Kelvin». Confirmação de presença, mesas e mural funcionam como no casamento.",
+      a: "Sim. O convite de aniversário tem modelos e textos próprios: o nome e a idade de quem faz anos, quem convida (os pais, o próprio ou o cônjuge) e o parentesco. As mensagens por WhatsApp dizem, por exemplo, «Ana e João têm o prazer de o(a) convidar para o 1.º aniversário do seu filho Kelvin». Confirmação de presença, mesas e mural funcionam como no casamento. Também há convite para o aniversário de casamento, com os vossos nomes e os anos de casados.",
     },
     {
       q: "O casamento tem mais do que um dia. Funciona?",

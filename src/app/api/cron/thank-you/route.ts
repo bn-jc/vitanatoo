@@ -6,7 +6,7 @@ import { manualThankYouCutoff, computeThankYouTriggerDate, isWithinThankYouWindo
 import { logInfo } from "@/lib/logger";
 import { requireCronSecret } from "@/lib/cron-auth";
 import { withPlanWhere } from "@/lib/plan-limits";
-import { thankYouTemplate } from "@/lib/whatsapp-templates";
+import { TEMPLATE_INVITATION_SELECT, thankYouTemplate } from "@/lib/whatsapp-templates";
 
 /**
  * Daily post-wedding thank-you check, meant to be hit once a day by an
@@ -37,11 +37,7 @@ export async function POST(req: NextRequest) {
     },
     select: {
       id: true,
-      slug: true,
-      brideName: true,
-      groomName: true,
-      nameOrder: true,
-      eventDate: true,
+      ...TEMPLATE_INVITATION_SELECT,
       thankYouDaysAfter: true,
     },
   });

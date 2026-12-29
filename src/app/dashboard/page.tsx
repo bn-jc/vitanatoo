@@ -212,6 +212,7 @@ const DASHBOARD_HOME_CSS = `
 }
 .dh-new-plus { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 0.7rem; color: white; background: linear-gradient(135deg, hsl(var(--p-fill)), hsl(var(--p2))); }
 .dh-new-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.dh-choice:nth-child(3) { grid-column: 1 / -1; }
 .dh-choice {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 48px; padding: 0 0.75rem;
   border-radius: 1rem; border: 1px solid hsl(var(--border)); background: hsl(var(--card));

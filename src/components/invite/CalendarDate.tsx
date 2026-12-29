@@ -12,6 +12,8 @@ interface CalendarDateProps {
   f: InviteFonts;
   /** A birthday gets its own, party-style calendar (BirthdayCalendar). */
   birthday?: boolean;
+  /** Not a wedding: the countdown is to "a celebração", never "o «sim»". */
+  party?: boolean;
   /** For a birthday: what its template draws, for the calendar to match. */
   look?: BirthdayCalendarLook;
   /** For a birthday: the birthday person's name, said on the day itself. */
@@ -25,17 +27,17 @@ const PLAIN_BIRTHDAY: BirthdayCalendarLook = { regal: false, allGold: false, con
  * how many days are left (Invitation.dateStyle "calendar"). Falls back to
  * nothing for a missing date — the caller shows the plain date line then.
  */
-export default function CalendarDate({ date, c, f, birthday = false, look = PLAIN_BIRTHDAY, honoree }: CalendarDateProps) {
+export default function CalendarDate({ date, c, f, birthday = false, party = false, look = PLAIN_BIRTHDAY, honoree }: CalendarDateProps) {
   if (birthday) return <BirthdayCalendar date={date} c={c} f={f} look={look} honoree={honoree} />;
-  return <WeddingCalendar date={date} c={c} f={f} />;
+  return <WeddingCalendar date={date} c={c} f={f} party={party} />;
 }
 
-function WeddingCalendar({ date, c, f }: Pick<CalendarDateProps, "date" | "c" | "f">) {
+function WeddingCalendar({ date, c, f, party }: Pick<CalendarDateProps, "date" | "c" | "f" | "party">) {
   const grid = buildMonthGrid(date);
   // The countdown depends on today's date, so it's only drawn in the browser
   // (the server's "today" may not be the guest's).
   const inBrowser = useSyncExternalStore(noSubscribe, () => true, () => false);
-  const countdown = inBrowser ? countdownText(daysUntil(date)) : null;
+  const countdown = inBrowser ? countdownText(daysUntil(date), party) : null;
   if (!grid) return null;
 
   return (

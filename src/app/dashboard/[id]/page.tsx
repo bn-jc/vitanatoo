@@ -27,7 +27,7 @@ import NextStepCard from "@/components/dashboard/overview/NextStepCard";
 import RetentionNotice from "@/components/dashboard/overview/RetentionNotice";
 import PlanNotice from "@/components/dashboard/overview/PlanNotice";
 import { eventName, invitationNames } from "@/lib/couple-names";
-import { isBirthday } from "@/lib/invitation-types";
+import { isWedding } from "@/lib/invitation-types";
 import { readyToPublish } from "@/lib/event-place";
 import { countPeople, headcountStats } from "@/lib/guests/headcount";
 
@@ -53,8 +53,8 @@ export default function InvitationDetail() {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: isBirthday(inv) ? `Convite — ${eventName(inv ?? {})}` : `Convite de Casamento — ${invitationNames(inv ?? {}, "bride-first")}`,
-          text: isBirthday(inv) ? "Vejam o convite:" : "Vejam o nosso convite de casamento:",
+          title: isWedding(inv) ? `Convite de Casamento — ${invitationNames(inv ?? {}, "bride-first")}` : `Convite — ${eventName(inv ?? {})}`,
+          text: isWedding(inv) ? "Vejam o nosso convite de casamento:" : "Vejam o convite:",
           url: inviteUrl,
         });
         return;

@@ -6,7 +6,7 @@ import { type InviteLayout } from "@/lib/layouts";
 import ParentName from "./ParentName";
 import MagazineWelcome from "./magazine/MagazineWelcome";
 import { COVER_PHOTO_POSITION, coverPhotoPosition, galleryPhotoFocus, storyPhotoFocus } from "@/lib/cover-focus";
-import { isBirthday, isHonoreeAge } from "@/lib/invitation-types";
+import { isBirthday, isHonoreeAge, isWedding } from "@/lib/invitation-types";
 import BirthdayAge from "./BirthdayAge";
 import { motion, useReducedMotion } from "framer-motion";
 import RegalPortrait, { regalHighlight } from "./RegalPortrait";
@@ -176,7 +176,7 @@ function ClassicWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, form
         {names && <NamesAndDate names={names} inv={inv} c={c} f={f} formatDate={formatDate} />}
       </div>
 
-      <ScrollButton color={c.primary} onClick={onScrollNext} label={isBirthday(inv) ? "Ver o convite" : undefined} />
+      <ScrollButton color={c.primary} onClick={onScrollNext} label={isWedding(inv) ? undefined : "Ver o convite"} />
     </div>
   );
 }
@@ -251,7 +251,7 @@ function EditorialWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, fo
       </div>
 
       <div style={{ position: "relative", zIndex: 1 }}>
-        <ScrollButton color={white} onClick={onScrollNext} label={isBirthday(inv) ? "Ver o convite" : undefined} />
+        <ScrollButton color={white} onClick={onScrollNext} label={isWedding(inv) ? undefined : "Ver o convite"} />
       </div>
     </div>
   );
@@ -296,7 +296,7 @@ function CardWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatD
         <NamesAndDate names={coupleNames(inv)} inv={inv} c={c} f={f} formatDate={formatDate} />
       </div>
 
-      <ScrollButton color={c.primary} onClick={onScrollNext} label={isBirthday(inv) ? "Ver o convite" : undefined} />
+      <ScrollButton color={c.primary} onClick={onScrollNext} label={isWedding(inv) ? undefined : "Ver o convite"} />
     </div>
   );
 }

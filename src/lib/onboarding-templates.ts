@@ -12,9 +12,11 @@ const GROWN_UP = 13;
 
 export type Celebration =
   | { type: "wedding" }
+  | { type: "anniversary" }
   | { type: "birthday"; age: number | null; pronoun: HonoreePronoun | null };
 
 function suggested(event: Celebration): string[] {
+  if (event.type === "anniversary") return ["marfim", "album", "portas-do-jardim"];
   if (event.type === "wedding") return ["marfim", "onyx", "portas-do-jardim"];
   const him = event.pronoun === "ele";
   // The playful ones: a storybook, balloons and confetti, stars and a teddy bear.

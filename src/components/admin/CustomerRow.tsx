@@ -13,6 +13,7 @@ import MoveInvitation from "./MoveInvitation";
 import CustomerPlan from "./CustomerPlan";
 import InvitationPlan from "./InvitationPlan";
 import { doneStyle, muted, partHeading, problemStyle, rowButton } from "./admin-styles";
+import { TYPE_LABELS, invitationType } from "@/lib/invitation-types";
 
 const titleOf = (inv: AdminInvitation) => inv.title?.trim() || invitationNames(inv, "bride-first") || "Sem título";
 
@@ -148,7 +149,7 @@ export default function CustomerRow({ customer: c, siteHost, siteUrl, plans, cha
                           </span>
                         </div>
                         <div style={muted}>
-                          {inv.type === "birthday" ? "Aniversário" : "Casamento"}
+                          {TYPE_LABELS[invitationType(inv)]}
                           {inv.eventDate ? ` · ${formatDateBeautifully(inv.eventDate)}` : ""}
                           {` · ${inv.guests} ${inv.guests === 1 ? "convidado" : "convidados"}`}
                         </div>

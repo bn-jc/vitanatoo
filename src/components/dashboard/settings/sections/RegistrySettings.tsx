@@ -10,6 +10,7 @@ import { formatDate } from "@/lib/date-utils";
 import { REGISTRY_STORE_MAX_LENGTH } from "@/lib/invite-options";
 import RichTextArea from "@/components/ui/RichTextArea";
 import { inviteTextColours } from "../inviteTextColours";
+import { isWedding } from "@/lib/invitation-types";
 
 const MOZ_BANKS = ["BIM", "Standard Bank", "BCI", "Socremo", "FNB", "Moza Banco", "Absa", "Nedbank", "Access Bank"];
 
@@ -44,14 +45,16 @@ export default function RegistrySettings() {
         <input id="registry-settings-loja" type="text" className="input input-plain" maxLength={REGISTRY_STORE_MAX_LENGTH} placeholder="Ex: Casa das Loiças" value={inv.registryStore || ""} onChange={(e) => updateInv({ registryStore: e.target.value })} />
         {inv.registryStore?.trim() ? (
           <p className="settings-hint">
-            No convite e no WhatsApp, os convidados vão ler: «…já se encontra disponível na <strong style={{ color: "hsl(var(--fg))" }}>{inv.registryStore.trim()}</strong>, em nome dos noivos.»
+            {isWedding(inv)
+              ? <>No convite e no WhatsApp, os convidados vão ler: «…já se encontra disponível na <strong style={{ color: "hsl(var(--fg))" }}>{inv.registryStore.trim()}</strong>, em nome dos noivos.»</>
+              : <>No convite, os convidados vão ler: «A nossa lista de presentes encontra-se na <strong style={{ color: "hsl(var(--fg))" }}>{inv.registryStore.trim()}</strong>.»</>}
           </p>
         ) : (
-          <p className="settings-hint">Se a vossa lista está numa loja: aparece no convite, na secção da lista, e na mensagem de WhatsApp. Escreva o nome como fica bem depois de «na», por exemplo «Casa das Loiças».</p>
+          <p className="settings-hint">Se a vossa lista está numa loja: aparece no convite, na secção da lista{isWedding(inv) && ", e na mensagem de WhatsApp"}. Escreva o nome como fica bem depois de «na», por exemplo «Casa das Loiças».</p>
         )}
-        <p className="settings-hint">
+        {isWedding(inv) && <p className="settings-hint">
           Para avisar os convidados por WhatsApp: <Link href={`/dashboard/${inv.id}/guests?section=broadcast`} style={{ color: "hsl(var(--p))", fontWeight: 600 }}>Mensagens › Enviar</Link>, no cartão «Lista de presentes».
-        </p>
+        </p>}
       </div>
 
       <div className="field">
@@ -160,7 +163,7 @@ export default function RegistrySettings() {
         <div className="field">
           <label htmlFor="registry-settings-nota-ate-la-opcional" className="label">Nota até lá (opcional)</label>
           <RichTextArea colors={inviteTextColours(inv)} id="registry-settings-nota-ate-la-opcional" className="input" rows={3} style={{ borderRadius: "1rem", width: "100%", resize: "vertical" }} placeholder="Ex: Para quem preferir, também aceitamos presentes no dia da cerimónia." value={inv.registryRevealNote || ""} onChange={(v) => updateInv({ registryRevealNote: v })} />
-          <p className="settings-hint">Aparece por baixo de «Os noivos partilharão a lista de presentes a partir do dia…» até à data.</p>
+          <p className="settings-hint">Aparece por baixo de «{isWedding(inv) ? "Os noivos partilharão" : "Quem convida partilhará"} a lista de presentes a partir do dia…» até à data.</p>
         </div>
       )}
     </SettingsSection>

@@ -7,7 +7,7 @@ import { saveInvitationResult, type Invitation } from "@/lib/invitations";
 import { REVEAL_COVER_STYLES, coverPhotoPosition } from "@/lib/cover-focus";
 import { DEMO_ART } from "@/lib/demo-invitations";
 import { isMissingPlace } from "@/lib/event-place";
-import { isBirthday, ofHonoree } from "@/lib/invitation-types";
+import { invitationType, isBirthday, ofHonoree } from "@/lib/invitation-types";
 import { openingWords } from "@/lib/invitation-ideas";
 import { holdIdeas } from "@/lib/idea-timing";
 import { warmFaceDetector } from "@/lib/face-detect";
@@ -46,7 +46,7 @@ export default function InvitationReady({ inv, onSaved, onDone }: { inv: Invitat
         splashReveal: inv.splashReveal || (REVEAL_COVER_STYLES as readonly string[]).includes(inv.splashStyle || "envelope"),
       });
       if ("error" in saved) throw new Error(saved.error);
-      trackOnboarding("cover_photo_added", { type: isBirthday(inv) ? "birthday" : "wedding", templateId: inv.templateId });
+      trackOnboarding("cover_photo_added", { type: invitationType(inv), templateId: inv.templateId });
       setAdded(true);
       onSaved(saved.invitation);
     } catch (err) {

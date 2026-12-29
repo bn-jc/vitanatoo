@@ -1,4 +1,4 @@
-/** Two answers side by side, one of them chosen. Quieter than a button that does something. */
+/** Two answers side by side (a third, longer one goes under them), one of them chosen. Quieter than a button that does something. */
 export default function ChoicePair<T extends string>({ label, labelledBy, value, options, disabled, onChange, firstRef }: {
   label?: string;
   labelledBy?: string;

@@ -1,7 +1,8 @@
 "use client";
 import React from "react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
-import { CALENDAR_MESSAGE_PLACEHOLDERS, CALENDAR_MESSAGE_VARIANTS, defaultCalendarMessage } from "@/lib/date-utils";
+import { CALENDAR_MESSAGE_PLACEHOLDERS, calendarMessageVariants, defaultCalendarMessage } from "@/lib/date-utils";
+import { isWedding } from "@/lib/invitation-types";
 
 /** The text that goes into the calendar event when a guest adds the wedding after confirming. */
 export default function CalendarMessageEditor() {
@@ -18,10 +19,10 @@ export default function CalendarMessageEditor() {
           </button>
         )}
       </div>
-      <p className="settings-hint" style={{ marginBottom: "0.75rem" }}>Vai no evento quando um convidado adiciona o casamento ao Google Calendar, Apple ou Outlook, depois de confirmar.</p>
+      <p className="settings-hint" style={{ marginBottom: "0.75rem" }}>Vai no evento quando um convidado adiciona {isWedding(inv) ? "o casamento" : "a festa"} ao Google Calendar, Apple ou Outlook, depois de confirmar.</p>
       <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center", marginBottom: "0.75rem" }}>
         <span style={{ fontSize: "0.72rem", color: "hsl(var(--fg2))", fontWeight: 500 }}>Estilo:</span>
-        {CALENDAR_MESSAGE_VARIANTS.map((variant) => {
+        {calendarMessageVariants(inv).map((variant) => {
           const isActive = text === variant.template;
           return (
             <button key={variant.id} type="button" title={variant.description} aria-pressed={isActive} onClick={() => updateInv({ calendarMessage: variant.template })}

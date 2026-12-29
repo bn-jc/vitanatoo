@@ -7,7 +7,7 @@ import PhotoUploadTile from "../PhotoUploadTile";
 import CoverFocusPicker from "../CoverFocusPicker";
 import Toggle from "@/components/ui/Toggle";
 import { REVEAL_COVER_STYLES, coverPhotoPosition } from "@/lib/cover-focus";
-import { isBirthday } from "@/lib/invitation-types";
+import { isBirthday, defaultSplashIntro, invitationType } from "@/lib/invitation-types";
 import { uploadLabel } from "./uploadLabel";
 
 const STYLES = [
@@ -69,7 +69,7 @@ export default function CoverSettings() {
       <div className="settings-two-col">
         <div className="field">
           <label htmlFor="cover-settings-frase-da-capa" className="label">Frase da capa</label>
-          <input id="cover-settings-frase-da-capa" type="text" className="input" placeholder="Convite de Casamento" value={inv.splashIntro || ""} onChange={(e) => updateInv({ splashIntro: e.target.value })} />
+          <input id="cover-settings-frase-da-capa" type="text" className="input" placeholder={defaultSplashIntro(invitationType(inv))} value={inv.splashIntro || ""} onChange={(e) => updateInv({ splashIntro: e.target.value })} />
         </div>
         <div className="field">
           <label htmlFor="cover-settings-texto-do-botao" className="label">Texto do botão</label>

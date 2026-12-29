@@ -9,7 +9,7 @@ import { useToast } from "../ui/Toast";
 import { isRegistryRevealed } from "@/lib/registry-reveal";
 import { formatDate } from "@/lib/date-utils";
 import { invitationNames } from "@/lib/couple-names";
-import { isBirthday } from "@/lib/invitation-types";
+import { isWedding } from "@/lib/invitation-types";
 import { renderFormattedText } from "@/lib/richText";
 
 interface RegistryProps {
@@ -43,8 +43,8 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
   const store = inv.registryStore?.trim();
   // A new spot, so its own order is bride first; "Ordem dos nomes" wins when set.
   const couple = invitationNames(inv, "bride-first");
-  // A birthday's list is in the name of whoever invites, never "dos noivos".
-  const birthday = isBirthday(inv);
+  // Only a wedding's list is "dos noivos"; a party's is in the name of whoever invites.
+  const wedding = isWedding(inv);
 
   if (!isRegistryRevealed(inv)) {
     return (
@@ -57,7 +57,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
             <Clock size={24} />
           </div>
           <p style={{ color: c.muted, margin: 0, lineHeight: 1.6 }}>
-            {birthday ? "Quem convida partilhará" : "Os noivos partilharão"} a lista de presentes a partir do dia{" "}
+            {wedding ? "Os noivos partilharão" : "Quem convida partilhará"} a lista de presentes a partir do dia{" "}
             <strong style={{ color: c.text }}>{formatDate(inv.registryRevealDate)}</strong>.
           </p>
           {inv.registryRevealNote?.trim() && (
@@ -86,7 +86,7 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
               A nossa lista de presentes encontra-se na <strong style={{ overflowWrap: "anywhere" }}>{store}</strong>.
             </p>
             <p style={{ color: c.muted, margin: "0.75rem 0 0", lineHeight: 1.6 }}>
-              Dirija-se à loja e peça a lista em nome {birthday ? (couple ? <>de <strong style={{ color: c.text, overflowWrap: "anywhere" }}>{couple}</strong></> : "de quem convida") : <>dos noivos{couple ? <>, <strong style={{ color: c.text, overflowWrap: "anywhere" }}>{couple}</strong></> : null}</>}.
+              Dirija-se à loja e peça a lista em nome {!wedding ? (couple ? <>de <strong style={{ color: c.text, overflowWrap: "anywhere" }}>{couple}</strong></> : "de quem convida") : <>dos noivos{couple ? <>, <strong style={{ color: c.text, overflowWrap: "anywhere" }}>{couple}</strong></> : null}</>}.
             </p>
           </div>
         )}

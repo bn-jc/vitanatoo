@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { getInvitation, getMessages, type Invitation, type Message as GuestMessage } from "@/lib/invitations";
 import { getCurrentUser } from "@/lib/users";
+import { anniversaryWords, isAnniversary } from "@/lib/invitation-types";
 
 /**
  * Loads the invitation being edited (redirecting away if there's no
@@ -39,6 +40,11 @@ export function useSettingsInvitation() {
       if (!data.registryAccounts) data.registryAccounts = [];
 
       // Sensible text defaults
+      if (isAnniversary(data)) {
+        const words = anniversaryWords(data.honoreeAge);
+        data.splashIntro ||= words.splashIntro;
+        data.eventTitle ||= words.eventTitle;
+      }
       if (!data.splashIntro) data.splashIntro = "Convite de Casamento";
       if (!data.splashButton) data.splashButton = "Abrir Convite";
       if (!data.welcomeText) data.welcomeText = "Convidam vos ao";

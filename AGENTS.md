@@ -653,7 +653,7 @@ invitation, no signup funnel, no payments, no admin surface.
 
 3a. **Invitation types** (`src/lib/invitation-types.ts`):
    - `Invitation.type` is `"wedding"` (the default; anything unknown reads as
-     one) or `"birthday"`, chosen at creation ("O que vai celebrar?" in
+     one), `"birthday"` or `"anniversary"`, chosen at creation ("O que vai celebrar?" in
      `InvitationWizard`, or `?tipo=aniversario`) and never changed after.
      A birthday has `honoreeName`, `honoreePronoun` (`ela`/`ele`, for "da/do"),
      `honoreeAge` and an optional `hostsLine` ("Com carinho, …"), leaves the
@@ -673,6 +673,18 @@ invitation, no signup funnel, no payments, no admin surface.
      (`balloonColours()`). It hides the flat "Balões nos lados" decoration on the
      page while it's on, and isn't shown with reduced motion. A wedding offers only
      petals and confetti.
+   - `"anniversary"` is a couple's wedding anniversary (`?tipo=aniversario-de-casamento`):
+     a wedding's couple, photos and templates (`templatesFor()` gives it the
+     wedding's), a party's words, one moment, the deadline the day before, and
+     `honoreeAge` as the years married. So `isBirthday()` is for how the
+     invitation is built around one person, and `isWedding()` for any text that
+     says "casamento" or "noivos": never use one for the other. Its own words
+     (`anniversaryWords()`: "Bodas de Papel", "1 Ano de Casados") follow the years
+     when they change in Settings (`changeAnniversaryYears()`), and
+     `ANNIVERSARY_STARTER_WORDS` replace the template's, which are about getting
+     married. No parents' section, demo or plans of its own (it takes a wedding's
+     or a birthday's plan, `planTakesType()`). On WhatsApp it uses the birthday's
+     approved templates, with `{{festa}}` "1.º aniversário de casamento de Rui & Ana".
    - Anything that names the event goes through the type-aware helpers
      (`invitationNames()`, `eventName()`, `inviteTitle()`,
      `formatCoupleFirstNames()`, `coupleInitials()` in `couple-names.ts`, and

@@ -11,7 +11,8 @@ type Field = "brideName" | "groomName" | "honoreeName" | "honoreePronoun" | "hon
 /** What's missing or wrong, in the order the fields are asked. */
 export function detailProblems(d: InvitationDetails): [Field, string][] {
   const name = (value: string, missing: string) => (value.trim() ? validateName(value) : missing);
-  const date = d.eventDate ? null : d.type === "birthday" ? "Escolha a data da festa." : "Escolha a data do casamento.";
+  const anniversary = d.type === "anniversary";
+  const date = d.eventDate ? null : d.type === "wedding" ? "Escolha a data do casamento." : "Escolha a data da festa.";
   const problems: [Field, string | null][] = d.type === "birthday"
     ? [
         ["honoreeName", name(d.honoreeName, "Escreva o nome de quem faz anos.")],
@@ -20,8 +21,9 @@ export function detailProblems(d: InvitationDetails): [Field, string][] {
         ["eventDate", date],
       ]
     : [
-        ["brideName", name(d.brideName, "Escreva o nome da noiva.")],
-        ["groomName", name(d.groomName, "Escreva o nome do noivo.")],
+        ["brideName", name(d.brideName, anniversary ? "Escreva o nome dela." : "Escreva o nome da noiva.")],
+        ["groomName", name(d.groomName, anniversary ? "Escreva o nome dele." : "Escreva o nome do noivo.")],
+        ["honoreeAge", anniversary && parsedAge(d.honoreeAge) === null ? `Escreva um número de 1 a ${HONOREE_AGE_MAX}.` : null],
         ["eventDate", date],
       ];
   return problems.filter((p): p is [Field, string] => !!p[1]);
@@ -61,7 +63,7 @@ export default function DetailsStep({ details: d, onChange, onNext }: {
   return (
     <form ref={formRef} noValidate onSubmit={submit} className="onb-form">
       <h1 className="onb-title">O que vai celebrar?</h1>
-      <ChoicePair label="O que vai celebrar?" value={d.type} options={[["wedding", "Casamento"], ["birthday", "Aniversário"]]} onChange={(type) => { setTried(false); onChange({ type }); }} />
+      <ChoicePair label="O que vai celebrar?" value={d.type} options={[["wedding", "Casamento"], ["birthday", "Aniversário"], ["anniversary", "Aniversário de casamento"]]} onChange={(type) => { setTried(false); onChange({ type }); }} />
 
       {d.type === "birthday" ? (
         <>
@@ -75,6 +77,15 @@ export default function DetailsStep({ details: d, onChange, onNext }: {
           </div>
           <div className="onb-age-date">
             {input("honoreeAge", "Idade que faz", { type: "number", inputMode: "numeric", min: 1, max: HONOREE_AGE_MAX, placeholder: "Ex: 1" })}
+            {input("eventDate", "Data da festa", { type: "date" })}
+          </div>
+        </>
+      ) : d.type === "anniversary" ? (
+        <>
+          {input("brideName", "Nome dela", { placeholder: "Ex: Maria" })}
+          {input("groomName", "Nome dele", { placeholder: "Ex: João" })}
+          <div className="onb-age-date">
+            {input("honoreeAge", "Anos de casados", { type: "number", inputMode: "numeric", min: 1, max: HONOREE_AGE_MAX, placeholder: "Ex: 1" })}
             {input("eventDate", "Data da festa", { type: "date" })}
           </div>
         </>

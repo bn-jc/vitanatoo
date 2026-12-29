@@ -13,7 +13,7 @@ import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { hideUnrevealedRegistry } from "@/lib/registry-reveal";
 import { shareImagePath } from "@/lib/share-image";
-import { isBirthday } from "@/lib/invitation-types";
+import { isWedding } from "@/lib/invitation-types";
 import { getInstanceMode } from "@/lib/instance-mode";
 
 /**
@@ -139,7 +139,7 @@ export async function inviteMetadata(ref: InviteRef): Promise<Metadata> {
 
   const { invitation: clientInv } = resolved;
   const title = inviteTitle(clientInv);
-  const description = clientInv.message || (isBirthday(clientInv)
+  const description = clientInv.message || (!isWedding(clientInv)
     ? "Venha celebrar connosco. Veja a data, o local e confirme a sua presença."
     : `Convidamo-lo a celebrar connosco este dia tão especial. Veja a data, local, mapa de mesas e confirme a sua presença.`);
   // The cover cut to 1200×630 at the couple's focus point (src/app/og/cover).

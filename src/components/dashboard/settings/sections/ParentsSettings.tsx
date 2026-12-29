@@ -3,6 +3,7 @@ import React from "react";
 import { Users } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 import SettingsSection from "../SettingsSection";
+import { isAnniversary } from "@/lib/invitation-types";
 
 const PARENTS = [
   { key: "brideMother", label: "Mãe da Noiva", placeholder: "Ex: Maria Silva", error: "brideMotherError" },
@@ -15,7 +16,8 @@ const PARENTS = [
 export default function ParentsSettings() {
   const ctx = useSettingsContext();
   const { inv, updateInv } = ctx;
-  if (!inv) return null;
+  // A wedding anniversary is the couple's own: it has no parents' blessing.
+  if (!inv || isAnniversary(inv)) return null;
   const named = PARENTS.filter((p) => inv[p.key]).length;
   return (
     <SettingsSection

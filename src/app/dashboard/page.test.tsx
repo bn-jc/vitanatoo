@@ -57,7 +57,8 @@ describe("<DashboardHome /> greeting and new invitation", () => {
     render(<DashboardHome />);
     expect(await screen.findByText(/, Benjamim$/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Casamento/ })).toHaveAttribute("href", "/dashboard/new");
-    expect(screen.getByRole("link", { name: /Aniversário/ })).toHaveAttribute("href", "/dashboard/new?tipo=aniversario");
+    expect(screen.getByRole("link", { name: "Aniversário" })).toHaveAttribute("href", "/dashboard/new?tipo=aniversario");
+    expect(screen.getByRole("link", { name: "Aniversário de casamento" })).toHaveAttribute("href", "/dashboard/new?tipo=aniversario-de-casamento");
   });
 });
 

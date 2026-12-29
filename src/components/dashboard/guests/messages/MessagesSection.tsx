@@ -32,6 +32,7 @@ import { DraftNotice, MessagesStyles, OwnWhatsAppNotice, SendAllBanner, Template
 import GuestGroupFilter from "../GuestGroupFilter";
 import { UNGROUPED_FILTER, UNGROUPED_LABEL } from "@/lib/guests/groups";
 import { showsRegistryCard } from "@/lib/guests/registryMessage";
+import { isWedding } from "@/lib/invitation-types";
 import { canGetThankYou, canSendThankYouNow } from "@/lib/thank-you-notifications";
 import { useWhatsAppStatus } from "@/hooks/guests/useWhatsAppStatus";
 import { Gift, Heart, Send } from "lucide-react";
@@ -394,7 +395,7 @@ export default function MessagesSection() {
       )}
 
       {!whatsAppMissing && <TemplatesInfo />}
-      {!free && showsRegistryCard(inv) && (
+      {!free && isWedding(inv) && showsRegistryCard(inv) && (
         <RegistryMessageCard
           inv={inv}
           guests={groupGuests}
@@ -465,7 +466,7 @@ export default function MessagesSection() {
         resendingConfirmation={resendingConfirmation}
         onResendInvite={canResendInvite ? handleResendInvite : undefined}
         resendInviteCount={eligibleForInviteResend.length}
-        onSendRegistry={handleSendRegistry}
+        onSendRegistry={isWedding(inv) ? handleSendRegistry : undefined}
         registryCount={eligibleForRegistry.length}
         onSendThankYou={filter === "CONFIRMED" ? handleSendThankYouSelected : undefined}
         thankYouCount={eligibleForThankYou.length}

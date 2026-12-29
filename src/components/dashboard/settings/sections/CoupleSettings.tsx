@@ -9,6 +9,7 @@ import { getTemplate } from "@/lib/templates";
 import { uploadLabel } from "./uploadLabel";
 import CoverFocusPicker from "../CoverFocusPicker";
 import { photoPosition, validFocus } from "@/lib/cover-focus";
+import { isWedding } from "@/lib/invitation-types";
 
 /** The photo shapes that crop the (square) couple photos, as the focus
  * picker's preview: taller than wide, so the sides are trimmed. The other
@@ -23,6 +24,7 @@ const CROPPING_SHAPES: Record<string, { label: string; width: number; height: nu
 export default function CoupleSettings() {
   const { inv, updateInv, uploading, uploadProgress, uploadFileIndex, uploadTotalFiles, handleFileSelect } = useSettingsContext();
   if (!inv) return null;
+  const wedding = isWedding(inv);
   const tmpl = getTemplate(inv.templateId || "onyx");
   const photos = [inv.brideImage, inv.groomImage].filter(Boolean).length;
   const cropShape = CROPPING_SHAPES[inv.photoShape || tmpl.styles.photoShape || "default"];
@@ -34,14 +36,14 @@ export default function CoupleSettings() {
       <div className="settings-two-col">
         {(["brideImage", "groomImage"] as const).map((f) => (
           <div key={f} className="field">
-            <label className="label">{f === "brideImage" ? "Foto da Noiva" : "Foto do Noivo"}</label>
+            <label className="label">{f === "brideImage" ? (wedding ? "Foto da Noiva" : "Foto dela") : wedding ? "Foto do Noivo" : "Foto dele"}</label>
             <PhotoUploadTile field={f} imageUrl={inv[f]} position={photoPosition(f === "brideImage" ? inv.brideFocus : inv.groomFocus)} uploading={uploading} uploadLabel={uploadLabel(f, uploadProgress, uploadFileIndex, uploadTotalFiles)} height="160px" changeLabel="Alterar Foto" onFileSelect={handleFileSelect} />
           </div>
         ))}
       </div>
       {cropShape && ([
-        ["groomImage", "groomFocus", "Posição da foto do noivo"],
-        ["brideImage", "brideFocus", "Posição da foto da noiva"],
+        ["groomImage", "groomFocus", wedding ? "Posição da foto do noivo" : "Posição da foto dele"],
+        ["brideImage", "brideFocus", wedding ? "Posição da foto da noiva" : "Posição da foto dela"],
       ] as const).map(([photo, focusField, label]) => {
         const url = inv[photo];
         if (!url || uploading === photo) return null;
