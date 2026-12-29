@@ -8,6 +8,7 @@ import {
 } from "@dnd-kit/core";
 import { Plus, Trash2, X, Check, Pencil, Search, GripVertical, Users as UsersIcon, ChevronDown, Printer, ArrowRightLeft } from "lucide-react";
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
+import { isBirthday } from "@/lib/invitation-types";
 import { saveTable, deleteTable, saveGuest, type Table, type Guest } from "@/lib/invitations";
 import { useToast } from "@/components/ui/Toast";
 import { getInitials, getNameHue } from "@/lib/guestAvatar";
@@ -484,7 +485,7 @@ export default function TablesSection() {
             <div className="glass anim-up" style={{ padding: "1.25rem" }}>
               <form onSubmit={handleCreateTable} style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
                 <input
-                  className="input" autoFocus placeholder="Ex: Mesa dos Noivos"
+                  className="input" autoFocus placeholder={isBirthday(inv) ? "Ex: Mesa da Família" : "Ex: Mesa dos Noivos"}
                   value={createForm.name}
                   onChange={(e) => setCreateForm((p) => ({ ...p, name: e.target.value }))}
                 />

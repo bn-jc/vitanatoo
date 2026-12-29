@@ -5,6 +5,7 @@ import type { Invitation, Guest } from "@/lib/invitations";
 import { getGuestMessageBucket } from "@/lib/guests/messageTemplates";
 import { countPeople } from "@/lib/guests/headcount";
 import { getRsvpDeadline, daysUntil, formatRsvpDeadline, isRsvpDeadlineToday, DEFAULT_RSVP_DAYS_BEFORE_EVENT } from "@/lib/rsvp-deadline";
+import { isBirthday } from "@/lib/invitation-types";
 import { peopleComing } from "@/lib/guests/attending";
 
 const RING_RADIUS = 36;
@@ -135,7 +136,7 @@ export default function PlanningProgress({ inv, guests, id }: PlanningProgressPr
                       </>
                     )}
                     {deadline.isDefault && (
-                      <span title="Pode definir outro prazo em Editar › Secções › Confirmar Presença"> ({DEFAULT_RSVP_DAYS_BEFORE_EVENT} dias antes do casamento)</span>
+                      <span title="Pode definir outro prazo em Editar › Secções › Confirmar Presença"> ({DEFAULT_RSVP_DAYS_BEFORE_EVENT} dias antes {isBirthday(inv) ? "da festa" : "do casamento"})</span>
                     )}
                   </span>
                 </div>

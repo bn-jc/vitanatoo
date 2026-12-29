@@ -200,7 +200,7 @@ export default function SettingsAdvancedPage() {
           <div>
             <h3 style={{ fontWeight: 700 }}>URL do Convite</h3>
             <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>
-              Identifica este convite nos links dos convidados. Útil se tiver mais de um convite (ex: casamento em dois dias).
+              Identifica este convite nos links dos convidados. Útil se tiver mais de um convite (ex: uma festa em dois dias).
             </p>
           </div>
         </div>
@@ -237,7 +237,7 @@ export default function SettingsAdvancedPage() {
           <div>
             <h3 style={{ fontWeight: 700 }}>Duplicar Convite</h3>
             <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>
-              {mode === "platform" ? "Crie um novo convite, para outro evento, com o mesmo design e configurações. Para outro dia do mesmo evento, use «Adicionar outro dia», em Geral." : "Crie um novo convite com o mesmo design e configurações — ideal para um casamento em dois dias."}
+              {mode === "platform" ? "Crie um novo convite, para outro evento, com o mesmo design e configurações. Para outro dia do mesmo evento, use «Adicionar outro dia», em Geral." : "Crie um novo convite com o mesmo design e configurações — ideal para uma festa em dois dias."}
             </p>
           </div>
         </div>

@@ -2,6 +2,7 @@
 import React from "react";
 import { Type } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
+import { isBirthday } from "@/lib/invitation-types";
 import SettingsSection from "../SettingsSection";
 import RichTextArea from "@/components/ui/RichTextArea";
 import { inviteTextColours } from "../inviteTextColours";
@@ -12,10 +13,12 @@ const DATE_STYLES = [{ id: "text", label: "Texto simples" }, { id: "calendar", l
 export default function FirstPageSettings() {
   const { inv, updateInv } = useSettingsContext();
   if (!inv) return null;
+  // The big title of a birthday is the name.
+  const bigTitle = isBirthday(inv) ? inv.honoreeName?.trim().split(/\s+/)[0] || "Ayla" : "Casamento";
   return (
     <SettingsSection
       id="first-page" icon={<Type size={18} />} title="Primeira página" previewTarget="hero"
-      summary={`«${inv.welcomeText || "Convidam vos ao"} ${inv.eventTitle || "Casamento"}»${inv.dateStyle === "calendar" ? " · calendário" : ""}${inv.verseText?.trim() ? " · com versículo" : ""}${inv.message ? " · com mensagem" : ""}`}
+      summary={`«${inv.welcomeText || "Convidam vos ao"} ${inv.eventTitle || bigTitle}»${inv.dateStyle === "calendar" ? " · calendário" : ""}${inv.verseText?.trim() ? " · com versículo" : ""}${inv.message ? " · com mensagem" : ""}`}
     >
       <div className="settings-two-col">
         <div className="field">
@@ -24,7 +27,7 @@ export default function FirstPageSettings() {
         </div>
         <div className="field">
           <label htmlFor="first-page-settings-titulo-grande" className="label">Título grande</label>
-          <input id="first-page-settings-titulo-grande" type="text" className="input" placeholder="Casamento" value={inv.eventTitle || ""} onChange={(e) => updateInv({ eventTitle: e.target.value })} />
+          <input id="first-page-settings-titulo-grande" type="text" className="input" placeholder={bigTitle} value={inv.eventTitle || ""} onChange={(e) => updateInv({ eventTitle: e.target.value })} />
         </div>
       </div>
       <div className="field">

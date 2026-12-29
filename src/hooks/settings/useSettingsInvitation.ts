@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { getInvitation, getMessages, type Invitation, type Message as GuestMessage } from "@/lib/invitations";
+import { birthdayWords, isBirthday } from "@/lib/invitation-types";
 import { getCurrentUser } from "@/lib/users";
 
 /**
@@ -38,7 +39,12 @@ export function useSettingsInvitation() {
       if (!data.registryItems) data.registryItems = [];
       if (!data.registryAccounts) data.registryAccounts = [];
 
-      // Sensible text defaults
+      // Sensible text defaults: a birthday in its own words, never a wedding's
+      const birthday = isBirthday(data);
+      if (birthday) {
+        const words = birthdayWords(data);
+        for (const field of Object.keys(words) as (keyof typeof words)[]) if (!data[field]) data[field] = words[field];
+      }
       if (!data.splashIntro) data.splashIntro = "Convite de Casamento";
       if (!data.splashButton) data.splashButton = "Abrir Convite";
       if (!data.welcomeText) data.welcomeText = "Convidam vos ao";
@@ -51,8 +57,8 @@ export function useSettingsInvitation() {
       if (!data.rsvpTitle) data.rsvpTitle = "Confirmar Presença";
       if (!data.seatingTitle) data.seatingTitle = "Mapa de Mesas";
       if (!data.registryTitle) data.registryTitle = "Lista de Presentes";
-      if (!data.coupleTitle) data.coupleTitle = "Dois Caminhos, Um Destino";
-      if (!data.coupleSubtitle) data.coupleSubtitle = "Onde o amor se une para sempre";
+      if (!birthday && !data.coupleTitle) data.coupleTitle = "Dois Caminhos, Um Destino";
+      if (!birthday && !data.coupleSubtitle) data.coupleSubtitle = "Onde o amor se une para sempre";
 
       setInv(data);
       initialInvRef.current = JSON.stringify(data);

@@ -4,7 +4,7 @@ import type { Invitation } from "@/lib/invitations";
 import { resolveRsvpCardStyle, resolveRsvpCardTheme, type RsvpCardStyle, type RsvpCardTheme } from "@/lib/rsvp-card";
 
 const OPTIONS: { value: RsvpCardStyle; label: string; desc: string }[] = [
-  { value: "framed", label: "Moldura", desc: "A vossa foto no formato das fotos do casal" },
+  { value: "framed", label: "Moldura", desc: "A foto dentro da moldura do convite" },
   { value: "photo", label: "Foto inteira", desc: "A foto de capa ocupa o cartão todo" },
 ];
 

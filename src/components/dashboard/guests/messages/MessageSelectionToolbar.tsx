@@ -130,8 +130,8 @@ export default function MessageSelectionToolbar({
             className="btn btn-ghost"
             style={{ fontSize: "0.82rem", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "0.4rem" }}
             title={thankYouOpen
-              ? "Envia o agradecimento pós-casamento aos selecionados que confirmaram, têm telemóvel e ainda não o receberam"
-              : "O agradecimento só se envia a partir do dia do casamento"}
+              ? "Envia o agradecimento aos selecionados que confirmaram, têm telemóvel e ainda não o receberam"
+              : "O agradecimento só se envia a partir do dia do evento"}
           >
             <Heart size={14} /> Agradecimento ({thankYouCount})
           </button>

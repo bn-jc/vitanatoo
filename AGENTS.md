@@ -677,7 +677,10 @@ invitation, no signup funnel, no payments, no admin surface.
      (`invitationNames()`, `eventName()`, `inviteTitle()`,
      `formatCoupleFirstNames()`, `coupleInitials()` in `couple-names.ts`, and
      the texts in `invitation-types.ts`), never `brideName`/`groomName`
-     directly, so a birthday never says "noivos" or "casamento".
+     directly, so a birthday never says "noivos" or "casamento". The same goes for
+     what the owner reads in Settings, hints in empty fields included
+     (`birthday-words.test.tsx`), the calendar styles (`calendarMessageVariants()`)
+     and what a cleared text goes back to (`birthdayWords()`).
    - A birthday sends its own approved WhatsApp templates
      (`vitana_convite_aniversario`, `vitana_lembrete_aniversario`,
      `vitana_confirmacao_aniversario`, `vitana_recusa_aniversario`,

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { Send } from "lucide-react";
 import type { Guest, Invitation } from "@/lib/invitations";
+import { isBirthday } from "@/lib/invitation-types";
 import { canGetThankYou, canSendThankYouNow, getThankYouState } from "@/lib/thank-you-notifications";
 
 // The send date is a UTC calendar day, so format it in UTC too.
@@ -26,6 +27,7 @@ export default function AutoThankYouNotice({ inv, guests, onSend }: {
   /** Sends the thank-you to `pending` (after a confirmation). */
   onSend?: (pending: Guest[]) => void;
 }) {
+  const ofEvent = isBirthday(inv) ? "da festa" : "do casamento";
   const state = getThankYouState(inv);
   const thanked = guests.filter((g) => g.thankYouNotifiedAt).length;
   const pending = onSend && canSendThankYouNow(inv.eventDate) ? guests.filter(canGetThankYou) : [];
@@ -35,15 +37,15 @@ export default function AutoThankYouNotice({ inv, guests, onSend }: {
   let action = "Configurar";
   switch (state.kind) {
     case "off":
-      text = "O agradecimento automático pós-casamento está desativado.";
+      text = `O agradecimento automático ${isBirthday(inv) ? "depois da festa" : "pós-casamento"} está desativado.`;
       action = "Ativar nas Definições";
       break;
     case "no-date":
-      text = "O agradecimento automático está ativado, mas não há data do casamento definida, por isso nada será enviado.";
+      text = `O agradecimento automático está ativado, mas não há data ${ofEvent} definida, por isso nada será enviado.`;
       action = "Definir data";
       break;
     case "scheduled":
-      text = `Agradecimento automático ativado: a ${formatDay(state.date)}, ${audience} com telefone recebem uma mensagem de agradecimento por WhatsApp, exceto quem já contactou depois do casamento.`;
+      text = `Agradecimento automático ativado: a ${formatDay(state.date)}, ${audience} com telefone recebem uma mensagem de agradecimento por WhatsApp, exceto quem já contactou depois ${ofEvent}.`;
       break;
     case "sending":
       text = `O agradecimento automático está a ser enviado desde ${formatDay(state.date)} a ${audience} — já chegou a ${guestsPhrase(thanked)}.`;

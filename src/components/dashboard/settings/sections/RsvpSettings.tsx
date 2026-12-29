@@ -10,6 +10,7 @@ import SettingsSection, { SectionHeadingField } from "../SettingsSection";
 import RsvpCardPicker from "../RsvpCardPicker";
 import CalendarMessageEditor from "./CalendarMessageEditor";
 import { formatDate } from "@/lib/date-utils";
+import { isBirthday } from "@/lib/invitation-types";
 import { getRsvpDeadline, DEFAULT_RSVP_DAYS_BEFORE_EVENT } from "@/lib/rsvp-deadline";
 
 /**
@@ -40,7 +41,7 @@ export default function RsvpSettings() {
       <div className="field">
         <label htmlFor="rsvp-settings-prazo-para-responder" className="label">Prazo para responder</label>
         <input id="rsvp-settings-prazo-para-responder" type="date" className="input" value={inv.rsvpDeadlineDate?.split("T")[0] || ""} onChange={(e) => updateInv({ rsvpDeadlineDate: e.target.value })} />
-        <p className="settings-hint">Depois desta data já não se pode confirmar. Sem data, o prazo é {DEFAULT_RSVP_DAYS_BEFORE_EVENT} dias antes do casamento.</p>
+        <p className="settings-hint">Depois desta data já não se pode confirmar. Sem data, o prazo é {DEFAULT_RSVP_DAYS_BEFORE_EVENT} dias antes {isBirthday(inv) ? "da festa" : "do casamento"}.</p>
       </div>
       <div className="settings-option-row">
         <div>
