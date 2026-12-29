@@ -79,8 +79,11 @@ export function newInvitationDefaults(data: Partial<Invitation>) {
     showProgram: true,
     programItems: [
       // No places: a made-up venue would send the guests there.
-      { id: '1', time: '14:00', title: 'Cerimónia Religiosa', location: '' },
-      { id: '2', time: '16:00', title: 'Copo de Água', location: '' }
+      // The three of a wedding in Mozambique; the couple's own order follows
+      // from the hours they put (PlaceStep).
+      { id: '1', time: '10:00', title: 'Cerimónia Religiosa', location: '' },
+      { id: '2', time: '12:00', title: 'Cerimónia Civil', location: '' },
+      { id: '3', time: '14:00', title: 'Copo de Água', location: '' }
     ],
     showRegistry: false,
     // No default music URL — couples should upload their own

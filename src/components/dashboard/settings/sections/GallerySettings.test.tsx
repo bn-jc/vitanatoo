@@ -18,21 +18,18 @@ function setup(galleryImages: Invitation["galleryImages"]) {
   return { updateInv };
 }
 
-describe("GallerySettings focus point", () => {
-  it("opens a photo's focus picker and saves the point on that photo only", () => {
+describe("GallerySettings photo position", () => {
+  it("lets a photo be moved and saves its point on that photo only", () => {
     const { updateInv } = setup([{ url: "a.jpg", caption: "Primeira" }, { url: "b.jpg" }]);
-    fireEvent.click(screen.getByRole("button", { name: "Ponto de foco da foto 2" }));
-    const slider = screen.getByRole("slider", { name: "Ponto de foco da foto 2" });
+    fireEvent.click(screen.getByRole("button", { name: "Ajustar a posição da foto 2" }));
+    const slider = screen.getByRole("slider", { name: "Posição da foto 2: Grelha" });
     fireEvent.keyDown(slider, { key: "ArrowUp" });
     expect(updateInv).toHaveBeenCalledWith({ galleryImages: [{ url: "a.jpg", caption: "Primeira" }, { url: "b.jpg", focus: "50% 20%" }] });
   });
 
-  it("crops the photo's tile at its point and can reset it", () => {
-    const { updateInv } = setup([{ url: "a.jpg", focus: "30% 10%" }]);
+  it("crops the photo's tile at its point", () => {
+    setup([{ url: "a.jpg", focus: "30% 10%" }]);
     expect(screen.getByAltText("Foto da galeria").style.objectPosition).toBe("30% 10%");
-    fireEvent.click(screen.getByRole("button", { name: "Ponto de foco da foto 1" }));
-    fireEvent.click(screen.getByRole("button", { name: "Repor automático" }));
-    expect(updateInv).toHaveBeenCalledWith({ galleryImages: [{ url: "a.jpg" }] });
   });
 });
 

@@ -13,7 +13,7 @@ const RING_COLOR = "hsl(var(--p))";
 
 function ProgressRing({ percent, label }: { percent: number; label: string }) {
   return (
-    <div style={{ position: "relative", width: 75, height: 75, flexShrink: 0 }}>
+    <div style={{ position: "relative", width: 88, height: 88, flexShrink: 0 }}>
       <svg viewBox="0 0 90 90" style={{ width: "100%", height: "100%", transform: "rotate(-90deg)" }}>
         <circle cx="45" cy="45" r={RING_RADIUS} fill="none" stroke="hsl(var(--border))" strokeWidth="8" />
         <circle
@@ -29,7 +29,7 @@ function ProgressRing({ percent, label }: { percent: number; label: string }) {
       </svg>
       <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
         <span style={{ fontSize: "1rem", fontWeight: 800, color: RING_COLOR, lineHeight: 1 }}>{percent}%</span>
-        <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "hsl(var(--fg2))", textTransform: "uppercase", letterSpacing: "0.05em" }}>{label}</span>
+        <span style={{ fontSize: "0.72rem", fontWeight: 600, color: "hsl(var(--fg2))", marginTop: "0.2rem" }}>{label}</span>
       </div>
     </div>
   );

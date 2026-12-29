@@ -6,7 +6,7 @@ import SettingsSection from "../SettingsSection";
 import PhotoUploadTile from "../PhotoUploadTile";
 import { uploadLabel } from "./uploadLabel";
 import CoverFocusPicker from "../CoverFocusPicker";
-import { validFocus } from "@/lib/cover-focus";
+import { photoPosition, validFocus } from "@/lib/cover-focus";
 import { CLOSING_SIGNATURE_MAX_LENGTH, CLOSING_TEXT_MAX_LENGTH } from "@/lib/invite-options";
 import RichTextArea from "@/components/ui/RichTextArea";
 import { inviteTextColours } from "../inviteTextColours";
@@ -28,7 +28,7 @@ export default function ClosingPhotoSettings() {
         <label className="label">Foto (opcional)</label>
         <div style={{ maxWidth: 300 }}>
           <PhotoUploadTile
-            field="closingImage" imageUrl={inv.closingImage || undefined} uploading={uploading}
+            field="closingImage" imageUrl={inv.closingImage || undefined} position={photoPosition(inv.closingFocus)} uploading={uploading}
             uploadLabel={uploadLabel("closingImage", uploadProgress, uploadFileIndex, uploadTotalFiles)}
             height="140px" changeLabel="Alterar Imagem" onFileSelect={handleFileSelect}
           />
@@ -44,8 +44,7 @@ export default function ClosingPhotoSettings() {
           imageUrl={inv.closingImage}
           focus={validFocus(inv.closingFocus)}
           onChange={(closingFocus) => updateInv({ closingFocus })}
-          label="Ponto de foco da foto final"
-          hint="Toque na parte da foto que deve ficar sempre à vista. No convite a foto fica um pouco mais alta do que larga."
+          label="Posição da foto final"
           previews={CLOSING_PREVIEWS}
         />
       )}

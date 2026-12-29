@@ -82,7 +82,7 @@ export default function ProfilePage() {
       <main className="dash-main" style={{ maxWidth: 640 }}>
         <div className="auth-card anim-up">
           <div style={{ textAlign: "center", marginBottom: "2.5rem" }}>
-            <div style={{ width: 80, height: 80, borderRadius: "50%", background: "linear-gradient(135deg, hsl(var(--p-fill)), hsl(var(--p2)))", margin: "0 auto 1.5rem", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "2rem", fontWeight: 800, color: "white", boxShadow: "0 20px 40px hsl(var(--p)/0.3)" }}>
+            <div style={{ width: 80, height: 80, borderRadius: "50%", background: "hsl(var(--p-fill))", margin: "0 auto 1.5rem", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "2rem", fontWeight: 800, color: "white", boxShadow: "0 20px 40px hsl(var(--p)/0.3)" }}>
               {(user.name || "U").charAt(0).toUpperCase()}
             </div>
             <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", marginBottom: "0.25rem" }}>{user.name || "Utilizador"}</h2>

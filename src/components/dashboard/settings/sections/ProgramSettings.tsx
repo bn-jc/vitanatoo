@@ -15,6 +15,11 @@ export default function ProgramSettings() {
   if (!inv) return null;
 
   const items = inv.programItems || [];
+  const moveItem = (from: number, to: number) => {
+    const next = [...items];
+    next.splice(to, 0, ...next.splice(from, 1));
+    updateInv({ programItems: next });
+  };
   const removeItem = (i: number) => setConfirmModal({
     show: true,
     title: "Remover Item do Programa",
@@ -37,6 +42,8 @@ export default function ProgramSettings() {
             isExpanded={!!expanded[item.id]}
             onToggleExpand={() => setExpanded((p) => ({ ...p, [item.id]: !p[item.id] }))}
             onRemove={() => removeItem(i)}
+            onMoveUp={i > 0 ? () => moveItem(i, i - 1) : undefined}
+            onMoveDown={i < items.length - 1 ? () => moveItem(i, i + 1) : undefined}
             onFieldChange={(field, value) => {
               const next = [...items];
               next[i] = { ...next[i], [field]: value };

@@ -1,176 +1,139 @@
 "use client";
-import React, { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Heart, ChevronLeft, ChevronRight, Send, Loader2 } from "lucide-react";
-import { createInvitation } from "@/lib/invitations";
-import { resolveStartingTemplateId } from "@/lib/templates";
-import { templateStart } from "@/lib/template-setup";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Heart } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
-import BirthdayStep from "./BirthdayStep";
-import CoupleStep, { coupleStepComplete, type WeddingWizardForm } from "./wizard/CoupleStep";
-import VisualStep from "./wizard/VisualStep";
-import { galleryPhotos, rolePhotoUrl, type PhotoRole } from "./wizard/wizard-photos";
-import { useWizardUploads } from "@/hooks/onboarding/useWizardUploads";
+import SavedTheme from "@/components/ui/SavedTheme";
+import { createInvitation } from "@/lib/invitations";
+import { keepDraft, newInvitation, parsedAge, readDraft, type InvitationDetails } from "@/lib/new-invitation";
+import { startingTemplates } from "@/lib/onboarding-templates";
+import { trackOnboarding } from "@/lib/posthog-client";
+import { getTemplate } from "@/lib/templates";
+import DetailsStep, { detailProblems } from "./DetailsStep";
+import LookStep from "./LookStep";
 
-const STEPS = ["Casal", "Visual"] as const;
-type Step = typeof STEPS[number];
-const STEP_TITLES: Record<Step, string> = {
-  Casal: "Sobre o Casal",
-  Visual: "Visual do Convite",
+/** Step 2's address: the browser's back goes from it to step 1, not out of the page. */
+const LOOK = "modelo";
+const lookInAddress = () => new URLSearchParams(window.location.search).get("passo") === LOOK;
+
+const startedFrom = () => {
+  const query = new URLSearchParams(window.location.search);
+  query.delete("passo");
+  return query.toString();
 };
 
+const suggestedFor = (d: InvitationDetails, requested: string | null) => startingTemplates(
+  d.type === "wedding" ? { type: "wedding" } : { type: "birthday", age: parsedAge(d.honoreeAge), pronoun: d.honoreePronoun },
+  requested,
+);
+
 /**
- * The 2-step "create an invitation" wizard (couple/date, then template +
- * photos/music). Used by two hosts with different gating: the one-time
- * install wizard at `/onboarding` (only reachable while the owner has zero
- * invitations), and `/dashboard/new` (reachable any time, for adding a
- * further invitation — e.g. a second day of the wedding). This component
- * itself has no opinion on who's allowed to see it; that's each host's job.
+ * Creating an invitation, in two short steps: who and when, then the look.
+ * Only what the invitation can't do without is asked; photos, music, the
+ * place, the programme and the families come after, on the finished
+ * invitation (InvitationReady on its dashboard, then Settings). Used by two
+ * hosts with different gating: the one-time `/onboarding` (only with zero
+ * invitations) and `/dashboard/new` (any time). Who may see it is their job.
+ * `?tipo=aniversario`, `?template=` (either type's), `?bride=`, `?groom=` and
+ * `?date=` start it filled in.
  */
 export default function InvitationWizard() {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const params = useSearchParams();
   const { error } = useToast();
-  const prefillBride = searchParams.get("bride") || "";
-  const prefillGroom = searchParams.get("groom") || "";
-  const prefillDate  = searchParams.get("date")  || "";
+  const [requested] = useState(() => params.get("template"));
+  const [details, setDetails] = useState<InvitationDetails>(() => ({
+    type: params.get("tipo") === "aniversario" || (requested && getTemplate(requested).id === requested && getTemplate(requested).forType === "birthday") ? "birthday" : "wedding",
+    brideName: params.get("bride") || "",
+    groomName: params.get("groom") || "",
+    honoreeName: "",
+    honoreePronoun: null,
+    honoreeAge: "",
+    eventDate: params.get("date") || "",
+  }));
+  const [look, setLook] = useState(false);
+  // The template they tapped, if any; otherwise the first one suggested.
+  const [picked, setPicked] = useState<string | null>(null);
+  const [allSeen, setAllSeen] = useState(false);
+  const [creating, setCreating] = useState(false);
 
-  // What's being celebrated: `?tipo=aniversario` opens straight on the birthday form.
-  const [kind, setKind] = useState<"wedding" | "birthday">(() => searchParams.get("tipo") === "aniversario" ? "birthday" : "wedding");
-  const [step, setStep] = useState<Step>("Casal");
-  const [loading, setLoading] = useState(false);
-  // `?template=<id>` preselects a template, e.g. from "Usar este Template" in the /templates gallery.
-  const [templateId, setTemplateId] = useState(() => resolveStartingTemplateId(searchParams.get("template")));
+  // After a reload: what they had typed, on the step they were on.
+  useEffect(() => {
+    const draft = readDraft(startedFrom());
+    if (draft) {
+      /* eslint-disable react-hooks/set-state-in-effect -- only the browser knows it, after mounting */
+      setDetails(draft.details);
+      setPicked(draft.picked);
+      setLook(lookInAddress() && detailProblems(draft.details).length === 0);
+      /* eslint-enable react-hooks/set-state-in-effect */
+    }
+    return () => keepDraft(null);
+  }, []);
+  useEffect(() => keepDraft({ from: startedFrom(), details, picked }), [details, picked]);
 
-  const [form, setForm] = useState<WeddingWizardForm>({
-    brideName: prefillBride,
-    groomName: prefillGroom,
-    brideFather: "",
-    brideMother: "",
-    groomFather: "",
-    groomMother: "",
-    eventDate: prefillDate,
-    musicUrl: ""
-  });
-  const [showParents, setShowParents] = useState(false);
-  const uploads = useWizardUploads(error, (musicUrl) => setForm(p => ({ ...p, musicUrl })));
-  const idx = STEPS.indexOf(step);
+  useEffect(() => {
+    const onPop = () => setLook(lookInAddress());
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
-  const getRolePhoto = (role: PhotoRole) => rolePhotoUrl(uploads.photos, role);
+  const { first, rest } = suggestedFor(details, requested);
+  const chosen = [...first, ...rest].find((t) => t.id === picked)?.id ?? first[0].id;
 
-  const handleComplete = async () => {
-    setLoading(true);
-    const gallery = galleryPhotos(uploads.photos);
+  const change = (changes: Partial<InvitationDetails>) => {
+    const next = { ...details, ...changes };
+    // Now a child's birthday, or no longer one: start on what suits it, not on the one tapped before.
+    if (suggestedFor(next, requested).first[0].id !== first[0].id) setPicked(null);
+    setDetails(next);
+  };
+
+  const goToLook = () => {
+    trackOnboarding("details_done", { type: details.type });
+    const query = new URLSearchParams(window.location.search);
+    query.set("passo", LOOK);
+    window.history.pushState(null, "", `${window.location.pathname}?${query}`);
+    setLook(true);
+  };
+
+  const goBack = () => {
+    setLook(false);
+    if (lookInAddress()) window.history.back();
+  };
+
+  const create = async () => {
+    // Going forward again after a reload lands here with nothing filled in.
+    if (detailProblems(details).length) return goBack();
+    setCreating(true);
     try {
-      const inv = await createInvitation({
-        title: `${form.groomName} & ${form.brideName}`,
-        ...form,
-        ...templateStart(templateId),
-        status: 'PUBLISHED',
-        brideImage: getRolePhoto("bride"),
-        groomImage: getRolePhoto("groom"),
-        splashImage: getRolePhoto("splash"),
-        galleryImages: gallery,
-        storyImage: getRolePhoto("gallery") || gallery[0]?.url || "",
-        showVideo: false,
-        showGallery: gallery.length > 0,
-      });
-      if (inv) {
-        router.push(`/dashboard/${inv.id}?created=true`);
-      } else {
-        setLoading(false);
-      }
+      const inv = await createInvitation(newInvitation(details, chosen));
+      if (!inv) throw new Error("Não foi possível criar o convite. Tente de novo.");
+      trackOnboarding("invitation_created", { type: details.type, templateId: chosen, allTemplates: allSeen });
+      router.push(`/dashboard/${inv.id}?created=true`);
     } catch (err) {
-      error(err instanceof Error ? err.message : "Erro ao criar convite");
-      setLoading(false);
+      error(err instanceof Error ? err.message : "Não foi possível criar o convite. Tente de novo.");
+      setCreating(false);
     }
   };
 
-  const canNext = step === "Casal"
-    ? coupleStepComplete(form)
-    : true; // Visual step is always skippable (photos/music are optional)
-
   return (
-    <main style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "2rem" }}>
-      <div className="mesh-bg" />
-
-      {/* Logo */}
-      <Link href="/dashboard" className="brand anim-up" style={{ marginBottom: "2rem" }}>
-        <div className="brand-icon"><Heart fill="white" color="white" size={18} /></div>
-        <span className="brand-name">Vitana.rsvp</span>
-      </Link>
-
-      {/* Step progress */}
-      {kind === "wedding" && <div className="onb-progress anim-up anim-up-d1" style={{ width: "100%", maxWidth: 640 }}>
-        <div className="onb-progress-top">
-          <span className="onb-progress-step">Passo {idx + 1} de {STEPS.length}</span>
-          <span className="onb-progress-title">{STEP_TITLES[step]}</span>
-        </div>
-        <div className="onb-progress-track">
-          <div className="onb-progress-fill" style={{ width: `${((idx + 1) / STEPS.length) * 100}%` }} />
-        </div>
-      </div>}
-
-      {/* Card */}
-      <div key={step} className="auth-card anim-up anim-up-d2 glow" style={{ maxWidth: step === "Visual" ? 900 : 640, width: "100%", marginTop: "1.75rem", position: "relative" }}>
-
-        {/* What's being celebrated — only before the wedding's second step */}
-        {step === "Casal" && (
-          <div role="radiogroup" aria-label="O que vão celebrar?" style={{ display: "flex", gap: "0.5rem", marginBottom: "1.75rem", flexWrap: "wrap" }}>
-            {([["wedding", "💍 Casamento"], ["birthday", "🎂 Aniversário"]] as const).map(([k, label]) => (
-              <button key={k} type="button" role="radio" aria-checked={kind === k} disabled={loading}
-                className={`btn ${kind === k ? "btn-primary" : "btn-ghost"}`}
-                style={{ padding: "0.55rem 1.1rem", color: kind === k ? "white" : undefined }}
-                onClick={() => setKind(k)}>{label}</button>
-            ))}
-          </div>
+    <main className="onb-page">
+      {/* The landing page's look: whoever just signed up comes from it. */}
+      <span className="mkt-root" hidden />
+      <SavedTheme />
+      <header className="onb-head">
+        <Link href="/dashboard" className="brand" aria-label="Vitana.rsvp, os meus convites">
+          <span className="brand-icon"><Heart fill="white" color="white" size={18} /></span>
+          <span className="onb-brand-name">Vitana.rsvp</span>
+        </Link>
+        <span className="onb-step">Passo {look ? 2 : 1} de 2</span>
+      </header>
+      <div className="onb-card">
+        {look ? (
+          <LookStep details={details} first={first} rest={rest} chosen={chosen} creating={creating} onChoose={setPicked} onShowAll={() => setAllSeen(true)} onBack={goBack} onCreate={create} />
+        ) : (
+          <DetailsStep details={details} onChange={change} onNext={goToLook} />
         )}
-
-        {kind === "birthday" && <BirthdayStep />}
-
-        {kind === "wedding" && <>
-        {step === "Casal" && <CoupleStep form={form} setForm={setForm} showParents={showParents} setShowParents={setShowParents} />}
-
-        {step === "Visual" && (
-          <VisualStep
-            form={form}
-            onRemoveMusic={() => setForm(p => ({ ...p, musicUrl: "" }))}
-            templateId={templateId}
-            setTemplateId={setTemplateId}
-            uploads={uploads}
-          />
-        )}
-
-        {/* Actions */}
-        <div className="onboarding-actions" style={{ marginTop: "2.5rem", display: "flex", justifyContent: "space-between", gap: "1rem" }}>
-          {idx > 0 ? (
-            <button className="btn btn-ghost" onClick={() => setStep(STEPS[idx - 1])} disabled={loading}><ChevronLeft size={18} /> Voltar</button>
-          ) : <div />}
-
-          <div style={{ display: "flex", gap: "0.75rem" }}>
-            {/* Skip photos/music button — only on the final step */}
-            {step === "Visual" && (
-              <button
-                type="button"
-                className="btn btn-ghost"
-                disabled={loading}
-                onClick={handleComplete}
-              >
-                {loading ? <><Loader2 className="anim-spin" size={18} /> Criando...</> : "Adicionar depois"}
-              </button>
-            )}
-
-            {idx < STEPS.length - 1 ? (
-              <button className="btn btn-primary" style={{ color: "white" }} disabled={!canNext} onClick={() => setStep(STEPS[idx + 1])}>Próximo <ChevronRight size={18} /></button>
-            ) : (
-              <button className="btn btn-primary" style={{ color: "white" }} disabled={!canNext || loading} onClick={handleComplete}>
-                {loading ? <><Loader2 className="anim-spin" size={18} /> Criando...</> : <><Send size={18} /> Criar Convite</>}
-              </button>
-            )}
-          </div>
-        </div>
-        </>}
       </div>
     </main>
   );

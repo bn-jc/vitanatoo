@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { TEMPLATES, CATEGORIES, getTemplate, resolveDecoration, resolveStartingTemplateId, templatesFor } from "./templates";
+import { TEMPLATES, CATEGORIES, getTemplate, resolveDecoration, templatesFor } from "./templates";
 
 describe("TEMPLATES catalog", () => {
   it("has unique ids", () => {
@@ -59,18 +59,6 @@ describe("resolveDecoration", () => {
   it("uses the invitation's own choice over the template's", () => {
     expect(resolveDecoration("flowers", getTemplate("onyx"))).toBe("flowers");
     expect(resolveDecoration("none", getTemplate("marfim"))).toBe("none");
-  });
-});
-
-describe("resolveStartingTemplateId", () => {
-  it("uses the requested template when it exists", () => {
-    const id = TEMPLATES[1].id;
-    expect(resolveStartingTemplateId(id)).toBe(id);
-  });
-
-  it("falls back for a missing or unknown id", () => {
-    expect(resolveStartingTemplateId(null)).toBe("onyx");
-    expect(resolveStartingTemplateId("nope")).toBe("onyx");
   });
 });
 
@@ -187,7 +175,7 @@ describe("birthday templates", () => {
     expect(birthdayInvitationDefaults({ honoreeName: "Anniyah", honoreePronoun: "ela", templateId: "princesa-de-deus" }).splashStyle).toBe("regal");
     expect(birthdayInvitationDefaults({ honoreeName: "Anniyah", honoreePronoun: "ela", templateId: "noite-lilas" }).splashStyle).toBe("regal");
     expect(birthdayInvitationDefaults({ honoreeName: "Anniyah", honoreePronoun: "ela", templateId: "lilas-ouro-rosa" }).splashStyle).toBe("regal");
-    expect(birthdayInvitationDefaults({ honoreeName: "Anniyah", honoreePronoun: "ela", templateId: "festa" })).not.toHaveProperty("splashStyle");
+    expect(birthdayInvitationDefaults({ honoreeName: "Anniyah", honoreePronoun: "ela", templateId: "festa" })).toMatchObject({ splashStyle: "clean", decoration: "balloons" });
   });
 
   it("starts a birthday on the template chosen in the form, Festa otherwise", async () => {

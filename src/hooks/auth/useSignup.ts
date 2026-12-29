@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { SignupField, SignupProblems } from "@/lib/signup";
 import { clearSignupDraft, codeStillValid, readSignupDraft, saveSignupDraft } from "@/lib/signup-draft";
+import { trackOnboarding } from "@/lib/posthog-client";
 
 async function postJson(url: string, body: unknown): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> {
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -109,6 +110,7 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
       const { ok, data } = await postJson("/api/auth/signup/verify", { ...details, code });
       if (ok) {
         clearSignupDraft();
+        trackOnboarding("account_created");
         onSignedUp();
         return;
       }

@@ -1,6 +1,6 @@
 "use client";
 import React, { useState } from "react";
-import { Image as ImgIcon, Plus, Trash2, Loader2, Crosshair } from "lucide-react";
+import { Image as ImgIcon, Plus, Trash2, Loader2, Move } from "lucide-react";
 import type { GalleryImage } from "@/lib/invitations";
 import { galleryPhotoFocus, photoPosition } from "@/lib/cover-focus";
 import CoverFocusPicker from "../CoverFocusPicker";
@@ -21,7 +21,7 @@ const GALLERY_PREVIEWS = [
 /** "Galeria de Fotos": heading, the photos (with captions) and how they're laid out. */
 export default function GallerySettings() {
   const { inv, updateInv, uploading, uploadProgress, uploadFileIndex, uploadTotalFiles, handleFileSelect, removeGalleryImage, updateGalleryCaption } = useSettingsContext();
-  // The photo whose focus point is being chosen, if any.
+  // The photo being moved, if any.
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
   // Photos found too small to look sharp, by URL (isLowResPhoto).
   const [lowRes, setLowRes] = useState<Record<string, boolean>>({});
@@ -54,7 +54,7 @@ export default function GallerySettings() {
               ? <><Loader2 size={14} className="spin" /> {uploadLabel("gallery", uploadProgress, uploadFileIndex, uploadTotalFiles)}</>
               : <><Plus size={14} /> Adicionar fotos</>}
           </button>
-          <input id="gal-up" type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => handleFileSelect(e, "gallery")} />
+          <input id="gal-up" type="file" accept="image/*" multiple style={{ display: "none" }} onChange={(e) => handleFileSelect(e, "gallery")} />
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))", gap: "0.85rem" }}>
           {photos.map((img, i) => (
@@ -63,11 +63,11 @@ export default function GallerySettings() {
                 <img src={img.url} loading="lazy" decoding="async" alt={img.caption || "Foto da galeria"} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: photoPosition(img.focus) }}
                   onLoad={(e) => { const low = isLowResPhoto(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight); setLowRes((m) => (m[img.url] === low ? m : { ...m, [img.url]: low })); }} />
                 {lowRes[img.url] && <LowResBadge style={{ bottom: "0.4rem", left: "0.4rem" }} />}
-                <button type="button" onClick={() => setFocusIndex(focusIndex === i ? null : i)} aria-pressed={focusIndex === i} aria-label={`Ponto de foco da foto ${i + 1}`} title="Ponto de foco" style={{ position: "absolute", top: "0.4rem", left: "0.4rem", background: focusIndex === i || galleryPhotoFocus(img) ? "hsl(var(--p-fill))" : "rgba(0,0,0,0.55)", color: "white", border: "none", borderRadius: "50%", width: "1.75rem", height: "1.75rem", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <Crosshair size={13} />
+                <button type="button" onClick={() => setFocusIndex(focusIndex === i ? null : i)} aria-pressed={focusIndex === i} aria-label={`Ajustar a posição da foto ${i + 1}`} title="Ajustar posição" style={{ position: "absolute", top: "0.4rem", left: "0.4rem", background: focusIndex === i ? "hsl(var(--p-fill))" : "rgba(0,0,0,0.55)", color: "white", border: "none", borderRadius: "50%", width: "2.5rem", height: "2.5rem", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Move size={16} />
                 </button>
-                <button type="button" onClick={() => removeGalleryImage(i)} aria-label="Remover foto" title="Remover foto" style={{ position: "absolute", top: "0.4rem", right: "0.4rem", background: "rgba(0,0,0,0.55)", color: "white", border: "none", borderRadius: "50%", width: "1.75rem", height: "1.75rem", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <Trash2 size={13} />
+                <button type="button" onClick={() => removeGalleryImage(i)} aria-label="Remover foto" title="Remover foto" style={{ position: "absolute", top: "0.4rem", right: "0.4rem", background: "rgba(0,0,0,0.55)", color: "white", border: "none", borderRadius: "50%", width: "2.5rem", height: "2.5rem", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Trash2 size={16} />
                 </button>
               </div>
               <input type="text" className="input" placeholder="Legenda (opcional)" value={img.caption || ""} onChange={(e) => updateGalleryCaption(i, e.target.value)} style={{ fontSize: "0.75rem", padding: "0.4rem 0.6rem" }} />
@@ -86,8 +86,8 @@ export default function GallerySettings() {
               imageUrl={focusPhoto.url}
               focus={galleryPhotoFocus(focusPhoto)}
               onChange={(focus) => setPhotoFocus(focusIndex, focus)}
-              label={`Ponto de foco da foto ${focusIndex + 1}`}
-              hint="Toque na parte da foto que deve ficar sempre à vista. A grelha, o carrossel e o polaroid cortam a foto; o mosaico e a foto ampliada mostram-na inteira."
+              label={`Posição da foto ${focusIndex + 1}`}
+              hint="Arraste a foto dentro da moldura até ficar como quer. O mosaico e a foto ampliada mostram-na inteira."
               previews={GALLERY_PREVIEWS}
             />
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setFocusIndex(null)}>

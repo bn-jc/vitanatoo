@@ -22,8 +22,8 @@ const boxStyle = {
   padding: "0.95rem 1.1rem",
   margin: "0.75rem 0 1.25rem",
   borderRadius: "1rem",
-  border: "1px solid hsl(var(--p) / 0.3)",
-  background: "hsl(var(--p) / 0.06)",
+  border: "1px solid hsl(var(--border))",
+  background: "hsl(var(--card))",
   fontSize: "0.88rem",
   lineHeight: 1.5,
 } as const;
@@ -79,7 +79,7 @@ export default function PlanNotice({ inv }: { inv: Invitation }) {
           <strong>{extraDate ? "Outro dia, no plano Grátis." : "Plano Grátis."}</strong> Até {FREE_GUEST_LIMIT} pessoas. Envia os convites do seu próprio WhatsApp e acompanha aqui as respostas. O convite fica disponível até {retentionLength(inv)} depois do evento.
         </p>
         <details ref={detailsRef} style={{ marginTop: "0.25rem" }}>
-          <summary style={{ cursor: "pointer", color: "hsl(var(--p))", fontWeight: 700, minHeight: 44, display: "list-item", lineHeight: "44px" }}>
+          <summary style={{ cursor: "pointer", color: "hsl(var(--p))", fontWeight: 700, padding: "0.75rem 0", display: "list-item", lineHeight: 1.4 }}>
             {extraDate ? "Ativar este dia" : chosen ? `Ativar o plano ${chosen}` : "Quero que a Vitana envie por mim"}
           </summary>
           <p style={{ margin: 0, textWrap: "pretty" }}>

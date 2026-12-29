@@ -98,4 +98,23 @@ export function trackSalesContact(placement: SalesContactPlacement, extra?: Reco
   posthog.capture("sales_contact_clicked", { placement, ...extra });
 }
 
+/** How far someone gets in starting an invitation, in order. */
+export type OnboardingStep = "account_created" | "details_done" | "invitation_created" | "cover_photo_added";
+
+/**
+ * Tracks a step of starting an invitation, so the owner of the brand site can
+ * see where people stop. Never with names, phones or dates: only what kind of
+ * event and which template.
+ */
+export function trackOnboarding(step: OnboardingStep, extra?: { type?: "wedding" | "birthday"; templateId?: string; allTemplates?: boolean }) {
+  if (!posthog.__loaded) return;
+  posthog.capture("onboarding_step", { step, ...extra });
+}
+
+/** What an owner does with a feature suggested on their dashboard (IdeasCard): only which one, never whose. */
+export function trackIdea(idea: string, action: "turned_on" | "opened" | "plans" | "dismissed") {
+  if (!posthog.__loaded) return;
+  posthog.capture("dashboard_idea", { idea, action });
+}
+
 export { posthog };

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { cropFrame, placeInFrame } from "./crop-frame";
+import { cropFrame, placeInFrame, previewFit } from "./crop-frame";
 
 describe("cropFrame", () => {
   it("keeps a portrait cover photo portrait instead of cutting it to a wide strip", () => {
@@ -42,5 +42,27 @@ describe("placeInFrame", () => {
     const out = placeInFrame(1000, 2000, 600, 600, 1, { x: 0, y: 100 }, 600 / 320);
     expect(out.y / 600).toBeCloseTo(box.y / 320);
     expect(out.height / 600).toBeCloseTo(box.height / 320);
+  });
+});
+
+describe("previewFit", () => {
+  const tall = cropFrame("splashImage", 900, 1600);
+
+  it("leaves the box at full size when there's room", () => {
+    expect(previewFit(tall, 398, 405)).toBe(1);
+  });
+
+  it("shrinks it to the tighter side on a small phone", () => {
+    expect(tall.boxHeight * previewFit(tall, 286, 304)).toBeCloseTo(304);
+    const square = cropFrame("brideImage", 1000, 1000);
+    expect(square.boxWidth * previewFit(square, 246, 255)).toBeCloseTo(246);
+  });
+
+  it("shows the same part of the photo as the full-size box after a drag", () => {
+    const fit = previewFit(tall, 246, 255);
+    const full = placeInFrame(900, 1600, tall.boxWidth, tall.boxHeight, 1.5, { x: 20, y: -30 });
+    const small = placeInFrame(900, 1600, tall.boxWidth * fit, tall.boxHeight * fit, 1.5, { x: 20, y: -30 }, fit);
+    expect(small.x / fit).toBeCloseTo(full.x);
+    expect(small.y / fit).toBeCloseTo(full.y);
   });
 });

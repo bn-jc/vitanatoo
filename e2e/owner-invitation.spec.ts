@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Browser } from "@playwright/test";
+import sharp from "sharp";
 import { E2E_OWNER } from "./owner";
 import { birthdayInvitationDefaults } from "@/lib/invitation-types";
 import { newInvitationDefaults } from "@/lib/invitations";
@@ -246,6 +247,137 @@ test.describe("owner's invitation", () => {
         await page.context().close();
       });
     }
+  });
+
+  // Its photos stay in this browser: no storage, and nothing saved.
+  async function photoSettings(browser: Browser, width: number, path: string) {
+    const page = await phonePage(browser, width, auth);
+    await page.route("**/api/upload", (route) => route.fulfill({ json: { url: "/demo-art/casais/marfim-capa.jpg" } }));
+    await page.route(`**/api/invitations/${invitationId}`, (route) => (route.request().method() === "PUT" ? route.abort() : route.fallback()));
+    await visit(page, `/dashboard/${invitationId}/settings/${path}`);
+    return page;
+  }
+
+  // The window once grew past a small phone's screen, with no way to scroll to its buttons.
+  test("the couple's photo window fits a small phone and opens on the face", async ({ browser }) => {
+    // A face low on the left of a wide photo: centred, it would be cut off.
+    const portrait = await sharp("public/demo-art/casais/marfim-noiva.jpg").resize(600).toBuffer();
+    const file = await sharp({ create: { width: 2000, height: 1000, channels: 3, background: "#b9a58a" } }).composite([{ input: portrait, left: 0, top: 200 }]).jpeg().toBuffer();
+    const page = await photoSettings(browser, 360, "sections#couple");
+    for (const [width, height] of [[360, 676], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      await page.locator("#brideImage").setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: file });
+      const dialog = page.getByRole("dialog", { name: "Ajustar foto" });
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByText("A centrar no rosto…")).toHaveCount(0, { timeout: 25_000 });
+      for (const name of ["Usar esta foto", "Cancelar", "Fechar"]) {
+        await expect(dialog.getByRole("button", { name }), `${name} at ${width}px`).toBeInViewport({ ratio: 1 });
+      }
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `test-results/crop-${width}.png` });
+      const photo = dialog.getByRole("group").locator("img");
+      const left = () => photo.evaluate((el) => parseFloat(el.style.left));
+      expect(await left(), "moved to the face, on the left").toBeGreaterThan(-60);
+      // Dragged far to the right, it stops at its own edge.
+      const box = (await dialog.getByRole("group").boundingBox())!;
+      await page.mouse.move(box.x + 30, box.y + 30);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 200, box.y + 30, { steps: 5 });
+      await page.mouse.move(box.x + 300, box.y + 30, { steps: 5 });
+      await page.mouse.up();
+      expect(Math.abs(await left())).toBeLessThan(1);
+      await dialog.getByRole("button", { name: "Usar esta foto" }).tap();
+      await expect(dialog).toHaveCount(0);
+    }
+    await page.context().close();
+  });
+
+  test("a cover photo is framed on its faces, and dragging moves it", async ({ browser }) => {
+    const page = await photoSettings(browser, 360, "media#cover");
+    await page.locator("#splashImage").setInputFiles("public/demo-art/casais/marfim-capa.jpg");
+    const phone = page.getByRole("slider", { name: "Posição da foto da capa: Telemóvel" });
+    await expect(page.getByText("Foto carregada, com os rostos à vista.")).toBeVisible({ timeout: 20_000 });
+    const position = () => phone.getAttribute("aria-valuetext");
+    const framed = await position();
+    expect(framed).not.toBe("50% da esquerda, 25% do topo");
+    await phone.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1000);
+    await page.screenshot({ path: "test-results/focus-360.png" });
+    const box = (await phone.boundingBox())!;
+    await page.mouse.move(box.x + 30, box.y + 60);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 60, box.y + 60, { steps: 5 });
+    await page.mouse.up();
+    expect(await position()).not.toBe(framed);
+    await expectNoOverflow(page);
+    await page.context().close();
+  });
+
+  test("creating an invitation: every step fits, with its button on the screen", async ({ browser }) => {
+    for (const [width, height] of [[320, 568], [360, 676]]) {
+      const page = await phonePage(browser, width, auth);
+      await page.setViewportSize({ width, height });
+      await visit(page, "/dashboard/new");
+      for (const type of ["Casamento", "Aniversário"]) {
+        await page.getByRole("radio", { name: type }).tap();
+        if (type === "Casamento") {
+          await page.getByLabel("Nome da noiva").fill("Lurdes");
+          await page.getByLabel("Nome do noivo").fill("Amílcar");
+          await page.getByLabel("Data do casamento").fill("2030-09-04");
+        } else {
+          await page.getByLabel("Quem faz anos?").fill("Maximiliana");
+          await page.getByRole("radio", { name: /^Ela/ }).tap();
+          await page.getByLabel("Data da festa").fill("2030-09-04");
+        }
+        await expectNoOverflow(page);
+        await page.getByRole("button", { name: "Escolher o modelo" }).tap();
+        const create = page.getByRole("button", { name: "Criar convite" });
+        await expect(create).toBeInViewport({ ratio: 1 });
+        // Not hidden behind the pinned buttons, and the invitation already carries their names.
+        await expect(page.getByRole("button", { name: /Ver todos/ })).toBeInViewport({ ratio: 1 });
+        await expect(page.frameLocator(".onb-look-phone iframe").getByText(type === "Casamento" ? "Lurdes" : "Maximiliana").first()).toBeVisible({ timeout: 30_000 });
+        await page.getByRole("button", { name: /Ver todos/ }).click();
+        await expect(create).toBeInViewport({ ratio: 1 });
+        await expectNoOverflow(page);
+        await page.goBack();
+      }
+      await visit(page, `/dashboard/${invitationId}?created=true`);
+      await expect(page.locator(".inv-ready")).toBeVisible();
+      await expectNoOverflow(page);
+      // Then where it is and its hours, asked on the dashboard itself.
+      await page.locator(".inv-ready").getByRole("button", { name: /Agora não|Seguinte|Ir para o painel/ }).click();
+      await expect(page.locator(".next-step-card")).toBeVisible();
+      await expectNoOverflow(page);
+      // Everything the invitation can have, opened.
+      await page.getByRole("button", { name: /Ver tudo o que o convite pode ter/ }).click();
+      await page.locator(".ideas summary", { hasText: "No convite" }).click();
+      await expect(page.locator(".ideas-all").getByRole("link", { name: /Música de fundo/ })).toBeVisible();
+      await expectNoOverflow(page);
+      await page.context().close();
+    }
+  });
+
+  test("a birthday, created and through to its dashboard", async ({ browser }) => {
+    const page = await phonePage(browser, 360, auth);
+    await visit(page, "/dashboard/new?tipo=aniversario");
+    await page.getByLabel("Quem faz anos?").fill("Ayla");
+    await page.getByRole("radio", { name: "Ela" }).tap();
+    await page.getByLabel("Idade que faz").fill("5");
+    await page.getByLabel("Data da festa").fill("2030-09-04");
+    await page.getByRole("button", { name: "Escolher o modelo" }).tap();
+    // The preview's first build reloads the page around it, as a phone may: nothing typed is lost.
+    await expect(page.frameLocator(".onb-look-phone iframe").getByText("Ayla").first()).toBeVisible({ timeout: 60_000 });
+    await page.waitForTimeout(3_000);
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(page.getByRole("radio", { name: "Livro de Histórias" })).toBeChecked();
+    await page.getByRole("button", { name: "Criar convite" }).tap();
+    await page.getByRole("button", { name: "Agora não" }).click();
+    await page.getByLabel("Local da festa").fill("Jardim dos Namorados");
+    await page.getByRole("button", { name: "Guardar" }).click();
+    await expect(page.getByRole("heading", { name: "Adicione os seus convidados" })).toBeVisible();
+    await expect(page.locator(".idea")).toBeVisible();
+    await expectNoOverflow(page);
+    await page.context().close();
   });
 
   test("dashboard pages", async ({ browser }) => {

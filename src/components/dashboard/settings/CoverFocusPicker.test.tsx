@@ -17,38 +17,47 @@ if (typeof window.PointerEvent === "undefined") {
 function setup(focus: string | null = null) {
   const onChange = vi.fn();
   render(<CoverFocusPicker imageUrl="https://cdn.example.com/cover.jpg" focus={focus} onChange={onChange} />);
-  const photo = screen.getByAltText("Foto da capa");
-  vi.spyOn(photo, "getBoundingClientRect").mockReturnValue({ left: 100, top: 50, width: 200, height: 400, right: 300, bottom: 450, x: 100, y: 50, toJSON: () => ({}) });
-  return { onChange, slider: screen.getByRole("slider", { name: "Ponto de foco da capa" }) };
+  const phone = screen.getByRole("slider", { name: "Posição da foto da capa: Telemóvel" });
+  const computer = screen.getByRole("slider", { name: "Posição da foto da capa: Computador" });
+  return { onChange, phone, computer, photo: (frame: HTMLElement) => frame.querySelector("img")! };
+}
+
+/** A photo of this size finishes loading in both frames. */
+function load(width: number, height: number, ...photos: HTMLImageElement[]) {
+  for (const img of photos) {
+    Object.defineProperty(img, "naturalWidth", { value: width });
+    Object.defineProperty(img, "naturalHeight", { value: height });
+    fireEvent.load(img);
+  }
 }
 
 describe("CoverFocusPicker", () => {
-  it("saves the point tapped on the photo, once, on release", () => {
-    const { onChange, slider } = setup();
-    fireEvent.pointerDown(slider, { clientX: 150, clientY: 150, pointerId: 1 });
-    fireEvent.pointerMove(slider, { clientX: 200, clientY: 130, pointerId: 1 });
+  it("moves the photo with the finger, in every frame, and saves once on release", () => {
+    const { onChange, phone, computer, photo } = setup("50% 25%");
+    // In the phone's 120x240 frame a 1000x1000 photo has 120px to spare sideways, none up or down.
+    load(1000, 1000, photo(phone));
+    fireEvent.pointerDown(phone, { clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(phone, { clientX: 130, clientY: 160, pointerId: 1 });
+    expect(photo(phone).style.objectPosition).toBe("25% 25%");
+    expect(photo(computer).style.objectPosition).toBe("25% 25%");
     expect(onChange).not.toHaveBeenCalled();
-    fireEvent.pointerUp(slider, { pointerId: 1 });
+    fireEvent.pointerUp(phone, { pointerId: 1 });
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenCalledWith("50% 20%");
+    expect(onChange).toHaveBeenCalledWith("25% 25%");
   });
 
-  it("moves the point with the arrow keys, from the default when none is set", () => {
-    const { onChange, slider } = setup();
-    fireEvent.keyDown(slider, { key: "ArrowDown" });
+  it("stops at the photo's edge", () => {
+    const { onChange, phone, photo } = setup("50% 25%");
+    load(1000, 1000, photo(phone));
+    fireEvent.pointerDown(phone, { clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(phone, { clientX: 900, clientY: 100, pointerId: 1 });
+    fireEvent.pointerUp(phone, { pointerId: 1 });
+    expect(onChange).toHaveBeenCalledWith("0% 25%");
+  });
+
+  it("moves with the arrow keys, from the default when none is set", () => {
+    const { onChange, phone } = setup();
+    fireEvent.keyDown(phone, { key: "ArrowDown" });
     expect(onChange).toHaveBeenCalledWith("50% 30%");
-  });
-
-  it("previews the crop with the chosen point and can go back to automatic", () => {
-    const { onChange } = setup("30% 10%");
-    const previews = screen.getByText("Telemóvel").previousElementSibling!.querySelector("img")!;
-    expect(previews.style.objectPosition).toBe("30% 10%");
-    fireEvent.click(screen.getByRole("button", { name: "Repor automático" }));
-    expect(onChange).toHaveBeenCalledWith(null);
-  });
-
-  it("can't reset when there's no point to reset", () => {
-    setup(null);
-    expect(screen.getByRole("button", { name: /Automático/ })).toBeDisabled();
   });
 });

@@ -277,29 +277,6 @@ input[type="date"].input::-webkit-date-and-time-value {
 }
 .upload-zone img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
-/* ── ONBOARDING PROGRESS (few, larger steps) ── */
-.onb-progress-top {
-  display: flex; align-items: baseline; justify-content: space-between;
-  margin-bottom: 0.65rem; gap: 0.75rem;
-}
-.onb-progress-step {
-  font-size: 0.72rem; font-weight: 800; text-transform: uppercase;
-  letter-spacing: 0.1em; color: hsl(var(--p)); white-space: nowrap;
-}
-.onb-progress-title {
-  font-size: 0.85rem; font-weight: 700; color: hsl(var(--fg2));
-  text-align: right;
-}
-.onb-progress-track {
-  width: 100%; height: 6px; border-radius: 999px;
-  background: hsl(var(--border)); overflow: hidden;
-}
-.onb-progress-fill {
-  height: 100%; border-radius: 999px;
-  background: linear-gradient(90deg, hsl(var(--p)), hsl(var(--p2)));
-  transition: width 0.5s cubic-bezier(.4,0,.2,1);
-}
-
 /* ── TABLE ── */
 .data-table { width: 100%; border-collapse: collapse; }
 .data-table th {
@@ -1215,19 +1192,9 @@ input[type="date"].input::-webkit-date-and-time-value {
   .data-table .btn {
     width: auto !important;
   }
-
-  /* Onboarding bottom actions vertical stack to prevent overlap */
-  .onboarding-actions {
-    display: flex !important;
-    flex-direction: column-reverse !important;
-    gap: 0.75rem !important;
-    width: 100% !important;
-  }
-  .onboarding-actions .btn {
-    width: 100% !important;
-    flex: none !important;
-    padding: 0.8rem 1.5rem !important;
-  }
+  /* Icon-only buttons stay square. */
+  :is(.dash-header, .dash-main) .btn.btn-icon { width: 44px !important; }
+  :is(.dash-header, .dash-main) .btn.btn-sm.btn-icon { width: 36px !important; }
 
   .section-title { font-size: 1.75rem; }
   .auth-card { border-radius: 1.5rem; }
@@ -1734,7 +1701,7 @@ input[type="date"].input::-webkit-date-and-time-value {
    button text must read on it (WCAG AA 4.5:1); 346 87% 62% managed 3.5:1. */
 html:has(.dash-root) {
   --p: 346 80% 44%;
-  --p2: 280 65% 50%;
+  --p2: var(--p); /* one accent, no violet, like the landing page */
 }
 /* Dark: the accent is lightened for text; fills under white keep the deep one. */
 html[data-theme='dark']:has(.dash-root) {
@@ -1743,7 +1710,7 @@ html[data-theme='dark']:has(.dash-root) {
 }
 html:has(.dash-root) .btn-primary:not(:is(.simulator-column, body > div:has(> .anim-up iframe)) *),
 html:has(.dash-root) .fab {
-  background: linear-gradient(135deg, hsl(var(--p-fill)), hsl(var(--p2)));
+  background: hsl(var(--p-fill));
 }
 /* The invite preview's own chrome (the settings panel, the phone drawer): it
    lives in the dashboard document, but keeps exactly its earlier look. */
@@ -1773,6 +1740,11 @@ html:has(.dash-root) input[type="checkbox"].custom-checkbox {
 /* No functional label under 11px. */
 html:has(.dash-root) .dash-hero-stat-label { font-size: 0.7rem; }
 html:has(.dash-root) .next-step-eyebrow { font-size: 0.72rem; }
+@media (max-width: 350px) { .dash-hero-actions .btn { padding-inline: 0.5rem; } }
+/* Readable at the bottom of a phone: words, not tiny capitals. */
+html:has(.dash-root) .bottom-nav-item { font-size: 0.74rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+/* The planning card's parts, without a box each inside the box. */
+.planning-progress .progress-card, .planning-progress .progress-card:hover { padding: 0; border: none; border-radius: 0; background: none; box-shadow: none; transform: none; }
 @media (max-width: 767px) {
   /* Wraps rather than cutting "Total de pessoas" short. */
   html:has(.dash-root) .guests-stats-grid .stat-label {
@@ -2324,4 +2296,130 @@ html:has(.mkt-root) .pay-steps .step-num { flex-shrink: 0; width: 1.5rem; font-s
   html:has(.mkt-root) .hero-cta-row .btn { padding: 0.9rem 1.1rem !important; font-size: 0.98rem !important; }
   html:has(.mkt-root) .hero-left p { margin-bottom: 1.5rem !important; }
   html:has(.mkt-root) .hero-section { gap: 1.75rem !important; }
+}
+
+/* ── CREATING AN INVITATION (src/components/onboarding) ──
+   Two short steps in the landing page's look, then the finished invitation
+   on its dashboard (InvitationReady.tsx). */
+.onb-page { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; gap: 1.25rem; padding: 1.5rem 1rem 2rem; background: hsl(var(--bg2)); }
+.onb-head { width: 100%; max-width: 560px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.onb-brand-name { font-family: var(--serif); font-size: 1.15rem; font-weight: 700; color: hsl(var(--fg)); }
+.onb-step { font-size: 0.875rem; font-weight: 600; color: hsl(var(--fg2)); font-variant-numeric: lining-nums; }
+.onb-card { width: 100%; max-width: 560px; padding: 2.25rem; border-radius: 1.5rem; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 28px 56px -32px rgba(20, 20, 40, 0.3); }
+.onb-form { display: flex; flex-direction: column; gap: 1.25rem; }
+.onb-title { font-family: var(--serif); font-size: 1.75rem; line-height: 1.2; font-weight: 700; text-wrap: balance; outline: none; color: hsl(var(--fg)); }
+.onb-sub { margin-top: 0.35rem; line-height: 1.5; color: hsl(var(--fg2)); }
+.onb-label { font-size: 0.95rem; font-weight: 600; color: hsl(var(--fg)); }
+.onb-input { border-radius: 0.9rem; min-height: 50px; min-width: 0; }
+.onb-input[aria-invalid="true"] { border-color: hsl(var(--error)); }
+.onb-problem { font-size: 0.875rem; font-weight: 500; color: hsl(var(--error)); }
+.onb-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.onb-choice {
+  min-height: 50px; min-width: 0; padding: 0.6rem 0.75rem; border-radius: 0.9rem; border: 1.5px solid hsl(var(--border)); background: hsl(var(--card));
+  font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; color: hsl(var(--fg)); cursor: pointer; touch-action: manipulation; transition: border-color 0.15s ease, background 0.15s ease;
+}
+.onb-choice:hover { border-color: hsl(var(--p) / 0.6); }
+.onb-choice[aria-checked="true"] { border-color: hsl(var(--p)); background: hsl(var(--p) / 0.08); color: hsl(var(--p)); }
+.onb-age-date { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0.75rem; align-items: start; }
+.onb-look-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.onb-look-head .onb-sub { margin: 0; }
+/* The invitation itself, a 375px phone drawn smaller, cut at the foot of the panel. */
+.onb-look-shown { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.5rem; min-height: 300px; overflow: hidden; padding: 0 1.25rem; border-radius: 1.1rem; border: 1px solid hsl(var(--border)); background: hsl(var(--bg2)); }
+.onb-look-phone { width: 196px; height: 0; min-height: calc(100% - 1.1rem); margin-top: 1.1rem; overflow: hidden; border-radius: 1.4rem 1.4rem 0 0; border: 4px solid #17171c; border-bottom: none; box-shadow: 0 14px 28px -16px rgba(0, 0, 0, 0.5); }
+.onb-look-phone iframe { width: 375px; height: 745px; border: none; transform: scale(0.5014); transform-origin: 0 0; pointer-events: none; }
+.onb-look-about { align-self: center; padding: 0.9rem 0; font-size: 0.95rem; line-height: 1.5; color: hsl(var(--fg2)); }
+.onb-look-about strong { display: block; margin-bottom: 0.25rem; font-family: var(--serif); font-size: 1.2rem; line-height: 1.2; color: hsl(var(--fg)); }
+.onb-looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+.onb-look-option { display: flex; flex-direction: column; gap: 0.4rem; padding: 0; border: none; background: none; font-size: 0.875rem; font-weight: 600; line-height: 1.25; text-align: center; color: hsl(var(--fg)); cursor: pointer; touch-action: manipulation; }
+.onb-look-thumb { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-radius: 0.9rem; box-shadow: 0 0 0 1px hsl(var(--border)); transition: box-shadow 0.15s ease; }
+.onb-look-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; }
+.onb-look-option:hover .onb-look-thumb { box-shadow: 0 0 0 2px hsl(var(--p) / 0.5); }
+.onb-look-option[aria-checked="true"] .onb-look-thumb { box-shadow: 0 0 0 3px hsl(var(--p)); }
+.onb-look-check { position: absolute; top: 0.4rem; right: 0.4rem; width: 1.5rem; height: 1.5rem; display: grid; place-items: center; border-radius: 50%; background: hsl(var(--p-fill)); color: white; }
+.onb-more { min-height: 44px; padding: 0 0.25rem; white-space: nowrap; border: none; background: none; font-weight: 600; color: hsl(var(--p)); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* Always on the screen, however long the step is. */
+.onb-actions { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 0.75rem; margin: 0 -0.25rem; padding: 0.75rem 0.25rem max(0.75rem, env(safe-area-inset-bottom)); background: hsl(var(--card)); }
+.onb-actions .btn { width: auto; }
+.onb-actions .btn-primary { flex: 1; min-width: 0; padding-inline: 1rem; color: white; }
+html:has(.dash-root) .onb-actions .btn-primary:not(#_) { background: hsl(var(--p-fill)); }
+.onb-actions .onb-back { flex: none; width: 52px; padding: 0; }
+.onb-actions .btn svg { flex: none; transform: none; }
+
+.inv-ready { display: grid; gap: 1.25rem; justify-items: center; text-align: center; margin-bottom: 1.5rem; padding: 1.75rem 1.25rem; border-radius: 1.5rem; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); }
+/* A 375px phone drawn smaller, so the invitation lays itself out as on a real one. */
+.inv-ready-phone { position: relative; width: 232px; height: 440px; overflow: hidden; border-radius: 1.75rem; border: 5px solid #17171c; background: hsl(var(--bg2)); box-shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.55); }
+.inv-ready-phone iframe { width: 375px; height: 727px; border: none; transform: scale(0.592); transform-origin: 0 0; }
+/* The new photo, sharp, then the invitation under it. */
+.inv-ready-phone img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; animation: inv-ready-photo 4s ease forwards; }
+@keyframes inv-ready-photo { 0%, 80% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+/* What else the invitation can have (IdeasCard). */
+.ideas { max-width: none; padding: 1.5rem; }
+.ideas-title { font-family: var(--serif); font-size: 1.25rem; font-weight: 700; line-height: 1.25; }
+.ideas-resting { padding-block: 0.4rem; }
+.idea { display: flex; align-items: center; gap: 0.85rem; padding: 0.85rem 0 0.5rem; }
+.idea-icon { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 0.85rem; border: 1px solid hsl(var(--border)); }
+.idea-text { flex: 1; min-width: 0; }
+.idea-text h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; font-size: 0.95rem; font-weight: 700; line-height: 1.3; }
+.idea-text p { margin-top: 0.15rem; font-size: 0.85rem; line-height: 1.45; color: hsl(var(--fg2)); text-wrap: pretty; }
+.idea-tag { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid hsl(var(--border)); font-size: 0.75rem; font-weight: 600; color: hsl(var(--fg2)); }
+.idea-action { flex: none; }
+.ideas-all details { border-top: 1px solid hsl(var(--border)); }
+.ideas-all summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: 0.9rem; font-weight: 600; cursor: pointer; list-style: none; }
+.ideas-all summary::-webkit-details-marker { display: none; }
+.ideas-all details[open] summary svg { transform: rotate(180deg); }
+.ideas-all ul { display: flex; flex-wrap: wrap; gap: 0.4rem; padding-bottom: 0.9rem; }
+.idea-chip { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 36px; padding: 0 0.75rem; border-radius: 999px; border: 1px solid hsl(var(--border)); font-size: 0.85rem; font-weight: 500; color: hsl(var(--fg)); }
+.idea-chip:hover { border-color: hsl(var(--p)); }
+.idea-chip.on svg, .ideas-key span:first-child svg { color: hsl(var(--ok)); }
+.ideas-key { display: flex; gap: 1rem; padding-top: 0.75rem; border-top: 1px solid hsl(var(--border)); font-size: 0.8rem; color: hsl(var(--fg2)); }
+.ideas-key span { display: inline-flex; align-items: center; gap: 0.3rem; }
+.ideas-more { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; font-size: 0.9rem; font-weight: 600; color: hsl(var(--p)); cursor: pointer; }
+.ideas-more:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 480px) {
+  .ideas { padding: 1.2rem 1.1rem; }
+  .ideas-resting { padding-block: 0.4rem; }
+  /* The words keep the whole width beside the icon; the buttons go under them. */
+  .idea { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.55rem 0.85rem; }
+  .idea-text { grid-column: 2 / -1; }
+  .idea-action { grid-column: 2; justify-self: start; }
+  .idea-dismiss { grid-column: 3; }
+}
+/* A black phone's edge would vanish on a dark page. */
+html[data-theme='dark'] :is(.onb-look-phone, .inv-ready-phone) { border-color: #4a4a55; }
+/* The browser's own calendar and clock icons, light on dark. */
+html[data-theme='dark']:has(.dash-root) .input:is([type='date'], [type='time']) { color-scheme: dark; }
+.place-step { align-items: flex-start; }
+.place-step-hours { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1rem 1.5rem; margin-top: 0.9rem; }
+.place-step-hours > div { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; align-content: start; gap: 0.5rem; font-size: 0.9rem; font-weight: 600; }
+.place-step-hours input[type='time'] { width: 7.5rem; }
+.place-step-hours input[type='text'] { grid-column: 1 / -1; }
+.place-step-hours > div > span { line-height: 1.25; }
+.place-step-else { display: block; min-height: 32px; font-size: 0.82rem; font-weight: 500; color: hsl(var(--p)); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.place-step-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.1rem; }
+.place-step-actions .btn-primary { color: white; }
+.inv-ready-note { font-size: 0.9rem; line-height: 1.5; color: hsl(var(--fg2)); text-wrap: pretty; }
+.inv-ready-note a { color: hsl(var(--p)); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.inv-ready-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+html:has(.dash-root) .dash-main .inv-ready-actions .btn-primary:not(#_) { background: hsl(var(--p-fill)); box-shadow: none; color: white; }
+@media (max-width: 480px) {
+  .onb-page { padding: 1rem 0.75rem 1.5rem; gap: 0.9rem; }
+  .onb-card { padding: 1.25rem 1.1rem 0.5rem; }
+  .onb-form { gap: 1rem; }
+  .onb-title { font-size: 1.6rem; }
+  .onb-look-head .onb-sub { font-size: 0.9rem; }
+  .onb-look-shown { min-height: 232px; gap: 0.9rem; padding: 0 0.9rem; }
+  .onb-look-phone { width: 140px; margin-top: 0.8rem; min-height: calc(100% - 0.8rem); border-radius: 1.1rem 1.1rem 0 0; }
+  .onb-look-phone iframe { transform: scale(0.352); }
+  .onb-look-about { font-size: 0.875rem; line-height: 1.45; }
+  .onb-look-about strong { font-size: 1.05rem; }
+  .inv-ready-actions { width: 100%; flex-direction: column; }
+  .dash-main .inv-ready-actions .btn { width: 100% !important; }
+}
+@media (min-width: 769px) {
+  .inv-ready { grid-template-columns: minmax(0, 1fr) auto; column-gap: 3rem; padding: 2.5rem 3.5rem; justify-items: start; text-align: left; }
+  .inv-ready-text { align-self: end; }
+  .inv-ready-phone { grid-column: 2; grid-row: 1 / span 3; }
+  .inv-ready { grid-template-rows: 1fr auto 1fr; }
+  .inv-ready-actions { align-self: start; justify-content: flex-start; }
+  .inv-ready .onb-title { font-size: 2.25rem; }
 }

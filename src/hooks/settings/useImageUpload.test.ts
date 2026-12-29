@@ -1,6 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { renderHook, act, waitFor } from "@testing-library/react";
+import { renderHook, act } from "@testing-library/react";
 import { useImageUpload } from "./useImageUpload";
+import { findFaces } from "@/lib/face-detect";
+import { drawPhoto, openPhoto, uploadCanvas, uploadFramedPhoto } from "@/lib/photo-upload";
+
+vi.mock("@/lib/face-detect", () => ({ findFaces: vi.fn(), warmFaceDetector: vi.fn() }));
+vi.mock("@/lib/photo-upload", () => ({ openPhoto: vi.fn(), drawPhoto: vi.fn(), uploadCanvas: vi.fn(), uploadFramedPhoto: vi.fn() }));
 import type { Invitation } from "@/lib/invitations";
 import type { ConfirmModalState } from "@/components/ui/ConfirmModal";
 
@@ -55,22 +60,93 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const photo = (name = "photo.jpg") => new File([new Uint8Array(10)], name, { type: "image/jpeg" });
+
 describe("handleFileSelect", () => {
-  it("does nothing when no file is chosen", () => {
+  it("does nothing without a file", () => {
     const { result } = setup();
-    act(() => result.current.handleFileSelect(makeChangeEvent(null), "heroImage"));
-    expect(result.current.cropImageSrc).toBeNull();
+    act(() => result.current.handleFileSelect(makeChangeEvent(null), "brideImage"));
+    expect(result.current.crop).toBeNull();
+    expect(uploadFramedPhoto).not.toHaveBeenCalled();
   });
 
-  it("reads the file and opens the crop step for a non-gallery field", async () => {
-    const { result } = setup();
-    const file = new File([new Uint8Array(10)], "photo.jpg", { type: "image/jpeg" });
-    act(() => result.current.handleFileSelect(makeChangeEvent(file), "heroImage"));
+  it("uploads a cover straight away, framed on its faces, with no crop window", async () => {
+    vi.mocked(uploadFramedPhoto).mockResolvedValue({ url: "https://cdn.example.com/cover.jpg", focus: "40% 12%" });
+    const { result, updateInv, onSuccess } = setup({ inv: { splashFocus: "30% 10%" } });
+    await act(async () => result.current.handleFileSelect(makeChangeEvent(photo()), "splashImage"));
+    expect(updateInv).toHaveBeenCalledWith({ splashImage: "https://cdn.example.com/cover.jpg", splashFocus: "40% 12%" });
+    expect(onSuccess).toHaveBeenCalledWith("Foto carregada, com os rostos à vista.");
+    expect(result.current.crop).toBeNull();
+    expect(result.current.uploading).toBeNull();
+  });
 
-    await waitFor(() => expect(result.current.cropImageSrc).not.toBeNull());
-    expect(result.current.cropField).toBe("heroImage");
-    expect(result.current.cropScale).toBe(1);
-    expect(result.current.cropOffset).toEqual({ x: 0, y: 0 });
+  it("clears the old photo's focus point when no face is found in the new one", async () => {
+    vi.mocked(uploadFramedPhoto).mockResolvedValue({ url: "b.jpg", focus: null });
+    const { result, updateInv } = setup({ inv: { storyFocus: "30% 10%" } });
+    await act(async () => result.current.handleFileSelect(makeChangeEvent(photo()), "storyImage"));
+    expect(updateInv).toHaveBeenCalledWith({ storyImage: "b.jpg", storyFocus: null });
+  });
+
+  it("adds a gallery photo after the others, with its own focus point", async () => {
+    vi.mocked(uploadFramedPhoto).mockResolvedValue({ url: "b.jpg", focus: "50% 8%" });
+    const { result, updateInv } = setup({ inv: { galleryImages: [{ url: "a.jpg" }] } });
+    await act(async () => result.current.handleFileSelect(makeChangeEvent(photo()), "gallery"));
+    expect(updateInv).toHaveBeenCalledWith({ galleryImages: [{ url: "a.jpg" }, { url: "b.jpg", focus: "50% 8%" }] });
+  });
+
+  it("says why when a photo can't be uploaded, and is ready for another", async () => {
+    vi.mocked(uploadFramedPhoto).mockRejectedValue(new Error("Não conseguimos abrir esta foto."));
+    const { result, updateInv, onError } = setup();
+    await act(async () => result.current.handleFileSelect(makeChangeEvent(photo()), "splashImage"));
+    expect(onError).toHaveBeenCalledWith("Não conseguimos abrir esta foto.");
+    expect(updateInv).not.toHaveBeenCalled();
+    expect(result.current.uploading).toBeNull();
+  });
+});
+
+describe("the couple's square photos", () => {
+  const img = { naturalWidth: 800, naturalHeight: 1600, src: "blob:photo" } as HTMLImageElement;
+  beforeEach(() => {
+    vi.stubGlobal("URL", Object.assign(URL, { revokeObjectURL: vi.fn() }));
+    vi.mocked(openPhoto).mockResolvedValue(img);
+    vi.mocked(findFaces).mockResolvedValue([{ x: 0.4, y: 0.1, width: 0.2, height: 0.1 }]);
+    vi.mocked(drawPhoto).mockReturnValue(document.createElement("canvas"));
+  });
+  const open = async (options?: Parameters<typeof setup>[0]) => {
+    const hook = setup(options);
+    await act(async () => hook.result.current.handleFileSelect(makeChangeEvent(photo("noiva.heic")), "brideImage"));
+    return hook;
+  };
+
+  it("open the crop window already moved to the face", async () => {
+    const { result } = await open();
+    expect(result.current.crop).toMatchObject({ field: "brideImage", framing: false });
+    expect(result.current.crop!.offset.y).toBeGreaterThan(0);
+  });
+
+  it("can't be dragged out of the box", async () => {
+    const { result } = await open();
+    act(() => result.current.moveCrop(1, { x: 500, y: 5000 }));
+    expect(result.current.crop!.offset).toEqual({ x: 0, y: 160 });
+  });
+
+  it("are uploaded as framed, then the window closes", async () => {
+    vi.mocked(uploadCanvas).mockResolvedValue("https://cdn.example.com/noiva.jpg");
+    const { result, updateInv } = await open({ inv: { brideFocus: "10% 10%" } });
+    act(() => result.current.moveCrop(2, { x: 10, y: 20 }));
+    await act(async () => result.current.saveCrop());
+    expect(drawPhoto).toHaveBeenCalledWith(img, "brideImage", 2, { x: 10, y: 20 });
+    expect(updateInv).toHaveBeenCalledWith({ brideImage: "https://cdn.example.com/noiva.jpg", brideFocus: null });
+    expect(result.current.crop).toBeNull();
+  });
+
+  it("stay in the window when the upload fails, to try again", async () => {
+    vi.mocked(uploadCanvas).mockRejectedValue(new Error("Erro de rede"));
+    const { result, onError } = await open();
+    await act(async () => result.current.saveCrop());
+    expect(onError).toHaveBeenCalledWith("Erro de rede");
+    expect(result.current.crop).not.toBeNull();
+    expect(result.current.uploading).toBeNull();
   });
 });
 
@@ -196,192 +272,5 @@ describe("updateGalleryCaption", () => {
     expect(updateInv).toHaveBeenCalledWith({
       galleryImages: [{ url: "a.jpg", caption: "old" }, { url: "b.jpg", caption: "Our first dance" }],
     });
-  });
-});
-
-describe("drag handlers (handleStart/handleMove/handleEnd)", () => {
-  it("handleStart begins dragging and anchors dragStart relative to the current offset", () => {
-    const { result } = setup();
-    act(() => result.current.handleStart(100, 50));
-    expect(result.current.isDragging).toBe(true);
-    expect(result.current.dragStart).toEqual({ x: 100, y: 50 });
-  });
-
-  it("handleMove updates the crop offset only while dragging", () => {
-    const { result } = setup();
-    act(() => result.current.handleMove(10, 10));
-    expect(result.current.cropOffset).toEqual({ x: 0, y: 0 });
-
-    act(() => result.current.handleStart(100, 50));
-    act(() => result.current.handleMove(120, 80));
-    expect(result.current.cropOffset).toEqual({ x: 20, y: 30 });
-  });
-
-  it("handleEnd stops dragging", () => {
-    const { result } = setup();
-    act(() => result.current.handleStart(0, 0));
-    act(() => result.current.handleEnd());
-    expect(result.current.isDragging).toBe(false);
-  });
-});
-
-describe("handleCropAndUpload", () => {
-  // getContext/toBlob are heavily overloaded DOM methods that don't infer
-  // cleanly through vi.spyOn's generic — cast the handles to a plain mock fn.
-  let getContextSpy: ReturnType<typeof vi.fn>;
-  let toBlobSpy: ReturnType<typeof vi.fn>;
-  let ImageCtor: typeof Image;
-
-  beforeEach(() => {
-    getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-      fillStyle: "",
-      fillRect: vi.fn(),
-      drawImage: vi.fn(),
-    } as unknown as CanvasRenderingContext2D) as unknown as ReturnType<typeof vi.fn>;
-
-    toBlobSpy = vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(function (
-      this: HTMLCanvasElement,
-      cb: BlobCallback
-    ) {
-      cb(new Blob(["fake-image-data"], { type: "image/jpeg" }));
-    }) as unknown as ReturnType<typeof vi.fn>;
-
-    ImageCtor = global.Image;
-    // jsdom's Image never actually "loads" a data/blob URL — fire onload on
-    // the next microtask so handleCropAndUpload's async chain can proceed.
-    class FakeImage {
-      onload: (() => void) | null = null;
-      width = 800;
-      height = 600;
-      set src(_v: string) {
-        queueMicrotask(() => this.onload?.());
-      }
-    }
-    vi.stubGlobal("Image", FakeImage as unknown as typeof Image);
-  });
-
-  afterEach(() => {
-    getContextSpy.mockRestore();
-    toBlobSpy.mockRestore();
-    vi.stubGlobal("Image", ImageCtor);
-  });
-
-  async function primeCropState(result: ReturnType<typeof setup>["result"], field = "heroImage") {
-    const file = new File([new Uint8Array(10)], "photo.jpg", { type: "image/jpeg" });
-    act(() => result.current.handleFileSelect(makeChangeEvent(file), field));
-    await waitFor(() => expect(result.current.cropImageSrc).not.toBeNull());
-  }
-
-  it("does nothing if crop state is incomplete", async () => {
-    const { result } = setup();
-    await act(() => result.current.handleCropAndUpload());
-    expect(MockXHR.instances).toHaveLength(0);
-  });
-
-  it("uploads the cropped image and updates a single-value field", async () => {
-    const { result, updateInv, onSuccess } = setup();
-    await primeCropState(result, "heroImage");
-
-    act(() => { result.current.handleCropAndUpload(); });
-    await waitFor(() => expect(MockXHR.instances).toHaveLength(1));
-    await act(async () => {
-      MockXHR.instances[0].respond(200, { url: "https://cdn.example.com/cropped.jpg" });
-      await Promise.resolve();
-    });
-
-    expect(updateInv).toHaveBeenCalledWith({ heroImage: "https://cdn.example.com/cropped.jpg" });
-    expect(onSuccess).toHaveBeenCalledWith("Foto recortada e carregada com sucesso!");
-    expect(result.current.cropImageSrc).toBeNull();
-    expect(result.current.cropField).toBeNull();
-    expect(result.current.uploading).toBeNull();
-  });
-
-  it("clears the cover's focus point when a new cover photo is uploaded", async () => {
-    const { result, updateInv } = setup({ inv: { splashFocus: "30% 10%" } });
-    await primeCropState(result, "splashImage");
-
-    act(() => { result.current.handleCropAndUpload(); });
-    await waitFor(() => expect(MockXHR.instances).toHaveLength(1));
-    await act(async () => {
-      MockXHR.instances[0].respond(200, { url: "https://cdn.example.com/cover.jpg" });
-      await Promise.resolve();
-    });
-
-    expect(updateInv).toHaveBeenCalledWith({ splashImage: "https://cdn.example.com/cover.jpg", splashFocus: null });
-  });
-
-  it("clears the story photo's focus point when a new story photo is uploaded", async () => {
-    const { result, updateInv } = setup({ inv: { storyFocus: "30% 10%" } });
-    await primeCropState(result, "storyImage");
-
-    act(() => { result.current.handleCropAndUpload(); });
-    await waitFor(() => expect(MockXHR.instances).toHaveLength(1));
-    await act(async () => {
-      MockXHR.instances[0].respond(200, { url: "https://cdn.example.com/story.jpg" });
-      await Promise.resolve();
-    });
-
-    expect(updateInv).toHaveBeenCalledWith({ storyImage: "https://cdn.example.com/story.jpg", storyFocus: null });
-  });
-
-  it("clears a couple photo's focus point when a new one is uploaded", async () => {
-    const { result, updateInv } = setup({ inv: { brideFocus: "30% 10%" } });
-    await primeCropState(result, "brideImage");
-
-    act(() => { result.current.handleCropAndUpload(); });
-    await waitFor(() => expect(MockXHR.instances).toHaveLength(1));
-    await act(async () => {
-      MockXHR.instances[0].respond(200, { url: "https://cdn.example.com/bride.jpg" });
-      await Promise.resolve();
-    });
-
-    expect(updateInv).toHaveBeenCalledWith({ brideImage: "https://cdn.example.com/bride.jpg", brideFocus: null });
-  });
-
-  it("appends to galleryImages instead of overwriting when the field is 'gallery'", async () => {
-    const { result, updateInv } = setup({ inv: { galleryImages: [{ url: "existing.jpg" }] } });
-    await primeCropState(result, "gallery");
-
-    act(() => { result.current.handleCropAndUpload(); });
-    await waitFor(() => expect(MockXHR.instances).toHaveLength(1));
-    await act(async () => {
-      MockXHR.instances[0].respond(200, { url: "https://cdn.example.com/new.jpg" });
-      await Promise.resolve();
-    });
-
-    expect(updateInv).toHaveBeenCalledWith({ galleryImages: [{ url: "existing.jpg" }, { url: "https://cdn.example.com/new.jpg" }] });
-  });
-
-  it("reports an upload error and still resets crop state", async () => {
-    const { result, onError } = setup();
-    await primeCropState(result);
-
-    act(() => { result.current.handleCropAndUpload(); });
-    await waitFor(() => expect(MockXHR.instances).toHaveLength(1));
-    await act(async () => {
-      MockXHR.instances[0].respond(500, { error: "Erro no servidor" });
-      await Promise.resolve();
-    });
-
-    expect(onError).toHaveBeenCalledWith("Erro no servidor");
-    expect(result.current.cropImageSrc).toBeNull();
-    expect(result.current.uploading).toBeNull();
-  });
-
-  it("reports a generation error and only resets `uploading` (not the rest of the crop state) when toBlob yields null", async () => {
-    toBlobSpy.mockImplementation(function (this: HTMLCanvasElement, cb: BlobCallback) {
-      cb(null);
-    });
-    const { result, onError } = setup();
-    await primeCropState(result);
-
-    await act(async () => {
-      result.current.handleCropAndUpload();
-      await Promise.resolve();
-    });
-
-    expect(onError).toHaveBeenCalledWith("Erro ao gerar o recorte.");
-    expect(result.current.uploading).toBeNull();
-    expect(result.current.cropImageSrc).not.toBeNull();
   });
 });

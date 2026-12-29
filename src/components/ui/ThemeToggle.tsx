@@ -37,13 +37,18 @@ function getSavedTheme(): Theme {
 // Unknown on the server (no localStorage) — renders the placeholder.
 const getServerTheme = (): Theme | null => null;
 
-export default function ThemeToggle() {
+/** The saved theme (null on the server), applied to the page. */
+export function useSavedTheme(): Theme | null {
   const theme = useSyncExternalStore(subscribe, getSavedTheme, getServerTheme);
-  const mounted = theme !== null;
-
   useEffect(() => {
     if (theme) document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
+  return theme;
+}
+
+export default function ThemeToggle() {
+  const theme = useSavedTheme();
+  const mounted = theme !== null;
 
   const toggle = () => {
     const next: Theme = theme === "dark" ? "light" : "dark";

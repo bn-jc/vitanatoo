@@ -43,7 +43,8 @@ invitation, no signup funnel, no payments, no admin surface.
      It reaches the dashboard's portalled dialogs but never a guest's
      invitation or its preview (an `<iframe>`), so the invite's look is
      untouched. White text on the accent uses `--p-fill` (dark mode keeps it
-     deep while `--p` lightens for text); status colours are `--ok`/
+     deep while `--p` lightens for text), and buttons are that one solid red,
+     as on the landing page (`--p2` is `--p` here: no violet); status colours are `--ok`/
      `--ok-fill`/`--warn`/`--error`. Every dashboard dialog or drawer uses
      `useDialogA11y()` (`src/hooks/useDialogA11y.ts`: focus in, Tab kept
      inside, Escape closes only the top one, focus back to the opener, and
@@ -322,7 +323,47 @@ invitation, no signup funnel, no payments, no admin surface.
      unconditionally once any invitation exists and never runs again;
      `/dashboard/new` is the general-purpose "create another invitation"
      entry point (no gate beyond being logged in). Both render the same
-     `src/components/onboarding/InvitationWizard.tsx`.
+     `src/components/onboarding/InvitationWizard.tsx`: two short steps in the
+     landing page's look (`.onb-*` in `globals.css`). `DetailsStep` asks only
+     what the invitation can't do without (names and date; a birthday also
+     ela/ele and an optional age), `LookStep` shows three templates that suit it
+     (`startingTemplates()`, `src/lib/onboarding-templates.ts`), the first
+     already chosen (a birthday under 13 gets the playful ones, led by
+     `livro-de-historias`), with the rest behind "Ver todos". The chosen one is
+     the real invitation with their names, in an iframe of `/onboarding/preview`,
+     which reads the unsaved invitation from the tab's storage
+     (`src/lib/new-invitation.ts`), never from the address. Don't add
+     fields there: photos, music, the place, the programme, parents, who
+     invites and "Parentesco" are for Settings. Creating it lands on its
+     dashboard with `?created=true`, where `InvitationReady` shows the real
+     invitation and offers one thing, its cover photo (and turns `splashReveal`
+     on with it, so a cover that blurs the photo shows it sharp). Then the first
+     next step (`PlaceStep`) asks where and at what hours, before the guests: the
+     programme's hours are only our guess. One place, then one short line per moment
+     ("Noutro sítio?" opens its own place). Until there's a place and a guest
+     (`readyToPublish()`) the header's "Publicar" stays quiet, and until there's a
+     guest the dashboard shows no counters, planning card or activity: no zeros. The next step always
+     comes before `PlanNotice`. Every new wedding starts on the same
+     three moments (`newInvitationDefaults()`: Cerimónia Religiosa, Cerimónia
+     Civil, Copo de Água), whatever its template; they're saved in the order of
+     their hours, each may have its own place, and any can be taken off.
+     It also says how the invitation opens (envelope, doors…) and where to
+     change that. The dashboard's "Dê mais vida ao convite" (`IdeasCard`) then
+     suggests one thing per sitting that suits the event and its guests, or a
+     default worth knowing they can change (`tip`), and rests a random 1 to 4
+     days before the next (`src/lib/idea-timing.ts`, kept in the browser; what the
+     just-created page said is held back 3 days, `holdIdeas()`). On
+     request it names them all as small chips in four folded groups, with what's already on and what's "Plano
+     pago" (keep it that short: a long page of advice tires customers); the list and its rules are in `src/lib/invitation-ideas.ts`, so a new
+     owner-facing feature is added there. Only options that send nobody a
+     message get its one-tap "Ligar".
+     `trackOnboarding()`
+     (`posthog-client.ts`) counts each step, never with names, phones or dates.
+     What's typed survives a reload (`keepDraft()`, the tab's storage only): phones
+     reload a page left in the background.
+     Every offered template needs two screens in `public/demo-art/ecras`: its
+     demo's, or, without a demo, from `scripts/template-screens.mjs`; and the picker's
+     small picture, `modelo-{id}.webp`, with "Nome" for the names (`scripts/template-thumbs.mjs`).
    - The one `User` row is created by `ensureOwnerCreated()` in
      `src/lib/db.ts`, which runs once at boot: if `OWNER_PHONE` +
      `OWNER_PASSWORD` are set in `.env` AND the `User` table is empty, it
@@ -541,6 +582,17 @@ invitation, no signup funnel, no payments, no admin surface.
      `S3_SECRET_ACCESS_KEY`/`S3_REGION`/`S3_PUBLIC_URL`. Unlike the other
      channels above, this one is **not optional** — there's no bypass;
      uploads fail outright without it.
+   - Photos frame themselves: `uploadFramedPhoto()` (`src/lib/photo-upload.ts`)
+     finds the faces in the owner's own browser (`src/lib/face-detect.ts`,
+     `@vladmandic/face-api`, loaded only then, its model in
+     `public/face-model`; the photo goes nowhere else) and saves the focus point
+     that keeps them in view (`src/lib/photo-framing.ts`), or none when it finds
+     no face or fails. The cover, story, gallery and closing photos upload like
+     that with no window; only the bride's and groom's square photos open
+     `ImageCropModal`, already on the face, and it can't leave part of the
+     square empty. Afterwards the owner drags the photo inside frames shaped
+     like the guests' screens (`CoverFocusPicker`). Don't bring back a "focus
+     point" to tap, or a crop window for the other photos.
    - Every photo uploaded to storage also gets an 800px WebP **small copy**
      next to it (`abc.jpg` → `abc.w800.webp`, `src/lib/photo-variants.ts`),
      made at upload and, for older photos, once at boot
@@ -601,16 +653,15 @@ invitation, no signup funnel, no payments, no admin surface.
 
 3a. **Invitation types** (`src/lib/invitation-types.ts`):
    - `Invitation.type` is `"wedding"` (the default; anything unknown reads as
-     one) or `"birthday"`, chosen at creation ("O que vão celebrar?" in
-     `InvitationWizard`, or `?tipo=aniversario`; birthday form in
-     `src/components/onboarding/BirthdayStep.tsx`) and never changed after.
+     one) or `"birthday"`, chosen at creation ("O que vai celebrar?" in
+     `InvitationWizard`, or `?tipo=aniversario`) and never changed after.
      A birthday has `honoreeName`, `honoreePronoun` (`ela`/`ele`, for "da/do"),
      `honoreeAge` and an optional `hostsLine` ("Com carinho, …"), leaves the
-     bride/groom names empty, starts on the `festa` template (`forType:
-     "birthday"`; `templatesFor()` keeps each type's templates apart) with the
+     bride/groom names empty, starts on `livro-de-historias` for a child or `noite-de-festa`
+     from 13 or with no age (`forType: "birthday"`; `templatesFor()` keeps each type's templates apart) with the
      couple-only sections off, and an RSVP deadline the day before the party
      (`birthdayRsvpDeadline()`). Its photo is the cover image. The owner picks
-     its "Modelo" in the birthday form and in Settings > Modelo e estilo:
+     its "Modelo" when creating it and in Settings > Modelo e estilo:
      `festa`, or `noite-de-festa` ("Noite de Festa": navy and gold, opens dark,
      floating balloons, `decoration: "balloons"`, `FloatingBalloons.tsx`). A birthday can also pick the "Balões a voar" special effect
      (`specialEffect: "balloons"`, `RisingBalloons.tsx`, drawn by `InviteClient`
@@ -638,7 +689,7 @@ invitation, no signup funnel, no payments, no admin surface.
      agrees with them, `{{quem_convida}}` (`hostsClause()`: "Luísa e Benjamim
      têm", "Luísa tem", since a template can't switch its own words), and its
      `{{festa}}` names the relationship when the owner chose one
-     (`Invitation.honoreeRelation`, "Parentesco" in the birthday form and
+     (`Invitation.honoreeRelation`, "Parentesco" in
      Settings: "1.º aniversário do seu filho Elon Chambule", "do seu marido
      Benjamim", or "seu 40.º aniversário" with "proprio", the honoree inviting
      to their own birthday; `invitationOccasion()`). The reminder and thank-you say
@@ -828,7 +879,7 @@ invitation, no signup funnel, no payments, no admin surface.
    what the old one set, never what the owner changed since, nor photos or
    colours. Every template also copies its photo shape, border and effect that
    way, and its `starter`: options its demo shows off, words that suit it and
-   (new invitations only) a programme and which sections show. A `starter` is
+   (new invitations only) which sections show and, on a birthday, a programme. A `starter` is
    only ever copied, never read when drawing, so unlike `setup` an existing
    template may get one. **An invitation must be good untouched**: clients
    don't change things, so what a template gives is final-quality words true

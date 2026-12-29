@@ -17,13 +17,13 @@ function setup(overrides: Partial<Invitation>) {
   return { updateInv };
 }
 
-describe("CoupleSettings focus points", () => {
-  it("offers a focus point for each photo when the shape crops it, and saves it on that photo", () => {
+describe("CoupleSettings photo positions", () => {
+  it("lets each photo be moved when the shape crops it, and saves it on that photo", () => {
     const { updateInv } = setup({ photoShape: "arch", brideFocus: "35% 50%" });
-    expect(screen.getByRole("slider", { name: "Ponto de foco da foto do noivo" })).toBeInTheDocument();
-    const bride = screen.getByRole("slider", { name: "Ponto de foco da foto da noiva" });
+    expect(screen.getByRole("slider", { name: "Posição da foto do noivo: Arco" })).toBeInTheDocument();
+    const bride = screen.getByRole("slider", { name: "Posição da foto da noiva: Arco" });
     expect(bride.getAttribute("aria-valuetext")).toBe("35% da esquerda, 50% do topo");
-    fireEvent.keyDown(screen.getByRole("slider", { name: "Ponto de foco da foto do noivo" }), { key: "ArrowLeft" });
+    fireEvent.keyDown(screen.getByRole("slider", { name: "Posição da foto do noivo: Arco" }), { key: "ArrowLeft" });
     expect(updateInv).toHaveBeenCalledWith({ groomFocus: "45% 25%" });
   });
 

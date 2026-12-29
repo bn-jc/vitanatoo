@@ -41,10 +41,11 @@ const GENERIC_WORDS: Record<StarterWord, (string | null)[]> = {
   splashButton: ["Abrir Convite", "Abrir o convite"],
   coupleTitle: ["Dois Caminhos, Um Destino"],
   coupleSubtitle: ["Onde o amor se une para sempre"],
-  message: [null, defaultHeroMessage("wedding"), defaultHeroMessage("birthday")],
+  // With Mpingo Real's first words, from before its day began in the morning.
+  message: [null, "Uma noite, uma promessa e as pessoas de quem mais gostamos. Vistam-se a rigor e venham brindar connosco.", defaultHeroMessage("wedding"), defaultHeroMessage("birthday")],
   storyTitle: ["Nossa História"],
   storyContent: [DEFAULT_STORY],
-  programTitle: ["Programa do Dia", "Programa"],
+  programTitle: ["Programa do Dia", "A Noite", "Programa"],
   programNote: [null],
   galleryTitle: ["Galeria de Fotos", "Momentos"],
   rsvpTitle: ["Confirmar Presença", "Confirme a sua presença"],

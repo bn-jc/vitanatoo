@@ -22,31 +22,11 @@ interface SettingsContextType {
   messages: GuestMessage[];
   setMessages: Dispatch<SetStateAction<GuestMessage[]>>;
 
-  // Cropping states
-  cropImageSrc: string | null;
-  setCropImageSrc: Dispatch<SetStateAction<string | null>>;
-  cropOriginalFile: File | null;
-  setCropOriginalFile: Dispatch<SetStateAction<File | null>>;
-  cropField: string | null;
-  setCropField: Dispatch<SetStateAction<string | null>>;
-  cropScale: number;
-  setCropScale: Dispatch<SetStateAction<number>>;
-  cropOffset: { x: number; y: number };
-  setCropOffset: Dispatch<SetStateAction<{ x: number; y: number }>>;
-  isDragging: boolean;
-  setIsDragging: Dispatch<SetStateAction<boolean>>;
-  dragStart: { x: number; y: number };
-  setDragStart: Dispatch<SetStateAction<{ x: number; y: number }>>;
-
   // Actions
   handleFileSelect: (e: ChangeEvent<HTMLInputElement>, field: string) => void;
   handleAudioUpload: (e: ChangeEvent<HTMLInputElement>, field: string) => Promise<void>;
   removeGalleryImage: (idx: number) => void;
   updateGalleryCaption: (idx: number, caption: string) => void;
-  handleCropAndUpload: () => Promise<void>;
-  handleStart: (clientX: number, clientY: number) => void;
-  handleMove: (clientX: number, clientY: number) => void;
-  handleEnd: () => void;
   validateName: (name: string, isRequired?: boolean) => string | null;
 
   // Validation errors
