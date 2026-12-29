@@ -119,16 +119,15 @@ invitation, no signup funnel, no payments, no admin surface.
    - `/templates` (wedding templates only) saves the chosen template to
      `?invId=` for an owner (couple, or `platform` with an invitation), asks
      us for it in marketing mode, and sends `platform` visitors to
-     `/criar-conta`; each card's "Ver exemplo" opens that template's demo in
+     `/criar-convite`; each card's "Ver exemplo" opens that template's demo in
      another tab, so a new template needs a demo in `DEMO_INVITATIONS`
      (a card without one just has no "Ver exemplo"). Demos never use a
      customer's names, photos, venue or words; `demo-princesa` uses drawings
      bundled in `public/demo-art` instead of photos.
    - Demo "Usar Este Modelo" copies the demo into the owner's instance in
-     couple mode, and into the visitor's account on `platform`, by way of
-     `/criar-conta?next=` (`authPath()`/`fromDemoPath()`,
-     `src/lib/safe-next-path.ts`; login and sign-up pass `next` to each other,
-     and `/templates` carries the chosen template the same way), but becomes "Quero este modelo" (a WhatsApp/email to us,
+     couple mode, and on `platform` starts the visitor's own invitation on its
+     template (`/criar-convite?template=`, as `/templates` does; a retired
+     template's demo is still copied, `fromDemoPath()`), but becomes "Quero este modelo" (a WhatsApp/email to us,
      `SALES_WHATSAPP`/`SALES_EMAIL`) in marketing mode. Client components
      read the mode via `useInstance()` (`src/lib/InstanceContext.tsx`),
      which the root layout fills in.
@@ -145,7 +144,13 @@ invitation, no signup funnel, no payments, no admin surface.
      `vitana.rsvp` for every customer at once: the brand pages of `marketing`
      plus the full app, with a database. Each customer is a `User` with a
      `handle` (`src/lib/customer-handle.ts`; reserved words and demo names
-     refused). Customers sign up themselves at `/criar-conta` (the landing page's "Criar convite"; its "Entrar" goes to `/login`, both only in this mode) (name, phone,
+     refused). Every "Criar o meu convite" goes to `/criar-convite` (only in this mode): the invitation
+     first, the account last. A visitor makes it in the same `InvitationWizard`
+     (`visitor`: step 1 and 2 of 3), sees it whole with "Abrir" (`FullPreview`), and
+     "Guardar o convite" keeps it in their browser for a week (`keepReady()`,
+     `src/lib/new-invitation.ts`: names and date only) and goes on to `/criar-conta?next=`
+     `SAVE_READY_PATH`, whose `?guardar=1` saves it by itself once they're in (login and sign-up
+     pass `next` to each other). Don't put the account before it again. Customers sign up themselves at `/criar-conta` (the landing page's "Entrar" goes to `/login`) (name, phone,
      email, handle checked live with suggestions, `src/lib/signup.ts`, then a
      WhatsApp code creates the account) and log in at `/login` with their
      phone and a WhatsApp code: no passwords there (see §2). We can also
@@ -252,7 +257,7 @@ invitation, no signup funnel, no payments, no admin surface.
      `Plan` row, and what more people or another day cost is worked out by
      `planExtras()`; the copy about plans shows only with plans (`priced`).
      What every paid plan has is listed once above their cards; each card's "Escolher …"
-     goes to `/criar-conta?plano=`, and the choice is kept in the browser
+     goes to `/criar-convite?plano=`, and the choice is kept in the browser
      (`src/lib/chosen-plan.ts`) for `PlanNotice` and the receipt message to name.
      `CustomerQuote` shows a couple's own words, names and one photo after the models, only with
      their agreement, and links to the demo of the template they chose, never to their invitation. `/criar-conta`, and `/login` on `platform`, carry
@@ -326,7 +331,7 @@ invitation, no signup funnel, no payments, no admin surface.
      `src/app/onboarding/page.tsx` is install-time only — it redirects away
      unconditionally once any invitation exists and never runs again;
      `/dashboard/new` is the general-purpose "create another invitation"
-     entry point (no gate beyond being logged in). Both render the same
+     entry point (no gate beyond being logged in). Both, and `/criar-convite` before there's an account (§1a), render the same
      `src/components/onboarding/InvitationWizard.tsx`: two short steps in the
      landing page's look (`.onb-*` in `globals.css`). `DetailsStep` asks only
      what the invitation can't do without (names and date; a birthday also

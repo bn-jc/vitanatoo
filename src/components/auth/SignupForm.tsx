@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, AtSign, Check, Mail, User } from "lucide-react";
 import { authPath } from "@/lib/safe-next-path";
@@ -34,7 +34,7 @@ function SignupHelp({ message }: { message: string }) {
 }
 
 /** Signing up on the shared app: name, phone, email and their link, then the WhatsApp code. */
-export default function SignupForm({ onSignedUp, siteHost, next, plan, free = false }: { onSignedUp: () => void; siteHost: string; next?: string | null; plan?: { name: string; price: string } | null; free?: boolean }) {
+export default function SignupForm({ onSignedUp, siteHost, next, plan, free = false, kept }: { onSignedUp: () => void; siteHost: string; next?: string | null; plan?: { name: string; price: string } | null; free?: boolean; /** The invitation they made first, which the account will keep. */ kept?: ReactNode }) {
   const s = useSignup({ onSignedUp });
   const { details, problems, step, loading } = s;
   // The link name fills itself in from their name: it's only a field once they
@@ -72,10 +72,11 @@ export default function SignupForm({ onSignedUp, siteHost, next, plan, free = fa
 
   return (
     <>
-      <AuthHeading title="Criar conta" titleSize="2rem" subtitle={<>{free && !plan && <><strong style={{ color: "hsl(var(--fg))" }}>Grátis até {FREE_GUEST_LIMIT} pessoas.</strong>{" "}</>}Sem palavra-passe: entram com um código por WhatsApp.</>} />
+      <AuthHeading title={kept ? "Guarde o convite" : "Criar conta"} titleSize="2rem" subtitle={<>{free && !plan && <><strong style={{ color: "hsl(var(--fg))" }}>Grátis até {FREE_GUEST_LIMIT} pessoas.</strong>{" "}</>}Sem palavra-passe: entram com um código por WhatsApp.</>} />
+      {kept}
       {plan && (
         <p style={{ margin: "-0.75rem 0 1.5rem", padding: "0.85rem 1rem", borderRadius: "0.9rem", border: "1px solid hsl(var(--border))", background: "hsl(var(--bg2))", fontSize: "0.92rem", lineHeight: 1.5, textWrap: "pretty" }}>
-          <strong>Plano {plan.name}, {plan.price} MZN.</strong> Criem primeiro o convite, sem pagar nada. Ativamos o plano quando recebermos o pagamento.
+          <strong>Plano {plan.name}, {plan.price} MZN.</strong> {kept ? "Guardem primeiro o convite, sem pagar nada." : "Criem primeiro o convite, sem pagar nada."} Ativamos o plano quando recebermos o pagamento.
         </p>
       )}
       {s.error && <AuthAlert message={s.error} />}

@@ -29,7 +29,7 @@ these variables.
 | `CRON_SECRET` | for the scheduled reminders, table reveal, thank-you, reply queue and retention |
 | `S3_*` | storage for photos; every customer's go under `users/{id}/` |
 | `META_WHATSAPP_PHONE_NUMBER_ID`, `META_WHATSAPP_ACCESS_TOKEN`, `META_WHATSAPP_APP_SECRET`, `META_WHATSAPP_VERIFY_TOKEN` | the Vitana WhatsApp number, shared by every customer |
-| `SALES_WHATSAPP` / `SALES_EMAIL` | where the brand pages' contact links go (a demo's "Usar Este Modelo" goes to `/criar-conta` instead); a blank number uses `VITANA_WHATSAPP` (`src/lib/instance-mode.ts`) |
+| `SALES_WHATSAPP` / `SALES_EMAIL` | where the brand pages' contact links go (a demo's "Usar Este Modelo" goes to `/criar-convite` instead); a blank number uses `VITANA_WHATSAPP` (`src/lib/instance-mode.ts`) |
 | `POSTHOG_KEY` | as before (optional) |
 
 Leave `OWNER_PHONE`/`OWNER_PASSWORD` unset: on the shared app, customers sign
@@ -45,21 +45,26 @@ On Meta's side:
 There are no passwords on the shared app: a phone number is the account, and
 a 6-digit code by WhatsApp proves it's theirs.
 
-- **`vitana.rsvp/criar-conta`** (the landing page's "Criar convite"):
+- **`vitana.rsvp/criar-convite`** (every "Criar o meu convite"): the names and the
+  date, then the template, with the real invitation to open. Nothing is saved on
+  the server: "Guardar o convite" keeps it in their browser for a week and
+  goes on to the account, which saves it by itself. Someone logged in goes to
+  their dashboard instead.
+- **`vitana.rsvp/criar-conta`** (the last step, or straight from "Entrar"):
   1. **Details:** name, phone (Mozambican), email and their address
      `vitana.rsvp/<name>`. The address is checked as they type, and taken ones
      get free suggestions. A phone that already has an account says "Entrar".
   2. **Confirm the number:** the code arrives by WhatsApp. Typing it creates the
-     account, logs them in and opens "create your invitation".
+     account, logs them in and saves the invitation they made (or opens
+     "create your invitation", with none).
 
   What they typed (never the code) is kept in their browser for an hour
   (`src/lib/signup-draft.ts`), so leaving to read the code doesn't lose it: they
   come back to the code step while the code is valid, else to the form filled
   in. Both steps have "Precisa de ajuda? Fale connosco", to our WhatsApp.
 
-  Coming from a demo's "Usar Este Modelo", or from a template chosen on
-  `/templates`, it goes on to that instead (`?next=`): a draft copied from the
-  demo, or "create your invitation" with the template already chosen.
+  A demo's "Usar Este Modelo" and a template chosen on `/templates` start
+  `/criar-convite` with that template already chosen.
 - **`vitana.rsvp/login`** (the landing page's "Entrar"): phone, then the code by
   WhatsApp. The page answers the same whether or not the number has an
   account, so it can't be used to find out who's a customer.

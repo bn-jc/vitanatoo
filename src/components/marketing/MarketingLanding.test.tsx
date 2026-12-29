@@ -50,11 +50,11 @@ describe("<MarketingLanding /> calls to action", () => {
     render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} selfService />);
     for (const b of primaryButtons()) {
       expect(b).toHaveTextContent("Criar o meu convite");
-      expect(b).toHaveAttribute("href", "/criar-conta");
+      expect(b).toHaveAttribute("href", "/criar-convite");
     }
     const closing = screen.getByRole("heading", { name: "Prontos para o vosso convite?" }).parentElement!;
-    expect(within(closing).getByText("Criem a conta com o vosso telemóvel")).toBeInTheDocument();
-    expect(document.querySelector(".sticky-contact-bar a")).toHaveAttribute("href", "/criar-conta");
+    expect(within(closing).getByText("Escrevam os nomes e a data")).toBeInTheDocument();
+    expect(document.querySelector(".sticky-contact-bar a")).toHaveAttribute("href", "/criar-convite");
     expect(screen.getAllByRole("link", { name: "Criar o meu convite" }).length).toBeGreaterThanOrEqual(3);
   });
 });

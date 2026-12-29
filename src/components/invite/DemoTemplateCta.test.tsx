@@ -22,8 +22,8 @@ describe("DemoTemplateCta", () => {
     expect(hrefOn("couple", "demo-marfim")).toBe("/dashboard/new/from-demo/demo-marfim");
   });
 
-  it("goes through sign-up on the shared app, keeping the demo, whatever the sales contact", () => {
-    expect(hrefOn("platform", "demo-marfim", "258841234567")).toBe("/criar-conta?next=%2Fdashboard%2Fnew%2Ffrom-demo%2Fdemo-marfim");
+  it("starts an invitation on the demo's template on the shared app, whatever the sales contact", () => {
+    expect(hrefOn("platform", "demo-marfim", "258841234567")).toBe("/criar-convite?template=marfim");
     expect(screen.getByRole("link", { name: /Usar Este Modelo/ })).toBeInTheDocument();
   });
 

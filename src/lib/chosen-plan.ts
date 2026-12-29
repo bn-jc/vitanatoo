@@ -27,7 +27,7 @@ export function readChosenPlan(): string | null {
   }
 }
 
-/** Signing up with a plan in mind; the page shows it only if it's one we sell. */
-export function signupWithPlanPath(name: string): string {
-  return `/criar-conta?plano=${encodeURIComponent(name)}`;
+/** Starting with a plan in mind; the sign-up page shows it only if it's one we sell. */
+export function startWithPlanPath(name: string): string {
+  return `/criar-convite?plano=${encodeURIComponent(name)}`;
 }

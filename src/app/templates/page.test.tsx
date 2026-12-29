@@ -61,11 +61,11 @@ describe("/templates", () => {
     expect(screen.getByRole("link", { name: /Mpingo Real/ })).toHaveAttribute("href", "/demo-mpingo");
   });
 
-  it("sends the shared app's visitors to create an account, keeping the chosen template", () => {
+  it("sends the shared app's visitors to make their invitation with the chosen template", () => {
     renderAs("platform");
     fireEvent.click(card("Mpingo Real"));
     fireEvent.click(screen.getByRole("button", { name: /Criar o meu convite/ }));
-    expect(push).toHaveBeenCalledWith(`/criar-conta?next=${encodeURIComponent("/dashboard/new?template=onyx")}`);
+    expect(push).toHaveBeenCalledWith("/criar-convite?template=onyx");
   });
 
   it("changes the owner's invitation, on the shared app too, starting from its current template", async () => {

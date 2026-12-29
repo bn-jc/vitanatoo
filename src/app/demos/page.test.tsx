@@ -39,7 +39,7 @@ describe("/demos", () => {
   it("offers the account on the shared app", () => {
     vi.stubEnv("INSTANCE_MODE", "platform");
     render(<DemosPage />);
-    expect(nextSection()?.querySelector("a.btn-primary")).toHaveAttribute("href", "/criar-conta");
+    expect(nextSection()?.querySelector("a.btn-primary")).toHaveAttribute("href", "/criar-convite");
   });
 
   it("has nobody to contact on a couple's instance, and the brand leads back to the dashboard", () => {

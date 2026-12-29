@@ -77,7 +77,7 @@ export default function DemosPage() {
                 : "Digam-nos qual e criamos a vossa conta já com esse modelo."}
             </p>
             {selfService ? (
-              <Link href="/criar-conta" className="btn btn-primary" style={{ color: "white" }}>Criar o meu convite <ArrowRight size={18} /></Link>
+              <Link href="/criar-convite" className="btn btn-primary" style={{ color: "white" }}>Criar o meu convite <ArrowRight size={18} /></Link>
             ) : contactUrl && (
               <SalesContactLink href={contactUrl} placement="demos" className="btn btn-primary" style={{ color: "white" }}>
                 {contactLabel(contactUrl)} <ArrowRight size={18} />
