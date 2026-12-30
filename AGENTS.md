@@ -687,7 +687,11 @@ invitation, no signup funnel, no payments, no admin surface.
      bride/groom names empty, starts on `livro-de-historias` for a child or `noite-de-festa`
      from 13 or with no age (`forType: "birthday"`; `templatesFor()` keeps each type's templates apart) with the
      couple-only sections off, and an RSVP deadline the day before the party
-     (`birthdayRsvpDeadline()`). Its photo is the cover image. The owner picks
+     (`birthdayRsvpDeadline()`). Every birthday template starts a new invitation on
+     the "Real" (`regal`) or "Editorial" page layout, never the classic one: the
+     regal templates by their own look, `festa` (editorial), `noite-de-festa` and
+     `livro-de-historias` (regal) through `starter.options.layout`, since their own
+     look stays classic for the invitations already on them. Its photo is the cover image. The owner picks
      its "Modelo" when creating it and in Settings > Modelo e estilo:
      `festa`, or `noite-de-festa` ("Noite de Festa": navy and gold, opens dark,
      floating balloons, `decoration: "balloons"`, `FloatingBalloons.tsx`). A birthday can also pick the "Balões a voar" special effect

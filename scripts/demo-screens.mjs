@@ -20,7 +20,7 @@ const SCREENS = {
   "demo-album": ["cover", ["#gallery", 130]],
   "demo-princesa": ["top", ["#gallery", 0]],
   "demo-princesa-de-deus": ["top", ["#program", 0]],
-  "demo-noite-de-festa": ["top", ["#hero", 0]],
+  "demo-noite-de-festa": ["top", ["#program", 0]],
   "demo-livro-de-historias": ["cover", ["#program", 0]],
 };
 
