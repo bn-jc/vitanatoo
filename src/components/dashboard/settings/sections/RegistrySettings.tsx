@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { Gift, Plus, Trash2 } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
@@ -13,6 +14,14 @@ import RichTextArea from "@/components/ui/RichTextArea";
 import { inviteTextColours } from "../inviteTextColours";
 
 const MOZ_BANKS = ["BIM", "Standard Bank", "BCI", "Socremo", "FNB", "Moza Banco", "Absa", "Nedbank", "Access Bank"];
+
+/** Drawn before the focus (flushSync), all inside the tap: iPhones only open the keyboard for a focus made during one. */
+function goToField(id: string, draw?: () => void) {
+  if (draw) flushSync(draw);
+  const field = document.getElementById(id);
+  field?.focus({ preventScroll: true });
+  field?.scrollIntoView?.({ block: "center" });
+}
 
 /** "Lista de Presentes": heading, when it shows, accounts for contributions and wished-for items. */
 export default function RegistrySettings() {
@@ -28,6 +37,20 @@ export default function RegistrySettings() {
     updateInv({ registryAccounts: accounts.map((a, idx) => (idx === i ? { ...a, ...patch } : a)) });
   const setItem = (i: number, patch: Partial<RegistryItem>) =>
     updateInv({ registryItems: items.map((it, idx) => (idx === i ? { ...it, ...patch } : it)) });
+
+  // Adding goes to the new one, or to one still blank, so tapping again never leaves blanks behind for guests to see.
+  const addAccount = () => {
+    const blank = accounts.find((a) => !a.accountHolder?.trim() && !a.accountNumber?.trim() && !a.bankName?.trim());
+    if (blank) return goToField(`registry-acc-${blank.id}-tipo`);
+    const acc: RegistryAccount = { id: Math.random().toString(), type: "MPESA", accountHolder: "", accountNumber: "" };
+    goToField(`registry-acc-${acc.id}-tipo`, () => updateInv({ registryAccounts: [...accounts, acc] }));
+  };
+  const addItem = () => {
+    const blank = items.find((it) => !it.name?.trim() && !it.link?.trim());
+    if (blank) return goToField(`registry-item-${blank.id}-presente`);
+    const item: RegistryItem = { id: Math.random().toString(), name: "" };
+    goToField(`registry-item-${item.id}-presente`, () => updateInv({ registryItems: [...items, item] }));
+  };
 
   const summary = [
     accounts.length && `${accounts.length} ${accounts.length === 1 ? "conta" : "contas"}`,
@@ -58,15 +81,7 @@ export default function RegistrySettings() {
       </div>
 
       <div className="field">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", marginBottom: "0.6rem" }}>
-          <label className="label" style={{ margin: 0 }}>Contas para contribuição</label>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => {
-            const acc: RegistryAccount = { id: Math.random().toString(), type: "MPESA", accountHolder: "", accountNumber: "" };
-            updateInv({ registryAccounts: [...accounts, acc] });
-          }}>
-            <Plus size={14} /> Adicionar conta
-          </button>
-        </div>
+        <p className="label" style={{ margin: "0 0 0.6rem" }}>Contas para contribuição</p>
         <div style={{ display: "grid", gap: "1rem" }}>
           {accounts.map((acc, i) => {
             const isCustom = customBanks[acc.id] || (acc.bankName && !MOZ_BANKS.includes(acc.bankName));
@@ -120,15 +135,13 @@ export default function RegistrySettings() {
           })}
           {accounts.length === 0 && <p className="settings-hint" style={{ margin: 0 }}>Ainda sem contas.</p>}
         </div>
+        <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: "0.75rem" }} onClick={addAccount}>
+          <Plus size={14} /> Adicionar conta
+        </button>
       </div>
 
       <div className="field">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", marginBottom: "0.6rem" }}>
-          <label className="label" style={{ margin: 0 }}>Presentes desejados</label>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => updateInv({ registryItems: [...items, { id: Math.random().toString(), name: "" }] })}>
-            <Plus size={14} /> Adicionar presente
-          </button>
-        </div>
+        <p className="label" style={{ margin: "0 0 0.6rem" }}>Presentes desejados</p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 260px), 1fr))", gap: "1rem" }}>
           {items.map((item, i) => (
             <div key={item.id} style={{ background: "hsl(var(--card2))", padding: "1.1rem", borderRadius: "1.25rem", display: "flex", flexDirection: "column", gap: "0.85rem" }}>
@@ -150,6 +163,9 @@ export default function RegistrySettings() {
           ))}
           {items.length === 0 && <p className="settings-hint" style={{ margin: 0 }}>Ainda sem presentes.</p>}
         </div>
+        <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: "0.75rem" }} onClick={addItem}>
+          <Plus size={14} /> Adicionar presente
+        </button>
       </div>
 
       <RevealDateField
