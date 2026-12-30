@@ -286,7 +286,7 @@ export default function GuestDrawer({
                   onClick={() => setShowMore((v) => !v)}
                 >
                   <span style={{ fontWeight: 700 }}>Mais opções</span>
-                  <span className="guest-drawer-more-summary">{moreSummary || "grupo, mesa, link, mensagem"}</span>
+                  <span className="guest-drawer-more-summary">{moreSummary || (tables.length > 0 ? "grupo, mesa, link, mensagem" : "grupo, link, mensagem")}</span>
                   <ChevronDown size={16} style={{ flexShrink: 0, transform: showMore ? "rotate(180deg)" : undefined, transition: "transform 0.15s ease" }} />
                 </button>
                 {showMore && (

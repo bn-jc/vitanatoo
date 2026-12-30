@@ -53,6 +53,16 @@ describe("<GuestDrawer />", () => {
     expect(screen.getByText("Histórico")).toBeInTheDocument();
   });
 
+  it("offers a table only once there are tables to choose from", () => {
+    const { rerender } = render(<GuestDrawer show guestForm={baseForm()} setGuestForm={vi.fn()} tables={[]} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByText("grupo, link, mensagem")).toBeInTheDocument();
+    openMore();
+    expect(screen.getByLabelText("Grupo (Opcional)")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Mesa (Opcional)")).not.toBeInTheDocument();
+    rerender(<GuestDrawer show guestForm={baseForm()} setGuestForm={vi.fn()} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByLabelText("Mesa (Opcional)")).toBeInTheDocument();
+  });
+
   it("adds a second number behind a link, and keeps the field while it's being cleared", async () => {
     render(<StatefulDrawer show initial={baseForm()} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
     expect(screen.queryByLabelText(/Outro telemóvel/)).not.toBeInTheDocument();
