@@ -36,7 +36,7 @@ export default function FirstPageSettings() {
           {DATE_STYLES.map((d) => {
             const on = (inv.dateStyle || "text") === d.id;
             return (
-              <button key={d.id} type="button" aria-pressed={on} className={`btn ${on ? "btn-primary" : "btn-ghost"}`} style={{ flex: 1, padding: "0.6rem", fontSize: "0.8rem", color: on ? "white" : undefined }} onClick={() => updateInv({ dateStyle: d.id === "text" ? null : d.id })}>
+              <button key={d.id} type="button" aria-pressed={on} className={`btn ${on ? "btn-primary" : "btn-ghost"}`} style={{ flex: 1, padding: "0.6rem", fontSize: "0.8rem", color: on ? "white" : undefined }} onClick={() => updateInv({ dateStyle: d.id })}>
                 {d.label}
               </button>
             );
