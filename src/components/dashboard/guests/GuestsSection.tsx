@@ -10,6 +10,7 @@ import GuestDrawer from "./GuestDrawer";
 import BulkImportModal from "./BulkImportModal";
 import GuestGroupFilter from "./GuestGroupFilter";
 import GuestGroupsModal from "./GuestGroupsModal";
+import { suggestedGroupNames } from "@/lib/guests/groups";
 import GuestToolsMenu from "./GuestToolsMenu";
 import GuestListControls from "./GuestListControls";
 import GuestList, { type GuestRowHandlers } from "./GuestList";
@@ -260,6 +261,7 @@ export default function GuestsSection() {
       {(guests.length > 0 || groups.length > 0) && <GuestGroupFilter
         guests={guests}
         groups={groups}
+        suggestedNames={suggestedGroupNames(inv)}
         groupFilter={groupFilter}
         setGroupFilter={setGroupFilter}
         onManageGroups={() => setShowGroupsModal(true)}
@@ -386,6 +388,7 @@ export default function GuestsSection() {
           textColours={inviteTextColours(inv)}
           tables={tables}
           groups={groups}
+          suggestedNames={suggestedGroupNames(inv)}
           onManageGroups={() => setShowGroupsModal(true)}
           saving={drawer.saving}
           onSubmit={drawer.submit}
@@ -404,6 +407,7 @@ export default function GuestsSection() {
         <GuestGroupsModal
           show={showGroupsModal}
           groups={groups}
+          suggestedNames={suggestedGroupNames(inv)}
           guests={guests}
           onCreate={handleCreateGroup}
           onRename={handleRenameGroup}

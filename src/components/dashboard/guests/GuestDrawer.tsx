@@ -38,6 +38,8 @@ interface GuestDrawerProps {
   tables: Table[];
   /** The invitation's guest groups, for the "Grupo" picker. */
   groups?: GuestGroup[];
+  /** Group names to suggest for this type of event (suggestedGroupNames). */
+  suggestedNames?: readonly string[];
   /** Opens the group manager, from the hint shown when there are no groups yet. */
   onManageGroups?: () => void;
   saving?: boolean;
@@ -65,6 +67,7 @@ export default function GuestDrawer({
   textColours,
   tables,
   groups = [],
+  suggestedNames,
   onManageGroups,
   saving = false,
   onSubmit,
@@ -296,6 +299,7 @@ export default function GuestDrawer({
                     textColours={textColours}
                     tables={tables}
                     groups={groups}
+                    suggestedNames={suggestedNames}
                     onManageGroups={onManageGroups}
                     companionSlots={companionSlots}
                     companions={companions}

@@ -10,6 +10,8 @@ interface GuestGroupsModalProps {
   show: boolean;
   groups: GuestGroup[];
   guests: Guest[];
+  /** Group names to suggest for this type of event (suggestedGroupNames). */
+  suggestedNames?: readonly string[];
   /** Resolves true on success. */
   onCreate: (name: string) => Promise<boolean>;
   /** Resolves true on success. */
@@ -29,6 +31,7 @@ export default function GuestGroupsModal({
   show,
   groups,
   guests,
+  suggestedNames = DEFAULT_GUEST_GROUP_NAMES,
   onCreate,
   onRename,
   onDelete,
@@ -43,7 +46,7 @@ export default function GuestGroupsModal({
 
   if (!show) return null;
 
-  const suggestions = DEFAULT_GUEST_GROUP_NAMES.filter((s) => !groups.some((g) => sameGroupName(g.name, s)));
+  const suggestions = suggestedNames.filter((s) => !groups.some((g) => sameGroupName(g.name, s)));
 
   const run = async (action: () => Promise<boolean>, onDone: () => void) => {
     setBusy(true);
