@@ -54,7 +54,7 @@ describe("templateStart", () => {
 
   it("gives a new invitation on an older template what its demo shows too", () => {
     expect(templateStart("marfim")).toMatchObject({ templateId: "marfim", splashStyle: "seal", verseRef: "1 Cor 13:7", askCompanionNames: true });
-    expect(templateStart("princesa-de-deus")).toEqual({ templateId: "princesa-de-deus", easyReading: true, splashStyle: "regal", photoShape: "arch", borderStyle: getTemplate("princesa-de-deus").styles.borderStyle, specialEffect: "confetti" });
+    expect(templateStart("princesa-de-deus")).toEqual({ templateId: "princesa-de-deus", dateStyle: "calendar", easyReading: true, splashStyle: "regal", photoShape: "arch", borderStyle: getTemplate("princesa-de-deus").styles.borderStyle, specialEffect: "confetti" });
   });
 
   it("never makes up a place, for a template or a plain new wedding", () => {
@@ -111,7 +111,7 @@ describe("the demos", () => {
       const features = [
         `cover ${d.splashStyle}`, ...(d.showGallery ? [`gallery ${d.galleryLayout ?? "grid"}`] : []), `photos ${d.photoShape}`,
         ...(["verseText", "dressCode", "programNote", "coupleNote", "splashReveal", "askCompanionNames", "showSeating", "showRegistry", "brideMother"] as const).filter((k) => d[k]),
-        ...(d.dateStyle === "calendar" ? ["calendar"] : []), ...(d.programStyle === "timeline" ? ["timeline"] : []),
+        ...(d.programStyle === "timeline" ? ["timeline"] : []),
       ];
       for (const feature of features) {
         expect(seen.get(feature), `${feature}: ${t.id}`).toBeUndefined();
@@ -142,6 +142,18 @@ describe("Mpingo Real's black and gold", () => {
   });
 });
 
+describe("the calendar", () => {
+  it("shows the date on every new invitation, whatever the template, and on every demo", () => {
+    for (const t of TEMPLATES) expect(templateStart(t.id).dateStyle, t.id).toBe("calendar");
+    for (const [slug, d] of Object.entries(DEMO_INVITATIONS)) expect(d.dateStyle, slug).toBe("calendar");
+  });
+
+  it("comes with a change of template, but never over the owner's plain date", () => {
+    expect(switchTemplate({ templateId: "onyx", dateStyle: null }, "marfim").dateStyle).toBe("calendar");
+    expect({ dateStyle: "text", ...switchTemplate({ templateId: "onyx", dateStyle: "text" }, "album") }.dateStyle).toBe("text");
+  });
+});
+
 describe("easier reading", () => {
   it("comes with every new invitation, never with changing the template of an older one", () => {
     for (const t of [...templatesFor("wedding"), ...templatesFor("birthday")]) {
@@ -155,7 +167,7 @@ describe("switchTemplate", () => {
   it("takes back what the old template set, but not what the owner chose since", () => {
     const inv = { ...templateStart("album"), galleryLayout: "masonry", verseText: "Tudo crê" } as Partial<Invitation>;
     const next = { ...inv, ...switchTemplate(inv, "marfim") };
-    expect(next).toMatchObject({ templateId: "marfim", splashReveal: false, dateStyle: null, photoShape: "arch", galleryLayout: "masonry", verseText: "Tudo crê" });
+    expect(next).toMatchObject({ templateId: "marfim", splashReveal: false, photoShape: "arch", galleryLayout: "masonry", verseText: "Tudo crê" });
   });
 
   it("swaps the last template's words and generic ones for the new one's, never the owner's own", () => {

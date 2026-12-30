@@ -23,7 +23,6 @@ export interface TemplateSetup {
   splashReveal?: boolean;
   galleryLayout: 'grid' | 'carousel' | 'masonry' | 'stacked';
   programStyle: 'list' | 'timeline';
-  dateStyle: 'text' | 'calendar';
 }
 
 /**
@@ -430,7 +429,7 @@ export const TEMPLATES: Template[] = [
       borderStyle: 'none',
       specialEffect: 'none'
     },
-    setup: { splashStyle: 'clean', galleryLayout: 'carousel', programStyle: 'list', dateStyle: 'text' },
+    setup: { splashStyle: 'clean', galleryLayout: 'carousel', programStyle: 'list' },
     starter: {
       options: { rsvpCardStyle: 'photo' },
       words: {
@@ -486,7 +485,7 @@ export const TEMPLATES: Template[] = [
       specialEffect: 'petals',
       decoration: 'flowers'
     },
-    setup: { splashStyle: 'gatefold', galleryLayout: 'grid', programStyle: 'timeline', dateStyle: 'text' },
+    setup: { splashStyle: 'gatefold', galleryLayout: 'grid', programStyle: 'timeline' },
     starter: {
       options: { inviteImageStyle: 'seal' },
       words: {
@@ -503,7 +502,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     // A photo album: the envelope opens onto the cover photo, then instant
-    // photos, a pile of them in the gallery, and the day circled on a calendar.
+    // photos, and a pile of them in the gallery.
     id: 'album',
     name: 'Álbum',
     about: 'O envelope abre para a vossa foto; depois, fotos instantâneas e o dia marcado no calendário.',
@@ -540,7 +539,7 @@ export const TEMPLATES: Template[] = [
       borderStyle: 'none',
       specialEffect: 'none'
     },
-    setup: { splashStyle: 'envelope', splashReveal: true, galleryLayout: 'stacked', programStyle: 'list', dateStyle: 'calendar' },
+    setup: { splashStyle: 'envelope', splashReveal: true, galleryLayout: 'stacked', programStyle: 'list' },
     starter: {
       options: { openingNames: true },
       words: {
@@ -885,7 +884,7 @@ export const TEMPLATES: Template[] = [
       borderStyle: 'none',
       specialEffect: 'confetti'
     },
-    setup: { splashStyle: 'hero', galleryLayout: 'grid', programStyle: 'list', dateStyle: 'text' },
+    setup: { splashStyle: 'hero', galleryLayout: 'grid', programStyle: 'list' },
     starter: {
       options: { askAttendingCount: true },
       words: {

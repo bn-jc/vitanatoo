@@ -11,7 +11,7 @@ const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? "@
 const [base = "http://localhost:3000", ...only] = process.argv.slice(2);
 
 // "cover" = before opening, "top" = the opening screen, else the section to
-// scroll to and how far past its top. No countdowns: the number would go stale.
+// scroll to and how far past its top. No countdowns (the calendar's is hidden): the number would go stale.
 const SCREENS = {
   "demo-mpingo": ["cover", ["#gallery", 0]],
   "demo-marfim": ["cover", ["#hero", 0]],
@@ -31,12 +31,13 @@ async function draw(slug) {
   const context = await browser.newContext({ viewport: { width: 375, height: 700 }, isMobile: true, hasTouch: true, colorScheme: "light", ignoreHTTPSErrors: true });
   const page = await context.newPage();
   await page.goto(`${base}/${slug}`, { waitUntil: "load", timeout: 60000 });
-  await page.addStyleTag({ content: "nextjs-portal, .invite-nav, .music-player-wrap, .invite-theme-toggle, .demo-template-cta { display: none !important } ::-webkit-scrollbar { display: none }" });
+  await page.addStyleTag({ content: "nextjs-portal, .invite-nav, .music-player-wrap, .invite-theme-toggle, .demo-template-cta, [data-testid=calendar-date] > [style*=dashed]:last-child { display: none !important } ::-webkit-scrollbar { display: none }" });
   const shoot = async (n) => sharp(await page.screenshot()).webp({ quality: 78 }).toFile(`public/demo-art/ecras/${slug}-${n}.webp`);
   const [first, second] = SCREENS[slug];
   await page.waitForTimeout(2500);
   if (first === "cover") await shoot(1);
   await page.locator(".splash-open-btn").first().click({ force: true });
+  await page.mouse.move(0, 0); // so nothing scrolls under it and looks hovered
   await page.waitForTimeout(8000);
   if (first === "top") await shoot(1);
   await page.evaluate(([selector, past]) => {

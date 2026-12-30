@@ -912,8 +912,7 @@ invitation, no signup funnel, no payments, no admin surface.
    dot, a demo's own button).
    **Templates built around features** (`Template.setup`: `revista`,
    `portas-do-jardim`, `album`, and `livro-de-historias` for birthdays) also
-   choose the cover, the cover photo's moment, the gallery, the programme and
-   the date style. Picking one copies those into the invitation as its own
+   choose the cover, the cover photo's moment, the gallery and the programme. Picking one copies those into the invitation as its own
    settings (`templateStart()` at
    creation, `switchTemplate()` when changing, `src/lib/template-setup.ts`),
    so the owner can change any of them after; changing template takes back
@@ -976,7 +975,10 @@ invitation, no signup funnel, no payments, no admin surface.
    the wax-seal cover (`splashStyle: "seal"`, `WaxSeal.tsx`), the cover photo
    shown sharp for a moment after the envelope/clean/seal cover opens
    (`splashReveal`, `CoverPhotoReveal.tsx`), the calendar
-   date with a countdown (`dateStyle: "calendar"`, `CalendarDate.tsx`), the
+   date with a countdown (`dateStyle: "calendar"`, `CalendarDate.tsx`; new
+   invitations start with it on every template, `templateStart()`, and
+   `switchTemplate()` turns it on unless the owner chose "Texto simples",
+   stored as `"text"`), the
    program timeline (`programStyle: "timeline"`) and its per-moment "como
    chegar" note (`ProgramItem.directions`), a verse (`verseText`/`verseRef`,
    `VerseLine.tsx`), a note under the programme (`programNote`, e.g. "Vamos ter
