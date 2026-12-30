@@ -196,3 +196,20 @@ Vídeo: `reel-noite-antes.mp4`
 23 horas. Amanhã é o casamento. Noutras casas, ainda se fazem chamadas: «Afinal, vens?» 🌙
 
 Nesta, a luz já se apagou. Durmam descansados. ❤️
+
+## Mudou a hora (casamento)
+Vídeo: `reel-mudou-a-hora-calmo.mp4`
+
+Os convites já estavam impressos. E a hora mudou. 🕒
+
+Acontece: a igreja, a conservatória, o salão…
+
+Num convite digital, mudam a hora uma vez. O link é o mesmo, e quem o abrir já vê a hora certa. ❤️
+
+(E avisem os convidados que já o tinham visto. 😉)
+
+Criem o vosso convite grátis em vitana.rsvp
+
+Já vos aconteceu mudar alguma coisa depois de imprimir? 👇
+
+#Casamento #Noivas #ConviteDigital #ConviteDeCasamento #Maputo #Moçambique
