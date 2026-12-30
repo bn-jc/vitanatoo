@@ -61,7 +61,7 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
             <span className={`dash-hero-status-dot ${inv.status === "PUBLISHED" ? "live" : ""}`} />
             {inv.status === "PUBLISHED" ? "Publicado" : "Rascunho, por publicar"}
           </div>
-          <h2>{invitationNames(inv, "bride-first")}</h2>
+          <h2>{invitationNames(inv)}</h2>
           <div className="dash-hero-meta">
             <span><Calendar size={14} /> {formatDateBeautifully(inv.eventDate)}</span>
             {inv.location && <span><MapPin size={14} /> {inv.location}</span>}
@@ -96,7 +96,7 @@ export default function DashboardHero({ inv, tmpl, id, stats, onShare, copiedLin
           </button>
           {/* Quiet: the next step, above, is the page's one filled button. */}
           <Link href={invitePreviewPath(inv)} target="_blank" className="btn btn-ghost">
-            <ExternalLink size={15} /> Ver Convite
+            <ExternalLink size={15} /> Ver convite
           </Link>
         </div>
       </div>

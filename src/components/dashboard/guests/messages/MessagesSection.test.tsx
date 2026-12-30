@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import type { Invitation, Guest } from "@/lib/invitations";
 
 vi.mock("@/app/dashboard/[id]/guests/(tabs)/GuestContext", () => ({ useGuestContext: vi.fn() }));
+const navigation = vi.hoisted(() => ({ search: "" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(navigation.search) }));
 vi.mock("@/components/ui/Toast", () => ({ useToast: vi.fn() }));
 vi.mock("@/lib/exportMassSendingCsv", () => ({ exportMassSendingCsv: vi.fn() }));
 vi.mock("@/hooks/guests/useWhatsAppStatus", () => ({ useWhatsAppStatus: vi.fn(() => "connected") }));
@@ -107,7 +109,7 @@ describe("<MessagesSection />", () => {
     expect(within(screen.getByRole("table")).getByText("Ana")).toBeInTheDocument();
   });
 
-  it("filters to one guest group, and selects everyone in it from the phone list's select-all", async () => {
+  it("filters to one guest group, and selects everyone in it", async () => {
     mockContext({
       groups: [{ id: "fam", name: "Família da Noiva", invitationId: "inv1" }],
       guests: [
@@ -123,8 +125,29 @@ describe("<MessagesSection />", () => {
     const table = screen.getByRole("table");
     expect(within(table).getByText("Ana")).toBeInTheDocument();
     expect(within(table).queryByText("Carla")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("checkbox", { name: "Selecionar todos (2)", hidden: true }));
+    await user.click(screen.getByRole("checkbox", { name: "Selecionar todos os desta lista" }));
     expect(screen.getByText("2 selecionados")).toBeInTheDocument();
+  });
+
+  it("opens on the failed sends from the overview's link", () => {
+    navigation.search = "section=broadcast&lista=falharam";
+    mockContext({ guests: [makeGuest({ id: "1", name: "Ana", lastMessageStatus: "FAILED", lastMessageChannel: "WHATSAPP" }), makeGuest({ id: "2", name: "Bruno" })] });
+    render(<MessagesSection />);
+    expect(within(screen.getByRole("table")).getByText("Ana")).toBeInTheDocument();
+    expect(within(screen.getByRole("table")).queryByText("Bruno")).not.toBeInTheDocument();
+    navigation.search = "";
+  });
+
+  it("on a phone draws the cards, not the table, with a select-all of their own", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    mockContext({ guests: [makeGuest({ id: "1", name: "Ana" }), makeGuest({ id: "2", name: "Bruno", phone: undefined })] });
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Selecionar todos (2)" }));
+    expect(screen.getByRole("checkbox", { name: "Selecionar Ana" })).toBeChecked();
+    expect(screen.getByText("1 sem telemóvel")).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 
   it("a birthday isn't offered the gift-list message, which only a wedding has", async () => {
@@ -134,7 +157,7 @@ describe("<MessagesSection />", () => {
     });
     const user = userEvent.setup();
     render(<MessagesSection />);
-    await user.click(screen.getByRole("checkbox", { name: "Selecionar todos (2)", hidden: true }));
+    await user.click(screen.getByRole("checkbox", { name: "Selecionar todos os desta lista" }));
     expect(screen.getByText(/2 selecionados/)).toBeInTheDocument();
     expect(screen.queryByText(/Lista de presentes/)).not.toBeInTheDocument();
   });
@@ -505,7 +528,7 @@ describe("<MessagesSection />", () => {
       render(<InstanceProvider value={{ mode: "platform", sales: { whatsapp: null, email: null }, photoBase: null }}><MessagesSection /></InstanceProvider>);
       expect(screen.getByRole("link", { name: "Ver os planos" })).toHaveAttribute("href", "/dashboard/inv1#plano");
       await user.click(within(screen.getByRole("table")).getAllByRole("checkbox")[0]);
-      expect(screen.getByRole("button", { name: "Marcar como Contactado" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Marcar como contactado" })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Enviar por WhatsApp \(/ })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Lista de presentes/ })).not.toBeInTheDocument();
       await user.click(within(screen.getByRole("table")).getByRole("button", { name: /Enviar/ }));

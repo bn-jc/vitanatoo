@@ -70,7 +70,7 @@ export default function StyleSettings() {
         </div>
       )}
       <div className="field">
-        <label className="label">Layout da página</label>
+        <label className="label">Disposição da página</label>
         <LayoutPicker value={inv.layout} templateLayout={tmpl.styles.layout} onChange={(layout) => updateInv({ layout })} primaryColor={inv.customColors?.primary || tmpl.colors.primary} birthday={isBirthday(inv)} />
       </div>
       {(layout === "classic" || layout === "card") && (

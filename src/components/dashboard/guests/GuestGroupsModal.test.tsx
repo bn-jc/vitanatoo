@@ -72,7 +72,7 @@ describe("<GuestGroupsModal />", () => {
   it("asks the parent to delete a group", async () => {
     const user = userEvent.setup();
     const { onDelete } = renderModal();
-    await user.click(screen.getByLabelText("Eliminar Família da Noiva"));
+    await user.click(screen.getByLabelText("Remover Família da Noiva"));
     expect(onDelete).toHaveBeenCalledWith(groups[0]);
   });
 });

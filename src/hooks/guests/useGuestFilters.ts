@@ -30,7 +30,7 @@ export function normalizeSearch(text: string): string {
 
 export function matchesQuickFilter(g: Guest, filter: GuestQuickFilter): boolean {
   switch (filter) {
-    case "NO_TABLE": return !g.tableId;
+    case "NO_TABLE": return !g.tableId && g.status !== "DECLINED"; // who isn't coming needs none
     case "NO_PHONE": return !g.phone?.trim();
     case "NOT_SENT": return g.lastMessageStatus !== "SENT";
     case "NOT_OPENED": return !g.openedCount;

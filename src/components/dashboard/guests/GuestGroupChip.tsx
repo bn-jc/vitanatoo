@@ -17,7 +17,7 @@ export default function GuestGroupChip({ name }: { name: string }) {
         border: "1px solid hsl(var(--border))",
         background: "hsl(var(--card2))",
         color: "hsl(var(--fg2))",
-        fontSize: "0.7rem",
+        fontSize: "0.75rem",
         fontWeight: 600,
         overflowWrap: "anywhere",
       }}

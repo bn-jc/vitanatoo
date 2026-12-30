@@ -52,6 +52,8 @@ interface InvitationHeaderProps extends NavProps {
   inv: Pick<Invitation, "groomName" | "brideName" | "nameOrder">;
   /** This page's own buttons on the right (publish, save, view…). */
   actions?: React.ReactNode;
+  /** False where the page has a heading of its own. */
+  heading?: boolean;
 }
 
 /**
@@ -59,9 +61,23 @@ interface InvitationHeaderProps extends NavProps {
  * and the couple's names on the left, the five places in the middle (on
  * desktop; phones get the bottom bar), and the page's own actions on the right.
  */
-export default function InvitationHeader({ id, inv, active, actions, onNavigate }: InvitationHeaderProps) {
+export default function InvitationHeader({ id, inv, active, actions, onNavigate, heading = true }: InvitationHeaderProps) {
   return (
     <>
+      <a
+        href="#conteudo"
+        className="skip-link"
+        onClick={(e) => {
+          e.preventDefault(); // focus only: an address step would sit in the way of "back"
+          const main = document.querySelector("main");
+          main?.setAttribute("tabindex", "-1");
+          main?.focus();
+        }}
+      >
+        Saltar para o conteúdo
+      </a>
+      {/* What the page is, for a screen reader: sighted people have the marked place in the menu. */}
+      {heading && <h1 className="sr-only">{invitationAreas(id).find((a) => a.key === active)?.label}, {invitationNames(inv)}</h1>}
       <header className="dash-header">
         <div className="dash-header-inner inv-header-inner">
           <div className="inv-header-brand">
@@ -75,7 +91,7 @@ export default function InvitationHeader({ id, inv, active, actions, onNavigate 
             >
               <ArrowLeft size={15} />
             </Link>
-            <span className="inv-header-names">{invitationNames(inv, "bride-first")}</span>
+            <span className="inv-header-names">{invitationNames(inv)}</span>
           </div>
           <nav className="inv-top-nav" aria-label="Convite">
             {invitationAreas(id).map(({ key, label, href, icon: Icon }) => (

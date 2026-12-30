@@ -13,7 +13,7 @@ vi.mock("@/lib/invitations", async (importOriginal) => {
 
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import { saveTable, deleteTable, saveGuest } from "@/lib/invitations";
-import TablesSection, { resolveTableIdFromDropId, seatedCount, dragMoveDescription } from "./TablesSection";
+import TablesSection, { resolveTableIdFromDropId, seatedCount, dragMoveDescription, waitingForTable } from "./TablesSection";
 
 const useGuestContextMock = vi.mocked(useGuestContext);
 const saveTableMock = vi.mocked(saveTable);
@@ -54,6 +54,43 @@ describe("resolveTableIdFromDropId", () => {
   });
   it("extracts the table id for a table drop id", () => {
     expect(resolveTableIdFromDropId("t:abc123")).toBe("abc123");
+  });
+});
+
+describe("waitingForTable", () => {
+  it("lists who confirmed first and leaves out who declined or already sits somewhere", () => {
+    const guests = [
+      makeGuest({ id: "p", status: "PENDING" }), makeGuest({ id: "d", status: "DECLINED" }),
+      makeGuest({ id: "s", status: "CONFIRMED", tableId: "t1" }), makeGuest({ id: "c", status: "CONFIRMED" }),
+    ];
+    expect(waitingForTable(guests).map((g) => g.id)).toEqual(["c", "p"]);
+  });
+});
+
+describe("the guests without a table", () => {
+  it("finds a name without its accents, and says when a search finds nobody instead of cheering", async () => {
+    mockContext({ guests: [makeGuest({ name: "Inês" }), makeGuest({ id: "g2", name: "Rui" }), makeGuest({ id: "g3", name: "Zé", status: "DECLINED" })] });
+    const user = userEvent.setup();
+    render(<TablesSection />);
+    expect(screen.getByText("1 que recusou não aparece aqui.")).toBeInTheDocument();
+    const search = screen.getByRole("textbox", { name: "Procurar convidados sem mesa" });
+    await user.type(search, "ines");
+    expect(screen.getByText("Inês")).toBeInTheDocument();
+    expect(screen.queryByText("Rui")).not.toBeInTheDocument();
+    await user.type(search, "xyz");
+    expect(screen.getByText('Ninguém sem mesa com "inesxyz".')).toBeInTheDocument();
+    expect(screen.queryByText(/Todos os convidados têm mesa/)).not.toBeInTheDocument();
+  });
+
+  it("starts short on a phone, with the rest a tap away", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    mockContext({ guests: Array.from({ length: 8 }, (_, i) => makeGuest({ id: `g${i}`, name: `Convidado ${i}` })) });
+    const user = userEvent.setup();
+    render(<TablesSection />);
+    expect(screen.getAllByText(/^Convidado \d$/)).toHaveLength(5);
+    await user.click(screen.getByRole("button", { name: "Mostrar todos (8)" }));
+    expect(screen.getAllByText(/^Convidado \d$/)).toHaveLength(8);
+    vi.unstubAllGlobals();
   });
 });
 
@@ -150,7 +187,7 @@ describe("<TablesSection />", () => {
     const user = userEvent.setup();
     render(<TablesSection />);
 
-    await user.click(screen.getByText("Nova Mesa"));
+    await user.click(screen.getByText("Nova mesa"));
     await user.type(screen.getByPlaceholderText(/Mesa dos Noivos/), "Mesa Nova");
     await user.click(screen.getByRole("button", { name: "Criar" }));
 

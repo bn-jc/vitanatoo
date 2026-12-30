@@ -33,6 +33,9 @@ export default function MessageManagementPage() {
   // A shared mural (Invitation.shareGuestbook) lists the messages of every
   // invitation it's shared with, each labelled with the one it was written on.
   const sharedFrom = [...new Set(messages.map(m => m.invitationTitle).filter((t): t is string => !!t))];
+  // Without approval, a message that isn't showing is one the couple hid
+  // (or, on a shared mural, one waiting on an invitation that does ask).
+  const moderated = inv?.requireMessageModeration !== false || sharedFrom.length > 1;
   const q = normalizeSearch(searchTerm);
   const filteredMessages = messages
     .filter(m => filter === "ALL" || (filter === "PENDING" ? !m.approved : m.approved))
@@ -69,7 +72,7 @@ export default function MessageManagementPage() {
       if (!data || data.userId !== user.id) { router.push("/dashboard"); return; }
       setInv(data);
       setMessages(msgs);
-      if (msgs.some(m => !m.approved)) setFilter("PENDING");
+      if (data.requireMessageModeration !== false && msgs.some(m => !m.approved)) setFilter("PENDING");
       setLoading(false);
     }
     load();
@@ -88,16 +91,16 @@ export default function MessageManagementPage() {
   const handleDeleteMessage = (mId: string) => {
     setConfirmModal({
       show: true,
-      title: "Eliminar Mensagem",
-      description: "Tem a certeza que deseja eliminar esta mensagem permanentemente?",
-      confirmText: "Eliminar",
+      title: "Remover mensagem",
+      description: "Tem a certeza que deseja remover esta mensagem permanentemente?",
+      confirmText: "Remover",
       onConfirm: async () => {
         const ok = await deleteMessage(mId);
         if (ok) {
           setMessages(prev => prev.filter(msg => msg.id !== mId));
-          success("Mensagem eliminada.");
+          success("Mensagem removida.");
         } else {
-          error("Não foi possível eliminar a mensagem. Tente novamente.");
+          error("Não foi possível remover a mensagem. Tente novamente.");
         }
       }
     });
@@ -152,7 +155,7 @@ export default function MessageManagementPage() {
               <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", fontWeight: 700 }}>Mural de Felicitações</h2>
               <p style={{ color: "hsl(var(--fg2))" }}>
                 {inv.requireMessageModeration === false
-                  ? "As mensagens dos convidados aparecem logo no convite. Pode ocultar ou eliminar qualquer uma."
+                  ? "As mensagens dos convidados aparecem logo no convite. Pode ocultar ou remover qualquer uma."
                   : "As mensagens dos convidados só aparecem no convite depois de as aprovar."}
                 {sharedFrom.length > 1 && ` Este mural é partilhado: mostra as mensagens de ${namesLine(sharedFrom)}.`}
               </p>
@@ -163,7 +166,7 @@ export default function MessageManagementPage() {
             <div className="mural-toolbar">
               <div className="history-filters no-scrollbar" role="group" aria-label="Filtrar mensagens">
                 {([
-                  { id: "PENDING", label: "Por aprovar", count: pending.length },
+                  { id: "PENDING", label: moderated ? "Por aprovar" : "Ocultas", count: pending.length },
                   { id: "VISIBLE", label: "Visíveis", count: messages.length - pending.length },
                   { id: "ALL", label: "Todas", count: messages.length },
                 ] as const).map(f => (
@@ -171,14 +174,14 @@ export default function MessageManagementPage() {
                     key={f.id}
                     type="button"
                     aria-pressed={filter === f.id}
-                    className={`history-chip${filter === f.id ? " active" : ""}${f.id === "PENDING" && f.count > 0 ? " urgent" : ""}`}
+                    className={`history-chip${filter === f.id ? " active" : ""}${f.id === "PENDING" && moderated && f.count > 0 ? " urgent" : ""}`}
                     onClick={() => setFilter(f.id)}
                   >
                     {f.label} <span className="history-chip-count">{f.count}</span>
                   </button>
                 ))}
               </div>
-              {pending.length > 0 && (filter === "PENDING" || filter === "ALL") && (
+              {moderated && pending.length > 0 && (filter === "PENDING" || filter === "ALL") && (
                 <button type="button" className="btn btn-primary btn-sm" style={{ color: "white" }} onClick={handleApproveAll} disabled={approvingAll}>
                   {approvingAll ? <Loader2 className="spin" size={15} /> : <Check size={15} />} Aprovar todas ({pending.length})
                 </button>
@@ -192,7 +195,8 @@ export default function MessageManagementPage() {
               <Search size={18} style={{ position: "absolute", left: "1.25rem", top: "50%", transform: "translateY(-50%)", color: "hsl(var(--fg2))" }} />
               <input
                 type="text"
-                placeholder="Pesquisar por autor ou conteúdo..."
+                aria-label="Procurar mensagens"
+                placeholder="Procurar por autor ou conteúdo..."
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
                 style={{
@@ -223,9 +227,9 @@ export default function MessageManagementPage() {
                 <div style={{ flex: 1 }}>
                   <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.5rem 0.75rem", marginBottom: "0.5rem" }}>
                     <span style={{ fontWeight: 800, fontSize: "1.1rem" }}>{m.author}</span>
-                    {!m.approved && <span style={{ fontSize: "0.7rem", padding: "0.2rem 0.6rem", borderRadius: "99px", background: "hsl(45 90% 50%)", color: "black", fontWeight: 800, textTransform: "uppercase" }}>Pendente</span>}
-                    {m.approved && <span style={{ fontSize: "0.7rem", padding: "0.2rem 0.6rem", borderRadius: "99px", background: "hsl(var(--ok-fill))", color: "white", fontWeight: 800, textTransform: "uppercase" }}>Visível</span>}
-                    {sharedFrom.length > 1 && m.invitationTitle && <span style={{ fontSize: "0.7rem", padding: "0.2rem 0.6rem", borderRadius: "99px", border: "1px solid hsl(var(--border))", color: "hsl(var(--fg2))", fontWeight: 700 }}>{m.invitationTitle}</span>}
+                    {!m.approved && <span style={{ fontSize: "0.75rem", padding: "0.2rem 0.6rem", borderRadius: "99px", background: "hsl(45 90% 50%)", color: "black", fontWeight: 800, textTransform: "uppercase" }}>{moderated ? "Por aprovar" : "Oculta"}</span>}
+                    {m.approved && <span style={{ fontSize: "0.75rem", padding: "0.2rem 0.6rem", borderRadius: "99px", background: "hsl(var(--ok-fill))", color: "white", fontWeight: 800, textTransform: "uppercase" }}>Visível</span>}
+                    {sharedFrom.length > 1 && m.invitationTitle && <span style={{ fontSize: "0.75rem", padding: "0.2rem 0.6rem", borderRadius: "99px", border: "1px solid hsl(var(--border))", color: "hsl(var(--fg2))", fontWeight: 700 }}>{m.invitationTitle}</span>}
                   </div>
                   <p style={{ color: "hsl(var(--fg))", lineHeight: 1.6, fontSize: "1rem" }}>{m.content}</p>
                   <div style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", marginTop: "1rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
@@ -238,14 +242,14 @@ export default function MessageManagementPage() {
                     style={{ padding: "0.6rem 1.25rem", fontSize: "0.85rem", color: m.approved ? undefined : "white", borderRadius: "99px" }}
                     onClick={() => handleToggleApproval(m)}
                   >
-                    {m.approved ? "Ocultar" : "Aprovar"}
+                    {m.approved ? "Ocultar" : moderated ? "Aprovar" : "Mostrar"}
                   </button>
                   <button 
                     className="btn btn-ghost" 
                     style={{ padding: "0.5rem", color: "hsl(var(--error))", borderRadius: "50%", width: "2.75rem", height: "2.75rem" }}
                     onClick={() => handleDeleteMessage(m.id)}
-                    aria-label={`Eliminar a mensagem de ${m.author}`}
-                    title="Eliminar mensagem"
+                    aria-label={`Remover a mensagem de ${m.author}`}
+                    title="Remover mensagem"
                   >
                     <Trash2 size={18} />
                   </button>
@@ -255,7 +259,7 @@ export default function MessageManagementPage() {
             
             {messages.length > 0 && filteredMessages.length === 0 && !q && (
               <div style={{ padding: "3rem 2rem", textAlign: "center", color: "hsl(var(--fg2))", background: "hsl(var(--bg2))", border: "2px dashed hsl(var(--border))", borderRadius: "2rem" }}>
-                <p style={{ margin: 0 }}>{filter === "PENDING" ? "Nenhuma mensagem à espera de aprovação. ✅" : "Ainda nenhuma mensagem visível no convite."}</p>
+                <p style={{ margin: 0 }}>{filter === "PENDING" ? moderated ? "Nenhuma mensagem à espera de aprovação. ✅" : "Nenhuma mensagem oculta." : "Ainda nenhuma mensagem visível no convite."}</p>
               </div>
             )}
 

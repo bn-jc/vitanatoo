@@ -11,12 +11,15 @@ import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext
 import { isBirthday } from "@/lib/invitation-types";
 import { saveTable, deleteTable, saveGuest, type Table, type Guest } from "@/lib/invitations";
 import { useToast } from "@/components/ui/Toast";
-import { getInitials, getNameHue } from "@/lib/guestAvatar";
+import { getInitials, avatarColour } from "@/lib/guestAvatar";
 import { useInstance } from "@/lib/InstanceContext";
 import { hasPaidTools } from "@/lib/plans";
 import PaidPlanNote from "@/components/dashboard/PaidPlanNote";
 import GroupSeatingCard from "./GroupSeatingCard";
 import { peopleComing, seatsTaken } from "@/lib/guests/attending";
+import { normalizeSearch } from "@/hooks/guests/useGuestFilters";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { getStatusConfig } from "./GuestStatusBadge";
 import CountInput from "@/components/ui/CountInput";
 
 /** dropId -> tableId (null = the unassigned pool). Exported for testing. */
@@ -36,8 +39,7 @@ export function seatedCount(tableId: string, guests: Guest[]): number {
   return seatsTaken(guests.filter((g) => g.tableId === tableId));
 }
 
-function GuestChip({ guest, dragging, picker }: { guest: Guest; dragging?: boolean; picker?: React.ReactNode }) {
-  const hue = getNameHue(guest.name);
+function GuestChip({ guest, dragging, fixed, picker }: { guest: Guest; dragging?: boolean; fixed?: boolean; picker?: React.ReactNode }) {
   return (
     <div
       style={{
@@ -49,30 +51,30 @@ function GuestChip({ guest, dragging, picker }: { guest: Guest; dragging?: boole
         background: dragging ? "hsl(var(--card))" : "hsl(var(--card2)/0.6)",
         border: "1px solid hsl(var(--border))",
         boxShadow: dragging ? "0 12px 30px rgba(0,0,0,0.18)" : "none",
-        cursor: "grab",
-        touchAction: "none",
+        // Not draggable on a phone: a finger on a name scrolls the page, as everywhere else.
+        cursor: fixed ? undefined : "grab",
+        touchAction: fixed ? undefined : "none",
         userSelect: "none",
       }}
     >
-      <GripVertical size={13} style={{ color: "hsl(var(--fg2)/0.4)", flexShrink: 0 }} />
+      {!fixed && <GripVertical size={13} style={{ color: "hsl(var(--fg2)/0.4)", flexShrink: 0 }} />}
       <div
         style={{
           width: 26, height: 26, borderRadius: "50%", flexShrink: 0,
           display: "flex", alignItems: "center", justifyContent: "center",
-          fontSize: "0.7rem", fontWeight: 700, color: "white",
-          background: `linear-gradient(135deg, hsl(${hue} 65% 55%), hsl(${(hue + 40) % 360} 70% 60%))`,
+          fontSize: "0.75rem", fontWeight: 700, color: "white",
+          background: avatarColour(guest.name),
         }}
       >
         {getInitials(guest.name)}
       </div>
-      <span style={{ fontSize: "0.85rem", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
-        {guest.name}
+      <span style={{ fontSize: "0.85rem", fontWeight: 600, lineHeight: 1.3, overflowWrap: "anywhere", flex: 1, minWidth: 0 }}>
+        {guest.name}{peopleComing(guest) > 1 && <span style={{ color: "hsl(var(--p))", fontWeight: 700, whiteSpace: "nowrap" }}> ×{peopleComing(guest)}</span>}
+        {/* Seats are for who's coming: say who hasn't said so. */}
+        {guest.status !== "CONFIRMED" && (
+          <span style={{ display: "block", fontSize: "0.75rem", color: getStatusConfig(guest.status).color }}>{getStatusConfig(guest.status).label}</span>
+        )}
       </span>
-      {peopleComing(guest) > 1 && (
-        <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "hsl(var(--p))", background: "hsl(var(--p)/0.1)", padding: "0.1rem 0.4rem", borderRadius: "999px", flexShrink: 0 }}>
-          ×{peopleComing(guest)}
-        </span>
-      )}
       {picker}
     </div>
   );
@@ -83,12 +85,14 @@ function GuestChip({ guest, dragging, picker }: { guest: Guest; dragging?: boole
 interface SeatProps {
   tables: Table[];
   onMove: (guest: Guest, tableId: string | null) => void;
+  /** A phone: guests are moved with "Sentar", not dragged, and tables open closed. */
+  narrow: boolean;
 }
 
-function SeatPicker({ guest, tables, onMove }: { guest: Guest } & SeatProps) {
+function SeatPicker({ guest, tables, onMove }: { guest: Guest } & Omit<SeatProps, "narrow">) {
   return (
     <span
-      style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: "0.2rem", flexShrink: 0, fontSize: "0.72rem", fontWeight: 700, color: "hsl(var(--p))", padding: "0.3rem 0.5rem", borderRadius: "0.6rem", background: "hsl(var(--p)/0.08)", cursor: "pointer" }}
+      style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: "0.2rem", flexShrink: 0, fontSize: "0.75rem", fontWeight: 700, color: "hsl(var(--p))", minHeight: 36, padding: "0 0.65rem", borderRadius: "0.6rem", background: "hsl(var(--p)/0.08)", cursor: "pointer" }}
       // Keeps a tap on the picker from starting a drag.
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
@@ -109,15 +113,15 @@ function SeatPicker({ guest, tables, onMove }: { guest: Guest } & SeatProps) {
   );
 }
 
-function DraggableGuestChip({ guest, tables, onMove }: { guest: Guest } & SeatProps) {
+function DraggableGuestChip({ guest, tables, onMove, narrow }: { guest: Guest } & SeatProps) {
   // Only fade the source chip while dragging — the DragOverlay below is the
   // thing that follows the cursor. Also translating this node by `transform`
   // would move it in parallel with the overlay, producing a duplicate
   // "ghost" chip trailing the drag.
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: guest.id });
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: guest.id, disabled: narrow });
   return (
-    <div ref={setNodeRef} {...listeners} {...attributes} style={{ opacity: isDragging ? 0.35 : 1 }}>
-      <GuestChip guest={guest} picker={tables.length > 0 ? <SeatPicker guest={guest} tables={tables} onMove={onMove} /> : undefined} />
+    <div ref={setNodeRef} {...listeners} {...(narrow ? {} : attributes)} style={{ opacity: isDragging ? 0.35 : 1 }}>
+      <GuestChip guest={guest} fixed={narrow} picker={tables.length > 0 ? <SeatPicker guest={guest} tables={tables} onMove={onMove} /> : undefined} />
     </div>
   );
 }
@@ -141,7 +145,7 @@ function DropZone({ id, children, isEmpty, emptyLabel }: { id: string; children:
       }}
     >
       {isEmpty ? (
-        <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2)/0.55)", textAlign: "center", padding: "0.75rem", margin: 0 }}>
+        <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", textAlign: "center", padding: "0.75rem", margin: 0 }}>
           {emptyLabel}
         </p>
       ) : children}
@@ -156,9 +160,9 @@ interface TableCardProps extends SeatProps {
   onSave: (patch: { name: string; capacity: number }) => void;
 }
 
-function TableCard({ table, guestsAtTable, onDelete, onSave, tables, onMove }: TableCardProps) {
+function TableCard({ table, guestsAtTable, onDelete, onSave, tables, onMove, narrow }: TableCardProps) {
   const [editing, setEditing] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(narrow && guestsAtTable.length > 0);
   const [form, setForm] = useState({ name: table.name, capacity: table.capacity });
   const seated = seatsTaken(guestsAtTable);
   const overCapacity = seated > table.capacity;
@@ -231,17 +235,17 @@ function TableCard({ table, guestsAtTable, onDelete, onSave, tables, onMove }: T
               }}
             />
             <div style={{ minWidth: 0 }}>
-              <h3 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "0.2rem" }}>{table.name}</h3>
+              <h2 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "0.2rem" }}>{table.name}</h2>
               <p style={{ color: overCapacity ? "hsl(var(--error))" : "hsl(var(--fg2))", fontSize: "0.8rem", margin: 0, fontWeight: overCapacity ? 700 : 400 }}>
                 {seated} / {table.capacity} lugares
               </p>
             </div>
           </button>
           <div style={{ display: "flex", gap: "0.25rem", flexShrink: 0 }}>
-            <button type="button" className="btn btn-ghost" style={{ padding: "0.45rem" }} onClick={startEdit} title="Editar mesa">
+            <button type="button" className="btn btn-ghost btn-icon" onClick={startEdit} title="Editar mesa" aria-label={`Editar ${table.name}`}>
               <Pencil size={14} />
             </button>
-            <button type="button" className="btn btn-ghost" style={{ color: "hsl(var(--error))", padding: "0.45rem" }} onClick={onDelete} title="Remover mesa">
+            <button type="button" className="btn btn-ghost btn-icon" style={{ color: "hsl(var(--error))" }} onClick={onDelete} title="Remover mesa" aria-label={`Remover ${table.name}`}>
               <Trash2 size={14} />
             </button>
           </div>
@@ -261,19 +265,28 @@ function TableCard({ table, guestsAtTable, onDelete, onSave, tables, onMove }: T
               <div style={{ height: "100%", width: `${Math.min(100, (seated / table.capacity) * 100)}%`, background: overCapacity ? "hsl(var(--error))" : "hsl(var(--p))", transition: "width 0.2s ease" }} />
             </div>
             {overCapacity && (
-              <div style={{ color: "hsl(var(--error))", fontSize: "0.72rem", marginTop: "0.4rem", fontWeight: 700 }}>
+              <div style={{ color: "hsl(var(--error))", fontSize: "0.75rem", marginTop: "0.4rem", fontWeight: 700 }}>
                 ⚠️ Excedida em {seated - table.capacity} lugar(es)
               </div>
             )}
           </div>
 
-          <DropZone id={`t:${table.id}`} isEmpty={guestsAtTable.length === 0} emptyLabel={"Arraste convidados para aqui, ou use \"Sentar\" ao lado do nome"}>
-            {guestsAtTable.map((g) => <DraggableGuestChip key={g.id} guest={g} tables={tables} onMove={onMove} />)}
+          <DropZone id={`t:${table.id}`} isEmpty={guestsAtTable.length === 0} emptyLabel={narrow ? "Use \"Sentar\" ao lado do nome de um convidado" : "Arraste convidados para aqui, ou use \"Sentar\" ao lado do nome"}>
+            {guestsAtTable.map((g) => <DraggableGuestChip key={g.id} guest={g} tables={tables} onMove={onMove} narrow={narrow} />)}
           </DropZone>
         </>
       )}
     </div>
   );
+}
+
+/** How many guests without a table a phone shows before "Mostrar todos". */
+const POOL_ON_A_PHONE = 5;
+
+/** Who still needs a table: those who confirmed first, then those who haven't answered; not who declined. */
+export function waitingForTable(guests: Guest[]): Guest[] {
+  const open = guests.filter((g) => !g.tableId && g.status !== "DECLINED");
+  return [...open.filter((g) => g.status === "CONFIRMED"), ...open.filter((g) => g.status !== "CONFIRMED")];
 }
 
 export default function TablesSection() {
@@ -289,12 +302,17 @@ export default function TablesSection() {
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
 
-  const unassigned = useMemo(
-    () => guests
-      .filter((g) => !g.tableId)
-      .filter((g) => g.name.toLowerCase().includes(search.toLowerCase())),
-    [guests, search]
-  );
+  const narrow = useMediaQuery("(max-width: 860px)");
+  const [showAll, setShowAll] = useState(false);
+
+  const waiting = useMemo(() => waitingForTable(guests), [guests]);
+  const found = useMemo(() => {
+    const q = normalizeSearch(search);
+    return waiting.filter((g) => normalizeSearch(g.name).includes(q));
+  }, [waiting, search]);
+  // On a phone the tables sit under this list, so it starts short.
+  const shown = narrow && !showAll && !search.trim() ? found.slice(0, POOL_ON_A_PHONE) : found;
+  const declined = guests.filter((g) => !g.tableId && g.status === "DECLINED").length;
   const activeGuest = useMemo(() => guests.find((g) => g.id === activeGuestId) ?? null, [guests, activeGuestId]);
 
   if (!inv) return null;
@@ -416,20 +434,23 @@ export default function TablesSection() {
         />
       )}
       {tables.length > 0 && (
-        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "1rem" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "0.6rem", marginBottom: "1rem" }}>
           <button
             type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }}
             onClick={() => window.open(`/dashboard/${id}/guests/print-tables`, "_blank")}
             title="Folhas com o nome de cada mesa, para dobrar e pôr em cima das mesas"
           >
-            <Printer size={16} /> Nomes das Mesas
+            <Printer size={16} /> Nomes das mesas
+          </button>
+          <button type="button" className="btn btn-ghost" style={{ fontSize: "0.85rem" }} onClick={() => setCreating(true)}>
+            <Plus size={16} /> Nova mesa
           </button>
         </div>
       )}
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "minmax(0, 300px) 1fr",
+          gridTemplateColumns: "minmax(0, 300px) minmax(0, 1fr)",
           gap: "1.5rem",
           alignItems: "start",
         }}
@@ -438,7 +459,7 @@ export default function TablesSection() {
         <style dangerouslySetInnerHTML={{
           __html: `
           @media (max-width: 860px) {
-            .seating-board-grid { grid-template-columns: 1fr !important; }
+            .seating-board-grid { grid-template-columns: minmax(0, 1fr) !important; }
             .seating-pool { position: static !important; }
           }
         `}} />
@@ -446,40 +467,38 @@ export default function TablesSection() {
         {/* Unassigned pool */}
         <div className="glass seating-pool" style={{ padding: "1.25rem", position: "sticky", top: "1rem", display: "flex", flexDirection: "column", gap: "1rem" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <h3 style={{ fontSize: "1rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.4rem", margin: 0 }}>
+            <h2 style={{ fontSize: "1rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "0.4rem", margin: 0 }}>
               <UsersIcon size={16} style={{ color: "hsl(var(--p))" }} /> Sem Mesa
-            </h3>
+            </h2>
             <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "hsl(var(--p))", background: "hsl(var(--p)/0.1)", padding: "0.15rem 0.55rem", borderRadius: "999px" }}>
-              {unassigned.length}
+              {waiting.length}
             </span>
           </div>
           <div className="input-wrap">
             <Search className="input-icon" size={15} />
             <input
-              className="input" placeholder="Procurar..." value={search}
+              className="input" aria-label="Procurar convidados sem mesa" placeholder="Procurar..." value={search}
               onChange={(e) => setSearch(e.target.value)}
               style={{ padding: "0.6rem 0.9rem 0.6rem 2.5rem", fontSize: "0.85rem" }}
             />
           </div>
-          <DropZone id="unassigned" isEmpty={unassigned.length === 0} emptyLabel={guests.length === 0 ? "Ainda não há convidados." : "🎉 Todos os convidados têm mesa!"}>
-            {unassigned.map((g) => <DraggableGuestChip key={g.id} guest={g} tables={tables} onMove={moveGuest} />)}
+          <DropZone id="unassigned" isEmpty={shown.length === 0} emptyLabel={guests.length === 0 ? "Ainda não há convidados." : waiting.length > 0 ? `Ninguém sem mesa com "${search.trim()}".` : "🎉 Todos os convidados têm mesa!"}>
+            {shown.map((g) => <DraggableGuestChip key={g.id} guest={g} tables={tables} onMove={moveGuest} narrow={narrow} />)}
           </DropZone>
+          {narrow && !search.trim() && waiting.length > POOL_ON_A_PHONE && (
+            <button type="button" className="btn btn-ghost btn-sm" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
+              {showAll ? "Mostrar menos" : `Mostrar todos (${waiting.length})`}
+            </button>
+          )}
+          {declined > 0 && (
+            <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))", margin: 0 }}>
+              {declined === 1 ? "1 que recusou não aparece aqui." : `${declined} que recusaram não aparecem aqui.`}
+            </p>
+          )}
         </div>
 
         {/* Tables grid */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "1.25rem" }}>
-          {tables.map((t) => (
-            <TableCard
-              key={t.id}
-              table={t}
-              guestsAtTable={guests.filter((g) => g.tableId === t.id)}
-              onDelete={() => handleDeleteTable(t)}
-              onSave={(patch) => handleSaveTable(t, patch)}
-              tables={tables}
-              onMove={moveGuest}
-            />
-          ))}
-
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 280px), 1fr))", gap: "1.25rem" }}>
           {/* Create table card */}
           {creating ? (
             <div className="glass anim-up" style={{ padding: "1.25rem" }}>
@@ -507,7 +526,7 @@ export default function TablesSection() {
                 </div>
               </form>
             </div>
-          ) : (
+          ) : tables.length === 0 && (
             <button
               type="button"
               onClick={() => setCreating(true)}
@@ -527,9 +546,21 @@ export default function TablesSection() {
               }}
             >
               <Plus size={22} />
-              <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>Nova Mesa</span>
+              <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>Nova mesa</span>
             </button>
           )}
+          {tables.map((t) => (
+            <TableCard
+              key={t.id}
+              table={t}
+              guestsAtTable={guests.filter((g) => g.tableId === t.id)}
+              onDelete={() => handleDeleteTable(t)}
+              onSave={(patch) => handleSaveTable(t, patch)}
+              tables={tables}
+              onMove={moveGuest}
+              narrow={narrow}
+            />
+          ))}
         </div>
       </div>
 

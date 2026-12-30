@@ -92,7 +92,7 @@ describe("<InvitationDetail /> with no guests yet", () => {
   it("counts nothing, and keeps 'Publicar' quiet until there's a place and a guest", async () => {
     const { unmount } = render(<InvitationDetail />);
     expect(await screen.findByRole("button", { name: "Publicar" })).toHaveClass("btn-ghost");
-    expect(screen.queryByText("Estado do Planeamento")).not.toBeInTheDocument();
+    expect(screen.queryByText("Estado do planeamento")).not.toBeInTheDocument();
     expect(screen.queryByText("Atividade Recente")).not.toBeInTheDocument();
     expect(screen.queryByText("Confirmados")).not.toBeInTheDocument();
     unmount();
@@ -102,7 +102,7 @@ describe("<InvitationDetail /> with no guests yet", () => {
     // Then it's the next step's button that stands out: the only filled one.
     const filled = await screen.findByRole("button", { name: /Publicar convite/ });
     expect([...document.querySelectorAll(".btn-primary")]).toEqual([filled]);
-    expect(screen.getByText("Estado do Planeamento")).toBeInTheDocument();
+    expect(screen.getByText("Estado do planeamento")).toBeInTheDocument();
   });
 
   it("publishing says what would still make it theirs, unless they put that aside", async () => {

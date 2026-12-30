@@ -22,16 +22,8 @@ const ALWAYS: MessageFilter[] = ["NOT_SENT", "ALL"];
 
 export default function MessageCategoryPills({ counts, filter, onFilterChange }: MessageCategoryPillsProps) {
   return (
-    <div
-      // A scroll container clips its children's shadows, so pad the row
-      // enough for the active pill's (8px offset + 24px blur) and cancel
-      // the padding with negative margins so the layout doesn't move.
-      style={{
-        display: "flex", gap: "0.65rem", overflowX: "auto",
-        padding: "0.5rem 0.75rem 2.25rem", margin: "-0.5rem -0.75rem -2rem",
-      }}
-      className="no-scrollbar"
-    >
+    // Wide: one row. Phones: three to a row (globals.css), so no list is out of sight.
+    <div className="msg-lists" role="group" aria-label="Listas de convidados">
       {CATS.filter((cat) => counts[cat.id] > 0 || filter === cat.id || ALWAYS.includes(cat.id)).map((cat) => {
         const isActive = filter === cat.id;
         const count = counts[cat.id];
@@ -42,14 +34,8 @@ export default function MessageCategoryPills({ counts, filter, onFilterChange }:
             type="button"
             aria-pressed={isActive}
             onClick={() => onFilterChange(cat.id)}
+            className="msg-list-pill"
             style={{
-              flexShrink: 0,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "flex-start",
-              gap: "0.35rem",
-              padding: "0.85rem 1.1rem",
-              minWidth: 128,
               background: isActive ? "hsl(var(--p-fill))" : "hsl(var(--card))",
               border: `1.5px solid ${
                 isActive ? "transparent" : isUrgent ? "hsl(var(--error) / 0.4)" : "hsl(var(--border))"
@@ -62,8 +48,8 @@ export default function MessageCategoryPills({ counts, filter, onFilterChange }:
               textAlign: "left",
             }}
           >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", gap: "0.5rem" }}>
-              <span style={{ fontSize: "0.82rem", fontWeight: 700, whiteSpace: "nowrap" }}>
+            <span className="msg-list-pill-row">
+              <span className="msg-list-pill-label">
                 {cat.label}
               </span>
               <span
@@ -76,7 +62,7 @@ export default function MessageCategoryPills({ counts, filter, onFilterChange }:
               >
                 {count}
               </span>
-            </div>
+            </span>
           </button>
         );
       })}

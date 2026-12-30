@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getInitials, getNameHue } from "./guestAvatar";
+import { avatarColour, getInitials, getNameHue } from "./guestAvatar";
 
 describe("getInitials", () => {
   it("takes the first letter of the first two words, uppercased", () => {
@@ -40,5 +40,11 @@ describe("getNameHue", () => {
 
   it("generally produces different hues for different names", () => {
     expect(getNameHue("Ana")).not.toBe(getNameHue("Bruno"));
+  });
+});
+
+describe("avatarColour", () => {
+  it("is that name's own colour", () => {
+    expect(avatarColour("Ana")).toBe(`hsl(${getNameHue("Ana")} 45% 32%)`);
   });
 });

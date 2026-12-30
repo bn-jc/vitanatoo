@@ -76,7 +76,7 @@ export default function SettingsAdvancedPage() {
     setConfirmModal({
       show: true,
       title: "Apagar Convite",
-      description: `Tem a certeza que deseja apagar "${invitationNames(inv, "bride-first")}"? Isto elimina permanentemente todos os convidados, mensagens, mesas e ficheiros associados. Esta ação não pode ser desfeita.`,
+      description: `Tem a certeza que deseja apagar "${invitationNames(inv)}"? Isto elimina permanentemente todos os convidados, mensagens, mesas e ficheiros associados. Esta ação não pode ser desfeita.`,
       confirmText: "Apagar Definitivamente",
       icon: Trash2,
       onConfirm: async () => {
@@ -208,7 +208,7 @@ export default function SettingsAdvancedPage() {
             borderRadius: "999px",
             border: "1px solid hsl(0 80% 55% / 0.5)",
             background: "transparent",
-            color: "hsl(0 80% 55%)",
+            color: "hsl(var(--error))",
             fontWeight: 700,
             cursor: "pointer",
           }}

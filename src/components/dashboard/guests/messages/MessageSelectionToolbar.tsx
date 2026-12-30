@@ -53,7 +53,7 @@ export default function MessageSelectionToolbar({
 
   return (
     <div
-      className="glass msg-selection-bar"
+      className="msg-selection-bar"
       style={{
         position: "sticky",
         bottom: "1rem",
@@ -66,12 +66,15 @@ export default function MessageSelectionToolbar({
         justifyContent: "space-between",
         gap: "1rem",
         flexWrap: "wrap",
+        background: "hsl(var(--card))",
         boxShadow: "0 10px 40px rgba(0,0,0,0.15)",
         border: "1px solid hsl(var(--border))",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.25rem 0.6rem" }}>
         <span style={{ fontWeight: 700, fontSize: "0.9rem" }}>{count} selecionado{count > 1 ? "s" : ""}</span>
+        {/* Why the buttons' numbers are smaller than this one. */}
+        {count > whatsappEligibleCount && <span style={{ fontSize: "0.85rem", color: "hsl(var(--fg2))" }}>{count - whatsappEligibleCount} sem telemóvel</span>}
         <button type="button" onClick={onClear} className="btn btn-ghost btn-sm" style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
           <X size={12} /> Limpar
         </button>
@@ -84,7 +87,7 @@ export default function MessageSelectionToolbar({
           className="btn btn-ghost"
           style={{ fontSize: "0.82rem", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "0.4rem" }}
         >
-          {markingManual && <Loader2 className="spin" size={14} />} Marcar como Contactado
+          {markingManual && <Loader2 className="spin" size={14} />} Marcar como contactado
         </button>
         {!byHandOnly && onResendConfirmation && (
           <button

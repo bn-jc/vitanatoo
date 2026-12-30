@@ -8,7 +8,7 @@ export function invitationLook(inv: InvitationListItem) {
   const tmpl = getTemplate(inv.templateId || "vitana");
   const theme = inv.openTheme === "dark" || inv.openTheme === "light" ? inv.openTheme : tmpl.defaultTheme ?? (tmpl.category === "Dark" ? "dark" : "light");
   return {
-    heading: inv.title?.trim() || invitationNames(inv, "bride-first"),
+    heading: inv.title?.trim() || invitationNames(inv),
     colors: resolveInviteColors(inv, tmpl, theme),
     photo: inv.splashImage || null,
   };

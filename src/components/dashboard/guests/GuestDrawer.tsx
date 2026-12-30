@@ -1,6 +1,6 @@
 "use client";
 import React, { useRef, useState } from "react";
-import { User, Phone, Users, UserPlus, Plus, ChevronDown, Check, Loader2, Trash2, MessageSquare } from "lucide-react";
+import { User, Phone, Users, UserPlus, Plus, ChevronDown, Check, Copy, ExternalLink, Loader2, Trash2 } from "lucide-react";
 import Portal from "@/components/ui/Portal";
 import { type Table, type GuestGroup, type SentMessage, type InviteColors } from "@/lib/invitations";
 import CountInput from "@/components/ui/CountInput";
@@ -9,6 +9,9 @@ import { peopleComing } from "@/lib/guests/attending";
 import { useDialogA11y } from "@/hooks/useDialogA11y";
 import GuestDrawerHeader from "./drawer/GuestDrawerHeader";
 import GuestMoreOptions from "./drawer/GuestMoreOptions";
+import { getStatusConfig, GUEST_STATUSES } from "./GuestStatusBadge";
+import { WhatsAppIcon } from "./GuestTableRow";
+import { radioKeys } from "@/lib/radio-keys";
 import GuestImageField from "./drawer/GuestImageField";
 import GuestMessageHistory from "./drawer/GuestMessageHistory";
 
@@ -50,6 +53,9 @@ interface GuestDrawerProps {
   onClose: () => void;
   onDelete?: () => void;
   onSendMessage?: () => void;
+  onCopyLink?: () => void;
+  /** Their link was just copied. */
+  linkCopied?: boolean;
   /** WhatsApps the guest the reply to their answer again (confirmed or declined). */
   onResendRsvpReply?: () => Promise<void>;
   /** WhatsApps a guest who hasn't answered the invitation again (not the reminder). */
@@ -75,6 +81,8 @@ export default function GuestDrawer({
   onClose,
   onDelete,
   onSendMessage,
+  onCopyLink,
+  linkCopied = false,
   onResendRsvpReply,
   onResendInvite,
   sentMessages = [],
@@ -197,6 +205,42 @@ export default function GuestDrawer({
           <div style={{ flex: 1, overflowY: "auto", padding: "1.5rem" }}>
             {activeTab === "details" ? (
               <form id="guest-drawer-form" onSubmit={(e) => { onSubmit(e, addAnother.current); addAnother.current = false; }} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                {isEdit && (
+                  <div className="guest-drawer-links">
+                    {onCopyLink && (
+                      <button type="button" className="btn btn-ghost" onClick={onCopyLink}>
+                        {linkCopied ? <Check size={16} /> : <Copy size={16} />} {linkCopied ? "Link copiado" : "Copiar link"}
+                      </button>
+                    )}
+                    <a className="btn btn-ghost" href={`/${eventSlug}/${guest!.slug}`} target="_blank" rel="noreferrer">
+                      <ExternalLink size={16} /> Ver convite
+                    </a>
+                  </div>
+                )}
+                {isEdit && (
+                  <div className="field">
+                    <span id="guest-drawer-answer" className="label">Resposta</span>
+                    <div role="radiogroup" aria-labelledby="guest-drawer-answer" className="guest-drawer-answers" onKeyDown={radioKeys}>
+                      {GUEST_STATUSES.map((value) => {
+                        const { label, icon: Icon, color, bg } = getStatusConfig(value);
+                        const on = (guestForm.status ?? guest!.status ?? "PENDING") === value;
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            tabIndex={on ? 0 : -1}
+                            style={on ? { color, background: bg, borderColor: color } : undefined}
+                            onClick={() => setGuestForm((p) => ({ ...p, status: value }))}
+                          >
+                            <Icon size={14} strokeWidth={2.5} aria-hidden="true" /> {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
                 <div className="field">
                   <label htmlFor="guest-drawer-name" className="label">Nome do Convidado / Família</label>
                   <div className="input-wrap">
@@ -210,7 +254,7 @@ export default function GuestDrawer({
                     />
                   </div>
                   {duplicateWarning && (
-                    <p role="status" style={{ fontSize: "0.78rem", color: "hsl(38 92% 40%)", fontWeight: 600, margin: "0.4rem 0 0" }}>
+                    <p role="status" style={{ fontSize: "0.78rem", color: "hsl(var(--warn))", fontWeight: 600, margin: "0.4rem 0 0" }}>
                       ⚠️ {duplicateWarning}
                     </p>
                   )}
@@ -350,9 +394,9 @@ export default function GuestDrawer({
                     background: "hsl(var(--error) / 0.03)",
                   }}>
                     <h3 style={{ fontSize: "0.85rem", fontWeight: 700, color: "hsl(var(--error))", margin: "0 0 0.4rem" }}>
-                      Zona de Perigo
+                      Remover da lista
                     </h3>
-                    <p style={{ fontSize: "0.78rem", color: "hsl(var(--fg2) / 0.8)", margin: "0 0 0.85rem", lineHeight: 1.4 }}>
+                    <p style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", margin: "0 0 0.85rem", lineHeight: 1.4 }}>
                       Remove este convidado e todo o histórico associado permanentemente.
                     </p>
                     <button
@@ -365,7 +409,7 @@ export default function GuestDrawer({
                         fontSize: "0.85rem", padding: "0.7rem", borderRadius: "999px", fontWeight: 600,
                       }}
                     >
-                      <Trash2 size={14} /> Excluir Convidado
+                      <Trash2 size={14} /> Remover convidado
                     </button>
                   </div>
                 )}
@@ -385,10 +429,9 @@ export default function GuestDrawer({
                 type="button"
                 onClick={onSendMessage}
                 className="btn btn-ghost"
-                style={{ padding: "0.85rem 1rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}
-                title="Enviar Mensagem"
+                style={{ flex: "1 1 8rem" }}
               >
-                <MessageSquare size={16} />
+                <WhatsAppIcon size={17} /> Enviar
               </button>
             )}
             {!isEdit && (
@@ -412,7 +455,7 @@ export default function GuestDrawer({
               style={{ color: "white", flex: "1 1 11rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem" }}
             >
               {saving ? <Loader2 size={16} className="spin" /> : isEdit ? <Check size={16} /> : <UserPlus size={16} />}
-              <span>{isEdit ? "Salvar Alterações" : "Adicionar Convidado"}</span>
+              <span>{isEdit ? "Guardar alterações" : "Adicionar Convidado"}</span>
             </button>
           </div>
         </div>

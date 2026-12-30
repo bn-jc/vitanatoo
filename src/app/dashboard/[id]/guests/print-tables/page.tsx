@@ -101,7 +101,7 @@ function CardFace({ table, inv, s, flipped }: { table: Table; inv: Invitation; s
         </div>
         <Divider color={s.primary} />
         <div style={{ fontFamily: "'Great Vibes', cursive", fontSize: "4.4cqw", color: s.primary, lineHeight: 1.15 }}>
-          {invitationNames(inv, "bride-first")}
+          {invitationNames(inv)}
         </div>
         {date && (
           <div style={{ fontSize: "1.45cqw", color: s.muted, textTransform: "uppercase", letterSpacing: "0.3em" }}>

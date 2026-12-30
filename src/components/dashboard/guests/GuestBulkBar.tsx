@@ -134,7 +134,7 @@ export default function GuestBulkBar({
             className="btn btn-ghost btn-sm"
             style={{ color: "hsl(var(--error))" }}
             onClick={onDelete}
-            title="Eliminar selecionados"
+            title="Remover selecionados"
           >
             <Trash2 size={15} /> <span className="bulk-btn-text">Remover</span>
           </button>

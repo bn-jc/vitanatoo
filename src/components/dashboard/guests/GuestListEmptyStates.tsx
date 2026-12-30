@@ -29,9 +29,9 @@ export function NoGuestsYet({ onAdd, tools }: { onAdd: () => void; tools?: React
       }}>
         <Users size={32} />
       </div>
-      <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.40rem", fontWeight: 700, margin: 0, color: "hsl(var(--fg))" }}>
+      <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.40rem", fontWeight: 700, margin: 0, color: "hsl(var(--fg))" }}>
         Quem vem à festa?
-      </h3>
+      </h2>
       <p style={{ color: "hsl(var(--fg2))", maxWidth: "480px", margin: 0, fontSize: "0.9rem", lineHeight: 1.6 }}>
         Comece por um convidado, só com o nome e o telemóvel. Cada um recebe o seu link pessoal.
       </p>
@@ -47,7 +47,7 @@ export function NoGuestsYet({ onAdd, tools }: { onAdd: () => void; tools?: React
 export function NoGuestMatches({ searchTerm, onClear }: { searchTerm: string; onClear: () => void }) {
   return (
     <div style={{ textAlign: "center", padding: "3rem 1.5rem", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "1.5rem", marginTop: "1rem", display: "flex", flexDirection: "column", alignItems: "center", gap: "0.85rem" }}>
-      <Search size={28} style={{ color: "hsl(var(--fg2)/0.6)" }} />
+      <Search size={28} style={{ color: "hsl(var(--fg2))" }} />
       <p style={{ margin: 0, fontWeight: 700 }}>Nenhum convidado encontrado</p>
       <p style={{ margin: 0, fontSize: "0.88rem", color: "hsl(var(--fg2))" }}>
         {searchTerm.trim() ? `Nenhum convidado corresponde a "${searchTerm.trim()}"` : "Nenhum convidado corresponde"} com os filtros escolhidos.

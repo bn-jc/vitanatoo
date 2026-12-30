@@ -56,7 +56,7 @@ describe("<GuestBulkBar />", () => {
     const user = userEvent.setup();
     render(<GuestBulkBar selectedCount={1} onConfirmStatus={vi.fn()} onDelete={onDelete} onClear={onClear} />);
 
-    await user.click(screen.getByTitle("Eliminar selecionados"));
+    await user.click(screen.getByTitle("Remover selecionados"));
     expect(onDelete).toHaveBeenCalled();
 
     await user.click(screen.getByTitle("Limpar seleção"));

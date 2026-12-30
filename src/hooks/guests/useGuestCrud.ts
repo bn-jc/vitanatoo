@@ -23,6 +23,8 @@ export interface GuestFormValues {
   companionNames?: string[];
   /** How many of `count` are coming; null/undefined = all of them. */
   attendingCount?: number | null;
+  /** The answer the owner picked here; undefined leaves the guest's own as it is. */
+  status?: Guest["status"];
 }
 
 /** The form's "quantos vêm" as Guest.attendingCount stores it: null for everyone. */
@@ -97,6 +99,7 @@ export function useGuestCrud({
     try {
       const saved = await saveGuest({
         ...existing,
+        ...(guestForm.status && { status: guestForm.status }),
         name: guestForm.name,
         phone: guestForm.phone,
         secondPhone: guestForm.secondPhone || null,
