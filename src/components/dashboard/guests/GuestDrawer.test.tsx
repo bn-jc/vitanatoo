@@ -53,6 +53,16 @@ describe("<GuestDrawer />", () => {
     expect(screen.getByText("Histórico")).toBeInTheDocument();
   });
 
+  it("offers a table only once there are tables to choose from", () => {
+    const { rerender } = render(<GuestDrawer show guestForm={baseForm()} setGuestForm={vi.fn()} tables={[]} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByText("grupo, link, mensagem")).toBeInTheDocument();
+    openMore();
+    expect(screen.getByLabelText("Grupo (Opcional)")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Mesa (Opcional)")).not.toBeInTheDocument();
+    rerender(<GuestDrawer show guestForm={baseForm()} setGuestForm={vi.fn()} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByLabelText("Mesa (Opcional)")).toBeInTheDocument();
+  });
+
   it("adds a second number behind a link, and keeps the field while it's being cleared", async () => {
     render(<StatefulDrawer show initial={baseForm()} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
     expect(screen.queryByLabelText(/Outro telemóvel/)).not.toBeInTheDocument();
@@ -138,6 +148,8 @@ describe("<GuestDrawer />", () => {
   it("offers the guest's image invite as a photo or a PDF, with a preview", () => {
     render(<GuestDrawer show guestForm={baseForm({ name: "Ana Silva" })} setGuestForm={vi.fn()} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} guest={{ id: "g1", name: "Ana Silva", status: "PENDING" }} />);
     const block = within(screen.getByTestId("guest-drawer-invite-image"));
+    // Nothing sends it here (the free plan), so it doesn't say it goes with the messages.
+    expect(block.queryByText(/mensagens de WhatsApp/)).not.toBeInTheDocument();
     expect(block.getByRole("link", { name: /Foto/ })).toHaveAttribute("href", "/api/guests/g1/invite-image?format=png");
     expect(block.getByRole("link", { name: /PDF/ })).toHaveAttribute("href", "/api/guests/g1/invite-image?format=pdf");
     expect(screen.getByTestId("invite-image-preview")).toHaveAttribute("href", "/api/guests/g1/invite-image?format=png&inline=1");

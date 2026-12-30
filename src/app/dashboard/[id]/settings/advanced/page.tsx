@@ -177,6 +177,7 @@ export default function SettingsAdvancedPage() {
 
       <CloneInvitationModal
         show={showCloneModal}
+        withTables={!isFreeEvent(mode, inv)}
         defaultTitle={`${inv.title} (Cópia)`}
         onClose={() => setShowCloneModal(false)}
         onConfirm={handleClone}

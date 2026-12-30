@@ -240,7 +240,9 @@ invitation, no signup funnel, no payments, no admin surface.
      people, one upcoming event at a time per account; its owner sends by hand from
      their own WhatsApp (`useOwnWhatsAppSend()`, which then asks "Enviou?" and marks the guest contacted only on a yes), Vitana sends it nothing (notify,
      the reply resends, automatic replies, and the crons via `withPlanWhere()`),
-     and it has no tables or keepsake PDF. Every invitation starts as a draft
+     and it has no tables or keepsake PDF. What the plan lacks is said once, where the
+     feature lives (`PaidPlanNote`); controls elsewhere that could do nothing are hidden
+     (table pickers show only once there are tables). Every invitation starts as a draft
      (`POST /api/invitations`). Once published its names are fixed, and its date
      from the event on (`src/lib/event-locks.ts`), except for an admin acting as the
      customer; so is its link (`slug`, `linkLocked()`, `oldTerms` ones too), which only an

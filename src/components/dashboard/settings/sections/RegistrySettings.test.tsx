@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { SettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 import type { Invitation } from "@/lib/invitations";
+import { InstanceProvider } from "@/lib/InstanceContext";
 import RegistrySettings from "./RegistrySettings";
 
 function Harness({ start }: { start: Partial<Invitation> }) {
@@ -65,5 +66,24 @@ describe("RegistrySettings adding", () => {
     fireEvent.change(screen.getByLabelText("Titular"), { target: { value: "Ana" } });
     fireEvent.click(add);
     expect(screen.getAllByLabelText("Tipo")).toHaveLength(2);
+  });
+});
+
+describe("RegistrySettings gift-list message", () => {
+  const show = (start: Partial<Invitation>) => {
+    const { container, unmount } = render(
+      <InstanceProvider value={{ mode: "platform", sales: { whatsapp: null, email: null }, photoBase: null }}><Harness start={{ type: "wedding", ...start }} /></InstanceProvider>,
+    );
+    fireEvent.click(container.querySelector(".settings-section-toggle")!);
+    return unmount;
+  };
+
+  it("is mentioned only when Vitana sends messages for the event", () => {
+    const unmount = show({ planId: null });
+    expect(screen.getByLabelText(/Loja da lista/)).toBeInTheDocument();
+    expect(screen.queryByText(/WhatsApp/)).not.toBeInTheDocument();
+    unmount();
+    show({ planId: "p1" });
+    expect(screen.getByRole("link", { name: "Mensagens › Enviar" })).toBeInTheDocument();
   });
 });

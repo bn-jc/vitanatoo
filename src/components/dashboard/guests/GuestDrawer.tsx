@@ -286,7 +286,7 @@ export default function GuestDrawer({
                   onClick={() => setShowMore((v) => !v)}
                 >
                   <span style={{ fontWeight: 700 }}>Mais opções</span>
-                  <span className="guest-drawer-more-summary">{moreSummary || "grupo, mesa, link, mensagem"}</span>
+                  <span className="guest-drawer-more-summary">{moreSummary || (tables.length > 0 ? "grupo, mesa, link, mensagem" : "grupo, link, mensagem")}</span>
                   <ChevronDown size={16} style={{ flexShrink: 0, transform: showMore ? "rotate(180deg)" : undefined, transition: "transform 0.15s ease" }} />
                 </button>
                 {showMore && (
@@ -310,7 +310,7 @@ export default function GuestDrawer({
                   <GuestImageField
                     testId="guest-drawer-invite-image"
                     label="Convite em Imagem"
-                    description="O convite deste convidado numa só imagem, com o seu nome e o seu link. Pode ir com as mensagens de WhatsApp, ou guarde-a para enviar ou imprimir."
+                    description={`O convite deste convidado numa só imagem, com o seu nome e o seu link. ${onResendInvite ? "Pode ir com as mensagens de WhatsApp, ou guarde-a" : "Guarde-a"} para enviar ou imprimir.`}
                     src={guestImageSrc("invite-image")}
                     preview={{ alt: `Convite em imagem para ${guest!.name}`, linkLabel: "Ver o convite em imagem em tamanho real", testId: "invite-image-preview" }}
                     send={onResendInvite && guest!.status === "PENDING" && guest!.phone ? {
