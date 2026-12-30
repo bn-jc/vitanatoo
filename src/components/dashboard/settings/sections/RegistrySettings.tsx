@@ -9,7 +9,7 @@ import RevealDateField from "./RevealDateField";
 import type { RegistryItem, RegistryAccount } from "@/lib/invitations";
 import { formatDate } from "@/lib/date-utils";
 import { REGISTRY_STORE_MAX_LENGTH } from "@/lib/invite-options";
-import { isBlankAccount, isBlankGift } from "@/lib/registry-entries";
+import { isBlankAccount, isBlankGift, showsRegistrySection } from "@/lib/registry-entries";
 import { isBirthday } from "@/lib/invitation-types";
 import RichTextArea from "@/components/ui/RichTextArea";
 import { inviteTextColours } from "../inviteTextColours";
@@ -64,6 +64,7 @@ export default function RegistrySettings() {
       id="registry" icon={<Gift size={18} />} title="Lista de Presentes" fillWhenAsked previewTarget="registry"
       summary={summary} enabled={!!inv.showRegistry} onToggle={(v) => updateInv({ showRegistry: v })}
     >
+      {!!inv.showRegistry && !showsRegistrySection(inv) && <p className="settings-hint" style={{ margin: 0 }}>Aparece no convite quando tiver uma loja, uma conta ou um presente.</p>}
       <SectionHeadingField value={inv.registryTitle} placeholder="Lista de Presentes" onChange={(v) => updateInv({ registryTitle: v })} />
 
       <div className="field">

@@ -1,5 +1,6 @@
 import type { Invitation } from "./invitation-model";
 import { invitationType } from "./invitation-types";
+import { showsRegistrySection } from "./registry-entries";
 
 /**
  * The ids of the invitation's scrollable sections, in page order, as the
@@ -15,7 +16,7 @@ export function orderedInviteSections(inv: Invitation): string[] {
   if (inv.showVideo && inv.videoUrl) list.push('video');
   list.push('rsvp');
   if (inv.showGuestbook) list.push('messages');
-  if (inv.showRegistry) list.push('registry');
+  if (showsRegistrySection(inv)) list.push('registry');
 
   return list;
 }

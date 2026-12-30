@@ -11,6 +11,7 @@ import { patternBackground } from "@/lib/templatePatterns";
 import { formatDate } from "@/lib/date-utils";
 import { type InviteTrackingContext } from "@/lib/posthog-client";
 import { nextInviteSection, orderedInviteSections } from "@/lib/invite-sections";
+import { showsRegistrySection } from "@/lib/registry-entries";
 
 // Extracted Components
 import MusicPlayer from "@/components/invite/MusicPlayer";
@@ -322,7 +323,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
               )}
 
               {/* Registry */}
-              {inv.showRegistry && (
+              {showsRegistrySection(inv) && (
                 <div id="registry" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", padding: sectionPadding, boxSizing: "border-box" }}>
                   <Registry inv={inv} colors={c} fonts={f} title={inv.registryTitle || "Lista de Presentes"} />
                 </div>
