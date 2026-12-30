@@ -39,5 +39,6 @@ describe("showsRegistryCard", () => {
     expect(showsRegistryCard(inv())).toBe(true);
     expect(showsRegistryCard(inv({ showRegistry: false }))).toBe(true);
     expect(showsRegistryCard(inv({ showRegistry: false, registryStore: "" }))).toBe(false);
+    expect(showsRegistryCard(inv({ type: "birthday" }))).toBe(false);
   });
 });

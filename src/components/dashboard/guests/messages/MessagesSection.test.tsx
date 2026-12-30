@@ -127,6 +127,18 @@ describe("<MessagesSection />", () => {
     expect(screen.getByText("2 selecionados")).toBeInTheDocument();
   });
 
+  it("a birthday isn't offered the gift-list message, which only a wedding has", async () => {
+    mockContext({
+      inv: { id: "inv1", slug: "festa", type: "birthday", status: "PUBLISHED", registryStore: "CASA DAS LOIÇAS", showRegistry: true } as Invitation,
+      guests: [makeGuest(), makeGuest({ id: "g2", name: "Rui" })],
+    });
+    const user = userEvent.setup();
+    render(<MessagesSection />);
+    await user.click(screen.getByRole("checkbox", { name: "Selecionar todos (2)", hidden: true }));
+    expect(screen.getByText(/2 selecionados/)).toBeInTheDocument();
+    expect(screen.queryByText(/Lista de presentes/)).not.toBeInTheDocument();
+  });
+
   it("never sends the gift list twice from the selection: guests who already got it are counted out", async () => {
     mockContext({
       inv: { id: "inv1", slug: "sabado", status: "PUBLISHED", registryStore: "CASA DAS LOIÇAS", showRegistry: true } as Invitation,

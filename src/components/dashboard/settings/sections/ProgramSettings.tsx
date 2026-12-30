@@ -63,7 +63,7 @@ export default function ProgramSettings() {
       </div>
       <div className="field">
         <label htmlFor="program-settings-note" className="label">Nota (opcional)</label>
-        <RichTextArea colors={inviteTextColours(inv)} id="program-settings-note" className="input" rows={2} maxLength={PROGRAM_NOTE_MAX_LENGTH} placeholder="Vamos ter muitas brincadeiras para pais e crianças." value={inv.programNote || ""} onChange={(v) => updateInv({ programNote: v })} style={{ resize: "vertical" }} />
+        <RichTextArea colors={inviteTextColours(inv)} id="program-settings-note" className="input" rows={2} maxLength={PROGRAM_NOTE_MAX_LENGTH} placeholder={isBirthday(inv) ? "Vamos ter muitas brincadeiras para pais e crianças." : "Há estacionamento junto ao local da festa."} value={inv.programNote || ""} onChange={(v) => updateInv({ programNote: v })} style={{ resize: "vertical" }} />
         <p className="settings-hint">Aparece por baixo dos momentos do programa. Deixe vazio para não mostrar.</p>
       </div>
       <div className="field">

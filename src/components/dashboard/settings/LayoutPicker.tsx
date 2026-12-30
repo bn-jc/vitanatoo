@@ -24,7 +24,7 @@ export default function LayoutPicker({ value, templateLayout, onChange, primaryC
   const templateLabel = LAYOUTS.find((l) => l.id === templateLayout)?.label ?? templateLayout;
   const options: { id: 'centered' | InviteLayout; label: string; description: string }[] = [
     { id: 'centered', label: 'Do modelo', description: `Usa o layout do modelo escolhido (${templateLabel})` },
-    ...LAYOUTS.filter(offered),
+    ...LAYOUTS.filter(offered).map((l) => (birthday && l.birthdayDescription ? { ...l, description: l.birthdayDescription } : l)),
   ];
 
   return (

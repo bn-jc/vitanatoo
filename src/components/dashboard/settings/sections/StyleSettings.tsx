@@ -5,6 +5,7 @@ import { Palette } from "lucide-react";
 import { useSettingsContext } from "@/app/dashboard/[id]/settings/SettingsContext";
 import SettingsSection from "../SettingsSection";
 import LayoutPicker from "../LayoutPicker";
+import PhotoShapePicker from "../PhotoShapePicker";
 import { getTemplate, resolveDecoration, templatesFor } from "@/lib/templates";
 import { switchTemplate } from "@/lib/template-setup";
 import { isBirthday } from "@/lib/invitation-types";
@@ -94,6 +95,18 @@ export default function StyleSettings() {
         </div>
         <p className="settings-hint" style={{ margin: "0.5rem 0 0" }}>Cada convidado pode mudar entre claro e escuro no próprio convite.</p>
       </div>
+      {/* A wedding's is with the couple's photos (CoupleSettings). */}
+      {isBirthday(inv) && (
+        <div className="field">
+          <label className="label">Formato da foto</label>
+          <PhotoShapePicker
+            value={inv.photoShape || tmpl.styles.photoShape}
+            onChange={(photoShape) => updateInv({ photoShape })}
+            primaryColor={inv.customColors?.primary || tmpl.colors.primary}
+            secondaryColor={inv.customColors?.secondary || tmpl.colors.secondary}
+          />
+        </div>
+      )}
       <div className="field">
         <label className="label">Moldura</label>
         <div style={{ display: "flex", gap: "0.5rem" }}>

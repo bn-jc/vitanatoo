@@ -1,5 +1,7 @@
 "use client";
 import React from "react";
+import { useSettingsContext } from "../SettingsContext";
+import { isBirthday } from "@/lib/invitation-types";
 import ParentsSettings from "@/components/dashboard/settings/sections/ParentsSettings";
 import CountdownSettings from "@/components/dashboard/settings/sections/CountdownSettings";
 import CoupleSettings from "@/components/dashboard/settings/sections/CoupleSettings";
@@ -18,9 +20,11 @@ import ClosingPhotoSettings from "@/components/dashboard/settings/sections/Closi
 /**
  * Settings > Secções: one card per part of the invitation, in the order
  * guests see them. Each card holds that part's switch, content and heading,
- * so there's one place to change anything about it.
+ * so there's one place to change anything about it. Only the parts this type of
+ * event has: the couple is a wedding's.
  */
 export default function SettingsSectionsPage() {
+  const { inv } = useSettingsContext();
   return (
     <div style={{ display: "grid", gap: "1rem" }}>
       <p className="settings-hint" style={{ margin: "0 0.25rem", fontSize: "0.85rem" }}>
@@ -28,7 +32,7 @@ export default function SettingsSectionsPage() {
       </p>
       <ParentsSettings />
       <CountdownSettings />
-      <CoupleSettings />
+      {!isBirthday(inv) && <CoupleSettings />}
       <StorySettings />
       <ProgramSettings />
       <DressCodeSettings />
