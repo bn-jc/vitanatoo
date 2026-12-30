@@ -6,6 +6,10 @@
  * extra date of an event has fixed names from the start. Invitations from
  * before the free plan (`oldTerms`) keep both open.
  *
+ * The invitation's part of the link (`slug`) is fixed once published too, for
+ * every one of them: changing it breaks the links guests already have. Only an
+ * admin can, in the customer's account or their own.
+ *
  * Pure, so the settings page shows the same locks the server enforces.
  */
 import type { InstanceMode } from "@/lib/instance-mode";
@@ -20,10 +24,17 @@ export interface LockableEvent {
   publishedAt?: Date | string | null;
   extraDateOfId?: string | null;
   oldTerms?: boolean | null;
+  status?: string | null;
 }
 
 export const NAMES_LOCKED = "Os nomes não se podem mudar depois de publicar o convite. Se houver um erro, fale connosco e corrigimos.";
 export const DATE_LOCKED = "A data já passou, por isso já não se pode mudar. Para outro evento, crie um convite novo.";
+export const LINK_LOCKED = "O endereço não se pode mudar depois de publicar o convite, porque os links já enviados deixavam de abrir. Se precisar mesmo de o mudar, fale connosco.";
+
+/** Stays so back in draft; those published before `publishedAt` existed only have their status. */
+export function linkLocked(mode: InstanceMode, event: LockableEvent): boolean {
+  return mode === "platform" && (!!event.publishedAt || event.status === "PUBLISHED");
+}
 
 export function namesLocked(mode: InstanceMode, event: LockableEvent): boolean {
   return mode === "platform" && !event.oldTerms && (!!event.publishedAt || !!event.extraDateOfId);

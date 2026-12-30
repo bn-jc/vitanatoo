@@ -19,4 +19,10 @@ describe("publishDescription", () => {
       expect(said.description).toContain("Pode voltar a rascunho");
     }
   });
+
+  it("says the link gets fixed, only where and when it does", () => {
+    expect(publishDescription(inv, "platform").description).toContain("O endereço do convite");
+    expect(publishDescription({ ...inv, publishedAt: "2030-01-01T00:00:00.000Z" } as Invitation, "platform").description).not.toContain("O endereço");
+    expect(publishDescription(inv, "couple").description).not.toContain("O endereço");
+  });
 });

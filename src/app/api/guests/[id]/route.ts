@@ -2,6 +2,7 @@ import { NextResponse, after } from "next/server";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { requireOwnedEntity } from "@/lib/apiAuth";
+import { logError } from "@/lib/logger";
 import { sanitizeObject } from "@/lib/sanitize";
 import { validateGuestPhone } from "@/lib/phone";
 import { normalizeGuestPhones } from "@/lib/guest-phones";
@@ -337,6 +338,7 @@ export async function DELETE(
     });
     return NextResponse.json({ success: true });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Error" }, { status: 500 });
+    logError("Delete guest", error);
+    return NextResponse.json({ error: "Não foi possível apagar o convidado." }, { status: 500 });
   }
 }

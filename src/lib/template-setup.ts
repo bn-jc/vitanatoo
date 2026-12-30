@@ -5,7 +5,7 @@ import { getTemplate, STARTER_WORDS, type StarterWord, type TemplateStarter } fr
 /** Everything a template may set on the invitation that picks it. */
 type SetupFields = Pick<
   Invitation,
-  "splashStyle" | "splashReveal" | "galleryLayout" | "programStyle" | "dateStyle" | "photoShape" | "borderStyle" | "specialEffect" | "layout" | "decoration"
+  "splashStyle" | "splashReveal" | "galleryLayout" | "programStyle" | "photoShape" | "borderStyle" | "specialEffect" | "layout" | "decoration"
 > & Required<NonNullable<TemplateStarter["options"]>>;
 
 /** The same fields as the database's own defaults (prisma/schema.prisma). */
@@ -14,7 +14,6 @@ const DEFAULTS: SetupFields = {
   splashReveal: false,
   galleryLayout: "grid",
   programStyle: null,
-  dateStyle: null,
   photoShape: "square",
   borderStyle: "thin",
   specialEffect: "none",
@@ -98,20 +97,22 @@ function templateSetup(templateId: string): Partial<Invitation> {
 /**
  * Everything a new invitation starts with on a template: its look and
  * options, words that suit it and a programme to adjust, and (whatever the
- * template) the easier reading and compact opening older invitations don't have. The public demos
+ * template) the date as a calendar, and the easier reading and compact opening
+ * older invitations don't have. The public demos
  * start from this too, so a demo never shows what picking its template
  * wouldn't give.
  */
 export function templateStart(templateId: string): Partial<Invitation> {
   const { starter } = getTemplate(templateId);
-  return { ...templateSetup(templateId), easyReading: true, compactOpening: true, ...starter?.words, ...starter?.fresh };
+  return { ...templateSetup(templateId), dateStyle: "calendar", easyReading: true, compactOpening: true, ...starter?.words, ...starter?.fresh };
 }
 
 /**
  * The fields to save when an invitation changes template: the new one's
  * setup and words, and back to the default whatever the old one had set and
  * the owner hasn't changed since. What the owner wrote, their photos, colours,
- * programme and which sections show aren't touched.
+ * programme and which sections show aren't touched. The calendar comes with
+ * any template, unless the owner already chose how the date shows.
  */
 export function switchTemplate(inv: Partial<Invitation>, templateId: string): Partial<Invitation> {
   const undone = Object.fromEntries(
@@ -121,5 +122,6 @@ export function switchTemplate(inv: Partial<Invitation>, templateId: string): Pa
   );
   // The crowned cover only goes with the templates that have it.
   const cover = inv.splashStyle === "regal" ? { splashStyle: DEFAULTS.splashStyle } : {};
-  return { ...undone, ...cover, ...templateSetup(templateId), ...switchedWords(inv, templateId) };
+  const date: Partial<Invitation> = inv.dateStyle ? {} : { dateStyle: "calendar" };
+  return { ...undone, ...cover, ...date, ...templateSetup(templateId), ...switchedWords(inv, templateId) };
 }

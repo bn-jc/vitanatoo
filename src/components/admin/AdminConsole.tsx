@@ -42,6 +42,7 @@ function Console({ siteHost, siteUrl }: { siteHost: string; siteUrl: string }) {
             {creating ? <X size={16} /> : <UserPlus size={16} />} {creating ? "Fechar" : "Criar cliente"}
           </button>
           <Link href="/admin/planos" className="btn btn-ghost btn-sm" style={rowButton}>Planos</Link>
+          <Link href="/admin/integracoes" className="btn btn-ghost btn-sm" style={rowButton}>Integrações</Link>
           <button type="button" className="btn btn-ghost btn-sm" style={rowButton} onClick={signOut}><LogOut size={16} /> Sair</button>
           <ThemeToggle />
         </div>

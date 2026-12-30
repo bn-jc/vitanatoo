@@ -176,7 +176,10 @@ invitation, no signup funnel, no payments, no admin surface.
      orders every customer in code (`findCustomers()`, `src/lib/admin-customers.ts`,
      so accents don't matter on any database), so never look for a customer in
      only the ones the page holds (`useCustomerPicker()` finds one). The plans are
-     on their own page, `/admin/planos`. "Mudar endereço" (`PUT /api/admin/
+     on their own page, `/admin/planos`, and so is whether WhatsApp, storage and email
+     work (`/admin/integracoes`, `GET /api/admin/integrations`): that's ours, never shown
+     in a customer's dashboard, whose `/api/integrations/status` answers only WhatsApp's
+     state. Nor do customers' routes send an exception's own words (`logError()` them). "Mudar endereço" (`PUT /api/admin/
      customers/[id]/handle`, `src/lib/change-handle.ts`) changes `User.handle`
      with every copy of it; links under the old one redirect. An
      open row only shows the account: whatever changes it is hidden until "Alterar
@@ -237,7 +240,8 @@ invitation, no signup funnel, no payments, no admin surface.
      and it has no tables or keepsake PDF. Every invitation starts as a draft
      (`POST /api/invitations`). Once published its names are fixed, and its date
      from the event on (`src/lib/event-locks.ts`), except for an admin acting as the
-     customer. "Adicionar outro dia" (`AddDayCard`, the clone route's `extraDate`)
+     customer; so is its link (`slug`, `linkLocked()`, `oldTerms` ones too), which only an
+     admin changes then. "Adicionar outro dia" (`AddDayCard`, the clone route's `extraDate`)
      adds a date of the same event, unpaid until we give it the plan. Invitations
      from before the free plan carry `oldTerms` (boot step `migration.oldTerms`): they keep
      their tools (`hasPaidTools()`), 6 months, and open names. Fields only the
@@ -708,7 +712,10 @@ invitation, no signup funnel, no payments, no admin surface.
      (`invitationNames()`, `eventName()`, `inviteTitle()`,
      `formatCoupleFirstNames()`, `coupleInitials()` in `couple-names.ts`, and
      the texts in `invitation-types.ts`), never `brideName`/`groomName`
-     directly, so a birthday never says "noivos" or "casamento". The same goes for
+     directly, so a birthday never says "noivos" or "casamento". Settings shows only
+     what the event's type has: "O Casal" and "Pais & Bênção" are a wedding's (a
+     birthday keeps the latter only while its guests already see a name there), and a
+     birthday's photo shape is in Modelo e estilo. The same goes for
      what the owner reads in Settings, hints in empty fields included
      (`birthday-words.test.tsx`), the calendar styles (`calendarMessageVariants()`)
      and what a cleared text goes back to (`birthdayWords()`).
@@ -905,8 +912,7 @@ invitation, no signup funnel, no payments, no admin surface.
    dot, a demo's own button).
    **Templates built around features** (`Template.setup`: `revista`,
    `portas-do-jardim`, `album`, and `livro-de-historias` for birthdays) also
-   choose the cover, the cover photo's moment, the gallery, the programme and
-   the date style. Picking one copies those into the invitation as its own
+   choose the cover, the cover photo's moment, the gallery and the programme. Picking one copies those into the invitation as its own
    settings (`templateStart()` at
    creation, `switchTemplate()` when changing, `src/lib/template-setup.ts`),
    so the owner can change any of them after; changing template takes back
@@ -972,7 +978,10 @@ invitation, no signup funnel, no payments, no admin surface.
    the wax-seal cover (`splashStyle: "seal"`, `WaxSeal.tsx`), the cover photo
    shown sharp for a moment after the envelope/clean/seal cover opens
    (`splashReveal`, `CoverPhotoReveal.tsx`), the calendar
-   date with a countdown (`dateStyle: "calendar"`, `CalendarDate.tsx`), the
+   date with a countdown (`dateStyle: "calendar"`, `CalendarDate.tsx`; new
+   invitations start with it on every template, `templateStart()`, and
+   `switchTemplate()` turns it on unless the owner chose "Texto simples",
+   stored as `"text"`), the
    program timeline (`programStyle: "timeline"`) and its per-moment "como
    chegar" note (`ProgramItem.directions`), a verse (`verseText`/`verseRef`,
    `VerseLine.tsx`), a note under the programme (`programNote`, e.g. "Vamos ter

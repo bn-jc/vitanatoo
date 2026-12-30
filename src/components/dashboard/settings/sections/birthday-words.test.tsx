@@ -9,6 +9,8 @@ import ThankYouSettingsCard from "../ThankYouSettingsCard";
 import CountdownSettings from "./CountdownSettings";
 import CoupleNoteSettings from "./CoupleNoteSettings";
 import CoverSettings from "./CoverSettings";
+import StyleSettings from "./StyleSettings";
+import SettingsSectionsPage from "@/app/dashboard/[id]/settings/sections/page";
 import FirstPageSettings from "./FirstPageSettings";
 import ProgramSettings from "./ProgramSettings";
 import RegistrySettings from "./RegistrySettings";
@@ -34,12 +36,13 @@ vi.mock("next/navigation", () => {
 function words(section: React.ReactElement, inv: Invitation) {
   const value = { inv, updateInv: vi.fn(), handleFileSelect: vi.fn(), setConfirmModal: vi.fn() } as unknown as React.ContextType<typeof SettingsContext>;
   const { container } = render(<SettingsContext.Provider value={value}>{section}</SettingsContext.Provider>);
-  const toggle = container.querySelector(".settings-section-toggle");
-  if (toggle) fireEvent.click(toggle);
+  container.querySelectorAll(".settings-section-toggle[aria-expanded=false]").forEach((toggle) => fireEvent.click(toggle));
   const fields = [...container.querySelectorAll("*")].flatMap((el) => ["placeholder", "title", "aria-label"].map((a) => el.getAttribute(a) ?? ""));
   // {{casal}} is only the placeholder's name: it becomes the birthday person's.
   return [container.textContent, ...fields].join(" ").replaceAll("{{casal}}", "");
 }
+
+const everything = { showStory: true, showGallery: true, showVideo: true, showSeating: true };
 
 describe("a birthday's settings never speak of a wedding", () => {
   it.each([
@@ -48,6 +51,26 @@ describe("a birthday's settings never speak of a wedding", () => {
     ["Presença", <RsvpSettings key="7" />], ["Vídeo", <VideoSettings key="9" />], ["Agradecimento", <ThankYouSettingsCard key="8" inv={{ ...ayla, thankYouEnabled: true }} updateInv={vi.fn()} />],
   ])("%s", (_name, section) => {
     expect(words(section, { ...ayla, eventTitle: "", splashIntro: "" })).not.toMatch(WEDDING);
+  });
+
+  it("has no wedding section, whatever is on", () => {
+    const page = words(<SettingsSectionsPage />, { ...ayla, ...everything });
+    expect(page).not.toMatch(WEDDING);
+    expect(page).not.toMatch(/bênção|Nossa História|Mensagens › Enviar/i);
+  });
+
+  it("the look has the birthday's own choices, with the photo's shape", () => {
+    const look = words(<StyleSettings />, ayla);
+    expect(look).not.toMatch(WEDDING);
+    expect(look).toMatch(/Formato da foto/);
+    expect(look).toMatch(/Balões a voar/);
+  });
+
+  it("a wedding has its own sections, and nothing of a birthday's", () => {
+    const wedding = { ...ayla, ...everything, type: "wedding", templateId: "marfim", layout: "centered", brideName: "Ana", groomName: "Rui", specialEffect: "none", decoration: null } as unknown as Invitation;
+    const all = words(<><SettingsSectionsPage /><StyleSettings /><CoverSettings /></>, wedding);
+    for (const own of [/Pais & Bênção/, /O Casal/, /Nota dos noivos/, /Nossa História/]) expect(all).toMatch(own);
+    expect(all).not.toMatch(/anivers|quem faz anos|balões|brincadeiras|Real 👑/i);
   });
 
   it("a wedding still suggests its ceremonies", () => {

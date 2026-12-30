@@ -74,10 +74,11 @@ describe("DELETE /api/tables/[id]", () => {
     expect(prismaMock.table.delete).toHaveBeenCalledWith({ where: { id: "t1" } });
   });
 
-  it("returns 500 with the error message on a database error", async () => {
+  it("returns 500 without the database's own words on an error", async () => {
     prismaMock.table.findUnique.mockResolvedValue(tableWithInvitation());
     prismaMock.table.delete.mockRejectedValue(new Error("constraint violation"));
     const res = await withSession({ user: sessionUser }, () => DELETE(new Request("http://localhost/x"), makeParams({ id: "t1" })));
     expect(res.status).toBe(500);
+    expect((await res.json()).error).toBe("Não foi possível apagar a mesa.");
   });
 });

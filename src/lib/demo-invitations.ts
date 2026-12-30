@@ -222,7 +222,6 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
       customColors: { primary: '#952fa2' },
       decoration: 'balloons',
       specialEffect: 'balloons',
-      dateStyle: 'calendar',
       verseText: 'Tudo crê, tudo espera, tudo suporta.',
       verseRef: '1 Cor 13:7',
       programItems: [

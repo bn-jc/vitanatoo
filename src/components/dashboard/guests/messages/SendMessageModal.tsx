@@ -171,9 +171,11 @@ export default function SendMessageModal({ guest, onClose, onSend, onEditGuest }
                 />
               )}
               <MessagePhonePreview guestName={guest.name} message={template.preview} />
-              <p style={{ margin: 0, fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>
-                Vai com o modelo aprovado pela Meta «{template.name}»{phones.length > 1 && <>, para os dois números: {phones.map(displayPhone).join(" e ")}</>}.
-              </p>
+              {phones.length > 1 && (
+                <p style={{ margin: 0, fontSize: "0.75rem", color: "hsl(var(--fg2))" }}>
+                  Vai para os dois números: {phones.map(displayPhone).join(" e ")}.
+                </p>
+              )}
             </>
           )}
 

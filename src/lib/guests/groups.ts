@@ -1,3 +1,4 @@
+import { isBirthday } from "@/lib/invitation-types";
 import type { Guest, GuestGroup } from "@/lib/invitations";
 
 /** Offered as one-click suggestions in the group manager. Nothing is
@@ -10,6 +11,14 @@ export const DEFAULT_GUEST_GROUP_NAMES = [
   "Amigos do Noivo",
   "Trabalho",
 ] as const;
+
+/** The same for a birthday, which has no bride's or groom's side. */
+export const BIRTHDAY_GUEST_GROUP_NAMES = ["Família", "Amigos", "Escola", "Vizinhos", "Trabalho"] as const;
+
+/** The group names to suggest for this type of event; the first is also the example in the hints. */
+export function suggestedGroupNames(inv: { type?: string | null } | null | undefined): readonly string[] {
+  return isBirthday(inv) ? BIRTHDAY_GUEST_GROUP_NAMES : DEFAULT_GUEST_GROUP_NAMES;
+}
 
 export const GUEST_GROUP_NAME_MAX = 60;
 

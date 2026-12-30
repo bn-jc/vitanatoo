@@ -66,7 +66,7 @@ export default function ThankYouSettingsCard({ inv, updateInv }: { inv: Invitati
           </div>
 
           <p style={{ fontSize: "0.75rem", color: "hsl(var(--fg2))", margin: 0 }}>
-            Recebem-no os convidados que confirmaram presença e têm número de telefone, uma única vez, com o modelo de agradecimento aprovado pela Meta. Requer o WhatsApp configurado no servidor.
+            Recebem-no os convidados que confirmaram presença e têm número de telefone, uma única vez.
           </p>
       </>
     </SettingsSection>

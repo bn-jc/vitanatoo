@@ -2,7 +2,7 @@
 import React from "react";
 import { Settings2 } from "lucide-react";
 import type { Guest, GuestGroup } from "@/lib/invitations";
-import { UNGROUPED_FILTER, UNGROUPED_LABEL, matchesGroupFilter } from "@/lib/guests/groups";
+import { DEFAULT_GUEST_GROUP_NAMES, UNGROUPED_FILTER, UNGROUPED_LABEL, matchesGroupFilter } from "@/lib/guests/groups";
 import { peopleComing } from "@/lib/guests/attending";
 
 interface GuestGroupFilterProps {
@@ -16,6 +16,8 @@ interface GuestGroupFilterProps {
   countMode?: "people" | "guests";
   /** The "every group" pill's label: "Todos" by default. */
   allLabel?: string;
+  /** Group names to suggest for this type of event (suggestedGroupNames). */
+  suggestedNames?: readonly string[];
 }
 
 /** People (not invitations) confirmed/total for guests passing `filter`. */
@@ -43,6 +45,7 @@ export default function GuestGroupFilter({
   onManageGroups,
   countMode = "people",
   allLabel = "Todos",
+  suggestedNames = DEFAULT_GUEST_GROUP_NAMES,
 }: GuestGroupFilterProps) {
   const count = (filter: string) => {
     if (countMode === "people") return headcount(guests, filter);
@@ -93,7 +96,7 @@ export default function GuestGroupFilter({
         type="button"
         onClick={onManageGroups}
         className="btn btn-ghost btn-sm"
-        title="Separe os convidados em grupos (ex.: Família da Noiva, Amigos) para filtrar e imprimir por grupo"
+        title={`Separe os convidados em grupos (ex.: ${suggestedNames[0]}, Amigos) para filtrar e imprimir por grupo`}
       >
         <Settings2 size={14} /> {groups.length > 0 ? "Gerir grupos" : "Criar grupos"}
       </button>}

@@ -32,8 +32,9 @@ export async function getInvitation(id: string): Promise<Invitation | null> {
   return fetchJsonOr(`/api/invitations/${id}`, null);
 }
 
+/** Saves the whole invitation but its link (`slug`), which only its own form in Avançado changes: a page left open must not put an old one back. */
 export function saveInvitation(inv: Invitation): Promise<Invitation | null> {
-  return fetchJsonOr(`/api/invitations/${inv.id}`, null, jsonRequest("PUT", inv));
+  return fetchJsonOr(`/api/invitations/${inv.id}`, null, jsonRequest("PUT", { ...inv, slug: undefined }));
 }
 
 /** Saves the invitation (or only the fields given), or says why the server refused (e.g. publishing without a plan, src/lib/plan-limits.ts). */

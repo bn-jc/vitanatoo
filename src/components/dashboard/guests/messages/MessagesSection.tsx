@@ -12,6 +12,7 @@ import { useOwnWhatsAppSend } from "@/hooks/guests/useOwnWhatsAppSend";
 import { useBulkRun } from "@/hooks/guests/useBulkRun";
 import { usePagination } from "@/hooks/usePagination";
 import { canReceiveRegistryMessage, registryTemplate, thankYouTemplate } from "@/lib/whatsapp-templates";
+import { isBirthday } from "@/lib/invitation-types";
 import { isRegistryRevealed } from "@/lib/registry-reveal";
 import { formatDate } from "@/lib/date-utils";
 import MessageCategoryPills from "./MessageCategoryPills";
@@ -476,7 +477,7 @@ export default function MessagesSection() {
         resendingConfirmation={resendingConfirmation}
         onResendInvite={canResendInvite ? handleResendInvite : undefined}
         resendInviteCount={eligibleForInviteResend.length}
-        onSendRegistry={handleSendRegistry}
+        onSendRegistry={isBirthday(inv) ? undefined : handleSendRegistry}
         registryCount={eligibleForRegistry.length}
         onSendThankYou={filter === "CONFIRMED" ? handleSendThankYouSelected : undefined}
         thankYouCount={eligibleForThankYou.length}
