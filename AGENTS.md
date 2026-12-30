@@ -240,7 +240,8 @@ invitation, no signup funnel, no payments, no admin surface.
      and it has no tables or keepsake PDF. Every invitation starts as a draft
      (`POST /api/invitations`). Once published its names are fixed, and its date
      from the event on (`src/lib/event-locks.ts`), except for an admin acting as the
-     customer. "Adicionar outro dia" (`AddDayCard`, the clone route's `extraDate`)
+     customer; so is its link (`slug`, `linkLocked()`, `oldTerms` ones too), which only an
+     admin changes then. "Adicionar outro dia" (`AddDayCard`, the clone route's `extraDate`)
      adds a date of the same event, unpaid until we give it the plan. Invitations
      from before the free plan carry `oldTerms` (boot step `migration.oldTerms`): they keep
      their tools (`hasPaidTools()`), 6 months, and open names. Fields only the

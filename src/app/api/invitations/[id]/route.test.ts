@@ -301,6 +301,35 @@ describe("PUT /api/invitations/[id] publishing on the shared app", () => {
     expect((await save({ eventDate: "2026-06-14T00:00:00.000Z" })).status).toBe(200);
   });
 
+  it("keeps the link once published, back in draft and on old terms too, except for an admin", async () => {
+    for (const published of [{ status: "PUBLISHED" }, { status: "DRAFT", publishedAt: soon }, { status: "PUBLISHED", oldTerms: true }]) {
+      has({ ...published, slug: "sabado" });
+      const res = await save({ slug: "domingo" });
+      expect(res.status).toBe(403);
+      expect((await res.json()).error).toContain("endereço");
+    }
+    expect(prismaMock.invitation.update).not.toHaveBeenCalled();
+    expect((await save({ slug: "sabado", location: "Beira" })).status).toBe(200);
+
+    // The slug's own lookup finds nobody else with it.
+    const mine = makeInvitation({ id: "inv1", userId: sessionUser.id, status: "PUBLISHED", slug: "sabado" });
+    prismaMock.invitation.findUnique.mockImplementation((async ({ where }: { where: { id?: string } }) => (where.id ? mine : null)) as never);
+    vi.stubEnv("ADMIN_PHONES", "849999999");
+    expect((await save({ slug: "domingo" })).status).toBe(403);
+    expect((await save({ slug: "domingo" }, { id: "adm", phone: "849999999", name: null })).status).toBe(200);
+    vi.stubEnv("ADMIN_PHONES", sessionUser.phone);
+    expect((await save({ slug: "domingo" })).status).toBe(200);
+    vi.stubEnv("INSTANCE_MODE", "couple");
+    vi.stubEnv("ADMIN_PHONES", "");
+    expect((await save({ slug: "domingo" })).status).toBe(200);
+  });
+
+  it("changes the link of a draft", async () => {
+    const draft = makeInvitation({ id: "inv1", userId: sessionUser.id, status: "DRAFT", slug: "sabado" });
+    prismaMock.invitation.findUnique.mockImplementation((async ({ where }: { where: { id?: string } }) => (where.id ? draft : null)) as never);
+    expect((await save({ slug: "domingo" })).status).toBe(200);
+  });
+
   it("publishes with a plan", async () => {
     prismaMock.invitation.findUnique.mockResolvedValue(makeInvitation({ id: "inv1", userId: sessionUser.id, status: "DRAFT", planId: "p1" }));
     prismaMock.plan.findUnique.mockResolvedValue({ id: "p1", name: "Essencial", eventType: "wedding" } as never);

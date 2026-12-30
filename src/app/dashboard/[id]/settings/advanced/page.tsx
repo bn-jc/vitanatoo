@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Link2, Loader2, Copy, Trash2, AlertTriangle } from "lucide-react";
 import { useSettingsContext } from "../SettingsContext";
@@ -7,6 +7,8 @@ import { useToast } from "@/components/ui/Toast";
 import CloneInvitationModal from "@/components/dashboard/settings/CloneInvitationModal";
 import ThankYouSettingsCard from "@/components/dashboard/settings/ThankYouSettingsCard";
 import { cloneInvitation, deleteInvitation } from "@/lib/invitations";
+import { getCurrentUser } from "@/lib/users";
+import { LINK_LOCKED, linkLocked } from "@/lib/event-locks";
 import { useInstance } from "@/lib/InstanceContext";
 import { isFreeEvent } from "@/lib/plans";
 import PaidPlanNote from "@/components/dashboard/PaidPlanNote";
@@ -25,6 +27,9 @@ export default function SettingsAdvancedPage() {
   const [savingSlug, setSavingSlug] = useState(false);
   const [showCloneModal, setShowCloneModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // One of us, in the customer's account or their own, can still change the link once published.
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => { void getCurrentUser().then((user) => setAdmin(!!user?.actingAdmin || !!user?.isAdmin)); }, []);
 
   if (!inv) return null;
 
@@ -40,6 +45,7 @@ export default function SettingsAdvancedPage() {
     }
   };
 
+  const fixedLink = !admin && linkLocked(mode, inv);
   const slugChanged = slugInput !== (inv.slug ?? "");
   const previewOrigin = typeof window !== "undefined" ? window.location.origin : "";
 
@@ -126,21 +132,25 @@ export default function SettingsAdvancedPage() {
               type="text"
               className="input"
               value={slugInput}
+              disabled={fixedLink}
+              aria-describedby="advanced-link-hint"
               onChange={e => setSlugInput(e.target.value)}
               placeholder="sabado"
             />
-            <button
-              type="button"
-              className="btn btn-primary"
-              style={{ color: "white", flexShrink: 0 }}
-              onClick={handleSaveSlug}
-              disabled={!slugChanged || savingSlug || !slugInput.trim()}
-            >
-              {savingSlug ? <Loader2 size={16} className="spin" /> : "Guardar"}
-            </button>
+            {!fixedLink && (
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ color: "white", flexShrink: 0 }}
+                onClick={handleSaveSlug}
+                disabled={!slugChanged || savingSlug || !slugInput.trim()}
+              >
+                {savingSlug ? <Loader2 size={16} className="spin" /> : "Guardar"}
+              </button>
+            )}
           </div>
-          <p style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
-            Os links dos convidados ficam <code style={{ overflowWrap: "anywhere" }}>{previewOrigin}/{inv.ownerHandle ? `${inv.ownerHandle}/` : ""}{slugInput || "…"}/{"{convidado}"}</code>. Alterar isto muda todos os links já partilhados.
+          <p id="advanced-link-hint" style={{ fontSize: "0.78rem", color: "hsl(var(--fg2))", marginTop: "0.5rem" }}>
+            Os links dos convidados ficam <code style={{ overflowWrap: "anywhere" }}>{previewOrigin}/{inv.ownerHandle ? `${inv.ownerHandle}/` : ""}{slugInput || "…"}/{"{convidado}"}</code>. {fixedLink ? LINK_LOCKED : linkLocked(mode, inv) || mode !== "platform" ? "Alterar isto muda todos os links já partilhados." : "Só o pode mudar antes de publicar o convite."}
           </p>
         </div>
       </div>

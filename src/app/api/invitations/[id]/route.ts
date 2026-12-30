@@ -16,8 +16,9 @@ import { SHARE_TITLE_MAX_LENGTH, isNameOrder } from "@/lib/couple-names";
 import { logError } from "@/lib/logger";
 import { invitationType, validateInvitationTypeFields } from "@/lib/invitation-types";
 import { plansApply, publishRefusal } from "@/lib/plan-limits";
+import { isAdminAccount } from "@/lib/admin-auth";
 import { getInstanceMode } from "@/lib/instance-mode";
-import { lockedChange } from "@/lib/event-locks";
+import { LINK_LOCKED, linkLocked, lockedChange } from "@/lib/event-locks";
 
 export async function GET(
   req: Request,
@@ -76,6 +77,10 @@ export async function PUT(
 
     if (typeof data.slug === "string") {
       const candidate = slugifyName(data.slug, "convite");
+      // Guests already have links with it: only we can change it then.
+      if (existing.slug && candidate !== existing.slug && linkLocked(getInstanceMode(), existing) && !(await isAdminAccount())) {
+        return NextResponse.json({ error: LINK_LOCKED }, { status: 403 });
+      }
       if (RESERVED_SLUGS.has(candidate)) {
         return NextResponse.json({
           error: "Este URL não está disponível. Escolha outro."

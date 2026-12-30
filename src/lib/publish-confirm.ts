@@ -5,12 +5,12 @@ import { invitationNames } from "@/lib/couple-names";
 import { isBirthday } from "@/lib/invitation-types";
 import { formatDate } from "@/lib/date-utils";
 import { recommendedEssentials } from "@/lib/idea-timing";
-import { namesLocked } from "@/lib/event-locks";
+import { linkLocked, namesLocked } from "@/lib/event-locks";
 import { retentionDeletesOn, retentionLength } from "@/lib/retention";
 
 /**
  * What the "publicar" question says before the owner agrees: guests can open
- * it, and on the shared app that the names are fixed from then on and when it
+ * it, and on the shared app that the names and link are fixed from then on and when it
  * will be deleted, and what would still make it theirs (IdeasCard).
  */
 export function publishDescription(inv: Invitation, mode: InstanceMode): Pick<ConfirmModalState, "description" | "lasting" | "reminder" | "note"> {
@@ -21,11 +21,12 @@ export function publishDescription(inv: Invitation, mode: InstanceMode): Pick<Co
   if (mode !== "platform") return { ...back, ...reminder };
   // The names first and large: they're the one thing going back to a draft doesn't undo.
   const fixesNames = !inv.oldTerms && !namesLocked(mode, inv);
+  const fixesLink = linkLocked(mode, inv) ? "" : " O endereço do convite deixa de se poder mudar.";
   const deletesOn = retentionDeletesOn(inv, null);
   return {
     ...(fixesNames
-      ? { description: opens, lasting: { value: invitationNames(inv), text: `${isBirthday(inv) ? "O nome está certo? Depois de publicar já não o" : "Os nomes estão certos? Depois de publicar já não os"} pode mudar.` } }
-      : back),
+      ? { description: `${opens}${fixesLink}`, lasting: { value: invitationNames(inv), text: `${isBirthday(inv) ? "O nome está certo? Depois de publicar já não o" : "Os nomes estão certos? Depois de publicar já não os"} pode mudar.` } }
+      : { description: `${back.description}${fixesLink}` }),
     ...reminder,
     ...(deletesOn ? { note: `O convite fica disponível até ${formatDate(deletesOn.toISOString())}, ${retentionLength(inv)} depois do evento, e é então apagado.` } : {}),
   };

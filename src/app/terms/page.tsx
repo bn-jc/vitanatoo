@@ -48,7 +48,7 @@ export default function TermsPage() {
             Termos e condições de serviço
           </h1>
           <p style={{ color: "hsl(var(--fg2))", fontSize: "0.88rem", marginTop: "0.5rem" }}>
-            Última actualização: 28 de Dezembro de 2026
+            Última actualização: 30 de Dezembro de 2026
           </p>
         </header>
 
@@ -86,7 +86,7 @@ export default function TermsPage() {
               <li><strong>Contamos pessoas, não convites:</strong> um convite para uma família de 4 conta como 4 pessoas. Contam todas as pessoas que estão na lista de convidados, também as que recusaram, até o cliente as retirar.</li>
               <li><strong>Plano Grátis:</strong> até {FREE_GUEST_LIMIT} pessoas e um convite publicado de cada vez por conta. É o cliente que envia os convites, do seu próprio WhatsApp, e que acompanha as respostas no painel. Não inclui mensagens enviadas pela Vitana, mesas nem o PDF de recordação.</li>
               <li><strong>Pagamento:</strong> os planos pagos pagam-se uma vez por evento, e são activados depois de confirmarmos o pagamento. Ao mudar para um plano maior, paga-se só a diferença.</li>
-              <li><strong>Nomes e data:</strong> depois de publicado o convite, os nomes já não podem ser alterados no painel; se houver um erro, corrigimo-lo a pedido do cliente. A data pode ser alterada até ao dia do evento.</li>
+              <li><strong>Nomes, endereço e data:</strong> depois de publicado o convite, os nomes e o endereço do convite já não podem ser alterados no painel; se houver um erro, corrigimo-lo a pedido do cliente. A data pode ser alterada até ao dia do evento.</li>
               <li><strong>Reembolsos:</strong> devolvemos o valor pago se o cliente desistir antes de enviar a primeira mensagem aos convidados. Depois disso não há reembolso, salvo se o serviço falhar por nossa culpa.</li>
             </ul>
           </section>
