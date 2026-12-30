@@ -2277,6 +2277,11 @@ html:has(.mkt-root) :is(.pricing-price, .step-num) { font-variant-numeric: linin
   .pricing-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr); }
   .pricing-paid-head { padding-top: 1.5rem; }
 }
+/* A plan priced "from" lies across the page: price, what it has, the way to ask. */
+@media (min-width: 700px) {
+  .pricing-quoted .pricing-card { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr); gap: 1.5rem !important; align-items: center; }
+  .pricing-quoted .pricing-action { margin: 0 !important; padding: 0 !important; }
+}
 /* The hero's way to the prices. */
 .hero-price-link { font-weight: 700; color: hsl(var(--fg)); text-decoration: underline; text-decoration-color: hsl(var(--p)); text-underline-offset: 4px; text-decoration-thickness: 2px; }
 .hero-price-link:hover { color: hsl(var(--p)); }

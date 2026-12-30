@@ -4,7 +4,7 @@ vi.mock("@/lib/posthog-client", () => ({ trackSalesContact: vi.fn() }));
 
 import PricingSection from "./PricingSection";
 import { readChosenPlan } from "@/lib/chosen-plan";
-import { DEFAULT_PLANS, EVENT_PLANS, planExtras, toPlanInfo } from "@/lib/plans";
+import { CUSTOM_PLAN, DEFAULT_PLANS, EVENT_PLANS, SUPPORT_FEATURE, planExtras, toPlanInfo } from "@/lib/plans";
 
 const plans = DEFAULT_PLANS.map((p, i) => toPlanInfo({ id: `p${i}`, ...p }));
 
@@ -48,6 +48,18 @@ describe("<PricingSection />", () => {
     const quote = screen.getByRole("link", { name: "Pedir orçamento" });
     expect(quote.closest("li")).toHaveTextContent("Casamento Premium");
     expect(decodeURIComponent(quote.getAttribute("href")!)).toContain("plano Casamento Premium");
+  });
+
+  it("lays the made-to-measure plan under the others, without hiding what those share", () => {
+    const all = [...EVENT_PLANS, CUSTOM_PLAN].map((p, i) => toPlanInfo({ id: `e${i}`, ...p }));
+    render(<PricingSection plans={all} sales={{ whatsapp: "258841234567", email: null }} />);
+    // Support is said once, above the cards of the plans that share it.
+    expect(screen.getAllByText(SUPPORT_FEATURE)).toHaveLength(1);
+    const card = screen.getByRole("heading", { name: "Personalizado" }).closest("li")!;
+    expect(card.closest("ul")).toHaveClass("pricing-quoted");
+    expect(card).toHaveTextContent("Um modelo desenhado de raiz para vocês");
+    expect(within(card).getByRole("link", { name: "Pedir orçamento" })).toBeInTheDocument();
+    expect(within(card).queryByText("Outro dia")).toBeNull();
   });
 
   it("remembers the plan chosen, and Grátis forgets it", () => {

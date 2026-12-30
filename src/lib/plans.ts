@@ -227,6 +227,9 @@ export const DEFAULT_PLANS: PlanFields[] = [
   },
 ];
 
+/** Every paid plan has it. */
+export const SUPPORT_FEATURE = "Apoio garantido pelo WhatsApp, se precisarem";
+
 /**
  * The plans each event can have, one price list for weddings and birthdays.
  * Added once to a shared app, hidden, and then shown on the landing page in
@@ -236,19 +239,36 @@ export const EVENT_PLANS: PlanFields[] = [
   {
     name: "Pequeno", audience: "Até 50 pessoas", price: 1000, priceMax: null, priceFrom: false,
     guestLimit: 50, invitationLimit: 1, eventType: null, highlighted: false, isPublic: false, position: 11,
-    features: ["Envio automático pelo WhatsApp", "Lembretes e agradecimentos", "Mesas e PDF de recordação"].join("\n"),
+    features: ["Envio automático pelo WhatsApp", "Lembretes e agradecimentos", "Mesas e PDF de recordação", SUPPORT_FEATURE].join("\n"),
   },
   {
     name: "Essencial", audience: "Até 150 pessoas", price: 2500, priceMax: null, priceFrom: false,
     guestLimit: 150, invitationLimit: 1, eventType: null, highlighted: true, isPublic: false, position: 12,
-    features: ["Envio automático pelo WhatsApp", "Lembretes e agradecimentos", "Mesas e PDF de recordação"].join("\n"),
+    features: ["Envio automático pelo WhatsApp", "Lembretes e agradecimentos", "Mesas e PDF de recordação", SUPPORT_FEATURE].join("\n"),
   },
   {
     name: "Completo", audience: "Até 300 pessoas", price: 5000, priceMax: null, priceFrom: false,
     guestLimit: 300, invitationLimit: 1, eventType: null, highlighted: false, isPublic: false, position: 13,
-    features: ["Envio automático pelo WhatsApp", "Lembretes e agradecimentos", "Mesas e PDF de recordação"].join("\n"),
+    features: ["Envio automático pelo WhatsApp", "Lembretes e agradecimentos", "Mesas e PDF de recordação", SUPPORT_FEATURE].join("\n"),
   },
 ];
+
+/**
+ * A design and features made for one couple, priced "from": they ask us for a
+ * quote. Added once to a shared app, shown on the landing page (src/lib/db.ts).
+ */
+export const CUSTOM_PLAN: PlanFields = {
+  name: "Personalizado", audience: "Até 300 pessoas", price: 12000, priceMax: null, priceFrom: true,
+  guestLimit: 300, invitationLimit: 1, eventType: null, highlighted: false, isPublic: true, position: 14,
+  features: ["Um modelo desenhado de raiz para vocês", "Funcionalidades novas, a combinar connosco", "Tudo o que os outros planos pagos incluem"].join("\n"),
+};
+
+/** A plan's features with the support line added, or null when it has it already or has no room. */
+export function withSupport(features: string): string | null {
+  const items = splitFeatures(features);
+  if (items.includes(SUPPORT_FEATURE) || items.length >= PLAN_FEATURES_MAX) return null;
+  return [...items, SUPPORT_FEATURE].join("\n");
+}
 
 /**
  * What going past a plan costs, by one rule for every plan: half its people

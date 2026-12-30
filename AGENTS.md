@@ -260,7 +260,8 @@ invitation, no signup funnel, no payments, no admin surface.
      had an invitation a hidden "Fundador" plan with no limits; the next
      (`migration.planPerEvent`) gave every invitation its account's plan and added
      `EVENT_PLANS`, and `migration.publicEventPlans` shows those on the landing page
-     in place of the older ones. The free plan's card there is in `PricingSection`, not a
+     in place of the older ones; `migration.customPlan` added `CUSTOM_PLAN` ("Personalizado", our own design and
+     features for one couple, by quote, across the page under the others) and the support line to the rest. The free plan's card there is in `PricingSection`, not a
      `Plan` row, and what more people or another day cost is worked out by
      `planExtras()`; the copy about plans shows only with plans (`priced`).
      What every paid plan has is listed once above their cards; each card's "Escolher …"

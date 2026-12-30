@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { DEFAULT_PLANS, formatMeticais, formatPlanPrice, parsePlanInput, planLimitsLine, toPlanInfo } from "./plans";
+import { CUSTOM_PLAN, DEFAULT_PLANS, EVENT_PLANS, PLAN_FEATURES_MAX, SUPPORT_FEATURE, formatMeticais, formatPlanPrice, parsePlanInput, planLimitsLine, toPlanInfo, withSupport } from "./plans";
 
 const nb = "\u00a0";
 
@@ -56,11 +56,19 @@ describe("parsePlanInput", () => {
   });
 
   it("the starting plans are all valid as they are", () => {
-    for (const plan of DEFAULT_PLANS) {
+    for (const plan of [...DEFAULT_PLANS, ...EVENT_PLANS, CUSTOM_PLAN]) {
       const { data, error } = parsePlanInput({ ...plan });
       expect(error).toBeUndefined();
       expect(data).toEqual(plan);
     }
+  });
+});
+
+describe("withSupport", () => {
+  it("adds the line once, after what the plan already says, and only with room for it", () => {
+    expect(withSupport("Mesas\nMural")).toBe(`Mesas\nMural\n${SUPPORT_FEATURE}`);
+    expect(withSupport(EVENT_PLANS[0].features)).toBeNull();
+    expect(withSupport(Array.from({ length: PLAN_FEATURES_MAX }, (_, i) => `Item ${i}`).join("\n"))).toBeNull();
   });
 });
 

@@ -64,6 +64,30 @@ function Extras({ plan }: { plan: PlanInfo }) {
   );
 }
 
+/** A paid plan's card, listing only what it has beyond `shared`. */
+function PlanCard({ plan: p, shared, sales }: { plan: PlanInfo; shared: string[]; sales?: SalesContact }) {
+  const quote = p.priceFrom && sales ? salesWhatsAppNumber(sales, `Olá! Gostaria de um orçamento para o plano ${p.name}.`) : null;
+  const own = p.features.filter((f) => !shared.includes(f));
+  return (
+    <li className={p.highlighted ? "pricing-card pricing-card-hi" : "pricing-card"} style={{ ...cardStyle, position: "relative" }}>
+      {p.highlighted && <span className="pricing-tag">Recomendado</span>}
+      <div>
+        <h4 style={{ ...nameStyle, marginBottom: "0.6rem" }}>{p.name}</h4>
+        <PlanPrice audience={p.audience} price={formatPlanPrice(p)} />
+      </div>
+      {own.length > 0 && <Features items={own} />}
+      <Extras plan={p} />
+      {(quote || !p.priceFrom) && (
+        <div className="pricing-action" style={buttonRow}>
+          {quote
+            ? <SalesContactLink href={quote.href} placement="pricing" className="btn btn-ghost" style={{ width: "100%" }}>Pedir orçamento</SalesContactLink>
+            : <ChoosePlanLink plan={p.name} className="btn btn-ghost">Escolher {p.name}</ChoosePlanLink>}
+        </div>
+      )}
+    </li>
+  );
+}
+
 /**
  * The landing page's prices, on the shared app only: the free plan, then the
  * plans /admin marks to show (src/lib/public-plans.ts), in its order. One
@@ -72,15 +96,17 @@ function Extras({ plan }: { plan: PlanInfo }) {
  * What every paid plan includes is said once, above their cards, which are
  * left with what tells them apart: people, price and extras. Each card's
  * button leads to signing up with that plan; one priced "from" (12 000+) has
- * no price to pay yet, so its card asks us for one on WhatsApp; under the
- * cards, our number for any other question.
+ * no price to pay yet, so its card asks us for one on WhatsApp and lies across
+ * the page under the others; under the cards, our number for any other question.
  */
 export default function PricingSection({ plans, sales }: { plans: PlanInfo[]; sales?: SalesContact }) {
   if (plans.length === 0) return null;
-  const contact = (message: string) => (sales ? salesWhatsAppNumber(sales, message) : null);
-  const question = contact("Olá! Tenho uma dúvida sobre os preços do Vitana.rsvp.");
+  const question = sales ? salesWhatsAppNumber(sales, "Olá! Tenho uma dúvida sobre os preços do Vitana.rsvp.") : null;
   const kept = (planId: string | null) => `Disponível até ${retentionLength({ planId })} depois do evento`;
-  const shared = plans[0].features.filter((f) => plans.every((p) => p.features.includes(f)));
+  const fixed = plans.filter((p) => !p.priceFrom);
+  const inGrid = fixed.length > 0 ? fixed : plans;
+  const quoted = fixed.length > 0 ? plans.filter((p) => p.priceFrom) : [];
+  const shared = inGrid[0].features.filter((f) => inGrid.every((p) => p.features.includes(f)));
   return (
     <section id="precos" className="section" aria-labelledby="precos-title">
       <div className="section-inner">
@@ -103,29 +129,15 @@ export default function PricingSection({ plans, sales }: { plans: PlanInfo[]; sa
               <Features className="pricing-shared" items={[...shared, kept(plans[0].id)]} />
             </div>
             <ul className="pricing-grid" style={{ listStyle: "none", margin: 0, padding: 0 }}>
-              {plans.map((p) => {
-                const quote = p.priceFrom ? contact(`Olá! Gostaria de um orçamento para o plano ${p.name}.`) : null;
-                const own = p.features.filter((f) => !shared.includes(f));
-                return (
-                  <li key={p.id} className={p.highlighted ? "pricing-card pricing-card-hi" : "pricing-card"} style={{ ...cardStyle, position: "relative" }}>
-                    {p.highlighted && <span className="pricing-tag">Recomendado</span>}
-                    <h4 style={nameStyle}>{p.name}</h4>
-                    <PlanPrice audience={p.audience} price={formatPlanPrice(p)} />
-                    {own.length > 0 && <Features items={own} />}
-                    <Extras plan={p} />
-                    {(quote || !p.priceFrom) && (
-                      <div style={buttonRow}>
-                        {quote
-                          ? <SalesContactLink href={quote.href} placement="pricing" className="btn btn-ghost" style={{ width: "100%" }}>Pedir orçamento</SalesContactLink>
-                          : <ChoosePlanLink plan={p.name} className="btn btn-ghost">Escolher {p.name}</ChoosePlanLink>}
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
+              {inGrid.map((p) => <PlanCard key={p.id} plan={p} shared={shared} sales={sales} />)}
             </ul>
           </div>
         </div>
+        {quoted.length > 0 && (
+          <ul className="pricing-quoted" style={{ listStyle: "none", margin: "1.5rem 0 0", padding: 0, display: "grid", gap: "1rem" }}>
+            {quoted.map((p) => <PlanCard key={p.id} plan={p} shared={shared} sales={sales} />)}
+          </ul>
+        )}
         <p style={{ textAlign: "center", fontSize: "1rem", maxWidth: "60ch", margin: "2rem auto 0", textWrap: "pretty" }}>
           <strong>Contamos pessoas, não convites:</strong> uma família de 4 conta como 4.
         </p>

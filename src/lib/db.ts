@@ -333,6 +333,34 @@ async function ensureEventPlansPublic() {
 }
 
 /**
+ * One-time, on the shared app: adds the made-to-measure plan (CUSTOM_PLAN),
+ * last on the landing page, and the support line to the paid plans shown there.
+ * Whatever else was changed in /admin stays as it is.
+ */
+async function ensureCustomPlanAdded() {
+  if (!isPlatformInstance()) return;
+  try {
+    const key = "migration.customPlan";
+    if (await prisma.platformConfig.findUnique({ where: { key } })) return;
+    const { CUSTOM_PLAN, withSupport } = await import("./plans");
+    await prisma.$transaction(async (tx) => {
+      const plans = await tx.plan.findMany({ select: { id: true, name: true, features: true, isPublic: true, priceFrom: true, position: true } });
+      for (const plan of plans.filter((p) => p.isPublic && !p.priceFrom)) {
+        const features = withSupport(plan.features);
+        if (features) await tx.plan.update({ where: { id: plan.id }, data: { features } });
+      }
+      if (!plans.some((p) => p.name === CUSTOM_PLAN.name)) {
+        const last = Math.max(0, ...plans.filter((p) => p.isPublic).map((p) => p.position));
+        await tx.plan.create({ data: { ...CUSTOM_PLAN, position: last + 1 } });
+      }
+      await tx.platformConfig.create({ data: { key, value: new Date().toISOString() } });
+    });
+  } catch (error) {
+    console.error("Failed to add the made-to-measure plan:", error);
+  }
+}
+
+/**
  * One-time, on the shared app, when the free plan arrived: the invitations
  * already there keep what they were made with (their tables, 6 months after
  * the event, names that can change). Only then are the new terms' shorter
@@ -364,8 +392,8 @@ if (!isMarketingInstance()) {
   ensureUnsharedGuestLinksHaveCodes().then(ensureGuestSlugsBackfilled);
   ensureSmallPhotosBackfilled();
   // In order: the accounts get their plans first, then their invitations, then
-  // the landing page the plans added there.
-  ensurePlansSeeded().then(ensurePlanPerEvent).then(ensureEventPlansPublic);
+  // the landing page the plans added there, and the made-to-measure one.
+  ensurePlansSeeded().then(ensurePlanPerEvent).then(ensureEventPlansPublic).then(ensureCustomPlanAdded);
   ensureOldTermsMarked();
 }
 

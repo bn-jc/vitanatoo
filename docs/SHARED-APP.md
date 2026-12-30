@@ -263,6 +263,13 @@ app itself.
 - **When the landing page got the free plan**, the first start of that version
   (`migration.publicEventPlans`) showed those three there and hid every other
   plan. The hidden ones still work for the events that have them.
+- **When the made-to-measure plan arrived**, the first start of that version
+  (`migration.customPlan`) added **Personalizado** (`CUSTOM_PLAN`: a design and features
+  made for one couple, up to 300 people, 12 000+ MZN) last on the landing page, and
+  "Apoio garantido pelo WhatsApp, se precisarem" to the other plans shown there. A plan
+  priced "a partir de" lies across the page under the others, with **Pedir orçamento**:
+  agree the price and the date on WhatsApp, then give the event the plan like any other.
+  Change its price or hide it in `/admin/planos`.
 
 The checks are in `src/lib/plan-limits.ts`; plans exist only on the shared
 app, so a couple's own instance is never limited.
