@@ -11,6 +11,9 @@ async function postJson(url: string, body: unknown): Promise<{ ok: boolean; stat
   return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) };
 }
 
+/** How long a number waits for another code (OTP_RESEND_COOLDOWN_S, src/lib/otp.ts, which is server-only). */
+const RESEND_WAIT_S = 60;
+
 /** The form's fields, from top to bottom. */
 const FIELD_ORDER: SignupField[] = ["name", "phone", "email", "handle"];
 
@@ -45,6 +48,8 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
   const [handleFree, setHandleFree] = useState(false);
   const [step, setStep] = useState<"details" | "code">("details");
   const [codeSentAt, setCodeSentAt] = useState<number | null>(null);
+  // Seconds before the code step offers another code.
+  const [resendWait, setResendWait] = useState(RESEND_WAIT_S);
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -165,6 +170,14 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
         trackOnboarding("code_sent");
         setCode("");
         setCodeSentAt(Date.now());
+        setResendWait(RESEND_WAIT_S);
+        setStep("code");
+      } else if (status === 429 && typeof data.waitSeconds === "number") {
+        // Back from "Corrigir dados" with the same number: the code it got
+        // moments ago still works, so on to typing it rather than a refusal.
+        setCode("");
+        setCodeSentAt(Date.now() - (RESEND_WAIT_S - data.waitSeconds) * 1000);
+        setResendWait(data.waitSeconds);
         setStep("code");
       } else {
         if (data.problems) {
@@ -228,5 +241,5 @@ export function useSignup({ onSignedUp }: { onSignedUp: () => void }) {
     setProblems((p) => ({ ...p, handle: undefined }));
   };
 
-  return { details, set, problems, goTo, handleEdited, suggestions, handleFree, pickHandle, step, code, setCode, loading, error, sendCode, verify, resend, back };
+  return { details, set, problems, goTo, handleEdited, suggestions, handleFree, pickHandle, step, code, setCode, loading, error, sendCode, verify, resend, resendWait, back };
 }
