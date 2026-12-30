@@ -1,9 +1,10 @@
 /**
- * Draws the wedding demos' couples: public/demo-art/casais/{couple}-{name}.jpg.
+ * Draws the wedding demos' couples: public/demo-art/casais/{couple}-{name}.jpg,
+ * and the pictures named by their whole path (a cover without a photo, the ads).
  * They're our own drawings, never photos: no real person's face, and nobody
  * else's picture, is in a demo. Run it after changing one, then redraw the
  * cards with scripts/demo-screens.mjs:
- *   node scripts/demo-couples.mjs [couple ...]
+ *   node scripts/demo-couples.mjs [couple or path ...]
  */
 import { mkdirSync } from "node:fs";
 import sharp from "sharp";
@@ -145,6 +146,11 @@ const PICTURES = {
   "album-3": [800, 1120, (w, h) => plain(w, h, "#F7D6BC", "#E79C7A", "#FFF4E2") + `<ellipse cx="400" cy="850" rx="290" ry="30" fill="#000" opacity=".16"/><rect x="170" y="230" width="460" height="380" rx="46" fill="#8E3B34"/><rect x="198" y="258" width="404" height="350" rx="30" fill="#F6E1C4"/><rect x="198" y="258" width="404" height="60" rx="30" fill="#000" opacity=".06"/>` + ring(400, 560, 104, true) + `<path d="M150 600H650L628 820Q624 846 598 846H202Q176 846 172 820Z" fill="#A8483F"/><path d="M176 600Q400 560 624 600V626H176Z" fill="#FFF3DF"/><path d="M150 616H650L647 650H153Z" fill="#C15A4E"/><rect x="374" y="634" width="52" height="34" rx="10" fill="#F0CF7C"/>`],
   "album-4": [900, 959, (w, h) => lagoon(w, h) + palm(70, 760, 0.95, "#4E7467", 50) + close(album, w / 2 + 20, 400, 1.08)],
 
+  // The photo cover of a real invitation without a photo (HeroCover): a wedding or a birthday, so nobody and nothing of either.
+  "public/demo-art/luzes": [1200, 1600, (w, h) => sky(w, h, "#1C1520", "#4A2D33", "#8A5440", "#C98B5E") + stars(w, h * 0.45, 60, "#F8E3B8") + glow(w / 2, h, w * 0.8, "#F6C58A", 0.55) + `<path d="M0 1330Q300 1220 620 1310T1200 1270V1600H0Z" fill="#3A2329"/><path d="M0 1430Q360 1340 740 1420T1200 1390V1600H0Z" fill="#26171D"/>` + many(5, (i) => lights(w, 110 + i * 190, i % 2 ? 40 : 70, "#FFD58A"))],
+  // The wedding ads' couple, wide (marketing/anuncios).
+  "marketing/anuncios/casal": [1200, 600, (w, h) => drapes(w, h) + garland(marfim, archPoints(600, 660, 500, -190, 40), 36) + close(marfim, 600, 260, 0.64)],
+
   // The names are written over the lower half, in white.
   "revista-capa": [1200, 1700, (w, h) => sunset(w, h) + palm(110, 1420, 1.75, "#1F0912", -40) + palm(1120, 1400, 1.45, "#1F0912", 30) + together(revista, w / 2, 1590, 0.86) + shade(w, h, 0.42, 0.62, "#1C070F", 0.72)],
   "revista-noiva": [747, 996, (w, h) => plain(w, h, "#EDC3AE", "#C9705E", "#FCE9DA") + person(bride)(w, h, revista)],
@@ -158,6 +164,6 @@ const PICTURES = {
 
 mkdirSync(OUT, { recursive: true });
 const only = process.argv.slice(2);
-await Promise.all(Object.entries(PICTURES).filter(([name]) => !only.length || only.includes(name.split("-")[0])).map(([name, [w, h, draw]]) =>
+await Promise.all(Object.entries(PICTURES).filter(([name]) => !only.length || only.includes(name.includes("/") ? name : name.split("-")[0])).map(([name, [w, h, draw]]) =>
   sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${draw(w, h)}</svg>`))
-    .flatten({ background: "#fff" }).jpeg({ quality: 82, mozjpeg: true }).toFile(`${OUT}/${name}.jpg`)));
+    .flatten({ background: "#fff" }).jpeg({ quality: 82, mozjpeg: true }).toFile(`${name.includes("/") ? name : `${OUT}/${name}`}.jpg`)));

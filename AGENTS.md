@@ -125,7 +125,8 @@ invitation, no signup funnel, no payments, no admin surface.
      customer's names, photos, venue or words, nor any photo at all: every
      picture in them is our own drawing, bundled in `public/demo-art` (the couples'
      by `scripts/demo-couples.mjs`; keep their file names, which invitations copied
-     from a demo link to).
+     from a demo link to). The photo cover without a photo shows one too
+     (`luzes.jpg`, no people: it's on real invitations), and so do the wedding ads (`marketing/anuncios/casal.jpg`).
    - Demo "Usar Este Modelo" copies the demo into the owner's instance in
      couple mode, and on `platform` starts the visitor's own invitation on its
      template (`/criar-convite?template=`, as `/templates` does; a retired

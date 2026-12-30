@@ -4,6 +4,9 @@ import { coverPhotoPosition } from "@/lib/cover-focus";
 import { SplashAddressee, SplashPartySize, type CoverProps } from "./shared";
 import { defaultSplashIntro, invitationType } from "@/lib/invitation-types";
 
+/** Behind the card until there's a cover photo: our own drawing (scripts/demo-couples.mjs), for any type of event. */
+const NO_PHOTO = "/demo-art/luzes.jpg";
+
 /** The "hero" cover: a slowly zooming full-screen photo under a frosted card. */
 export default function HeroCover({
   inv,
@@ -41,10 +44,7 @@ export default function HeroCover({
           left: "-5%",
           width: "110%",
           height: "110%",
-          backgroundImage: `url(${
-            inv.splashImage ||
-            "https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=2070"
-          })`,
+          backgroundImage: `url(${inv.splashImage || NO_PHOTO})`,
           backgroundSize: "cover",
           backgroundPosition: coverPhotoPosition(inv),
           zIndex: 1
