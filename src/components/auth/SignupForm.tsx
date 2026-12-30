@@ -14,8 +14,8 @@ import OtpInput from "./OtpInput";
 import PhoneField from "./PhoneField";
 import ResendButton from "./ResendButton";
 
-const problemStyle = { color: "hsl(var(--error))", fontSize: "0.82rem", marginTop: "0.35rem", fontWeight: 500 } as const;
-const hintStyle = { color: "hsl(var(--fg2))", fontSize: "0.8rem", marginTop: "0.35rem" } as const;
+const problemStyle = { color: "hsl(var(--error))", fontSize: "0.875rem", marginTop: "0.35rem", fontWeight: 500 } as const;
+const hintStyle = { color: "hsl(var(--fg2))", fontSize: "0.875rem", marginTop: "0.35rem" } as const;
 
 const FIELD_IDS: Record<SignupField, string> = { name: "signup-name", phone: "auth-phone", email: "signup-email", handle: "signup-handle" };
 
@@ -40,12 +40,12 @@ export default function SignupForm({ onSignedUp, siteHost, next, plan, free = fa
         <AuthHeading plain={!!kept} title="Confirme o número" titleSize="2rem" subtitle={`Enviámos um código de 6 dígitos para o WhatsApp do ${details.phone}.`} />
         {s.error && <AuthAlert message={s.error} />}
         <form onSubmit={s.verify} style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-          <OtpInput value={s.code} onChange={s.setCode} disabled={loading} />
+          <OtpInput autoFocus value={s.code} onChange={s.setCode} disabled={loading} />
           <AuthSubmitButton loading={loading} disabled={s.code.length !== 6}>
             <span>Criar conta</span>
           </AuthSubmitButton>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-            <button type="button" onClick={s.back} style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", fontSize: "0.875rem", fontWeight: 600, color: "hsl(var(--fg2))", background: "none", border: "none", cursor: "pointer" }}>
+            <button type="button" onClick={() => { s.back(); setTimeout(() => document.getElementById(FIELD_IDS.phone)?.focus()); }} style={{ display: "inline-flex", minHeight: 44, alignItems: "center", gap: "0.3rem", fontSize: "0.875rem", fontWeight: 600, color: "hsl(var(--fg2))", background: "none", border: "none", cursor: "pointer" }}>
               <ArrowLeft size={14} /> Corrigir dados
             </button>
             <ResendButton onResend={s.resend} initialWait={s.resendWait} />
@@ -58,11 +58,11 @@ export default function SignupForm({ onSignedUp, siteHost, next, plan, free = fa
 
   return (
     <>
-      <AuthHeading plain={!!kept} title={kept ? "Guarde o convite" : "Criar conta"} titleSize="2rem" subtitle={<>{free && !plan && <><strong style={{ color: "hsl(var(--fg))" }}>Grátis até {FREE_GUEST_LIMIT} pessoas.</strong>{" "}</>}Sem palavra-passe: entra com um código por WhatsApp.</>} />
+      <AuthHeading plain={!!kept} title={kept ? "Guarde o convite" : "Criar conta"} titleSize="2rem" subtitle={kept ? <>Mais uma palavra-passe para esquecer? <strong style={{ color: "hsl(var(--fg))" }}>Nenhuma.</strong> Entra com um código por WhatsApp.</> : <>{free && !plan && <><strong style={{ color: "hsl(var(--fg))" }}>Grátis até {FREE_GUEST_LIMIT} pessoas.</strong>{" "}</>}Sem palavra-passe: entra com um código por WhatsApp.</>} />
       {kept}
-      {plan && (
+      {plan && !kept && (
         <p style={{ margin: "-0.75rem 0 1.5rem", padding: "0.85rem 1rem", borderRadius: "0.9rem", border: "1px solid hsl(var(--border))", background: "hsl(var(--bg2))", fontSize: "0.92rem", lineHeight: 1.5, textWrap: "pretty" }}>
-          <strong>Plano {plan.name}, {plan.price} MZN.</strong> {kept ? "Guarde primeiro o convite, sem pagar nada." : "Crie primeiro o convite, sem pagar nada."} Ativamos o plano quando recebermos o pagamento.
+          <strong>Plano {plan.name}, {plan.price} MZN.</strong> Crie primeiro o convite, sem pagar nada. Ativamos o plano quando recebermos o pagamento.
         </p>
       )}
       {s.error && <AuthAlert message={s.error} />}
@@ -91,7 +91,7 @@ export default function SignupForm({ onSignedUp, siteHost, next, plan, free = fa
           <div className="input-wrap"><Mail className="input-icon" size={17} />
             <input id="signup-email" {...invalid("email")} className="input" type="email" autoComplete="email" placeholder="nome@exemplo.com" value={details.email} onChange={(e) => s.set("email", e.target.value)} />
           </div>
-          {problems.email && <div id="signup-email-problem" style={problemStyle}>{problems.email}</div>}
+          {problems.email ? <div id="signup-email-problem" style={problemStyle}>{problems.email}</div> : <div style={hintStyle}>Para os avisos sobre a conta e o convite.</div>}
         </div>
 
         {!askHandle && details.handle && (

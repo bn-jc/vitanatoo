@@ -28,6 +28,13 @@ export default function FullPreview({ save, onSave, onClose }: {
     window.setTimeout(go, 400);
     onClose();
   };
+  // Escape works from inside the invitation too, unless something open in it (a photo, a window) takes it first.
+  const closeFromInside = (e: React.SyntheticEvent<HTMLIFrameElement>) => {
+    const inside = e.currentTarget.contentDocument;
+    inside?.addEventListener("keydown", (key) => {
+      if (key.key === "Escape" && !inside.querySelector('[role="dialog"]')) onClose();
+    });
+  };
   return (
     <Portal>
       <div ref={ref} role="dialog" aria-modal="true" aria-label="O seu convite" tabIndex={-1} className="onb-full">
@@ -36,7 +43,7 @@ export default function FullPreview({ save, onSave, onClose }: {
           <span className="onb-full-title">Assim o veem os convidados</span>
           <button type="button" className="btn btn-primary btn-sm" style={{ color: "white" }} onClick={goOn}>{save}</button>
         </div>
-        <iframe src="/onboarding/preview" title="O seu convite" />
+        <iframe src="/onboarding/preview" title="O seu convite" onLoad={closeFromInside} />
       </div>
     </Portal>
   );

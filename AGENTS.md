@@ -149,14 +149,18 @@ invitation, no signup funnel, no payments, no admin surface.
      `handle` (`src/lib/customer-handle.ts`; reserved words and demo names
      refused). Every "Criar o meu convite" goes to `/criar-convite` (only in this mode): the invitation
      first, the account last. A visitor makes it in the same `InvitationWizard`
-     (`visitor`: step 1 and 2 of 3), sees it whole with "Abrir" (`FullPreview`, which has the same button to go on), and
+     (`visitor`: step 1 and 2 of 3), sees it whole with "Abrir o convite" (`FullPreview`, which has the same button to go on), and
      "Guardar o convite" keeps it in their browser for a week (`keepReady()`,
      `src/lib/ready-invitation.ts`: names and date only) and goes on to `/criar-conta?next=`
      `SAVE_READY_PATH`, whose `?guardar=1` saves it by itself once they're in (login and sign-up
      pass `next` to each other; both are drawn as step 3 of 3, `AccountStep`, with that
      invitation). One left unsaved is offered again: under the landing page's button
      (`ContinueInvitation`), on `/criar-conta`, on `/onboarding` (`resume`) and on the dashboard
-     (`UnsavedInvitation`). That the account comes next is said in the sticky button bar. Don't put the account before it again. Customers sign up themselves at `/criar-conta` (the landing page's "Entrar" goes to `/login`) (name, phone,
+     (`UnsavedInvitation`). That the account comes next is said in the sticky button bar. Don't put the account before it again.
+     Each step names one problem every host knows and answers it with the thing itself, in our own words (Apple's way of telling, never its phrases or look), in place of
+     small print, never as extra steps or a feature list: "Quantos vêm, afinal?" under step 1's form (`AnswersScene`, first invitations only), "Um PDF no grupo perde-se" over
+     their own invitation, whose picture opens it, "Mais uma palavra-passe para esquecer?" on the account, "A lista ainda está no caderno?" on the first-guests card. Only
+     what the free plan does too, true for a wedding and a birthday. A date already gone is refused on step 1, and a wedding less than a week away starts with answers open until the day before. Customers sign up themselves at `/criar-conta` (the landing page's "Entrar" goes to `/login`) (name, phone,
      email, handle checked live with suggestions, `src/lib/signup.ts`, then a
      WhatsApp code creates the account) and log in at `/login` with their
      phone and a WhatsApp code: no passwords there (see §2). We can also

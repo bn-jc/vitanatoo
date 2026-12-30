@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { ArrowLeft, Check, Expand, Loader2 } from "lucide-react";
+import { ArrowLeft, Check, Loader2 } from "lucide-react";
 import { getTemplate, type Template } from "@/lib/templates";
 import { showInPreview, type InvitationDetails } from "@/lib/new-invitation";
+import { radioKeys, radioTabIndex } from "@/lib/radio-keys";
 import { templateThumb } from "@/lib/onboarding-templates";
 import FullPreview from "./FullPreview";
 
@@ -52,7 +53,7 @@ export default function LookStep({ details, first, rest, chosen, creating, visit
       <div>
         <h1 ref={titleRef} tabIndex={-1} className="onb-title">Escolha o modelo</h1>
         <div className="onb-look-head">
-          <p className="onb-sub">Pode mudá-lo quando quiser.</p>
+          <p className="onb-sub">Um PDF no grupo <span className="onb-whole">perde-se.</span> <strong className="onb-whole">Este abre-se.</strong></p>
           {!all && rest.length > 0 && (
             <button type="button" className="onb-more" onClick={showAll}>Ver todos ({first.length + rest.length})</button>
           )}
@@ -60,19 +61,19 @@ export default function LookStep({ details, first, rest, chosen, creating, visit
       </div>
 
       <div className="onb-look-shown">
-        {/* A picture of what they get; "Abrir" shows it whole. */}
-        <div className="onb-look-phone" aria-hidden="true" style={{ background: template.colors.bg }}>
+        {/* A picture of what they get; tapping it, or the button, shows it whole. */}
+        <div className="onb-look-phone" aria-hidden="true" onClick={() => setOpen(true)} style={{ background: template.colors.bg }}>
           {ready && <iframe src="/onboarding/preview" title="" tabIndex={-1} />}
         </div>
         <div className="onb-look-about">
           <p aria-live="polite"><strong>{template.name}</strong> {template.about}</p>
-          <button type="button" className="btn btn-ghost btn-sm" aria-label="Abrir o convite" onClick={() => setOpen(true)}><Expand size={15} /> Abrir</button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(true)}>Abrir o convite</button>
         </div>
       </div>
 
-      <div role="radiogroup" aria-label="Modelo" className="onb-looks">
+      <div role="radiogroup" aria-label="Modelo" onKeyDown={radioKeys} className="onb-looks">
         {(all ? [...first, ...rest] : first).map((t) => (
-          <button key={t.id} ref={t.id === rest[0]?.id ? restRef : undefined} type="button" role="radio" aria-checked={t.id === chosen} disabled={creating} className="onb-look-option" onClick={() => onChoose(t.id)}>
+          <button key={t.id} ref={t.id === rest[0]?.id ? restRef : undefined} type="button" role="radio" aria-checked={t.id === chosen} tabIndex={radioTabIndex(t.id === chosen, false, true)} disabled={creating} className="onb-look-option" onClick={() => onChoose(t.id)}>
             <span className="onb-look-thumb">
               <img src={templateThumb(t.id)} alt="" width={330} height={330} decoding="async" />
               {t.id === chosen && <span className="onb-look-check"><Check size={14} strokeWidth={3} /></span>}
@@ -86,7 +87,7 @@ export default function LookStep({ details, first, rest, chosen, creating, visit
 
       <div className="onb-actions">
         {/* With the buttons, which are always on the screen: the account mustn't come as a surprise. */}
-        {visitor && <p className="onb-last">A seguir: criar a conta, grátis.</p>}
+        <p className="onb-last">Pode mudar depois.{visitor && " A seguir: a conta, grátis."}</p>
         <button type="button" className="btn btn-ghost onb-back" aria-label="Voltar" disabled={creating} onClick={onBack}><ArrowLeft size={18} /></button>
         <button type="button" className="btn btn-primary" disabled={creating} onClick={onCreate}>
           {creating ? <><Loader2 className="spin" size={18} /> A criar o convite…</> : save}

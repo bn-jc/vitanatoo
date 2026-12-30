@@ -12,6 +12,7 @@ import { startingTemplates } from "@/lib/onboarding-templates";
 import { trackOnboarding } from "@/lib/posthog-client";
 import { authPath } from "@/lib/safe-next-path";
 import { getTemplate } from "@/lib/templates";
+import AnswersScene from "./AnswersScene";
 import DetailsStep, { detailProblems } from "./DetailsStep";
 import LookStep from "./LookStep";
 
@@ -63,6 +64,8 @@ export default function InvitationWizard({ visitor = false, resume = false, plan
     eventDate: params.get("date") || "",
   }));
   const [look, setLook] = useState(false);
+  // Back on step 1 from step 2, not just arrived.
+  const [returned, setReturned] = useState(false);
   // The template they tapped, if any; otherwise the first one suggested.
   const [picked, setPicked] = useState<string | null>(null);
   const [allSeen, setAllSeen] = useState(false);
@@ -86,8 +89,9 @@ export default function InvitationWizard({ visitor = false, resume = false, plan
       setPicked(draft.picked);
       setLook(lookInAddress() && detailProblems(draft.details).length === 0);
       /* eslint-enable react-hooks/set-state-in-effect */
-    } else if (visitor || resume) {
-      // Back from the sign-up page, or on another day. A template they've
+    } else if (visitor || resume || (params.get("guardar") === "1" && !kept)) {
+      // Back from the sign-up page, or on another day (one to save whose date
+      // has passed since is there to correct). A template they've
       // since asked for wins over the one they had chosen.
       const ready = readReady();
       const query = new URLSearchParams(startedFrom());
@@ -106,7 +110,10 @@ export default function InvitationWizard({ visitor = false, resume = false, plan
   useEffect(() => {
     const onPop = () => {
       const onLook = lookInAddress();
-      if (!onLook) cameFromDetails.current = false;
+      if (!onLook) {
+        cameFromDetails.current = false;
+        setReturned(true);
+      }
       setLook(onLook);
     };
     window.addEventListener("popstate", onPop);
@@ -134,6 +141,7 @@ export default function InvitationWizard({ visitor = false, resume = false, plan
 
   const goBack = () => {
     setLook(false);
+    setReturned(true);
     if (!lookInAddress()) return;
     if (cameFromDetails.current) {
       window.history.back();
@@ -218,9 +226,10 @@ export default function InvitationWizard({ visitor = false, resume = false, plan
         {look ? (
           <LookStep details={details} first={first} rest={rest} chosen={chosen} creating={creating} visitor={visitor} onChoose={setPicked} onShowAll={() => setAllSeen(true)} onBack={goBack} onCreate={create} />
         ) : (
-          <DetailsStep details={details} onChange={change} onNext={goToLook} />
+          <DetailsStep details={details} returned={returned} onChange={change} onNext={goToLook} />
         )}
       </div>
+      {!look && (visitor || resume) && <AnswersScene />}
     </main>
   );
 }

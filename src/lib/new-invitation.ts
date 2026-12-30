@@ -5,6 +5,7 @@
  */
 import { newInvitationDefaults, type Invitation } from "@/lib/invitations";
 import { HONOREE_AGE_MAX, birthdayInvitationDefaults, birthdayRsvpDeadline, type HonoreePronoun, type InvitationType } from "@/lib/invitation-types";
+import { isRsvpDeadlinePassed } from "@/lib/rsvp-deadline";
 import { templateStart } from "@/lib/template-setup";
 
 export interface InvitationDetails {
@@ -39,6 +40,8 @@ export function newInvitation(d: InvitationDetails, templateId: string): Partial
     brideName, groomName,
     ...templateStart(templateId),
     ...event,
+    // Less than a week away, the usual deadline has already passed: it would open with answers closed.
+    ...(isRsvpDeadlinePassed({ eventDate: d.eventDate }) && { rsvpDeadlineDate: birthdayRsvpDeadline(d.eventDate) }),
     // No photos yet: the template's own look, never a stranger's wedding.
     brideImage: "", groomImage: "", splashImage: "", storyImage: "", galleryImages: [], showGallery: false, showVideo: false,
   };
