@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import CustomerQuote, { BIRTHDAY_QUOTE } from "./CustomerQuote";
 
 afterEach(() => { vi.useRealTimers(); });
@@ -13,6 +13,19 @@ describe("<CustomerQuote />", () => {
     expect(screen.getByRole("region", { name: "Um casamento com a Vitana" })).toHaveTextContent("Luísa & Benjamim");
     expect(screen.getByRole("img", { name: "Luísa & Benjamim" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ver o modelo Mpingo Real" })).toHaveAttribute("href", "/demo-mpingo");
+  });
+  it("opens the rest of a long quote with one button, every word in the page all along", () => {
+    render(<CustomerQuote quote={BIRTHDAY_QUOTE} />);
+    const quote = document.querySelector("blockquote")!;
+    expect(quote.textContent).toBe(`«${BIRTHDAY_QUOTE.text.join("")}»`);
+    expect(quote).not.toHaveClass("is-open");
+    fireEvent.click(screen.getByRole("button", { name: "Ler tudo" }));
+    expect(quote).toHaveClass("is-open");
+    expect(screen.getByRole("button", { name: "Ler menos" })).toHaveAttribute("aria-expanded", "true");
+  });
+  it("has nothing to open in a short one", () => {
+    render(<CustomerQuote />);
+    expect(screen.queryByRole("button")).toBeNull();
   });
   it("shows a birthday's quote, without the photo once it's deleted with the invitation", () => {
     vi.useFakeTimers();

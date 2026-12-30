@@ -6,6 +6,7 @@ vi.mock("@/lib/posthog-client", () => ({ trackSalesContact: vi.fn() }));
 import StickyContactBar from "./StickyContactBar";
 
 type Entry = { target: Element; isIntersecting: boolean };
+const observed: Element[] = [];
 let report: ((entries: Entry[]) => void) | null = null;
 
 afterEach(() => {
@@ -16,7 +17,7 @@ afterEach(() => {
 function setup() {
   vi.stubGlobal("IntersectionObserver", class {
     constructor(cb: (entries: Entry[]) => void) { report = cb; }
-    observe() {}
+    observe(el: Element) { observed.push(el); }
     disconnect() {}
   });
   const hero = document.createElement("div");
@@ -35,6 +36,16 @@ describe("<StickyContactBar />", () => {
     expect(bar).toHaveAttribute("data-visible", "false");
     expect(bar).toHaveAttribute("aria-hidden", "true");
     expect(link).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("steps aside over the plans too", () => {
+    const plans = document.createElement("div");
+    plans.className = "pricing-layout";
+    document.body.append(plans);
+    const { bar } = setup();
+    expect(observed).toContain(plans);
+    act(() => report!([{ target: plans, isIntersecting: true }]));
+    expect(bar).toHaveAttribute("data-visible", "false");
   });
 
   it("shows only while neither action row is on screen", () => {

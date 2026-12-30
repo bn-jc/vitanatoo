@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 import { getTemplate } from "@/lib/templates";
+import QuoteText from "@/components/marketing/QuoteText";
 
 export interface Quote {
   /** The section's heading. */
@@ -63,11 +64,7 @@ export default function CustomerQuote({ quote = CUSTOMER_QUOTE }: { quote?: Quot
         <div>
           <h2 id={titleId} className="section-title" style={{ textAlign: "left" }}>{quote.title}</h2>
           <figure style={{ margin: "1.5rem 0 0" }}>
-            <blockquote style={{ margin: 0, display: "grid", gap: "0.9rem", fontSize: quote.text.length > 1 ? "1.05rem" : "clamp(1.1rem, 1.7vw, 1.3rem)", lineHeight: 1.65, textWrap: "pretty" }}>
-              {quote.text.map((paragraph, i) => (
-                <p key={paragraph} style={{ margin: 0 }}>{i === 0 && "«"}{paragraph}{i === quote.text.length - 1 && "»"}</p>
-              ))}
-            </blockquote>
+            <QuoteText text={quote.text} />
             <figcaption style={{ marginTop: "1.1rem", fontSize: "1rem" }}>
               <strong>{quote.name}</strong>
               <span style={{ display: "block", color: "hsl(var(--fg2))" }}>{quote.event}. Escolheram o modelo {template}.</span>

@@ -40,8 +40,9 @@ describe("before having an account (/criar-convite)", () => {
   it("keeps the invitation in the browser and goes on to the account, creating nothing yet", async () => {
     at("/criar-convite?plano=Essencial");
     const user = userEvent.setup();
-    render(<InvitationWizard visitor />);
+    render(<InvitationWizard visitor plan="Essencial" />);
     expect(screen.getByText("Passo 1 de 3")).toBeInTheDocument();
+    expect(screen.getByText("Essencial").parentElement).toHaveTextContent("Plano Essencial. Crie primeiro o convite, sem pagar nada.");
     await makeOne(user);
     // Said beside the button, which is always on the screen.
     expect(screen.getByRole("button", { name: "Guardar o convite" }).parentElement).toHaveTextContent("A seguir: criar a conta, grátis.");

@@ -5,14 +5,14 @@ import { getTemplate } from "@/lib/templates";
 import { invitationType } from "@/lib/invitation-types";
 import { demoScreens } from "@/components/templates/DemoScreens";
 
-/** The models shown, as unlike each other as they come, and which of the
+/** The models shown, two weddings, a child's birthday and an adult's, as unlike each other as they come, and which of the
  * demo's two screens (public/demo-art/ecras) says most about it. Marfim is
  * left out: the hero and the features are already drawn in it. */
 export const SHOWCASE = [
   { slug: "demo-revista", screen: 0 },
-  { slug: "demo-mpingo", screen: 0 },
-  { slug: "demo-album", screen: 1 },
+  { slug: "demo-mpingo", screen: 1 },
   { slug: "demo-princesa", screen: 0 },
+  { slug: "demo-noite-de-festa", screen: 0 },
 ];
 
 /**

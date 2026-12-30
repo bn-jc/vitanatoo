@@ -1,6 +1,7 @@
 "use client";
 import { useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { keepWhole } from "@/components/marketing/keepWhole";
 
 interface FAQItem {
   q: string;
@@ -61,8 +62,8 @@ export default function FAQSection({ faqs }: { faqs: FAQItem[] }) {
               />
             </button>
             {isOpen && (
-              <div id={answerId} style={{ padding: "0 1.5rem 1.5rem", maxWidth: "calc(68ch + 3rem)", fontSize: "1rem", lineHeight: 1.7, color: "hsl(var(--fg2))" }}>
-                {item.a}
+              <div id={answerId} style={{ padding: "0 1.5rem 1.5rem", maxWidth: "calc(38rem + 3rem)", fontSize: "1rem", lineHeight: 1.7, color: "hsl(var(--fg2))" }}>
+                {keepWhole(item.a)}
               </div>
             )}
           </div>
