@@ -102,6 +102,8 @@ export interface Invitation {
   easyReading?: boolean;
   /** The classic layout's first screen also shows the couple's names, date and place. Off by default. */
   openingNames?: boolean;
+  /** The classic and card layouts' first screen is only as tall as its text, so the photos follow straight on. New invitations start with it; off on older ones. */
+  compactOpening?: boolean;
   /** The regal arch frame (cover and opening screen) all in the main colour, gold on gold, without the second colour (RegalPortrait). Off by default. */
   regalGoldFrame?: boolean;
   showSeating: boolean;

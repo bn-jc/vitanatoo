@@ -54,7 +54,7 @@ describe("templateStart", () => {
 
   it("gives a new invitation on an older template what its demo shows too", () => {
     expect(templateStart("marfim")).toMatchObject({ templateId: "marfim", splashStyle: "seal", verseRef: "1 Cor 13:7", askCompanionNames: true });
-    expect(templateStart("princesa-de-deus")).toEqual({ templateId: "princesa-de-deus", dateStyle: "calendar", easyReading: true, splashStyle: "regal", photoShape: "arch", borderStyle: getTemplate("princesa-de-deus").styles.borderStyle, specialEffect: "confetti" });
+    expect(templateStart("princesa-de-deus")).toEqual({ templateId: "princesa-de-deus", dateStyle: "calendar", easyReading: true, compactOpening: true, splashStyle: "regal", photoShape: "arch", borderStyle: getTemplate("princesa-de-deus").styles.borderStyle, specialEffect: "confetti" });
   });
 
   it("never makes up a place, for a template or a plain new wedding", () => {
@@ -101,6 +101,13 @@ describe("the demos", () => {
     for (const [slug, d] of Object.entries(DEMO_INVITATIONS)) {
       const photos = [d.splashImage, d.brideImage, d.groomImage, d.storyImage, ...(d.galleryImages ?? []).map((g) => g.url)].filter((u) => u?.startsWith("/"));
       for (const file of [...photos, ...demoScreens(slug)]) expect(existsSync(`public${file}`), `${slug} ${file}`).toBe(true);
+    }
+  });
+
+  it("show only our own bundled drawings, never a photo from elsewhere", () => {
+    for (const [slug, d] of Object.entries(DEMO_INVITATIONS)) {
+      const pictures = [d.splashImage, d.brideImage, d.groomImage, d.storyImage, d.closingImage, ...(d.galleryImages ?? []).map((g) => g.url)];
+      for (const url of pictures.filter(Boolean)) expect(url, slug).toMatch(/^\/demo-art\//);
     }
   });
 
@@ -154,11 +161,13 @@ describe("the calendar", () => {
   });
 });
 
-describe("easier reading", () => {
-  it("comes with every new invitation, never with changing the template of an older one", () => {
+describe("easier reading and the compact opening", () => {
+  it("come with every new invitation, never with changing the template of an older one", () => {
     for (const t of [...templatesFor("wedding"), ...templatesFor("birthday")]) {
       expect(templateStart(t.id).easyReading, t.id).toBe(true);
       expect(switchTemplate({ templateId: "onyx" }, t.id), t.id).not.toHaveProperty("easyReading");
+      expect(templateStart(t.id).compactOpening, t.id).toBe(true);
+      expect(switchTemplate({ templateId: "onyx" }, t.id), t.id).not.toHaveProperty("compactOpening");
     }
   });
 });

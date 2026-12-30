@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, it, expect, vi } from "vitest";
 import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 import Splash from "./Splash";
@@ -45,6 +46,18 @@ describe("<Splash /> envelope", () => {
     const seal = screen.getByRole("button", { name: "Abrir convite" });
     expect(seal).toHaveClass("splash-open-btn");
     expect(seal.style.outline).toBe("");
+  });
+});
+
+describe("<Splash /> photo cover", () => {
+  it("shows our own bundled drawing until there's a cover photo, never a stock photo", () => {
+    const { container } = render(
+      <Splash isOpened={false} isClosing={false} envelopeState="closed" inv={{ ...envelope, splashStyle: "hero", splashImage: "" }} theme="light" c={colors} f={fonts}
+        handleOpenInvite={vi.fn()} sanitizeText={(text, fallback = "") => text?.trim() || fallback} formatDate={d => d} />
+    );
+    expect(container.innerHTML).toContain("/demo-art/luzes.jpg");
+    expect(container.innerHTML).not.toContain("unsplash");
+    expect(existsSync("public/demo-art/luzes.jpg")).toBe(true);
   });
 });
 

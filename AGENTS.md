@@ -78,7 +78,7 @@ invitation, no signup funnel, no payments, no admin surface.
      prices, what the free plan lacks is tagged "Plano pago"; phones show only two of the pictures): four rows
      (open the invitation, answer, see their table and the gift list, then
      the couple's dashboard), each drawn as a small static copy of the real
-     screen (`aria-hidden`, `demo-marfim`'s photo, programme and account,
+     screen (`aria-hidden`, `demo-marfim`'s picture, programme and account,
      Marfim's colours from `getTemplate()`), then a four-item "E ainda"
      list. The "how it starts" steps sit in the closing section.
      It describes the shared app in every mode (`landingCopy()`): an account
@@ -122,8 +122,11 @@ invitation, no signup funnel, no payments, no admin surface.
      `/criar-convite`; each card's "Ver exemplo" opens that template's demo in
      another tab, so a new template needs a demo in `DEMO_INVITATIONS`
      (a card without one just has no "Ver exemplo"). Demos never use a
-     customer's names, photos, venue or words; `demo-princesa` uses drawings
-     bundled in `public/demo-art` instead of photos.
+     customer's names, photos, venue or words, nor any photo at all: every
+     picture in them is our own drawing, bundled in `public/demo-art` (the couples'
+     by `scripts/demo-couples.mjs`; keep their file names, which invitations copied
+     from a demo link to). The photo cover without a photo shows one too
+     (`luzes.jpg`, no people: it's on real invitations), and so do the wedding ads (`marketing/anuncios/casal.jpg`).
    - Demo "Usar Este Modelo" copies the demo into the owner's instance in
      couple mode, and on `platform` starts the visitor's own invitation on its
      template (`/criar-convite?template=`, as `/templates` does; a retired
@@ -266,7 +269,8 @@ invitation, no signup funnel, no payments, no admin surface.
      What every paid plan has is listed once above their cards; each card's "Escolher …"
      goes to `/criar-convite?plano=`, and the choice is kept in the browser
      (`src/lib/chosen-plan.ts`) for `PlanNotice` and the receipt message to name.
-     `CustomerQuote` shows a couple's own words, names and one photo after the models, only with
+     `CustomerQuote` shows customers' own words, names and one photo after the models (a wedding, then a
+     birthday: its photo is of the parents, never the child, and goes at `photoUntil`, before retention deletes it), only with
      their agreement, and links to the demo of the template they chose, never to their invitation. `/criar-conta`, and `/login` on `platform`, carry
      `.mkt-root` too, so they look like the landing page.
      On `platform` an invitation is deleted that way after its `eventDate`: 2 weeks
@@ -945,13 +949,15 @@ invitation, no signup funnel, no payments, no admin surface.
    before it keep their look. It gives bigger small print and tap targets, a
    two-column mosaic on phones, and top buttons that step aside while the guest
    scrolls down (`.invite-easy` in `invite.css`, `useHideWhileReading()`).
+   `compactOpening` ("Abertura sem espaço vazio") follows the same rule, for the
+   classic and card layouts: their first screen is only as tall as its text, so
+   the photos follow on it instead of after a mostly empty screen.
    Each wedding template's `starter` has its
    own welcome `message`. The cards on `/templates` and `/demos` show two real
    screens of each demo (`DemoScreens.tsx`, `public/demo-art/ecras`): after
    changing a demo or its template's look, redraw them with
    `node scripts/demo-screens.mjs http://localhost:3000`. Each wedding demo has
-   its own couple (free-licence Pexels photos, cropped and bundled in
-   `public/demo-art/casais`).
+   its own drawn couple (`public/demo-art/casais`, `node scripts/demo-couples.mjs`).
    A template with a `setup` also gets, whatever its settings: its own text
    colours instead of white over the washed cover photo (`CoverProps.whiteInk`),
    and petals or balloons kept to the sides of the page, behind its content
@@ -964,7 +970,7 @@ invitation, no signup funnel, no payments, no admin surface.
    corners, ruled lists, everything on the left edge, a page of the main colour
    in place of the drawn couple, and the RSVP as a cut-out coupon. Its fonts
    are Bodoni Moda (bundled in `public/fonts` for the card images too) and
-   Archivo. It ignores `programAlignment`. Its demo's photos come from Unsplash.
+   Archivo. It ignores `programAlignment`.
    Corner flowers (`styles.decoration: 'flowers'`, drawn by
    `src/components/invite/FloralCorners.tsx`) follow the same rule: only the
    `marfim` and `portas-do-jardim` templates have them by default; any other invitation gets them
