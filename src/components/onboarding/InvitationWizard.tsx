@@ -73,6 +73,8 @@ export default function InvitationWizard({ visitor = false, resume = false }: { 
   });
   const [saving, setSaving] = useState(!!kept);
   const saveStarted = useRef(false);
+  // Whether the page before this one in the browser's history is the details step.
+  const cameFromDetails = useRef(false);
 
   // After a reload: what they had typed, on the step they were on.
   useEffect(() => {
@@ -101,7 +103,11 @@ export default function InvitationWizard({ visitor = false, resume = false }: { 
   useEffect(() => keepDraft({ from: startedFrom(), details, picked }), [details, picked]);
 
   useEffect(() => {
-    const onPop = () => setLook(lookInAddress());
+    const onPop = () => {
+      const onLook = lookInAddress();
+      if (!onLook) cameFromDetails.current = false;
+      setLook(onLook);
+    };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -121,12 +127,22 @@ export default function InvitationWizard({ visitor = false, resume = false }: { 
     const query = new URLSearchParams(window.location.search);
     query.set("passo", LOOK);
     window.history.pushState(null, "", `${window.location.pathname}?${query}`);
+    cameFromDetails.current = true;
     setLook(true);
   };
 
   const goBack = () => {
     setLook(false);
-    if (lookInAddress()) window.history.back();
+    if (!lookInAddress()) return;
+    if (cameFromDetails.current) {
+      window.history.back();
+      return;
+    }
+    // Back from the sign-up page, or after a reload: the browser's own "back" could leave for another page.
+    const query = new URLSearchParams(window.location.search);
+    query.delete("passo");
+    const others = query.toString();
+    window.history.replaceState(null, "", window.location.pathname + (others && `?${others}`));
   };
 
   const create = async () => {

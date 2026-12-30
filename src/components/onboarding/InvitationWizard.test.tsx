@@ -59,6 +59,23 @@ describe("before having an account (/criar-convite)", () => {
     expect(screen.getByRole("radio", { name: "Mpingo Real" })).toBeChecked();
   });
 
+  it("goes back to the details from there, not to the sign-up page", async () => {
+    keepReady(READY);
+    at("/criar-convite?plano=Essencial&passo=modelo");
+    const back = vi.spyOn(window.history, "back");
+    const user = userEvent.setup();
+    render(<InvitationWizard visitor />);
+    await user.click(await screen.findByRole("button", { name: "Voltar" }));
+    expect(screen.getByLabelText("Nome da noiva")).toHaveValue("Sofia");
+    expect(window.location.pathname + window.location.search).toBe("/criar-convite?plano=Essencial");
+    expect(back).not.toHaveBeenCalled();
+    // Having come from the details step, it undoes that step in the browser's history.
+    await user.click(screen.getByRole("button", { name: /Escolher o modelo/ }));
+    await user.click(screen.getByRole("button", { name: "Voltar" }));
+    expect(back).toHaveBeenCalledTimes(1);
+    back.mockRestore();
+  });
+
   it("another template asked for since wins, with the names kept", async () => {
     keepReady(READY);
     at("/criar-convite?template=album");
