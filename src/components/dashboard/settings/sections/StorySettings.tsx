@@ -23,20 +23,21 @@ const STORY_PREVIEWS = [
 export default function StorySettings() {
   const { inv, updateInv, uploading, uploadProgress, uploadFileIndex, uploadTotalFiles, handleFileSelect } = useSettingsContext();
   if (!inv) return null;
+  const birthday = isBirthday(inv);
 
   const words = (inv.storyContent || "").trim().split(/\s+/).filter(Boolean).length;
 
   return (
     <SettingsSection
-      id="story" icon={<History size={18} />} title="Nossa História" fillWhenAsked previewTarget="story"
-      summary={words ? `${words} palavras${inv.storyImage ? " e uma foto" : ""}` : "Contem como tudo começou."}
+      id="story" icon={<History size={18} />} title={birthday ? "História" : "Nossa História"} fillWhenAsked previewTarget="story"
+      summary={words ? `${words} palavras${inv.storyImage ? " e uma foto" : ""}` : birthday ? "Umas palavras sobre quem faz anos." : "Contem como tudo começou."}
       enabled={!!inv.showStory} onToggle={(v) => updateInv({ showStory: v })}
     >
-      <SectionHeadingField value={inv.storyTitle} placeholder="Nossa História" onChange={(v) => updateInv({ storyTitle: v })} />
+      <SectionHeadingField value={inv.storyTitle} placeholder={birthday ? "A história" : "Nossa História"} onChange={(v) => updateInv({ storyTitle: v })} />
       <div className="field">
-        <label htmlFor="story-settings-text" className="label">O vosso texto</label>
-        {!words && !isBirthday(inv) && <p className="settings-hint" style={{ margin: "0 0 0.6rem" }}>Três ou quatro frases chegam. Onde se conheceram? Quem deu o primeiro passo? Como foi o pedido?</p>}
-        <RichTextArea colors={inviteTextColours(inv)} id="story-settings-text" align className="input" rows={6} placeholder={isBirthday(inv) ? undefined : "Ex: Conhecemo-nos numa festa de amigos e ficámos a conversar até tarde. Desde então, nunca mais parámos."} style={{ borderRadius: "1rem" }} value={inv.storyContent || ""} onChange={(v) => updateInv({ storyContent: v })} />
+        <label htmlFor="story-settings-text" className="label">{birthday ? "Texto" : "O vosso texto"}</label>
+        {!words && !birthday && <p className="settings-hint" style={{ margin: "0 0 0.6rem" }}>Três ou quatro frases chegam. Onde se conheceram? Quem deu o primeiro passo? Como foi o pedido?</p>}
+        <RichTextArea colors={inviteTextColours(inv)} id="story-settings-text" align className="input" rows={6} placeholder={birthday ? undefined : "Ex: Conhecemo-nos numa festa de amigos e ficámos a conversar até tarde. Desde então, nunca mais parámos."} style={{ borderRadius: "1rem" }} value={inv.storyContent || ""} onChange={(v) => updateInv({ storyContent: v })} />
         {words > 0 && <p className="settings-hint">Selecione um trecho e use Negrito/Itálico. Cada parágrafo pode ser alinhado com o cursor nele.</p>}
       </div>
       <div className="field">

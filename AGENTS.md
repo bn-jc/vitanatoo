@@ -708,7 +708,10 @@ invitation, no signup funnel, no payments, no admin surface.
      (`invitationNames()`, `eventName()`, `inviteTitle()`,
      `formatCoupleFirstNames()`, `coupleInitials()` in `couple-names.ts`, and
      the texts in `invitation-types.ts`), never `brideName`/`groomName`
-     directly, so a birthday never says "noivos" or "casamento". The same goes for
+     directly, so a birthday never says "noivos" or "casamento". Settings shows only
+     what the event's type has: "O Casal" and "Pais & Bênção" are a wedding's (a
+     birthday keeps the latter only while its guests already see a name there), and a
+     birthday's photo shape is in Modelo e estilo. The same goes for
      what the owner reads in Settings, hints in empty fields included
      (`birthday-words.test.tsx`), the calendar styles (`calendarMessageVariants()`)
      and what a cleared text goes back to (`birthdayWords()`).

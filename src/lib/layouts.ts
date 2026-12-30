@@ -18,10 +18,10 @@
  */
 export type InviteLayout = 'classic' | 'editorial' | 'card' | 'regal' | 'magazine';
 
-export const LAYOUTS: { id: InviteLayout; label: string; description: string; /** Only offered for a birthday (it is built around the birthday person's photo). */ birthdayOnly?: boolean; /** Only offered for a wedding. */ weddingOnly?: boolean }[] = [
+export const LAYOUTS: { id: InviteLayout; label: string; description: string; /** Said instead for a birthday. */ birthdayDescription?: string; /** Only offered for a birthday (it is built around the birthday person's photo). */ birthdayOnly?: boolean; /** Only offered for a wedding. */ weddingOnly?: boolean }[] = [
   { id: 'classic', label: 'Clássico', description: 'Texto centrado e título manuscrito' },
   { id: 'editorial', label: 'Editorial', description: 'Foto de capa em ecrã inteiro, como uma revista' },
-  { id: 'card', label: 'Cartão', description: 'Como um convite impresso: título, noivos, data e local juntos' },
+  { id: 'card', label: 'Cartão', description: 'Como um convite impresso: título, noivos, data e local juntos', birthdayDescription: 'Como um convite impresso: título, nome, data e local juntos' },
   { id: 'regal', label: 'Real', description: 'A aniversariante em destaque: foto grande em moldura dourada, com coroa', birthdayOnly: true },
   { id: 'magazine', label: 'Revista', description: 'Capa, reportagem, programa em lista e cupão de resposta', weddingOnly: true },
 ];

@@ -386,6 +386,15 @@ test.describe("owner's invitation", () => {
     await expect(page.locator(".essentials")).toHaveCount(0);
     await expect(page.locator(".idea")).toBeVisible();
     await expectNoOverflow(page);
+    // Its settings: only a birthday's parts, and its photo's shape with the look.
+    const settings = `${new URL(page.url()).pathname}/settings`;
+    await visit(page, `${settings}/sections`);
+    await expect(page.locator("#story")).toBeVisible();
+    await expect(page.locator("#couple, #parents")).toHaveCount(0);
+    await expectNoOverflow(page);
+    await visit(page, `${settings}/media`);
+    await expect(page.getByText("Formato da foto")).toBeVisible();
+    await expectNoOverflow(page);
     await page.context().close();
   });
 

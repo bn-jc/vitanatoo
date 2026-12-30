@@ -60,7 +60,7 @@ export default function CoverSettings() {
           <div>
             <label className="label">Mostrar a foto nítida ao abrir</label>
             <p className="settings-hint" style={{ margin: 0 }}>
-              Nesta capa a foto aparece desfocada. Ao abrir o convite, a foto aparece em ecrã inteiro durante uns segundos, com os vossos nomes.
+              Nesta capa a foto aparece desfocada. Ao abrir o convite, a foto aparece em ecrã inteiro durante uns segundos, com {isBirthday(inv) ? "o nome de quem faz anos" : "os vossos nomes"}.
             </p>
           </div>
           <Toggle label="Mostrar a foto nítida ao abrir" enabled={!!inv.splashReveal} onToggle={(v) => updateInv({ splashReveal: v })} />
