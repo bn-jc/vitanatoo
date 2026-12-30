@@ -297,7 +297,8 @@ export const WHATSAPP_NOT_FOR_TYPE =
  * day before the party, but never a day already gone. A birthday is often
  * set up only days ahead, and the wedding default (a week before) would
  * open it with confirmations already closed. The owner can change it in
- * Settings like any other deadline.
+ * Settings like any other deadline. A wedding created less than a week ahead
+ * starts with it too (newInvitation()).
  */
 export function birthdayRsvpDeadline(eventDate: string, today: Date = new Date()): string {
   const [y, m, d] = eventDate.split("-").map(Number);

@@ -8,7 +8,7 @@ const openDialogs: object[] = [];
 // The key a dialog's own history entry carries (see "back closes it" below).
 const HISTORY_KEY = "__dashboardDialog";
 
-const FOCUSABLE ='a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE ='a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])';
 
 // Hidden controls don't take part in the Tab cycle. checkVisibility() is
 // missing in older browsers (and jsdom): there, every control counts.

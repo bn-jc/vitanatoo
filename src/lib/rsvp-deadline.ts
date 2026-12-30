@@ -54,6 +54,11 @@ export function formatRsvpDeadline(deadline: Date): string {
   return deadline.toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric", timeZone: EVENT_TIME_ZONE });
 }
 
+/** Whether a "YYYY-MM-DD" day (or a date starting with one) is before today in EVENT_TIME_ZONE. */
+export function isPastDay(day: string, now: Date = new Date()): boolean {
+  return day.slice(0, 10) < now.toLocaleDateString("en-CA", { timeZone: EVENT_TIME_ZONE });
+}
+
 /** Whether `deadline` falls on today's date in EVENT_TIME_ZONE (the last day to RSVP). */
 export function isRsvpDeadlineToday(deadline: Date, now: Date = new Date()): boolean {
   const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: EVENT_TIME_ZONE });
