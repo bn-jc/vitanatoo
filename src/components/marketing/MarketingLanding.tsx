@@ -7,6 +7,7 @@ import PricingSection from "@/components/marketing/PricingSection";
 import { FREE_GUEST_LIMIT, type PlanInfo } from "@/lib/plans";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
 import type { SalesContact, SalesWhatsAppNumber } from "@/lib/instance-mode";
+import { VITANA_INSTAGRAM_URL } from "@/lib/site-url";
 import BrandNav, { contactLabel } from "@/components/marketing/BrandNav";
 import PageProgress from "@/components/marketing/PageProgress";
 import StickyContactBar from "@/components/marketing/StickyContactBar";
@@ -263,6 +264,9 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
                 WhatsApp: <SalesContactLink href={whatsapp.href} placement="footer" style={{ display: "inline-block", whiteSpace: "nowrap", padding: "0.7rem 0", color: "inherit", textDecoration: "underline", textUnderlineOffset: "3px" }}>{whatsapp.label}</SalesContactLink>
               </p>
             )}
+            <p className="footer-copy" style={{ margin: 0 }}>
+              Instagram: <a href={VITANA_INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", whiteSpace: "nowrap", padding: "0.7rem 0", color: "inherit", textDecoration: "underline", textUnderlineOffset: "3px" }}>@vitana.rsvp</a>
+            </p>
             <p className="footer-copy" style={{ margin: 0 }}>© {new Date().getFullYear()} Vitana.rsvp · Feito com <Heart size={12} fill="currentColor" role="img" aria-label="amor" style={{ display: "inline", verticalAlign: "-1px" }} /> em Moçambique</p>
           </div>
         </div>
