@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, Pencil, Plus } from "lucide-react";
 import AuthAlert from "@/components/auth/AuthAlert";
-import { formatPlanPrice, planLimitsLine } from "@/lib/plans";
+import { planLimitsLine, planPriceLabel } from "@/lib/plans";
 import { EMPTY_PLAN_DRAFT, draftFromPlan, useAdminPlans, type AdminPlan } from "@/hooks/admin/useAdminPlans";
 import ConfirmModal, { type ConfirmModalState } from "@/components/ui/ConfirmModal";
 import ThemeToggle from "@/components/ui/ThemeToggle";
@@ -87,7 +87,7 @@ export default function PlansSection({ children }: { children?: ReactNode }) {
           <div style={{ minWidth: 0 }}>
             <div style={{ fontWeight: 700, display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
               <span>{p.name}</span>
-              <span style={{ fontWeight: 600 }}>{formatPlanPrice(p)} MZN</span>
+              <span style={{ fontWeight: 600 }}>{planPriceLabel(p)}</span>
               {p.highlighted && <span style={{ fontSize: "0.7rem", fontWeight: 700, padding: "0.1rem 0.45rem", borderRadius: 999, background: "hsl(var(--p-fill))", color: "white" }}>Destaque</span>}
             </div>
             <div style={muted}>{planLimitsLine(p)}</div>

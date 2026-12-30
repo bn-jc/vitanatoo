@@ -59,6 +59,9 @@ describe("<PricingSection />", () => {
     expect(card.closest("ul")).toHaveClass("pricing-quoted");
     expect(card).toHaveTextContent("Um modelo desenhado de raiz para vocês");
     expect(within(card).getByRole("link", { name: "Pedir orçamento" })).toBeInTheDocument();
+    // No price at all, not even "0+".
+    expect(card).toHaveTextContent("Sob orçamento");
+    expect(card).not.toHaveTextContent("MZN");
     expect(within(card).queryByText("Outro dia")).toBeNull();
   });
 

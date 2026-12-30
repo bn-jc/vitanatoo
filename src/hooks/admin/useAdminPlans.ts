@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import type { ConfirmChange } from "@/components/ui/ConfirmModal";
-import { formatMeticais, type PlanInfo } from "@/lib/plans";
+import { formatMeticais, isByQuote, type PlanInfo } from "@/lib/plans";
 
 /** A plan as /admin lists it: how many invitations, and accounts of their own, have it too. */
 export type AdminPlan = PlanInfo & { customers: number; invitations: number };
@@ -31,7 +31,7 @@ export function draftFromPlan(p: PlanInfo): PlanDraft {
     name: p.name,
     audience: p.audience,
     features: p.features.join("\n"),
-    price: String(p.price),
+    price: isByQuote(p) ? "" : String(p.price),
     priceMax: p.priceMax === null ? "" : String(p.priceMax),
     priceFrom: p.priceFrom,
     guestLimit: p.guestLimit === null ? "" : String(p.guestLimit),
@@ -47,7 +47,7 @@ const DRAFT_FIELDS: { label: string; text: (d: PlanDraft) => string }[] = [
   { label: "Nome", text: (d) => d.name.trim() || "Vazio" },
   { label: "Para quem", text: (d) => d.audience.trim() || "Vazio" },
   { label: "Tipo de evento", text: (d) => EVENT_TYPES[d.eventType] },
-  { label: "Preço", text: (d) => `${d.priceFrom && !d.priceMax ? "A partir de " : ""}${formatMeticais(Number(d.price))}${d.priceMax ? ` a ${formatMeticais(Number(d.priceMax))}` : ""} MZN` },
+  { label: "Preço", text: (d) => d.priceFrom && !Number(d.price) ? "Sob orçamento" : `${d.priceFrom && !d.priceMax ? "A partir de " : ""}${formatMeticais(Number(d.price))}${d.priceMax ? ` a ${formatMeticais(Number(d.priceMax))}` : ""} MZN` },
   { label: "Pessoas por convite", text: (d) => d.guestLimit ? formatMeticais(Number(d.guestLimit)) : "Sem limite" },
   { label: "Convites por conta", text: (d) => d.invitationLimit ? formatMeticais(Number(d.invitationLimit)) : "Sem limite" },
   { label: "O que inclui", text: (d) => d.features.split("\n").map((f) => f.trim()).filter(Boolean).join("\n") || "Nada" },

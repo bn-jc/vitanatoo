@@ -67,7 +67,7 @@ export default function PlanEditor({ idPrefix, initial, onSave, onCancel, isNew 
       </div>
 
       <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))" }}>
-        {number("price", "Preço (MZN)", undefined, "4000")}
+        {number("price", "Preço (MZN)", draft.priceFrom ? "Vazio: “Sob orçamento”, sem preço à vista." : undefined, draft.priceFrom ? undefined : "4000")}
         {number("priceMax", "Até (MZN, opcional)", "Para um intervalo, ex.: 1 500 – 2 500.")}
         {number("guestLimit", "Pessoas por convite", "Vazio: sem limite. Cada convidado conta pelas pessoas do convite.")}
         {number("invitationLimit", "Convites por conta", "Só conta nos planos antigos, dados à conta.")}
@@ -81,13 +81,13 @@ export default function PlanEditor({ idPrefix, initial, onSave, onCancel, isNew 
       </div>
 
       <div style={{ display: "flex", gap: "1.25rem", flexWrap: "wrap" }}>
-        <label style={checkStyle}><input type="checkbox" checked={draft.priceFrom} disabled={!!draft.priceMax} onChange={(e) => set("priceFrom", e.target.checked)} /> &ldquo;A partir de&rdquo; (12 000+)</label>
+        <label style={checkStyle}><input type="checkbox" checked={draft.priceFrom} disabled={!!draft.priceMax} onChange={(e) => set("priceFrom", e.target.checked)} /> &ldquo;A partir de&rdquo; (12 000+), ou sob orçamento</label>
         <label style={checkStyle}><input type="checkbox" checked={draft.highlighted} onChange={(e) => set("highlighted", e.target.checked)} /> Em destaque (&ldquo;Recomendado&rdquo;)</label>
         <label style={checkStyle}><input type="checkbox" checked={draft.isPublic} onChange={(e) => set("isPublic", e.target.checked)} /> Mostrar na página inicial</label>
       </div>
 
       <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-        <button type="submit" className="btn btn-primary" style={primaryButton} disabled={saving || !draft.name.trim() || !draft.price || changes.length === 0}>
+        <button type="submit" className="btn btn-primary" style={primaryButton} disabled={saving || !draft.name.trim() || (!draft.price && !draft.priceFrom) || changes.length === 0}>
           {saving ? "A guardar…" : isNew ? "Criar plano" : "Guardar"}
         </button>
         <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={saving}>Cancelar</button>

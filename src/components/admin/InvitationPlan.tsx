@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { Tag } from "lucide-react";
 import ConfirmModal from "@/components/ui/ConfirmModal";
 import Portal from "@/components/ui/Portal";
-import { FREE_GUEST_LIMIT, eventGuestLimit, extraDateProblem, formatMeticais, formatPlanPrice, planEventProblem } from "@/lib/plans";
+import { FREE_GUEST_LIMIT, eventGuestLimit, extraDateProblem, formatMeticais, planEventProblem, planPriceLabel } from "@/lib/plans";
 import { invitationType } from "@/lib/invitation-types";
 import { customerLabel, type AdminCustomer, type AdminInvitation } from "@/lib/admin-customers";
 import { setEventPlan, type AdminPlan } from "@/hooks/admin/useAdminPlans";
@@ -110,7 +110,7 @@ export default function InvitationPlan({ invitation: inv, titleOf, owner, plans,
             <span style={muted}>Plano deste evento</span>
             <select className="input" autoFocus style={{ minHeight: 44, padding: "0.4rem 1rem", fontSize: "0.9rem", textOverflow: "ellipsis" }} value={value} disabled={saving} onChange={(e) => { setValue(e.target.value); setError(null); }}>
               <option value="">Grátis (sem plano pago)</option>
-              {choices.map((p) => <option key={p.id} value={p.id}>{p.name} · {formatPlanPrice(p)} MZN{p.guestLimit === null ? "" : ` · ${formatMeticais(p.guestLimit)} pessoas`}</option>)}
+              {choices.map((p) => <option key={p.id} value={p.id}>{p.name} · {planPriceLabel(p)}{p.guestLimit === null ? "" : ` · ${formatMeticais(p.guestLimit)} pessoas`}</option>)}
               {mains.map((m) => <option key={m.id} value={DATE_OF + m.id}>Outra data de &quot;{titleOf(m)}&quot;</option>)}
             </select>
           </label>

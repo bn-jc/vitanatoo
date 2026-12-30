@@ -186,7 +186,7 @@ app itself.
 - **Planos** (`/admin/planos`, from the button at the top of `/admin`): the price plans, those on sale first and the hidden ones folded under them, in the order the
   landing page shows them (**Mudar ordem** shows arrows to move them; it's live once you press **Guardar ordem**). Each has a name,
   who it's for, a price in meticais (one price, a range such as 1 500 – 2 500,
-  or "a partir de" 12 000+), what it includes (one item per line), and its
+  "a partir de" 12 000+, or, with that ticked and the price left empty, "Sob orçamento"), what it includes (one item per line), and its
   limits: the type of event (weddings only, birthdays only, or any), people per
   invitation (each guest counts as their party size; blank = no limit) and
   invitations per account (only for a plan an account has itself, below; blank
@@ -265,11 +265,11 @@ app itself.
   plan. The hidden ones still work for the events that have them.
 - **When the made-to-measure plan arrived**, the first start of that version
   (`migration.customPlan`) added **Personalizado** (`CUSTOM_PLAN`: a design and features
-  made for one couple, up to 300 people, 12 000+ MZN) last on the landing page, and
+  made for one couple, up to 300 people, no price: "Sob orçamento") last on the landing page, and
   "Apoio garantido pelo WhatsApp, se precisarem" to the other plans shown there. A plan
-  priced "a partir de" lies across the page under the others, with **Pedir orçamento**:
+  "a partir de" or by quote lies across the page under the others, with **Pedir orçamento**:
   agree the price and the date on WhatsApp, then give the event the plan like any other.
-  Change its price or hide it in `/admin/planos`.
+  Give it a price or hide it in `/admin/planos`.
 
 The checks are in `src/lib/plan-limits.ts`; plans exist only on the shared
 app, so a couple's own instance is never limited.

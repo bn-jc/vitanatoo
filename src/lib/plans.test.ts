@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { CUSTOM_PLAN, DEFAULT_PLANS, EVENT_PLANS, PLAN_FEATURES_MAX, SUPPORT_FEATURE, formatMeticais, formatPlanPrice, parsePlanInput, planLimitsLine, toPlanInfo, withSupport } from "./plans";
+import { CUSTOM_PLAN, DEFAULT_PLANS, EVENT_PLANS, PLAN_FEATURES_MAX, SUPPORT_FEATURE, formatMeticais, formatPlanPrice, parsePlanInput, planLimitsLine, planMovesAlong, planPriceLabel, toPlanInfo, withSupport } from "./plans";
 
 const nb = "\u00a0";
 
@@ -61,6 +61,23 @@ describe("parsePlanInput", () => {
       expect(error).toBeUndefined();
       expect(data).toEqual(plan);
     }
+  });
+});
+
+describe("a plan by quote", () => {
+  it("has no price, and is still a paid plan", () => {
+    expect(planPriceLabel(CUSTOM_PLAN)).toBe("Sob orçamento");
+    expect(planPriceLabel({ price: 0, priceMax: null, priceFrom: false })).toBe("0 MZN");
+    expect(planMovesAlong(CUSTOM_PLAN)).toBe(true);
+    expect(planMovesAlong({ price: 0, priceFrom: false })).toBe(false);
+  });
+
+  it("is saved with the price left empty, which any other plan needs", () => {
+    expect(parsePlanInput({ price: "" }, CUSTOM_PLAN).data?.price).toBe(0);
+    expect(parsePlanInput({ price: "15000" }, CUSTOM_PLAN).data?.price).toBe(15000);
+    expect(parsePlanInput({ priceFrom: false }, CUSTOM_PLAN).error).toBeDefined();
+    expect(parsePlanInput({ price: "", priceFrom: false }, CUSTOM_PLAN).error).toBeDefined();
+    expect(parsePlanInput({ price: "" }, EVENT_PLANS[0]).error).toBeDefined();
   });
 });
 

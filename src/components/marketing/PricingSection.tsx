@@ -2,7 +2,7 @@ import { Check } from "lucide-react";
 import ChoosePlanLink from "@/components/marketing/ChoosePlanLink";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
 import { salesWhatsAppNumber, type SalesContact } from "@/lib/instance-mode";
-import { FREE_GUEST_LIMIT, formatMeticais, formatPlanPrice, planExtras, type PlanInfo } from "@/lib/plans";
+import { FREE_GUEST_LIMIT, formatMeticais, formatPlanPrice, isByQuote, planExtras, type PlanInfo } from "@/lib/plans";
 import { retentionLength } from "@/lib/retention";
 
 /** The free plan's card. Not one of /admin's plans: it's what an event has without one (src/lib/plan-limits.ts). */
@@ -23,12 +23,13 @@ const cardStyle = { display: "flex", flexDirection: "column", gap: "0.6rem", pad
 const buttonRow = { marginTop: "auto", paddingTop: "0.75rem" } as const;
 const nameStyle = { fontFamily: "var(--serif)", fontSize: "1.3rem", fontWeight: 700, lineHeight: 1.15, margin: 0 } as const;
 
-function PlanPrice({ audience, price }: { audience: string; price: string }) {
+/** `price` null: by quote, said in words. */
+function PlanPrice({ audience, price }: { audience: string; price: string | null }) {
   return (
     <>
       {audience && <p style={{ margin: 0, fontSize: "1rem", fontWeight: 600 }}>{audience}</p>}
-      <p className="pricing-price" style={{ margin: "0.25rem 0", fontFamily: "var(--serif)", fontSize: "2rem", fontWeight: 700, lineHeight: 1 }}>
-        {price} <span style={{ fontFamily: "var(--font)", fontSize: "0.9rem", fontWeight: 600 }}>MZN</span>
+      <p className="pricing-price" style={{ margin: "0.25rem 0", fontFamily: "var(--serif)", fontSize: price === null ? "1.6rem" : "2rem", fontWeight: 700, lineHeight: 1 }}>
+        {price === null ? "Sob orçamento" : <>{price} <span style={{ fontFamily: "var(--font)", fontSize: "0.9rem", fontWeight: 600 }}>MZN</span></>}
       </p>
     </>
   );
@@ -73,7 +74,7 @@ function PlanCard({ plan: p, shared, sales }: { plan: PlanInfo; shared: string[]
       {p.highlighted && <span className="pricing-tag">Recomendado</span>}
       <div>
         <h4 style={{ ...nameStyle, marginBottom: "0.6rem" }}>{p.name}</h4>
-        <PlanPrice audience={p.audience} price={formatPlanPrice(p)} />
+        <PlanPrice audience={p.audience} price={isByQuote(p) ? null : formatPlanPrice(p)} />
       </div>
       {own.length > 0 && <Features items={own} />}
       <Extras plan={p} />
@@ -95,7 +96,7 @@ function PlanCard({ plan: p, shared, sales }: { plan: PlanInfo; shared: string[]
  * brand-only site (no database) and a shared app without plans show no section.
  * What every paid plan includes is said once, above their cards, which are
  * left with what tells them apart: people, price and extras. Each card's
- * button leads to signing up with that plan; one priced "from" (12 000+) has
+ * button leads to signing up with that plan; one priced "from" (12 000+) or by quote has
  * no price to pay yet, so its card asks us for one on WhatsApp and lies across
  * the page under the others; under the cards, our number for any other question.
  */

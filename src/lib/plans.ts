@@ -92,6 +92,16 @@ export function formatPlanPrice(plan: Pick<PlanInfo, "price" | "priceMax" | "pri
   return `${formatMeticais(plan.price)}${plan.priceFrom ? "+" : ""}`;
 }
 
+/** A plan with no price at all: "a partir de" with none given (stored as 0). They ask us for a quote. */
+export function isByQuote(plan: Pick<PlanInfo, "price" | "priceFrom">): boolean {
+  return plan.priceFrom && plan.price === 0;
+}
+
+/** The price with its currency, "4 000 MZN", or "Sob orçamento". */
+export function planPriceLabel(plan: Pick<PlanInfo, "price" | "priceMax" | "priceFrom">): string {
+  return isByQuote(plan) ? "Sob orçamento" : `${formatPlanPrice(plan)} MZN`;
+}
+
 /** What a plan allows, in one line, for /admin and the owner's dashboard. */
 export function planLimitsLine(plan: Pick<PlanInfo, "guestLimit" | "invitationLimit" | "eventType">): string {
   const parts = [
@@ -142,11 +152,16 @@ export function parsePlanInput(body: Record<string, unknown>, base?: PlanFields)
     features = items.join("\n");
   }
 
+  const priceFrom = has("priceFrom") ? body.priceFrom === true : (base?.priceFrom ?? false);
   let price = base?.price ?? 0;
   if (has("price") || !base) {
-    const p = optionalWhole(body.price, PLAN_PRICE_MAX);
+    const none = body.price === null || body.price === undefined || body.price === "" || Number(body.price) === 0;
+    // No price is only for a plan by quote (isByQuote()).
+    const p = priceFrom && none ? 0 : optionalWhole(body.price, PLAN_PRICE_MAX);
     if (p === undefined || p === null) return { error: "Indique o preço em meticais (um número inteiro)." };
     price = p;
+  } else if (price === 0 && base?.priceFrom && !priceFrom) {
+    return { error: "Indique o preço em meticais (um número inteiro)." };
   }
 
   let priceMax = base?.priceMax ?? null;
@@ -159,7 +174,6 @@ export function parsePlanInput(body: Record<string, unknown>, base?: PlanFields)
     return { error: "O preço máximo deve ser maior do que o preço." };
   }
 
-  const priceFrom = has("priceFrom") ? body.priceFrom === true : (base?.priceFrom ?? false);
   if (priceFrom && priceMax !== null) {
     return { error: "Escolha um intervalo de preços ou \"a partir de\", não os dois." };
   }
@@ -254,11 +268,11 @@ export const EVENT_PLANS: PlanFields[] = [
 ];
 
 /**
- * A design and features made for one couple, priced "from": they ask us for a
+ * A design and features made for one couple, with no price: they ask us for a
  * quote. Added once to a shared app, shown on the landing page (src/lib/db.ts).
  */
 export const CUSTOM_PLAN: PlanFields = {
-  name: "Personalizado", audience: "Até 300 pessoas", price: 12000, priceMax: null, priceFrom: true,
+  name: "Personalizado", audience: "Até 300 pessoas", price: 0, priceMax: null, priceFrom: true,
   guestLimit: 300, invitationLimit: 1, eventType: null, highlighted: false, isPublic: true, position: 14,
   features: ["Um modelo desenhado de raiz para vocês", "Funcionalidades novas, a combinar connosco", "Tudo o que os outros planos pagos incluem"].join("\n"),
 };
@@ -320,10 +334,10 @@ export function accountPlanCovers(
 
 /**
  * Whether an invitation's plan goes with it to another account: one that was
- * paid for does, a free one ("Fundador") belongs to the account it was given to.
+ * paid for does (one by quote too), a free one ("Fundador") belongs to the account it was given to.
  */
-export function planMovesAlong(plan: Pick<PlanInfo, "price"> | null | undefined): boolean {
-  return !!plan && plan.price > 0;
+export function planMovesAlong(plan: Pick<PlanInfo, "price" | "priceFrom"> | null | undefined): boolean {
+  return !!plan && (plan.price > 0 || isByQuote(plan));
 }
 
 /** The most extra people /admin can add to an event's plan. */

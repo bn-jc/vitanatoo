@@ -75,7 +75,7 @@ export async function moveInvitation(invitationId: string, customerId: string): 
   try {
     moved = await prisma.$transaction(async (tx) => {
       // Read again: it may have been edited while the files were copied.
-      const now = await tx.invitation.findUnique({ where: { id: invitationId }, include: { user: { select: { handle: true } }, plan: { select: { price: true } } } });
+      const now = await tx.invitation.findUnique({ where: { id: invitationId }, include: { user: { select: { handle: true } }, plan: { select: { price: true, priceFrom: true } } } });
       if (!now || now.userId !== from) return false;
       const { user, plan, ...fields } = now;
       const base = getStoragePublicUrl();
