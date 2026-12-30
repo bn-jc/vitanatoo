@@ -253,6 +253,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                 scrollToNext={scrollToNext}
                 guest={guest}
                 hidePortrait={birthday && layout === "regal"}
+                followsOpening={!!inv.compactOpening && layout !== "editorial" && !(birthday && layout === "regal")}
               />
 
               {/* Couple Intro / Scrollytelling — the component renders its own <section id="couple-intro"> with height: 100vh. Weddings only. */}

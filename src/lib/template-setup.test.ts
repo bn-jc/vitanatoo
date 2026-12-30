@@ -54,7 +54,7 @@ describe("templateStart", () => {
 
   it("gives a new invitation on an older template what its demo shows too", () => {
     expect(templateStart("marfim")).toMatchObject({ templateId: "marfim", splashStyle: "seal", verseRef: "1 Cor 13:7", askCompanionNames: true });
-    expect(templateStart("princesa-de-deus")).toEqual({ templateId: "princesa-de-deus", easyReading: true, splashStyle: "regal", photoShape: "arch", borderStyle: getTemplate("princesa-de-deus").styles.borderStyle, specialEffect: "confetti" });
+    expect(templateStart("princesa-de-deus")).toEqual({ templateId: "princesa-de-deus", easyReading: true, compactOpening: true, splashStyle: "regal", photoShape: "arch", borderStyle: getTemplate("princesa-de-deus").styles.borderStyle, specialEffect: "confetti" });
   });
 
   it("never makes up a place, for a template or a plain new wedding", () => {
@@ -142,11 +142,13 @@ describe("Mpingo Real's black and gold", () => {
   });
 });
 
-describe("easier reading", () => {
-  it("comes with every new invitation, never with changing the template of an older one", () => {
+describe("easier reading and the compact opening", () => {
+  it("come with every new invitation, never with changing the template of an older one", () => {
     for (const t of [...templatesFor("wedding"), ...templatesFor("birthday")]) {
       expect(templateStart(t.id).easyReading, t.id).toBe(true);
       expect(switchTemplate({ templateId: "onyx" }, t.id), t.id).not.toHaveProperty("easyReading");
+      expect(templateStart(t.id).compactOpening, t.id).toBe(true);
+      expect(switchTemplate({ templateId: "onyx" }, t.id), t.id).not.toHaveProperty("compactOpening");
     }
   });
 });

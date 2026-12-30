@@ -33,7 +33,8 @@ export default function StyleSettings() {
   const hasArch = isBirthday(inv) && (inv.splashStyle === "regal" || resolveLayout(inv.layout, tmpl.styles.layout) === "regal");
   // Until it's chosen, an invitation opens the template's way (useInviteTheme).
   const openTheme = inv.openTheme ?? tmpl.defaultTheme ?? "device";
-  const classicWedding = !isBirthday(inv) && resolveLayout(inv.layout, tmpl.styles.layout) === "classic";
+  const layout = resolveLayout(inv.layout, tmpl.styles.layout);
+  const classicWedding = !isBirthday(inv) && layout === "classic";
   const choice = (on: boolean) => ({ className: `btn ${on ? "btn-primary" : "btn-ghost"}`, style: { flex: 1, padding: "0.6rem", fontSize: "0.8rem", color: on ? "white" : undefined } as React.CSSProperties, "aria-pressed": on });
 
   return (
@@ -71,6 +72,15 @@ export default function StyleSettings() {
         <label className="label">Layout da página</label>
         <LayoutPicker value={inv.layout} templateLayout={tmpl.styles.layout} onChange={(layout) => updateInv({ layout })} primaryColor={inv.customColors?.primary || tmpl.colors.primary} birthday={isBirthday(inv)} />
       </div>
+      {(layout === "classic" || layout === "card") && (
+        <div className="settings-option-row">
+          <div>
+            <label className="label">Abertura sem espaço vazio</label>
+            <p className="settings-hint" style={{ margin: 0 }}>As fotografias aparecem logo por baixo das primeiras palavras, em vez de um ecrã inteiro só com texto.</p>
+          </div>
+          <Toggle label="Abertura sem espaço vazio" enabled={!!inv.compactOpening} onToggle={(v) => updateInv({ compactOpening: v })} />
+        </div>
+      )}
       {classicWedding && (
         <div className="settings-option-row">
           <div>

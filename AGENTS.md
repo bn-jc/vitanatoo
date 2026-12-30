@@ -939,6 +939,9 @@ invitation, no signup funnel, no payments, no admin surface.
    before it keep their look. It gives bigger small print and tap targets, a
    two-column mosaic on phones, and top buttons that step aside while the guest
    scrolls down (`.invite-easy` in `invite.css`, `useHideWhileReading()`).
+   `compactOpening` ("Abertura sem espaço vazio") follows the same rule, for the
+   classic and card layouts: their first screen is only as tall as its text, so
+   the photos follow on it instead of after a mostly empty screen.
    Each wedding template's `starter` has its
    own welcome `message`. The cards on `/templates` and `/demos` show two real
    screens of each demo (`DemoScreens.tsx`, `public/demo-art/ecras`): after
