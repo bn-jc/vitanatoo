@@ -79,36 +79,92 @@ Com a Vitana, uns dias antes envia uma mensagem pelo WhatsApp a quem confirmou, 
 **Título:** Para ninguém se esquecer da festa
 **Botão:** Saber mais
 
-## Reel: Querida Sheila (18 segundos)
-Vídeo: `reel-helio.mp4`. Capa: `reel-helio-capa.jpg`.
-**Texto:** Ao 34.º convite, o Hélio passou a Sheila. 🙈
-Com a Vitana, põe a lista uma vez e envia a todos pelo WhatsApp. Cada um recebe o convite com o seu nome.
-Marque aqui quem já fez isto.
-**Título:** 60 convites, 60 nomes certos
-**Botão:** Saber mais
+# Vídeos (Reels)
 
-## Reel: Era hoje?! (20 segundos)
-Vídeo: `reel-era-hoje.mp4`. Capa: `reel-era-hoje-capa.jpg`.
-**Texto:** A festa foi às 15h. As desculpas começaram às 18h40. 😭
-Com a Vitana, uns dias antes envia uma mensagem pelo WhatsApp a quem confirmou, com o link do convite, onde estão a data, a hora e o local.
-Quem é o «Ainda há bolo?» da vossa família?
-**Título:** Para ninguém se esquecer da festa
-**Botão:** Saber mais
+Todos com 16 a 18 segundos e música, só com desenhos: o problema em poucas palavras, depois o alívio. Não mostram o painel nem os botões.
+Cada capa tem o mesmo nome do vídeo, com `-capa.jpg`. Terminem cada legenda com «Crie o seu convite grátis em vitana.rsvp» (aniversário) ou «Criem o vosso convite grátis em vitana.rsvp» (casamento).
+Os vídeos anteriores estão no histórico do git; `reel.mjs`, `reels.html`, `reel-helio.html` e `reel-era-hoje.html` ainda desenham essa versão antiga.
 
-## Vídeos dos outros anúncios
-Cada um usa a legenda do anúncio com o mesmo tema (o **Texto**, acima). A capa tem o mesmo nome, com `-capa.jpg`.
+## 1. Um a um
+Vídeo: `reel-um-a-um.mp4`
 
-| Anúncio | Vídeo |
-|---|---|
-| 1. Um a um | `reel-um-a-um.mp4` |
-| 2. PDF | `reel-pdf.mp4` |
-| 3. Parabéns | `reel-parabens.mp4` |
-| 4. Chamadas | `reel-chamadas.mp4` |
-| 5. Quantos | `reel-quantos.mp4` |
-| 6. Localização | `reel-localizacao.mp4` |
-| 7. Grupo da turma | `reel-turma.mp4` |
-| 8. Bolo | `reel-bolo.mp4` |
-| 9. Nome errado | `reel-helio.mp4` |
-| 10. A hora mudou | `reel-hora-mudou.mp4` |
-| 11. Os primos | `reel-primos.mp4` |
-| 12. Era hoje?! | `reel-era-hoje.mp4` |
+150 convites. Um a um. Já é meia-noite, e ainda só vão em 11. 🥱
+
+Nós tratamos dos convites. A noite é vossa. ❤️
+
+## 2. PDF
+Vídeo: `reel-pdf.mp4`
+
+«Que lindo!» E depois, um 👍. Isto é um sim?
+
+Saibam quem vem, com um lugar para cada «sim». ❤️
+
+## 3. Parabéns
+Vídeo: `reel-parabens.mp4`
+
+87 «parabéns». 52 corações. E quem vem, afinal? 😅
+
+Saibam quantos vêm, com um lugar para cada convidado. ❤️
+
+## 4. Chamadas
+Vídeo: `reel-chamadas.mp4`
+
+«Depois confirmo.» «Ainda não sei.» «Ligo-te amanhã.» 📞
+
+Descansem. Nós lembramos quem falta. ❤️
+
+## 5. Quantos
+Vídeo: `reel-quantos.mp4`
+
+O tio Armando vem com 2. Ou com 5? E a mesa é de 8. 😬
+
+Saibam quantos vêm, e ninguém fica de pé. ❤️
+
+## 6. Localização
+Vídeo: `reel-localizacao.mp4`
+
+No vosso grande dia, o GPS da família não devem ser vocês. 📍
+
+Todos chegam ao sítio certo. Vivam o vosso dia. ❤️
+
+## 7. Grupo da turma
+Vídeo: `reel-turma.mp4`
+
+O convite foi para o grupo da turma. Entre o TPC e o casaco perdido, quem o viu? 🙈
+
+Agora chega a cada família, e ninguém fica de fora. 🎈
+
+## 8. Bolo
+Vídeo: `reel-bolo.mp4`
+
+O bolo é para 40. As lembranças, para 25. E os convidados? Logo se vê… 🎂
+
+Ou já se sabe. Bolo para todos. 🎈
+
+## 9. Nome errado
+Vídeo: `reel-helio.mp4`
+
+60 convites. Copiar, colar, mudar o nome. «Querida Sheila,» Mas era o Hélio. 🙈
+
+Cada convite, com o nome certo. 🎈
+
+## 10. A hora mudou
+Vídeo: `reel-hora-mudou.mp4`
+
+A festa é às 15h. Afinal, é às 16h. Metade sabe. A outra metade, não. ⏰
+
+Muda a hora, e o convite também. Todos a tempo do bolo. 🎂
+
+## 11. Os primos
+Vídeo: `reel-primos.mp4`
+
+Convidou o Yuran. Vem o Yuran, 2 irmãos, 3 primos e a avó. 😅
+
+Agora cada um sabe quantos pode levar, e o bolo chega para todos. 🎂
+
+## 12. Era hoje?!
+Vídeo: `reel-era-hoje.mp4`
+
+A festa foi às 15h. São 18h40. «Era hoje?!» «Ainda há bolo?» Não. 😭
+
+Para a próxima, todos se lembram. 🎈
