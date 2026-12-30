@@ -176,7 +176,10 @@ invitation, no signup funnel, no payments, no admin surface.
      orders every customer in code (`findCustomers()`, `src/lib/admin-customers.ts`,
      so accents don't matter on any database), so never look for a customer in
      only the ones the page holds (`useCustomerPicker()` finds one). The plans are
-     on their own page, `/admin/planos`. "Mudar endereço" (`PUT /api/admin/
+     on their own page, `/admin/planos`, and so is whether WhatsApp, storage and email
+     work (`/admin/integracoes`, `GET /api/admin/integrations`): that's ours, never shown
+     in a customer's dashboard, whose `/api/integrations/status` answers only WhatsApp's
+     state. Nor do customers' routes send an exception's own words (`logError()` them). "Mudar endereço" (`PUT /api/admin/
      customers/[id]/handle`, `src/lib/change-handle.ts`) changes `User.handle`
      with every copy of it; links under the old one redirect. An
      open row only shows the account: whatever changes it is hidden until "Alterar
@@ -237,7 +240,8 @@ invitation, no signup funnel, no payments, no admin surface.
      and it has no tables or keepsake PDF. Every invitation starts as a draft
      (`POST /api/invitations`). Once published its names are fixed, and its date
      from the event on (`src/lib/event-locks.ts`), except for an admin acting as the
-     customer. "Adicionar outro dia" (`AddDayCard`, the clone route's `extraDate`)
+     customer; so is its link (`slug`, `linkLocked()`, `oldTerms` ones too), which only an
+     admin changes then. "Adicionar outro dia" (`AddDayCard`, the clone route's `extraDate`)
      adds a date of the same event, unpaid until we give it the plan. Invitations
      from before the free plan carry `oldTerms` (boot step `migration.oldTerms`): they keep
      their tools (`hasPaidTools()`), 6 months, and open names. Fields only the

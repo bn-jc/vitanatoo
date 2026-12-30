@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireOwnedEntity } from "@/lib/apiAuth";
+import { logError } from "@/lib/logger";
 import { sanitizeObject } from "@/lib/sanitize";
 
 export async function PUT(
@@ -65,6 +66,7 @@ export async function DELETE(
     });
     return NextResponse.json({ success: true });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Error" }, { status: 500 });
+    logError("Delete table", error);
+    return NextResponse.json({ error: "Não foi possível apagar a mesa." }, { status: 500 });
   }
 }

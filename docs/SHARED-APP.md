@@ -170,6 +170,9 @@ with **Entrar como cliente** and build the invitation. When it's ready, send the
 **mensagem de entrega**; they log in with their phone and carry on. Nothing is sent to them
 before that.
 
+**Integrações** (`/admin/integracoes`, from the button at the top of `/admin`) says whether
+WhatsApp, storage and email work, and what went wrong. Customers don't see it.
+
 (Until Meta approved `vitana_codigo`, `/admin` also had an `ADMIN_SECRET`
 sign-in form and handed customers their login codes by hand. Both are gone:
 customers get their codes by WhatsApp.)
@@ -230,6 +233,9 @@ app itself.
   changed, so one plan serves one event; its date can move until the event,
   not after (`src/lib/event-locks.ts`). To correct a name for a customer, open
   their account with **Entrar como cliente**: there both can be changed.
+- **Link.** Once published, an invitation's part of the link ("URL do Convite", in
+  Avançado) can only be changed by us, in the customer's account: the links guests
+  already have stop opening. This one applies to `oldTerms` invitations too.
 - **Invitations from before the free plan** are marked `oldTerms` once, at the
   first start of that version (`migration.oldTerms`): they keep their tables,
   keepsake and six months, and their names and dates stay open.

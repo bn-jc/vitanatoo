@@ -22,13 +22,13 @@ describe("PATCH /api/auth/profile", () => {
     expect(res.status).toBe(400);
   });
 
-  it("updates the name and strips the password from the response", async () => {
-    prismaMock.user.update.mockResolvedValue(makeUser({ name: "New Name", password: "secret-hash" }));
+  it("updates the name and answers only with the profile's own fields", async () => {
+    prismaMock.user.update.mockResolvedValue(makeUser({ name: "New Name" }));
     const res = await withSession({ user: sessionUser }, () => PATCH(makeRequest("http://localhost/x", { method: "PATCH", body: { name: "New Name" } })));
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.user.name).toBe("New Name");
-    expect(json.user.password).toBeUndefined();
+    expect(prismaMock.user.update.mock.calls[0][0].select).toEqual({ id: true, phone: true, name: true, email: true });
   });
 
   it("sanitizes the name to strip HTML/script content", async () => {

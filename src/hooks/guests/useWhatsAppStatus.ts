@@ -10,7 +10,7 @@ export function useWhatsAppStatus(): IntegrationState | null {
   const [state, setState] = useState<IntegrationState | null>(null);
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/integrations/status?only=whatsapp")
+    fetch("/api/integrations/status")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => { if (!cancelled && data?.whatsapp?.state) setState(data.whatsapp.state); })
       .catch(() => {});
