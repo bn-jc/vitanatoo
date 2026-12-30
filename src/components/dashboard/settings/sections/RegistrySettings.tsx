@@ -11,6 +11,8 @@ import { formatDate } from "@/lib/date-utils";
 import { REGISTRY_STORE_MAX_LENGTH } from "@/lib/invite-options";
 import { isBlankAccount, isBlankGift, showsRegistrySection } from "@/lib/registry-entries";
 import { isBirthday } from "@/lib/invitation-types";
+import { useInstance } from "@/lib/InstanceContext";
+import { isFreeEvent } from "@/lib/plans";
 import RichTextArea from "@/components/ui/RichTextArea";
 import { inviteTextColours } from "../inviteTextColours";
 
@@ -27,10 +29,12 @@ function goToField(id: string, draw?: () => void) {
 /** "Lista de Presentes": heading, when it shows, accounts for contributions and wished-for items. */
 export default function RegistrySettings() {
   const { inv, updateInv, setConfirmModal } = useSettingsContext();
+  const { mode } = useInstance();
   const [customBanks, setCustomBanks] = useState<Record<string, boolean>>({});
   if (!inv) return null;
-  // Only a wedding has the gift-list WhatsApp message (registryListTemplate).
   const birthday = isBirthday(inv);
+  // Only a wedding has the gift-list WhatsApp message (registryListTemplate), and Vitana sends none on the free plan.
+  const hasMessage = !birthday && !isFreeEvent(mode, inv);
 
   const accounts = inv.registryAccounts || [];
   const items = inv.registryItems || [];
@@ -72,12 +76,12 @@ export default function RegistrySettings() {
         <input id="registry-settings-loja" type="text" className="input input-plain" maxLength={REGISTRY_STORE_MAX_LENGTH} placeholder="Ex: Casa das Loiças" value={inv.registryStore || ""} onChange={(e) => updateInv({ registryStore: e.target.value })} />
         {inv.registryStore?.trim() ? (
           <p className="settings-hint">
-            {birthday ? "No convite" : "No convite e no WhatsApp"}, os convidados vão ler: «…já se encontra disponível na <strong style={{ color: "hsl(var(--fg))" }}>{inv.registryStore.trim()}</strong>, em nome {birthday ? "de quem convida" : "dos noivos"}.»
+            {hasMessage ? "No convite e no WhatsApp" : "No convite"}, os convidados vão ler: «…já se encontra disponível na <strong style={{ color: "hsl(var(--fg))" }}>{inv.registryStore.trim()}</strong>, em nome {birthday ? "de quem convida" : "dos noivos"}.»
           </p>
         ) : (
-          <p className="settings-hint">Se a vossa lista está numa loja: aparece no convite, na secção da lista{birthday ? "" : ", e na mensagem de WhatsApp"}. Escreva o nome como fica bem depois de «na», por exemplo «Casa das Loiças».</p>
+          <p className="settings-hint">Se a vossa lista está numa loja: aparece no convite, na secção da lista{hasMessage ? ", e na mensagem de WhatsApp" : ""}. Escreva o nome como fica bem depois de «na», por exemplo «Casa das Loiças».</p>
         )}
-        {!birthday && <p className="settings-hint">
+        {hasMessage && <p className="settings-hint">
           Para avisar os convidados por WhatsApp: <Link href={`/dashboard/${inv.id}/guests?section=broadcast`} style={{ color: "hsl(var(--p))", fontWeight: 600 }}>Mensagens › Enviar</Link>, no cartão «Lista de presentes».
         </p>}
       </div>

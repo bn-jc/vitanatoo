@@ -227,33 +227,35 @@ export default function GuestMobileCard({
             {g.lastOpenedAt && <span data-testid="guest-card-last-opened" style={{ fontWeight: 600 }}> · {formatRelativeTime(g.lastOpenedAt)}</span>}
           </span>
 
-          <select
-            className="input"
-            style={{
-              padding: "0.25rem 0.5rem",
-              height: "auto",
-              width: "auto",
-              // A long table name would otherwise widen the card past the screen.
-              maxWidth: "100%",
-              minWidth: 0,
-              fontSize: "0.75rem",
-              borderRadius: "0.5rem",
-              background: "hsl(var(--bg2))",
-              border: "1px solid hsl(var(--border))",
-              color: "hsl(var(--fg))",
-              fontWeight: 500,
-            }}
-            aria-label="Mesa do convidado"
-            value={g.tableId || ""}
-            onChange={(e) => onTableChange(e.target.value)}
-          >
-            <option value="">Sem Mesa</option>
-            {tables.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
+          {tables.length > 0 && (
+            <select
+              className="input"
+              style={{
+                padding: "0.25rem 0.5rem",
+                height: "auto",
+                width: "auto",
+                // A long table name would otherwise widen the card past the screen.
+                maxWidth: "100%",
+                minWidth: 0,
+                fontSize: "0.75rem",
+                borderRadius: "0.5rem",
+                background: "hsl(var(--bg2))",
+                border: "1px solid hsl(var(--border))",
+                color: "hsl(var(--fg))",
+                fontWeight: 500,
+              }}
+              aria-label="Mesa do convidado"
+              value={g.tableId || ""}
+              onChange={(e) => onTableChange(e.target.value)}
+            >
+              <option value="">Sem Mesa</option>
+              {tables.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
 
         <div style={{ display: "flex", gap: "0.4rem" }}>

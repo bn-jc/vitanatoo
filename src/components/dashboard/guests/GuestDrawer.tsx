@@ -310,7 +310,7 @@ export default function GuestDrawer({
                   <GuestImageField
                     testId="guest-drawer-invite-image"
                     label="Convite em Imagem"
-                    description="O convite deste convidado numa só imagem, com o seu nome e o seu link. Pode ir com as mensagens de WhatsApp, ou guarde-a para enviar ou imprimir."
+                    description={`O convite deste convidado numa só imagem, com o seu nome e o seu link. ${onResendInvite ? "Pode ir com as mensagens de WhatsApp, ou guarde-a" : "Guarde-a"} para enviar ou imprimir.`}
                     src={guestImageSrc("invite-image")}
                     preview={{ alt: `Convite em imagem para ${guest!.name}`, linkLabel: "Ver o convite em imagem em tamanho real", testId: "invite-image-preview" }}
                     send={onResendInvite && guest!.status === "PENDING" && guest!.phone ? {

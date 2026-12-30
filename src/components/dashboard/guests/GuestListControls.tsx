@@ -48,7 +48,7 @@ export default function GuestListControls({
           <option value="NOT_OPENED">Ainda não abriram</option>
           <option value="MISSING_COMPANIONS">Faltam nomes de acompanhantes</option>
           <option value="FEWER_COMING">Vêm menos do que convidados</option>
-          <option value="NO_TABLE">Sem mesa</option>
+          {(tables.length > 0 || quickFilter === "NO_TABLE") && <option value="NO_TABLE">Sem mesa</option>}
           <option value="NO_PHONE">Sem telemóvel</option>
           {tables.length > 0 && (
             <optgroup label="Por mesa">

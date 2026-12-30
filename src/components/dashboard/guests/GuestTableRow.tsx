@@ -159,30 +159,32 @@ export default function GuestTableRow({
           </div>
         </div>
       </td>
-      <td style={{ padding: "1.25rem 1.5rem" }} data-label="Mesa">
-        <select
-          className="input"
-          style={{
-            padding: "0.35rem 0.75rem",
-            height: "auto",
-            width: "auto",
-            fontSize: "0.85rem",
-            borderRadius: "0.75rem",
-            background: "hsl(var(--bg2))",
-            border: "1px solid hsl(var(--border))",
-          }}
-          aria-label="Mesa do convidado"
-            value={g.tableId || ""}
-          onChange={(e) => onTableChange(e.target.value)}
-        >
-          <option value="">Sem Mesa</option>
-          {tables.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
-      </td>
+      {tables.length > 0 && (
+        <td style={{ padding: "1.25rem 1.5rem" }} data-label="Mesa">
+          <select
+            className="input"
+            style={{
+              padding: "0.35rem 0.75rem",
+              height: "auto",
+              width: "auto",
+              fontSize: "0.85rem",
+              borderRadius: "0.75rem",
+              background: "hsl(var(--bg2))",
+              border: "1px solid hsl(var(--border))",
+            }}
+            aria-label="Mesa do convidado"
+              value={g.tableId || ""}
+            onChange={(e) => onTableChange(e.target.value)}
+          >
+            <option value="">Sem Mesa</option>
+            {tables.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        </td>
+      )}
       <td style={{ padding: "1.25rem 1.5rem" }} data-label="Status">
         <GuestStatusBadge status={g.status} onChange={onStatusChange} />
       </td>
