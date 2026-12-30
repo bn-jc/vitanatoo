@@ -87,6 +87,12 @@ describe("<MarketingLanding /> with the plans", () => {
 });
 
 describe("<MarketingLanding /> footer", () => {
+  it("links to our Instagram, whatever the contact", () => {
+    render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={null} />);
+    const footer = document.querySelector("footer")!;
+    expect(within(footer).getByRole("link", { name: "@vitana.rsvp" })).toHaveAttribute("href", "https://www.instagram.com/vitana.rsvp/");
+  });
+
   it("shows our WhatsApp number on the shared app too", () => {
     render(<MarketingLanding siteUrl="https://vitana.rsvp" contactUrl={WHATSAPP} whatsapp={{ label: "+258 84 123 4567", href: WHATSAPP }} selfService />);
     const footer = document.querySelector("footer")!;

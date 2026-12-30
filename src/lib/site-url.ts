@@ -6,6 +6,9 @@
  */
 export const VITANA_URL = "https://vitana.rsvp";
 
+/** Vitana's own Instagram page, linked in the landing page's footer. */
+export const VITANA_INSTAGRAM_URL = "https://www.instagram.com/vitana.rsvp/";
+
 /**
  * Public origin of *this* instance (no trailing slash), from `APP_URL` —
  * `https://vitana.rsvp` for the marketing instance,
