@@ -48,7 +48,7 @@ export default function SignupForm({ onSignedUp, siteHost, next, plan, free = fa
             <button type="button" onClick={s.back} style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", fontSize: "0.875rem", fontWeight: 600, color: "hsl(var(--fg2))", background: "none", border: "none", cursor: "pointer" }}>
               <ArrowLeft size={14} /> Corrigir dados
             </button>
-            <ResendButton onResend={s.resend} />
+            <ResendButton onResend={s.resend} initialWait={s.resendWait} />
           </div>
           <AuthHelp placement="signup" message="Olá! Estou a criar conta no Vitana.rsvp e preciso de ajuda com o código do WhatsApp." />
         </form>

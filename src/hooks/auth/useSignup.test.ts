@@ -78,6 +78,32 @@ describe("useSignup's draft", () => {
     expect(open().result.current.step).toBe("details");
   });
 
+  it("goes back to typing the code already sent, asked for again too soon with the same number", async () => {
+    const opened = open();
+    const { result } = opened;
+    fill(opened);
+    await act(() => result.current.sendCode());
+    act(() => result.current.back());
+    vi.advanceTimersByTime(21_000);
+    fetchMock.mockResolvedValueOnce({ ...reply(false, { error: "Aguarde 39 segundo(s)…", waitSeconds: 39 }), status: 429 });
+    await act(() => result.current.sendCode());
+    expect(result.current).toMatchObject({ step: "code", error: null, resendWait: 39 });
+    expect(problem).not.toHaveBeenCalled();
+    expect(onboarding.mock.calls).toEqual([["code_sent"]]);
+    // Kept only for as long as that code works, counted from when it was sent.
+    opened.unmount();
+    vi.advanceTimersByTime(5 * 60_000 - 21_000);
+    expect(open().result.current.step).toBe("details");
+  });
+
+  it("still says so when there were too many requests and no code to type", async () => {
+    const opened = open();
+    fill(opened);
+    fetchMock.mockResolvedValueOnce({ ...reply(false, { error: "Demasiados pedidos." }), status: 429 });
+    await act(() => opened.result.current.sendCode());
+    expect(opened.result.current).toMatchObject({ step: "details", error: "Demasiados pedidos." });
+  });
+
   it("never keeps the code", async () => {
     const first = open();
     fill(first);
