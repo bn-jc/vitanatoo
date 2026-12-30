@@ -125,7 +125,7 @@ Vídeo: `reel-localizacao.mp4`
 
 No vosso grande dia, o GPS da família não devem ser vocês. 📍
 
-Todos chegam ao sítio certo. Vivam o vosso dia. ❤️
+Todos chegam ao sítio certo. Aproveitem o vosso dia. ❤️
 
 ## 7. Grupo da turma
 Vídeo: `reel-turma.mp4`
@@ -139,21 +139,21 @@ Vídeo: `reel-bolo.mp4`
 
 O bolo é para 40. As lembranças, para 25. E os convidados? Logo se vê… 🎂
 
-Ou já se sabe. Bolo para todos. 🎈
+Agora já se sabe. Bolo para todos. 🎈
 
 ## 9. Nome errado
 Vídeo: `reel-helio.mp4`
 
 60 convites. Copiar, colar, mudar o nome. «Querida Sheila,» Mas era o Hélio. 🙈
 
-Cada convite, com o nome certo. 🎈
+Cada convite, com o nome certo. E o Hélio continua Hélio. 🎈
 
 ## 10. A hora mudou
 Vídeo: `reel-hora-mudou.mp4`
 
 A festa é às 15h. Afinal, é às 16h. Metade sabe. A outra metade, não. ⏰
 
-Muda a hora, e o convite também. Todos a tempo do bolo. 🎂
+Mudou a hora? O convite também. Todos a tempo do bolo. 🎂
 
 ## 11. Os primos
 Vídeo: `reel-primos.mp4`
