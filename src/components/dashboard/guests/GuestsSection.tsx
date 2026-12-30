@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Search, UserPlus, Plus } from "lucide-react";
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
@@ -7,9 +8,7 @@ import SendMessageModal from "./messages/SendMessageModal";
 import GuestStatsGrid from "./GuestStatsGrid";
 import GuestBulkBar from "./GuestBulkBar";
 import GuestDrawer from "./GuestDrawer";
-import BulkImportModal from "./BulkImportModal";
 import GuestGroupFilter from "./GuestGroupFilter";
-import GuestGroupsModal from "./GuestGroupsModal";
 import { suggestedGroupNames } from "@/lib/guests/groups";
 import GuestToolsMenu from "./GuestToolsMenu";
 import GuestListControls from "./GuestListControls";
@@ -22,6 +21,7 @@ import { resendInvitation, resendRsvpReply, type Guest } from "@/lib/invitations
 import { countPeople } from "@/lib/guests/headcount";
 import { useSendMessage } from "@/hooks/guests/useSendMessage";
 import { useOwnWhatsAppSend } from "@/hooks/guests/useOwnWhatsAppSend";
+import { useHideWhileReading } from "@/hooks/invite/useHideWhileReading";
 import { useInstance } from "@/lib/InstanceContext";
 import { isFreeEvent } from "@/lib/plans";
 import { useBulkImport } from "@/hooks/guests/useBulkImport";
@@ -32,6 +32,10 @@ import { useGuestGroups } from "@/hooks/guests/useGuestGroups";
 import { useGuestRowActions } from "@/hooks/guests/useGuestRowActions";
 import { eventPathSegment } from "@/lib/customer-handle";
 import { inviteTextColours } from "@/components/dashboard/settings/inviteTextColours";
+
+// Opened now and then, so not part of what the list waits for.
+const BulkImportModal = dynamic(() => import("./BulkImportModal"), { ssr: false });
+const GuestGroupsModal = dynamic(() => import("./GuestGroupsModal"), { ssr: false });
 
 /** The Convidados > Lista tab: stats, filters, the guest list and its drawer and modals. */
 export default function GuestsSection() {
@@ -158,6 +162,9 @@ export default function GuestsSection() {
     onError: error,
   });
 
+  // Steps aside while the list is scrolled down, so it never covers a card being read.
+  const fabRef = useHideWhileReading<HTMLButtonElement>(guests.length > 0 && selectedIds.length === 0);
+
   const groupNameById = new Map(groups.map((g) => [g.id, g.name]));
   const groupNameOf = (g: Guest) => (g.groupId ? groupNameById.get(g.groupId) : undefined);
 
@@ -270,9 +277,6 @@ export default function GuestsSection() {
       <div className="anim-up">
         <style dangerouslySetInnerHTML={{
           __html: `
-          .mobile-list-only {
-            display: none;
-          }
           @media (max-width: 992px) {
             .modal-composer-grid {
               grid-template-columns: 1fr !important;
@@ -283,14 +287,6 @@ export default function GuestsSection() {
             }
           }
           @media (max-width: 768px) {
-            .desktop-table-only {
-              display: none !important;
-            }
-            .mobile-list-only {
-              display: flex !important;
-              flex-direction: column;
-              gap: 1rem;
-            }
             .bulk-btn-text {
               display: none !important;
             }
@@ -395,6 +391,8 @@ export default function GuestsSection() {
           duplicateWarning={drawer.duplicateWarning}
           onClose={drawer.close}
           onDelete={drawer.deleteCurrent}
+          onCopyLink={() => { if (drawer.editing) copyLink(drawer.editing); }}
+          linkCopied={!!drawer.editing && copiedId === drawer.editing.id}
           onSendMessage={() => {
             if (drawer.editing) openSend(drawer.editing);
           }}
@@ -404,7 +402,7 @@ export default function GuestsSection() {
           loadingHistory={loadingLogs}
         />
 
-        <GuestGroupsModal
+        {showGroupsModal && <GuestGroupsModal
           show={showGroupsModal}
           groups={groups}
           suggestedNames={suggestedGroupNames(inv)}
@@ -413,14 +411,14 @@ export default function GuestsSection() {
           onRename={handleRenameGroup}
           onDelete={handleDeleteGroup}
           onClose={() => setShowGroupsModal(false)}
-        />
+        />}
 
-        <BulkImportModal
+        {importPreview && <BulkImportModal
           importPreview={importPreview}
           importing={importing}
           onConfirm={handleConfirmImport}
           onCancel={() => setImportPreview(null)}
-        />
+        />}
 
         {sendModalGuest && (
           <SendMessageModal
@@ -434,6 +432,7 @@ export default function GuestsSection() {
         {/* Mobile FAB — Add Guest (out of the way while the bulk bar is up) */}
         <Portal>
           {guests.length > 0 && selectedIds.length === 0 && <button
+            ref={fabRef}
             onClick={drawer.openCreate}
             className="fab"
             aria-label="Adicionar Convidado"

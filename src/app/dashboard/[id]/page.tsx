@@ -55,7 +55,7 @@ export default function InvitationDetail() {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: isBirthday(inv) ? `Convite — ${eventName(inv ?? {})}` : `Convite de Casamento — ${invitationNames(inv ?? {}, "bride-first")}`,
+          title: isBirthday(inv) ? `Convite — ${eventName(inv ?? {})}` : `Convite de Casamento — ${invitationNames(inv ?? {})}`,
           text: isBirthday(inv) ? "Vejam o convite:" : "Vejam o nosso convite de casamento:",
           url: inviteUrl,
         });
@@ -139,6 +139,7 @@ export default function InvitationDetail() {
         id={id as string}
         inv={inv}
         active="home"
+        heading={!justCreated}
         actions={<>
           <ThemeToggle />
           <Link href="/dashboard/profile" className="btn btn-ghost btn-sm btn-icon" title="Conta e terminar sessão" aria-label="Conta e terminar sessão">

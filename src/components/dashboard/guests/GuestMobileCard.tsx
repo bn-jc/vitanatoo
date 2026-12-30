@@ -1,47 +1,45 @@
 "use client";
 import React from "react";
-import { Eye, Trash2 } from "lucide-react";
+import { Eye } from "lucide-react";
 import { type Guest, type Table } from "@/lib/invitations";
 import GuestPhoneNumbers from "@/components/dashboard/guests/GuestPhoneNumbers";
-import { getInitials, getNameHue } from "@/lib/guestAvatar";
+import { getInitials, avatarColour } from "@/lib/guestAvatar";
 import { formatRelativeTime } from "@/lib/date-utils";
+import { viewsLabel } from "@/lib/guests/views-label";
 import GuestStatusBadge, { type GuestStatus } from "./GuestStatusBadge";
-import GuestActionButtons from "./GuestActionButtons";
+import { WhatsAppIcon } from "./GuestTableRow";
 import GuestGroupChip from "./GuestGroupChip";
 import { companionsLine } from "@/lib/companion-names";
 import { peopleComing, isComingWithFewer } from "@/lib/guests/attending";
 
 interface GuestMobileCardProps {
-  eventSlug: string;
   g: Guest;
   tables: Table[];
   /** Name of the guest's group, if any. */
   groupName?: string;
   isSelected: boolean;
-  isCopied: boolean;
   onSelectToggle: () => void;
   onStatusChange: (status: GuestStatus) => void;
-  onDelete: () => void;
   onEdit: () => void;
   onTableChange: (tableId: string) => void;
-  onCopyLink: () => void;
-  onWhatsAppShare: () => void;
+  onSend: () => void;
 }
 
+/**
+ * A guest on a phone: who, their answer, their table and "Enviar". The rest
+ * (the link, seeing the invitation, removing them) is in the drawer a tap
+ * opens, so nothing here is small or next to a delete.
+ */
 export default function GuestMobileCard({
-  eventSlug,
   g,
   tables,
   groupName,
   isSelected,
-  isCopied,
   onSelectToggle,
   onStatusChange,
-  onDelete,
   onEdit,
   onTableChange,
-  onCopyLink,
-  onWhatsAppShare,
+  onSend,
 }: GuestMobileCardProps) {
   // The first few, so a long party doesn't take over the row.
   const companions = companionsLine(g.companionNames, 3);
@@ -52,6 +50,7 @@ export default function GuestMobileCard({
         const target = e.target as HTMLElement;
         if (
           target.closest("input") ||
+          target.closest("label") ||
           target.closest("select") ||
           target.closest("button") ||
           target.closest("a")
@@ -89,18 +88,16 @@ export default function GuestMobileCard({
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", minWidth: 0 }}>
-          <input
-            className="custom-checkbox"
-            type="checkbox"
-            checked={isSelected}
-            aria-label={`Selecionar ${g.name}`}
-            onChange={onSelectToggle}
-            style={{
-              cursor: "pointer",
-              touchAction: "manipulation",
-              flexShrink: 0,
-            }}
-          />
+          {/* The label is the 44px target round the box. */}
+          <label className="guest-card-check">
+            <input
+              className="custom-checkbox"
+              type="checkbox"
+              checked={isSelected}
+              aria-label={`Selecionar ${g.name}`}
+              onChange={onSelectToggle}
+            />
+          </label>
           <div
             style={{
               width: 36,
@@ -113,7 +110,7 @@ export default function GuestMobileCard({
               fontSize: "0.75rem",
               fontWeight: 700,
               color: "white",
-              background: `linear-gradient(135deg, hsl(${getNameHue(g.name)} 65% 55%), hsl(${(getNameHue(g.name) + 40) % 360} 70% 60%))`,
+              background: avatarColour(g.name),
             }}
           >
             {getInitials(g.name)}
@@ -150,7 +147,7 @@ export default function GuestMobileCard({
                   style={{
                     background: "hsl(var(--p)/0.1)",
                     color: "hsl(var(--p))",
-                    fontSize: "0.7rem",
+                    fontSize: "0.75rem",
                     padding: "0.15rem 0.4rem",
                     borderRadius: "999px",
                     fontWeight: 700,
@@ -179,10 +176,32 @@ export default function GuestMobileCard({
             )}
           </div>
         </div>
+      </div>
 
-        <div style={{ marginLeft: "auto" }}>
-          <GuestStatusBadge status={g.status} onChange={onStatusChange} compact />
-        </div>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
+        <GuestStatusBadge status={g.status} onChange={onStatusChange} compact />
+        <span
+          style={{
+            padding: "0.25rem 0.65rem",
+            borderRadius: "0.5rem",
+            background: g.openedCount
+              ? "hsl(var(--p)/0.1)"
+              : "hsl(var(--card2))",
+            color: g.openedCount ? "hsl(var(--p))" : "hsl(var(--fg2))",
+            fontSize: "0.75rem",
+            fontWeight: 700,
+            border:
+              "1px solid " +
+              (g.openedCount ? "hsl(var(--p)/0.2)" : "hsl(var(--border))"),
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.25rem",
+          }}
+          title={`${viewsLabel(g.openedCount)}${g.lastOpenedAt ? `, a última ${formatRelativeTime(g.lastOpenedAt)}` : ""}`}
+        >
+          <Eye size={12} /> {g.openedCount ?? 0}
+          {g.lastOpenedAt && <span data-testid="guest-card-last-opened" style={{ fontWeight: 600 }}> · {formatRelativeTime(g.lastOpenedAt)}</span>}
+        </span>
       </div>
 
       <div
@@ -200,45 +219,22 @@ export default function GuestMobileCard({
             display: "flex",
             alignItems: "center",
             gap: "0.5rem",
-            flexWrap: "wrap",
+            flex: 1,
             minWidth: 0,
           }}
         >
-          <span
-            style={{
-              padding: "0.25rem 0.65rem",
-              borderRadius: "0.5rem",
-              background: g.openedCount
-                ? "hsl(var(--p)/0.1)"
-                : "hsl(var(--card2))",
-              color: g.openedCount ? "hsl(var(--p))" : "hsl(var(--fg2))",
-              fontSize: "0.75rem",
-              fontWeight: 700,
-              border:
-                "1px solid " +
-                (g.openedCount ? "hsl(var(--p)/0.2)" : "hsl(var(--border))"),
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "0.25rem",
-            }}
-            title={`${g.openedCount ?? 0} visualizações${g.lastOpenedAt ? `, a última ${formatRelativeTime(g.lastOpenedAt)}` : ""}`}
-          >
-            <Eye size={12} /> {g.openedCount ?? 0}
-            {g.lastOpenedAt && <span data-testid="guest-card-last-opened" style={{ fontWeight: 600 }}> · {formatRelativeTime(g.lastOpenedAt)}</span>}
-          </span>
-
           {tables.length > 0 && (
             <select
               className="input"
               style={{
-                padding: "0.25rem 0.5rem",
-                height: "auto",
+                padding: "0 0.75rem",
+                height: 44,
                 width: "auto",
                 // A long table name would otherwise widen the card past the screen.
                 maxWidth: "100%",
                 minWidth: 0,
-                fontSize: "0.75rem",
-                borderRadius: "0.5rem",
+                fontSize: "0.85rem",
+                borderRadius: "0.75rem",
                 background: "hsl(var(--bg2))",
                 border: "1px solid hsl(var(--border))",
                 color: "hsl(var(--fg))",
@@ -258,35 +254,14 @@ export default function GuestMobileCard({
           )}
         </div>
 
-        <div style={{ display: "flex", gap: "0.4rem" }}>
-          <GuestActionButtons
-            eventSlug={eventSlug}
-            guestSlug={g.slug ?? ""}
-            isCopied={isCopied}
-            onCopyLink={onCopyLink}
-            onWhatsAppShare={onWhatsAppShare}
-            compact
-          />
-
-          <button
-            type="button"
-            className="btn btn-ghost"
-            style={{
-              color: "hsl(var(--error))",
-              padding: "0.6rem",
-              background: "hsl(var(--error)/0.05)",
-              border: "1px solid hsl(var(--error)/0.1)",
-              borderRadius: "0.5rem",
-              display: "flex",
-              alignItems: "center",
-            }}
-            onClick={onDelete}
-            title="Remover convidado"
-            aria-label="Remover convidado"
-          >
-            <Trash2 size={13} />
-          </button>
-        </div>
+        <button
+          type="button"
+          className="btn btn-ghost guest-card-send"
+          onClick={onSend}
+          aria-label={`Enviar por WhatsApp a ${g.name}`}
+        >
+          <WhatsAppIcon size={17} /> Enviar
+        </button>
       </div>
     </div>
   );

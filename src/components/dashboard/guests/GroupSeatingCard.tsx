@@ -15,9 +15,9 @@ interface GroupSeatingCardProps {
   onError: (message: string) => void;
 }
 
-/** Guests of `groupId` still without a table. */
+/** Guests of `groupId` still without a table (who declined needs none). */
 export function unseatedInGroup(guests: Guest[], groupId: string): Guest[] {
-  return guests.filter((g) => g.groupId === groupId && !g.tableId);
+  return guests.filter((g) => g.groupId === groupId && !g.tableId && g.status !== "DECLINED");
 }
 
 /**
@@ -80,7 +80,7 @@ export default function GroupSeatingCard({ invitationId, guests, groups, tables,
     <div className="glass group-seating-card">
       <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
         <Users size={16} style={{ color: "hsl(var(--p))" }} />
-        <h3 style={{ margin: 0, fontSize: "0.95rem", fontWeight: 700 }}>Sentar um grupo inteiro</h3>
+        <h2 style={{ margin: 0, fontSize: "0.95rem", fontWeight: 700 }}>Sentar um grupo inteiro</h2>
       </div>
       <div className="group-seating-row">
         <select className="input" aria-label="Grupo" value={groupId} onChange={(e) => setGroupId(e.target.value)}>

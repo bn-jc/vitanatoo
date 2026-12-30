@@ -46,7 +46,7 @@ describe("<DashboardHome /> invitation list", () => {
     render(<DashboardHome />);
     expect(await screen.findByText("Sábado")).toBeInTheDocument();
     expect(screen.getByText("Domingo")).toBeInTheDocument();
-    expect(screen.getByText("Ana & João")).toBeInTheDocument();
+    expect(screen.getByText("João & Ana")).toBeInTheDocument();
   });
 });
 

@@ -22,7 +22,7 @@ export default function GuestMessageHistory({ logs, loading }: { logs: SentMessa
         <div style={{
           padding: "2.5rem 1rem", textAlign: "center", borderRadius: "1rem",
           background: "hsl(var(--fg)/0.01)", border: "1px dashed hsl(var(--border))",
-          color: "hsl(var(--fg2)/0.6)", fontSize: "0.85rem",
+          color: "hsl(var(--fg2))", fontSize: "0.85rem",
         }}>
           Nenhuma mensagem enviada para este convidado.
         </div>
@@ -37,7 +37,7 @@ export default function GuestMessageHistory({ logs, loading }: { logs: SentMessa
           const isWA = log.channel === "WHATSAPP";
           return (
             <div key={log.id} style={{ display: "flex", flexDirection: "column", alignItems: isWA ? "flex-end" : "flex-start", width: "100%" }}>
-              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: isWA ? "flex-end" : "flex-start", alignItems: "center", gap: "0.4rem", fontSize: "0.72rem", color: "hsl(var(--fg2))", marginBottom: "0.25rem", padding: "0 0.25rem" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: isWA ? "flex-end" : "flex-start", alignItems: "center", gap: "0.4rem", fontSize: "0.75rem", color: "hsl(var(--fg2))", marginBottom: "0.25rem", padding: "0 0.25rem" }}>
                 <span>{isWA ? "🟢 WhatsApp" : "📝 Manual"}</span>
                 <span>•</span>
                 <span>{date.toLocaleDateString()} {date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
@@ -48,7 +48,7 @@ export default function GuestMessageHistory({ logs, loading }: { logs: SentMessa
                 )) : log.status === "SENT" ? (
                   <span style={{ color: "hsl(var(--ok))", fontWeight: 700 }}>✓ Enviada</span>
                 ) : (
-                  <span style={{ color: "hsl(0 80% 60%)", fontWeight: 700 }}>❌ Falhou</span>
+                  <span style={{ color: "hsl(var(--error))", fontWeight: 700 }}>❌ Falhou</span>
                 )}
               </div>
               <div style={{

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { Guest } from "@/lib/invitations";
 import { getGuestMessageBucket, isOpenedWithoutReply, type MessageFilter } from "@/lib/guests/messageTemplates";
-import { guestPhones } from "@/lib/guest-phones";
+import { matchesSearch } from "./useGuestFilters";
 import { matchesGroupFilter } from "@/lib/guests/groups";
 
 function inBucket(guests: Guest[], filter: MessageFilter): Guest[] {
@@ -27,8 +27,8 @@ export interface MessageBucketCounts {
  * a group id) narrows every bucket and its count to one guest group, and
  * stays as the owner moves between buckets.
  */
-export function useMessageBuckets(guests: Guest[]) {
-  const [filter, setFilter] = useState<MessageFilter>("NOT_SENT");
+export function useMessageBuckets(guests: Guest[], startIn: MessageFilter = "NOT_SENT") {
+  const [filter, setFilter] = useState<MessageFilter>(startIn);
   const [searchTerm, setSearchTerm] = useState("");
   const [groupFilter, setGroupFilter] = useState("ALL");
 
@@ -50,10 +50,7 @@ export function useMessageBuckets(guests: Guest[]) {
   const bucketGuests = useMemo(() => {
     const base = inBucket(grouped, filter);
     if (!searchTerm.trim()) return base;
-    const term = searchTerm.toLowerCase();
-    return base.filter(
-      (g) => g.name.toLowerCase().includes(term) || guestPhones(g).some((p) => p.includes(term.replace(/\s/g, "")))
-    );
+    return base.filter((g) => matchesSearch(g, searchTerm));
   }, [grouped, filter, searchTerm]);
 
   const changeFilter = (next: MessageFilter) => {

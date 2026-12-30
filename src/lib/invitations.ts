@@ -165,6 +165,7 @@ export async function batchUpdateGuests(invitationId: string, guestIds: string[]
 
 export async function getMessages(invitationId: string): Promise<Message[]> {
   if (isDemoInvitationId(invitationId)) return getDemoMessages(invitationId);
+  if (invitationId === "preview") return []; // not created yet (src/lib/new-invitation.ts), so it has no mural
   return fetchJsonOr(`/api/messages?invitationId=${invitationId}`, []);
 }
 

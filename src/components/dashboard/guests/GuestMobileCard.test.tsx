@@ -11,17 +11,13 @@ function makeGuest(overrides: Partial<Guest> = {}): Guest {
 const tables: Table[] = [{ id: "t1", name: "Mesa 1", invitationId: "inv1", capacity: 8 } as Table];
 
 const baseProps = {
-  eventSlug: "sabado",
   tables,
   isSelected: false,
-  isCopied: false,
   onSelectToggle: vi.fn(),
   onStatusChange: vi.fn(),
-  onDelete: vi.fn(),
   onEdit: vi.fn(),
   onTableChange: vi.fn(),
-  onCopyLink: vi.fn(),
-  onWhatsAppShare: vi.fn(),
+  onSend: vi.fn(),
 };
 
 describe("<GuestMobileCard />", () => {
@@ -61,19 +57,20 @@ describe("<GuestMobileCard />", () => {
     expect(onEdit).toHaveBeenCalled();
   });
 
-  it("does not call onEdit when tapping the checkbox or delete button", async () => {
+  it("does not call onEdit when tapping the checkbox or Enviar, and has no delete to tap by mistake", async () => {
     const onEdit = vi.fn();
     const onSelectToggle = vi.fn();
-    const onDelete = vi.fn();
+    const onSend = vi.fn();
     const user = userEvent.setup();
-    render(<GuestMobileCard {...baseProps} onEdit={onEdit} onSelectToggle={onSelectToggle} onDelete={onDelete} g={makeGuest()} />);
+    render(<GuestMobileCard {...baseProps} onEdit={onEdit} onSelectToggle={onSelectToggle} onSend={onSend} g={makeGuest()} />);
 
     await user.click(screen.getByRole("checkbox"));
-    await user.click(screen.getByRole("button", { name: "Remover convidado" }));
+    await user.click(screen.getByRole("button", { name: "Enviar por WhatsApp a Ana" }));
 
     expect(onEdit).not.toHaveBeenCalled();
     expect(onSelectToggle).toHaveBeenCalled();
-    expect(onDelete).toHaveBeenCalled();
+    expect(onSend).toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /Remover/ })).not.toBeInTheDocument();
   });
 
   it("says when the guest last opened their invitation", () => {

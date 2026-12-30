@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useGuestContext } from "@/app/dashboard/[id]/guests/(tabs)/GuestContext";
 import { useToast } from "@/components/ui/Toast";
 import { resendRsvpReplies, saveInvitation, type Guest } from "@/lib/invitations";
@@ -18,6 +19,7 @@ import { formatDate } from "@/lib/date-utils";
 import MessageCategoryPills from "./MessageCategoryPills";
 import MessageBucketHint from "./MessageBucketHint";
 import MessageSearchBar from "./MessageSearchBar";
+import { PHONE_WIDTH, useMediaQuery } from "@/hooks/useMediaQuery";
 import MessageListTable from "./MessageListTable";
 import MessageListMobileCard from "./MessageListMobileCard";
 import MessageListEmptyState from "./MessageListEmptyState";
@@ -33,7 +35,7 @@ import { DraftNotice, MessagesStyles, OwnWhatsAppNotice, SendAllBanner, Template
 import GuestGroupFilter from "../GuestGroupFilter";
 import { NoGuestsYet } from "../GuestListEmptyStates";
 import { UNGROUPED_FILTER, UNGROUPED_LABEL } from "@/lib/guests/groups";
-import { showsRegistryCard } from "@/lib/guests/registryMessage";
+import { getRegistrySendState, showsRegistryCard } from "@/lib/guests/registryMessage";
 import { canGetThankYou, canSendThankYouNow } from "@/lib/thank-you-notifications";
 import { useWhatsAppStatus } from "@/hooks/guests/useWhatsAppStatus";
 import { Gift, Heart, Send } from "lucide-react";
@@ -80,9 +82,12 @@ export default function MessagesSection() {
   const free = !!inv && isFreeEvent(mode, inv);
   const whatsAppMissing = free || whatsAppState === "not_configured";
   const cannotSend = free ? FREE_SENDS_BY_HAND : WHATSAPP_MISSING;
+  // The overview's "N envios falharam" opens straight on them.
+  const searchParams = useSearchParams();
+  const phone = useMediaQuery(PHONE_WIDTH);
   const isDraft = inv?.status !== "PUBLISHED";
 
-  const { filter, setFilter, searchTerm, setSearchTerm, counts, bucketGuests, bucketAllGroups, groupGuests, groupFilter, setGroupFilter } = useMessageBuckets(guests);
+  const { filter, setFilter, searchTerm, setSearchTerm, counts, bucketGuests, bucketAllGroups, groupGuests, groupFilter, setGroupFilter } = useMessageBuckets(guests, searchParams?.get("lista") === "falharam" ? "FAILED" : undefined);
   const { selectedIds, selectedGuests, isAllSelected, toggle, toggleAll, clear } = useMessageSelection(bucketGuests);
 
   // Back to page 1 whenever the bucket/search results change.
@@ -431,7 +436,7 @@ export default function MessagesSection() {
         <MessageListEmptyState searchTerm={searchTerm} filter={filter} />
       ) : (
         <>
-          <MessageListTable
+          {!phone && <MessageListTable
             eventSlug={eventSlug}
             guests={pageGuests}
             selectedIds={selectedIds}
@@ -439,8 +444,8 @@ export default function MessagesSection() {
             onToggle={toggle}
             onToggleAll={toggleAll}
             onSend={openSend}
-          />
-          <div className="msg-mobile-list-only">
+          />}
+          {phone && <div className="guest-cards">
             {bucketGuests.length > 1 && <label className="glass msg-select-all">
               <input className="custom-checkbox" type="checkbox" checked={isAllSelected} onChange={toggleAll} />
               <span>{isAllSelected ? "Todos selecionados" : "Selecionar todos"} ({bucketGuests.length})</span>
@@ -455,7 +460,7 @@ export default function MessagesSection() {
                 onSend={() => openSend(g)}
               />
             ))}
-          </div>
+          </div>}
 
           <MessagePagination
             currentPage={pagination.currentPage}
@@ -477,7 +482,8 @@ export default function MessagesSection() {
         resendingConfirmation={resendingConfirmation}
         onResendInvite={canResendInvite ? handleResendInvite : undefined}
         resendInviteCount={eligibleForInviteResend.length}
-        onSendRegistry={isBirthday(inv) ? undefined : handleSendRegistry}
+        // Only while it can go: the card above says what's missing.
+        onSendRegistry={!isBirthday(inv) && getRegistrySendState(inv, guests).kind === "ready" ? handleSendRegistry : undefined}
         registryCount={eligibleForRegistry.length}
         onSendThankYou={filter === "CONFIRMED" ? handleSendThankYouSelected : undefined}
         thankYouCount={eligibleForThankYou.length}

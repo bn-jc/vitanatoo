@@ -52,6 +52,20 @@ invitation, no signup funnel, no payments, no admin surface.
      history entry while open). The guest area's sections (Lista/Mesas,
      Enviar/Histórico) are pushed to the address, never replaced, so back
      steps through them.
+   - In the dashboard an answer always reads the same (`getStatusConfig()`,
+     `GuestStatusBadge.tsx`: Pendente amber, Confirmado green, Recusado red,
+     each with its icon), and a guest's initials sit on `avatarColour()`. The
+     guest and message lists draw either the table or the phone cards
+     (`useMediaQuery(PHONE_WIDTH)`), never both; a phone card keeps only the
+     answer, the table and "Enviar", and the drawer has the rest (answer,
+     link, "Ver convite", remove). Mesas leaves out who declined
+     (`waitingForTable()`), and on phones starts with five guests and the
+     tables closed. Mesas, Mensagens, Histórico and the Excel code load when
+     opened. `?section=broadcast&lista=falharam` opens the failed sends. Each
+     dashboard area has its `<title>` (its `layout.tsx`) and one `h1`
+     (`InvitationNav.tsx`, for screen readers). The words are "Guardar",
+     "Remover" and "Resposta", not "Salvar", "Eliminar" or "Status" (the Excel
+     column keeps "Status": files already exported have it).
    - The brand landing page (`MarketingLanding.tsx`) has its own scoped block
      at the very end of `globals.css`, `html:has(.mkt-root)` (a hidden marker
      the page renders, as do `/demos` and `/templates`, which share its top

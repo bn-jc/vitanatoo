@@ -4,8 +4,9 @@ import { Eye, Trash2 } from "lucide-react";
 import { type Guest, type Table } from "@/lib/invitations";
 import { unreachedPhones } from "@/lib/guest-phones";
 import GuestPhoneNumbers from "@/components/dashboard/guests/GuestPhoneNumbers";
-import { getInitials, getNameHue } from "@/lib/guestAvatar";
+import { getInitials, avatarColour } from "@/lib/guestAvatar";
 import { formatRelativeTime } from "@/lib/date-utils";
+import { viewsLabel } from "@/lib/guests/views-label";
 import GuestStatusBadge, { type GuestStatus } from "./GuestStatusBadge";
 import GuestActionButtons from "./GuestActionButtons";
 import GuestGroupChip from "./GuestGroupChip";
@@ -76,7 +77,7 @@ export default function GuestTableRow({
         cursor: "pointer",
       }}
     >
-      <td style={{ padding: "1.25rem 1.5rem" }} data-label="Selecionar">
+      <td style={{ padding: "1.1rem 1rem" }} data-label="Selecionar">
         <div
           style={{
             display: "flex",
@@ -96,7 +97,7 @@ export default function GuestTableRow({
           />
         </div>
       </td>
-      <td style={{ padding: "1.25rem 1.5rem" }} data-label="Convidado">
+      <td style={{ padding: "1.1rem 1rem" }} data-label="Convidado">
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
           <div
             style={{
@@ -110,7 +111,7 @@ export default function GuestTableRow({
               fontSize: "0.75rem",
               fontWeight: 700,
               color: "white",
-              background: `linear-gradient(135deg, hsl(${getNameHue(g.name)} 65% 55%), hsl(${(getNameHue(g.name) + 40) % 360} 70% 60%))`,
+              background: avatarColour(g.name),
             }}
           >
             {getInitials(g.name)}
@@ -132,7 +133,7 @@ export default function GuestTableRow({
                   style={{
                     background: "hsl(var(--p)/0.1)",
                     color: "hsl(var(--p))",
-                    fontSize: "0.7rem",
+                    fontSize: "0.75rem",
                     padding: "0.15rem 0.5rem",
                     borderRadius: "999px",
                     fontWeight: 700,
@@ -149,18 +150,38 @@ export default function GuestTableRow({
                 {companions}
               </span>
             )}
-            <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", fontSize: "0.78rem", color: "hsl(var(--fg2))" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.25rem 0.6rem", fontSize: "0.78rem", color: "hsl(var(--fg2))" }}>
               <GuestPhoneNumbers guest={g} none="Sem contacto" />
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "0.2rem" }} title={`${g.openedCount ?? 0} visualizações${g.lastOpenedAt ? `, a última ${formatRelativeTime(g.lastOpenedAt)}` : ""}`}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "0.2rem" }} title={`${viewsLabel(g.openedCount)}${g.lastOpenedAt ? `, a última ${formatRelativeTime(g.lastOpenedAt)}` : ""}`}>
                 <Eye size={11} /> {g.openedCount ?? 0}
                 {g.lastOpenedAt && <span data-testid="guest-row-last-opened"> · {formatRelativeTime(g.lastOpenedAt)}</span>}
               </span>
+              {isShared && (
+                <span
+                  style={{
+                    fontSize: "0.75rem",
+                    fontWeight: 700,
+                    color: partlySent ? "hsl(var(--warn))" : "hsl(var(--ok))",
+                    background: partlySent ? "hsl(var(--warn) / 0.1)" : "hsl(145 60% 50%/0.1)",
+                    border: partlySent ? "1px solid hsl(var(--warn) / 0.25)" : "1px solid hsl(145 60% 50%/0.2)",
+                    borderRadius: "999px",
+                    padding: "0.05rem 0.5rem",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.2rem",
+                    flexShrink: 0,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {partlySent ? "1 de 2" : "✓ Enviado"}
+                </span>
+              )}
             </div>
           </div>
         </div>
       </td>
       {tables.length > 0 && (
-        <td style={{ padding: "1.25rem 1.5rem" }} data-label="Mesa">
+        <td style={{ padding: "1.1rem 1rem" }} data-label="Mesa">
           <select
             className="input"
             style={{
@@ -185,10 +206,10 @@ export default function GuestTableRow({
           </select>
         </td>
       )}
-      <td style={{ padding: "1.25rem 1.5rem" }} data-label="Status">
+      <td style={{ padding: "1.1rem 1rem" }} data-label="Resposta">
         <GuestStatusBadge status={g.status} onChange={onStatusChange} />
       </td>
-      <td style={{ padding: "1.25rem 1.5rem", textAlign: "right" }} data-label="Ações">
+      <td style={{ padding: "1.1rem 1rem", textAlign: "right" }} data-label="Ações">
         <div
           style={{
             display: "flex",
@@ -197,26 +218,6 @@ export default function GuestTableRow({
             justifyContent: "flex-end",
           }}
         >
-          {isShared && (
-            <span
-              style={{
-                fontSize: "0.7rem",
-                fontWeight: 700,
-                color: partlySent ? "hsl(var(--warn))" : "hsl(var(--ok))",
-                background: partlySent ? "hsl(var(--warn) / 0.1)" : "hsl(145 60% 50%/0.1)",
-                border: partlySent ? "1px solid hsl(var(--warn) / 0.25)" : "1px solid hsl(145 60% 50%/0.2)",
-                borderRadius: "999px",
-                padding: "0.2rem 0.5rem",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.2rem",
-                flexShrink: 0,
-                whiteSpace: "nowrap",
-              }}
-            >
-              {partlySent ? "1 de 2" : "✓ Enviado"}
-            </span>
-          )}
           <GuestActionButtons
             eventSlug={eventSlug}
             guestSlug={g.slug ?? ""}

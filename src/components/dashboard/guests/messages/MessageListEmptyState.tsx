@@ -37,9 +37,9 @@ export default function MessageListEmptyState({ searchTerm, filter }: MessageLis
       >
         {searchTerm ? <Search size={28} /> : "✅"}
       </div>
-      <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.4rem", fontWeight: 700, margin: 0 }}>
+      <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.4rem", fontWeight: 700, margin: 0 }}>
         {searchTerm ? "Sem resultados" : "Tudo em dia"}
-      </h3>
+      </h2>
       <p style={{ color: "hsl(var(--fg2))", maxWidth: "440px", fontSize: "0.88rem", lineHeight: 1.6, margin: "0 auto" }}>
         {searchTerm ? `Nenhum convidado encontrado com "${searchTerm}".` : COPY[filter]}
       </p>

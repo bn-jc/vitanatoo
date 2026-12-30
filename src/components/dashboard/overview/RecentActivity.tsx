@@ -14,7 +14,7 @@ interface RecentActivityProps {
   guests: Guest[];
   messages: Message[];
   requireMessageModeration?: boolean;
-  /** The Mural page, when the guestbook is on: shown as a "Ver Mural" link
+  /** The Mural page, when the guestbook is on: shown as a "Ver mural" link
    * that also counts every message awaiting approval (not just the ones in
    * this short list). */
   muralHref?: string;
@@ -41,14 +41,14 @@ export default function RecentActivity({ guests, messages, requireMessageModerat
   return (
     <div className="recent-activity glass">
       {/* Wraps on narrow phones, dropping the Mural link below the title. */}
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.6rem", marginBottom: "1.25rem" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.6rem", marginBottom: "1.1rem" }}>
         <Activity size={19} style={{ color: "hsl(var(--p))" }} />
-        <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.25rem", fontWeight: 700, margin: 0, whiteSpace: "nowrap" }}>
-          Atividade Recente
-        </h3>
+        <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.1rem", fontWeight: 700, margin: 0, whiteSpace: "nowrap" }}>
+          Atividade recente
+        </h2>
         {muralHref && (
-          <Link href={muralHref} className="btn btn-ghost btn-sm" style={{ marginLeft: "auto", whiteSpace: "nowrap" }}>
-            Ver Mural
+          <Link href={muralHref} className="dash-card-link" style={{ marginLeft: "auto", whiteSpace: "nowrap" }}>
+            Ver mural
             {awaitingApproval > 0 && <span className="recent-activity-badge">{awaitingApproval} por aprovar</span>}
           </Link>
         )}

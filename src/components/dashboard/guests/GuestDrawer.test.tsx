@@ -30,7 +30,7 @@ describe("<GuestDrawer />", () => {
   it("shows 'Novo Convidado' in create mode with no delete/history affordances", () => {
     render(<GuestDrawer show guestForm={baseForm()} setGuestForm={vi.fn()} tables={tables} onSubmit={vi.fn()} onClose={vi.fn()} />);
     expect(screen.getByText("Novo Convidado")).toBeInTheDocument();
-    expect(screen.queryByText("Excluir Convidado")).not.toBeInTheDocument();
+    expect(screen.queryByText("Remover convidado")).not.toBeInTheDocument();
     expect(screen.queryByText("Histórico")).not.toBeInTheDocument();
   });
 
@@ -49,7 +49,7 @@ describe("<GuestDrawer />", () => {
     );
     expect(screen.getAllByText("Ana Silva").length).toBeGreaterThan(0);
     expect(screen.getByText("3 visualizações")).toBeInTheDocument();
-    expect(screen.getByText("Excluir Convidado")).toBeInTheDocument();
+    expect(screen.getByText("Remover convidado")).toBeInTheDocument();
     expect(screen.getByText("Histórico")).toBeInTheDocument();
   });
 
@@ -223,6 +223,29 @@ describe("<GuestDrawer />", () => {
     expect(onManageGroups).toHaveBeenCalled();
   });
 
+  it("sets the guest's answer, and offers their link and invitation", async () => {
+    const onCopyLink = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <StatefulDrawer
+        show
+        guest={{ id: "g1", name: "Ana", slug: "ana-x", status: "PENDING" }}
+        eventSlug="sabado"
+        initial={baseForm({ name: "Ana" })}
+        tables={tables}
+        onSubmit={vi.fn()}
+        onClose={vi.fn()}
+        onCopyLink={onCopyLink}
+      />
+    );
+    expect(screen.getByRole("radio", { name: "Pendente" })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "Confirmado" }));
+    expect(screen.getByRole("radio", { name: "Confirmado" })).toBeChecked();
+    expect(screen.getByRole("link", { name: "Ver convite" })).toHaveAttribute("href", "/sabado/ana-x");
+    await user.click(screen.getByRole("button", { name: "Copiar link" }));
+    expect(onCopyLink).toHaveBeenCalled();
+  });
+
   it("calls onDelete from the danger zone button", async () => {
     const onDelete = vi.fn();
     const user = userEvent.setup();
@@ -238,7 +261,7 @@ describe("<GuestDrawer />", () => {
         onDelete={onDelete}
       />
     );
-    await user.click(screen.getByText("Excluir Convidado"));
+    await user.click(screen.getByText("Remover convidado"));
     expect(onDelete).toHaveBeenCalled();
   });
 

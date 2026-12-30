@@ -28,7 +28,7 @@ export default function LayoutPicker({ value, templateLayout, onChange, primaryC
   ];
 
   return (
-    <div role="radiogroup" aria-label="Layout da página" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: "0.75rem" }}>
+    <div role="radiogroup" aria-label="Disposição da página" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: "0.75rem" }}>
       {options.map((o) => {
         const selected = o.id === 'centered' ? explicit === null : explicit === o.id;
         return (

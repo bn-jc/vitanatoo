@@ -95,6 +95,16 @@ describe("useGuestCrud.handleUpdateGuest", () => {
     expect(onSuccess).toHaveBeenCalledWith("Convidado atualizado!");
   });
 
+  it("saves the answer picked in the drawer, and leaves it alone when none was", async () => {
+    saveGuestMock.mockResolvedValue(makeGuest());
+    const { result } = setup({ guests: [makeGuest({ status: "CONFIRMED" })] });
+    const form = { name: "Ana", phone: "", count: 1, tableId: "", groupId: "", message: "", slug: "" };
+    await act(() => result.current.handleUpdateGuest("g1", form, vi.fn()));
+    expect(saveGuestMock).toHaveBeenLastCalledWith(expect.objectContaining({ status: "CONFIRMED" }));
+    await act(() => result.current.handleUpdateGuest("g1", { ...form, status: "DECLINED" }, vi.fn()));
+    expect(saveGuestMock).toHaveBeenLastCalledWith(expect.objectContaining({ status: "DECLINED" }));
+  });
+
   it("sends only the companion names the party size still shows, blanks dropped", async () => {
     saveGuestMock.mockResolvedValue(makeGuest());
     const { result } = setup({ guests: [makeGuest()] });

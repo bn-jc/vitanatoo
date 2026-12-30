@@ -23,7 +23,7 @@ function List({ tables }: { tables: Table[] }) {
   );
 }
 
-it("says nothing of tables until there are some, in the rows, the phone cards or the filter", () => {
+it("says nothing of tables until there are some, in the rows or the filter", () => {
   const { rerender } = render(<List tables={[]} />);
   expect(screen.queryByRole("columnheader", { name: "Mesa" })).not.toBeInTheDocument();
   expect(screen.queryByLabelText("Mesa do convidado")).not.toBeInTheDocument();
@@ -33,6 +33,16 @@ it("says nothing of tables until there are some, in the rows, the phone cards or
 
   rerender(<List tables={[table]} />);
   expect(screen.getByRole("columnheader", { name: "Mesa" })).toBeInTheDocument();
-  expect(screen.getAllByLabelText("Mesa do convidado")).toHaveLength(2);
+  expect(screen.getByLabelText("Mesa do convidado")).toBeInTheDocument();
   expect(screen.getByRole("option", { name: "Sem mesa" })).toBeInTheDocument();
+});
+
+it("draws only the cards on a phone, tables included once there are some", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  const { rerender } = render(<List tables={[]} />);
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("Mesa do convidado")).not.toBeInTheDocument();
+  rerender(<List tables={[table]} />);
+  expect(screen.getAllByLabelText("Mesa do convidado")).toHaveLength(1);
+  vi.unstubAllGlobals();
 });

@@ -63,7 +63,6 @@ export function MessagesStyles() {
     <style
       dangerouslySetInnerHTML={{
         __html: `
-          .msg-mobile-list-only { display: none; }
           @media (max-width: 768px) { .msg-wide-only { display: none; } }
           .msg-select-all { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0.6rem 1.1rem; border-radius: 1rem; border: 1px solid hsl(var(--border)); font-size: 0.88rem; font-weight: 700; cursor: pointer; }
           .msg-bucket-hint { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.75rem; margin: -0.5rem 0 0; font-size: 0.86rem; line-height: 1.5; color: hsl(var(--fg2)); }
@@ -75,10 +74,6 @@ export function MessagesStyles() {
           .msg-notice-info { border-color: hsl(var(--border)); background: hsl(var(--card)); }
           .msg-send-all { border: 1px solid hsl(var(--ok) / 0.25); background: hsl(var(--ok) / 0.05); }
           @media (max-width: 640px) { .msg-notice .btn, .msg-send-all .btn, .registry-card .registry-card-send, .thank-you-send { width: 100%; justify-content: center; } }
-          @media (max-width: 768px) {
-            .msg-desktop-table-only { display: none !important; }
-            .msg-mobile-list-only { display: flex !important; flex-direction: column; gap: 1rem; }
-          }
         `,
       }}
     />

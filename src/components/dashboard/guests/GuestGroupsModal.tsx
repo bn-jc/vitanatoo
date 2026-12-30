@@ -154,7 +154,7 @@ export default function GuestGroupsModal({
                         <Pencil size={14} />
                       </button>
                       <button
-                        type="button" className="btn btn-ghost" style={{ ...iconButton, color: "hsl(var(--error))" }} aria-label={`Eliminar ${g.name}`}
+                        type="button" className="btn btn-ghost" style={{ ...iconButton, color: "hsl(var(--error))" }} aria-label={`Remover ${g.name}`}
                         onClick={() => onDelete(g)}
                       >
                         <Trash2 size={14} />

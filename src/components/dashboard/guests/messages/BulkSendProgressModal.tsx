@@ -22,7 +22,7 @@ const STATUS_ICON: Record<BulkSendStatus, ReactNode> = {
   queued: <span style={{ width: 14, height: 14, borderRadius: "50%", border: "1.5px solid hsl(var(--border))", display: "inline-block" }} />,
   sending: <Loader2 className="spin" size={14} style={{ color: "hsl(var(--p))" }} />,
   sent: <Check size={14} style={{ color: "hsl(var(--ok))" }} />,
-  failed: <X size={14} style={{ color: "hsl(350 75% 55%)" }} />,
+  failed: <X size={14} style={{ color: "hsl(var(--error))" }} />,
 };
 
 const STATUS_LABEL: Record<BulkSendStatus, string> = {
