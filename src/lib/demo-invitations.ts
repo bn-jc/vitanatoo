@@ -15,16 +15,13 @@ export function isDemoInvitationId(id: string | null | undefined): boolean {
 
 const DEMO_MUSIC_URL = "https://pub-a7526f42737d4228977f97144378414d.r2.dev/demo-music.mp3";
 
-/** A free-licence photo from Unsplash, which asks for it to be loaded from there. */
-const unsplash = (id: string) => `https://images.unsplash.com/photo-${id}?q=75&w=1200&auto=format`;
-const REVISTA_PHOTO = unsplash('1606216794074-735e91aa2c92');
-
-/** Drawings (public/demo-art) for a demo that shouldn't show anyone's photos:
- * bundled with the app, so they need no storage. */
+/** Our own drawings (public/demo-art), bundled with the app, so they need no
+ * storage. No demo shows a photo: neither a real person nor someone else's picture. */
 export const DEMO_ART = "/demo-art";
 
-/** Each wedding demo's own couple: free-licence photos from Pexels, cropped and
- * bundled (public/demo-art/casais), so no two demos show the same people. */
+/** Each wedding demo's own drawn couple (public/demo-art/casais, by
+ * scripts/demo-couples.mjs), so no two demos show the same people. Keep the
+ * file names: an invitation copied from a demo links to them. */
 const couplePhotos = (couple: string, story: string): Pick<Invitation, "splashImage" | "groomImage" | "brideImage" | "storyImage"> => {
   const photo = (name: string) => `${DEMO_ART}/casais/${couple}-${name}.jpg`;
   return { splashImage: photo("capa"), groomImage: photo("noivo"), brideImage: photo("noiva"), storyImage: photo(story) };
@@ -58,8 +55,8 @@ const DEMO_BASE: Partial<Invitation> = {
 /**
  * A birthday demo starts from what a new birthday invitation gets
  * (birthdayInvitationDefaults: no couple, parents, story, gift list or
- * tables), published, with music and the cover. No photos of its own: the
- * demo photos are of a couple (a birthday can use DEMO_ART's drawings).
+ * tables), published, with music and the cover. No pictures of its own: the
+ * couples' are for weddings (a birthday can use DEMO_ART's drawings).
  */
 function birthdayDemo(details: Parameters<typeof birthdayInvitationDefaults>[0], own: Partial<Invitation>): Invitation {
   return {
@@ -142,18 +139,9 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
     groomName: 'Ivan',
     eventDate: '2027-05-22T15:00:00.000Z',
     location: 'Marginal de Maputo',
-    splashImage: REVISTA_PHOTO,
+    ...couplePhotos('revista', 'historia'),
     splashFocus: '50% 62%',
-    // The groom and the bride from the same photo, turned to face each other.
-    groomImage: `${REVISTA_PHOTO}&rect=1931,2887,1245,1658&flip=h`,
-    brideImage: `${REVISTA_PHOTO}&rect=946,2987,996,1328&flip=h`,
-    storyImage: unsplash('1532712938310-34cb3982ef74'),
-    galleryImages: [
-      { url: unsplash('1520854221256-17451cc331bf') },
-      { url: unsplash('1460978812857-470ed1c77af0') },
-      { url: unsplash('1529636798458-92182e662485') },
-      { url: unsplash('1519225421980-715cb0215aed') },
-    ],
+    galleryImages: coupleGallery('revista', undefined, undefined, undefined, undefined),
     storyContent: 'Um elevador avariado, vinte minutos de conversa e um café que ficou por beber. Três anos depois, continuamos a rir-nos das mesmas coisas.',
     programItems: [
       { id: '1', time: '15:00', title: 'Cerimónia', location: 'Jardim da Marginal' },

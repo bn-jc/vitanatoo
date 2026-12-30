@@ -104,6 +104,13 @@ describe("the demos", () => {
     }
   });
 
+  it("show only our own bundled drawings, never a photo from elsewhere", () => {
+    for (const [slug, d] of Object.entries(DEMO_INVITATIONS)) {
+      const pictures = [d.splashImage, d.brideImage, d.groomImage, d.storyImage, d.closingImage, ...(d.galleryImages ?? []).map((g) => g.url)];
+      for (const url of pictures.filter(Boolean)) expect(url, slug).toMatch(/^\/demo-art\//);
+    }
+  });
+
   it("each show different features: no cover, gallery or extra twice among the weddings", () => {
     const seen = new Map<string, string>();
     for (const t of templatesFor("wedding")) {
