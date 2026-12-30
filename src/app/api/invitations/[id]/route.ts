@@ -223,6 +223,7 @@ export async function DELETE(
     await deleteInvitationWithFiles(invitation);
     return NextResponse.json({ success: true });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Error deleting" }, { status: 500 });
+    logError("Delete invitation", error);
+    return NextResponse.json({ error: "Não foi possível apagar o convite." }, { status: 500 });
   }
 }

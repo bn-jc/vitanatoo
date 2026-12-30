@@ -1,47 +1,16 @@
 "use client";
-import React, { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Link2, Loader2, Copy, Trash2, AlertTriangle, Plug, RefreshCw, CheckCircle2, XCircle, MinusCircle, MessageCircle, Database, Mail } from "lucide-react";
+import { Link2, Loader2, Copy, Trash2, AlertTriangle } from "lucide-react";
 import { useSettingsContext } from "../SettingsContext";
 import { useToast } from "@/components/ui/Toast";
 import CloneInvitationModal from "@/components/dashboard/settings/CloneInvitationModal";
 import ThankYouSettingsCard from "@/components/dashboard/settings/ThankYouSettingsCard";
 import { cloneInvitation, deleteInvitation } from "@/lib/invitations";
-import type { IntegrationsStatusResult, IntegrationStatus } from "@/lib/integrations";
 import { useInstance } from "@/lib/InstanceContext";
 import { isFreeEvent } from "@/lib/plans";
 import PaidPlanNote from "@/components/dashboard/PaidPlanNote";
 import { invitationNames } from "@/lib/couple-names";
-
-function IntegrationRow({ icon, label, status }: { icon: React.ReactNode; label: string; status: IntegrationStatus | undefined }) {
-  let indicator: React.ReactNode;
-  if (!status) {
-    indicator = <span style={{ display: "flex", alignItems: "center", gap: "0.35rem", color: "hsl(var(--fg2))" }}><Loader2 size={14} className="spin" /> A verificar…</span>;
-  } else if (status.state === "connected") {
-    indicator = <span style={{ display: "flex", alignItems: "center", gap: "0.35rem", color: "hsl(140 60% 40%)" }}><CheckCircle2 size={14} /> Conectado</span>;
-  } else if (status.state === "not_configured") {
-    indicator = <span style={{ display: "flex", alignItems: "center", gap: "0.35rem", color: "hsl(var(--fg2))" }}><MinusCircle size={14} /> Não configurado</span>;
-  } else {
-    indicator = (
-      <span style={{ display: "flex", alignItems: "center", gap: "0.35rem", color: "hsl(0 80% 55%)" }} title={status.detail}>
-        <XCircle size={14} style={{ flexShrink: 0 }} />
-        {/* Provider errors can be long unbroken strings (hostnames, codes). */}
-        <span style={{ overflowWrap: "anywhere" }}>Erro{status.detail ? `: ${status.detail}` : ""}</span>
-      </span>
-    );
-  }
-
-  return (
-    // Wraps on the narrowest phones, dropping the status below the label.
-    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.25rem 0.75rem", padding: "0.6rem 0", borderBottom: "1px solid hsl(var(--border)/0.5)" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-        {icon}
-        <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>{label}</span>
-      </div>
-      <div style={{ fontSize: "0.82rem", minWidth: 0 }}>{indicator}</div>
-    </div>
-  );
-}
 
 export default function SettingsAdvancedPage() {
   const {
@@ -56,33 +25,6 @@ export default function SettingsAdvancedPage() {
   const [savingSlug, setSavingSlug] = useState(false);
   const [showCloneModal, setShowCloneModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [integrations, setIntegrations] = useState<IntegrationsStatusResult | null>(null);
-  const [checkingIntegrations, setCheckingIntegrations] = useState(false);
-
-  const fetchIntegrations = useCallback(async () => {
-    try {
-      const res = await fetch("/api/integrations/status");
-      if (res.ok) {
-        setIntegrations(await res.json());
-      }
-    } catch {
-      // Keep last known status on transient network errors
-    } finally {
-      setCheckingIntegrations(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    async function load() {
-      await fetchIntegrations();
-    }
-    load();
-  }, [fetchIntegrations]);
-
-  const handleRefreshIntegrations = () => {
-    setCheckingIntegrations(true);
-    fetchIntegrations();
-  };
 
   if (!inv) return null;
 
@@ -164,33 +106,6 @@ export default function SettingsAdvancedPage() {
           </p>
           <ThankYouSettingsCard inv={inv} updateInv={updateInv} />
         </>}
-      </div>
-
-      {/* Integrations status */}
-      <div className="auth-card" style={{ maxWidth: "none", width: "100%", padding: "2rem" }}>
-        <div style={{ display: "flex", gap: "1rem", alignItems: "center", justifyContent: "space-between", marginBottom: "1.25rem" }}>
-          <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
-            <div className="stat-card" style={{ padding: "0.75rem", borderRadius: "0.75rem" }}><Plug size={20} className="grad" /></div>
-            <div>
-              <h3 style={{ fontWeight: 700 }}>Integrações</h3>
-              <p style={{ fontSize: "0.8rem", color: "hsl(var(--fg2))" }}>
-                Os serviços que o convite usa: WhatsApp (para enviar mensagens), fotos e música, e email (para recuperar a palavra-passe). São configurados no servidor.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="btn btn-ghost"
-            onClick={handleRefreshIntegrations}
-            disabled={checkingIntegrations}
-            style={{ padding: "0.5rem 0.9rem", fontSize: "0.78rem", flexShrink: 0 }}
-          >
-            <RefreshCw size={14} className={checkingIntegrations ? "spin" : ""} /> Verificar
-          </button>
-        </div>
-        <IntegrationRow icon={<MessageCircle size={16} className="grad" />} label="WhatsApp (Meta)" status={integrations?.whatsapp} />
-        <IntegrationRow icon={<Database size={16} className="grad" />} label="Armazenamento (S3/R2)" status={integrations?.storage} />
-        <IntegrationRow icon={<Mail size={16} className="grad" />} label="Email (SMTP)" status={integrations?.email} />
       </div>
 
       {/* Invitation URL */}

@@ -170,6 +170,9 @@ with **Entrar como cliente** and build the invitation. When it's ready, send the
 **mensagem de entrega**; they log in with their phone and carry on. Nothing is sent to them
 before that.
 
+**Integrações** (`/admin/integracoes`, from the button at the top of `/admin`) says whether
+WhatsApp, storage and email work, and what went wrong. Customers don't see it.
+
 (Until Meta approved `vitana_codigo`, `/admin` also had an `ADMIN_SECRET`
 sign-in form and handed customers their login codes by hand. Both are gone:
 customers get their codes by WhatsApp.)

@@ -176,7 +176,10 @@ invitation, no signup funnel, no payments, no admin surface.
      orders every customer in code (`findCustomers()`, `src/lib/admin-customers.ts`,
      so accents don't matter on any database), so never look for a customer in
      only the ones the page holds (`useCustomerPicker()` finds one). The plans are
-     on their own page, `/admin/planos`. "Mudar endereço" (`PUT /api/admin/
+     on their own page, `/admin/planos`, and so is whether WhatsApp, storage and email
+     work (`/admin/integracoes`, `GET /api/admin/integrations`): that's ours, never shown
+     in a customer's dashboard, whose `/api/integrations/status` answers only WhatsApp's
+     state. Nor do customers' routes send an exception's own words (`logError()` them). "Mudar endereço" (`PUT /api/admin/
      customers/[id]/handle`, `src/lib/change-handle.ts`) changes `User.handle`
      with every copy of it; links under the old one redirect. An
      open row only shows the account: whatever changes it is hidden until "Alterar
