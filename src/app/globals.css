@@ -1916,6 +1916,10 @@ html:has(.mkt-root) .btn-ghost { background: hsl(var(--card)); }
 html:has(.mkt-root) .btn:hover { transform: translateY(-2px); }
 html:has(.mkt-root) .btn:active { transform: translateY(0) scale(0.98); }
 html:has(.mkt-root) .theme-toggle-btn:hover { transform: none; }
+/* Drawn at 36px, tapped at 44px. */
+html:has(.mkt-root) .brand { min-height: 44px; }
+html:has(.mkt-root) .theme-toggle-btn { position: relative; }
+html:has(.mkt-root) .theme-toggle-btn::after { content: ""; position: absolute; inset: -4px; }
 
 /* Sections and cards: flat grounds, one card look, cards that aren't links
    don't act like links. Radii: 12px small, 20px cards, 24px the hero card,
@@ -1974,14 +1978,18 @@ html:has(.mkt-root) .hero-right { min-width: 0; }
   color: #027eb5; font-size: 0.9rem; font-weight: 500;
 }
 /* A narrow phone: the heart alone stands for the brand, so "Falar connosco"
-   fits beside it (the shared app's nav does the same at 440px). */
+   fits beside it (the shared app's nav does the same at 440px). Not where that
+   button is pinned to the bottom instead, and the name has the room. */
 @media (max-width: 380px) {
-  html:has(.mkt-root) .brand-name { display: none; }
+  html:has(.mkt-root):not(:has(.sticky-contact-bar)) .brand-name { display: none; }
 }
 @media (max-width: 768px) {
   html:has(.mkt-root) .hero-right { display: flex !important; width: 100%; }
   html:has(.mkt-root) .hero-section { gap: 2.5rem !important; text-align: left; }
   html:has(.mkt-root) .hero-cta-row { justify-content: flex-start !important; }
+  /* The same side margins as the sections under it. */
+  html:has(.mkt-root) .hero-section { padding-inline: 1.25rem !important; }
+  html:has(.mkt-root) .nav { padding-inline: 1.25rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .wa-mock, .wa-mock:hover { transition: none; transform: none; }
@@ -2033,7 +2041,6 @@ html:has(.mkt-root) .hero-right { min-width: 0; }
 .mock-ok { color: hsl(var(--ok)); }
 .mock-muted { color: hsl(var(--fg2)); }
 .mock-accent { color: hsl(var(--p)); }
-.mock-button { align-self: flex-start; padding: 0.6rem 1.1rem; border-radius: 999px; background: hsl(var(--p-fill)); color: #fff; font-size: 0.85rem; font-weight: 700; }
 
 /* The invitation's RSVP form: drawn in its template's own colours, so it
    keeps them in the page's dark mode too, like the invitation itself. */
@@ -2296,6 +2303,15 @@ html:has(.mkt-root) .auth-card { background: hsl(var(--card)); backdrop-filter: 
 .real-wedding-photo { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; object-position: 50% 30%; border-radius: 20px; background: hsl(var(--bg2)); }
 @media (min-width: 769px) { .real-wedding-photo { aspect-ratio: 1; } .real-wedding { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 4rem; } }
 
+.quote-text { margin: 0; display: grid; gap: 0.9rem; max-width: 38rem; line-height: 1.65; text-wrap: pretty; }
+.quote-text p { margin: 0; }
+.quote-more { display: none; }
+@media (max-width: 768px) {
+  .quote-text:not(.is-open) .quote-rest { display: none; }
+  .quote-more { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: hsl(var(--p)); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+  .journey-more-wide { display: none !important; }
+}
+
 /* How a plan is paid for, under the prices (PricingSection.tsx). */
 .pay-steps { max-width: 960px; margin: 2.5rem auto 1.5rem; padding-top: 2rem; border-top: 1px solid hsl(var(--border)); }
 .pay-steps ol { display: grid; gap: 1.25rem; margin-top: 1.25rem !important; }
@@ -2316,6 +2332,8 @@ html:has(.mkt-root) .pay-steps .step-num { flex-shrink: 0; width: 1.5rem; font-s
 .onb-page { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; gap: 1.25rem; padding: 1.5rem 1rem 2rem; background: hsl(var(--bg2)); }
 .onb-head { width: 100%; max-width: 560px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .onb-brand-name { font-family: var(--serif); font-size: 1.15rem; font-weight: 700; color: hsl(var(--fg)); }
+.onb-plan { width: 100%; max-width: 560px; margin: 0; font-size: 0.95rem; line-height: 1.5; color: hsl(var(--fg2)); }
+.onb-plan strong { color: hsl(var(--fg)); }
 .onb-step { font-size: 0.875rem; font-weight: 600; color: hsl(var(--fg2)); font-variant-numeric: lining-nums; }
 .onb-card { width: 100%; max-width: 560px; padding: 2.25rem; border-radius: 1.5rem; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 28px 56px -32px rgba(20, 20, 40, 0.3); }
 .onb-form { display: flex; flex-direction: column; gap: 1.25rem; }

@@ -63,19 +63,19 @@ invitation, no signup funnel, no payments, no admin surface.
      no WhatsApp"/"Enviar-nos um email" with `SALES_WHATSAPP`/`SALES_EMAIL`,
      or "Ver os modelos" with neither, so the page never loses its main
      button; the nav says the same words, and on phones, where the top bar leaves it out, `StickyContactBar`
-     pins it (sign-up or contact) once neither action row is on screen; unset,
+     pins it (sign-up or contact) once neither action row nor the plans (whose own buttons carry the plan) is on screen; unset,
      `SALES_WHATSAPP` is Vitana's own number on the brand site
      (`VITANA_WHATSAPP`, `src/lib/instance-mode.ts`), written out in the
      footer, under the prices (a plan priced "from" also gets its own "Pedir
      orçamento"), the terms and `PlanNotice`. After the hero, `ModelShowcase`
-     shows real screens of four demos. Sample account numbers in the demos are
+     shows real screens of four demos (two weddings, a child's birthday, an adult's). Sample account numbers in the demos are
      visibly fake (`840000000`): never one someone could send money to. Its hero
      (`HeroWhatsAppMessage.tsx`) is the invitation as a guest receives it on
      WhatsApp: `inviteTemplate()`'s real text for `demo-marfim`, under that
      demo's `/og/demo-marfim` image, linking to the demo; never retype the
      message there (its test checks it against `TEMPLATE_BODIES`). Its
      features section (`FeatureJourney.tsx`) follows the guest (where the page has
-     prices, what the free plan lacks is tagged "Plano pago"; phones show only two of the pictures): four rows
+     prices, what the free plan lacks is tagged "Plano pago"; phones show only two of the pictures and leave out two of the "E ainda" items, which the FAQ says): four rows
      (open the invitation, answer, see their table and the gift list, then
      the couple's dashboard), each drawn as a small static copy of the real
      screen (`aria-hidden`, `demo-marfim`'s picture, programme and account,
@@ -270,10 +270,11 @@ invitation, no signup funnel, no payments, no admin surface.
      `planExtras()`; the copy about plans shows only with plans (`priced`).
      What every paid plan has is listed once above their cards; each card's "Escolher …"
      goes to `/criar-convite?plano=`, and the choice is kept in the browser
-     (`src/lib/chosen-plan.ts`) for `PlanNotice` and the receipt message to name.
+     (`src/lib/chosen-plan.ts`) for `PlanNotice` and the receipt message to name; the wizard names it too, if it's one we sell.
      `CustomerQuote` shows customers' own words, names and one photo after the models (a wedding, then a
      birthday: its photo is of the parents, never the child, and goes at `photoUntil`, before retention deletes it), only with
-     their agreement, and links to the demo of the template they chose, never to their invitation. `/criar-conta`, and `/login` on `platform`, carry
+     their agreement, and links to the demo of the template they chose, never to their invitation; on phones a long one
+     shows its first paragraph, the rest behind "Ler tudo" (`QuoteText`). `/criar-conta`, and `/login` on `platform`, carry
      `.mkt-root` too, so they look like the landing page.
      On `platform` an invitation is deleted that way after its `eventDate`: 2 weeks
      on the free plan, 2 months on a paid one, 6 months with `oldTerms` (never one without a date), by the daily `POST /api/cron/

@@ -99,7 +99,7 @@ export default function PricingSection({ plans, sales }: { plans: PlanInfo[]; sa
           </div>
           <div className="pricing-paid">
             <div className="pricing-paid-head">
-              <h3 style={nameStyle}>Planos pagos: a Vitana envia por vocês</h3>
+              <h3 style={{ ...nameStyle, textWrap: "balance" }}>Planos pagos: a Vitana envia por vocês</h3>
               <Features className="pricing-shared" items={[...shared, kept(plans[0].id)]} />
             </div>
             <ul className="pricing-grid" style={{ listStyle: "none", margin: 0, padding: 0 }}>

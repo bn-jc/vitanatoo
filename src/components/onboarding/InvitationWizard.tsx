@@ -46,8 +46,9 @@ const suggestedFor = (d: InvitationDetails, requested: string | null) => startin
  * to save it, with nothing more to tap.
  * `resume`: with an account that has no invitations yet, one still kept in the
  * browser is what's there to create, on the last step.
+ * `plan`: the paid plan chosen on the landing page, named so the choice shows it was kept.
  */
-export default function InvitationWizard({ visitor = false, resume = false }: { visitor?: boolean; resume?: boolean }) {
+export default function InvitationWizard({ visitor = false, resume = false, plan = null }: { visitor?: boolean; resume?: boolean; plan?: string | null }) {
   const router = useRouter();
   const params = useSearchParams();
   const { error } = useToast();
@@ -212,6 +213,7 @@ export default function InvitationWizard({ visitor = false, resume = false }: { 
         </Link>
         <span className="onb-step">Passo {look ? 2 : 1} de {visitor ? 3 : 2}</span>
       </header>
+      {plan && <p className="onb-plan">Plano <strong>{plan}</strong>. Crie primeiro o convite, sem pagar nada.</p>}
       <div className="onb-card">
         {look ? (
           <LookStep details={details} first={first} rest={rest} chosen={chosen} creating={creating} visitor={visitor} onChoose={setPicked} onShowAll={() => setAllSeen(true)} onBack={goBack} onCreate={create} />

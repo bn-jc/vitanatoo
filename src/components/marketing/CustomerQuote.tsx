@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { DEMO_INVITATIONS } from "@/lib/demo-invitations";
 import { getTemplate } from "@/lib/templates";
+import QuoteText from "@/components/marketing/QuoteText";
 
 export interface Quote {
   /** The section's heading. */
@@ -31,6 +32,7 @@ export const CUSTOMER_QUOTE: Quote = {
 };
 
 /** A customer's own words, sent to us, but for "Vitana" where they named Benjamim
+ * or wrote "Vitana RSVP"
  * (his choice): change nothing else here without asking them.
  * The photo is the one of the parents alone, so the child's face isn't on our page. */
 export const BIRTHDAY_QUOTE: Quote = {
@@ -40,7 +42,7 @@ export const BIRTHDAY_QUOTE: Quote = {
     "Foi por isso que entrámos em contacto com a Vitana, que conseguiu traduzir toda a nossa emoção num convite digital simplesmente maravilhoso! Desde o primeiro momento em que vimos o convite, ficámos encantados com a criatividade, a elegância, a interatividade e o cuidado com cada detalhe.",
     "Não é apenas um convite, é uma verdadeira experiência que conta um pedacinho da nossa história.",
     "Vitana, muito obrigada por teres dado vida à nossa visão e por teres tornado este momento tão especial ainda mais memorável.",
-    "Recomendamos de coração os serviços da Vitana RSVP a todos aqueles que desejam celebrar os seus momentos especiais de uma forma única e inesquecível. ❤️",
+    "Recomendamos de coração os serviços da Vitana a todos aqueles que desejam celebrar os seus momentos especiais de uma forma única e inesquecível. ❤️",
   ],
   name: "Beauty & Júlio Matlombe",
   event: "Pais da Anniyah Ndzalama",
@@ -63,11 +65,7 @@ export default function CustomerQuote({ quote = CUSTOMER_QUOTE }: { quote?: Quot
         <div>
           <h2 id={titleId} className="section-title" style={{ textAlign: "left" }}>{quote.title}</h2>
           <figure style={{ margin: "1.5rem 0 0" }}>
-            <blockquote style={{ margin: 0, display: "grid", gap: "0.9rem", fontSize: quote.text.length > 1 ? "1.05rem" : "clamp(1.1rem, 1.7vw, 1.3rem)", lineHeight: 1.65, textWrap: "pretty" }}>
-              {quote.text.map((paragraph, i) => (
-                <p key={paragraph} style={{ margin: 0 }}>{i === 0 && "«"}{paragraph}{i === quote.text.length - 1 && "»"}</p>
-              ))}
-            </blockquote>
+            <QuoteText text={quote.text} />
             <figcaption style={{ marginTop: "1.1rem", fontSize: "1rem" }}>
               <strong>{quote.name}</strong>
               <span style={{ display: "block", color: "hsl(var(--fg2))" }}>{quote.event}. Escolheram o modelo {template}.</span>

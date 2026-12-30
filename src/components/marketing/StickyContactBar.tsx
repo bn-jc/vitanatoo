@@ -7,7 +7,8 @@ import SalesContactLink from "@/components/marketing/SalesContactLink";
  * The landing page's main action pinned to the bottom of a phone's screen
  * (hidden from 769px up by globals.css), for when neither of the page's own
  * action rows is on screen: WhatsApp is the whole funnel, so it should never
- * be more than a thumb away. `internal`: a page of this site (the shared
+ * be more than a thumb away. It also steps aside over the plans, whose own
+ * buttons carry the plan being chosen. `internal`: a page of this site (the shared
  * app's "Criar o meu convite") instead of our WhatsApp/email. Rendered hidden on the server and shown once the
  * page has measured, so nothing jumps while it loads.
  */
@@ -15,7 +16,7 @@ export default function StickyContactBar({ href, internal = false, children }: {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const targets = [...document.querySelectorAll(".landing-cta-row")];
+    const targets = [...document.querySelectorAll(".landing-cta-row, .pricing-layout")];
     if (!targets.length || typeof IntersectionObserver === "undefined") return;
     const onScreen = new Set<Element>();
     const observer = new IntersectionObserver((entries) => {

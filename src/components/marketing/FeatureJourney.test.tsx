@@ -38,6 +38,6 @@ describe("<FeatureJourney />", () => {
     const { container } = render(<FeatureJourney />);
     expect(container.textContent).toContain("Este convite é válido para 2 pessoas.");
     expect(container.textContent).toContain("Lugar Reservado!");
-    expect(container.textContent).toContain("Enviar a 12 convidados");
+    expect(container.textContent).toContain("Todos 48");
   });
 });
