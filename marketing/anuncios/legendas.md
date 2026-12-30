@@ -186,3 +186,10 @@ Vídeo: `reel-historia-avo.mp4`
 A Lara ligou três vezes. A avó Celeste não atendeu. Depois, chegou um convite com o nome dela. 💌
 
 Um lugar para cada pessoa. ❤️
+
+## O convite da avó (casamento)
+Vídeo: `reel-convite-da-avo.mp4`. Usar em vez de «A cadeira da avó», onde a avó responde pelo telemóvel.
+
+O telemóvel da avó Celeste é de teclas. Por isso, a Lara imprimiu o convite dela e foi lá entregá-lo. 💌
+
+Um lugar para cada pessoa, com ou sem WhatsApp. ❤️
