@@ -168,3 +168,21 @@ Vídeo: `reel-era-hoje.mp4`
 A festa foi às 15h. São 18h40. «Era hoje?!» «Ainda há bolo?» Não. 😭
 
 Para a próxima, todos se lembram. 🎈
+
+# Histórias (37 e 39 segundos)
+
+Personagens inventadas e desenhadas por nós: não as apresentar como clientes reais.
+
+## A primeira fatia (aniversário)
+Vídeo: `reel-historia-kiara.mp4`
+
+A Kiara vai fazer 6 anos e só quer saber uma coisa: «O Yuran vem?» 🎂
+
+Uma festa com quem mais importa. 🎈
+
+## A cadeira da avó (casamento)
+Vídeo: `reel-historia-avo.mp4`
+
+A Lara ligou três vezes. A avó Celeste não atendeu. Depois, chegou um convite com o nome dela. 💌
+
+Um lugar para cada pessoa. ❤️
