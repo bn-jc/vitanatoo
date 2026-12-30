@@ -47,6 +47,14 @@ describe("RegistrySettings adding", () => {
     expect(screen.getAllByLabelText("Presente")).toHaveLength(2);
   });
 
+  it("says the empty list isn't on the invitation yet, until something is filled in", () => {
+    open();
+    expect(screen.getByText(/Aparece no convite quando/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar presente" }));
+    fireEvent.change(screen.getByLabelText("Presente"), { target: { value: "Bicicleta" } });
+    expect(screen.queryByText(/Aparece no convite quando/)).not.toBeInTheDocument();
+  });
+
   it("does the same for accounts", () => {
     open();
     const add = screen.getByRole("button", { name: "Adicionar conta" });

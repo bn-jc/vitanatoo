@@ -4,8 +4,9 @@ import { Copy } from "lucide-react";
 import type { Invitation, InviteColors, InviteFonts } from "@/lib/invitations";
 
 /** The accounts and gift ideas as ruled listings, in place of cards. */
-export default function MagazineRegistry({ inv, c, f, accountName, onCopy }: {
-  inv: Invitation;
+export default function MagazineRegistry({ items, accounts, c, f, accountName, onCopy }: {
+  items: Invitation["registryItems"];
+  accounts: Invitation["registryAccounts"];
   c: InviteColors;
   f: InviteFonts;
   accountName: (account: Invitation["registryAccounts"][number]) => string;
@@ -14,8 +15,6 @@ export default function MagazineRegistry({ inv, c, f, accountName, onCopy }: {
   const rule = `1px solid ${c.text}30`;
   const row: React.CSSProperties = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", padding: "1rem 0", borderTop: rule };
   const intro: React.CSSProperties = { margin: "0 0 1.25rem", color: c.text, fontSize: "1.1rem", lineHeight: 1.5 };
-  const items = inv.registryItems ?? [];
-  const accounts = inv.registryAccounts ?? [];
   return (
     <>
       {accounts.length > 0 && (
