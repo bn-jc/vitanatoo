@@ -2,7 +2,7 @@ import ContinueInvitation from "@/components/onboarding/ContinueInvitation";
 import Link from "next/link";
 import { Heart, ArrowRight } from "lucide-react";
 import FAQSection from "@/components/marketing/FAQSection";
-import CustomerQuote from "@/components/marketing/CustomerQuote";
+import CustomerQuote, { BIRTHDAY_QUOTE } from "@/components/marketing/CustomerQuote";
 import PricingSection from "@/components/marketing/PricingSection";
 import { FREE_GUEST_LIMIT, type PlanInfo } from "@/lib/plans";
 import SalesContactLink from "@/components/marketing/SalesContactLink";
@@ -159,6 +159,7 @@ export default function MarketingLanding({ siteUrl, contactUrl, whatsapp = null,
       <ModelShowcase />
 
       <CustomerQuote />
+      <CustomerQuote quote={BIRTHDAY_QUOTE} />
 
       {/* FEATURES */}
       <section className="section" style={{ background: "hsl(var(--bg2))" }}>

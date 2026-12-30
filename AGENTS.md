@@ -262,7 +262,8 @@ invitation, no signup funnel, no payments, no admin surface.
      What every paid plan has is listed once above their cards; each card's "Escolher …"
      goes to `/criar-convite?plano=`, and the choice is kept in the browser
      (`src/lib/chosen-plan.ts`) for `PlanNotice` and the receipt message to name.
-     `CustomerQuote` shows a couple's own words, names and one photo after the models, only with
+     `CustomerQuote` shows customers' own words, names and one photo after the models (a wedding, then a
+     birthday: its photo is of the parents, never the child, and goes at `photoUntil`, before retention deletes it), only with
      their agreement, and links to the demo of the template they chose, never to their invitation. `/criar-conta`, and `/login` on `platform`, carry
      `.mkt-root` too, so they look like the landing page.
      On `platform` an invitation is deleted that way after its `eventDate`: 2 weeks
