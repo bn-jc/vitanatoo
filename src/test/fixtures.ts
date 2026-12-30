@@ -55,6 +55,7 @@ export function makeInvitation(overrides: Partial<Invitation> = {}): Invitation 
     openTheme: null,
     openingNames: false,
     easyReading: false,
+    compactOpening: false,
     eventDate: new Date("2026-12-31T18:00:00Z"),
     location: null,
     message: null,

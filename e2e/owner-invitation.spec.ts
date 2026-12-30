@@ -98,6 +98,24 @@ test.describe("owner's invitation", () => {
     }
   });
 
+  test("the compact opening shows the photos on the first screen", async ({ browser, playwright, baseURL }) => {
+    const api = await playwright.request.newContext({ baseURL, storageState: auth });
+    for (const layout of ["classic", "card"]) {
+      expect((await api.put(`/api/invitations/${invitationId}`, { data: { layout, compactOpening: true } })).ok()).toBe(true);
+      for (const width of WIDTHS) {
+        await test.step(`${layout} at ${width}px`, async () => {
+          const page = await phonePage(browser, width);
+          await checkInvitation(page, `/${eventSlug}/${guestSlug}`);
+          const photosTop = await page.evaluate(() => document.querySelector(".couple-row")!.getBoundingClientRect().top + window.scrollY);
+          expect(photosTop, "the photos start on the first screen").toBeLessThan(740);
+          await page.context().close();
+        });
+      }
+    }
+    expect((await api.put(`/api/invitations/${invitationId}`, { data: { compactOpening: false } })).ok()).toBe(true);
+    await api.dispose();
+  });
+
   // What a couple gets when they only pick a template and type their names:
   // no photos, nothing changed in Settings.
   test("a new invitation on each template, untouched", async ({ browser, playwright, baseURL }) => {

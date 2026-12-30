@@ -67,6 +67,8 @@ interface InviteHeroProps {
   guest?: Guest | null;
   /** A birthday whose opening screen already shows her photo (the "regal" layout): no second portrait here. */
   hidePortrait?: boolean;
+  /** Starts at the top instead of centred, right under a compact opening (Invitation.compactOpening). */
+  followsOpening?: boolean;
 }
 
 export default function InviteHero({
@@ -78,7 +80,8 @@ export default function InviteHero({
   formatDate,
   scrollToNext,
   guest,
-  hidePortrait = false
+  hidePortrait = false,
+  followsOpening = false
 }: InviteHeroProps) {
   const getPhotoStyleClass = () => {
     const shape = inv.photoShape || tmpl.styles.photoShape;
@@ -222,7 +225,7 @@ export default function InviteHero({
         minHeight: "100vh",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "center",
+        justifyContent: followsOpening ? "flex-start" : "center",
         alignItems: "center",
         boxSizing: "border-box",
         position: "relative",

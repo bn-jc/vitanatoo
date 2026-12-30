@@ -148,30 +148,43 @@ const screenStyle: React.CSSProperties = {
   textAlign: "center"
 };
 
+/**
+ * With Invitation.compactOpening: only as tall as what it says, so the photos
+ * follow on the same screen instead of after a mostly empty one. Each
+ * layout's top padding still clears the buttons fixed there.
+ */
+const compactScreenStyle: React.CSSProperties = {
+  ...screenStyle,
+  minHeight: 0,
+  justifyContent: "flex-start",
+  gap: "1.75rem",
+};
+
 function ClassicWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatDate, onScrollNext }: WelcomeHeaderProps) {
   const names = inv.openingNames && !isBirthday(inv) ? coupleNames(inv) : "";
+  const compact = !!inv.compactOpening;
   return (
-    <div style={screenStyle}>
+    <div style={compact ? { ...compactScreenStyle, padding: `${guest ? "4.5rem" : "5.5rem"} 1.5rem 0.5rem` } : screenStyle}>
       <GuestGreeting guest={guest} c={c} f={f} />
 
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", margin: "auto 0" }}>
-        {hasParentsDisplay && <ParentsBlessing inv={inv} c={c} f={f} textColor={c.text} labelColor={c.primary} marginBottom="3rem" />}
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", margin: compact ? 0 : "auto 0" }}>
+        {hasParentsDisplay && <ParentsBlessing inv={inv} c={c} f={f} textColor={c.text} labelColor={c.primary} marginBottom={compact ? "1.75rem" : "3rem"} />}
 
         {welcomeText && (
-          <p style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.4em", color: c.muted, marginBottom: "2rem" }}>{welcomeText}</p>
+          <p style={{ fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.4em", color: c.muted, marginBottom: compact ? "0.5rem" : "2rem" }}>{welcomeText}</p>
         )}
         {inv.eventTitle && inv.eventTitle.trim() !== "" && (
           <>
-            <h1 style={{ fontFamily: `'Alex Brush', 'Great Vibes', cursive`, fontSize: "clamp(3.8rem, 11vw, 6.5rem)", fontWeight: 400, lineHeight: 1.1, margin: "0.5rem 0 1rem", color: c.primary }}>{inv.eventTitle}</h1>
+            <h1 style={{ fontFamily: `'Alex Brush', 'Great Vibes', cursive`, fontSize: "clamp(3.8rem, 11vw, 6.5rem)", fontWeight: 400, lineHeight: 1.1, margin: compact ? "0 0 0.5rem" : "0.5rem 0 1rem", color: c.primary }}>{inv.eventTitle}</h1>
             {hasParentsDisplay && (
-              <p style={{ fontSize: "1.1rem", fontWeight: 600, fontStyle: "italic", color: c.muted, marginTop: "0.5rem", letterSpacing: "0.1em" }}>dos seus filhos</p>
+              <p style={{ fontSize: "1.1rem", fontWeight: 600, fontStyle: "italic", color: c.muted, margin: compact ? "0 0 0.75rem" : "0.5rem 0 0", letterSpacing: "0.1em" }}>dos seus filhos</p>
             )}
           </>
         )}
         {names && <NamesAndDate names={names} inv={inv} c={c} f={f} formatDate={formatDate} />}
       </div>
 
-      <ScrollButton color={c.primary} onClick={onScrollNext} label={isBirthday(inv) ? "Ver o convite" : undefined} />
+      {!compact && <ScrollButton color={c.primary} onClick={onScrollNext} label={isBirthday(inv) ? "Ver o convite" : undefined} />}
     </div>
   );
 }
@@ -269,8 +282,9 @@ function NamesAndDate({ names, inv, c, f, formatDate }: Pick<WelcomeHeaderProps,
 }
 
 function CardWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatDate, onScrollNext }: WelcomeHeaderProps) {
+  const compact = !!inv.compactOpening;
   return (
-    <div style={{ ...screenStyle, justifyContent: "center", gap: "2rem", padding: "4rem 1rem 5rem" }}>
+    <div style={compact ? { ...compactScreenStyle, padding: `${guest ? "4.5rem" : "5.5rem"} 1rem 0.5rem` } : { ...screenStyle, justifyContent: "center", gap: "2rem", padding: "4rem 1rem 5rem" }}>
       <GuestGreeting guest={guest} c={c} f={f} />
 
       <div
@@ -291,7 +305,7 @@ function CardWelcome({ inv, c, f, guest, hasParentsDisplay, welcomeText, formatD
         <NamesAndDate names={coupleNames(inv)} inv={inv} c={c} f={f} formatDate={formatDate} />
       </div>
 
-      <ScrollButton color={c.primary} onClick={onScrollNext} label={isBirthday(inv) ? "Ver o convite" : undefined} />
+      {!compact && <ScrollButton color={c.primary} onClick={onScrollNext} label={isBirthday(inv) ? "Ver o convite" : undefined} />}
     </div>
   );
 }
