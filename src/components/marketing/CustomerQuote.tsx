@@ -32,6 +32,7 @@ export const CUSTOMER_QUOTE: Quote = {
 };
 
 /** A customer's own words, sent to us, but for "Vitana" where they named Benjamim
+ * or wrote "Vitana RSVP"
  * (his choice): change nothing else here without asking them.
  * The photo is the one of the parents alone, so the child's face isn't on our page. */
 export const BIRTHDAY_QUOTE: Quote = {
@@ -41,7 +42,7 @@ export const BIRTHDAY_QUOTE: Quote = {
     "Foi por isso que entrámos em contacto com a Vitana, que conseguiu traduzir toda a nossa emoção num convite digital simplesmente maravilhoso! Desde o primeiro momento em que vimos o convite, ficámos encantados com a criatividade, a elegância, a interatividade e o cuidado com cada detalhe.",
     "Não é apenas um convite, é uma verdadeira experiência que conta um pedacinho da nossa história.",
     "Vitana, muito obrigada por teres dado vida à nossa visão e por teres tornado este momento tão especial ainda mais memorável.",
-    "Recomendamos de coração os serviços da Vitana RSVP a todos aqueles que desejam celebrar os seus momentos especiais de uma forma única e inesquecível. ❤️",
+    "Recomendamos de coração os serviços da Vitana a todos aqueles que desejam celebrar os seus momentos especiais de uma forma única e inesquecível. ❤️",
   ],
   name: "Beauty & Júlio Matlombe",
   event: "Pais da Anniyah Ndzalama",
