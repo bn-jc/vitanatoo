@@ -7,6 +7,7 @@ import MagazineRegistry from "./magazine/MagazineRegistry";
 import { type Invitation, type InviteColors, type InviteFonts } from "@/lib/invitations";
 import { useToast } from "../ui/Toast";
 import { isRegistryRevealed } from "@/lib/registry-reveal";
+import { isBlankAccount, isBlankGift } from "@/lib/registry-entries";
 import { formatDate } from "@/lib/date-utils";
 import { invitationNames } from "@/lib/couple-names";
 import { isBirthday } from "@/lib/invitation-types";
@@ -37,7 +38,8 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
     success("Copiado!");
   };
 
-  const items = inv.registryItems || [];
+  const items = (inv.registryItems || []).filter((item) => !isBlankGift(item));
+  const accounts = (inv.registryAccounts || []).filter((account) => !isBlankAccount(account));
   // The shop holding the gift list (Settings > Lista de Presentes), named in
   // the gift-list WhatsApp too; shown only once the couple has set one.
   const store = inv.registryStore?.trim();
@@ -91,14 +93,14 @@ export default function Registry({ inv, colors, fonts, title = "Lista de Present
           </div>
         )}
 
-        {magazine && <MagazineRegistry inv={inv} c={c} f={fonts} accountName={accountName} onCopy={copy} />}
+        {magazine && <MagazineRegistry items={items} accounts={accounts} c={c} f={fonts} accountName={accountName} onCopy={copy} />}
 
         {/* Accounts */}
-        {!magazine && inv.registryAccounts?.length > 0 && (
+        {!magazine && accounts.length > 0 && (
           <div style={{ textAlign: "center" }}>
             <p style={{ color: c.muted, marginBottom: "2rem", fontSize: "1.1rem" }}>Para quem deseja presentear com uma contribuição direta:</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "1.5rem" }}>
-              {inv.registryAccounts.map(acc => (
+              {accounts.map(acc => (
                 <div key={acc.id} style={{ background: c.card, padding: "2rem", borderRadius: "2rem", border: `1px solid ${c.primary}15`, position: "relative" }}>
                   <div style={{ color: c.primary, fontWeight: 800, fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: "1rem" }}>
                     {accountName(acc)}

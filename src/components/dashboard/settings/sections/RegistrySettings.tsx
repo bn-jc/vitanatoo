@@ -9,6 +9,7 @@ import RevealDateField from "./RevealDateField";
 import type { RegistryItem, RegistryAccount } from "@/lib/invitations";
 import { formatDate } from "@/lib/date-utils";
 import { REGISTRY_STORE_MAX_LENGTH } from "@/lib/invite-options";
+import { isBlankAccount, isBlankGift } from "@/lib/registry-entries";
 import { isBirthday } from "@/lib/invitation-types";
 import RichTextArea from "@/components/ui/RichTextArea";
 import { inviteTextColours } from "../inviteTextColours";
@@ -38,15 +39,15 @@ export default function RegistrySettings() {
   const setItem = (i: number, patch: Partial<RegistryItem>) =>
     updateInv({ registryItems: items.map((it, idx) => (idx === i ? { ...it, ...patch } : it)) });
 
-  // Adding goes to the new one, or to one still blank, so tapping again never leaves blanks behind for guests to see.
+  // Adding goes to the new one, or to one still blank, so tapping again never leaves blanks behind.
   const addAccount = () => {
-    const blank = accounts.find((a) => !a.accountHolder?.trim() && !a.accountNumber?.trim() && !a.bankName?.trim());
+    const blank = accounts.find(isBlankAccount);
     if (blank) return goToField(`registry-acc-${blank.id}-tipo`);
     const acc: RegistryAccount = { id: Math.random().toString(), type: "MPESA", accountHolder: "", accountNumber: "" };
     goToField(`registry-acc-${acc.id}-tipo`, () => updateInv({ registryAccounts: [...accounts, acc] }));
   };
   const addItem = () => {
-    const blank = items.find((it) => !it.name?.trim() && !it.link?.trim());
+    const blank = items.find(isBlankGift);
     if (blank) return goToField(`registry-item-${blank.id}-presente`);
     const item: RegistryItem = { id: Math.random().toString(), name: "" };
     goToField(`registry-item-${item.id}-presente`, () => updateInv({ registryItems: [...items, item] }));
