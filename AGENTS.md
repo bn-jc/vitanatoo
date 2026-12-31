@@ -936,8 +936,8 @@ invitation, no signup funnel, no payments, no admin surface.
    templates always have white (the clean cover's button, the timeline's last
    dot, a demo's own button).
    **Templates built around features** (`Template.setup`: `revista`,
-   `portas-do-jardim`, `album`, `vitana-casamentos`, and `livro-de-historias`,
-   `vitana-aniversarios`, `otaku`, `futebol` and `boneca` for birthdays) also
+   `portas-do-jardim`, `album`, `vitana-casamentos`, `nossa-capulana`, and `livro-de-historias`,
+   `vitana-aniversarios`, `otaku`, `futebol`, `boneca`, `safari` and `disco-de-ouro` for birthdays) also
    choose the cover, the cover photo's moment, the gallery and the programme. Picking one copies those into the invitation as its own
    settings (`templateStart()` at
    creation, `switchTemplate()` when changing, `src/lib/template-setup.ts`),
@@ -1058,6 +1058,24 @@ invitation, no signup funnel, no payments, no admin surface.
    wardrobe, the answer the box's tag, printed in white on the box in either theme
    (`onBox()`). Never a brand's name, logo, lettering or doll. Its demo's drawings are
    `scripts/demo-boneca.mjs`.
+   `safari`, `nossa-capulana` and `disco-de-ouro` share `bold.ts`: `boldColour()` is their
+   one colour for large areas (the main colour, dark enough for white, the same in both
+   themes; `--bold` in `invite.css`) and `onBold()` the answer's card on it. `isWorld()`
+   (`layouts.ts`) is true for the layouts that are one world from end to end (`.invite-world`):
+   add a new one there instead of growing chains of `layout === …`.
+   `safari` (birthdays, layout `trail`, `src/components/invite/trail/`; cover `binoculars`,
+   the tap brings them close; gallery `fieldnotes`): the photo is in the sun over the
+   savanna, a signpost says age and day, an animal waits at each moment, the answer is a
+   tent. Its animals (`trail/animals.ts`) are also the demo's (`scripts/demo-safari.mjs`).
+   `nossa-capulana` (weddings, a lobolo too, layout `cloth`, `src/components/invite/cloth/`;
+   cover `wrap`, two cloths unfold; gallery `patchwork`): the prints (`cloth/prints.ts`) are
+   our own, never a maker's, and take the main colour as their ground; `ClothPanel`
+   replaces the drawn couple. The id `capulana` is another, retired template.
+   `disco-de-ouro` (birthdays, from the teens up, layout `vinyl`,
+   `src/components/invite/vinyl/`; cover `record`, the tap puts the needle down as the music
+   starts; gallery `sleeves`): the photo and a gold record framed with an engraved plate,
+   the programme as sides A and B (B only from four moments). Never an artist's or a
+   label's name. Its demo's drawings are `scripts/demo-disco.mjs`.
    Corner flowers (`styles.decoration: 'flowers'`, drawn by
    `src/components/invite/FloralCorners.tsx`) follow the same rule: only the
    `marfim` and `portas-do-jardim` templates have them by default; any other invitation gets them

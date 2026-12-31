@@ -15,7 +15,7 @@ import { templatesFor } from "../src/lib/templates";
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? "@playwright/test");
 const [base = "http://localhost:3000", ...only] = process.argv.slice(2);
 // Their covers say little without a photo: what sets them apart is the first screen.
-const OPENED = ["revista", "otaku", "futebol"];
+const OPENED = ["revista", "otaku", "futebol", "safari", "disco-de-ouro"];
 
 const browser = await chromium.launch();
 async function draw(type, id) {

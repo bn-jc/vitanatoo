@@ -10,7 +10,7 @@ export type EnvelopeState = 'closed' | 'opening' | 'open' | 'slid-out';
 const FADING_COVERS = new Set(['clean', 'hero', 'gatefold', 'regal']);
 
 /** Covers that answer the tap with a gesture of their own before they fade, and how long it takes. */
-const GESTURE_MS: Record<string, number> = { knot: 1500, candle: 1300, slash: 1000, penalty: 1600, bow: 1500 };
+const GESTURE_MS: Record<string, number> = { knot: 1500, candle: 1300, slash: 1000, penalty: 1600, bow: 1500, binoculars: 1200, wrap: 1700, record: 2000 };
 
 /** The cover's own fade (.fade-out, the doors). */
 const FADE_MS = 800;

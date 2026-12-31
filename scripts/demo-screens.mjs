@@ -25,6 +25,9 @@ const SCREENS = {
   "demo-livro-de-historias": ["cover", ["#program", 0]],
   "demo-vitana-aniversarios": ["cover", ["#program", 0]],
   "demo-otaku": ["cover", ["#program", 0]],
+  "demo-safari": ["cover", ["#program", 0]],
+  "demo-nossa-capulana": ["cover", ["#program", 0]],
+  "demo-disco-de-ouro": ["cover", ["#program", 0]],
   "demo-boneca": ["cover", ["#program", 0]],
   "demo-futebol": ["cover", ["#program", 0]],
 };

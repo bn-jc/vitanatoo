@@ -7,6 +7,9 @@ import MagazineProgramme from "./magazine/MagazineProgramme";
 import ThreadProgramme from "./thread/ThreadProgramme";
 import CakeProgramme from "./candles/CakeProgramme";
 import ScenesProgramme from "./panels/ScenesProgramme";
+import TrailProgramme from "./trail/TrailProgramme";
+import ClothProgramme from "./cloth/ClothProgramme";
+import TracklistProgramme from "./vinyl/TracklistProgramme";
 import WardrobeProgramme from "./toybox/WardrobeProgramme";
 import MatchProgramme from "./pitch/MatchProgramme";
 import { useInviteLayout } from "./InviteLayoutContext";
@@ -69,6 +72,12 @@ export default function ProgramSection({ inv, c, f, renderScrollButton }: Progra
         <CakeProgramme items={inv.programItems} c={c} f={f} />
       ) : layout === "panels" ? (
         <ScenesProgramme items={inv.programItems} c={c} f={f} />
+      ) : layout === "trail" ? (
+        <TrailProgramme items={inv.programItems} c={c} f={f} />
+      ) : layout === "cloth" ? (
+        <ClothProgramme items={inv.programItems} c={c} f={f} />
+      ) : layout === "vinyl" ? (
+        <TracklistProgramme items={inv.programItems} c={c} f={f} />
       ) : layout === "toybox" ? (
         <WardrobeProgramme items={inv.programItems} c={c} f={f} />
       ) : layout === "pitch" ? (

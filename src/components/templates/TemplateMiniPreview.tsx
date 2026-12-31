@@ -9,6 +9,10 @@ import FloatingBalloons from "@/components/invite/FloatingBalloons";
 import { TiedThread } from "@/components/invite/thread/thread";
 import { Burst, INK, SpeedLines, spotColour } from "@/components/invite/panels/manga";
 import { Shirt, WHITE, grass, shirtColour } from "@/components/invite/pitch/football";
+import { boldColour } from "@/components/invite/bold";
+import { Savanna } from "@/components/invite/trail/Safari";
+import { print } from "@/components/invite/cloth/prints";
+import { Disc } from "@/components/invite/vinyl/Disc";
 import { Bow, boxColour } from "@/components/invite/toybox/doll";
 import { AgeCandles, Drip } from "@/components/invite/candles/cake";
 
@@ -72,6 +76,7 @@ export default function TemplateMiniPreview({ template: t, names, date, title = 
         {l === "thread" && <Thread t={t} names={names} date={date} title={title} />}
         {l === "candles" && <Candles t={t} names={names} date={date} title={title} />}
         {l === "panels" && <Panels t={t} names={names} date={date} title={title} />}
+        {(l === "trail" || l === "cloth" || l === "vinyl") && <Bold t={t} names={names} date={date} title={title} />}
         {l === "toybox" && <Toybox t={t} names={names} date={date} title={title} />}
         {l === "pitch" && <Pitch t={t} names={names} date={date} title={title} />}
         {l === "regal" && <Regal t={t} names={names} date={date} title={title} />}
@@ -201,6 +206,22 @@ function Panels({ t, names, date }: PartProps) {
         <SpeedLines colour={c.text} />
         <Burst fill={spotColour(c)} line={INK} size="76px" style={{ color: INK }}><span style={{ fontFamily: `'${t.fonts.heading}', sans-serif`, fontSize: 24, lineHeight: 1 }}>!!</span></Burst>
       </div>
+    </div>
+  );
+}
+
+/** Safari, Capulana and Disco de Ouro: their first screen's one picture, with the name on it. */
+function Bold({ t, names, date }: PartProps) {
+  const c = t.colors;
+  const bold = boldColour(c);
+  const name = <span style={{ position: "relative", padding: "0 6px", fontFamily: `'${t.fonts.heading}', serif`, fontSize: 22, lineHeight: 1.1 }}>{names}</span>;
+  return (
+    <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, color: WHITE, textAlign: "center" }}>
+      <div style={{ position: "absolute", inset: "-200px -300px", ...(t.styles.layout === "cloth" ? print(1, bold, 42) : { background: bold }) }}>{t.styles.layout === "trail" && <div style={{ position: "absolute", inset: 200 }}><Savanna c={c} /></div>}</div>
+      {t.styles.layout === "trail" && <>{name}<div style={{ position: "relative", width: 104, height: 104, borderRadius: "50%", background: c.accent }} /></>}
+      {t.styles.layout === "vinyl" && <>{name}<Disc labelColour={c.text} style={{ width: 124 }} /></>}
+      {t.styles.layout === "cloth" && <div style={{ position: "relative", padding: "16px 12px", background: bold, border: `4px solid ${c.accent}` }}>{name}</div>}
+      <span className="sr-only">{date}</span>
     </div>
   );
 }

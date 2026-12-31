@@ -13,6 +13,14 @@ interface SectionTitleProps {
   tied?: boolean;
 }
 
+/** The layouts whose titles are only their own face, large, by how wide that face is. */
+const TITLE_SIZES: Record<string, { title: string; long: string; answer: string }> = {
+  toybox: { title: "clamp(2.3rem, 10.4vw, 3.6rem)", long: "clamp(1.9rem, 8.2vw, 2.9rem)", answer: "clamp(2.1rem, 9.4vw, 3rem)" },
+  trail: { title: "clamp(1.7rem, 7.8vw, 2.8rem)", long: "clamp(1.4rem, 6.3vw, 2.2rem)", answer: "clamp(1.55rem, 7vw, 2.3rem)" },
+  cloth: { title: "clamp(2.3rem, 10.4vw, 3.6rem)", long: "clamp(1.9rem, 8.2vw, 2.9rem)", answer: "clamp(2.2rem, 10vw, 3.2rem)" },
+  vinyl: { title: "clamp(2.2rem, 9.8vw, 3.4rem)", long: "clamp(1.8rem, 7.8vw, 2.7rem)", answer: "clamp(2.1rem, 9.2vw, 3rem)" },
+};
+
 export default function SectionTitle({ title, colors, fonts, compact, tied }: SectionTitleProps) {
   const layout = useInviteLayout();
   const marginBottom = compact ? "1.5rem" : "3.5rem";
@@ -64,10 +72,11 @@ export default function SectionTitle({ title, colors, fonts, compact, tied }: Se
     );
   }
 
-  if (layout === "toybox") {
+  const sizes = TITLE_SIZES[layout ?? ""];
+  if (sizes) {
     return (
       <div className="section-title" style={{ marginBottom: compact ? "1.25rem" : "2rem", textAlign: "center", width: "100%" }}>
-        <h2 style={{ margin: 0, fontFamily: `'${fonts.heading}', serif`, fontSize: compact ? "clamp(2.1rem, 9.4vw, 3rem)" : title.length > 24 ? "clamp(1.9rem, 8.2vw, 2.9rem)" : "clamp(2.3rem, 10.4vw, 3.6rem)", fontWeight: 400, lineHeight: 1.08, textWrap: "balance", color: colors.primary, overflowWrap: "break-word" }}>{title}</h2>
+        <h2 style={{ margin: 0, fontFamily: `'${fonts.heading}', serif`, fontSize: compact ? sizes.answer : title.length > 24 ? sizes.long : sizes.title, fontWeight: 400, lineHeight: 1.1, textWrap: "balance", color: colors.primary, overflowWrap: "break-word" }}>{title}</h2>
       </div>
     );
   }

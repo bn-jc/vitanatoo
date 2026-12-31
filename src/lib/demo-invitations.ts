@@ -399,6 +399,74 @@ export const DEMO_INVITATIONS: Record<string, Invitation> = {
       ],
     },
   ),
+
+  "demo-safari": birthdayDemo(
+    { honoreeName: 'Milton Cumbe', honoreePronoun: 'ele', honoreeAge: 5, honoreeRelation: 'filho', hostsLine: 'Os pais do Milton', templateId: 'safari' },
+    {
+      id: 'demo-safari',
+      title: 'Safari Demo: Milton',
+      eventDate: '2027-06-12T14:00:00.000Z',
+      location: 'Bairro Triunfo, Maputo',
+      splashImage: `${DEMO_ART}/safari/milton.jpg`,
+      splashFocus: '50% 40%',
+      programItems: [
+        { id: '1', time: '14:00', title: 'Chegada dos Exploradores', location: 'Jardim da Família Cumbe' },
+        { id: '2', time: '15:00', title: 'Caça às Pegadas', location: 'Relvado' },
+        { id: '3', time: '16:30', title: 'Bolo e Parabéns', location: 'Debaixo da Mangueira' },
+      ],
+      showGallery: true,
+      galleryImages: [
+        { url: `${DEMO_ART}/safari/leao.jpg`, caption: 'O leão da rua' },
+        { url: `${DEMO_ART}/safari/elefante.jpg`, caption: 'Hora do banho' },
+        { url: `${DEMO_ART}/safari/girafa.jpg`, caption: 'A vizinha alta' },
+        { url: `${DEMO_ART}/safari/zebra.jpg`, caption: 'De pijama' },
+      ],
+    },
+  ),
+
+  "demo-disco-de-ouro": birthdayDemo(
+    { honoreeName: 'Sandra Cossa', honoreePronoun: 'ela', honoreeAge: 40, honoreeRelation: 'proprio', templateId: 'disco-de-ouro' },
+    {
+      id: 'demo-disco-de-ouro',
+      title: 'Disco de Ouro Demo: Sandra',
+      eventDate: '2027-10-30T18:00:00.000Z',
+      location: 'Baixa, Maputo',
+      splashImage: `${DEMO_ART}/disco/sandra.jpg`,
+      splashFocus: '50% 38%',
+      programItems: [
+        { id: '1', time: '18:00', title: 'Chegada e Petiscos', location: 'Terraço do Prédio Azul' },
+        { id: '2', time: '19:30', title: 'Jantar', location: 'Sala Grande' },
+        { id: '3', time: '21:00', title: 'Bolo e Parabéns', location: 'Terraço' },
+        { id: '4', time: '21:30', title: 'Pista Aberta', location: 'Sala Grande' },
+      ],
+      showGallery: true,
+      galleryImages: [
+        { url: `${DEMO_ART}/disco/pista.jpg`, caption: 'Noites sem fim' },
+        { url: `${DEMO_ART}/disco/microfone.jpg`, caption: 'Karaoke, 2009' },
+        { url: `${DEMO_ART}/disco/cassete.jpg`, caption: 'Gravada da rádio' },
+        { url: `${DEMO_ART}/disco/radio.jpg`, caption: 'O rádio da avó' },
+      ],
+    },
+  ),
+
+  "demo-nossa-capulana": {
+    ...DEMO_BASE,
+    ...templateStart('nossa-capulana'),
+    id: 'demo-nossa-capulana',
+    title: 'Capulana Demo: Amélia & Nélio',
+    brideName: 'Amélia',
+    groomName: 'Nélio',
+    eventDate: '2027-08-28T10:00:00.000Z',
+    location: 'Ilha de Moçambique',
+    ...couplePhotos('capulana', 'historia'),
+    galleryImages: coupleGallery('capulana', 'O segundo pedido', undefined, 'Alianças prontas', undefined),
+    storyContent: 'Ela procurava um pano no mercado e ele já o tinha na mão. Discutiram o preço, dividiram a capulana ao meio e nunca mais se largaram.',
+    programItems: [
+      { id: '1', time: '10:00', title: 'Cerimónia Religiosa', location: 'Igreja da Misericórdia' },
+      { id: '2', time: '12:30', title: 'Almoço em Família', location: 'Quintal da Tia Zaina', directions: 'Cinco minutos a pé da igreja' },
+      { id: '3', time: '16:00', title: 'Tufo e Dança', location: 'Praia da Ponta' }
+    ],
+  } as Invitation,
 };
 
 /**

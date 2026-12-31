@@ -27,6 +27,9 @@ const FONT_FILES = [
   { name: "Bodoni Moda", file: "BodoniModa-Bold-latin.woff", weight: 700, style: "normal" },
   { name: "Bodoni Moda", file: "BodoniModa-Italic-latin.woff", weight: 400, style: "italic" },
   { name: "Sofia Sans Extra Condensed", file: "SofiaSansExtraCondensed-ExtraBold-latin.woff", weight: 700, style: "normal" },
+  { name: "Rammetto One", file: "RammettoOne-Regular-latin.woff", weight: 400, style: "normal" },
+  { name: "Young Serif", file: "YoungSerif-Regular-latin.woff", weight: 400, style: "normal" },
+  { name: "Righteous", file: "Righteous-Regular-latin.woff", weight: 400, style: "normal" },
   { name: "Shrikhand", file: "Shrikhand-Regular-latin.woff", weight: 400, style: "normal" },
   { name: "Dela Gothic One", file: "DelaGothicOne-Regular-latin.woff", weight: 400, style: "normal" },
   { name: "Outfit", file: "Outfit-Regular-latin.woff", weight: 400, style: "normal" },
@@ -175,7 +178,7 @@ export interface Palette {
 }
 
 export function headingFamily(font: string): string {
-  return ["Outfit", "Bodoni Moda", "Dela Gothic One", "Shrikhand", "Sofia Sans Extra Condensed"].includes(font) ? font : SERIF;
+  return ["Outfit", "Bodoni Moda", "Dela Gothic One", "Shrikhand", "Rammetto One", "Young Serif", "Righteous", "Sofia Sans Extra Condensed"].includes(font) ? font : SERIF;
 }
 
 /** Shrinks long guest names so "Augusto Condela e esposa e filhos" still fits. */

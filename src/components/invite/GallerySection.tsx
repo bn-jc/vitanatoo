@@ -6,6 +6,9 @@ import SectionTitle from "./SectionTitle";
 import { useInviteLayout } from "./InviteLayoutContext";
 import StringGallery from "./thread/StringGallery";
 import MangaGallery from "./panels/MangaGallery";
+import FieldNotesGallery from "./trail/FieldNotesGallery";
+import PatchworkGallery from "./cloth/PatchworkGallery";
+import SleevesGallery from "./vinyl/SleevesGallery";
 import BoothGallery from "./toybox/BoothGallery";
 import StickerGallery from "./pitch/StickerGallery";
 import SmallPhoto from "./SmallPhoto";
@@ -125,6 +128,9 @@ export default function GallerySection({ inv, c, f, onOpen, renderScrollButton }
       )}
       {inv.galleryLayout === 'string' && <StringGallery images={images} c={c} f={f} photoProps={photoProps} />}
       {inv.galleryLayout === 'panels' && <MangaGallery images={images} c={c} f={f} photoProps={photoProps} />}
+      {inv.galleryLayout === 'fieldnotes' && <FieldNotesGallery images={images} c={c} photoProps={photoProps} />}
+      {inv.galleryLayout === 'patchwork' && <PatchworkGallery images={images} c={c} f={f} photoProps={photoProps} />}
+      {inv.galleryLayout === 'sleeves' && <SleevesGallery images={images} c={c} photoProps={photoProps} />}
       {inv.galleryLayout === 'booth' && <BoothGallery images={images} c={c} photoProps={photoProps} />}
       {inv.galleryLayout === 'stickers' && <StickerGallery images={images} c={c} f={f} photoProps={photoProps} />}
       {renderScrollButton('gallery')}

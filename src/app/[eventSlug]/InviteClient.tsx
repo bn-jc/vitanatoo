@@ -34,6 +34,9 @@ import VideoSection from "@/components/invite/VideoSection";
 import DemoTemplateCta from "@/components/invite/DemoTemplateCta";
 import ScrollNextButton from "@/components/invite/ScrollNextButton";
 import { onShirt, shirtColour } from "@/components/invite/pitch/football";
+import { boldColour } from "@/components/invite/bold";
+import ClothPanel from "@/components/invite/cloth/ClothPanel";
+import { edgeImage } from "@/components/invite/cloth/prints";
 import { boxColour } from "@/components/invite/toybox/doll";
 import InviteHero from "@/components/invite/InviteHero";
 import StorySection from "@/components/invite/StorySection";
@@ -46,7 +49,7 @@ import MagazinePullQuote from "@/components/invite/magazine/MagazinePullQuote";
 import ThreadPanel from "@/components/invite/thread/ThreadPanel";
 import { dripTile, iceColour } from "@/components/invite/candles/cake";
 import CakeSprinkles from "@/components/invite/candles/CakeSprinkles";
-import { layoutFor, resolveLayout } from "@/lib/layouts";
+import { layoutFor, resolveLayout, isWorld } from "@/lib/layouts";
 import { invitationType, noteLabel } from "@/lib/invitation-types";
 import { resolveInviteColors } from "@/lib/invite-colors";
 import { scrollBehaviour } from "@/lib/scroll-behaviour";
@@ -147,7 +150,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
 
   const renderScrollButton = (currentId: string) =>
     // A magazine reads straight on; its ruled titles already say what's next. So does the thread.
-    magazine || layout === "thread" || layout === "panels" || layout === "pitch" || layout === "toybox" || nextInviteSection(sections, currentId) === null
+    magazine || layout === "thread" || isWorld(layout) || nextInviteSection(sections, currentId) === null
       ? null
       : <ScrollNextButton color={c.primary} onClick={() => scrollToNextFrom(currentId)} />;
 
@@ -161,12 +164,12 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       <link
         rel="stylesheet"
-        href={`https://fonts.googleapis.com/css2?family=Alex+Brush&family=Great+Vibes${inv.coupleNote?.trim() || (inv.dateStyle === "calendar" && layout !== "thread" && layout !== "panels" && layout !== "pitch" && layout !== "toybox") || inv.splashStyle === "seal" ? "&family=Caveat:wght@500;700" : ""}&display=swap`}
+        href={`https://fonts.googleapis.com/css2?family=Alex+Brush&family=Great+Vibes${inv.coupleNote?.trim() || (inv.dateStyle === "calendar" && layout !== "thread" && !isWorld(layout)) || inv.splashStyle === "seal" ? "&family=Caveat:wght@500;700" : ""}&display=swap`}
       />
     {/* Whoever asked their phone for less motion gets it here too (and in invite.css). */}
     <MotionConfig reducedMotion="user">
-    <div ref={pageRef} className={["invite-page", magazine && "invite-magazine", layout === "thread" && "invite-thread", layout === "candles" && "invite-candles", layout === "panels" && "invite-panels", layout === "pitch" && "invite-pitch", layout === "toybox" && "invite-toybox", inv.easyReading && "invite-easy"].filter(Boolean).join(" ")} style={{
-      ...(layout === "thread" || layout === "candles" || layout === "panels" || layout === "pitch" || layout === "toybox" ? { "--ink": c.text, "--paper": c.bg, "--own-primary": c.primary, "--own-card": c.card, ...(layout === "toybox" ? { "--box": boxColour(c) } : {}), ...(layout === "pitch" ? { "--team": shirtColour(c), "--on-team": onShirt(shirtColour(c)) } : {}), ...(layout === "candles" ? { "--icing": dripTile(iceColour(c)) } : {}) } as React.CSSProperties : {}),
+    <div ref={pageRef} className={["invite-page", magazine && "invite-magazine", layout === "thread" && "invite-thread", layout === "candles" && "invite-candles", layout === "panels" && "invite-panels", layout === "pitch" && "invite-pitch", layout === "toybox" && "invite-toybox", layout === "trail" && "invite-trail", layout === "cloth" && "invite-cloth", layout === "vinyl" && "invite-vinyl", isWorld(layout) && "invite-world", inv.easyReading && "invite-easy"].filter(Boolean).join(" ")} style={{
+      ...(layout === "thread" || layout === "candles" || isWorld(layout) ? { "--ink": c.text, "--paper": c.bg, "--own-primary": c.primary, "--own-card": c.card, ...(layout === "trail" || layout === "cloth" || layout === "vinyl" ? { "--bold": boldColour(c) } : {}), ...(layout === "cloth" ? { "--edge": edgeImage(boldColour(c)) } : {}), ...(layout === "toybox" ? { "--box": boxColour(c) } : {}), ...(layout === "pitch" ? { "--team": shirtColour(c), "--on-team": onShirt(shirtColour(c)) } : {}), ...(layout === "candles" ? { "--icing": dripTile(iceColour(c)) } : {}) } as React.CSSProperties : {}),
       ...(magazine ? { "--mag-primary": c.primary, "--mag-on-primary": c.onFill ?? "#fff", "--mag-text": c.text, "--mag-bg": c.bg } as React.CSSProperties : {}),
       minHeight: "100vh",
       width: "100%",
@@ -236,7 +239,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
 
         {demoSlug && <DemoTemplateCta demoSlug={demoSlug} tmpl={tmpl} c={c} />}
 
-        {!magazine && layout !== "thread" && layout !== "candles" && layout !== "panels" && layout !== "pitch" && layout !== "toybox" && <div style={{ position: "fixed", top: 0, left: "50%", transform: "translateX(-50%)", width: 600, height: 600, background: `radial-gradient(circle, ${c.primary}15, transparent 70%)`, borderRadius: "50%", pointerEvents: "none", zIndex: 0 }} />}
+        {!magazine && layout !== "thread" && layout !== "candles" && !isWorld(layout) && <div style={{ position: "fixed", top: 0, left: "50%", transform: "translateX(-50%)", width: 600, height: 600, background: `radial-gradient(circle, ${c.primary}15, transparent 70%)`, borderRadius: "50%", pointerEvents: "none", zIndex: 0 }} />}
 
         <main ref={mainRef} tabIndex={-1} className="invite-main" style={{
           outline: "none",
@@ -272,7 +275,7 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                 formatDate={formatDate}
                 scrollToNext={scrollToNext}
                 guest={guest}
-                hidePortrait={birthday && (layout === "regal" || layout === "candles" || layout === "panels" || layout === "pitch" || layout === "toybox")}
+                hidePortrait={birthday && (layout === "regal" || layout === "candles" || isWorld(layout))}
                 followsOpening={!!inv.compactOpening && layout !== "editorial" && !(birthday && layout === "regal")}
               />
 
@@ -281,6 +284,8 @@ export default function InviteClient({ initialInvitation, guestId, initialGuest 
                 <MagazinePullQuote title={inv.coupleTitle} subtitle={inv.coupleSubtitle} c={c} f={f} />
               ) : layout === "thread" ? (
                 <ThreadPanel title={inv.coupleTitle} subtitle={inv.coupleSubtitle} c={c} f={f} />
+              ) : layout === "cloth" ? (
+                <ClothPanel title={inv.coupleTitle} subtitle={inv.coupleSubtitle} c={c} f={f} />
               ) : !birthday && (
                 <ScrollytellingCouple
                   colors={c}

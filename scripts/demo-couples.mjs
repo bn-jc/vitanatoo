@@ -8,6 +8,7 @@
  */
 import { mkdirSync } from "node:fs";
 import sharp from "sharp";
+import { printPattern } from "../src/components/invite/cloth/prints.ts";
 
 const OUT = "public/demo-art/casais";
 
@@ -20,6 +21,7 @@ const COUPLES = {
   revista: { skin: "#603722", skin2: "#75452C", hair: "#140D0B", suit: "#6E1F2C", lapel: "#571722", tie: "#1C1214", dress: "#FBF3EC", trim: "#E3C9BC", veil: null, updo: "short", beard: false, flowers: ["#A62B3B", "#E9B9A9", "#F6E4D8"], leaf: "#5D6A4B" },
   // Vitana's own templates: the brand's crimson, blush and white.
   vitana: { skin: "#6E422B", skin2: "#84522F", hair: "#17100E", suit: "#23242C", lapel: "#16171D", tie: "#CA1640", dress: "#FFFFFF", trim: "#F3C3CF", veil: null, updo: "bun", beard: true, flowers: ["#CA1640", "#F7B6C5", "#FFFFFF"], leaf: "#6F8570" },
+  capulana: { skin: "#6A3D27", skin2: "#7A4A2E", hair: "#17100E", suit: "#27318B", lapel: "#1B2266", tie: "#F4A91F", dress: "#F4A91F", trim: "#C93A1C", veil: null, updo: "crown", beard: true, flowers: ["#C93A1C", "#FFF6E3", "#F4A91F"], leaf: "#5B7A3E" },
   festa: { skin: "#6E422B", skin2: "#75452C", hair: "#17100E", suit: "#23242C", lapel: "#16171D", tie: "#CA1640", dress: "#CA1640", trim: "#FBE3E9", veil: null, updo: "afro", beard: false, flowers: ["#CA1640", "#F7B6C5", "#FFFFFF"], leaf: "#6F8570" },
 };
 
@@ -119,9 +121,12 @@ const plain = (w, h, a, b, light) => `${sky(w, h, a, b)}${glow(w / 2, h * 0.36, 
 const blush = (w, h) => plain(w, h, "#FDEEF1", "#F4B9C6", "#FFFFFF");
 const balloon = (x, y, r, color) => `<path d="M${x} ${y + r * 1.2}q${r * 0.3} ${r * 1.4} 0 ${r * 3}" fill="none" stroke="#8F1130" stroke-opacity=".45" stroke-width="3"/><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.18}" fill="${color}"/><path d="M${x - 9} ${y + r * 1.3}L${x} ${y + r * 1.13}L${x + 9} ${y + r * 1.3}Z" fill="${color}"/><ellipse cx="${x - r * 0.35}" cy="${y - r * 0.45}" rx="${r * 0.16}" ry="${r * 0.3}" fill="#fff" opacity=".45" transform="rotate(24 ${x - r * 0.35} ${y - r * 0.45})"/>`;
 const balloons = (w, h) => balloon(w * 0.1, h * 0.2, w * 0.1, "#CA1640") + balloon(w * 0.23, h * 0.09, w * 0.08, "#FFFFFF") + balloon(w * 0.9, h * 0.17, w * 0.11, "#CA1640") + balloon(w * 0.77, h * 0.08, w * 0.075, "#F48BA3");
+/** A capulana hung behind them. */
+const cloth = (w, h, i, ground, scale = 2) => { const id = `p${ids++}`; return `${printPattern(id, i, ground, scale)}<rect width="${w}" height="${h}" fill="url(#${id})"/>`; };
+const disc = (w, h, color) => `<circle cx="${w / 2}" cy="${h * 0.46}" r="${w * 0.46}" fill="${color}"/>`;
 const person = (draw) => (w, h, c) => at(w / 2, h * 0.36, draw(c), { s: w / 560 });
 
-const { mpingo, marfim, portas, album, revista, vitana, festa } = COUPLES;
+const { mpingo, marfim, portas, album, revista, vitana, festa, capulana } = COUPLES;
 const PICTURES = {
   "mpingo-capa": [1000, 1146, (w, h) => night(w, h) + lights(w, 60, 60, "#F5CB6B") + glow(w / 2, 440, 620, "#E0AE48", 0.7) + close(mpingo, w / 2, 470, 1.3)],
   "mpingo-noiva": [700, 870, (w, h) => plain(w, h, "#17130F", "#4A3717", "#B98A2C") + person(bride)(w, h, mpingo)],
@@ -160,6 +165,15 @@ const PICTURES = {
   "vitana-2": [900, 1125, (w, h) => plain(w, h, "#CA1640", "#8F1130", "#F0607F") + ring(385, 600, 150) + ring(560, 625, 132, true)],
   "vitana-3": [900, 1125, (w, h) => blush(w, h) + bouquet(vitana, 450, 500, 2.9)],
   "vitana-4": [900, 1125, (w, h) => plain(w, h, "#F9D3DC", "#EE9DB0", "#FFFFFF") + close(vitana, w / 2, 500, 1.06)],
+
+  "capulana-capa": [1000, 1000, (w, h) => plain(w, h, "#FCE3B0", "#F2B14E", "#FFF9E8") + close(capulana, w / 2, 430, 1.15)],
+  "capulana-noiva": [700, 875, (w, h) => cloth(w, h, 0, "#27318B") + disc(w, h, "#FFF6E3") + person(bride)(w, h, capulana)],
+  "capulana-noivo": [700, 875, (w, h) => cloth(w, h, 1, "#C93A1C") + disc(w, h, "#FFF6E3") + person(groom)(w, h, capulana)],
+  "capulana-historia": [1000, 1250, (w, h) => lagoon(w, h) + palm(120, 960, 1.15, "#3F6B5C", 60) + together(capulana, 560, 1190, 0.78)],
+  "capulana-1": [900, 900, (w, h) => cloth(w, h, 3, "#C93A1C", 2.4) + close(capulana, w / 2, 400, 1)],
+  "capulana-2": [900, 900, (w, h) => plain(w, h, "#FCE3B0", "#F2B14E", "#FFF9E8") + bouquet(capulana, 450, 380, 2.4)],
+  "capulana-3": [900, 900, (w, h) => cloth(w, h, 2, "#27318B", 2.4) + `<circle cx="450" cy="450" r="330" fill="#FFF6E3"/>` + ring(385, 470, 130) + ring(545, 490, 115, true)],
+  "capulana-4": [900, 900, (w, h) => lagoon(w, h) + palm(800, 720, 0.95, "#3F6B5C", -60) + together(capulana, 420, 850, 0.52, { back: true })],
 
   // Vitana Aniversários' demo: someone's birthday, no one's wedding.
   "public/demo-art/aniversariante": [1000, 1000, (w, h) => blush(w, h) + balloons(w, h) + at(w / 2, 440, bride(festa, { flowers: false, tilt: -4 }), { s: 1.45 })],

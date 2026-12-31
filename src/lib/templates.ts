@@ -18,10 +18,10 @@ export const CATEGORIES: Category[] = ['Clássico', 'Moderno', 'Minimalista', 'D
  * it as their own settings and can change any of it afterwards.
  */
 export interface TemplateSetup {
-  splashStyle: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal' | 'knot' | 'candle' | 'slash' | 'penalty' | 'bow';
+  splashStyle: 'envelope' | 'clean' | 'hero' | 'gatefold' | 'seal' | 'knot' | 'candle' | 'slash' | 'penalty' | 'bow' | 'binoculars' | 'wrap' | 'record';
   /** The cover photo, sharp and full-screen, for a moment once the cover opens. */
   splashReveal?: boolean;
-  galleryLayout: 'grid' | 'carousel' | 'masonry' | 'stacked' | 'string' | 'panels' | 'stickers' | 'booth';
+  galleryLayout: 'grid' | 'carousel' | 'masonry' | 'stacked' | 'string' | 'panels' | 'stickers' | 'booth' | 'fieldnotes' | 'patchwork' | 'sleeves';
   programStyle: 'list' | 'timeline';
 }
 
@@ -67,7 +67,7 @@ export interface Template {
     text: string;
     muted: string;
     accent?: string;
-    /** The team's own colour, kept as picked in both themes (`shirtColour()`; Futebol only). */
+    /** The team's own colour, kept as picked in both themes (`shirtColour()`, `boldColour()`). */
     team?: string;
     /** Text on the primary colour (its buttons): set when white doesn't read on it. Unset = white. */
     onPrimary?: string;
@@ -1209,6 +1209,162 @@ export const TEMPLATES: Template[] = [
           { id: '1', time: '15:00', title: 'Chegada', location: '' },
           { id: '2', time: '16:00', title: 'Brincadeiras e Dança', location: '' },
           { id: '3', time: '17:30', title: 'Bolo e Parabéns', location: '' }
+        ]
+      }
+    }
+  },
+  {
+    // A child's safari: whoever is celebrating is seen through binoculars, then
+    // in the sun over the savanna (layout 'trail'). Mozambique's own animals.
+    id: 'safari',
+    name: 'Safari',
+    about: 'Uns binóculos para espreitar, a savana ao pôr do sol e a festa num trilho de animais.',
+    forType: 'birthday',
+    category: 'Moderno',
+    tag: 'Safari',
+    colors: {
+      primary: '#AD430D', // Sunset
+      team: '#AD430D',
+      secondary: '#3E5B2A', // Bush
+      bg: '#FBF1DC', // Sand
+      card: '#FFFAEE',
+      text: '#2B1D12', // Earth
+      muted: '#65533B',
+      accent: '#FFC94A' // Sun
+    },
+    darkColors: {
+      primary: '#FFB65C',
+      secondary: '#A9C98A',
+      bg: '#141B10', // The Bush at Night
+      card: '#202A1A',
+      text: '#FAF3E3',
+      muted: '#C2BCA2',
+      accent: '#FFC94A',
+      onPrimary: '#2B1D12',
+      onFill: '#2B1D12',
+      splash: '#141B10'
+    },
+    fonts: { heading: 'Rammetto One', body: 'Nunito' },
+    styles: { photoShape: 'circle', layout: 'trail', borderStyle: 'none', specialEffect: 'none' },
+    setup: { splashStyle: 'binoculars', galleryLayout: 'fieldnotes', programStyle: 'list' },
+    starter: {
+      words: {
+        splashIntro: 'Silêncio… quem vem aí?',
+        splashButton: 'Ver mais de perto',
+        message: 'Vamos partir em expedição e queremos os melhores exploradores connosco. Tragam olhos atentos e vontade de brincar.',
+        programTitle: 'O Trilho da Festa',
+        galleryTitle: 'Já Avistados',
+        rsvpTitle: 'Vem na expedição?'
+      },
+      fresh: {
+        showCountdown: false, // the calendar already counts the days
+        programItems: [
+          { id: '1', time: '15:00', title: 'Chegada', location: '' },
+          { id: '2', time: '16:00', title: 'Jogos e Brincadeiras', location: '' },
+          { id: '3', time: '17:30', title: 'Bolo e Parabéns', location: '' }
+        ]
+      }
+    }
+  },
+  {
+    // The cloth of every Mozambican celebration, in prints of our own
+    // (cloth/prints.ts): the invitation comes wrapped in two of them. The
+    // older, retired 'capulana' is another template.
+    id: 'nossa-capulana',
+    name: 'Capulana',
+    about: 'O convite vem embrulhado em duas capulanas, e cada momento do dia tem o seu padrão.',
+    category: 'Moderno',
+    tag: 'Capulana',
+    colors: {
+      primary: '#27318B', // Indigo
+      team: '#27318B',
+      secondary: '#A8320F', // Brick
+      bg: '#FFF9EE',
+      card: '#FFFFFF',
+      text: '#1B1A2E',
+      muted: '#56536B',
+      accent: '#F4A91F' // Saffron
+    },
+    darkColors: {
+      primary: '#F9BC55', // Saffron, lit
+      secondary: '#F5A084',
+      bg: '#11132A', // Indigo Night
+      card: '#1C1F40',
+      text: '#FFF6E3',
+      muted: '#BCBCD6',
+      accent: '#F4A91F',
+      onPrimary: '#1B1A2E',
+      onFill: '#1B1A2E',
+      splash: '#11132A'
+    },
+    fonts: { heading: 'Young Serif', body: 'Albert Sans' },
+    styles: { photoShape: 'heart', layout: 'cloth', borderStyle: 'none', specialEffect: 'none' },
+    setup: { splashStyle: 'wrap', galleryLayout: 'patchwork', programStyle: 'list' },
+    starter: {
+      words: {
+        splashButton: 'Desdobrar',
+        message: 'Uma capulana embrulha, aconchega e junta as pessoas. É assim que queremos este dia, com a nossa gente toda à volta.',
+        coupleTitle: 'Do Mesmo Pano',
+        coupleSubtitle: 'Dois padrões que ficam bem juntos',
+        storyTitle: 'Ponto por Ponto',
+        storyContent: 'Fomo-nos conhecendo devagar, um ponto de cada vez.\nHoje já não sabemos onde acaba um e começa o outro.',
+        programTitle: 'O Nosso Dia',
+        galleryTitle: 'A Manta dos Dois',
+        rsvpTitle: 'Estamos juntos?'
+      },
+      // The calendar already counts the days.
+      fresh: { showCountdown: false }
+    }
+  },
+  {
+    // A grown-up's party, or a teenager's: the tap puts the needle down and the
+    // music starts; the rest is the prize for all those years (layout 'vinyl').
+    id: 'disco-de-ouro',
+    name: 'Disco de Ouro',
+    about: 'A agulha desce, a música começa e o prémio é um disco de ouro por tantos anos de sucessos.',
+    forType: 'birthday',
+    category: 'Moderno',
+    tag: 'Disco de Ouro',
+    colors: {
+      primary: '#0E5447', // The Sleeve
+      team: '#0E5447',
+      secondary: '#7A5510', // Old Gold
+      bg: '#F8F2E2',
+      card: '#FFFCF3',
+      text: '#14110C', // Vinyl
+      muted: '#595140',
+      accent: '#E2B13C' // Gold
+    },
+    darkColors: {
+      primary: '#EDC25C', // Gold
+      secondary: '#8FD0BE',
+      bg: '#0D0F0D',
+      card: '#191D1A',
+      text: '#FAF5E6',
+      muted: '#BDB8A6',
+      accent: '#E2B13C',
+      onPrimary: '#14110C',
+      onFill: '#14110C',
+      splash: '#0D0F0D'
+    },
+    fonts: { heading: 'Righteous', body: 'Outfit' },
+    styles: { photoShape: 'square', layout: 'vinyl', borderStyle: 'none', specialEffect: 'none' },
+    setup: { splashStyle: 'record', galleryLayout: 'sleeves', programStyle: 'list' },
+    starter: {
+      words: {
+        splashIntro: 'O convite para a festa do ano',
+        splashButton: 'Pôr a tocar',
+        message: 'Cada ano trouxe a sua música, e as melhores ouvem-se com amigos. Guardámos-lhe um lugar na pista.',
+        programTitle: 'O Alinhamento',
+        galleryTitle: 'Os Grandes Êxitos',
+        rsvpTitle: 'Dança connosco?'
+      },
+      fresh: {
+        showCountdown: false, // the calendar already counts the days
+        programItems: [
+          { id: '1', time: '18:00', title: 'Chegada', location: '' },
+          { id: '2', time: '19:30', title: 'Jantar', location: '' },
+          { id: '3', time: '21:00', title: 'Bolo, Parabéns e Dança', location: '' }
         ]
       }
     }

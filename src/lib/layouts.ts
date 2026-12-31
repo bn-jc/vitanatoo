@@ -26,8 +26,14 @@
  *   on the centre circle, the programme on the tactics board (birthdays only).
  * - toybox: a doll's box — the tray with what comes in it, the programme as a
  *   wardrobe (birthdays only).
+ * - trail: the savanna at sunset — the photo in the sun, the programme as an
+ *   animal trail (birthdays only).
+ * - cloth: a capulana laid out whole — the couple in its medallion, a print for
+ *   each moment (weddings only).
+ * - vinyl: a gold disc on its plaque, the programme as the tracklist (birthdays
+ *   only).
  */
-export type InviteLayout = 'classic' | 'editorial' | 'card' | 'regal' | 'magazine' | 'thread' | 'candles' | 'panels' | 'pitch' | 'toybox';
+export type InviteLayout = 'classic' | 'editorial' | 'card' | 'regal' | 'magazine' | 'thread' | 'candles' | 'panels' | 'pitch' | 'toybox' | 'trail' | 'cloth' | 'vinyl';
 
 export const LAYOUTS: { id: InviteLayout; label: string; description: string; /** Said instead for a birthday. */ birthdayDescription?: string; /** Only offered for a birthday (it is built around the birthday person's photo). */ birthdayOnly?: boolean; /** Only offered for a wedding. */ weddingOnly?: boolean }[] = [
   { id: 'classic', label: 'Clássico', description: 'Texto centrado e título manuscrito' },
@@ -40,6 +46,9 @@ export const LAYOUTS: { id: InviteLayout; label: string; description: string; /*
   { id: 'panels', label: 'Mangá', description: 'Quadradinhos a tinta, com linhas de velocidade e a festa cena a cena', birthdayOnly: true },
   { id: 'pitch', label: 'Relvado', description: 'O nome e a idade nas costas de uma camisola, sobre o relvado, e a festa num quadro táctico', birthdayOnly: true },
   { id: 'toybox', label: 'Caixa de boneca', description: 'O interior de uma caixa de brinquedo, com a foto num espelho de mão, e a festa num guarda-roupa', birthdayOnly: true },
+  { id: 'trail', label: 'Safari', description: 'A savana ao pôr do sol, com a foto no sol, e a festa num trilho de animais', birthdayOnly: true },
+  { id: 'cloth', label: 'Capulana', description: 'Uma capulana aberta, com os noivos no medalhão, e um padrão para cada momento', weddingOnly: true },
+  { id: 'vinyl', label: 'Disco', description: 'Um disco de ouro na moldura, com a placa gravada, e a festa na lista de faixas', birthdayOnly: true },
 ];
 
 /**
@@ -52,9 +61,13 @@ export function resolveLayout(invitationLayout: string | null | undefined, templ
   return LAYOUTS.some((l) => l.id === invitationLayout) ? (invitationLayout as InviteLayout) : templateLayout;
 }
 
+/** The layouts that are one world from end to end: blocks of one width, their own calendar, mural and answer, no glow behind. */
+const WORLDS: InviteLayout[] = ["panels", "pitch", "toybox", "trail", "cloth", "vinyl"];
+export const isWorld = (layout: string | null | undefined): boolean => WORLDS.includes(layout as InviteLayout);
+
 /** The layout to draw for this kind of event: one made only for the other kind gives way to a plain one. */
 export function layoutFor(layout: InviteLayout, birthday: boolean): InviteLayout {
   if (birthday && layout === "magazine") return "editorial";
-  if (birthday ? layout === "thread" : ["candles", "panels", "pitch", "toybox"].includes(layout)) return "classic";
+  if (birthday ? layout === "thread" || layout === "cloth" : ["candles", "panels", "pitch", "toybox", "trail", "vinyl"].includes(layout)) return "classic";
   return layout;
 }

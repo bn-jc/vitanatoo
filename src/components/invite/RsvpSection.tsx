@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import SectionTitle from "./SectionTitle";
 import { ThreadToCard } from "./thread/thread";
 import { Burst, INK, spotColour } from "./panels/manga";
+import { onBold } from "./bold";
 import { PLUM, SATIN, onBox } from "./toybox/doll";
 import { WHITE, grass, onGrass, onShirt, shirtColour } from "./pitch/football";
 import { useInviteLayout } from "./InviteLayoutContext";
@@ -51,6 +52,9 @@ interface RsvpSectionProps {
   /** The template's countdown tick effect (Template.styles.countdownTick). */
   countdownTick?: "sparkles";
 }
+
+/** What is stuck on the answer's card once the guest confirms. */
+const STAMPS: Record<string, string> = { trail: "A bordo!", cloth: "Estamos juntos!", vinyl: "Na pista!" };
 
 export default function RsvpSection({
   inv, guest, c: page, f, rsvpDone, rsvpStatus, rsvpError = null, whatsappReplyComing = false, setRsvpDone,
@@ -124,7 +128,7 @@ export default function RsvpSection({
   const coupon = layout === "magazine";
   // In the toybox layout it is the tag tied to the box.
   // In the pitch layout the card is a piece of the pitch, chalk on grass in either theme.
-  const c = layout === "pitch" ? onGrass(page) : layout === "toybox" ? onBox(page) : page;
+  const c = layout === "pitch" ? onGrass(page) : layout === "toybox" ? onBox(page) : layout === "trail" || layout === "cloth" || layout === "vinyl" ? onBold(page, "#1B1712") : page;
 
   return (
     <div
@@ -156,6 +160,9 @@ export default function RsvpSection({
         )}
         {layout === "pitch" && rsvpDone && rsvpStatus === "CONFIRMED" && (
           <span aria-hidden="true" className="manga-yes" style={{ position: "absolute", top: "-1.5rem", right: "0.9rem", padding: "0.35rem 0.9rem 0.3rem", borderRadius: 6, background: shirtColour(c), color: onShirt(shirtColour(c)), border: `4px solid ${WHITE}`, fontFamily: `'${f.heading}', sans-serif`, fontSize: "1.9rem", fontWeight: 900, lineHeight: 1, textTransform: "uppercase" }}>Titular!</span>
+        )}
+        {STAMPS[layout ?? ""] && rsvpDone && rsvpStatus === "CONFIRMED" && (
+          <span aria-hidden="true" className="manga-yes" style={{ position: "absolute", zIndex: 1, top: "-1.4rem", right: "0.4rem", padding: "0.5rem 1rem", background: page.accent, color: "#1B1712", border: `4px solid ${WHITE}`, borderRadius: layout === "cloth" ? 4 : "999px", fontFamily: `'${f.heading}', serif`, fontSize: "1.2rem", lineHeight: 1.1 }}>{STAMPS[layout ?? ""]}</span>
         )}
         {layout === "toybox" && rsvpDone && rsvpStatus === "CONFIRMED" && (
           <span aria-hidden="true" className="manga-yes" style={{ position: "absolute", top: "-1.1rem", right: "-0.3rem", width: "5.6rem", height: "5.6rem", borderRadius: "50%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: SATIN, color: PLUM, border: `4px solid ${WHITE}` }}>

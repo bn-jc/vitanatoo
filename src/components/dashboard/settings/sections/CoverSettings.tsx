@@ -23,6 +23,9 @@ const STYLES = [
   { id: "slash", label: "Mangá 💥", birthdayOnly: true },
   { id: "penalty", label: "Penálti ⚽", birthdayOnly: true },
   { id: "bow", label: "Laço 🎀", birthdayOnly: true },
+  { id: "binoculars", label: "Binóculos 🦁", birthdayOnly: true },
+  { id: "record", label: "Disco 🎶", birthdayOnly: true },
+  { id: "wrap", label: "Capulana 🧡", weddingOnly: true },
   { id: "knot", label: "Dar o nó ❤️", weddingOnly: true },
 ] as const;
 
