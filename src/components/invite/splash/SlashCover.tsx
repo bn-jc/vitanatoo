@@ -29,7 +29,7 @@ export default function SlashCover({ inv, c, f, addressee, partySize, firstName,
         </h1>
       </div>
 
-      <div style={{ position: "relative", flex: 1, minHeight: addressee ? 110 : "min(170px, 30vh)", margin: "0 -6px" }}>
+      <div style={{ position: "relative", flex: 1, minHeight: addressee ? 110 : "min(170px, 30vh)" }}>
         <div style={{ position: "absolute", inset: 0, background: INK, clipPath: "polygon(0 7%, 100% 0, 100% 93%, 0 100%)" }}>
           <div style={{ position: "absolute", inset: "5px 0", overflow: "hidden", background: WHITE, clipPath: "polygon(0 7%, 100% 0, 100% 93%, 0 100%)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             {inv.splashImage
