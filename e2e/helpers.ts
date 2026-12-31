@@ -143,6 +143,21 @@ type MarkedWindow = Window & { __e2eOpened?: boolean };
 const reloadedSinceOpened = (page: Page) =>
   page.evaluate(() => !(window as MarkedWindow).__e2eOpened).catch(() => true);
 
+// Runs steps that a reload by the dev server (see visit()) would undo, such as
+// a window opened on the page, again from the start when one did. A failure
+// without a reload is the app's own, and thrown.
+export async function despiteReloads(page: Page, steps: () => Promise<void>) {
+  for (let attempt = 1; ; attempt++) {
+    await page.evaluate(() => { (window as MarkedWindow).__e2eOpened = true; }).catch(() => {});
+    try {
+      return await steps();
+    } catch (error) {
+      if (attempt >= MAX_RELOADS || !(await reloadedSinceOpened(page))) throw error;
+      await page.waitForLoadState("networkidle");
+    }
+  }
+}
+
 // Opens the invitation past its splash, then scrolls to the end so sections
 // that animate in on scroll are actually rendered. The dev server can reload
 // the page meanwhile (see visit()), putting it back on its splash: then it
