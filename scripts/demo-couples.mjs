@@ -167,8 +167,8 @@ const PICTURES = {
   "vitana-4": [900, 1125, (w, h) => plain(w, h, "#F9D3DC", "#EE9DB0", "#FFFFFF") + close(vitana, w / 2, 500, 1.06)],
 
   "capulana-capa": [1000, 1000, (w, h) => plain(w, h, "#FCE3B0", "#F2B14E", "#FFF9E8") + close(capulana, w / 2, 430, 1.15)],
-  "capulana-noiva": [700, 875, (w, h) => cloth(w, h, 0, "#27318B") + disc(w, h, "#FFF6E3") + person(bride)(w, h, capulana)],
-  "capulana-noivo": [700, 875, (w, h) => cloth(w, h, 1, "#C93A1C") + disc(w, h, "#FFF6E3") + person(groom)(w, h, capulana)],
+  "capulana-noiva": [700, 875, (w, h) => cloth(w, h, 0, "#27318B") + disc(w, h, "#F8CE7C") + person(bride)(w, h, capulana)],
+  "capulana-noivo": [700, 875, (w, h) => cloth(w, h, 1, "#C93A1C") + disc(w, h, "#F8CE7C") + person(groom)(w, h, capulana)],
   "capulana-historia": [1000, 1250, (w, h) => lagoon(w, h) + palm(120, 960, 1.15, "#3F6B5C", 60) + together(capulana, 560, 1190, 0.78)],
   "capulana-1": [900, 900, (w, h) => cloth(w, h, 3, "#C93A1C", 2.4) + close(capulana, w / 2, 400, 1)],
   "capulana-2": [900, 900, (w, h) => plain(w, h, "#FCE3B0", "#F2B14E", "#FFF9E8") + bouquet(capulana, 450, 380, 2.4)],
