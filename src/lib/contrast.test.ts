@@ -64,3 +64,9 @@ describe("deepForWhite", () => {
     expect(spread(deepForWhite("#F5708F"))).toBeGreaterThan(spread("#F5708F"));
   });
 });
+
+describe("readableOn", () => {
+  it("finds a readable colour even when it starts as the one it's on", () => {
+    for (const colour of ["#FFFFFF", "#000000"]) expect(contrastRatio(readableOn(colour, colour, 4.5), colour)).toBeGreaterThanOrEqual(4.5);
+  });
+});

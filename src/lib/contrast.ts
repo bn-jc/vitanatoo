@@ -38,7 +38,9 @@ const toHex = (rgb: number[]) => "#" + rgb.map((v) => Math.round(v).toString(16)
 export function readableOn(colour: string, other: string, min: number): string {
   const c = parseHex(colour), o = parseHex(other);
   if (!c || !o || contrastRatio(colour, other) >= min) return colour;
-  const target = luminance(o) > luminance(c) ? 0 : 255;
+  const away = luminance(o) > luminance(c) ? 0 : 255;
+  // White on white has nowhere lighter to go: then the other way.
+  const target = contrastRatio(toHex([away, away, away]), other) >= 3 ? away : 255 - away;
   for (let step = 1; step <= 20; step++) {
     const t = step / 20;
     const next = toHex(c.map((v) => v + (target - v) * t));
